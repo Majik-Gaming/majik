@@ -8,7 +8,10 @@ namespace Majik.Core.CardText;
 /// <summary>A family whose lines read the cards another line of the same face exiled ("the exiled card", "cards exiled with
 /// it"): the two are linked abilities (CR 607.2a). The generator marks the exiling line to record what it takes, and
 /// refuses the card when no line records it (<see cref="ExileLinkage"/>).</summary>
-internal interface IReadsExiled;
+internal interface IReadsExiled
+{
+    bool ReadsExiled(LineReading reading) => true;
+}
 
 /// <summary>
 /// CR 607.2a — the link between the lines of one face. A card with a line a <see cref="IReadsExiled"/> family reads has
@@ -27,7 +30,7 @@ internal static class ExileLinkage
         {
             if (line.Number == 0) continue;
             foreach (var family in DefinitionGenerator.Readers)
-                if (family is IReadsExiled && family.Read(card, line) is not null) return true;
+                if (family is IReadsExiled linked && family.Read(card, line) is { } reading && linked.ReadsExiled(reading)) return true;
         }
         return false;
     }

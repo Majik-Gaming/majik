@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -135,7 +136,11 @@ internal static partial class DrawRule
 
     // Milling the last card loses nobody the game (CR 701.17b, 704.5b).
     private static bool Decks(GameContext ctx, Player player, Action action, IReadOnlyList<Player> targeted, int x) =>
-        !Saved(player) && action.Takes(ctx, player, targeted, x, drawsOnly: true) > Library(player);
+        action.Takes(ctx, player, targeted, x, drawsOnly: true) > Library(player) && LosesToAnEmptyLibrary(player);
+
+    // A player who can't make the draw past their last card doesn't try to (CR 121.2b, 614.17, 704.5b).
+    private static bool LosesToAnEmptyLibrary(Player player) =>
+        !Saved(player) && player.Replacements?.Prohibits(new DrawCardIntent(player) { Ahead = Library(player) }) != true;
 
     private static bool Kills(Player opponent, Action action, IReadOnlyList<Player> targeted) =>
         targeted.Contains(opponent) && action.Effects.SelectMany(Steps).Any(step =>
@@ -271,7 +276,7 @@ internal static partial class DrawRule
         // The opponents it could name, the biggest threat first.
         List<object> ranked =
             [.. OpponentThreat.Rank(ctx, self).Select(r => r.Opponent).Where(players.Contains).Cast<object>()];
-        List<object> finished = [.. ranked.Where(o => o is Player p && !Saved(p) && drawn[p] > Library(p))];
+        List<object> finished = [.. ranked.Where(o => o is Player p && drawn[p] > Library(p) && LosesToAnEmptyLibrary(p))];
         if (finished.Count > 0 && request.MaxTargets > 0) return [finished[0]];
         // What else it does to the player named decides otherwise (a card and the life it costs).
         if (TargetEffect.OfSlot(effect, slot) is not null) return null;

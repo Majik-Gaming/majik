@@ -1,5 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Targeting;
 
@@ -24,6 +25,16 @@ namespace Majik.Core.Targeting;
 /// </summary>
 public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules Rules)
 {
+    [DefinitionConstructor]
+    private static TargetSpec FromDefinition(Selector filter, int min, int max, TargetRules rules,
+        bool countIsX = false, QuantityDef? maximumQuantity = null)
+    {
+        var spec = new TargetSpec(filter, min, max, rules) { CountIsX = countIsX, MaximumQuantity = maximumQuantity };
+        return spec.HasConflictingExactCount
+            ? throw new ArgumentException("An exact X target cannot have another count.", nameof(countIsX))
+            : spec;
+    }
+
     /// <summary>The upper bound read once when targets are declared (CR 601.2c, 602.2b, 603.3d).
     /// A spell or ability having this bound does not by itself announce an X.</summary>
     public QuantityDef? MaximumQuantity { get; init; }

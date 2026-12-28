@@ -815,11 +815,46 @@ public class TriggerManager
             if (Match(ability, cast, null) is { } match) PublishMatch(match);
     }
 
+    // CR 603.10f. Match on the old board and retain the source and controller of each firing.
+    internal void MatchPlayerLosses(IReadOnlyList<PlayerLostEvent> losses, bool canTrigger)
+    {
+        foreach (var loss in losses) loss.MatchedBy = this;
+        if (!canTrigger) return;
+        foreach (var ability in AbilitiesSnapshot())
+        {
+            if (ability is not DelayedTriggeredAbility && ability.Source is Permanent { IsPhasedOut: true }) continue;
+            foreach (var loss in losses)
+            {
+                if (!ability.Condition.EventType.IsInstanceOfType(loss) || Match(ability, loss, null) is not { } match)
+                    continue;
+                (loss.Matches ??= []).Add(match);
+                if (ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) break;
+            }
+        }
+    }
+
     private void EvaluateTriggers(GameEvent gameEvent, List<TriggerMatch>? matchesAfterChange)
     {
         if (gameEvent == null)
         {
             return;
+        }
+
+        if (gameEvent is PlayerLostEvent loss)
+        {
+            if (loss.Reason == LeaveReason.Draw
+                || loss.Player.Game is { } game && game.Players.Count(player => !player.HasLost) < 2) return;
+            if (ReferenceEquals(loss.MatchedBy, this))
+            {
+                if (loss.Matches is { } matches)
+                {
+                    loss.Matches = null;
+                    foreach (var match in matches)
+                        if ((match.Source.Controller ?? match.Ability.Controller) is { HasLost: false })
+                            PublishMatch(match);
+                }
+                return;
+            }
         }
 
         if (gameEvent is TargetsChosenEvent chosen && ReferenceEquals(chosen.MatchedBy, this))
@@ -903,6 +938,8 @@ public class TriggerManager
             var stamp = new TriggerSourceAtMove((source as Card)?.Ref, controller, Majik.Core.Layers.DurationHistory.Of(source));
             foreach (var move in moves)
             {
+                // CR 702.26b,n, 800.4a. A phased-out permanent exiled with a leaver was not there to be seen leaving.
+                if (move.Card is Permanent { IsPhasedOut: true }) continue;
                 var occurrence = ability.Condition.EventType == typeof(PermanentSacrificedEvent) ? (GameEvent?)move.Sacrifice : move;
                 if (occurrence is null || ability.Condition.TimingFor(occurrence) != ZoneTriggerTiming.LookBack) continue;
                 if (Match(ability, occurrence, stamp) is { } match) (move.Matches ??= []).Add(match);

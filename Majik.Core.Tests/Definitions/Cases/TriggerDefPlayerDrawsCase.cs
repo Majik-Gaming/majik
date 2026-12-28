@@ -13,11 +13,11 @@ internal sealed class TriggerDefPlayerDrawsCase : RecordCase<TriggerDef.PlayerDr
         new TriggerDef.PlayerDraws(TriggerPlayer.AnOpponent, 3),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
         // CR 121.1: a first draw is any draw, and no card prints a sixth.
-        () => _ = new TriggerDef.PlayerDraws(TriggerPlayer.You, 1),
-        () => _ = new TriggerDef.PlayerDraws(TriggerPlayer.You, 6),
-        () => _ = new TriggerDef.PlayerDraws((TriggerPlayer)99),
+        Refuse(() => new TriggerDef.PlayerDraws(TriggerPlayer.You, 1)),
+        Refuse(() => new TriggerDef.PlayerDraws(TriggerPlayer.You, 6)),
+        Refuse(() => new TriggerDef.PlayerDraws((TriggerPlayer)99)),
     ];
 }

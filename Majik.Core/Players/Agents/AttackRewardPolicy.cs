@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -37,7 +39,7 @@ public static class AttackRewardPolicy
             for (var i = 0; i < declaration.Eligible.Count; i++)
             {
                 var source = declaration.Eligible[i];
-                if (!HasHitCounters(source)) continue;
+                if (!HasHitReward(source)) continue;
                 foreach (var defender in declaration.DefendersFor(source, declaration.Defenders).OfType<Player>())
                 {
                     var worth = OnOpenHit(source, defender);
@@ -50,28 +52,38 @@ public static class AttackRewardPolicy
         return rewards;
     }
 
-    private static bool HasHitCounters(Permanent attacker)
+    private static bool HasHitReward(Permanent attacker)
     {
         if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return false;
         for (var i = 0; i < triggers.Count; i++)
-            if (HitCount(triggers[i], attacker) is not null) return true;
+        {
+            var trigger = triggers[i];
+            if (HitCount(trigger, attacker) is not null
+                || ReferenceEquals(trigger.Source, attacker) && LinkedGraveyardExilePolicy.LinkedReturn(trigger) is not null)
+                return true;
+        }
         return false;
     }
 
-    /// <summary>Value the counters from a hit that the public battlefield cannot block (CR 510.2, 608.2h).</summary>
+    /// <summary>Value the rewards from a hit that the public battlefield cannot block (CR 510.2, 608.2h).</summary>
     public static double OnOpenHit(Permanent attacker, Player defender)
     {
         if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return 0;
         var counters = 0;
+        double linkedReturn = 0;
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
-            if (HitCount(trigger, attacker) is { } count && trigger.IsActiveFace()
-                && attacker.EffectiveAbilities.Contains(trigger))
-                counters += count.Measure(attacker, attacker.Ref, defender);
+            if (!ReferenceEquals(trigger.Source, attacker)) continue;
+            var count = HitCount(trigger, attacker);
+            var linked = LinkedGraveyardExilePolicy.LinkedReturn(trigger);
+            if ((count is null && linked is null) || !trigger.IsActiveFace()
+                || !attacker.EffectiveAbilities.Contains(trigger)) continue;
+            if (count is not null) counters += count.Measure(attacker, attacker.Ref, defender);
+            if (linked is not null) linkedReturn += LinkedGraveyardExilePolicy.HitReward(attacker, trigger, linked);
         }
 
-        if (counters == 0) return 0;
+        if (counters == 0 && linkedReturn == 0) return 0;
         var damage = attacker.CombatDamagePower();
         if (damage <= 0 || defender.Replacements?.Lessens(
                 new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) == true) return 0;
@@ -80,7 +92,7 @@ public static class AttackRewardPolicy
         foreach (var card in BattlefieldGroupGatherer.ControlledBy(defender))
             if (card is Permanent blocker && BlockLegality.CanBlock(blocker, attacker, null) && --needed == 0) return 0;
 
-        return counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
+        return linkedReturn + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
     }
 
     private static QuantityDef.ControlledByNamedPlayer? HitCount(TriggeredAbility ability, Permanent attacker) =>
@@ -102,24 +114,55 @@ public static class AttackRewardPolicy
     }
 
     // Read the installed grant so a copied Equipment can give the same advice (CR 707.2).
-    internal static bool RewardsEquip(Permanent equipment) =>
-        equipment.ActiveEffects?.RegisteredEffects.Any(effect => effect is DefinedStaticEffect
-            {
-                Grant.Ability.Def: TriggeredAbilityDef { When: TriggerDef.AttacksSelf },
-            } grant && grant.Anchor == equipment && grant.Def.Affects.Equals(Selector.AttachedTo)
-                && grant.HasCurrentObjectsAndAbility()) == true;
+    private static TriggeredAbilityDef? AttackGrant(Permanent equipment)
+    {
+        if (equipment.ActiveEffects is not { } effects) return null;
+        foreach (var effect in effects.RegisteredEffects)
+            if (effect is DefinedStaticEffect
+                {
+                    Grant.Ability.Def: TriggeredAbilityDef { When: TriggerDef.AttacksSelf } granted,
+                } grant && grant.Anchor == equipment && grant.Def.Affects.Equals(Selector.AttachedTo)
+                && grant.HasCurrentObjectsAndAbility()) return granted;
+        return null;
+    }
 
-    /// <summary>Give an attached attack trigger to a creature that can attack this turn (CR 508.1a).</summary>
+    internal static bool RewardsEquip(Permanent equipment) => AttackGrant(equipment) is not null;
+
+    // The attachment that a granted attack trigger looks for on the bearer's companions, as its condition or its count.
+    private static CardSubtype? WantedOnOthers(TriggeredAbilityDef? granted)
+    {
+        if (granted?.When is TriggerDef.AttacksSelf { While: ConditionDef.YouControl { Filter: var other } })
+            return CountNoun.CarriedByOthers(other);
+        return granted?.Effect is EffectDef.WhereX { Amount: QuantityDef.InView { Expression: var count } }
+            && CountNoun.BattlefieldGroup(count) is { } others ? CountNoun.CarriedByOthers(others.Filter) : null;
+    }
+
+    /// <summary>Give an attached attack trigger to a creature that can attack this turn (CR 508.1a). A trigger that looks for a
+    /// kind of attachment on other creatures goes to one that carries no other of that kind, so each bearer counts for the
+    /// rest; the greatest power decides between equals.</summary>
     public static Permanent? HostForEquip(GameContext ctx, TargetRequest request)
     {
-        if (!request.EquipRewardsAttacking || !ctx.CanPrepareForCombat) return null;
+        if (request.AttackRewardingEquipment is not { } equipment || !ctx.CanPrepareForCombat) return null;
+        var wanted = WantedOnOthers(AttackGrant(equipment));
         Permanent? best = null;
+        var bestCarries = false;
         foreach (var candidate in request.LegalCandidates)
         {
             if (candidate is not Permanent creature || !BlockLegality.CanAttack(creature, out _)) continue;
-            if (best is null || creature.CombatDamagePower() > best.CombatDamagePower()) best = creature;
+            var carries = wanted is { } subtype && CarriesAnother(creature, equipment, subtype);
+            if (best is not null && (carries == bestCarries
+                    ? creature.CombatDamagePower() <= best.CombatDamagePower() : carries)) continue;
+            best = creature;
+            bestCarries = carries;
         }
         return best;
+    }
+
+    private static bool CarriesAnother(Permanent creature, Permanent equipment, CardSubtype subtype)
+    {
+        foreach (var worn in creature.Attachments)
+            if (worn != equipment && CurrentCharacteristics.HasSubtype(worn, subtype)) return true;
+        return false;
     }
 
     private static Player? PickHost(Player caster, IEnumerable<Player> candidates)

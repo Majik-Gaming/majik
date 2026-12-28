@@ -4,6 +4,7 @@ using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Effects;
 
@@ -83,6 +84,7 @@ public static class RuleEffects
 
     internal sealed record TriggerCountFrame(TriggerCountCause Cause, TriggerCountChange Change) : FrameDef
     {
+        [DefinitionDerived("The initializer builds the trigger-count rule from Cause and Change.")]
         internal ContinuousEffectDef Definition { get; } = RuleEffects.Definition(Selector.Source,
             new RuleChange.TriggerCount(Cause, TriggerCountSource.PermanentYouControl, Change), DurationDef.WhileAbilityExists);
 

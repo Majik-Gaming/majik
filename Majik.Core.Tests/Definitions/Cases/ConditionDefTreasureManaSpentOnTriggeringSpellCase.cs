@@ -8,9 +8,9 @@ internal sealed class ConditionDefTreasureManaSpentOnTriggeringSpellCase
     protected override ConditionDef.TreasureManaSpentOnTriggeringSpell Make() => new();
 
     // CR 603.4: only a cast trigger names a spell.
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.Draw(QuantityDef.Of(1)))
-            { If = new ConditionDef.TreasureManaSpentOnTriggeringSpell() },
+        Refuse(() => new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.Draw(QuantityDef.Of(1)))
+            { If = new ConditionDef.TreasureManaSpentOnTriggeringSpell() }),
     ];
 }

@@ -94,11 +94,31 @@ public sealed class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
-    /// <summary>Whether a draw by <paramref name="player"/> from an empty library would be replaced by something that
-    /// keeps them in the game (CR 614.11, 704.5b).</summary>
-    public bool SavesFromEmptyLibrary(Player player) => _effects.Exists(e =>
-        (e is Definitions.FaceReplacement<DrawCardIntent> face ? face.Inner : e) is ISavesFromEmptyLibrary saves
-        && saves.Saves(player));
+    /// <summary>Forecast whether a later draw from an empty library can save <paramref name="player"/>
+    /// (CR 614.11, 704.5b). Sources and draw prohibitions are checked in the current position (CR 614.17).</summary>
+    public bool SavesFromEmptyLibrary(Player player)
+    {
+        DrawCardIntent? draw = null;
+        var saves = false;
+        foreach (var raw in _effects)
+        {
+            if (raw is not IReplacementEffect<DrawCardIntent> effect || ItsAbilityIsLost(raw)) continue;
+            if (effect.IsProhibition)
+            {
+                if (effect.Applies(draw ??= new DrawCardIntent(player), [])) return false;
+            }
+            else if (!saves && (effect is not Definitions.FaceReplacement<DrawCardIntent> face
+                || face.IsAvailableFor(draw ??= new DrawCardIntent(player))))
+            {
+                saves = SavesFromEmptyLibrary(effect, player);
+            }
+        }
+        return saves;
+    }
+
+    private static bool SavesFromEmptyLibrary(IReplacementEffect<DrawCardIntent> effect, Player player) =>
+        (effect is Definitions.FaceReplacement<DrawCardIntent> face ? face.Inner : effect) is ISavesFromEmptyLibrary saves
+        && saves.Saves(player);
 
     internal IEnumerable<DamageReplacementScope> DamageScopes()
     {
@@ -384,7 +404,8 @@ public sealed class ReplacementBus
         var batch = ctx.EntryBatch;
         var completed = batch?.Resume(intent);
         if (completed is { Prohibited: true }) return (TIntent?)completed.Event;
-        var application = new Application<TIntent>(this, intent, completed);
+        var inherited = intent is DrawCardIntent or DrawCountIntent ? ctx.DrawReplacementHistory : [];
+        var application = new Application<TIntent>(this, intent, completed, inherited);
         var group = (intent as DamageIntent)?.Group;
         Services.EntryBatch.ReplacementChain? chain = null;
         try
@@ -403,10 +424,10 @@ public sealed class ReplacementBus
                     if (ctx.DecisionsOf(asked!) is { } decisions)
                     {
                         var question = new ChooseOption(asked!,
-                            new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game }, step.Labels);
+                            new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game?.AsSeenBy(asked!) }, step.Labels);
                         // CR 800.4a: a token creation for a departing player is abandoned. A departure
                         // by another seat can also change which replacements apply, so rebuild the order.
-                        if (group is { HasValidity: true } || step.Event is TokenCreationIntent)
+                        if (group is { HasValidity: true } || step.Event is TokenCreationIntent or DrawCardIntent or DrawCountIntent)
                             question = question with
                             {
                                 Context = question.Context with { Origin = ChoiceOrigin.Rule },
@@ -444,7 +465,10 @@ public sealed class ReplacementBus
                             group.ReserveUse(effect, () => TakeOneShot(effect));
                         }
                         else used = step.UseUp(skipChoices: false);
-                        pending = step.Effect.ReplaceAsync(step.Event, step.History, ctx);
+                        var replacementContext = step.Event is DrawCardIntent or DrawCountIntent
+                            ? ctx.WithDrawReplacementHistory([.. step.History, HistoryKey(step.Effect)])
+                            : ctx;
+                        pending = step.Effect.ReplaceAsync(step.Event, step.History, replacementContext);
                     }
                     finally { Exit(); }
                     application.Current = await pending.ConfigureAwait(false);
@@ -470,6 +494,8 @@ public sealed class ReplacementBus
             }
         }
         finally { chain?.Dispose(); }
+        if (application.Current is DrawCountIntent count && application.History.Count != inherited.Length)
+            return (TIntent)(object)(count with { ReplacementHistory = [.. application.History] });
         return application.Current;
     }
 
@@ -550,6 +576,7 @@ public sealed class ReplacementBus
         || intent is DamageIntent { TargetPlayer.HasLost: true }
         || intent is LifeLossIntent { Target.HasLost: true } or LifeGainIntent { Target.HasLost: true }
             or TokenCreationIntent { Controller.HasLost: true }
+        || intent is DrawCardIntent { Player.HasLost: true } or DrawCountIntent { Player.HasLost: true }
         || intent is ZoneMoveIntent { Sacrificed: true } && asked?.HasLost == true;
 
     // Where a used-up effect was, held on the stack of the step that runs it: no allocation.
@@ -580,9 +607,10 @@ public sealed class ReplacementBus
     // CR 614.5, 616.1a-f. Yield one eligible decision at a time. The caller supplies its
     // answer and replacement result before eligibility is calculated again.
     private sealed class Application<TIntent>(ReplacementBus bus, TIntent intent,
-        Services.EntryBatch.ReplacementResult? completed = null) where TIntent : class
+        Services.EntryBatch.ReplacementResult? completed = null, ImmutableArray<object> inherited = default) where TIntent : class
     {
-        private List<object>? _applied = completed is null ? null : [.. completed.Applied];
+        private IReadOnlyList<object>? _applied = completed is not null ? new List<object>(completed.Applied)
+            : inherited.IsDefaultOrEmpty ? null : inherited;
         private IReadOnlyList<ReplacementChoice<TIntent>> _choices = [];
         private bool _askAgain;
         public TIntent? Current { get; set; } = completed is null ? intent : (TIntent?)completed.Event;
@@ -646,7 +674,8 @@ public sealed class ReplacementBus
                 if (before?.ToZone == Zones.ZoneType.Battlefield && Current is ZoneMoveIntent after)
                     VerifyEntryStep(Effect, before, after, previousCopy);
                 if (prohibited) yield break;
-                (_applied ??= []).Add(HistoryKey(Effect));
+                if (_applied is not List<object> applied) _applied = applied = [.. History];
+                applied.Add(HistoryKey(Effect));
                 if (Effect is BloodthirstReplacement or UnleashReplacement or RiotReplacement) appliedEntryKeywords++;
             }
         }
@@ -843,6 +872,11 @@ public sealed class ReplacementBus
     private IReadOnlyList<ReplacementChoice<TIntent>> ChoicesAt<TIntent>(
         TIntent intent, IReadOnlyList<object> history, List<IReplacementEffect<TIntent>> eligible) where TIntent : class
     {
+        // CR 616.1: the drawer chooses the next single-draw replacement. A substitute can contain
+        // arbitrary instructions and fresh questions, so there is no outcome tree to preview.
+        if (intent is DrawCardIntent draw)
+            return DrawChoices(draw, eligible);
+
         // PreviewOrders stops at an optional entry question.
         if (eligible[^1] is UnleashReplacement or RiotReplacement)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
@@ -883,6 +917,27 @@ public sealed class ReplacementBus
                     : DescribeOrder(first.Order, first.Text);
                 return new ReplacementChoice<TIntent>(label, first.Order.Effects);
             }).ToArray();
+    }
+
+    private static IReadOnlyList<ReplacementChoice<TIntent>> DrawChoices<TIntent>(
+        DrawCardIntent draw, IReadOnlyList<IReplacementEffect<TIntent>> eligible) where TIntent : class
+    {
+        if (eligible[0].IsProhibition) return [];
+        var first = 0;
+        if (draw.Player.Zones.Library.Count == 0)
+        {
+            for (var index = 0; index < eligible.Count; index++)
+                if (eligible[index] is IReplacementEffect<DrawCardIntent> single && SavesFromEmptyLibrary(single, draw.Player))
+                {
+                    first = index;
+                    break;
+                }
+        }
+        var choices = new ReplacementChoice<TIntent>[eligible.Count];
+        choices[0] = new(SourceName(eligible[first]), [eligible[first]]);
+        for (int index = 0, next = 1; index < eligible.Count; index++)
+            if (index != first) choices[next++] = new(SourceName(eligible[index]), [eligible[index]]);
+        return choices;
     }
 
     private static string DescribeOrder<TIntent>(ReplacementOrder<TIntent> order, string outcome) where TIntent : class =>

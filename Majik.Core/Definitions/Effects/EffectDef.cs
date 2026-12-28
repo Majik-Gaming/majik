@@ -40,8 +40,25 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this effect records what it exiles (CR 607.2a).</summary>
     internal virtual bool RecordsExile => false;
 
+    /// <summary>Whether this effect reads the cards the other line of its face exiled (CR 607.2a).</summary>
+    internal virtual bool ReadsExiled => false;
+
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
+
+    /// <summary>The public value of this instruction's nondraw results, measured against one card for
+    /// <see cref="Players.Agents.DrawReplacementJudge"/>. Draws are counted separately (CR 121.6).</summary>
+    internal virtual double DrawReplacementValue
+    {
+        get
+        {
+            var intent = Intent;
+            if (intent.HasAny(BotIntent.CheatIntoPlay)) return 1.5;
+            if (intent.HasAny(BotIntent.CardAdvantage | BotIntent.Tutor | BotIntent.Reanimate | BotIntent.Token)) return 1;
+            if (intent.HasAny(BotIntent.Heal | BotIntent.Buff | BotIntent.Ramp)) return 0.25;
+            return 0;
+        }
+    }
 
     /// <summary>The keyword whose definition supplies this triggered ability (CR 702.1).</summary>
     internal virtual string? TriggerKeyword => null;

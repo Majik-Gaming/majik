@@ -12,11 +12,11 @@ internal sealed class TriggerDefSpellCastOrCopiedCase : RecordCase<TriggerDef.Sp
         new TriggerDef.SpellCastOrCopied(new CostSpellFilter.Type(CardType.Instant)),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
         // CR 601.2i: the filter is one the spell alone answers.
-        () => _ = new TriggerDef.SpellCastOrCopied(new CostSpellFilter.ChosenType()),
-        () => _ = new TriggerDef.SpellCastOrCopied(null!),
+        Refuse(() => new TriggerDef.SpellCastOrCopied(new CostSpellFilter.ChosenType())),
+        Refuse(() => new TriggerDef.SpellCastOrCopied(null!)),
     ];
 
     private static CostSpellFilter InstantOrSorcery() =>

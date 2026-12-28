@@ -19,11 +19,11 @@ internal sealed class CopyExceptionsDefCase : RecordCase<CopyExceptionsDef>
         new CopyExceptionsDef(AddSupertypes: Seq.Of(CardSupertype.Legendary)),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new CopyExceptionsDef(),
-        () => _ = new CopyExceptionsDef(Name: " "),
-        () => _ = new CopyExceptionsDef(PowerToughness: (4, 4), CountedSize: Quantity.YourLife),
-        () => _ = new CopyExceptionsDef(AddKeywords: Seq.Of("")),
+        Refuse(() => new CopyExceptionsDef()),
+        Refuse(() => new CopyExceptionsDef(Name: " ")),
+        Refuse(() => new CopyExceptionsDef(null, ValueTuple.Create(4, 4), default, default, default, default, default, Quantity.YourLife)),
+        Refuse(() => new CopyExceptionsDef(null, null, default, default, default, default, Seq.Of(""))),
     ];
 }

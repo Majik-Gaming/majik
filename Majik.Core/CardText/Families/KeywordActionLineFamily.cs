@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
+using Majik.Core.Tokens;
 
 namespace Majik.Core.CardText;
 
@@ -255,7 +256,15 @@ public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilie
             : null;
 }
 
-public sealed class InvestigateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Investigate);
+public sealed class InvestigateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Investigate)
+{
+    // CR 603.6a, 701.16a. The proved self-entry wording emits the same investigate instruction as landfall.
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        reading.Self is { } kind && TryRender(reading) is { } line && ReadAction(line) is { Trigger: "enters" }
+            ? Seq.Of<AbilityDef>(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this " + kind),
+                new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue, Investigate: true)))
+            : null;
+}
 
 public sealed class ProliferateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Proliferate);
 

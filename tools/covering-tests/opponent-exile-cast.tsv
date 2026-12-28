@@ -1,0 +1,3 @@
+Majik.Core/Game/Casting/ExiledCastBatch.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	The each-library cast batch retains its prompts, order and replay
+Majik.Core/Definitions/Effects/ExileOpponentLibraryAndCastSpell.cs	Majik.Core.Api.Tests	class	Families.OpponentExileCastInAGameTests	-	Targeted batch exile, conditional free cast, and seeded remainder
+Majik.Core.Tests/Definitions/Cases/ExileOpponentLibraryAndCastSpellCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The typed batch cast effect has a structural example
