@@ -112,38 +112,32 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
         lines.Should().ContainSingle(line => line.ProvedBy.Contains("family:changeling(every-type)"));
     }
 
-    // Recomputing the layers costs a changeling whose types are its printed subtypes what it costs the factory
-    // changeling that was already built so: nothing is walked or copied for each recompute on its account.
+    // Recomputing the layers costs a changeling whose types are its printed subtypes what it costs the factory changeling
+    // that was already built so, and doubling the changelings leaves it linear: nothing is walked or copied on its account.
     [Fact]
-    public void ARecompute_AllocatesNoMoreForTheseChangelings_ThanForAFactoryChangeling()
+    public void RecomputingScalesWhenChangelingsDouble()
     {
-        static long Bytes(string name)
+        static AllocationMeasurement.Samples Bytes(int count, string name = Woodland)
         {
             using var game = new TestGame();
             var alice = game.Alice;
-            var bodies = Enumerable.Range(0, 20).Select(_ => (Creature)game.Place(alice, name)).ToList();
+            var bodies = Enumerable.Range(0, count).Select(_ => (Creature)game.Place(alice, name)).ToList();
             game.Place(alice, "Elvish Archdruid");
             game.Place(alice, "Goblin King");
             using var scope = game.Game.EnterScope();
-            long Recompute(int times)
+            return AllocationMeasurement.MeasureBytes(() =>
             {
-                var before = GC.GetAllocatedBytesForCurrentThread();
-                for (var i = 0; i < times; i++)
-                {
-                    game.Services.Effects.BumpGeneration();
-                    foreach (var body in bodies) _ = body.Power;
-                }
-                return GC.GetAllocatedBytesForCurrentThread() - before;
-            }
-            _ = Recompute(100);
-            return Recompute(1000);
+                game.Services.Effects.BumpGeneration();
+                foreach (var body in bodies) _ = body.Power;
+            });
         }
 
-        var factory = Bytes("Mutable Explorer");
-        var shell = Bytes(Woodland);
-        output.WriteLine($"20 changelings, 1,000 recomputes: {Woodland} {shell} bytes, Mutable Explorer {factory} bytes");
-
-        shell.Should().BeLessThanOrEqualTo(factory + factory / 50);
+        var factory = Bytes(20, "Mutable Explorer").ForGrowthBaseline("20 factory changelings.");
+        var shells = Bytes(20);
+        shells.AtMost(factory + factory / 50, $"20 changelings against {factory:N0} bytes for the factory changeling.");
+        var half = shells.ForGrowthBaseline("20 changelings.");
+        var full = Bytes(40).AtMost(half * 204 / 100, $"40 changelings against {half:N0} bytes for 20.");
+        output.WriteLine($"20 changelings: {half:N0} bytes, 40 changelings: {full:N0} bytes");
     }
 
     // ── The generated seatings ──────────────────────────────────────────

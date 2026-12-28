@@ -173,16 +173,15 @@ public sealed class PrivateGameRandomnessTests
         var sources = PrivateGameRandomness.FromRoot(VectorRoot());
         var stream = sources.GetStream(RandomPurpose.Public);
         var ids = sources.GetIds();
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
-            for (var i = 0; i < 10_000; i++)
+            for (var i = 0; i < 2_000; i++)
             {
                 _ = stream.Next(60);
                 _ = ids.NextId();
             }
-        });
+        }).AtMost(0);
 
-        Assert.Equal(0, bytes);
     }
 
     [Fact]

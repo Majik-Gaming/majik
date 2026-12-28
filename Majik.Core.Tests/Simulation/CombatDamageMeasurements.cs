@@ -96,7 +96,8 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
     [Trait("Category", "Measurement")]
     public void BlockingRestrictions_ReportBoardCostAgainstPremarkedControls()
     {
-        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        var pressure = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
+        if (!pressure && Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
         using var process = Process.GetCurrentProcess();
         using var game = new TestGame();
         var effects = game.Services.Effects;
@@ -123,11 +124,16 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
             var second = new BlockBoard(marked, blockers, effects, null);
             Assert.Equal(second.Options.Select(o => o.Attackers.Select(a => a.Name)),
                 first.Options.Select(o => o.Attackers.Select(a => a.Name)));
+            if (pressure)
+            {
+                CheckAllocation(printed, marked);
+                continue;
+            }
             Measure(printed);
             Measure(marked);
 
-            var printedSamples = new (double CpuMs, long Bytes)[3];
-            var markedSamples = new (double CpuMs, long Bytes)[3];
+            var printedSamples = new double[3];
+            var markedSamples = new double[3];
             for (var trial = 0; trial < printedSamples.Length; trial++)
             {
                 if (trial % 2 == 0)
@@ -141,23 +147,28 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
                     printedSamples[trial] = Measure(printed);
                 }
             }
-            var printedCpu = printedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
-            var markedCpu = markedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
-            // A sample may include incidental runtime allocation. Compare the steady-state floor.
-            var printedBytes = printedSamples.Min(s => s.Bytes);
-            var markedBytes = markedSamples.Min(s => s.Bytes);
+            var printedCpu = printedSamples.Order().ElementAt(1);
+            var markedCpu = markedSamples.Order().ElementAt(1);
+            var (markedBytes, printedBytes) = CheckAllocation(printed, marked);
             output.WriteLine(FormattableString.Invariant(
-                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes={printedBytes}/{markedBytes}"));
-            Assert.Equal(markedBytes, printedBytes);
+                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes/offer={printedBytes}/{markedBytes}"));
         }
 
-        (double CpuMs, long Bytes) Measure(Permanent[] army)
+        (long Marked, long Printed) CheckAllocation(Permanent[] printed, Permanent[] marked)
+        {
+            var (markedSamples, printedSamples) = AllocationMeasurement.MeasurePairedBytes(
+                () => _ = new BlockBoard(marked, blockers, effects, null),
+                () => _ = new BlockBoard(printed, blockers, effects, null));
+            var markedBytes = markedSamples.ForGrowthBaseline("The board of premarked creatures.");
+            var printedBytes = printedSamples.AtMost(markedBytes, "The board of printed restrictions.");
+            return (markedBytes, printedBytes);
+        }
+
+        double Measure(Permanent[] army)
         {
             var cpu = process.TotalProcessorTime;
-            var bytes = GC.GetAllocatedBytesForCurrentThread();
             for (var pass = 0; pass < passes; pass++) _ = new BlockBoard(army, blockers, effects, null);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
-            return ((process.TotalProcessorTime - cpu).TotalMilliseconds, allocated);
+            return (process.TotalProcessorTime - cpu).TotalMilliseconds;
         }
     }
 

@@ -336,14 +336,13 @@ public sealed class SeatCardViewTests : IDisposable
             && SeatCardView.Of(Carol, exiled).TryGetFace(out var face) && face.ManaValue == 1;
 
         var wrongResults = 0;
-        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++)
                 if (!Read()) wrongResults++;
-        });
+        }).AtMost(0);
 
         wrongResults.Should().Be(0);
-        allocated.Should().Be(0);
     }
 
     [Fact]

@@ -86,11 +86,13 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
         var stamp = new TriggerSourceAtMove(watcher.Ref, game.Alice, null);
         ContinuousEffectsService.TriggerCountFor(trigger, cause, stamp);
         var fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
-        var bytes = GC.GetAllocatedBytesForCurrentThread();
         var additions = 0;
-        for (var i = 0; i < lands; i++)
-            additions += ContinuousEffectsService.TriggerCountFor(trigger, cause, stamp).Additional;
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            additions = 0;
+            for (var i = 0; i < lands; i++)
+                additions += ContinuousEffectsService.TriggerCountFor(trigger, cause, stamp).Additional;
+        }).AtMost(0);
         Assert.Equal(0, additions);
         Assert.Equal(fingerprint, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
 

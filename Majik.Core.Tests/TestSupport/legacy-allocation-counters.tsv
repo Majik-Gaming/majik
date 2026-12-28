@@ -1,0 +1,58 @@
+# File	Reason (shrink-only)
+Majik.Bot.Tests.Integration/BotVsRandomAgentTests.cs	Whole-game profiling
+Majik.Bot.Tests.Integration/ExpendMeasurementTests.cs	Whole-game profiling
+Majik.Bot.Tests.Integration/Search/DecisionProfileTests.cs	Whole-game profiling
+Majik.Core.Api.Tests/Families/ActivatedLootLandMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Api.Tests/Families/AdditionalTriggerFiringsScaleTests.cs	Process-wide cast and single-use entry diagnostics
+Majik.Core.Api.Tests/Families/AttackerPumpInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CastTargetCountScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CelebrationInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CombatKeywordCells.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CombatKeywordProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/ConvokeProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CopyOwnCastInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CopyTriggeringCastScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CountedActivationCostInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CountedTapManaInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/DiesDrawAdversarialTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/DistinctNameCountInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/FamilyMutationLanes.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/InsteadIfInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/LandfallPumpAdversarialTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/OpponentAttackThresholdStateTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/OrdinalSpellCastInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/RegenerateSelfLineProofTests.cs	First exemplar-map lookup happens once per process
+Majik.Core.Api.Tests/Families/ReorderLibraryTopMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Api.Tests/Families/RepeatedSpellNounDiscountGames.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/SacrificeReturnFromGraveyardInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/SelfOrAnotherEntrantInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/ShuffleRedrawScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/SquadCopiesInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/StaticKeywordProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/TapGroupAllocationTests.cs	Diagnostic comparison of single-use batch and sequential mutations
+Majik.Core.Api.Tests/Families/TargetDrawDiscardScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/TargetPlayerTokenScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/TriggerEventPoolSnapshot.cs	Reports diagnostic measurements
+Majik.Core.Api.Tests/Families/TwoNounTriggersInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/WatchedDeathCornersInAGameTests.cs	Single-use death batch diagnostics
+Majik.Core.Api.Tests/Families/WatchedEntryCornersInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/GrantedTreasureManaSearchBoundTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/NodePilot/TargetPhraseAllocationGuardTests.cs	Process-wide allocation budget includes each full proof run
+Majik.Core.Api.Tests/PhasingGroupsInAGameTests.cs	One phasing round trip, reported alongside closure and event assertions
+Majik.Core.Api.Tests/PhasingInTheUntapStepTests.cs	A single untap advances the live game
+Majik.Core.Api.Tests/ReflectedManaMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Tests/CardData/BuildOriginMeasurementTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/CardText/DefinitionWriterMeasurements.cs	Whole-pool generation and writer diagnostics include collections
+Majik.Core.Tests/CardText/GeneratedSourceReviewGuardTests.cs	Whole-pool reader accounting, with per-family observations in the same traversal
+Majik.Core.Tests/Combat/BlockCapacityOracleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/Costs/ManaPaymentUsefulSourceTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/Effects/SoulshiftTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/Simulation/AttachedRestrictionMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Tests/Simulation/AttackOfferMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Tests/Simulation/CombatDamageMeasurements.cs	Opt-in process and single-use combat diagnostics
+Majik.Core.Tests/Simulation/ManaGameMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Tests/Simulation/SandboxPerfTests.cs	Whole-game and fork profiling
+Majik.Core.Tests/Simulation/SeatCanonicalFormMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Tests/Simulation/StandingRegistrationsPerfTests.cs	Opt-in fork profiling
+Majik.Core.Tests/Simulation/TargetedDamageMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Tests/Targeting/CountedCopyOfferGuardTests.cs	One copy consumes staged decisions and changes the stack

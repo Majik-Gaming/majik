@@ -104,11 +104,10 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
 
     private async Task Sweep(Variant variant)
     {
-        var allocated = GC.GetTotalAllocatedBytes(precise: true);
         await Benchmark.OnceAsync(TimeSpan.FromSeconds(60),
             () => new FlashProof().Sweep("", variant, (card, cell) => FlashGame.Plays(card, cell), output,
                 (card, cell) => FlashGame.Plays(card, cell, omitLine: true)),
-            elapsed => output.WriteLine($"{variant}: {elapsed.TotalMilliseconds:F0} ms, {GC.GetTotalAllocatedBytes(precise: true) - allocated:N0} allocated bytes"));
+            elapsed => output.WriteLine($"{variant}: {elapsed.TotalMilliseconds:F0} ms"));
     }
 
     // ── The rule it cites, and the marker the timing reads ──────────────
@@ -148,23 +147,21 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
     [Fact]
     public void TheOffer_ScalesLinearly_WithTheFlashCardsInHand()
     {
-        long Bytes(int cards)
+        AllocationMeasurement.Samples Bytes(int cards)
         {
             using var game = new TestGame();
             game.SetTurn(game.Bob, StepStateType.Upkeep, turn: 2);
             var held = Enumerable.Range(0, cards).Select(_ => game.Place(game.Alice, "Fire Nation Ambushers", ZoneType.Hand)).ToList();
             game.AddMana(game.Alice, "2B");
-            KeywordLines.Offer(game, game.Alice);
-            var before = GC.GetAllocatedBytesForCurrentThread();
+            var spent = AllocationMeasurement.MeasureBytes(() => KeywordLines.Offer(game, game.Alice));
             var offered = KeywordLines.Offer(game, game.Alice).CastableCardIds;
-            var spent = GC.GetAllocatedBytesForCurrentThread() - before;
             held.Should().OnlyContain(card => offered.Contains(card.InstanceId));
             return spent;
         }
 
-        var (half, full) = (Bytes(50), Bytes(100));
+        var half = Bytes(50).ForGrowthBaseline("Offer with 50 flash cards.");
+        var full = Bytes(100).AtMost(half * 5 / 2, $"Offer with 100 flash cards against {half:N0} bytes for 50.");
         output.WriteLine($"offer allocation: 50 cards {half} bytes, 100 cards {full} bytes");
-        full.Should().BeLessThanOrEqualTo(half * 5 / 2, "doubling the cards doubles the work, no more");
     }
 
     // CR 702.8a, 604.1 — a card that has lost its marker is no longer offered at instant timing.

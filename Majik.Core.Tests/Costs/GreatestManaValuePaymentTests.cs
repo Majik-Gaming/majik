@@ -309,12 +309,12 @@ public sealed class GreatestManaValuePaymentTests(ITestOutputHelper output)
         var before = StateFingerprint.Of(game.Players, null, 0);
         List<IManaAbility>? plan = null;
         long states = 0;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
         {
             var start = ManaPaymentResolver.OrderedSearchStatesTotal;
             plan = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false);
             states = ManaPaymentResolver.OrderedSearchStatesTotal - start;
-        });
+        }).ObservedBytes;
         plan.Should().ContainSingle();
         StateFingerprint.Of(game.Players, null, 0).Should().Be(before);
         output.WriteLine($"{count} commanders and outlets: {states} ordered states, {bytes} bytes");

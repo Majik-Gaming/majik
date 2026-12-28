@@ -28,13 +28,11 @@ public sealed class TapGroupAllocationTests(ITestOutputHelper output)
         _ = GroupTapPolicy.MayActBeforeAttackers(context);
         var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
 
-        var start = GC.GetAllocatedBytesForCurrentThread();
-        var canTap = GroupTapPolicy.MayActBeforeAttackers(context);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        var canTap = false;
+        var bytes = AllocationMeasurement.MeasureBytes(() => canTap = GroupTapPolicy.MayActBeforeAttackers(context)).AtMost(0);
 
         Assert.False(canTap);
         Assert.Equal(before, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
-        Assert.Equal(0, bytes);
         output.WriteLine($"cards=7 quiet group tap check bytes={bytes}");
     }
 
@@ -50,7 +48,11 @@ public sealed class TapGroupAllocationTests(ITestOutputHelper output)
         var baseline = Measure(candidates, batch: false);
         var batch = Measure(candidates, batch: true);
         Assert.Equal(baseline.Fingerprint, batch.Fingerprint);
-        if (candidates == 0) Assert.Equal(0, batch.Bytes);
+        if (candidates == 0)
+        {
+            using var game = new TestGame();
+            AllocationMeasurement.MeasureBytes(() => Fx.TapTogether([], game.Alice)).AtMost(0);
+        }
         output.WriteLine($"candidates={candidates} single-tap bytes={baseline.Bytes} batch bytes={batch.Bytes} fingerprint={batch.Fingerprint}");
     }
 
