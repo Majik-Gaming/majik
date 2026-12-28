@@ -180,6 +180,24 @@ public sealed partial class Game
         }
     }
 
+    /// <summary>CR 704.3, 800.4i. The players lose together with the moves of the same state-based check, so what they
+    /// last controlled is read before those moves.</summary>
+    internal static void RememberBattlefieldsBefore(IReadOnlyCollection<Player> losing)
+    {
+        foreach (var seated in losing.Where(p => p.Game?.Memory.TracksAnyBattlefield == true).GroupBy(p => p.Game!))
+            seated.Key.RememberBattlefieldsOf(seated.Where(p => !p.HasLost).ToList());
+    }
+
+    // CR 800.4i. One view for every named seat that leaves at this moment. A game that ends needs none (CR 104.1).
+    private void RememberBattlefieldsOf(List<Player> leaving)
+    {
+        if (!Memory.TracksAnyBattlefield || !leaving.Exists(player => Memory.AwaitsBattlefieldOf(player.Ref))
+            || Players.Count(p => !p.HasLost) - leaving.Count < 2) return;
+        using var scope = EnterScope();
+        var last = Layers.Legacy.LegacyBoard.Capture(this).Compute();
+        foreach (var player in leaving) Memory.RecordBattlefieldOf(player.Ref, last);
+    }
+
     /// <summary>Those of <paramref name="players"/> still in the game have
     /// left it, at the same time; returns them.</summary>
     private IReadOnlyList<Player> Record(IReadOnlyList<Player> players, LeaveReason reason)
@@ -188,15 +206,7 @@ public sealed partial class Game
         lock (_departures)
         {
             var leaving = players.Where(p => !p.HasLost).Distinct().ToList();
-            // CR 800.4i. Snapshot all named seats before any simultaneous departure changes the game.
-            if (Memory.TracksAnyBattlefield && leaving.Exists(player => Memory.TracksBattlefieldOf(player.Ref))
-                && Players.Count(p => !p.HasLost) - leaving.Count >= 2)
-            {
-                using var scope = EnterScope();
-                var last = Layers.Legacy.LegacyBoard.Capture(this).Compute();
-                foreach (var player in leaving)
-                    Memory.RecordBattlefieldOf(player.Ref, last);
-            }
+            RememberBattlefieldsOf(leaving);
             var order = _departures.Count == 0 ? 1 : _departures[^1].Order + 1;
             foreach (var player in leaving)
             {

@@ -516,6 +516,10 @@ public sealed partial class Game
             .OfType<IHoldsObjects>();
         var held = holders.SelectMany(h => h.HeldObjects).ToHashSet();
         Memory.KeepOnly(held);
+        // CR 800.4i. The last battlefield of a player who left is read by a firing alone.
+        if (Memory.TracksAnyBattlefield
+            && !holders.Any(holder => holder is Abilities.TriggeredAbility { NamedPlayerCount: not null }))
+            Memory = Memory.WithoutBattlefields();
         // A link nothing can read any more goes with it.
         ExileLinks.Prune(source => held.Contains(source) || TryGetRetained(source) is not null);
     }

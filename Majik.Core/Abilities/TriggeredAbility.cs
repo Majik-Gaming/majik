@@ -197,6 +197,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>The instruction of a defined trigger; null for one built by hand.</summary>
     public Definitions.EffectDef? DefinedEffect => Definition?.Effect;
 
+    /// <summary>The count this ability makes of what the player its event names controls (CR 608.2h, 800.4i).</summary>
+    internal Definitions.QuantityDef.ControlledByNamedPlayer? NamedPlayerCount =>
+        (DefinedEffect as Definitions.EffectDef.PutCountedCounters)?.Count as Definitions.QuantityDef.ControlledByNamedPlayer;
+
     /// <summary><see cref="DefinedEffect"/> of a trigger that fires as its own source enters and is not a "may"
     /// (CR 603.6a, 603.5): what casting the permanent commits its controller to.</summary>
     public Definitions.EffectDef? MandatoryEntryEffect => Program is Simulation.TriggerProgram.FrameProgram
@@ -1286,17 +1290,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
-        // CR 603.2, 800.4i. Bind the player from this event, and keep their last battlefield if they leave.
-        if (DefinedEffect is Definitions.EffectDef.PutCountedCounters { Count: Definitions.QuantityDef.ControlledByNamedPlayer count })
+        // CR 603.2, 800.4i. The trigger has named its player. The attacked player is part of the attack (CR 508.1b).
+        // Keep that player's last battlefield if they leave.
+        if (NamedPlayerCount is { } count)
         {
-            var countedPlayer = count.Who switch
-            {
-                Definitions.QuantityDef.CountedPlayer.AttackedPlayer => Firing.Attack?.Attacked as Player,
-                Definitions.QuantityDef.CountedPlayer.TurnPlayer => (e as StepStartedEvent)?.Player,
-                _ => Firing.Player,
-            };
-            SetTriggeringPlayer(countedPlayer);
-            if (countedPlayer?.Game is { } countedGame) countedGame.TrackDepartureBattlefield(countedPlayer);
+            if (count.Who == Definitions.QuantityDef.CountedPlayer.AttackedPlayer)
+                SetTriggeringPlayer(Firing.Attack?.Attacked as Player);
+            if (TriggeringPlayer is { } counted) counted.Game?.TrackDepartureBattlefield(counted);
         }
         // CR 608.2h. Only an interested frame keeps the exact spell and asks its card to freeze power at departure.
         if (ReadsCastSpellPower && e is Domain.DomainEvents.SpellCastEvent

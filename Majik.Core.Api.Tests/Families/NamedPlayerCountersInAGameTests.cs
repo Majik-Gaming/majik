@@ -98,6 +98,59 @@ public sealed class NamedPlayerCountersInAGameTests
         Assert.Equal(2, forkSource.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
+    [Fact]
+    public async Task TwoLethalHitsCountWhatEachPlayerControlledBeforeTheyLostAtTheSameTime()
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
+            carol: new(Life: 9), dave: new(Life: 9));
+        var dave = game.Players[3];
+        var first = Attacker(PlanetKillerInAGameTests.Name);
+        var second = Attacker(PlanetKillerInAGameTests.Name);
+        var bears = Attacker("Grizzly Bears");
+        game.Place(game.Bob, "Forest");
+        game.Place(game.Carol, "Forest");
+        game.Place(dave, "Forest");
+        // Phased out: treated as though it did not exist (CR 702.26b), for a player who is there and for one who left.
+        ((Permanent)game.Place(dave, "Forest")).SetPhasedStatus(new(dave.Id));
+        // A land creature that dies in the same check in which its controller loses (CR 704.3).
+        var arbor = (Permanent)game.Place(dave, "Dryad Arbor");
+        game.Script(dave).QueueBlockers(new BlockPlan([new(arbor, bears)]));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(first, game.Carol), new(second, dave), new(bears, dave)]));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.True(game.Carol.HasLost && dave.HasLost);
+        Assert.Equal(1, first.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(2, second.Counters.Count(CounterType.PlusOnePlusOne));
+
+        // CR 608.2h: a later turn keeps no battlefield that no ability can still ask for.
+        Assert.True(game.Game.Memory.TracksAnyBattlefield);
+        await game.RunTurnAsync(game.Bob, 3);
+        Assert.False(game.Game.Memory.TracksAnyBattlefield);
+
+        Permanent Attacker(string name)
+        {
+            var permanent = (Permanent)game.Place(game.Alice, name);
+            permanent.ClearSummoningSickness();
+            return permanent;
+        }
+    }
+
+    [Theory]
+    [InlineData("Storm Crow", false, 0)]
+    [InlineData("Storm Crow", true, 6)]
+    [InlineData("Grizzly Bears", false, 6)]
+    public void ABotValuesTheCountersOnlyOfAHitNobodyCanBlock(string creature, bool tapped, double worth)
+    {
+        using var game = new TestGame();
+        var planet = (Permanent)game.Place(game.Alice, PlanetKillerInAGameTests.Name);
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Forest");
+        var blocker = (Permanent)game.Place(game.Bob, creature);
+        if (tapped) blocker.Tap();
+
+        Assert.Equal(worth, AttackRewardPolicy.OnOpenHit(planet, game.Bob));
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]

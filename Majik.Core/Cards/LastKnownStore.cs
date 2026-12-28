@@ -25,7 +25,8 @@ internal class LastKnownStore
         Dictionary<Guid, ObjectSnapshot> latestPermanent, Dictionary<Guid, ObjectSnapshot> latestCast) =>
         (_snapshots, _latestPermanent, _latestCast) = (snapshots, latestPermanent, latestCast);
 
-    // CR 800.4i. Only a game with a firing that needs a departing player's battlefield adds this store.
+    // CR 800.4i. Only a game with a firing that needs a departing player's battlefield adds this store, and only until
+    // the firing is gone (Game.ForgetUnreferencedObjects).
     private sealed class WithPlayerBattlefields(LastKnownStore current)
         : LastKnownStore(current._snapshots, current._latestPermanent, current._latestCast)
     {
@@ -41,13 +42,17 @@ internal class LastKnownStore
 
     internal bool TracksAnyBattlefield => this is WithPlayerBattlefields;
 
-    internal bool TracksBattlefieldOf(PlayerRef player) =>
-        this is WithPlayerBattlefields memory && memory.Views.ContainsKey(player);
+    /// <summary>A named player whose last battlefield has not been kept yet. A player leaves once, so the first is the last.</summary>
+    internal bool AwaitsBattlefieldOf(PlayerRef player) =>
+        this is WithPlayerBattlefields memory && memory.Views.TryGetValue(player, out var kept) && kept is null;
 
     internal void RecordBattlefieldOf(PlayerRef player, CharacteristicsView view)
     {
-        if (this is WithPlayerBattlefields memory && memory.Views.ContainsKey(player)) memory.Views[player] = view;
+        if (AwaitsBattlefieldOf(player)) ((WithPlayerBattlefields)this).Views[player] = view;
     }
+
+    internal LastKnownStore WithoutBattlefields() =>
+        this is WithPlayerBattlefields ? new(_snapshots, _latestPermanent, _latestCast) : this;
 
     internal CharacteristicsView? BattlefieldOf(PlayerRef player) =>
         this is WithPlayerBattlefields memory ? memory.Views.GetValueOrDefault(player) : null;
