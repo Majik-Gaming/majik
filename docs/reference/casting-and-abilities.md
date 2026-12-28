@@ -655,7 +655,7 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 ## Reselecting who a creature attacks (CR 508.7)
 
-`AttackReselection.OfferAsync` is the one place an attack is moved; `ReselectAttack` is its effect. The `Attack`
+`AttackReselection.Offers.OfferAsync` is the one place an attack is moved; `ReselectAttack` is its effect. The `Attack`
 record keeps the player or permanent chosen at the declaration (`DeclaredTarget`, CR 508.7a): questions about
 who was attacked read it, questions about the defending player now read `Target` (CR 508.5). No attack trigger,
 cost, restriction or requirement applies to the new choice (508.7b). An entry that only triggers in one step is
