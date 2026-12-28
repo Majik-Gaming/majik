@@ -1,4 +1,5 @@
 using System.Text;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Cards.Types;
@@ -18,6 +19,25 @@ public sealed class DefinitionTextTests
     private const string Body = """
         {"layout":"Normal","faces":[{"printed":{"manaCost":"","types":[],"subtypes":[],"supertypes":[]},"abilities":[]}]}
         """;
+
+    [Theory]
+    [InlineData("Cathar Commando", 10_000)]
+    [InlineData("Expansion // Explosion", 18_000)]
+    public void WarmReadsHaveAnAllocationBudget(string name, int budget)
+    {
+        var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
+        var first = DefinitionText.Read(bytes, "Fixture", name);
+        for (var i = 0; i < 4; i++)
+            DefinitionText.Read(bytes, "Fixture", name);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var second = DefinitionText.Read(bytes, "Fixture", name);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.InRange(allocated, 1, budget);
+        Assert.Equal(first, second);
+        Assert.NotSame(first, second);
+        Assert.NotSame(first.Faces[0], second.Faces[0]);
+    }
 
     [Theory]
     [InlineData("""{"layout":"Normal","faces":[{"printed":{"types":[],"manaCost":"","power":2147483648}}]}""", "faces[0].printed.power")]
@@ -99,22 +119,33 @@ public sealed class DefinitionTextTests
     }
 
     [Fact]
-    public async Task ReadsTwoCardsConcurrently()
+    public async Task ThirtyTwoColdReadersGetIndependentCards()
     {
-        CardDefinition first = CardDefinition.Creature("One", "{W}", 1, 2);
-        CardDefinition second = CardDefinition.Creature("Two", "{R}", 2, 1);
-        using var ready = new Barrier(2);
-        await Task.WhenAll(Read(first), Read(second));
-
-        Task Read(CardDefinition card)
+        var cards = new[] { "Cathar Commando", "Expansion // Explosion" }.Select(NamedCardFactory.RequireDefinition).ToArray();
+        var bytes = cards.Select(card => DefinitionText.Write("Fixture", card)).ToArray();
+        var schema = new DefinitionSchema();
+        using var ready = new Barrier(32);
+        var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(index => Task.Factory.StartNew(() =>
         {
-            var text = DefinitionText.Write(card.Name, card);
-            return Task.Run(() =>
-            {
-                ready.SignalAndWait();
-                Assert.Equal(card, DefinitionText.Read(text, card.Name, card.Name));
-            });
+            var card = index % cards.Length;
+            ready.SignalAndWait();
+            return DefinitionText.Read(bytes[card], "Fixture", cards[card].Name, schema);
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)));
+
+        for (var i = 0; i < results.Length; i++)
+        {
+            Assert.Equal(cards[i % cards.Length], results[i]);
+            if (i >= cards.Length)
+                Assert.NotSame(results[i - cards.Length], results[i]);
         }
+    }
+
+    [Fact]
+    public void EscapedNamesResolveLikePlainUtf8()
+    {
+        Assert.Equal(new EffectDef.Draw(QuantityDef.Of(1)), DefinitionText.ReadValue(
+            """{"$t\u0079pe":"Dr\u0061w","c\u006funt":1}"""u8, typeof(EffectDef)));
+        Assert.Equal(CardSubtype.Human, DefinitionText.ReadValue("\"H\\u0075man\""u8, typeof(CardSubtype)));
     }
 
     [Fact]

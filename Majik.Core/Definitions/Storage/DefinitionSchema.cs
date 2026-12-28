@@ -1,28 +1,46 @@
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Reflection;
+using System.Text;
+using System.Text.Json;
 using Majik.Core.ValueObjects;
 using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions.Storage;
 
-/// <summary>The closed universe of definition values. Plans and slot tag maps bind on first use.</summary>
+/// <summary>Definition shapes bind on demand. The writer and roster guards also audit the full type set.</summary>
 internal sealed class DefinitionSchema
 {
-    private static readonly Lazy<DefinitionSchema> Engine = new(() => new(typeof(CardDefinition).Assembly.GetTypes()));
+    private static readonly Assembly EngineAssembly = typeof(CardDefinition).Assembly;
+    private static readonly Lazy<DefinitionSchema> Engine = new(() => new(EngineAssembly.GetTypes()));
+    private static readonly Lazy<DefinitionSchema> Reader = new(static () => new());
+    // Most variants live with their slot. These namespaces also contain variants used across slots.
+    // The roster guard checks this lookup against every declared slot and tag.
+    private static readonly string[] VariantNamespaces =
+    [
+        "Majik.Core.Definitions", "Majik.Core.CardData", "Majik.Core.CardData.MDFCs", "Majik.Core.CardText.Families",
+        "Majik.Core.Effects", "Majik.Core.Tokens",
+    ];
+
+    private sealed record ReadTag(byte[] Name, Type Type);
+    private readonly FrozenSet<Type>? _types;
     private readonly ConcurrentDictionary<Type, Lazy<DefinitionShape>> _shapes = new();
     private readonly ConcurrentDictionary<Type, Lazy<FrozenDictionary<string, Type>>> _tags = new();
     private readonly ConcurrentDictionary<(Type Slot, Type Wire), Type> _scalarTypes = new();
+    private readonly ConcurrentDictionary<(Type Slot, int Hash), ReadTag> _readTags = new();
 
     internal static DefinitionSchema Shared => Engine.Value;
-    internal FrozenSet<Type> Types { get; }
+    internal static DefinitionSchema ForRead => Reader.Value;
+    internal FrozenSet<Type> Types => _types ?? throw new InvalidOperationException("This schema binds definitions on demand.");
+
+    internal DefinitionSchema() { }
 
     internal DefinitionSchema(IEnumerable<Type> source)
     {
         var candidates = source.Where(t => !t.ContainsGenericParameters).ToHashSet();
         var types = new HashSet<Type>();
         Visit(typeof(IDefinitionData));
-        Types = types.ToFrozenSet();
+        _types = types.ToFrozenSet();
 
         void Visit(Type type)
         {
@@ -63,13 +81,26 @@ internal sealed class DefinitionSchema
 
     internal DefinitionShape Get(Type type)
     {
+        if (_shapes.TryGetValue(type, out var shape))
+            return shape.Value;
         if (!IsRecord(type))
             throw Error(type, "this type is outside the definition record set");
-        return _shapes.GetOrAdd(type, t => new(() => DefinitionShape.Bind(this, t))).Value;
+        return _shapes.GetOrAdd(type, static (t, schema) => new(() => DefinitionShape.Bind(schema, t)), this).Value;
     }
 
-    internal bool IsRecord(Type type) => Types.Contains(type) && !type.IsAbstract && !type.IsInterface
-        && !DefinitionValues.IsScalar(type) && DefinitionValues.Components(type) is null;
+    internal bool Contains(Type type)
+    {
+        if (_types is not null)
+            return _types.Contains(type);
+        if (DefinitionValues.IsScalar(type))
+            return !type.IsEnum || type.Assembly == EngineAssembly;
+        if (DefinitionValues.Components(type) is { } components)
+            return components.All(Contains);
+        return type.Assembly == EngineAssembly && !type.IsGenericType && IsData(type);
+    }
+
+    internal bool IsRecord(Type type) => _shapes.ContainsKey(type) || !type.IsAbstract && !type.IsInterface
+        && !DefinitionValues.IsScalar(type) && DefinitionValues.Components(type) is null && Contains(type);
 
     internal static string Tag(Type type) => (type.Namespace is { } ns ? type.FullName![(ns.Length + 1)..] : type.FullName!)
         .Replace('+', '.');
@@ -84,28 +115,88 @@ internal sealed class DefinitionSchema
     internal Type? ScalarType(Type slot, Type wire)
     {
         // A string in a polymorphic slot is a tag, and a number can identify one nested scalar.
-        if (wire == typeof(string))
-            return IsRecord(slot) && Get(slot).Scalar?.Type == wire ? slot : null;
-        var type = _scalarTypes.GetOrAdd((slot, wire), key =>
-        {
-            var candidates = Types.Where(candidate => (candidate == key.Slot || candidate.DeclaringType == key.Slot)
-                && IsRecord(candidate) && candidate.IsDefined(typeof(DefinitionScalarAttribute), false)
-                && Get(candidate).Scalar?.Type == key.Wire).ToArray();
-            return candidates.Length switch
-            {
-                0 => typeof(void),
-                1 => candidates[0],
-                _ => throw Error(key.Slot, "more than one record uses the same scalar token here; keep a tag on one of them"),
-            };
-        });
+        var type = _scalarTypes.GetOrAdd((slot, wire), static (key, schema) => schema.FindScalar(key.Slot, key.Wire), this);
         return type == typeof(void) ? null : type;
+    }
+
+    private Type FindScalar(Type slot, Type wire)
+    {
+        if (wire == typeof(string))
+            return IsRecord(slot) && Get(slot).Scalar?.Type == wire ? slot : typeof(void);
+        var candidates = _types is not null
+            ? _types.Where(t => t == slot || t.DeclaringType == slot)
+            : slot.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).Prepend(slot);
+        var chosen = typeof(void);
+        foreach (var candidate in candidates)
+        {
+            if (!IsScalarRecord(candidate, wire))
+                continue;
+            if (chosen != typeof(void))
+                throw Error(slot, "more than one record uses the same scalar token here; keep a tag on one of them");
+            chosen = candidate;
+        }
+        return chosen;
+    }
+
+    private bool IsScalarRecord(Type type, Type wire) => type.IsDefined(typeof(DefinitionScalarAttribute), false)
+        && IsRecord(type) && Get(type).Scalar?.Type == wire;
+
+    internal Type Resolve(Type slot, ref Utf8JsonReader token) => TryReadTag(slot, ref token)
+        ?? (_types is null ? Shared : this).Resolve(slot, token.GetString()!);
+
+    internal Type? TryReadTag(Type slot, ref Utf8JsonReader token)
+    {
+        if (_types is not null)
+            return null;
+        if (!token.ValueIsEscaped)
+            return ReadTagBytes(slot, token.ValueSpan, ref token);
+        Span<byte> unescaped = token.ValueSpan.Length <= 256 ? stackalloc byte[256] : new byte[token.ValueSpan.Length];
+        return ReadTagBytes(slot, unescaped[..token.CopyString(unescaped)], ref token);
+    }
+
+    private Type? ReadTagBytes(Type slot, scoped ReadOnlySpan<byte> bytes, ref Utf8JsonReader token)
+    {
+        var hash = new HashCode();
+        hash.AddBytes(bytes);
+        var key = (slot, hash.ToHashCode());
+        if (_readTags.TryGetValue(key, out var known) && token.ValueTextEquals(known.Name))
+            return known.Type;
+
+        Span<char> chars = bytes.Length <= 256 ? stackalloc char[256] : new char[bytes.Length];
+        var tag = chars[..token.CopyString(chars)];
+        if (tag.IndexOfAny("+,[]\\*&`\0") >= 0)
+            return null;
+        tag.Replace('.', '+');
+        var type = FindNamedTag(slot, tag);
+        if (type is not null)
+            _readTags.TryAdd(key, new(bytes.ToArray(), type));
+        return type;
+    }
+
+    private Type? FindNamedTag(Type slot, ReadOnlySpan<char> tag)
+    {
+        if (!slot.IsSealed && Find(string.Concat(slot.FullName.AsSpan(), "+", tag)) is { } nested)
+            return nested;
+        var ns = slot.Namespace;
+        if (ns is not null && Find(string.Concat(ns, ".", tag)) is { } local)
+            return local;
+        if (slot.IsSealed)
+            return null;
+        foreach (var other in VariantNamespaces)
+            if (other != ns && Find(string.Concat(other, ".", tag)) is { } variant)
+                return variant;
+        return null;
+
+        Type? Find(string fullName) => EngineAssembly.GetType(fullName) is { } type && type.FullName == fullName
+            && slot.IsAssignableFrom(type) && IsRecord(type)
+            && (type == slot || slot.IsAbstract || slot.IsInterface || typeof(IDefinitionData).IsAssignableFrom(type)) ? type : null;
     }
 
     internal Type Resolve(Type slot, string tag)
     {
         if (!Types.Contains(slot))
             throw Error(slot, "this slot is outside the definition type set");
-        var tags = _tags.GetOrAdd(slot, t => new(() => FindTags(t))).Value;
+        var tags = Tags(slot);
         if (tags.TryGetValue(tag, out var type))
             return type;
         var elsewhere = Types.Where(t => IsRecord(t) && (t.Name == tag || Tag(t) == tag)).Select(Tag).Order(StringComparer.Ordinal).ToArray();
@@ -113,6 +204,9 @@ internal sealed class DefinitionSchema
             + (elsewhere.Length > 0 ? $" ('{tag}' is {string.Join(" or ", elsewhere)})" : DidYouMean(tag, tags.Keys))
             + "; regenerate the card definitions if a record was renamed");
     }
+
+    internal FrozenDictionary<string, Type> Tags(Type slot) =>
+        _tags.GetOrAdd(slot, static (t, schema) => new(() => schema.FindTags(t)), this).Value;
 
     /// <summary>The known name closest to a mistyped one, as the end of a message, or nothing when none is close.</summary>
     internal static string DidYouMean(string given, IEnumerable<string> names)
@@ -169,7 +263,7 @@ internal sealed class DefinitionSchema
             return;
         }
         var actual = value.GetType();
-        if (!Types.Contains(actual) || !(Nullable.GetUnderlyingType(slot) ?? slot).IsAssignableFrom(actual))
+        if (!(_types ?? Shared.Types).Contains(actual) || !(Nullable.GetUnderlyingType(slot) ?? slot).IsAssignableFrom(actual))
             throw Error(slot, $"{actual.FullName} is outside the type set for this slot");
         if (value is Guid id && id != Guid.Empty)
             throw Error(slot, "only the symbolic defending player is allowed in a definition");

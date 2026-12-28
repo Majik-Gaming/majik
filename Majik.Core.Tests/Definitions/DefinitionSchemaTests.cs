@@ -44,6 +44,15 @@ public sealed class DefinitionSchemaTests
     }
 
     [Fact]
+    public void TagsDifferingOnlyInCaseFailTheRosterAudit()
+    {
+        var schema = new DefinitionSchema([typeof(SchemaTagFixture.Same), typeof(SchemaTagFixture.sAme)]);
+        var error = Assert.Throws<InvalidOperationException>(() => schema.Tags(typeof(IDefinitionData)));
+        Assert.Contains(typeof(SchemaTagFixture.Same).FullName!, error.Message, StringComparison.Ordinal);
+        Assert.Contains(typeof(SchemaTagFixture.sAme).FullName!, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task APrivatePositionalRecordGetsOnePlanEvenWhenFirstUsedConcurrently()
     {
         var schema = new DefinitionSchema([typeof(Ordinary)]);
@@ -154,4 +163,5 @@ public sealed class DefinitionSchemaTests
 internal static class SchemaTagFixture
 {
     internal sealed record Same : IDefinitionData;
+    internal sealed record sAme : IDefinitionData;
 }
