@@ -150,7 +150,7 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public void ADirectlyPhasedAuraStaysAttachedWhenItsHostIsStillAway(int seats)
+    public void AnAuraThatPhasesInBeforeItsHostIsPutIntoTheGraveyard(int seats)
     {
         using var size = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
@@ -161,13 +161,84 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
         PhaseGroups.Apply([aura], []);
         PhaseGroups.Apply([host], []);
         PhaseGroups.Apply([], [aura]);
+        Assert.True(aura.IsPresentOnBattlefield);
+        Assert.Null(aura.Enchanted);
         game.CheckStateBasedActions();
 
-        Assert.True(aura.IsPresentOnBattlefield);
-        Assert.Null(aura.AttachedTo);
-        Assert.Same(host, aura.RetainedAttachedTo);
+        // CR 702.26b,i, 704.5m. The host is treated as though it isn't on the battlefield.
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
         PhaseGroups.Apply([], [host]);
+        Assert.Empty(host.RetainedAttachments);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void AnEquipmentThatPhasesInBeforeItsHostStaysAndIsNotAttachedAgain(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        var aura = (Permanent)game.Place(game.Bob, "Steal Artifact");
+        blade.AttachTo(host);
+        aura.AttachTo(blade);
+
+        PhaseGroups.Apply([blade], []);
+        PhaseGroups.Apply([host], []);
+        PhaseGroups.Apply([], [blade]);
+        game.CheckStateBasedActions();
+
+        Assert.True(blade.IsPresentOnBattlefield);
+        Assert.Same(blade, aura.AttachedTo);
+        PhaseGroups.Apply([], [host]);
+        game.CheckStateBasedActions();
+
+        // CR 702.26i, 704.5n. It phased in unattached, and nothing attaches it later.
+        Assert.Null(blade.AttachedTo);
+        Assert.Empty(host.Attachments);
+        PhaseGroups.Apply([host], []);
+        Assert.True(blade.IsPresentOnBattlefield);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADirectlyPhasedAuraIsAttachedToAHostThatReturnsInTheSameEvent(bool auraFirst)
+    {
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Bob, "Pacifism");
+        aura.AttachTo(host);
+        PhaseGroups.Apply([aura], []);
+        PhaseGroups.Apply([host], []);
+
+        PhaseGroups.Apply([], auraFirst ? [aura, host] : [host, aura]);
+        game.CheckStateBasedActions();
+
         Assert.Same(host, aura.AttachedTo);
+    }
+
+    [Fact]
+    public async Task AnAttachmentWhoseHostLeavesTheGameWithItsOwnerStaysPhasedOut()
+    {
+        using var size = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        blade.AttachTo(host);
+        PhaseGroups.Apply([host], []);
+
+        var conceded = game.Game.ConcedeWhenNextChecked(game.Alice);
+        await game.ResolveAsync();
+        await conceded;
+        PhaseGroups.Apply([], [host, blade]);
+        game.CheckStateBasedActions();
+
+        // CR 702.26g, k. It doesn't phase in by itself, and what it would come back with is gone.
+        Assert.True(host.HasLeftTheGame);
+        Assert.True(blade.IsPhasedOut);
+        Assert.Equal(ZoneType.Battlefield, blade.Zone);
     }
 
     [Theory]
@@ -418,7 +489,7 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task TheRootBringsBackItsSurvivingDescendantAfterTheMiddleAttachmentLeaves()
+    public async Task AnAttachmentStaysPhasedOutWhenTheMiddleOfItsChainLeavesTheGame()
     {
         using var size = TestGame.AtLeastSeats(4);
         using var game = new TestGame();
@@ -436,10 +507,11 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
         Assert.True(blade.HasLeftTheGame);
         Assert.True(aura.IsPhasedOut);
         PhaseGroups.Apply([], [host]);
-        Assert.True(aura.IsPresentOnBattlefield);
-        Assert.Null(aura.Enchanted);
         game.CheckStateBasedActions();
-        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+
+        // CR 702.26g. It comes back along with what it is attached to, and the Equipment is gone.
+        Assert.True(host.IsPresentOnBattlefield);
+        Assert.True(aura.IsPhasedOut);
     }
 
     [Theory]

@@ -505,11 +505,13 @@ public class Permanent : Card
 
     internal Permanent? RetainedAttachedTo => State.RetainedEnchanted as Permanent;
 
-    // CR 702.26i, 400.7. Returning without the old host does not announce an unattachment.
-    internal void ForgetMissingAttachmentHost()
+    // CR 702.26b,d,i, 400.7. A permanent phases in unattached if its host has left or is itself still phased out:
+    // that host is treated as though it isn't on the battlefield. Nothing announces it (CR 702.26j).
+    internal void ForgetAbsentAttachmentHost()
     {
         if (ExistingPermanentState is not { } state
-            || state is not ({ Host.IsGone: true } or { PlayerHost.HasLost: true })) return;
+            || state is not ({ Host.IsGone: true } or { Host.Current: Permanent { IsPhasedOut: true } } or { PlayerHost.HasLost: true })) return;
+        RetainedAttachedTo?.State.ForgetAttachment(this);
         state.Host = null;
         state.PlayerHost = null;
     }

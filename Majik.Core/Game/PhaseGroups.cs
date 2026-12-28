@@ -24,8 +24,11 @@ internal static class PhaseGroups
                 || !(returning ??= new(ReferenceEqualityComparer.Instance)).Add(root)) continue;
 
             (incoming ??= []).Add(root);
+            // CR 702.26g. Each comes back along with what it is attached to, which stands before it in the
+            // group. One whose host has left the game doesn't come back.
             foreach (var link in root.PhasedCompanions)
-                if (link.Current is Permanent child && child.Phasing?.IndirectRoot == root.Ref && returning.Add(child))
+                if (link.Current is Permanent child && child.Phasing?.IndirectRoot == root.Ref
+                    && child.RetainedAttachedTo is { } host && returning.Contains(host) && returning.Add(child))
                     incoming.Add(child);
         }
         Commit(outgoing, incoming);
@@ -150,9 +153,9 @@ internal static class PhaseGroups
             if (incoming is not null)
                 foreach (var card in incoming)
                 {
-                    // CR 702.26i. A phased-out host is still the same object in the same
-                    // zone. SBAs defer attachment legality until that host is present.
-                    card.ForgetMissingAttachmentHost();
+                    // CR 702.26i. Asked once every member is back, so a host that returns in
+                    // the same event counts as there.
+                    card.ForgetAbsentAttachmentHost();
                     services?.Triggers.CreatureEntrySuppressorPhased(card, present: true);
                 }
 
