@@ -172,8 +172,8 @@ public static class PowerConduitFactory
                 var controller = rc.You(abilitySource);
 
                 // CR 608.2b — full resolution-time recheck.
-                if (source.Zone != ZoneType.Battlefield) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!source.IsPresentOnBattlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!ReferenceEquals(source.Controller, controller)) return;
                 if (!ReferenceEquals(target.Controller, controller)) return;
                 if (ReferenceEquals(source, target)) return; // "another"

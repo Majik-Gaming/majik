@@ -106,7 +106,7 @@ public static class PendelhavenFactory
 
                 // CR 608.2b — illegal target on resolution (left the
                 // battlefield) → no-op. Defence-in-depth zone check.
-                if (creature.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
+                if (!creature.IsPresentOnBattlefield) return;
 
                 // Register against the target creature's own effects service.
                 // Without one (shape-only target) the pump is a documented

@@ -175,7 +175,7 @@ public static class ShadowspearFactory
                 // (left the battlefield), the rules engine will have
                 // dropped it from ChosenTargets; double-check zone here
                 // for defence in depth.
-                if (creature.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
+                if (!creature.IsPresentOnBattlefield) return;
 
                 continuousEffectsInPlay.Register(
                     AbilityEffects.RemoveUntilEndOfTurn(creature, "Indestructible"));

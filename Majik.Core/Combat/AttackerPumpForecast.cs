@@ -34,7 +34,7 @@ public sealed class AttackerPumpForecast
         {
             var trigger = triggers[i];
             if (trigger.Definition is not { } frame || AttackerPump.Of(frame) is not { } pump
-                || trigger.Source is not Permanent { Zone: ZoneType.Battlefield } source
+                || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || !ReferenceEquals(source.Controller, controller) || !trigger.IsActiveFace()) continue;
             if (pump.Power is QuantityDef.OtherAttackingCreaturesSharingType) counted++;
             else power += pump.Power.Printed.GetValueOrDefault();

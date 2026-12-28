@@ -113,7 +113,7 @@ public static class BloodchiefAscensionFactory
             $"{CardName}: put a quest counter on it (CR 121)",
             ctx =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 if (!AnOpponentLostLife(ctx.You(abilitySource))) return; // CR 603.4 recheck
                 CountersService.Add(abilitySource, CounterType.Quest, 1);
             });

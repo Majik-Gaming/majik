@@ -122,7 +122,7 @@ public static class SleepCursedFaerieFactory
     /// </summary>
     private static void StunAwareUntap(Permanent card)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         if (card.Counters.Count(CounterType.Stun) > 0)
         {

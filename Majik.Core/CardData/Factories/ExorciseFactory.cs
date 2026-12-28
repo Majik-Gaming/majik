@@ -135,7 +135,7 @@ public static class ExorciseFactory
                             // Re-check both that it is still on the battlefield
                             // and that it still matches the predicate (a pumped
                             // creature may have dropped below power 4).
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             if (!IsLegalTarget(target)) return;
 
                             // CR 701.20 — exile (not "destroy"); Indestructible

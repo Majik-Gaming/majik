@@ -853,7 +853,7 @@ public static class ManlandBinder
             {
                 var chosen = FirstChosen(trigger);
                 if (chosen is not Permanent target) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 // CR 608.2b — "you control" recheck against the trigger's
                 // controller (CR 109.5, 603.3a).
@@ -988,7 +988,7 @@ public static class ManlandBinder
             {
                 var chosen = FirstChosen(trigger);
                 if (chosen is not Permanent target || !target.IsEffectivelyCreature()) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (ReferenceEquals(target, land)) return; // "another"
                 ResolvingGame.Effects(rc, effects).Register(PtEffects.PumpUntilEndOfTurn(target, p, t));
                 Majik.Core.Primitives.Fx.Untap(target);
@@ -1033,7 +1033,7 @@ public static class ManlandBinder
             {
                 var chosen = FirstChosen(trigger);
                 if (chosen is not Permanent target || !target.IsEffectivelyCreature()) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (ReferenceEquals(target, land)) return; // "other"
                 ResolvingGame.Effects(rc, effects).Register(PtEffects.BecomesPtUntilEndOfTurn(target, p, t));
             });

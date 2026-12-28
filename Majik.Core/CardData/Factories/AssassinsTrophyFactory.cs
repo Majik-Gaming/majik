@@ -99,7 +99,7 @@ public static class AssassinsTrophyFactory
                             if (raw is not Permanent target) return;
 
                             // CR 608.2b — resolution-time legality check.
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // Opponent-controls check: if the target's
                             // controller is the same player as the caster

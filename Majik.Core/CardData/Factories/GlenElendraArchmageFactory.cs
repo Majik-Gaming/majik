@@ -122,7 +122,7 @@ public static class GlenElendraArchmageFactory
                 // CR 701.16a — route through the bus-aware Fx.Sacrifice overload
                 // in a game so PermanentSacrificedEvent fires; bus-less
                 // = move only. Idempotent guard against stale activations.
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     var controller = rc.You(abilitySource);
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);

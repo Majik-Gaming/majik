@@ -176,7 +176,7 @@ public static class OblivionStoneFactory
                 // publishes PermanentSacrificedEvent (CR 701.16a); the live
                 // activation path already moved + published via the sac cost,
                 // so this no-ops there (single publish either way).
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
                 }

@@ -184,7 +184,7 @@ public static class WailOfWarFactory
                              .Creatures()
                              .ToList())
                 {
-                    if (creature.Zone != ZoneType.Battlefield) continue;
+                    if (!creature.IsPresentOnBattlefield) continue;
 
                     // Shape-only guard: skip when ActiveEffects is null (test
                     // fixtures without a live ContinuousEffectsService).

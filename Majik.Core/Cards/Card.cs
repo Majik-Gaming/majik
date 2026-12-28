@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -740,7 +741,11 @@ public partial class Card : ICard
     private protected virtual Card Identity => this;
 
     /// <summary>CR 702.26b,d. Whether the rules see this object on the battlefield.</summary>
-    internal bool IsPresentOnBattlefield => Zone == ZoneType.Battlefield && this is not Permanent { IsPhasedOut: true };
+    public bool IsPresentOnBattlefield
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => _zone == ZoneType.Battlefield && this is not Permanent { IsPhasedOut: true };
+    }
 
     public ZoneType Zone
     {

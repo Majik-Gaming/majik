@@ -137,7 +137,7 @@ public static class WildwoodMentorFactory
             {
                 // CR 608.2 — re-check Wildwood Mentor is still on the
                 // battlefield at resolution; otherwise nothing happens.
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1);
             });
 

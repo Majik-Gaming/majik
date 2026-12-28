@@ -154,7 +154,7 @@ public static class BileBlightFactory
         // still be a creature on the battlefield, else the entire spell does
         // nothing (no same-name sweep without a legal target).
         if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         // CR 201.2 / 707.2 — same-name matching reads the EFFECTIVE name so a
         // clone of the target (whose printed Card.Name differs but whose copied

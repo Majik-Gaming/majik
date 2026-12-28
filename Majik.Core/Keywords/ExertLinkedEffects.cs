@@ -25,7 +25,7 @@ public sealed class SourceGetsUntilEndOfTurnEffect(int power, int toughness, IRe
 
     public ValueTask ExecuteAsync(ResolutionContext ctx)
     {
-        if (ctx.Source is not { Zone: ZoneType.Battlefield } source || ctx.SourceHasLeft(source)) return ValueTask.CompletedTask;
+        if (ctx.Source is not { IsPresentOnBattlefield: true } source || ctx.SourceHasLeft(source)) return ValueTask.CompletedTask;
         var effects = ((Players.Player?)ctx.Controller)?.Game?.Services.Effects ?? source.ActiveEffects;
         if (effects is null) return ValueTask.CompletedTask;
         if (Power != 0 || Toughness != 0) effects.Register(PtEffects.PumpUntilEndOfTurn(source, Power, Toughness));
@@ -129,7 +129,7 @@ public sealed class TapTheTargetEffect : IEffect
 
     public ValueTask ExecuteAsync(ResolutionContext ctx)
     {
-        if (ctx.ChosenTargets is [[Permanent { Zone: ZoneType.Battlefield } target, ..], ..])
+        if (ctx.ChosenTargets is [[Permanent { IsPresentOnBattlefield: true } target, ..], ..])
             Primitives.Fx.Tap(target, (Players.Player?)ctx.Controller);
         return ValueTask.CompletedTask;
     }

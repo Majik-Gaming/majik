@@ -102,7 +102,7 @@ public static class AngrathsMaraudersFactory
         {
             replacements.Register<DamageIntent>(new DamageDoubleReplacement(
                 intent =>
-                    abilitySource.Zone == ZoneType.Battlefield
+                    abilitySource.IsPresentOnBattlefield
                     && SourceControlledBy(intent, abilitySource.Controller)
                     && TargetIsOpponentOrTheirPermanent(intent, abilitySource.Controller), source: card));
         }

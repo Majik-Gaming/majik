@@ -93,7 +93,7 @@ public static class BecomeImmenseFactory
                     {
                         // CR 608.2b — fizzle on illegal target at resolve time.
                         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-                        if (target.Zone != ZoneType.Battlefield) return;
+                        if (!target.IsPresentOnBattlefield) return;
                         if (target.ActiveEffects == null) return;
 
                         // Layer 7c +P/+T grant with EOT expiry. Same pattern

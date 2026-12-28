@@ -112,7 +112,7 @@ public static class PortableHoleFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — illegal-on-resolution checks.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 // CR 109.5 — must be an opponent's permanent at resolution.
                 if (ReferenceEquals(target.Controller, rc.You(abilitySource))) return;

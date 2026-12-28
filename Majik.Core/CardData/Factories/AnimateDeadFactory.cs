@@ -120,7 +120,7 @@ public static class AnimateDeadFactory
     private static async ValueTask SacrificeAttachedAsync(Permanent? bearer, ResolutionContext rc)
     {
         if (bearer == null) return;
-        if (bearer.Zone != ZoneType.Battlefield) return;
+        if (!bearer.IsPresentOnBattlefield) return;
 
         // "That creature's controller sacrifices it."
         if (bearer.Controller is { } holder)

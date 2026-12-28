@@ -31,7 +31,7 @@ public sealed class TapWhiteCreaturesAdditionalCost : IAdditionalCost, ITapChoic
         player == null
             ? Array.Empty<Permanent>()
             : SacrificeChoice.Controlled(player)
-                .Where(p => p.Zone == ZoneType.Battlefield && !p.IsTapped && p.IsEffectivelyCreature()
+                .Where(p => p.IsPresentOnBattlefield && !p.IsTapped && p.IsEffectivelyCreature()
                             && CurrentCharacteristics.Colors(p).Contains(ManaColor.White))
                 .ToList();
 

@@ -24,7 +24,7 @@ internal static partial class DrawRule
 
         List<TriggeredAbility>? candidates = null;
         foreach (var trigger in manager.CombatForecastTriggers)
-            if (trigger.Source is Permanent { Zone: ZoneType.Battlefield } source
+            if (trigger.Source is Permanent { IsPresentOnBattlefield: true } source
                 && ReferenceEquals(source.Controller, self) && trigger.IsActiveFace()
                 // Its mode is chosen as it goes on the stack, and another mode need not draw (CR 603.3c, 700.2b).
                 && trigger.DefinedEffect is not EffectDef.Modal

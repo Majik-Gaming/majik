@@ -119,7 +119,7 @@ public static class SolitarySanctuaryFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — illegal target at resolution = no effect.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.21 — tap, attributed to this card's controller so the
@@ -179,7 +179,7 @@ public static class SolitarySanctuaryFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — re-check legality at resolution.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 122.1 — one +1/+1 counter.

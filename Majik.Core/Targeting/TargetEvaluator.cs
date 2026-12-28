@@ -106,7 +106,7 @@ public static class TargetEvaluator
     internal static ILookup<Guid, object> ByController(TargetSpec unbound, GameContext game, TargetChooser chooser) =>
         Candidates(unbound, game, chooser)
             .OfType<Permanent>()
-            .Where(permanent => permanent is { Zone: ZoneType.Battlefield, HasLeftTheGame: false }
+            .Where(permanent => permanent is { IsPresentOnBattlefield: true, HasLeftTheGame: false }
                 && (permanent.Controller ?? permanent.Owner) is { IsInGame: true })
             .ToLookup(permanent => (permanent.Controller ?? permanent.Owner)!.Id, permanent => (object)permanent);
 
@@ -178,7 +178,7 @@ public static class TargetEvaluator
                   || o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source))) return false;
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
             ? card.Ref == origin || BecameInAGraveyard(card, origin) : ReferenceEquals(o, chooser.Source))) return false;
-        if (spec.EachOpponent && (o is not Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent
+        if (spec.EachOpponent && (o is not Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } permanent
             || (permanent.Controller ?? permanent.Owner) is not { IsInGame: true } seat
             || !ReferenceEquals(seat.Game, chooser.Controller.Game)
             || (spec.OpponentSeat is { } id ? seat.Id != id : !CardData.ContextOpponents.AreOpposed(chooser.Controller, seat))))

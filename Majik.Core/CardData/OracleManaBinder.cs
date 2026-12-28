@@ -766,7 +766,7 @@ public static class OracleManaBinder
                 manaGenerated: ManaCost.Parse(color),
                 canActivateCheck: ManaRead.Cost(() =>
                     !land.IsTapped
-                    && land.Zone == Majik.Core.Zones.ZoneType.Battlefield
+                    && land.IsPresentOnBattlefield
                     && land.Counters.Count(Majik.Core.Counters.CounterType.Mining) >= 1),
                 additionalCostPayer: ManaAbilityCosts.RemovesCounter(Majik.Core.Counters.CounterType.Mining, "Removes a mining counter", _ => RemoveMiningCounterAndMaybeSacrifice(land, controller), sacrificesWhenEmpty: true)));
         }

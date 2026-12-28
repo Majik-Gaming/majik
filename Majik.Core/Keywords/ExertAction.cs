@@ -38,7 +38,7 @@ public static class ExertAction
     {
         ArgumentNullException.ThrowIfNull(permanent);
         ArgumentNullException.ThrowIfNull(player);
-        if (permanent.Zone != ZoneType.Battlefield) return false;
+        if (!permanent.IsPresentOnBattlefield) return false;
 
         var bus = eventBus ?? player.Bus;
         UntapStepRestrictions.SkipNextUntapStepOf(permanent, player);

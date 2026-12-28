@@ -194,7 +194,7 @@ public static class DevourerOfDestinyFactory
 
         if (chosen[0][0] is not Card permCard) return;
         // CR 608.2b — illegal-on-resolution check.
-        if (permCard.Zone != ZoneType.Battlefield) return;
+        if (!permCard.IsPresentOnBattlefield) return;
         if (CurrentCharacteristics.Colors(permCard).Count == 0) return;
 
         await ExilePermanentAsync(permCard, owner, zones, rc).ConfigureAwait(false);

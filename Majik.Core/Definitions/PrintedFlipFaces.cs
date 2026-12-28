@@ -190,7 +190,7 @@ internal static partial class PrintedFlipFaces
                     && (CurrentCharacteristics.HasSubtype(card, CardSubtype.Spirit) || CurrentCharacteristics.HasSubtype(card, CardSubtype.Arcane))),
                 effects: [new BoundTrigger(this, Line, async rc =>
                 {
-                    if (source.Zone == ZoneType.Battlefield && !rc.SourceHasLeft(source)
+                    if (source.IsPresentOnBattlefield && !rc.SourceHasLeft(source)
                         && await May(rc, source, "Put a ki counter on this creature?").ConfigureAwait(false))
                         Services.CountersService.Add(source, CounterType.Ki, 1);
                 })], activeZones: [ZoneType.Battlefield]));

@@ -119,7 +119,7 @@ public static class WorldBreakerFactory
                 // CR 608.2b — re-check at resolution.
                 if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 await ExileFromBattlefieldAsync(target, owner, ResolvingGame.Zones(rc, zones), rc).ConfigureAwait(false);
             });
@@ -175,7 +175,7 @@ public static class WorldBreakerFactory
 
                 // CR 608.2b — re-check colour + on-battlefield at
                 // resolution.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (CardColors.GetColors(target).Count == 0) return;
 
                 await ExileFromBattlefieldAsync(target, owner, ResolvingGame.Zones(resolving, zones), resolving).ConfigureAwait(false);

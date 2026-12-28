@@ -142,7 +142,7 @@ public static class LegionLeadershipFactory
         // with a live continuous-effects service are affected. #4352 — a
         // creature by its current types (an animated land too, CR 613.1d).
         if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (target.ActiveEffects == null) return;
 
         // CR 613.4d — "double target creature's power" samples X (the

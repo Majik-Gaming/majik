@@ -84,7 +84,7 @@ public static class SnapbackFactory
                         // battlefield since cast) → no-op.
                         if (resolved is not ICard card) return;
                         if (card.Owner == null) return;
-                        if (card.Zone != ZoneType.Battlefield) return;
+                        if (!card.IsPresentOnBattlefield) return;
                         await Fx.BounceToHandAsync(card, rc, zoneService).ConfigureAwait(false);
                     }),
                 };

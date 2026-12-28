@@ -261,7 +261,7 @@ public static class HangarbackWalkerFactory
             $"{CardName}: put a +1/+1 counter on self",
             ctx =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, null));
             });
 

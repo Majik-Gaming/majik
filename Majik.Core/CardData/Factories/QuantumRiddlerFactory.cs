@@ -108,7 +108,7 @@ public static class QuantumRiddlerFactory
             description:
                 "As long as you have one or fewer cards in hand, if you would draw "
                 + "one or more cards, you draw that many cards plus one instead.",
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield
                                   && (abilitySource.Controller?.Zones.Hand.GetCards().Count() ?? int.MaxValue) <= 1,
             applyEffect: null));
 
@@ -159,7 +159,7 @@ public sealed class QuantumRiddlerDrawCountReplacement : IReplacementEffect<Draw
     public bool Applies(DrawCountIntent intent, IReadOnlyList<object> history)
     {
         if (intent is null) return false;
-        if (_source.Zone != ZoneType.Battlefield) return false;
+        if (!_source.IsPresentOnBattlefield) return false;
         if (!ReferenceEquals(intent.Player, _source.Controller)) return false;
         // "if you would draw one or more cards".
         if (intent.Count < 1) return false;

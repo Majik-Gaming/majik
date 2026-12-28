@@ -126,7 +126,7 @@ public static class CombatDamageAssignment
                 {
                     sharedBlocker = true;
                 }
-                if (a.Attacker.Zone == ZoneType.Battlefield) list.Add(a.Attacker);
+                if (a.Attacker.IsPresentOnBattlefield) list.Add(a.Attacker);
             }
         }
 
@@ -142,7 +142,7 @@ public static class CombatDamageAssignment
         foreach (var a in attackers)
         {
             var attacker = a.Attacker;
-            if (attacker.Zone != ZoneType.Battlefield || !dealsDamage(attacker)) continue;
+            if (!attacker.IsPresentOnBattlefield || !dealsDamage(attacker)) continue;
             var amount = attacker.CombatDamagePower();
             if (amount <= 0) continue;
             var attacked = AttackedRecipient(a.Defending);
@@ -161,7 +161,7 @@ public static class CombatDamageAssignment
             if (choices is null && a.Blockers.Count == 1 && !trample)
             {
                 var blocker = a.Blockers[0];
-                if (blocker.Zone == ZoneType.Battlefield) result.Add(new(attacker, blocker, amount));
+                if (blocker.IsPresentOnBattlefield) result.Add(new(attacker, blocker, amount));
                 continue;
             }
             if (AttackerChoice(a, attacked, amount, trample, spill) is not { } choice) continue;
@@ -179,7 +179,7 @@ public static class CombatDamageAssignment
             declaredBlockers, static b => b.Controller, defendingPlayers ?? [], activePlayer: null);
         foreach (var b in inApnapOrder)
         {
-            if (b.Zone != ZoneType.Battlefield || !dealsDamage(b)) continue;
+            if (!b.IsPresentOnBattlefield || !dealsDamage(b)) continue;
             var amount = b.CombatDamagePower();
             var targets = blocked![b];
             if (amount <= 0 || targets.Count == 0) continue;
@@ -368,7 +368,7 @@ public static class CombatDamageAssignment
 
         var recipients = new List<CombatDamageRecipient>(a.Blockers.Count + (spill is not null ? 2 : trample ? 1 : 0));
         foreach (var blocker in a.Blockers)
-            if (blocker.Zone == ZoneType.Battlefield)
+            if (blocker.IsPresentOnBattlefield)
                 recipients.Add(new(blocker, Lethal(attacker, blocker)));
         if (recipients.Count == 0 && !trample) return null;
         if (trample && attacked is not null)
@@ -387,7 +387,7 @@ public static class CombatDamageAssignment
     private static object? AttackedRecipient(object? defending) => defending switch
     {
         Player p => p,
-        Permanent p when p.Zone == ZoneType.Battlefield && (p.IsBattle || p.IsEffectivePlaneswalker()) => p,
+        Permanent p when p.IsPresentOnBattlefield && (p.IsBattle || p.IsEffectivePlaneswalker()) => p,
         _ => null,
     };
 

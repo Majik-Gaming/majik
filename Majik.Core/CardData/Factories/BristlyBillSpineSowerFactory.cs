@@ -146,7 +146,7 @@ public static class BristlyBillSpineSowerFactory
 
                 var raw = chosen[0][0];
                 if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-                if (target.Zone != ZoneType.Battlefield) return; // CR 608.2b
+                if (!target.IsPresentOnBattlefield) return; // CR 608.2b
 
                 CountersService.Add(target, CounterType.PlusOnePlusOne, 1);
             });

@@ -126,7 +126,7 @@ public static class QuirionBeastcallerFactory
                 if (diesTrigger.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
 
                 // CR 608.2b — resolution-time legality.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // CR 608.2g — last-known-information. Quirion has already
                 // moved to the graveyard; counters persist on the card

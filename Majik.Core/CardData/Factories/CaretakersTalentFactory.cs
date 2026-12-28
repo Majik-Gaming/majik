@@ -209,7 +209,7 @@ public static class CaretakersTalentFactory
                 var target = copyTrigger?.ChosenTargets.FirstOrDefault() is { Count: > 0 } chosen
                     ? chosen[0] as Permanent
                     : controller.Zones.Battlefield.CardsView.OfType<Permanent>().FirstOrDefault(card => card.IsToken);
-                if (target is { IsToken: true, Zone: ZoneType.Battlefield } && target.Controller == controller)
+                if (target is { IsToken: true, IsPresentOnBattlefield: true } && target.Controller == controller)
                     await TokenFactory.CreateCopiesAsync(target, controller, rc, zones: ResolvingGame.Zones(rc, zoneService))
                         .ConfigureAwait(false);
             });

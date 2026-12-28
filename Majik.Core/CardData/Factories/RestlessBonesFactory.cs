@@ -128,7 +128,7 @@ public static class RestlessBonesFactory
                 // CR 608.2b — resolution-time legality. The rules engine
                 // drops illegal targets from ChosenTargets; double-check the
                 // zone here for defence in depth.
-                if (creature.Zone != ZoneType.Battlefield) return;
+                if (!creature.IsPresentOnBattlefield) return;
 
                 continuousEffectsInPlay.Register(
                     AbilityEffects.GrantUntilEndOfTurn(creature, "Swampwalk"));

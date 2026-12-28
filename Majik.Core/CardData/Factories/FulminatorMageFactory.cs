@@ -113,7 +113,7 @@ public static class FulminatorMageFactory
                 if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)) return;
                 if (target.Owner == null) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 await DestroyToOwnersGraveyardAsync(target, rc).ConfigureAwait(false);
             });

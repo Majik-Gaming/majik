@@ -107,7 +107,7 @@ public static class UndyingMaliceFactory
     {
         // CR 608.2b — target must still be a creature on the battlefield.
         if (raw is not Creature target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (target.ActiveEffects == null) return;
 
         // CR 613.1f — Layer-6 ability grant. Self-sourced (the granted creature

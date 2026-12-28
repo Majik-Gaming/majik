@@ -139,7 +139,7 @@ public static class BakeIntoAPieFactory
                             // the destroy half only. An illegal target does not
                             // stop the second sentence (the Food mint).
                             if (resolved is Permanent target
-                                && target.Zone == ZoneType.Battlefield
+                                && target.IsPresentOnBattlefield
                                 && CurrentCharacteristics.HasType(target, CardType.Creature))
                             {
                                 // CR 701.7 — Destroy. Indestructible

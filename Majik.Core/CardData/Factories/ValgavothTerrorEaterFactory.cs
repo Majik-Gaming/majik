@@ -207,7 +207,7 @@ public sealed class ValgavothExileReplacement : IReplacementEffect<ZoneMoveInten
         // CR 113.6 — the static replacement is active only while Valgavoth is on
         // the battlefield. Callers Unregister on leave; this is a belt-and-braces
         // guard.
-        if (_valgavoth.Zone != ZoneType.Battlefield) return false;
+        if (!_valgavoth.IsPresentOnBattlefield) return false;
 
         var controller = _valgavoth.Controller;
         if (controller == null) return false;

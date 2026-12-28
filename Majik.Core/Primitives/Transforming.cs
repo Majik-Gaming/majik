@@ -69,7 +69,7 @@ public static class Transforming
         DayNightDesignation designation, out MdfcState faces)
     {
         faces = permanent.MdfcState!;
-        if (permanent.Zone != ZoneType.Battlefield || permanent.IsFaceDown || faces is null) return false;
+        if (!permanent.IsPresentOnBattlefield || permanent.IsFaceDown || faces is null) return false;
         var print = permanent.PrintedDefinition;
         if (faces.BackFaceCharacteristics is null && print?.Layout is not (Layout.Transform or Layout.ModalDfc)) return false;
         if (print?.Faces.Count == 2 && print.Faces[faces.IsBackFace ? 0 : 1].Printed.Types

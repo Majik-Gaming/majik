@@ -81,7 +81,7 @@ internal static class BlockDeclaring
         // block.
         var declared = proposals
             .SelectMany(p => p.Declared!.Blockers.Where(b =>
-                b.Blocker.Zone == ZoneType.Battlefield && ReferenceEquals(b.Blocker.Controller, p.Request.Defender)))
+                b.Blocker.IsPresentOnBattlefield && ReferenceEquals(b.Blocker.Controller, p.Request.Defender)))
             .ToList();
         combat.DeclareBlockers(declared);
         // CR 509.1i — one event per blocker and attacker pair ("whenever ~

@@ -229,7 +229,7 @@ public sealed class WardenOfTheInnerSkyFlyingVigilanceEffect : StaticAbilityEffe
     /// reached the total-counter threshold (CR 122.1 / 122.6 / 702.9 /
     /// 702.20).</summary>
     public override bool IsActive() =>
-        _source.Zone == ZoneType.Battlefield
+        _source.IsPresentOnBattlefield
         && _source.Counters.All.Values.Sum()
             >= WardenOfTheInnerSkyFactory.KeywordCounterThreshold;
 

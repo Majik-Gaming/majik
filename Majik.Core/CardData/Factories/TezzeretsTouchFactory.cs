@@ -221,9 +221,9 @@ public sealed class AuraAnimateArtifactEffect : StaticAbilityEffect
     public override Permanent? Source => _aura;
 
     public override bool IsActive() =>
-        _aura.Zone == ZoneType.Battlefield
+        _aura.IsPresentOnBattlefield
         && _aura.AttachedTo != null
-        && _aura.AttachedTo.Zone == ZoneType.Battlefield;
+        && _aura.AttachedTo.IsPresentOnBattlefield;
 
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
 

@@ -149,7 +149,7 @@ public static class TidebinderMageFactory
         // CR 608.2b — re-check legality at resolution: the target must still be
         // a red/green creature on the battlefield. (If it changed zones or lost
         // its red/green colour, the ability does nothing.)
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
         if (!IsRedOrGreen(target)) return;
 

@@ -135,7 +135,7 @@ public static class ServantOfTheScaleFactory
 
                 // CR 608.2b — resolution-time legality: the target must still be
                 // a creature on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // CR 608.2g — last-known-information count off the dying card.
                 var x = rc.SourceView(abilitySource).Status.Counters.Count(CounterType.PlusOnePlusOne);

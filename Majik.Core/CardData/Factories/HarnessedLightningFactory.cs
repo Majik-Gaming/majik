@@ -160,7 +160,7 @@ public static class HarnessedLightningFactory
                             // the damage step fizzles; the energy gain
                             // above already committed.
                             if (targetRaw is not Creature target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // Agent picks X. ChooseXAsync is the
                             // cast-time variable-cost surface (CR 107.3c);

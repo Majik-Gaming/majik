@@ -207,7 +207,7 @@ public static class PyroblastFactory
 
             // CR 608.2b — resolution-time legality re-check.
             if (resolved is not Permanent target) return;
-            if (target.Zone != ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
 
             // CR 608.2c — "if it's blue" intervening condition; a non-blue
             // permanent is a clean no-op (not destroyed).

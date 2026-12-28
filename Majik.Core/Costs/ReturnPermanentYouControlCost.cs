@@ -45,7 +45,7 @@ public sealed class ReturnPermanentYouControlCost : ICost, IChooseCardsCost, IRe
         player == null
             ? []
             : Majik.Core.Primitives.SacrificeChoice.Controlled(player).OfType<Permanent>()
-                .Where(p => p.Zone == ZoneType.Battlefield && ReferenceEquals(p.Controller ?? player, player) && _eligible(p))
+                .Where(p => p.IsPresentOnBattlefield && ReferenceEquals(p.Controller ?? player, player) && _eligible(p))
                 .OrderByDescending(p => p.IsTapped)
                 .ToList<ICard>();
 

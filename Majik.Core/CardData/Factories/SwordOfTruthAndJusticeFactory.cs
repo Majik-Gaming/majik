@@ -149,7 +149,7 @@ public static class SwordOfTruthAndJusticeFactory
 
                 // 1) +1/+1 counter on equipped creature (CR 121.2).
                 var equipped = ctx.SourceView(abilitySource).Status.AttachedTo;
-                if (equipped is { Zone: ZoneType.Battlefield })
+                if (equipped is { IsPresentOnBattlefield: true })
                 {
                     CountersService.Add(equipped, CounterType.PlusOnePlusOne, 1);
                 }

@@ -82,7 +82,7 @@ internal static class ManaRead
         {
             // A preview of a card outside the battlefield uses its owner. In
             // play, read the current controller, including after a control change.
-            var controller = source.Controller ?? (source.Zone == Zones.ZoneType.Battlefield ? null : source.Owner);
+            var controller = source.Controller ?? (source.IsPresentOnBattlefield ? null : source.Owner);
             var cards = controller?.Zones.Battlefield.GetCards() ?? [];
             return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
         }, boardSelection: readOnly is null ? null : ControlledSelection(readOnly)).Live;
@@ -105,7 +105,7 @@ internal static class ManaRead
     {
         Player Reader() => source.Controller ?? owner;
         return new ManaRead<bool>(ManaReadFrom.CouldProduce,
-            state => source.Zone == Zones.ZoneType.Battlefield
+            state => source.IsPresentOnBattlefield
                 && ManaCouldProduce.Has(Reader(), scope, type, state?.Unavailable)).Live;
     }
 
@@ -116,7 +116,7 @@ internal static class ManaRead
         var any = set.ColorsOnly ? ManaTypes.Colors : ManaTypes.Colors | ManaTypes.Colorless;
         Player Reader() => source.Controller ?? owner;
         return new ManaRead<bool>(ManaReadFrom.CouldProduce,
-            state => source.Zone == Zones.ZoneType.Battlefield
+            state => source.IsPresentOnBattlefield
                 && !ManaCouldProduce.Has(Reader(), set.Lands, any, state?.Unavailable)).Live;
     }
 
@@ -152,7 +152,7 @@ internal static class ManaRead
     internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted, ObjectFilter affected) =>
         new ManaRead<bool>(ManaReadFrom.GrantedTap, state =>
         {
-            if (granter.Zone != ZoneType.Battlefield) return false;
+            if (!granter.IsPresentOnBattlefield) return false;
             if (state is null) return true;
             if (state.IsUnavailable(granter)) return false;
             if (state.CharacteristicView(Sublayer.Abilities, needsBoardFacts: true) is not { } projected) return true;
@@ -173,7 +173,7 @@ internal static class ManaRead
 
         return new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
         {
-            var controller = source.Controller ?? (source.Zone == ZoneType.Battlefield ? null : source.Owner);
+            var controller = source.Controller ?? (source.IsPresentOnBattlefield ? null : source.Owner);
             return controller is not null
                 && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
                     beforeActivation: true, basicLandTypesOnly, minimum) == true;
@@ -301,7 +301,7 @@ internal abstract record PostCostManaRead(Permanent Source, ObjectFilter Filter)
 
     internal ManaCost Live(Player controller) => Read(controller, null)!;
     internal ManaCost? In(ManaPaymentState after) => Read(after.Payer, after);
-    internal ManaCost Preview(Player controller) => Source.Zone == ZoneType.Battlefield
+    internal ManaCost Preview(Player controller) => Source.IsPresentOnBattlefield
         ? In(ManaPaymentState.Start(controller).WithTap(Source)) ?? PreviewFallback
         : PreviewFallback;
 

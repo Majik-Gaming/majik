@@ -176,7 +176,7 @@ public static class EldraziMimicFactory
                 // the battlefield to receive the rider; if the source has
                 // left between trigger queue and resolve the snapshot is
                 // moot too.
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 if (src.Zone != ZoneType.Battlefield) return;
 
                 // Read the source's CURRENT P/T (printed reads "power and

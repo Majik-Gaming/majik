@@ -99,7 +99,7 @@ public sealed record CounterAddIntent(
 
     /// <summary>True when the permanent receiving the counters is on the
     /// battlefield, or is entering it (CR 614.12).</summary>
-    public bool TargetOnBattlefield => IsEntering || Target.Zone == ZoneType.Battlefield;
+    public bool TargetOnBattlefield => IsEntering || Target.IsPresentOnBattlefield;
 }
 
 /// <summary>

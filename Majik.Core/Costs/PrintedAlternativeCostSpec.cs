@@ -38,7 +38,7 @@ public sealed record AlternativeCostFilter(
     {
         ArgumentNullException.ThrowIfNull(card);
         if (Color is { } color
-            && !(card is Permanent { Zone: ZoneType.Battlefield } permanent
+            && !(card is Permanent { IsPresentOnBattlefield: true } permanent
                 ? permanent.GetEffectiveColors() : CardColors.GetColors(card)).Contains(color)) return false;
         if (Type is { } type && !CurrentCharacteristics.HasType(card, type)) return false;
         if (Subtypes is { } subtypes && !subtypes.All(s => CurrentCharacteristics.HasSubtype(card, s))) return false;

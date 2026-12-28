@@ -299,7 +299,7 @@ public class AdditionalCost : CostWithSource, ICost, IBusAwareCost
                     var ownerOfSac = sac.Owner;
                     if (ownerOfSac == null) break;
                     var holder = sac.Controller ?? ownerOfSac;
-                    if (sac.Zone != ZoneType.Battlefield) break;
+                    if (!sac.IsPresentOnBattlefield) break;
 
                     // The zone service makes the move and announces the sacrifice
                     // with it, inside the event of what is sacrificed together

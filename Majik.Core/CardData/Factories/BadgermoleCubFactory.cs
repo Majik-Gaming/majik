@@ -109,7 +109,7 @@ public static class BadgermoleCubFactory
                     || !CurrentCharacteristics.HasType(land, CardType.Land)) return;
                 // CR 608.2b — target must still be a land the controller
                 // controls on the battlefield at resolution.
-                if (land.Zone != ZoneType.Battlefield) return;
+                if (!land.IsPresentOnBattlefield) return;
 
                 var controller = rc.You(abilitySource);
 

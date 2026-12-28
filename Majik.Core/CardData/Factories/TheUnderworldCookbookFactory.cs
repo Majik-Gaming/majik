@@ -206,7 +206,7 @@ public static class TheUnderworldCookbookFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, Player controller, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         // CR 701.16a — when a bus is supplied (prod effects-aware build), route
         // through Fx.Sacrifice so a PermanentSacrificedEvent is published. In

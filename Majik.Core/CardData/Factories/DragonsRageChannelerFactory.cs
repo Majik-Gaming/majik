@@ -207,7 +207,7 @@ public static class DragonsRageChannelerFactory
         public override Permanent? Source => _source;
 
         public override bool IsActive() =>
-            _source.Zone == Majik.Core.Zones.ZoneType.Battlefield
+            _source.IsPresentOnBattlefield
             && IsDeliriumActive(_controller);
 
         public override bool AppliesTo(Creature c) => AppliesTo((Permanent)c);

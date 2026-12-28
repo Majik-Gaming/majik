@@ -96,7 +96,7 @@ public static class HeliodSunCrownedFactory
 
                 var raw = chosen[0][0];
                 if (raw is not Permanent target) return ValueTask.CompletedTask;
-                if (target.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask; // CR 608.2b
+                if (!target.IsPresentOnBattlefield) return ValueTask.CompletedTask; // CR 608.2b
                 if (!ReferenceEquals(target.Controller, ctx.You(abilitySource))) return ValueTask.CompletedTask;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                     && !CurrentCharacteristics.HasType(target, CardType.Enchantment)) return ValueTask.CompletedTask;
@@ -145,7 +145,7 @@ public static class HeliodSunCrownedFactory
 
                 var raw = chosen[0][0];
                 if (raw is not Permanent target || !target.IsEffectivelyCreature()) return ValueTask.CompletedTask;
-                if (target.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask; // CR 608.2b
+                if (!target.IsPresentOnBattlefield) return ValueTask.CompletedTask; // CR 608.2b
 
                 // RE-SOURCE-SAFE (agatha-bespoke migration): "Another" is
                 // measured against the live source off ResolutionContext.Source

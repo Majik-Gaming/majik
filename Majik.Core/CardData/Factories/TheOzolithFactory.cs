@@ -208,7 +208,7 @@ public static class TheOzolithFactory
 
                 // CR 608.2b — resolve-time legality recheck: still a creature
                 // on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 MoveAllCounters(

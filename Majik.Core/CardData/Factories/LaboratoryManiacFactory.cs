@@ -154,7 +154,7 @@ public sealed class LaboratoryManiacDrawReplacement : IReplacementEffect<DrawCar
     ISavesFromEmptyLibrary
 {
     bool ISavesFromEmptyLibrary.Saves(Player player) =>
-        _source.Zone == ZoneType.Battlefield && ReferenceEquals(_source.Controller, player);
+        _source.IsPresentOnBattlefield && ReferenceEquals(_source.Controller, player);
 
     Majik.Core.Cards.ICard? IReplacementSource.Source => _source;
 
@@ -179,7 +179,7 @@ public sealed class LaboratoryManiacDrawReplacement : IReplacementEffect<DrawCar
     public bool Applies(DrawCardIntent intent, IReadOnlyList<object> history)
     {
         // CR 614.6 — only active while source is on the battlefield.
-        if (_source.Zone != ZoneType.Battlefield) return false;
+        if (!_source.IsPresentOnBattlefield) return false;
 
         // "your library" — controller at intent time.
         var controller = _source.Controller;

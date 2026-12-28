@@ -49,7 +49,7 @@ public class CombatValidator
         }
 
         // Creature must be on the battlefield (Rule 508.1b)
-        if (creature.Zone != ZoneType.Battlefield)
+        if (!creature.IsPresentOnBattlefield)
         {
             return false;
         }
@@ -95,7 +95,7 @@ public class CombatValidator
         }
 
         // CR 509.1a — only the defending player's untapped battlefield creatures can block.
-        return creature.Controller == defendingPlayer && creature.Zone == ZoneType.Battlefield
+        return creature.Controller == defendingPlayer && creature.IsPresentOnBattlefield
             && !creature.IsTapped && BlockLegality.CanBlock(creature, attacker.Creature, _effects);
     }
 
@@ -147,7 +147,7 @@ public class CombatValidator
         }
 
         // Planeswalker must be on the battlefield
-        if (target.Zone != ZoneType.Battlefield)
+        if (!target.IsPresentOnBattlefield)
         {
             return false;
         }
@@ -269,7 +269,7 @@ public class CombatValidator
         var request = new BlockRequest(defendingPlayer,
             attackers.Where(a => a != null && AttackTarget.From((object?)a.TargetPlayer ?? a.TargetPlaneswalker)
                 ?.DefendingPlayer == defendingPlayer.Id).Select(a => a.Creature).ToArray(),
-            availableBlockers.Where(c => c is { Zone: ZoneType.Battlefield } && c.Controller == defendingPlayer).ToArray(),
+            availableBlockers.Where(c => c is { IsPresentOnBattlefield: true } && c.Controller == defendingPlayer).ToArray(),
             _effects, defendingPlayer.Game?.Services.AttackRestrictions);
         return request.Check(new BlockPlan(declarations)) is null;
     }

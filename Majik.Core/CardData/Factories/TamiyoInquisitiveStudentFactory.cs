@@ -141,7 +141,7 @@ public static class TamiyoInquisitiveStudentFactory
                 Fx.Inline($"{BackName}: the attacking creature gets -1/-0 until end of turn", r =>
                 {
                     if (r.TriggeringObject is { Card: Permanent attacker } seen
-                        && attacker.Zone == ZoneType.Battlefield
+                        && attacker.IsPresentOnBattlefield
                         && attacker.Ref == seen.Object
                         && ResolvingGame.Effects(r, effects) is { } live)
                     {

@@ -138,7 +138,7 @@ public static class SplashPortalFactory
                             // the FLICKER half. If illegal, there is no "that
                             // creature" and the conditional draw does NOT fire.
                             var flickerLegal =
-                                target.Zone == ZoneType.Battlefield
+                                target.IsPresentOnBattlefield
                                 && ReferenceEquals(target.Controller, caster);
 
                             if (!flickerLegal) return;

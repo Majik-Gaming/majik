@@ -152,7 +152,7 @@ public static class WearFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // Oracle constraint: target must be an artifact at
                             // resolution (CR 608.2b).

@@ -140,7 +140,7 @@ public static class GroundswellFactory
     {
         // CR 608.2b — target must still be a creature on the battlefield.
         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (target.ActiveEffects == null) return;
 
         // CR 608.2 — apply exactly ONE pump: +4/+4 "instead" when landfall is

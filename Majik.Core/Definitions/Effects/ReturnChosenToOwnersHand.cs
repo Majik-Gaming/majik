@@ -70,7 +70,7 @@ public abstract partial record EffectDef
                 }
             }
 
-            var leaving = chosen.Where(card => card is Permanent { Zone: ZoneType.Battlefield, Owner: not null }).ToList();
+            var leaving = chosen.Where(card => card is Permanent { IsPresentOnBattlefield: true, Owner: not null }).ToList();
             if (leaving.Count > 0 && !you.HasLost)
                 await Fx.BounceToHandAsync(leaving, resolution, ResolvingGame.Zones(resolution, null)).ConfigureAwait(false);
         }

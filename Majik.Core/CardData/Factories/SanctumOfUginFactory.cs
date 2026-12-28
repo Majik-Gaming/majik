@@ -163,7 +163,7 @@ public static class SanctumOfUginFactory
                 // If we chose to sacrifice, do so only if still on the
                 // battlefield (guard against stale events or zone
                 // manipulation by another effect).
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 await SacrificeToOwnersGraveyardAsync(abilitySource, ctx).ConfigureAwait(false);
 
                 // Search library for a colourless creature card (CR 302 /
@@ -195,7 +195,7 @@ public static class SanctumOfUginFactory
     {
         var ownerOfSelf = self.Owner;
         if (ownerOfSelf == null) return;
-        if (self.Zone != ZoneType.Battlefield) return;
+        if (!self.IsPresentOnBattlefield) return;
 
         var holder = rc.You(self);
         await Majik.Core.Primitives.Fx.SacrificeAsync(self, rc).ConfigureAwait(false);

@@ -175,7 +175,7 @@ public static class RangerCaptainOfEosFactory
             async ctx =>
             {
                 // ---- Sacrifice self (CR 701.16) ----
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
                 }

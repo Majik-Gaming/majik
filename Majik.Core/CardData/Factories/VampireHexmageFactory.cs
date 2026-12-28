@@ -123,7 +123,7 @@ public static class VampireHexmageFactory
                 // CR 701.16a — route through the bus-aware Fx.Sacrifice overload
                 // in a game so PermanentSacrificedEvent fires; bus-less
                 // = move only. Idempotent guard against stale activations.
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     var controller = rc.You(abilitySource);
                     await Primitives.Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
@@ -137,7 +137,7 @@ public static class VampireHexmageFactory
 
                 // CR 608.2b — target must still be a permanent on the
                 // battlefield at resolution.
-                if (permanent.Zone != ZoneType.Battlefield) return;
+                if (!permanent.IsPresentOnBattlefield) return;
 
                 // CR 122.5 — remove ALL counters of every type. Snapshot the
                 // counter types before mutating (removing while enumerating the

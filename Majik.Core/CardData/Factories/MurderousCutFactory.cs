@@ -85,7 +85,7 @@ public static class MurderousCutFactory
                     {
                         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
                         // CR 608.2b — illegal-target check at resolution.
-                        if (target.Zone != ZoneType.Battlefield) return;
+                        if (!target.IsPresentOnBattlefield) return;
                         // CR 701.7 — Destroy. Indestructible (CR 702.12) /
                         // regeneration (CR 701.15) handled via the
                         // Destroy-reason gate in MoveToGraveyard. Murderous

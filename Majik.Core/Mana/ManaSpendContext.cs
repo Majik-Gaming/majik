@@ -63,7 +63,7 @@ public readonly struct ManaSpendContext
     /// source that never was one. A source that stays is read as it is now.</summary>
     private DamageSourceCharacteristics? DepartedSource =>
         AbilitySourceIsPermanent && AbilitySource is Card card
-            && (card.Zone != ZoneType.Battlefield || card.Ref != _abilitySourceRef)
+            && (!card.IsPresentOnBattlefield || card.Ref != _abilitySourceRef)
             ? card.Memory?.Of(_abilitySourceRef)?.DamageCharacteristics : null;
 
     /// <summary>
@@ -189,7 +189,7 @@ public readonly struct ManaSpendContext
     {
         Spell = spell;
         AbilitySource = abilitySource;
-        AbilitySourceIsPermanent = abilitySource?.Zone == ZoneType.Battlefield;
+        AbilitySourceIsPermanent = abilitySource?.IsPresentOnBattlefield == true;
         _abilitySourceRef = AbilitySourceIsPermanent && abilitySource is Card card ? card.Ref : default;
         IsAbilitySpend = isAbilitySpend;
         SpendsAsAnyColor = spendsAsAnyColor;

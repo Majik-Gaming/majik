@@ -171,7 +171,7 @@ public static class WitchbaneOrbFactory
     /// </summary>
     private static async ValueTask DestroyToOwnersGraveyardAsync(Permanent card, ResolutionContext rc)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
         var owner = card.Owner ?? card.Controller;
         await Majik.Core.Primitives.Fx.MoveToGraveyardAsync(card, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
     }

@@ -157,7 +157,7 @@ public static class LanternOfInsightFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent lantern, Player owner, Player controller, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (lantern.Zone != ZoneType.Battlefield) return;
+        if (!lantern.IsPresentOnBattlefield) return;
 
         // CR 701.16a — when a bus is supplied (prod effects-aware build), route
         // through Fx.Sacrifice so a PermanentSacrificedEvent is published. In
