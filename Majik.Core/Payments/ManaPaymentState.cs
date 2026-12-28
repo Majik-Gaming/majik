@@ -487,11 +487,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false,
         ManaPaymentResolver.OpeningReads? openingReads = null, Func<bool>? canContinue = null, Action? undecided = null)
     {
-        if (ability.Source is not ICard source || IsUnavailable(source)
-            || source is Permanent { IsPresentOnBattlefield: false }) yield break; // Refused: source absent.
+        if (ability.Source is not ICard source || IsUnavailable(source)) yield break; // Refused: source absent.
+        var baseAbility = BaseAbility(ability);
+        if (source is Permanent permanentSource
+            && (permanentSource.IsPhasedOut || !ActivationZone.WorksFrom(baseAbility, source.Zone)))
+            yield break; // Refused: source outside the ability's activation zone.
         if (ability.TapsAsCost && Tapped.Contains(source)) yield break; // Refused: already tapped.
         var price = ability.ExtraCost;
-        var original = BaseAbility(ability) as ManaAbility;
+        var original = baseAbility as ManaAbility;
         var postCost = original?.PostCostOutput;
         if (original?.GivenBy is { } basic && source is Permanent land && openingReads?.StableLandTypes != true
             && !KeepsIntrinsicMana(land, basic, undecided)) yield break; // Judged by KeepsIntrinsicMana.
@@ -533,7 +536,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (!payer.CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
         {
             if (payer.UncertainDamage && Rules.LifePayment.CanPay(Payer, life + reservedLife)) undecided?.Invoke();
-            yield break; // Refused when the known life or payment permission is insufficient.
+            yield break; // Refused: insufficient known life or payment permission.
         }
         // A trigger on the tap deals its damage after the payment: it counts only against a last life that is kept.
         var waiting = keepLastLife ? ManaAbilityCosts.TapDamage(ability) : 0;

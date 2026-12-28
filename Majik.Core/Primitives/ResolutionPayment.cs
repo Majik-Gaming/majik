@@ -183,6 +183,7 @@ public static class ResolutionPayment
                 var amount = await decisions.Ask(new ChooseNumber(payer,
                     question with { Reason = DecisionReason.X, Prompt = $"How much {pip} will you pay?" })
                 {
+                    UseGivenBounds = true,
                     Suggested = least,
                     CanPayAmount = amount => amount <= least || available.CanProceed(Probe(amount)),
                 }, context.Ct).ConfigureAwait(false);

@@ -25,11 +25,16 @@ internal static class AnnounceSquad
 
         for (var index = 0; index < instances.Length; index++)
         {
+            if (mana.StoppedAtSearchLimit)
+            {
+                mana = new ManaAvailability(payment, bot ? BotManaPolicy.MayTapOrSpend : null);
+                dry = dry with { Mana = mana };
+            }
             var instance = instances[index];
             var basis = proposal;
             var limit = int.MaxValue / instance.Price.CheapestTotal;
             var maximum = Maximum(count => !mana.StoppedAtSearchLimit && CanPay(count)
-                && !mana.StoppedAtSearchLimit, limit);
+                && (!mana.StoppedAtSearchLimit || !mana.PaysByHand), limit);
             var manual = mana.StoppedAtSearchLimit && mana.PaysByHand;
             if (maximum == 0 && !manual) continue;
 

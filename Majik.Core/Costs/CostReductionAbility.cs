@@ -311,10 +311,13 @@ public static class CostReduction
         int upTo,
         IAlternativeCost? alternative = null,
         IReadOnlyList<IAdditionalCost>? additional = null,
-        Player? activePlayer = null) =>
-        LargestAffordableX(card, caster, allPlayers,
+        Player? activePlayer = null)
+    {
+        ArgumentNullException.ThrowIfNull(canPay);
+        return LargestAffordableX(card, caster, allPlayers,
             total => canPay(total) ? ManaAffordability.Payable : ManaAffordability.Impossible,
             upTo, alternative, additional, activePlayer, out _);
+    }
 
     // Null when the largest payable X has not been established (CR 601.2b, 601.2f).
     internal static int? LargestAffordableX(

@@ -402,10 +402,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     // the engine never spends a person's life unasked.
                     var life = PhyrexianLifeColors(mp.PhyrexianLifePips)
                         ?? (_pendingPhyrexianPips.Count > 0 ? Array.Empty<Majik.Core.ValueObjects.ManaColor>() : null);
-                    problem = request?.CheckSources(sources, life);
+                    List<Majik.Core.Abilities.IManaAbility>? witness = null;
+                    problem = request?.CheckSources(sources, life, out witness);
                     answer = problem is not null || request is null || (sources.Count == 0 && life is null)
                         ? Majik.Core.Payments.PaymentAnswer.Proposed
-                        : request.AnswerFrom(sources, life);
+                        : request.AnswerFrom(sources, life, witness);
                 }
                 // CR 601.2g — an answer that cannot pay is refused with the
                 // reason and the mana prompt stays open (nothing is tapped).

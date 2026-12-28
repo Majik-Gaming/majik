@@ -301,15 +301,15 @@ internal sealed class ManaAvailability
         // A cutoff cannot spend the share reserved for another split.
         var start = ManaPaymentState.Start(_payer);
         var splits = cost.PhyrexianSplits().Where(split => split.Count == 0
-            || start.CanFinish(spend, 2 * split.Count, _payer.NeverPaysLastLifeForMana)).ToArray();
-        if (splits.Any(split => pool.CanPay(cost.PayPhyrexian(split)))) return ManaAffordability.Payable;
+            || start.CanFinish(spend, 2 * split.Count, _payer.NeverPaysLastLifeForMana))
+            .Select(split => (Match: cost.PayPhyrexian(split), Life: 2 * split.Count)).ToArray();
+        if (splits.Any(split => pool.CanPay(split.Match))) return ManaAffordability.Payable;
 
         ManaPaymentResolver.OrderedSearchStop interrupted = default;
         for (var i = 0; i < splits.Length; i++)
         {
-            var split = splits[i];
-            var match = cost.PayPhyrexian(split);
-            var payable = Search(match, spend, options, 2 * split.Count, new(i, splits.Length), out var stop);
+            var (match, life) = splits[i];
+            var payable = Search(match, spend, options, life, new(i, splits.Length), out var stop);
             if (stop.Reached)
                 interrupted = new(stop.Reason, interrupted.States + stop.States, interrupted.Work + stop.Work);
             if (payable) return Answer(cost, true, interrupted);

@@ -304,15 +304,15 @@ public sealed partial class ManaPaymentResolver
     /// (CR 119.4) or the sources cannot pay the rest.
     /// </summary>
     internal bool TryAutoSelectSources(Player payer, ManaCost cost, SourceChoice answer, out SourceChoice payment, ICard? exclude,
-        ManaSpendContext? spend)
+        ManaSpendContext? spend, SearchLimitStatus? limit = null)
     {
         ArgumentNullException.ThrowIfNull(answer);
         if (answer.PhyrexianLife is not { } life || cost.PhyrexianPips.Count == 0)
-            return AutoSelect(payer, cost, out payment, exclude, spend, alsoAllow: null, keepCreatures: true);
+            return AutoSelect(payer, cost, out payment, exclude, spend, alsoAllow: null, keepCreatures: true, searchStatus: limit);
         payment = SourceChoice.Empty;
         if (!PhyrexianLifeSplits(payer, cost, answer).Any()) return false;
         if (!AutoSelect(payer, cost.PayPhyrexian(life), out var plain, exclude, spend, alsoAllow: null, reservedLife: life.Count * 2,
-                keepCreatures: true)) return false;
+                keepCreatures: true, searchStatus: limit)) return false;
         payment = plain with { PhyrexianLife = life };
         return true;
     }
@@ -331,7 +331,7 @@ public sealed partial class ManaPaymentResolver
     }
 
     private bool AutoSelect(Player payer, ManaCost cost, out SourceChoice payment, ICard? exclude, ManaSpendContext? spend,
-        Func<IManaAbility, bool>? alsoAllow, int reservedLife = 0, bool sourcesOnly = false, bool keepCreatures = false)
+        Func<IManaAbility, bool>? alsoAllow, int reservedLife = 0, bool sourcesOnly = false, bool keepCreatures = false, SearchLimitStatus? searchStatus = null)
     {
         if (payer == null) throw new ArgumentNullException(nameof(payer));
         if (cost == null) throw new ArgumentNullException(nameof(cost));
@@ -347,7 +347,7 @@ public sealed partial class ManaPaymentResolver
         {
             foreach (var split in PhyrexianLifeSplits(payer, cost, SourceChoice.Empty))
             {
-                if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2, sourcesOnly, keepCreatures))
+                if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2, sourcesOnly, keepCreatures, searchStatus))
                 {
                     payment = plainPayment with { PhyrexianLife = split };
                     return true;
@@ -398,18 +398,22 @@ public sealed partial class ManaPaymentResolver
         // life before a Mountain; and then any costed set: Ash Zealot's {R}{R}
         // with Canyon, Mana Confluence and a Mountain paid 2 life, not 1.)
         var searched = SearchStatesTotal;
-        var steps = Select();
+        var steps = SelectWithStatus(null, searchStatus);
         if (steps == null) return false;
         if (keepCreatures && SearchStatesTotal - searched <= PreferenceStates) steps = KeepCreatures(payer, candidates, steps, spend, Select);
         payment = new SourceChoice(steps.Select(a => (ICard)a.Source).ToArray()) { Steps = steps };
         return true;
 
         // The selection over `candidates`: the cost tier (#4075), then the riders (#4384).
-        List<IManaAbility>? Select(IReadOnlyList<(ICard Card, IReadOnlyList<IManaAbility> Abilities)>? only = null)
+        List<IManaAbility>? Select(IReadOnlyList<(ICard Card, IReadOnlyList<IManaAbility> Abilities)>? only) =>
+            SelectWithStatus(only, null);
+
+        List<IManaAbility>? SelectWithStatus(IReadOnlyList<(ICard Card, IReadOnlyList<IManaAbility> Abilities)>? only,
+            SearchLimitStatus? status)
         {
             var everyCandidate = candidates;
             if (only is not null) candidates = only.ToList();
-            var (best, tier) = SelectByCostTier();
+            var (best, tier) = SelectByCostTier(status);
             var selected = best is null || reservedLife > 0 || NeedsOrderedSearch(candidates.Select(c => c.Abilities).ToList(), spend)
                 ? best : PreferRiderSources(best, tier);
             candidates = everyCandidate;
@@ -423,7 +427,7 @@ public sealed partial class ManaPaymentResolver
         // which only the compact search answers cheaply: with a source that is
         // searched in order or a filter (#5808), the tiers are tried cheapest
         // first, so a payment never searches sources it does not come to.
-        (List<IManaAbility>? Chosen, int Tier) SelectByCostTier()
+        (List<IManaAbility>? Chosen, int Tier) SelectByCostTier(SearchLimitStatus? status)
         {
             var everyCandidate = candidates;
             var free = everyCandidate.Select(c => (IReadOnlyList<IManaAbility>)c.Abilities.Where(CostsNothing).ToList()).ToArray();
@@ -437,12 +441,12 @@ public sealed partial class ManaPaymentResolver
             var high = costed.Count;
             if (EveryTierIsCompact(everyCandidate.Select(c => c.Abilities).ToList(), spend))
             {
-                best = Tier(high);
+                best = Tier(high, status);
                 if (best is null) low = high;
                 while (low < high)
                 {
                     var middle = (low + high) / 2;
-                    if (Tier(middle) is { } found)
+                    if (Tier(middle, status) is { } found)
                     {
                         best = found;
                         high = middle;
@@ -452,7 +456,7 @@ public sealed partial class ManaPaymentResolver
             }
             else
             {
-                var limit = new SearchLimitStatus();
+                var limit = status ?? new SearchLimitStatus();
                 while ((best = Tier(low, limit)) is null && !limit.Reached && low < high) low++;
                 high = low;
             }
@@ -489,7 +493,7 @@ public sealed partial class ManaPaymentResolver
                     candidates = everyCandidate
                         .Where(c => !ReferenceEquals(c.Card, source.Card) && !committed.Any(a => ReferenceEquals(a.Source, c.Card))).ToList();
                     pool = committedPool.Add(ProjectedManaAbility.UnitsOf(rider));
-                    var (rest, restTier) = SelectByCostTier();
+                    var (rest, restTier) = SelectByCostTier(null);
                     if (rest is null || restTier > selectionTier || committed.Count + 1 + rest.Count > selection.Count) continue;
                     committed.Add(rider);
                     committedPool = pool;

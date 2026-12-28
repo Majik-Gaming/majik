@@ -981,14 +981,12 @@ public sealed record AttackerBlockRuleDto(
 /// <param name="AutoPayAvailable">Whether a <c>ChooseManaCommand</c> with no
 /// sources (auto-pay) pays the cost.</param>
 /// <param name="PayableSources">#3916 — the permanents a <c>ChooseManaCommand</c>
-/// may name: each makes mana this cost still needs through an ability whose
-/// mana may be spent on it, and naming listed sources that pay together is
-/// accepted. Naming any other permanent is refused with
-/// <see cref="Majik.Core.Api.ManaPaymentRefusedException"/>. Light only these. Empty when no
-/// named answer can pay. Null when the seat was not given the list.</param>
+/// may name. If the search stops, this includes permanents that may help.
+/// The named sources are checked together with the floating mana. Empty when
+/// no source is offered. Null when the seat was not given the list.</param>
 /// <param name="AutoPayUnavailableReason">#3916 — when <paramref name="AutoPayAvailable"/>
-/// is false, why; null otherwise. An empty answer is then refused with it,
-/// unless no source can pay at all (the cast is then reversed).</param>
+/// is false, why. May also explain a source list the search did not finish
+/// checking, even when auto-pay has a valid proposal.</param>
 /// <param name="PhyrexianPips">CR 107.4f — the cost's Phyrexian pips in brace
 /// form (<c>{B/P}</c>), each payable with one mana of its colour or 2 life. A
 /// <c>ChooseManaCommand</c> names the ones paid with life by index in

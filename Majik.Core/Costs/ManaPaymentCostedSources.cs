@@ -61,7 +61,7 @@ public sealed partial class ManaPaymentResolver
         // witness, replay the sequence to check the exact grants it uses.
         var ordered = HasOrderDependentCosts(options, spend, reads, deferTapGrantChecks: true);
         var dynamicDamage = interleavesDamage && fixedDamage is null;
-        if (dynamicDamage) return SearchOrdered(limitStatus, availabilityShare, out stop);
+        if (dynamicDamage) return SearchOrdered(limitStatus, availabilityShare, namedSources, out stop);
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
         var free = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a =>
             a.ExtraCost?.Mana is null && a is not ProjectedManaAbility { ManaGenerated.IsZero: true } && Direct(a)
@@ -106,7 +106,7 @@ public sealed partial class ManaPaymentResolver
                     || steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
                         && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true))
                 && After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife, reads) is null)
-                return SearchOrdered(limitStatus, availabilityShare, out stop);
+                return SearchOrdered(limitStatus, availabilityShare, namedSources, out stop);
 
             // The compact pass omits paid filters and board reads. A named
             // payment can use those same sources for less life (CR 119.4).
@@ -115,17 +115,17 @@ public sealed partial class ManaPaymentResolver
             {
                 var lost = steps.Sum(LifeLost);
                 if (lost > 0 && lost > options.Sum(group => group.Min(LifeLost))
-                    && SearchOrdered(limitStatus, availabilityShare, out stop) is { } alternative && alternative.Sum(LifeLost) < lost)
+                    && SearchOrdered(limitStatus, availabilityShare, namedSources, out stop) is { } alternative && alternative.Sum(LifeLost) < lost)
                     return alternative;
             }
             return steps;
         }
         if (!ordered && !HasFilters()) return null;
-        return SearchOrdered(limitStatus, availabilityShare, out stop);
+        return SearchOrdered(limitStatus, availabilityShare, namedSources, out stop);
 
         bool HasFilters() => options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
 
-        List<IManaAbility>? SearchOrdered(SearchLimitStatus? status, AvailabilityShare share, out OrderedSearchStop interrupted)
+        List<IManaAbility>? SearchOrdered(SearchLimitStatus? status, AvailabilityShare share, bool named, out OrderedSearchStop interrupted)
         {
             interrupted = default;
             if (!options.Any(ManaPaymentState.CanUseMoreThanOnce) && OpeningBoundsOutput(options, reads))
@@ -143,7 +143,7 @@ public sealed partial class ManaPaymentResolver
                     return null;
             }
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
-                out interrupted, anyWitness, fixedDamage, reads, stateLimit, sourcesOnly, status, share, namedSources);
+                out interrupted, anyWitness, fixedDamage, reads, stateLimit, sourcesOnly, status, share, named);
         }
     }
 
@@ -764,6 +764,7 @@ public sealed partial class ManaPaymentResolver
         if (exhausted is not null || best is null && LastSearchStates >= stateLimit)
         {
             stop = new(exhausted ?? "state budget", orderedStates, work);
+            if (!availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, best is not null);
             // CR 601.2g-h. A payment found before the limit is legal. Only a
             // cheaper one can have been missed. Without one, ask for any legal
             // payment, as the offer did: that search merges more positions.
@@ -771,7 +772,6 @@ public sealed partial class ManaPaymentResolver
                 return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
                     out stop, anyWitness: true, fixedDamage, openingReads, stateLimit, sourcesOnly, limitStatus,
                     namedSources: namedSources);
-            if (!availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, best is not null);
             if (best is null)
             {
                 if (limitStatus is not null) limitStatus.Reached = true;
@@ -968,8 +968,8 @@ public sealed partial class ManaPaymentResolver
                 if (MayEnableLaterRead(path[i]))
                 {
                     var unprojected = false;
-                    if (!CanPayWithout(i, 0, initial, () => unprojected = true) && !Stopped() && !unprojected)
-                        continue;
+                    if (CanPayWithout(i, 0, initial, () => unprojected = true)) return false;
+                    if (!Stopped() && !unprojected) continue;
                     if (unprojected) LeaveUndecided();
                 }
                 return false;

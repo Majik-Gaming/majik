@@ -2,6 +2,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Costs;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.ValueObjects;
@@ -95,6 +96,32 @@ public sealed class UndecidedManaAnswersInAGameTests
         var mana = new ManaAvailability(PaymentContext.For(game.Alice));
         Assert.Equal(ManaAffordability.Payable, mana.CanPayWithAnySource(ManaCost.Parse("{1}{B/P}"), ManaSpendContext.None));
         Assert.Empty(diagnostics.Faults);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [ExpectsContainedFault]
+    public async Task AnAutomatedSeatAnswersAStoppedPaymentOnlyOnce(bool clientBot)
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 0);
+        using var diagnostics = EngineDiagnostics.Collect();
+        var payer = game.Alice;
+        var forest = game.Place(payer, "Forest");
+        var filter = game.Place(payer, "Unknown Shores");
+        IPlayerAgent bot = clientBot ? new Majik.Bot.BotPlayerAgent(payer, new Majik.Bot.BotConfig("Default"))
+            : new HeuristicBotAgent();
+        game.SetAgent(payer, bot);
+        var cost = TotalCost.OfMana(ManaCost.Parse("{R}"), ManaSpendContext.None);
+        var request = new PaymentRequest(cost, PaymentContext.For(payer), null);
+        Assert.Equal(ManaAffordability.Stopped, request.Affordability);
+
+        var answer = await bot.ChoosePaymentAsync(game.Context(payer), request);
+
+        Assert.True(answer.IsCancelled || request.Check(answer) is null);
+        Assert.StartsWith("Ordered mana search limit", Assert.Single(diagnostics.Faults).Context);
+        Assert.All(new[] { forest, filter }, source => Assert.False(Assert.IsAssignableFrom<Majik.Core.Cards.Permanent>(source).IsTapped));
+        Assert.Equal(0, payer.ManaPool.Total);
     }
 
     [Theory]
