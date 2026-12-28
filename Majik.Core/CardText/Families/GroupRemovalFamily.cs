@@ -68,7 +68,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
     private static string? VerbOf(EffectDef effect)
     {
         if (effect is EffectDef.Destroy destroy) return destroy.CantBeRegenerated ? NoRegeneration : Destroy;
-        return effect is EffectDef.Exile { ForLinked: false, MayExileSecondInOwnMain: false } ? Exile : null;
+        return effect is EffectDef.Exile { ForLinked: false, MayExileSecondInOwnMain: false, UntilSourceLeaves: null } ? Exile : null;
     }
 
     protected override string? PrintLine(LineReading reading) =>
@@ -105,6 +105,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
     {
         // The removal alone: a sequence with a removal among its steps is another family's.
         if (spell.Targets.Count != 0 || spell.Effect is not (EffectDef.Destroy or EffectDef.Exile)
+            || spell.Effect is EffectDef.Exile { UntilSourceLeaves: not null }
             || spell.Effect.Removes is not { } group) return null;
         // Only a group this family reads.
         if (AffectedGroupFamily.PrintSweepGroup(group) is not { } words || AffectedGroupFamily.ReadSweepGroup(words) != group)

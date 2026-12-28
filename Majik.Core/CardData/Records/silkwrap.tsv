@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silkwrap	hash	de34b89f42487d5f	
+Silkwrap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Silkwrap	1	family:triggered(watched-event;When ~ enters^ exile target creature with mana value 3 or less an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target creature with mana value 3 or less an opponent controls until this enchantment leaves the battlefield.
