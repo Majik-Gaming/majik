@@ -76,10 +76,15 @@ public sealed partial class ContinuousEffectsService
     internal IReadOnlyList<IAbility> ApplySelfGrantedKeywordChanges(Permanent source, IReadOnlyList<IAbility> abilities)
     {
         if (_observing || _syncingAbilityGrants || SelfGrantedKeywords(source) is not { } granted) return abilities;
-        var effective = EffectiveKeywords(source);
-        return granted.OfType<KeywordAbility>().All(kw => effective.Contains(kw.Keyword)) ? abilities
-            : abilities.Where(a => a is not KeywordAbility kw || !granted.Contains(a) || effective.Contains(kw.Keyword))
-                .ToList().AsReadOnly();
+        return WithEffectiveKeywords(granted);
+
+        IReadOnlyList<IAbility> WithEffectiveKeywords(HashSet<IAbility> grantedKeywords)
+        {
+            var effective = EffectiveKeywords(source);
+            return grantedKeywords.OfType<KeywordAbility>().All(kw => effective.Contains(kw.Keyword)) ? abilities
+                : abilities.Where(a => a is not KeywordAbility kw || !grantedKeywords.Contains(a) || effective.Contains(kw.Keyword))
+                    .ToList().AsReadOnly();
+        }
     }
 
     private HashSet<IAbility>? SelfGrantedKeywords(Permanent source)

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elenda's Hierophant	hash	b7eaa5e3af42dbd3	
+Elenda's Hierophant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Vampire Cleric 1/1
+Elenda's Hierophant	1	family:combat-keyword(flying)	Flying
+Elenda's Hierophant	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.
+Elenda's Hierophant	3	family:triggered(watched-event;When ~ dies^ create X 1/1 white Vampire creature tokens with lifelink^ where X is its power.)	When this creature dies, create X 1/1 white Vampire creature tokens with lifelink, where X is its power.

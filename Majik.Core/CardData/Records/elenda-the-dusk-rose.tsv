@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elenda, the Dusk Rose	hash	77368b2c850c04c2	
+Elenda, the Dusk Rose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Legendary Creature — Vampire Knight 1/1
+Elenda, the Dusk Rose	1	family:combat-keyword(lifelink)	Lifelink
+Elenda, the Dusk Rose	2	family:triggered(watched-event;Whenever another creature dies^ put a +1/+1 counter on ~.)	Whenever another creature dies, put a +1/+1 counter on Elenda.
+Elenda, the Dusk Rose	3	family:triggered(watched-event;When ~ dies^ create X 1/1 white Vampire creature tokens with lifelink^ where X is ~'s power.)	When Elenda dies, create X 1/1 white Vampire creature tokens with lifelink, where X is Elenda's power.
