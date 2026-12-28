@@ -1,13 +1,17 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -20,6 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class TokenCopyCreatorFramesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+    public static IPlaysLine LineGame { get; } = new CardLineGame(PlayPrintedActivations);
 
     private const string Instruction = "Target player creates a token that's a copy of target creature you control.";
 
@@ -50,13 +55,57 @@ public sealed class TokenCopyCreatorFramesInAGameTests
         var original = game.Place(game.Alice, "Serra Angel");
         var activation = Assert.Single(source.Abilities.OfType<IActivatedAbility>());
         game.AddMana(game.Alice, "1");
-        Assert.True(await game.ActivateAsync(game.Alice, activation, game.Bob, original));
+
+        await PlayActivation(game, activation, [game.Bob, original], [game.Bob], "Serra Angel");
+        Assert.True(new ActivatedTokenCopyFamily().ReadsNoLineYet);
+    }
+
+    private static async Task PlayPrintedActivations(string card, IReadOnlyList<FoundLine> lines)
+    {
+        var family = new ActivatedTokenCopyFamily();
+        foreach (var line in lines)
+        {
+            using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library), new TestSeat());
+            var source = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, card));
+            source.ClearSummoningSickness();
+            var frame = Assert.IsType<ActivatedAbilityDef>(family.From(line.Reading));
+            var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability => ability.Definition == frame);
+            foreach (var player in game.Players)
+                foreach (var name in new[] { "Serra Angel", "Darksteel Relic", "Forest", "Glorious Anthem" })
+                    game.Place(player, name);
+            foreach (var mana in frame.Costs.OfType<CostDef.Mana>())
+                game.AddMana(game.Alice, KeywordLines.Mana(mana.Cost));
+
+            var context = game.Context(game.Alice);
+            var chooser = new TargetChooser(game.Alice, source);
+            var targets = frame.Targets.Select(spec => TargetEvaluator.Candidates(spec, context, chooser).Last()).ToArray();
+            var copy = Assert.IsType<EffectDef.CreateTokenCopies>(frame.Effect);
+            var original = copy.Of is CopiedObject.Target chosen ? Assert.IsAssignableFrom<Permanent>(targets[chosen.Slot]) : source;
+            var creator = Assert.IsType<CopyCreator>(copy.Creator);
+            IReadOnlyList<Player> expected = creator.Kind switch
+            {
+                CopyCreatorKind.You => [game.Alice],
+                CopyCreatorKind.EachPlayer => game.Players,
+                CopyCreatorKind.EachOpponent or CopyCreatorKind.EachOtherPlayer => [.. game.Players.Where(player => player != game.Alice)],
+                CopyCreatorKind.EachExceptOriginalController => [.. game.Players.Where(player => player != original.Controller)],
+                CopyCreatorKind.OriginalController or CopyCreatorKind.NamedOriginalController => [Assert.IsType<Player>(original.Controller)],
+                _ => [Assert.IsType<Player>(targets[creator.Slot!.Value])],
+            };
+            await PlayActivation(game, activation, targets, expected, original.Name);
+        }
+    }
+
+    private static async Task PlayActivation(TestGame game, IActivatedAbility activation, object[] targets,
+        IReadOnlyList<Player> expected, string originalName)
+    {
+        var entries = game.Record<CardMovedEvent>();
+        Assert.True(await game.ActivateAsync(game.Alice, activation, targets));
         await game.ResolveAsync();
 
-        var token = Assert.IsType<Creature>(Assert.Single(game.Bob.Zones.Battlefield.CardsView));
-        Assert.True(token.IsToken);
-        Assert.Equal("Serra Angel", token.Name);
-        Assert.True(new ActivatedTokenCopyFamily().ReadsNoLineYet);
+        var copies = entries.Where(move => move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } })
+            .Select(move => move.Card).ToArray();
+        Assert.Equal(expected.Select(player => player.Id).Order(), copies.Select(token => Assert.IsType<Player>(token.Owner).Id).Order());
+        Assert.All(copies, token => Assert.Equal(originalName, token.Name));
     }
 
     [Theory]

@@ -10,8 +10,8 @@ internal sealed class ExileThenCopySecondEffects : ISecondEffectGames
     public IEnumerable<SecondEffectGame> Games =>
     [
         Case("last controller", nameof(CopiesForOtherPlayersInAGameTests.EachPlayerExceptTheLastControllerCreatesACopy), ["Grizzly Bears"], [4]),
-        Case("zone replacement", nameof(CopiesForOtherPlayersInAGameTests.ARedirectedExileStillCopiesTheOriginalAndOnlyOneCreatorDoubles),
-            ["Isamaru, Hound of Konda", "Doubling Season", "Unholy Strength"]),
+        Case("zone replacement", nameof(CopiesForOtherPlayersInAGameTests.ARedirectedExileStillCopiesTheOriginal),
+            ["Isamaru, Hound of Konda", "Unholy Strength"], [false]),
         Case("spell copy", nameof(CopiesForOtherPlayersInAGameTests.TheCopiedSpellExilesOnlyOnce), ["Reverberate", "Serra Angel"]),
     ];
 

@@ -60,14 +60,16 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
     public Task TheCopiedSpellExilesOnlyOnce() =>
         new ExileThenCopySpellGame().Play(SpellName, Variant.Copy, 4);
 
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Row)]
     [ProvesFamily(Family, Scenario.Replacement, Partition = Row)]
     [SecondEffectCase]
-    public async Task ARedirectedExileStillCopiesTheOriginalAndOnlyOneCreatorDoubles()
+    public async Task ARedirectedExileStillCopiesTheOriginal(bool doubleCopies)
     {
         using var game = Table(4);
-        await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+        if (doubleCopies) await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
         var legendary = (Permanent)game.Place(game.Bob, "Isamaru, Hound of Konda");
         legendary.Counters.Add(CounterType.PlusOnePlusOne, 3);
         legendary.Tap();
@@ -84,7 +86,9 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
         Assert.Equal(ZoneType.Hand, legendary.Zone);
         var made = entries.Where(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true })
             .Select(move => (Permanent)move.Card).ToArray();
-        Assert.Equal(new[] { game.Alice, game.Alice, game.Carol, game.Players[3] }, made.Select(token => token.Owner));
+        var aliceCopies = doubleCopies ? 2 : 1;
+        Assert.Equal(Enumerable.Repeat(game.Alice, aliceCopies).Concat([game.Carol, game.Players[3]]),
+            made.Select(token => token.Owner));
         Assert.All(made, token =>
         {
             Assert.Equal("Isamaru, Hound of Konda", token.Name);
