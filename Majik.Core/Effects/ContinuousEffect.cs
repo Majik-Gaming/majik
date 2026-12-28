@@ -373,9 +373,18 @@ public abstract class ContinuousEffect : IHoldsObjects
         if (_tracked is null) return true;
         foreach (var t in _tracked)
         {
-            if (t.Current is null) return false;
+            if (t.Current is null or Permanent { IsPhasedOut: true }) return false;
         }
         return true;
+    }
+
+    // CR 702.26e. A created characteristic effect cannot acquire an absent recipient.
+    internal bool TracksPhasedObject()
+    {
+        if (_tracked is null) return false;
+        foreach (var tracked in _tracked)
+            if (tracked.Current is Permanent { IsPhasedOut: true }) return true;
+        return false;
     }
 
     /// <summary>A tracked object is gone for good (<see cref="TrackedObject.IsGone"/>).</summary>
@@ -391,7 +400,8 @@ public abstract class ContinuousEffect : IHoldsObjects
 
     /// <summary>What the service asks: the effect applies now and its objects
     /// are still the objects it was created for.</summary>
-    public bool IsLive() => IsActive() && HasCurrentObjectsAndAbility();
+    public bool IsLive() => IsActive() && HasCurrentObjectsAndAbility()
+        && this is not StaticAbilityEffect { StaticSource.IsPhasedOut: true };
 
     internal bool HasCurrentObjectsAndAbility() => TrackedObjectsPresent()
         && (RequiredAbility is { } requirement

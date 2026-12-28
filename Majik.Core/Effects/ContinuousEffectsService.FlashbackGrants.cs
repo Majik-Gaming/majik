@@ -48,7 +48,7 @@ public sealed partial class ContinuousEffectsService
             for (var i = 0; i < grants.Count; i++)
             {
                 var grant = grants[i];
-                if (grant.Source is not { Zone: ZoneType.Battlefield, Controller: { IsInGame: true } player }
+                if (grant.Source is not { IsPresentOnBattlefield: true, Controller: { IsInGame: true } player }
                     || !grant.Source.HasAttachedAbility(grant.Ability)) continue;
                 // An unconditional grant takes precedence over one that only functions on this seat's turn.
                 if (!grant.DuringYourTurn || !active.ContainsKey(player)) active[player] = grant.DuringYourTurn;

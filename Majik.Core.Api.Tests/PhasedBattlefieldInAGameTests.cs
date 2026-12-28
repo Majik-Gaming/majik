@@ -121,11 +121,17 @@ public sealed class PhasedBattlefieldInAGameTests
         Assert.Equal(new PhasedStatus(copiedBob.Id, copiedHost.Ref), copiedGear.Phasing);
         Assert.Same(copiedBob, copiedHost.Controller);
         Assert.Same(fork.Game.Services.Effects, copiedHost.ActiveEffects);
-        Assert.Same(copiedHost, copiedGear.AttachedTo);
-        Assert.Same(copiedGear, Assert.Single(copiedHost.Attachments));
+        Assert.Null(copiedGear.AttachedTo);
+        Assert.Empty(copiedHost.Attachments);
+        Assert.Same(copiedHost, copiedGear.RetainedAttachedTo);
+        Assert.Same(copiedGear, Assert.Single(copiedHost.RetainedAttachments));
         Assert.Equal(1, copiedHost.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.Empty(copiedBob.Zones.Battlefield.CardsView);
         Assert.Null(fork.Game.TryGet(host.Ref));
+        var snapshot = Assert.IsType<ObjectSnapshot>(fork.Game.CurrentOrLastKnown(host.Ref));
+        Assert.NotSame(game.Game.CurrentOrLastKnown(host.Ref), snapshot);
+        Assert.Same(copiedBob, snapshot.Controller);
+        Assert.Same(copiedGear, Assert.Single(snapshot.Status.Attachments));
 
         copiedHost.LiveState.OrdinaryGoaders = 2;
         Assert.Equal(host.Phasing, copiedHost.Phasing);
@@ -137,7 +143,8 @@ public sealed class PhasedBattlefieldInAGameTests
         Assert.Same(copiedGear, fork.Game.TryGet(gear.Ref));
         Assert.True(host.IsPhasedOut);
         Assert.True(gear.IsPhasedOut);
-        Assert.Same(host, gear.AttachedTo);
+        Assert.Null(gear.AttachedTo);
+        Assert.Same(host, gear.RetainedAttachedTo);
     }
 
     [Fact]
@@ -370,7 +377,8 @@ public sealed class PhasedBattlefieldInAGameTests
         var copiedGear = Assert.IsAssignableFrom<Permanent>(copy.Game.TryGetRetained(gear.Ref));
         Assert.Equal(root.Phasing, copiedRoot.Phasing);
         Assert.Equal(gear.Phasing, copiedGear.Phasing);
-        Assert.Same(copiedRoot, copiedGear.AttachedTo);
+        Assert.Null(copiedGear.AttachedTo);
+        Assert.Same(copiedRoot, copiedGear.RetainedAttachedTo);
         Assert.Null(copy.Game.TryGet(root.Ref));
         Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
             StateFingerprint.Of(copy.Seats, copy.LiveStack, copy.Triggers.PendingCount));

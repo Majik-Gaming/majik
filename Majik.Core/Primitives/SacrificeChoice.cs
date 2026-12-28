@@ -84,7 +84,7 @@ public static class SacrificeChoice
     /// (<see cref="BotIntent.Sacrifice"/>), giving up the first candidates:
     /// least valuable first, the source last.
     /// </summary>
-    public static async Task<IReadOnlyList<Permanent>> ChooseForCostAsync(
+    public static Task<IReadOnlyList<Permanent>> ChooseForCostAsync(
         Majik.Core.Decisions.IDecisions decisions,
         Majik.Core.Game.GameContext ctx,
         Player payer,
@@ -93,9 +93,14 @@ public static class SacrificeChoice
         string description,
         object? source,
         CancellationToken ct = default,
-        bool mayFinish = false)
+        bool mayFinish = false) =>
+        ChooseFromOrderedCostAsync(decisions, ctx, payer, SacrificeTradePolicy.LeastValuableFirst(eligible, source),
+            count, description, ct, mayFinish);
+
+    internal static async Task<IReadOnlyList<Permanent>> ChooseFromOrderedCostAsync(
+        Majik.Core.Decisions.IDecisions decisions, Majik.Core.Game.GameContext ctx, Player payer,
+        IReadOnlyList<Permanent> ordered, int count, string description, CancellationToken ct, bool mayFinish)
     {
-        var ordered = SacrificeTradePolicy.LeastValuableFirst(eligible, source);
         if (!mayFinish && ordered.Count <= count) return ordered;
         var chosen = await decisions.Ask(Majik.Core.Decisions.DeclarativeChoice.Of(payer, ctx, new ChoiceRequest(
             Kind: count == 1 ? ChoiceKind.PickOne : ChoiceKind.PickN,

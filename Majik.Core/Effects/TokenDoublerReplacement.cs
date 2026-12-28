@@ -92,7 +92,7 @@ public sealed class TokenDoublerReplacement : IReplacementEffect<TokenCreationIn
         ctx.ReplacementsWhileOnBattlefield(bus =>
         {
             bus.Register<TokenCreationIntent>(new TokenDoublerReplacement(
-                intent => source.Zone == Majik.Core.Zones.ZoneType.Battlefield
+                intent => source.IsPresentOnBattlefield
                           && ReferenceEquals(intent.Controller, source.Controller ?? source.Owner),
                 source: source));
             return source;

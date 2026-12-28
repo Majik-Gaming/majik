@@ -31,7 +31,7 @@ internal sealed class FaceReplacement<TIntent>(
     public string? SourceName => card.Name;
 
     public bool Applies(TIntent intent, IReadOnlyList<object> history) =>
-        card is not Permanent { IsFaceDown: true } && (requirement is null || card.HasAttachedAbility(requirement))
+        card is not Permanent { IsFaceDown: true } and not Permanent { IsPhasedOut: true } && (requirement is null || card.HasAttachedAbility(requirement))
         && FaceOrdinal == (intent switch
         {
             _ when copiedFlip => card is Permanent { IsFlipped: true } ? 1 : 0,

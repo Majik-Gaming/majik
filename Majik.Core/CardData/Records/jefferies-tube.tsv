@@ -1,0 +1,6 @@
+card	line	proved by	text
+Jefferies Tube	hash	e6270d685b377a04	
+Jefferies Tube	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Jefferies Tube	1	family:put-counters-activation({2}%2C {T};2 charge;target artifact)	{2}, {T}: Put two charge counters on target artifact.
+Jefferies Tube	2	family:combat-restriction-this-turn(activated;{3}+ {T};target creature you control;can't be blocked)	{3}, {T}: Target creature you control can't be blocked this turn.
+Jefferies Tube	3	family:activated-draw-then-hand-entry(;{4}%2C {T}: Draw a card. You may put a land card from your hand onto the battlefield tapped.)	{4}, {T}: Draw a card. You may put a land card from your hand onto the battlefield tapped.

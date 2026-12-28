@@ -26,6 +26,8 @@ public class StaticAbility : IStaticAbility
 
     public bool IsActive()
     {
+        if (Source is Cards.Permanent { IsPhasedOut: true }) return false;
+
         if (_isActiveCheck != null)
         {
             return _isActiveCheck();
@@ -34,7 +36,7 @@ public class StaticAbility : IStaticAbility
         // Default: active if source is a permanent on the battlefield
         if (Source is Cards.Permanent permanent)
         {
-            return permanent.Zone == Zones.ZoneType.Battlefield;
+            return permanent.IsPresentOnBattlefield;
         }
 
         return true;

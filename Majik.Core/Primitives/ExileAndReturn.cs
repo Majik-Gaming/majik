@@ -27,13 +27,9 @@ internal static class ExileAndReturn
             return;
         }
 
-        var triggers = ResolvingGame.Triggers(ctx, null)
-            ?? throw new InvalidOperationException("Creating a delayed return requires a resolving game.");
-        // CR 603.7a-c. One ability for all of them, about the cards as they are in exile.
         var program = new TriggerProgram.NextEndStepReturnProgram(LogicalClockScope.Current.NextTimestamp(),
             "Return the exiled cards to the battlefield", effect.Under, effect.Tapped, effect.With);
-        var operands = DelayedObjectOperands.Capture(ctx, context.SourceCard ?? exiled[0], About.Objects(exiled));
-        triggers.RegisterDelayed(program.Build(operands, you, identity: null));
+        ScheduleReturn(program, About.Objects(exiled), context.SourceCard ?? exiled[0], ctx);
     }
 
     /// <summary>Exile <paramref name="permanents"/> as one event and give the cards that are then in exile: a token is
@@ -70,13 +66,21 @@ internal static class ExileAndReturn
         return exiled;
     }
 
-    // CR 603.7c. Only a card still the exiled object and still in exile returns.
-    internal static ValueTask ReturnTracked(About about, ResolutionContext ctx, ReturnedUnder under, bool tapped,
+    // CR 603.7a-c. One ability about the objects as they were when the instruction found them.
+    internal static void ScheduleReturn(TriggerProgram.NextEndStepProgram program, About about, ICard source, ResolutionContext ctx)
+    {
+        var triggers = ResolvingGame.Triggers(ctx, null)
+            ?? throw new InvalidOperationException("Creating a delayed return requires a resolving game.");
+        triggers.RegisterDelayed(program.Build(DelayedObjectOperands.Capture(ctx, source, about), ctx.Controller, identity: null));
+    }
+
+    // CR 603.7c. Only the same object in the expected zone returns.
+    internal static ValueTask ReturnTracked(About about, ResolutionContext ctx, ZoneType expected, ReturnedUnder under, bool tapped,
         (CounterType Type, int Amount)? with)
     {
         var cards = new List<Card>();
         foreach (var card in about.StillThere)
-            if (card is Card { Zone: ZoneType.Exile } exiled) cards.Add(exiled);
+            if (card.Zone == expected) cards.Add(card);
         // CR 603.7d, 603.7e: "your" is the delayed ability's controller.
         return cards.Count == 0 ? ValueTask.CompletedTask : Return(cards, under, ctx.Controller, tapped, with, ctx);
     }

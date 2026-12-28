@@ -51,9 +51,10 @@ public sealed class FightTogetherTests
         game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(protectedCreature, 1));
         var events = game.Record<DamageDealtEvent>();
 
-        await Fx.FightTogetherAsync([new(new(blocked), new(protectedCreature)), new(new(unblocked), new(other))],
+        var fighters = await Fx.FightTogetherAsync([new(new(blocked), new(protectedCreature)), new(new(unblocked), new(other))],
             new(game.Alice, null, null, []));
 
+        fighters.Should().Equal(blocked.Ref, protectedCreature.Ref, unblocked.Ref, other.Ref);
         var hit = events.Should().ContainSingle().Subject;
         hit.SourceCard.Should().BeSameAs(unblocked);
         hit.TargetCard.Should().BeSameAs(other);
@@ -78,9 +79,10 @@ public sealed class FightTogetherTests
         var events = game.Record<DamageDealtEvent>();
         var fights = game.Record<KeywordActionEvent>();
 
-        await Fx.FightTogetherAsync([new(original, new(other)), new(new(noncreature), new(other)), new(new(self), new(self))],
+        var fighters = await Fx.FightTogetherAsync([new(original, new(other)), new(new(noncreature), new(other)), new(new(self), new(self))],
             new(game.Alice, null, null, []));
 
+        fighters.Should().Equal(self.Ref);
         stale.Ref.Should().NotBe(original.Object);
         events.Should().ContainSingle().Which.Amount.Should().Be(4);
         fights.Should().ContainSingle().Which.Objects.Should().Equal(self, self);

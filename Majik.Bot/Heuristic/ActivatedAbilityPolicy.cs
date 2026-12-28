@@ -112,6 +112,9 @@ public static class ActivatedAbilityPolicy
         if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } marked)
             return marked ? weights.Tempo : 0;
 
+        if (DrawThenHandEntryActivationPolicy.Worth(ability, ctx) is { } drawThenLand)
+            return drawThenLand ? weights.HandSize + weights.Tempo : 0;
+
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
         // (CR 513), when that mana untaps next; elsewhere passing wins.

@@ -101,7 +101,7 @@ public sealed class GraveyardExileReplacement(Permanent source, GraveyardExileCl
 
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
-        if (Source.Zone != ZoneType.Battlefield || intent.ToZone != ZoneType.Graveyard) return false;
+        if (!Source.IsPresentOnBattlefield || intent.ToZone != ZoneType.Graveyard) return false;
         if (!Clause.Matches(intent)) return false;
         var controller = Source.Controller ?? Source.Owner;
         var owner = intent.Card.Owner;

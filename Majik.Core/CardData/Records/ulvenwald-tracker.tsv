@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ulvenwald Tracker	hash	fc76c2f5b17a5c5c	
+Ulvenwald Tracker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Shaman 1/1
+Ulvenwald Tracker	1	family:simple-activation(targeted-fight;{1}{G}%2C {T}: Target creature you control fights another target creature.)	{1}{G}, {T}: Target creature you control fights another target creature.

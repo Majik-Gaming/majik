@@ -209,6 +209,11 @@ public partial class Card : ICard
         Effects.DamageSourceCharacteristics? damageCharacteristics, int? castSpellPower)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
+        if (status?.PhaseOutSnapshot is { } phased)
+        {
+            memory.Record(phased.WithDestination(to));
+            return;
+        }
         memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(),
             Controller, copiable, names, damageKeywords, damageCharacteristics, castSpellPower));
     }
@@ -733,6 +738,9 @@ public partial class Card : ICard
     /// <summary>The card whose object this is: itself, except for a face-down
     /// permanent (<see cref="ManifestedCreature"/>).</summary>
     private protected virtual Card Identity => this;
+
+    /// <summary>CR 702.26b,d. Whether the rules see this object on the battlefield.</summary>
+    internal bool IsPresentOnBattlefield => Zone == ZoneType.Battlefield && this is not Permanent { IsPhasedOut: true };
 
     public ZoneType Zone
     {

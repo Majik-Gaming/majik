@@ -83,7 +83,9 @@ public sealed record ActivatedAbilityDef : FrameDef
         var ability = new ActivatedAbility(
             source: card,
             controller: owner,
-            costs: Costs.Select(part => part.Bind(cost)).ToList(),
+            costs: effect is EffectDef.ReturnCostCard returned
+                ? BindReturnCosts(cost, returned.Under)
+                : Costs.Select(part => part.Bind(cost)).ToList(),
             effects: [new BoundEffect(effect, card, description)],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
             canActivateCheckCtx: Timing.Gate,
@@ -99,6 +101,17 @@ public sealed record ActivatedAbilityDef : FrameDef
             KeywordName = Boast ? Keywords.BoastAbility.Keyword : null,
         };
         return ability;
+    }
+
+    // Only this frame needs the committed identity of its sacrifice (CR 400.7j).
+    private IReadOnlyList<Costs.ICost> BindReturnCosts(CostContext context, ReturnedUnder under)
+    {
+        var costs = new List<Costs.ICost>(Costs.Count);
+        foreach (var part in Costs)
+            costs.Add(part is CostDef.Sacrifice { Count: 1, Group: null } sacrifice
+                ? sacrifice.BindForReturn(context, under)
+                : part.Bind(context));
+        return costs;
     }
 
     internal sealed class BoundEffect(EffectDef node, Cards.ICard card, string description) : IEffect

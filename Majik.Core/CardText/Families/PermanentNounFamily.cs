@@ -13,7 +13,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
 {
-    [GeneratedRegex(@"^(?<article>an?|another) (?<status>untapped |tapped )?(?<words>[A-Za-z]+(?: or [A-Za-z]+)*(?: permanent)?)(?: with (?<keyword>flying|reach|defender|trample|haste|deathtouch|lifelink|vigilance|menace|shadow|fear|intimidate|shroud|hexproof|indestructible|first strike|double strike|infect|wither))?$")]
+    [GeneratedRegex(@"^(?<article>an?|another) (?<status>untapped |tapped )?(?<words>[A-Za-z]+(?: or [A-Za-z]+)*(?: permanent)?|nontoken creature)(?: with (?<keyword>flying|reach|defender|trample|haste|deathtouch|lifelink|vigilance|menace|shadow|fear|intimidate|shroud|hexproof|indestructible|first strike|double strike|infect|wither))?$")]
     private static partial Regex Printed();
 
     private static readonly System.Collections.Frozen.FrozenDictionary<string, CardType> Types = new Dictionary<string, CardType>
@@ -64,6 +64,7 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
     {
         if (Types.TryGetValue(word, out var type)) return ObjectFilter.Is(type);
         if (word == "token") return ObjectFilter.Token;
+        if (word == "nontoken creature") return ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Token;
         if (word == "nonland permanent") return !ObjectFilter.Is(CardType.Land);
         return Enum.TryParse<CardSubtype>(word, ignoreCase: false, out var subtype) && subtype.ToString() == word && char.IsUpper(word[0])
             ? ObjectFilter.Is(subtype)
@@ -91,6 +92,8 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         ObjectFilter.HasCardType t => [t.Type.ToString().ToLowerInvariant()],
         ObjectFilter.HasCardSubtype s => [s.Subtype.ToString()],
         ObjectFilter.IsAToken => ["token"],
+        ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.Not { A: ObjectFilter.IsAToken } }
+            => ["nontoken creature"],
         ObjectFilter.Not { A: ObjectFilter.HasCardType { Type: CardType.Land } } => ["nonland permanent"],
         _ => throw new InvalidOperationException($"{node.GetType().Name} is not a noun phrase this family reads."),
     };

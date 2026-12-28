@@ -62,10 +62,6 @@ public abstract partial record EffectDef
         internal override Func<GameContext, object, bool> WouldChangeSource => (game, _) =>
             Eligible(game.Self, (MaximumManaValue as QuantityDef.Fixed)?.Value).Any();
 
-        // CR 608.2d: the player is told what the card is for, how it enters, and that none may be chosen.
-        private string Question =>
-            $"Y{(HandEntryEffectFamily.Words(this) ?? "you may put a card from your hand onto the battlefield")[1..]}, or choose none";
-
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (SpellCostReductionFamily.SourceOf(What, writer.Namespaces) is not { } what) return null;
@@ -104,7 +100,8 @@ public abstract partial record EffectDef
             var allowed = Eligible(you, cap).ToDictionary(card => card, card => card.Ref);
             if (allowed.Count == 0) return;
 
-            var answer = await resolution.Decisions.MayFromHandAsync(you, [.. allowed.Keys], Intent, resolution.Ct, Question)
+            var answer = await resolution.Decisions.MayFromHandAsync(you, [.. allowed.Keys], Intent, resolution.Ct,
+                    HandEntryEffectFamily.Question(this, limit: null))
                 .ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
                 || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || !hand.CardsView.Contains(chosen)
@@ -148,9 +145,7 @@ public abstract partial record EffectDef
 
             var held = HeldChoiceCards.Capture(offered);
             var choice = new ChooseSome<ICard>(you,
-                new DecisionContext(DecisionReason.FromHand,
-                    limit == 1 ? "Choose up to one card in your hand to put onto the battlefield."
-                        : $"Choose up to {limit} cards in your hand to put onto the battlefield.")
+                new DecisionContext(DecisionReason.FromHand, HandEntryEffectFamily.Question(this, limit))
                 {
                     View = resolution.Game?.AsSeenBy(you),
                     Intent = Intent,

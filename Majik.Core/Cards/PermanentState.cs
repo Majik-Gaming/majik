@@ -121,11 +121,13 @@ public sealed class PermanentState
     // holds a reference into the live game when the state is copied.
     internal PhasedStatus? Phasing => (_rareStatus as Phased)?.Status;
 
-    internal void SetPhasing(PhasedStatus? status)
+    internal ObjectSnapshot? PhaseOutSnapshot => (_rareStatus as Phased)?.Snapshot;
+
+    internal void SetPhasing(PhasedStatus? status, ObjectSnapshot? snapshot)
     {
         var existing = _rareStatus ?? RareStatus.Empty;
         _rareStatus = status is { } phase
-            ? new Phased(existing.Ordinary, existing.Lasting, existing.Conditions, phase)
+            ? new Phased(existing.Ordinary, existing.Lasting, existing.Conditions, phase, snapshot!)
             : existing is { Ordinary: 0, Lasting: 0, Conditions.IsEmpty: true }
                 ? null
                 : new RareStatus(existing.Ordinary, existing.Lasting, existing.Conditions);
@@ -138,7 +140,8 @@ public sealed class PermanentState
         internal static readonly RareStatus Empty = new(0, 0, []);
     }
 
-    private sealed record Phased(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions, PhasedStatus Status)
+    private sealed record Phased(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions,
+        PhasedStatus Status, ObjectSnapshot Snapshot)
         : RareStatus(Ordinary, Lasting, Conditions);
 
     /// <summary>See <see cref="Card.FaceDownId"/>. Set exactly while
@@ -152,7 +155,17 @@ public sealed class PermanentState
     internal Players.Player? PlayerHost { get; set; }
 
     /// <summary>Rule 303.4. An Aura can enchant a player or a card outside the battlefield.</summary>
-    public object? Enchanted => _asItEnded is { } ended ? ended.Host : (object?)PlayerHost ?? Host?.Current;
+    public object? Enchanted
+    {
+        get
+        {
+            if (_asItEnded is { } ended) return ended.Host;
+            var host = RetainedEnchanted;
+            return host is null or Permanent { IsPhasedOut: true } || Phasing is not null ? null : host;
+        }
+    }
+
+    internal object? RetainedEnchanted => (object?)PlayerHost ?? Host?.Current;
 
     /// <summary>
     /// CR 301.5 / 303.4 — what it is attached to. Null once that object has
@@ -168,20 +181,18 @@ public sealed class PermanentState
 
     /// <summary>The permanents attached to it; for an object that has ended,
     /// the ones attached as it last existed (CR 608.2h).</summary>
-    public IReadOnlyList<Permanent> Attachments
-    {
-        get
-        {
-            if (_asItEnded is { } ended) return ended.Attachments;
-            if (AttachmentList.Count == 0) return Array.Empty<Permanent>();
-            var attached = new List<Permanent>(AttachmentList.Count);
-            foreach (var each in AttachmentList)
-            {
-                if (each.Current is Permanent still) attached.Add(still);
-            }
+    public IReadOnlyList<Permanent> Attachments => _asItEnded is { } ended ? ended.Attachments
+        : AttachmentList.Count == 0 || Phasing is not null ? [] : ReadAttachments(includePhased: false);
 
-            return attached;
-        }
+    internal IReadOnlyList<Permanent> RetainedAttachments => ReadAttachments(includePhased: true);
+
+    private IReadOnlyList<Permanent> ReadAttachments(bool includePhased)
+    {
+        if (AttachmentList.Count == 0) return [];
+        var attached = new List<Permanent>(AttachmentList.Count);
+        foreach (var each in AttachmentList)
+            if (each.Current is Permanent still && (includePhased || !still.IsPhasedOut)) attached.Add(still);
+        return attached;
     }
 
     // CR 603.10a — the links of an object that has ended, as they were when it
@@ -191,8 +202,8 @@ public sealed class PermanentState
 
     // CR 400.7: the returned card is a new object, even if this link remembers the old host.
     internal Permanent? CurrentHost => _asItEnded is { } ended
-        ? ended.Host is Permanent host && host.Ref == ended.HostRef ? host : null
-        : Host?.Current as Permanent;
+        ? ended.Host is Permanent { IsPresentOnBattlefield: true } host && host.Ref == ended.HostRef ? host : null
+        : AttachedTo is { IsPresentOnBattlefield: true } current ? current : null;
 
     internal (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments) ReadDepartureLinks() =>
         (Enchanted, AttachedTo?.Ref, Attachments);
@@ -287,7 +298,7 @@ public sealed class PermanentState
         if (source._asItEnded is { } ended)
         {
             _asItEnded = (
-                ended.Host switch { Card host => copyOf(host), Players.Player player => players[player], _ => null },
+                ended.Host switch { Card host => copyOf(host), Players.Player player => players.GetValueOrDefault(player), _ => null },
                 ended.HostRef,
                 ended.Attachments.Select(a => (Permanent)copyOf(a)).ToList());
         }

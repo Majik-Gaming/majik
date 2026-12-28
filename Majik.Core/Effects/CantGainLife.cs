@@ -50,7 +50,7 @@ public sealed class CantGainLife : IReplacementEffect<LifeGainIntent>, IEndOfTur
     {
         ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(source);
-        var effect = new CantGainLife(_ => source.Zone == ZoneType.Battlefield, source: source);
+        var effect = new CantGainLife(_ => source is Card { IsPresentOnBattlefield: true }, source: source);
         bus.Register(effect);
         return () => bus.Unregister(effect);
     }

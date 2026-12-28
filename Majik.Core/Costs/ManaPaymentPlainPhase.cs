@@ -414,12 +414,12 @@ public sealed partial class ManaPaymentResolver
     /// when one of them cannot be activated (the life reserved for a Phyrexian
     /// symbol cannot be paid).</summary>
     private static ManaPaymentState? After(ManaPaymentState state, IReadOnlyList<IManaAbility> steps,
-        ManaSpendContext? spend, bool keepLastLife, int reservedLife, OpeningReads? openingReads = null)
+        ManaSpendContext? spend, bool keepLastLife, int reservedLife, OpeningReads? openingReads = null, Action? undecided = null)
     {
         foreach (var step in steps)
         {
             var next = state.Advance(step, spend, keepLastLife: keepLastLife, reservedLife: reservedLife,
-                    openingReads: openingReads)
+                    openingReads: openingReads, undecided: undecided)
                 .Select(advanced => advanced.After).FirstOrDefault();
             if (next is null) return null;
             state = next;

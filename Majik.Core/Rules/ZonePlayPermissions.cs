@@ -149,6 +149,11 @@ public static class ZonePlayPermissions
         ArgumentNullException.ThrowIfNull(source);
         Check(permission);
         var card = (Card)source;
+        var restriction = permission.While;
+        var active = permission with
+        {
+            While = player => card.IsPresentOnBattlefield && restriction?.Invoke(player) != false,
+        };
         // A once-each-turn use belongs to the object and the player (CR
         // 400.7): it outlives a change of control and back.
         var uses = new Dictionary<(ObjectRef Object, Player Player), TurnUse>();
@@ -158,7 +163,7 @@ public static class ZonePlayPermissions
             var key = (card.Ref, player);
             if (!uses.TryGetValue(key, out var use)) uses[key] = use = new TurnUse();
             var token = new object();
-            Add(token, player, permission, filter: null, use);
+            Add(token, player, active, filter: null, use);
             return () => Remove(token);
         });
     }

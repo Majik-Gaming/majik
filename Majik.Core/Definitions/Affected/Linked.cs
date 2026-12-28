@@ -12,6 +12,6 @@ public abstract partial record Affected
         internal override bool OnlyWhileACreature => false;
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
-            Link.Read(context) is Permanent { Zone: Zones.ZoneType.Battlefield } chosen ? [chosen] : [];
+            Link.Read(context) is Permanent { IsPresentOnBattlefield: true } chosen ? [chosen] : [];
     }
 }

@@ -384,9 +384,9 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private static bool MatchesOutput(PrintedMode mode, IManaAbility ability, ManaCost expected) =>
         mode.CountsAttackedOpponents
-            ? ability is ManaAbility { HasCountedTapOutput: true, Lasts: ManaDuration.Step } && ability.ManaGenerated.Equals(expected)
+            ? ability is ManaAbility { HasCountedTapOutput: true, PostCostOutput: null, Lasts: ManaDuration.Step } && ability.ManaGenerated.Equals(expected)
             : mode.DoubledAfterCosts is { } filter
-            ? ability is ManaAbility { PostCostOutput: { } doubled }
+            ? ability is ManaAbility { PostCostOutput: PostCostManaOutput doubled }
                 && ReferenceEquals(doubled.Source, ability.Source) && doubled.Filter == filter
                 && doubled.Single == expected && doubled.Double == ManaCost.Parse(expected.ToBraceString() + expected.ToBraceString())
             : ability is not ManaAbility { IsDynamic: true } && ability.ManaGenerated.Equals(expected);

@@ -84,7 +84,8 @@ public sealed class AuthorityOfTheConsulsEntersTappedEffect
         // unregister cycles so the same object reference is used for both.
         _effect = new LambdaReplacement<ZoneMoveIntent>(
             applies: (intent, _) =>
-                intent.ToZone == ZoneType.Battlefield
+                _source.IsPresentOnBattlefield
+                && intent.ToZone == ZoneType.Battlefield
                 && intent.FromZone != ZoneType.Battlefield
                 && intent.EntersWithType(CardType.Creature)
                 && ControlledByOpponentOfSource(intent),

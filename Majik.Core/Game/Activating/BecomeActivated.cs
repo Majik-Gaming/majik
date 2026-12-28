@@ -19,7 +19,22 @@ internal sealed class PayActivationCosts : PayCostsStage<ActivationProposal, Act
         await SacrificeCostPrompt.ChooseForCostsAsync(proposal.Costs.Where(c => !ObjectPayment.ConsumesObjects(c)),
             proposal.Activator, proposal.What.Source, decisions, context.Game, ct).ConfigureAwait(false);
         context.Announcing.Dispose();
-        return proposal with { ToPay = cost };
+        return proposal with { ToPay = cost, Context = ForPayment(proposal, context, ct) };
+    }
+
+    // CR 602.2b, 400.7j: a tracked cost can offer replacement choices during payment.
+    private static PaymentContext ForPayment(ActivationProposal proposal, ActivationStageContext context, CancellationToken ct)
+    {
+        for (var i = 0; i < proposal.Costs.Count; i++)
+        {
+            if (proposal.Costs[i] is not Costs.SacrificeFilteredCost { Resolving: true }) continue;
+            return proposal.Context! with
+            {
+                Resolution = Abilities.ResolutionContext.ForPayment(proposal.Activator, proposal.Context!.Decisions!,
+                    context.Game, proposal.Targets, proposal.What.Source as Cards.ICard, proposal.SourceObject, ct),
+            };
+        }
+        return proposal.Context!;
     }
 
     protected override ActivationProposal Paid(ActivationProposal proposal, PaymentReceipt receipt) =>

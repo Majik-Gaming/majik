@@ -23,7 +23,7 @@ internal static class StandingSource
     }
 
     /// <summary>CR 613.1f — the ability a standing entry came from is lost now, so the entry says nothing.</summary>
-    internal static bool IsLost(Permanent? source) => source is { HasLostItsOwnAbilities: true };
+    internal static bool IsLost(Permanent? source) => source is { IsPresentOnBattlefield: false } or { HasLostItsOwnAbilities: true };
 
     internal readonly struct Scope(Permanent? previous) : IDisposable
     {

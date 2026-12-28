@@ -76,7 +76,7 @@ public abstract partial record EffectDef
                 opponents.Remove(pair.Second);
             }
 
-            await Fx.FightTogetherAsync(fights, rc).ConfigureAwait(false);
+            await Fx.FightTogetherAsync(fights, rc, recordFighters: false).ConfigureAwait(false);
 
             (bool PickToken, Fx.Fighter Fixed, List<Fx.Fighter> Options)? NextPairing()
             {
