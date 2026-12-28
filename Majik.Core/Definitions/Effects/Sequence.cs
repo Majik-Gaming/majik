@@ -50,6 +50,9 @@ public abstract partial record EffectDef
         internal override ShuffleRedraw? ShuffleOfTarget(int slot) =>
             Steps.Select(step => step.ShuffleOfTarget(slot)).FirstOrDefault(shuffle => shuffle is not null);
 
+        internal override DiscardThenDrawThatMany? WholeHandRedraw() =>
+            Steps.Select(static step => step.WholeHandRedraw()).FirstOrDefault(static redraw => redraw is not null);
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);
 
