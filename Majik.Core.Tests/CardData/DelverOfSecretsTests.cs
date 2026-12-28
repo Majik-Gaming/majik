@@ -196,10 +196,19 @@ public class DelverOfSecretsTests
         var trigger = delver.Abilities.OfType<TriggeredAbility>().Single();
         await trigger.ResolveAsync(agent: null, game: _game.Context(_alice));
 
-        revealed.Should().HaveCount(1);
-        revealed[0].Card.Should().BeSameAs(bolt);
-        revealed[0].Reason.Should().Be("Delver of Secrets");
-        revealed[0].From.Should().Be(ZoneType.Library);
+        revealed.Should().SatisfyRespectively(
+            look =>
+            {
+                look.Card.Should().BeSameAs(bolt);
+                look.Viewers.Should().Equal(_alice);
+            },
+            reveal =>
+            {
+                reveal.Card.Should().BeSameAs(bolt);
+                reveal.Viewers.Should().BeNull();
+                reveal.Reason.Should().Be("Delver of Secrets");
+                reveal.From.Should().Be(ZoneType.Library);
+            });
     }
 
     [Fact]
@@ -222,7 +231,9 @@ public class DelverOfSecretsTests
         var trigger = delver.Abilities.OfType<TriggeredAbility>().Single();
         await trigger.ResolveAsync(agent: null, game: _game.Context(_alice));
 
-        revealed.Should().BeEmpty("the controller declined to reveal the card");
+        var look = revealed.Should().ContainSingle().Subject;
+        look.Card.Should().BeSameAs(grizzly);
+        look.Viewers.Should().Equal(_alice);
     }
 
     [Fact]
