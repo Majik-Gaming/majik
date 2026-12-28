@@ -82,7 +82,8 @@ internal static class ConditionArrangement
         };
     }
 
-    private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Graveyard);
+    // Removing a battlefield enabler must not satisfy a second static condition in the graveyard (CR 611.3a).
+    private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Exile);
 
     private static Permanent Make(TestGame game, Player player, ObjectFilter filter)
     {

@@ -52,12 +52,15 @@ public sealed class GraveyardCountConditionInAGameTests
         game.Place(game.Alice, "Forest", ZoneType.Graveyard);
         game.Place(game.Alice, "Ornithopter", ZoneType.Graveyard);
         game.Place(game.Alice, "Mind Stone", ZoneType.Graveyard);
+        var flayer = (Permanent)game.Place(game.Alice, "Grim Flayer");
         var token = (Permanent)game.Place(game.Alice, "Glorious Anthem", ZoneType.Graveyard);
         token.IsToken = true;
         creature.HasEffectiveKeyword("Flying").Should().BeFalse();
+        StaticBonusProof.Stats(flayer).Should().Be((2, 2));
 
         game.Place(game.Alice, "Opt", ZoneType.Graveyard);
         creature.HasEffectiveKeyword("Flying").Should().BeTrue();
+        StaticBonusProof.Stats(flayer).Should().Be((4, 4));
     }
 
     [Theory]
@@ -86,22 +89,47 @@ public sealed class GraveyardCountConditionInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(before + (keepSeventh ? 1 : 0));
     }
 
-    [Fact]
-    public void TenAskTheSameGraveyardOnceAndQuietReadsAllocateNothing()
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(100, 10)]
+    public void TenAskTheSameGraveyardOnceAndQuietReadsAllocateNothing(int cards, int expected)
     {
         using var game = NewGame(2);
         var creatures = Enumerable.Range(0, 10).Select(_ => Creature(game, game.Alice, Threshold)).ToArray();
-        for (var i = 0; i < 100; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        for (var i = 0; i < cards; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
         var condition = (ConditionDef.GraveyardCount)ConditionPhrases.Condition(
             "there are seven or more cards in your graveyard", null)!;
         var filter = condition.AsFilter();
         var effects = game.Services.Effects;
         var taken = effects.SharedCountsTaken;
-        ReadAll().Should().Be(10);
+        ReadAll().Should().Be(expected);
         effects.SharedCountsTaken.Should().BeInRange(taken, taken + 1);
         taken = effects.SharedCountsTaken;
-        AllocationMeasurement.MeasureBytes(() => _ = ReadAll()).RequireClean();
+        AllocationMeasurement.MeasureBytes(() => _ = ReadAll()).AtMost(0);
+
+        using var baseline = NewGame(2);
+        var size = expected == 0 ? (3, 5) : (5, 7);
+        var plain = CardDefinition.Creature("Fixture Forager", "{4}", size.Item1, size.Item2).Build();
+        for (var i = 0; i < creatures.Length; i++)
+            baseline.Place(baseline.Alice, (Permanent)DefinitionBuild.Build(plain, baseline.Alice));
+        for (var i = 0; i < cards; i++) baseline.Place(baseline.Alice, "Forest", ZoneType.Graveyard);
+        long bytes;
+        using (baseline.Game.EnterScope())
+            bytes = AllocationMeasurement.MeasureBytes(() => QuietChecks(baseline)).ForGrowthBaseline();
+        using (game.Game.EnterScope())
+            AllocationMeasurement.MeasureBytes(() => QuietChecks(game)).AtMost(bytes);
         effects.SharedCountsTaken.Should().Be(taken);
+
+        static void QuietChecks(TestGame board)
+        {
+            for (var i = 0; i < 128; i++)
+            {
+                var result = board.Services.StateBasedActions.CheckStateBasedActionsAsync(board.Players);
+                if (!result.IsCompletedSuccessfully || result.Result)
+                    throw new InvalidOperationException("Expected a quiet state check.");
+            }
+        }
 
         int ReadAll()
         {
@@ -134,24 +162,25 @@ public sealed class GraveyardCountConditionInAGameTests
     public async Task AnActivationChecksItsGraveyardBeforePayment()
     {
         using var game = NewGame(2);
-        const string text = "Threshold — {1}: Draw a card. Activate only if there are seven or more cards in your graveyard.";
-        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(text, null, out _)!;
+        const string text = "Threshold — {1}: Creatures you control get +2/+2 until end of turn."
+            + " Activate only if there are seven or more cards in your graveyard.";
+        var host = new CardEntity { Name = "Fixture Forager", TypeLine = "Creature — Human", OracleText = text };
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(text, host, out _)!;
         frame.Should().NotBeNull();
         var definition = CardDefinition.Creature("Fixture Forager", "{2}", 2, 2).WithAbility(frame).Build();
         var creature = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
+        game.SetTurn(game.Alice);
         var activation = creature.Abilities.OfType<ActivatedAbility>().Single();
         for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
         game.AddMana(game.Alice, "G");
         (await game.ActivateAsync(game.Alice, activation)).Should().BeFalse();
 
         var seventh = game.Place(game.Alice, "Forest", ZoneType.Graveyard);
-        game.Place(game.Alice, "Island", ZoneType.Library);
         (await game.ActivateAsync(game.Alice, activation)).Should().BeTrue();
         GraveyardCountArrangement.Move(game, game.Alice, seventh, ZoneType.Exile);
-        var hand = game.Alice.Zones.Hand.Count;
         await game.ResolveAsync();
 
-        game.Alice.Zones.Hand.Count.Should().Be(hand + 1, "CR 602.5b checks a restriction as you activate");
+        StaticBonusProof.Stats(creature).Should().Be((4, 4), "CR 602.5b checks a restriction as you activate");
     }
 
     private static TestGame NewGame(int seats) =>

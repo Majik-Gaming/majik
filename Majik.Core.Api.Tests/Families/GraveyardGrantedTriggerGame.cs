@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -13,7 +14,7 @@ internal static class GraveyardGrantedTriggerGame
     {
         var foe = game.Players.First(player => player != you);
         var ally = (Permanent)game.Place(you, "Grizzly Bears");
-        var opposingCreature = (Permanent)game.Place(foe, "Grizzly Bears");
+        var opposingCreature = (Permanent)game.Place(foe, "Diregraf Ghoul");
         var power = ally.GetEffectivePower();
         var life = you.LifeTotal;
         var opposingLife = foe.LifeTotal;
@@ -43,14 +44,15 @@ internal static class GraveyardGrantedTriggerGame
         if (!fires)
             return you.LifeTotal == life && foe.LifeTotal == opposingLife && ally.GetEffectivePower() == power
                 && you.Zones.Library.Count == library && !ally.HasEffectiveKeyword("Trample")
-                && !ally.HasEffectiveKeyword("Protection from black");
+                && !Protection.IsProtectedFrom(ally, opposingCreature);
         return printed.Effect switch
         {
             EffectDef.Sequence { Steps: [EffectDef.ModifyPt { Power: QuantityDef.Fixed bonus }, EffectDef.GrantKeywords] }
                 => ally.GetEffectivePower() == power + bonus.Value && ally.HasEffectiveKeyword("Trample")
                     && !opposingCreature.HasEffectiveKeyword("Trample"),
-            EffectDef.GrantKeywords { Keywords: [var protection] }
-                => ally.HasEffectiveKeyword(protection.Name) && !opposingCreature.HasEffectiveKeyword(protection.Name),
+            EffectDef.GrantKeywords { Keywords: [{ Name: "Protection from black" }] }
+                => Protection.IsProtectedFrom(ally, opposingCreature)
+                    && !Protection.IsProtectedFrom(opposingCreature, opposingCreature),
             EffectDef.DealDamage { Amount: QuantityDef.Fixed damage } => foe.LifeTotal == opposingLife - damage.Value,
             EffectDef.LoseLife { Amount: QuantityDef.Fixed loss } => you.LifeTotal == life - loss.Value,
             EffectDef.Instructions { Steps: [EffectDef.Draw { Count: QuantityDef.Fixed draw }, EffectDef.Discard { Count: var cards }] }

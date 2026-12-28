@@ -41,6 +41,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                     using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
                     var card = (Permanent)game.Place(game.Alice, name,
                         trigger.When is TriggerDef.EntersSelf ? ZoneType.Hand : ZoneType.Battlefield);
+                    GraveyardCountArrangement.PrepareFalse(game, game.Alice, graveyard);
                     var takeAway = enabled ? GraveyardCountArrangement.Enable(game, game.Alice, graveyard) : () => { };
                     (await GraveyardGrantedTriggerGame.Play(game, game.Alice, card, trigger,
                         trigger.When is TriggerDef.EntersSelf ? takeAway : () => { }, enabled)).Should().BeTrue();

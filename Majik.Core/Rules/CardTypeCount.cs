@@ -12,8 +12,10 @@ public static class CardTypeCount
     {
         ArgumentNullException.ThrowIfNull(cards);
         uint types = 0;
+        // CR 108.2b, 704.5d: tokens left in the zone until the next state check are not cards.
         foreach (var card in cards)
-            types |= CardTypeRules.Mask(CurrentCharacteristics.Types(card));
+            if (card is not Permanent { IsToken: true })
+                types |= CardTypeRules.Mask(CurrentCharacteristics.Types(card));
         return BitOperations.PopCount(types);
     }
 }
