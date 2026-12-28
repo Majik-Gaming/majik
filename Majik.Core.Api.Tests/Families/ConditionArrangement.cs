@@ -50,11 +50,12 @@ internal static class ConditionArrangement
                 using (game.Game.EnterScope()) attachment.AttachTo(bearer);
                 return Leaving(game, [attachment]);
             case ObjectFilter.WithCounters { Kind: { } kind } counters:
-                using (game.Game.EnterScope()) bearer.Counters.Add(kind, counters.AtLeast);
+                var added = counters.AtLeast - bearer.Counters.Count(kind);
+                using (game.Game.EnterScope()) bearer.Counters.Add(kind, added);
                 return () =>
                 {
                     using var scope = game.Game.EnterScope();
-                    bearer.Counters.Remove(kind, 1);
+                    bearer.Counters.Remove(kind, added);
                 };
             default:
                 throw new NotSupportedException($"No arrangement for {filter}.");

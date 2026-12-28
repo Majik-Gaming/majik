@@ -67,7 +67,7 @@ internal static class CounterWords
         Marker(CounterType.Soul), Marker(CounterType.Spore), Marker(CounterType.Stash), Marker(CounterType.Stasis),
         Marker(CounterType.Storage), Marker(CounterType.Story), Marker(CounterType.Strife), Marker(CounterType.Study),
         Marker(CounterType.Supply), Marker(CounterType.Tide, 0), Marker(CounterType.Unity), Marker(CounterType.Verse),
-        Marker(CounterType.Void), Marker(CounterType.Wind, 0),
+        Marker(CounterType.Void), Marker(CounterType.Wind, 0), Marker(CounterType.Wish),
     ];
 
     private static readonly CounterWord[] OtherRules =

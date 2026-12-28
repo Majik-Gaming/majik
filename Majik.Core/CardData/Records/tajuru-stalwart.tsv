@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tajuru Stalwart	hash	384f43acf3e9cb88	
+Tajuru Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Scout Ally 0/1
+Tajuru Stalwart	1	family:own-entry-counters(Converge;;;;a;+1/+1;it; for each color of mana spent to cast it)	Converge — This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.

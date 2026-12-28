@@ -1,0 +1,5 @@
+card	line	proved by	text
+Night Market Aeronaut	hash	b1bacacbd21a7b4b	
+Night Market Aeronaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Aetherborn Warrior 2/2
+Night Market Aeronaut	1	family:combat-keyword(flying)	Flying
+Night Market Aeronaut	2	family:own-entry-counters(Revolt;;;;a;+1/+1;it; if a permanent left the battlefield under your control this turn)	Revolt — This creature enters with a +1/+1 counter on it if a permanent left the battlefield under your control this turn.

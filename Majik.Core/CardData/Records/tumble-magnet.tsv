@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tumble Magnet	hash	ba3f8003bd9fcea5	
+Tumble Magnet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Tumble Magnet	1	family:own-entry-counters(;;;;three;charge;it;)	This artifact enters with three charge counters on it.
+Tumble Magnet	2	family:simple-activation(tap-target;{T}%2C Remove a charge counter from this artifact: Tap target artifact or creature.)	{T}, Remove a charge counter from this artifact: Tap target artifact or creature.

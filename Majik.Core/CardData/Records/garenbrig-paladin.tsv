@@ -1,0 +1,5 @@
+card	line	proved by	text
+Garenbrig Paladin	hash	a249e4901e7f8286	
+Garenbrig Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Giant Knight 4/4
+Garenbrig Paladin	1	family:own-entry-counters(Adamant;If;at least three green mana was spent to cast this spell;;a;+1/+1;it;)	Adamant — If at least three green mana was spent to cast this spell, this creature enters with a +1/+1 counter on it.
+Garenbrig Paladin	2	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

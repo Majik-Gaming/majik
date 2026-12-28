@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sautekh Immortal	hash	457b13b86844f49a	
+Sautekh Immortal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Necron 2/2
+Sautekh Immortal	1	family:flash(this)	Flash
+Sautekh Immortal	2	family:own-entry-counters(Elite Troops;;;;a;+1/+1;it; for each creature that died this turn)	Elite Troops — This creature enters with a +1/+1 counter on it for each creature that died this turn.

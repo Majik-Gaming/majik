@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tamiyo's Immobilizer	hash	4fd7bcadc877eedd	
+Tamiyo's Immobilizer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Artifact
+Tamiyo's Immobilizer	1	family:own-entry-counters(;;;;four;oil;it;)	This artifact enters with four oil counters on it.
+Tamiyo's Immobilizer	2	family:simple-activation(tap-target;{T}%2C Remove an oil counter from this artifact: Tap target artifact or creature.)	{T}, Remove an oil counter from this artifact: Tap target artifact or creature.

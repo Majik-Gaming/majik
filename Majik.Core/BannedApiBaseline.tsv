@@ -132,7 +132,6 @@ non-static card lambda	CardData/Factories/AuriokChampionFactory.cs	2
 class test: Enchantment	CardData/Factories/AuthorityOfTheConsulsFactory.cs	1
 non-static card lambda	CardData/Factories/AuthorityOfTheConsulsFactory.cs	3
 non-static card lambda	CardData/Factories/AvacynsJudgmentFactory.cs	2
-non-static card lambda	CardData/Factories/AvatarOfTheResoluteFactory.cs	2
 non-static card lambda	CardData/Factories/AvatarOfWoeFactory.cs	1
 non-static card lambda	CardData/Factories/AvatarRokuFactory.cs	2
 non-static card lambda	CardData/Factories/AvenFisherFactory.cs	1
@@ -838,7 +837,6 @@ non-static card lambda	CardData/Factories/GoldhoundFactory.cs	2
 non-static card lambda	CardData/Factories/GoldveinHydraFactory.cs	1
 class test: Artifact	CardData/Factories/GoldveinPickFactory.cs	1
 non-static card lambda	CardData/Factories/GoldveinPickFactory.cs	2
-non-static card lambda	CardData/Factories/GolgariGraveTrollFactory.cs	2
 non-static card lambda	CardData/Factories/GorgonRecluseFactory.cs	2
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/GoryosVengeanceFactory.cs	1
 class test: Creature	CardData/Factories/GoryosVengeanceFactory.cs	2

@@ -289,6 +289,9 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         {
             game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Exile);
             game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Battlefield);
+            // Keep a creature whose cast had X alive after the return so the destroy spell can test its shield.
+            if (card is Creature && card.GetEffectiveToughness() == 0 && card.ManaCostValue.HasX)
+                game.Place(you, "Glorious Anthem");
         }
 
         // What the card does on leaving and entering is its other lines' proof, as for a card these games put straight onto the

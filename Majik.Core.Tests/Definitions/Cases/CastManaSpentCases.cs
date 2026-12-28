@@ -18,3 +18,8 @@ internal sealed class CastManaSpentOfColorCase : RecordCase<QuantityDef.CastMana
     protected override QuantityDef.CastManaSpent.OfColor Make() => new(ManaColor.Colorless);
     internal override IEnumerable<object> Different() => [new QuantityDef.CastManaSpent.OfColor(ManaColor.Blue)];
 }
+
+internal sealed class CastManaSpentMostOfAColorCase : RecordCase<QuantityDef.CastManaSpent.MostOfAColor>
+{
+    protected override QuantityDef.CastManaSpent.MostOfAColor Make() => new();
+}

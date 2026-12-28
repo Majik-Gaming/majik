@@ -94,6 +94,12 @@ internal static partial class CountNoun
         return group is { ManaValue: null } && Counts(group, asItResolves) ? group : null;
     }
 
+    /// <summary>CR 614.12. The entrant's amount can count other creatures with counters already on them.</summary>
+    internal static Quantity? ReadEntryCounterBearers(string words) =>
+        words.EndsWith(" you control with a +1/+1 counter on it", StringComparison.Ordinal)
+        && AffectedGroupFamily.ReadSweepGroup("each " + words) is { ManaValue: null } group
+        && Counts(group, asItResolves: true) ? Quantity.Count(group.Filter) : null;
+
     private static bool Counts(Affected.Each group, bool asItResolves) =>
         group.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone
         && (asItResolves ? NoGamesYet(zone.Filter) is false : CanCount(zone.Filter));

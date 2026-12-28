@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cindering Cutthroat	hash	fd2b0f0fc2b48ee8	
+Cindering Cutthroat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/R} Creature — Lizard Assassin 3/2
+Cindering Cutthroat	1	family:own-entry-counters(;;;;a;+1/+1;it; if an opponent lost life this turn)	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
+Cindering Cutthroat	2	family:self-keyword-grant({1}{B/R};Menace)	{1}{B/R}: This creature gains menace until end of turn.
