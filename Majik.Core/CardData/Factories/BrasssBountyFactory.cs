@@ -24,8 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// All primitives already exist — the land count is a battlefield filter
 /// (same posture as <see cref="ScapeshiftFactory"/>'s "lands you control"
 /// filter) and the token mint reuses <see cref="TokenFactory.CreateTreasure"/>
-/// (the same Treasure primitive <see cref="TreasureVaultFactory"/> and
-/// <see cref="StrikeItRichFactory"/> use). No new engine mechanic is required;
+/// (the same Treasure primitive <see cref="StrikeItRichFactory"/> uses). No new engine mechanic is required;
 /// it's a count-N loop over an existing token-creation effect.
 ///
 /// ## Implemented (v1)

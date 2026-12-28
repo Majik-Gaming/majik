@@ -222,7 +222,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     internal sealed partial record PrintedCohort(int Count, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
         CardType? Extra, string[] Keywords)
     {
-        [GeneratedRegex(@"^Create (a|two|three|four) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact )?creature tokens?(?: with ([a-z][a-z, ]*))?\.$")]
+        [GeneratedRegex(@"^Create (a|two|three|four) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact |enchantment |land )?creature tokens?(?: with ([a-z][a-z, ]*))?\.$")]
         private static partial Regex Sentence();
 
         internal static PrintedCohort Read(string text)
@@ -235,7 +235,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
                 match.Groups[4].Value == "colorless" ? []
                     : [.. match.Groups[4].Value.Split(" and ").Select(color => Enum.Parse<ManaColor>(color, ignoreCase: true))],
                 [.. match.Groups[5].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<CardSubtype>)],
-                match.Groups[6].Success ? CardType.Artifact : null,
+                match.Groups[6].Success ? Enum.Parse<CardType>(match.Groups[6].Value.Trim(), ignoreCase: true) : null,
                 match.Groups[7].Success ? match.Groups[7].Value.Split([", and ", " and ", ", "], StringSplitOptions.None) : []);
         }
 

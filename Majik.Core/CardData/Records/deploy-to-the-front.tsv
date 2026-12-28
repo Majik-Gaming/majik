@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deploy to the Front	hash	a6903fe6e90e1bff	
+Deploy to the Front	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Sorcery
+Deploy to the Front	1	family:spell-instruction(variable-token-batch;create X 1/1 white Soldier creature tokens%2C where X is the number of creatures on the battlefield)	Create X 1/1 white Soldier creature tokens, where X is the number of creatures on the battlefield.

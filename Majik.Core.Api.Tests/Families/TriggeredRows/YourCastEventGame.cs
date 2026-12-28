@@ -44,7 +44,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
         var wrongCaster = head.StartsWith("Whenever a player casts ", StringComparison.Ordinal) ? null : matching;
         var casts = new[] { (caster, matching), (caster, matching), (caster, miss), (other, wrongCaster) }
             .Where(cast => cast.Item2 is not null)
-            .Select(cast => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!))).ToArray();
+            .Select((cast, index) => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!, index))).ToArray();
         foreach (var (player, card) in casts) await CastSpells.Cast(game, player, card);
         // CR 115.9a: one target each. The spell's mana value is two, so it cannot stand in for the count.
         if (matching is { TargetsPlayer: true })
@@ -149,10 +149,12 @@ internal static class CastSpells
         return (spell, null);
     }
 
-    internal static Card Hold(TestGame game, Player owner, Spell spell)
+    internal static Card Hold(TestGame game, Player owner, Spell spell, int copy = 0)
     {
         if (spell.Pool is { } pool) return (Card)game.Place(owner, pool, ZoneType.Hand);
-        var name = spell.TargetsPlayer ? TargetedInstant : "Fixture " + spell.Type;
+        // The legend rule must not change the watched zones as the cast triggers resolve (CR 704.5j).
+        var name = spell.Legendary ? $"Fixture Legendary {spell.Type} {copy}"
+            : spell.TargetsPlayer ? TargetedInstant : "Fixture " + spell.Type;
         var definition = spell.Type switch
         {
             CardType.Creature => CardDefinition.Creature(name, spell.Cost, 1, 4),

@@ -185,6 +185,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var words = TriggeredWords.Of(line);
         // CR 603.4: the reading asks its words' condition and no looser or stricter one.
         if (doubled) words = words with { Doubler = you };
+        if (words.VariableTokenBatch is { Amount: null })
+            return VariableTokenBatchEffectGame.PlayEntryFixture(game, you, words, frame, sourceLeaves);
         if (words.If == TriggeredIfWitness.Kicked)
         {
             if (frame is not null)
@@ -231,7 +233,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Card SourceCard(Player owner, TriggeredWords words, TriggeredAbilityDef? frame)
     {
         // CR 301.5, 303.4m: an attachment names its host by either word.
-        var definition = TriggeredLineGames.NamesAHost(words.Trigger)
+        var definition = words.Own is DoubleCountersEffectGame && words.Subject == "enchanted creature"
+            ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            : words.Own is DoubleCountersEffectGame && words.Subject == "equipped creature"
+            ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
+            : TriggeredLineGames.NamesAHost(words.Trigger)
             || words.Trigger is AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted
                 or AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
@@ -348,6 +355,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                             castEntry: () => KickedConditionGame.Enter(game, caster,
                                 (Card)game.Place(caster, card, ZoneType.Hand), copied ? at.You : null));
                     }
+                    else if (words.VariableTokenBatch is { Amount: null } && at.Variant != Variant.Copy)
+                    {
+                        const int x = VariableTokenBatchEffectGame.FixtureX;
+                        var caster = at.You;
+                        var cast = (Card)game.Game.CreateCard(caster, card);
+                        await TriggeredLineGames.Play(game, caster, at.Foe, words with { EntryTokenX = x }, null, null,
+                            castEntry: () => VariableTokenBatchEffectGame.CastSource(game, caster, cast, x));
+                    }
                     else
                         await TriggeredLineGames.Play(game, at.You, at.Foe, words,
                             words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
@@ -401,6 +416,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("destroy all artifacts and enchantments", "destroy all enchantments", StringComparison.Ordinal),
                 line.Replace("target artifact or enchantment", "target artifact", StringComparison.Ordinal),
                 line.Replace("target artifact or enchantment", "target enchantment", StringComparison.Ordinal),
+                line.Replace("double the number of each kind of counter", "double the number of +1/+1 counters", StringComparison.Ordinal),
+                line.Replace("double the number of +1/+1 counters", "double the number of charge counters", StringComparison.Ordinal),
                 line.Replace("target permanent", "target creature", StringComparison.Ordinal),
                 line.Replace("target creature.", "target permanent.", StringComparison.Ordinal),
             ];
