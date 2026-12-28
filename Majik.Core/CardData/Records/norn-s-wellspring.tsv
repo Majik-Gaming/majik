@@ -1,0 +1,5 @@
+card	line	proved by	text
+Norn's Wellspring	hash	8486622993fb0442	
+Norn's Wellspring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact
+Norn's Wellspring	1	family:triggered(watched-event;Whenever a creature you control dies^ scry 1 and put an oil counter on ~.)	Whenever a creature you control dies, scry 1 and put an oil counter on this artifact.
+Norn's Wellspring	2	family:simple-activation(draw;{1}%2C {T}%2C Remove two oil counters from this artifact: Draw a card.)	{1}, {T}, Remove two oil counters from this artifact: Draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Renegade Silent	hash	29031d76368500ca	
+Renegade Silent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Alien Horror 3/3
+Renegade Silent	1	family:triggered(watched-event;At the beginning of your end step^ goad up to one target creature you don't control and put a +1/+1 counter on ~. ~ phases out.)	At the beginning of your end step, goad up to one target creature you don't control and put a +1/+1 counter on this creature. This creature phases out.

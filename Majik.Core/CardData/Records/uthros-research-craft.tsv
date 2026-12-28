@@ -1,0 +1,7 @@
+card	line	proved by	text
+Uthros Research Craft	hash	f05414a87c3902c1	
+Uthros Research Craft	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact — Spacecraft 0/8
+Uthros Research Craft	1	family:station()	Station
+Uthros Research Craft	2	StationTriggerCardsInAGameTests.ResearchCraftDrawsThenChargesAndCountsItsArtifacts, family:station-symbol(3|-|1|family:triggered(watched-event;Whenever you cast an artifact spell^ draw a card. Put a charge counter on ~.))	3+ | Whenever you cast an artifact spell, draw a card. Put a charge counter on this Spacecraft.
+Uthros Research Craft	3	family:station-symbol(12|0/8|1|family:combat-keyword(flying))	12+ | Flying
+Uthros Research Craft	4	StationTriggerCardsInAGameTests.ResearchCraftDrawsThenChargesAndCountsItsArtifacts, family:station-symbol(12|-|0|family:self-count-bonus(+1/+0 artifact you control))	This Spacecraft gets +1/+0 for each artifact you control.

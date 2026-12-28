@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slip Out the Back	hash	5e96aabd9d02e190	
+Slip Out the Back	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Slip Out the Back	1	family:spell-instruction(phase-out;put a +1/+1 counter on target creature. It phases out)	Put a +1/+1 counter on target creature. It phases out.

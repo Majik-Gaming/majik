@@ -119,6 +119,9 @@ public static partial class CastJudge
         return false;
     }
 
+    /// <summary>Whether a flash entry that phases its source away should wait for protection or an imminent untap.</summary>
+    public static bool WaitsForPhasingEntry(GameContext game, ICard card) => PhaseOutPolicy.WaitsForEntry(game, card);
+
     private static bool HasAttackedOpponentDiscount(IReadOnlyList<IAbility> abilities)
     {
         for (var i = 0; i < abilities.Count; i++)
@@ -133,6 +136,7 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
         var self = game.Self;
+        if (WaitsForPhasingEntry(game, card)) return false;
         if (!EntryReturnPolicy.WorthCasting(card, self, game) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         var definition = game.SpellDefinitions?.Invoke(card, self);

@@ -1597,7 +1597,6 @@ public static partial class PartialTemplateBinds
         @"Slimefoot's Survey",
         @"Slingbow Trap",
         @"Slip On the Ring",
-        @"Slip Out the Back",
         @"Smash to Dust",
         @"Smashing Success",
         @"Smite the Deathless",

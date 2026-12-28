@@ -610,7 +610,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         };
     }
 
-    private static string PartitionOf(TriggerDef when) => TriggerProduct.WatchedOnly(when)?.Id ?? when switch
+    private static string PartitionOf(TriggerDef when) => TriggerProduct.WatchedOnly(when)?.Id
+        ?? (GroupCombatDamageRow.IsGroupedHit(when) ? CreaturesHit : LegacyPartitionOf(when));
+
+    private static string LegacyPartitionOf(TriggerDef when) => when switch
     {
         TriggerDef.EntersSelf => Enters,
         TriggerDef.DiesSelf => Dies,
@@ -631,7 +634,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         TriggerDef.ObjectEnters => ObjectEntersAny,
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.DamageReceivedSelf => DamageReceivedDraw,
-        TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourCreatureSubtypeHitsAPlayer => SubtypeCombatHitDraw,
         // Only the product's row claims a watched creature's hit.
         TriggerDef.ObjectHitsAPlayer => "object-hits",

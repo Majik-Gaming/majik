@@ -60,6 +60,9 @@ public abstract partial record EffectDef
     {
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Count is QuantityDef.Fixed cards ? cards.Value : 1;
 
+        internal override double OpenHitReward => Count is QuantityDef.Fixed cards
+            ? cards.Value * (CreatureSacrificeActivationPolicy.PointsPerCard / 2d) : 0;
+
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
         {
             var count = Count is QuantityDef.SacrificedPower ? fodder.GetEffectivePower() : Count.Evaluate(context);

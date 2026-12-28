@@ -103,16 +103,15 @@ public sealed class StationCardsInAGameTests
 
         ship.IsEffectivelyCreature().Should().BeTrue(name);
         foreach (var keyword in expected.Keywords) ship.HasEffectiveKeyword(keyword).Should().BeTrue($"{name}: {keyword}");
-        var anthem = name is "Lumen-Class Frigate" ? 1 : 0;
-        var cube = name is "Class-4 Tactical Cube" ? 1 : 0;
-        ship.GetEffectivePower().Should().Be(expected.Power + cube, name);
-        ship.GetEffectiveToughness().Should().Be(expected.Toughness + cube, name);
-        bear.GetEffectivePower().Should().Be(2 + anthem, "a nonartifact creature");
-        payer.GetEffectivePower().Should().Be((expected.Creature >= 4 ? 3 : 2) + anthem);
+        var (powerBonus, toughnessBonus) = StationSymbolBonuses.For(game, ship, ship);
+        ship.GetEffectivePower().Should().Be(expected.Power + powerBonus, name);
+        ship.GetEffectiveToughness().Should().Be(expected.Toughness + toughnessBonus, name);
+        bear.GetEffectivePower().Should().Be(2 + StationSymbolBonuses.For(game, ship, bear).Power, "a nonartifact creature");
+        payer.GetEffectivePower().Should().Be((expected.Creature >= 4 ? 3 : 2) + StationSymbolBonuses.For(game, ship, payer).Power);
         theirs.Should().OnlyContain(p => p.GetEffectivePower() == 2 && !p.HasEffectiveKeyword("Flying"));
         foreach (var token in tokens)
         {
-            token.GetEffectivePower().Should().Be(expected.TokenPower + anthem + cube);
+            token.GetEffectivePower().Should().Be(expected.TokenPower + StationSymbolBonuses.For(game, ship, token).Power);
             token.HasEffectiveKeyword("Flying").Should().Be(name == "Borg Scout Sphere", name);
         }
     }

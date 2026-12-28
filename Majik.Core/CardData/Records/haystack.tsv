@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haystack	hash	5d0f4ea10ef7ada7	
+Haystack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact
+Haystack	1	family:simple-activation(phase-out;{2}%2C {T}: Target creature you control phases out.)	{2}, {T}: Target creature you control phases out.
