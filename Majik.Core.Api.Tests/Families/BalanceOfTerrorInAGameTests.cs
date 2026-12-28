@@ -62,6 +62,8 @@ public sealed class BalanceOfTerrorInAGameTests
         await CounterAbilityGame.PutPending(game, game.Alice);
         game.Services.Stack.GetAll().OfType<TriggeredAbility>().Select(chapter => chapter.Condition)
             .Should().BeEquivalentTo(new[] { new SagaChapter(2), new SagaChapter(3) });
+        game.Services.Stack.Top.Should().BeOfType<TriggeredAbility>().Which.Condition
+            .Should().Be(new SagaChapter(seats == 2 ? 3 : 2));
         game.Script(game.Alice).TargetRequestsSeen.TakeLast(2).Should().OnlyContain(request =>
             !request.LegalCandidates.Contains(saga) && request.LegalCandidates.Contains(creature)
                 && request.LegalCandidates.Contains(token));
@@ -111,6 +113,28 @@ public sealed class BalanceOfTerrorInAGameTests
         first.Controller.Should().BeSameAs(game.Bob);
         second.IsPresentOnBattlefield.Should().BeTrue();
         saga.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task ATargetWhoseOwnerLeavesBeforeResolutionIsGone()
+    {
+        using var game = NewGame(4);
+        var forest = ScenarioKit.Steal(game, game.Carol, game.Alice, "Forest");
+        var saga = await Cast(game);
+        game.Script(game.Alice).QueueTargets([forest]);
+        ChapterSagaGame.Change(game, saga, 1);
+        await CounterAbilityGame.PutPending(game, game.Alice);
+        game.Services.Stack.Count.Should().Be(1);
+        var moves = game.Record<CardMovedEvent>();
+
+        var departed = game.Game.ConcedeWhenNextChecked(game.Carol);
+        await game.ResolveAsync();
+        await departed;
+        await game.BeginStepAsync(StepStateType.End);
+
+        game.Carol.HasLost.Should().BeTrue();
+        forest.IsPresentOnBattlefield.Should().BeFalse();
+        moves.Should().NotContain(move => move.Card == forest && move.ToZone == ZoneType.Exile);
     }
 
     [Theory]
@@ -208,13 +232,15 @@ public sealed class BalanceOfTerrorInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsTakeWorthwhileTargetsAndDeclineTheRest(bool clientBot)
+    [InlineData(false, 2, false)]
+    [InlineData(true, 2, false)]
+    [InlineData(false, 4, true)]
+    [InlineData(true, 4, true)]
+    public async Task BothBotsTakeWorthwhileTargetsAndDeclineTheRest(bool clientBot, int seats, bool locked)
     {
-        using var game = NewGame(4);
+        using var game = NewGame(seats);
         var own = game.Place(game.Alice, "Ornithopter");
-        var foe = game.Place(game.Bob, "Sol Ring");
+        var foe = locked ? game.Place(game.Bob, "Sol Ring") : null;
         var creature = game.Place(game.Alice, "Elvish Visionary");
         game.Place(game.Alice, "Forest", ZoneType.Library);
         await ScenarioKit.Cast(game, game.Alice, "Raise the Alarm", "1W");
@@ -225,19 +251,33 @@ public sealed class BalanceOfTerrorInAGameTests
         game.AddMana(game.Alice, "2W");
         await game.ResolveAsync();
         saga.IsPresentOnBattlefield.Should().BeTrue();
-        foe.Zone.Should().Be(ZoneType.Graveyard);
+        if (foe is not null) foe.Zone.Should().Be(ZoneType.Graveyard);
         own.IsPresentOnBattlefield.Should().BeTrue();
 
         var moves = game.Record<CardMovedEvent>();
         ChapterSagaGame.Change(game, saga, 1);
         await game.ResolveAsync();
         creature.Zone.Should().Be(ZoneType.Exile);
+
+        var bear = game.Place(game.Alice, "Grizzly Bears");
+        Card? aura = null;
+        if (locked)
+        {
+            game.SetTurn(game.Bob);
+            aura = await ScenarioKit.Cast(game, game.Bob, "Pacifism", "1W", bear);
+            await game.ResolveAsync();
+            game.SetTurn(game.Alice);
+        }
         ChapterSagaGame.Change(game, saga, 1);
         await game.ResolveAsync();
-        moves.Where(move => move.ToZone == ZoneType.Exile).Should().ContainSingle().Which.Card.Should().BeSameAs(creature);
+        var exiled = moves.Where(move => move.ToZone == ZoneType.Exile).Select(move => move.Card);
+        var expected = locked ? new[] { creature, bear } : [creature];
+        exiled.Should().Equal(expected);
+        if (aura is not null) aura.Zone.Should().Be(ZoneType.Graveyard);
         saga.Zone.Should().Be(ZoneType.Graveyard);
         await game.BeginStepAsync(StepStateType.End);
         creature.IsPresentOnBattlefield.Should().BeTrue();
+        bear.IsPresentOnBattlefield.Should().BeTrue();
     }
 
     private static TestGame NewGame(int seats)

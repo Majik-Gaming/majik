@@ -25,16 +25,21 @@ public static class OptionalOtherPermanentTargetPolicy
 
         var self = game.Self;
         // The prompt carries the legal candidates. Mixed-controller pools still use the ordinary return scoring.
-        if (request.LegalCandidates.Any(candidate => candidate is not Permanent permanent || permanent.Controller != self))
-            return null;
         foreach (var candidate in request.LegalCandidates)
-            if (candidate is Permanent permanent && blink.ComesBackUnder(permanent, self)
-                && (RequiredTargetsPolicy.StaysTapped(permanent)
-                    || permanent.Attachments.Any(attachment => attachment.Controller != self
-                        && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura)
-                        && TargetEffect.PermanentAuraPolarity(attachment) == TargetPolarity.Harmful)
-                    || EntryReturnPolicy.HasEntryWorthRepeating(permanent, self, game.AllPlayers)))
+            if (candidate is not Permanent permanent || permanent.Controller != self) return null;
+        foreach (var candidate in request.LegalCandidates)
+            if (candidate is Permanent permanent && blink.ComesBackUnder(permanent, self) && WorthResetting(game, permanent))
                 return [permanent];
         return [];
+    }
+
+    private static bool WorthResetting(GameContext game, Permanent permanent)
+    {
+        if (RequiredTargetsPolicy.StaysTapped(permanent)) return true;
+        foreach (var attachment in permanent.Attachments)
+            if (attachment.Controller != game.Self && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura)
+                && TargetEffect.PermanentAuraPolarity(attachment) == TargetPolarity.Harmful)
+                return true;
+        return EntryReturnPolicy.HasEntryWorthRepeating(permanent, game.Self, game.AllPlayers);
     }
 }
