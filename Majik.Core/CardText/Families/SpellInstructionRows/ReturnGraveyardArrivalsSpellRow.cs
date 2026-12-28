@@ -46,12 +46,12 @@ internal sealed class ReturnGraveyardArrivalsSpellRow : SpellInstructionRow
     {
         if (spell is not { Targets.Count: 0, Effect: EffectDef.ReturnFromGraveyard
             { Who: var cards, To: ReturnTo.Battlefield { Tapped: false } to, MayReturn: false } }) return null;
-        var (head, zone, filter) = cards switch
+        var (head, zone, filter) = (cards, to.UnderOwnersControl) switch
         {
-            Affected.YourGraveyardCards { ExceptSacrificed: false, NamesDestinationInArrival: false } yours when !to.UnderOwnersControl
+            (Affected.YourGraveyardCards { ExceptSacrificed: false, NamesDestinationInArrival: false } yours, false)
                 => (Yours, YourGraveyard, yours.Filter),
-            Affected.AllGraveyardCards all when to.UnderOwnersControl => (Each, TheirGraveyard, all.Filter),
-            Affected.AllGraveyardCards all => (UnderYourControl, AllGraveyards, all.Filter),
+            (Affected.AllGraveyardCards all, true) => (Each, TheirGraveyard, all.Filter),
+            (Affected.AllGraveyardCards all, false) => (UnderYourControl, AllGraveyards, all.Filter),
             _ => ("", "", null),
         };
         if (filter is null || GraveyardArrivalGroup.Print(filter) is not { } phrase) return null;
