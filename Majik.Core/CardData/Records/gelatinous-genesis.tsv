@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gelatinous Genesis	hash	3a9512b493b3def9	
+Gelatinous Genesis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X}{G} Sorcery
+Gelatinous Genesis	1	family:spell-instruction(variable-token-batch;create X X/X green Ooze creature tokens)	Create X X/X green Ooze creature tokens.

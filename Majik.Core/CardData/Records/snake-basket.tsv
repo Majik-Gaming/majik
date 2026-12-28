@@ -1,0 +1,4 @@
+card	line	proved by	text
+Snake Basket	hash	48ebc9ab42c31ef1	
+Snake Basket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Snake Basket	1	family:simple-activation(creature-token;{X}%2C Sacrifice this artifact: Create X 1/1 green Snake creature tokens. Activate only as a sorcery.)	{X}, Sacrifice this artifact: Create X 1/1 green Snake creature tokens. Activate only as a sorcery.

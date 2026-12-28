@@ -40,7 +40,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
-            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost);
+            || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost)
+            || PaysTokenBatchX(cost);
+
+    internal static bool PaysTokenBatchX(CostDef cost) =>
+        cost is CostDef.Mana mana && mana.Cost.Contains("{X}", StringComparison.Ordinal) && ManaCostFamily.IsCost(mana.Cost);
 
     // The simple activation games supply and count these nouns independently of the frame reader.
     private protected override bool AcceptsReduction(ActivatedAbilityDef frame, ActivationCostReduction reduction) =>
@@ -54,7 +58,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         if (BecomeCopyPhrase.Read(phrase, grammar) is { } copy) return copy;
         var words = SliceInfo.Lower(phrase.Text);
         return (EffectDef?)HandEntryEndStepWords.Read(words)
-            ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = words, AsStep = true });
+            ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with
+                { Text = words, AsStep = true, ReadsTokenBatchAmount = TokenBatchCount.Starts(words) });
     }
 
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
@@ -64,6 +69,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
         if (SimpleInstructionRows.Of(frame) is not { } row) return false;
+        if (frame.Costs.Any(PaysTokenBatchX)
+            && (row.Partition != SimpleInstructionRows.CreatureToken || !frame.Effect.ReadsAnnouncedX)) return false;
         if (row.Partition == SimpleInstructionRows.NextCastCopy)
             return frame.Timing == TimingDef.AnyTime && frame.CostsLess is null
                 && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters)

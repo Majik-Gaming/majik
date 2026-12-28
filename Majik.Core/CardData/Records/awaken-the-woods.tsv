@@ -1,0 +1,4 @@
+card	line	proved by	text
+Awaken the Woods	hash	55e860a2306f72cd	
+Awaken the Woods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{G} Sorcery
+Awaken the Woods	1	family:spell-instruction(variable-token-batch;create X 1/1 green Forest Dryad land creature tokens)	Create X 1/1 green Forest Dryad land creature tokens.

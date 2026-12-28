@@ -53,10 +53,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Electrodominance", "Embrace the Paradox",
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
             "Excavation Explosion", "Expansion // Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
-            "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Failed Fording", "Fateful End",
+            "Failed Fording", "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
-            "Giant's Ire", "Glimmerburst", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
+            "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath",
             "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
@@ -64,19 +64,19 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Magma Opus",
             "Maw of the Mire", "Memory Drain", "Merciful Mandate", "Moment of Craving", "Moment of Triumph", "Morbid Hunger",
             "Narrow Escape", "Natural End", "Night's Whisper", "On the Job", "Pharika's Cure",
-            "Piercing Light", "Pile On", "Peppersmoke", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
+            "Peppersmoke", "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Ray of Dissolution", "Read the Bones",
-            "Reckless Ransacking", "Reckless Spite", "Refute", "Rewind", "Rise of Eagles",
+            "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
             "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
-            "Spectral Reserves", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Strength of Arms", "Stolen Grain",
+            "Spectral Reserves", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
             "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
             "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
             "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
-            "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall",
+            "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch",
             "Vanquish the Foul", "Vicious Hunger", "Violet Pall", "Void Helix", "Voyage Home",
             "Voyage's End", "Vraska's Contempt", "Warleader's Helix", "Wicked Pact", "Winds of Rebuke",
@@ -161,6 +161,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await AnnouncedXHandCastInAGameTests.PlayWholeCard(name, seats);
             return;
         }
+        if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(name))
+        {
+            foreach (var seats in new[] { 2, 4 }) await AnnouncedTokenBatchesInAGameTests.PlayJoined(name, seats);
+            return;
+        }
 
         foreach (var seats in new[] { 2, 4 })
         {
@@ -195,7 +200,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 .Select(line => (card.Card, Line: line, Split: line.Face is not null
                     && NamedCardFactory.DeclaredDefinitionOf(card.Card.Name) is { HasSplitSpellFaces: true })))
             // Whole-card games arrange objects. Play released halves here as well, using their own targets and cost.
-            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text))
+            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text)
+                || AnnouncedTokenBatchesInAGameTests.PlaysJoined(entry.Card.Name))
             .DistinctBy(entry => entry.Line.RecordText, StringComparer.Ordinal).ToList();
         var text = lines.Select(entry => entry.Line.Text);
         text.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))
@@ -208,6 +214,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (split)
                 {
                     await PlaySplitLine(row, printed, seats);
+                    continue;
+                }
+                if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))
+                {
+                    await AnnouncedTokenBatchesInAGameTests.PlayJoined(row.Name, seats);
                     continue;
                 }
 

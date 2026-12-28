@@ -63,10 +63,31 @@ internal sealed partial record TokenWords(string? Name, int Count, int Power, in
     }
 }
 
+internal sealed partial record PrintedActivation
+{
+    private static (TokenWords? Creatures, CountedWords? Amount, string? Predefined) ReadTokenBatch(string instruction)
+    {
+        const string prefix = "Create X ";
+        if (!instruction.StartsWith(prefix, StringComparison.Ordinal)) return (TokenWords.Of(instruction), null, null);
+        const string where = ", where X is ";
+        var at = instruction.IndexOf(where, StringComparison.Ordinal);
+        var amount = at < 0 ? null : CountedWords.Of("draw cards equal to " + instruction[(at + where.Length)..])
+            ?? throw new ArgumentException($"The game needs a count for '{instruction}'.", nameof(instruction));
+        var body = instruction[prefix.Length..(at < 0 ? instruction.Length : at)];
+        return body.Contains(" creature tokens", StringComparison.Ordinal)
+            ? (TokenWords.Of("Create three " + body), amount, null)
+            : (null, amount, body[..^" tokens".Length] + " Token");
+    }
+}
+
 internal sealed partial class SimpleActivationGame
 {
     private readonly HashSet<Permanent> _permanentsBefore = [];
     private List<CardMovedEvent> _namedTokenMoves = [];
+    private int _batchSize;
+
+    internal void ReadBatchSize() =>
+        _batchSize = _printed.TokenCount?.Count(_game, _you, _source) ?? _printed.Tokens?.Count ?? 3;
 
     private void RememberPermanents()
     {
@@ -78,6 +99,14 @@ internal sealed partial class SimpleActivationGame
     // CR 111.2, 111.3: the tokens are under the player who activated the ability, and under no one else.
     private void CheckTokens(int times = 1)
     {
+        if (_printed.PredefinedBatch is { } predefined)
+        {
+            var created = _you.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(token => token.IsToken && !_permanentsBefore.Contains(token)).ToArray();
+            created.Should().HaveCount(_batchSize * times, _line);
+            created.Should().OnlyContain(token => token.Name == predefined && token.Owner == _you);
+            return;
+        }
         if (_printed.Tokens is not { } words) return;
         if (words.Name is not null)
         {
@@ -92,7 +121,7 @@ internal sealed partial class SimpleActivationGame
         {
             var made = seat.Zones.Battlefield.CardsView.OfType<Permanent>()
                 .Where(p => p.IsToken && !_permanentsBefore.Contains(p)).ToArray();
-            var survivors = words.Name is null ? words.Count * times : 1;
+            var survivors = words.Name is null ? _batchSize * times : 1;
             made.Should().HaveCount(ReferenceEquals(seat, _you) ? survivors : 0, $"{seat.Name}: {_line}");
             foreach (var token in made)
             {

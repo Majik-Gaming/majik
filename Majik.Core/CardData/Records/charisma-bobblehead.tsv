@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charisma Bobblehead	hash	12d53de67c34bb6b	
+Charisma Bobblehead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Bobblehead
+Charisma Bobblehead	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Charisma Bobblehead	2	family:simple-activation(creature-token;{4}%2C {T}: Create X 1/1 white Soldier creature tokens%2C where X is the number of Bobbleheads you control. Activate only as a sorcery.)	{4}, {T}: Create X 1/1 white Soldier creature tokens, where X is the number of Bobbleheads you control. Activate only as a sorcery.

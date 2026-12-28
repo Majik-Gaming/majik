@@ -156,7 +156,8 @@ public static partial class SpellCopyPolicy
         Func<object, TargetEffect, double> scoreFor, out IReadOnlyList<(object candidate, double score)> scored)
     {
         var effect = TargetEffect.OfSpell(copy.Card, request, request.PrintedSlot ?? copy.Slot, copy.SlotCount);
-        if (effect.Polarity == TargetPolarity.Unknown)
+        var doubling = DoubleCountersPolicy.Aimed(request, copy.Slot);
+        if (doubling is null && effect.Polarity == TargetPolarity.Unknown)
         {
             scored = [];
             return [];
@@ -167,6 +168,7 @@ public static partial class SpellCopyPolicy
             .Where(spell => ReferenceEquals(spell.Controller, self) && spell.Card.Name == copy.Card.Name).ToArray();
         double Value(object o)
         {
+            if (doubling is not null) return DoubleCountersPolicy.Value(o, self, doubling.Counter);
             var score = scoreFor(o, effect);
             return score > 0 && IsDealtWith(o, effect, onTheStack) ? 0 : score;
         }

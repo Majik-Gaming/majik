@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vorel of the Hull Clade	hash	425802aeb320ba93	
+Vorel of the Hull Clade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Legendary Creature — Human Merfolk 1/4
+Vorel of the Hull Clade	1	family:double-counters-activation(double-counters;{G}{U}%2C {T}: Double the number of each kind of counter on target artifact%2C creature%2C or land.)	{G}{U}, {T}: Double the number of each kind of counter on target artifact, creature, or land.

@@ -181,7 +181,7 @@ public static class KrenkoTinStreetKingpinFactory
     /// <summary>
     /// CR 111 / CR 111.4 — create one 1/1 red Goblin creature token under
     /// <paramref name="controller"/>'s control. Mirrors
-    /// <see cref="KrenkoMobBossFactory.CreateGoblinToken"/>'s shape so "1/1
+    /// the Goblin token Krenko, Mob Boss creates, so "1/1
     /// red Goblin token" minting stays uniform across Goblin sources.
     /// </summary>
     public static Creature CreateGoblinToken(

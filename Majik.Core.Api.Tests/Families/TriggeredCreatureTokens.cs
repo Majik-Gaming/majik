@@ -23,7 +23,7 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
     private static readonly string[] Checked =
     [
         "Flying", "Reach", "Vigilance", "Trample", "Haste", "First strike", "Double strike", "Deathtouch", "Lifelink",
-        "Menace", "Hexproof", "Indestructible", "Defender", "Prowess", "Islandwalk",
+        "Menace", "Hexproof", "Indestructible", "Defender", "Prowess", "Changeling", "Islandwalk",
     ];
 
     private static readonly string[] Numbers = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -77,7 +77,8 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
             permanent.Controller.Should().BeSameAs(creator);
             permanent.Owner.Should().BeSameAs(creator);
             CurrentCharacteristics.Types(permanent).Should().BeEquivalentTo(new CardType?[] { CardType.Creature, SecondType }.OfType<CardType>());
-            permanent.GetEffectiveSubtypes().Should().BeEquivalentTo(Subtypes);
+            if (Keywords.Contains("Changeling")) Changeling.IsEveryCreatureType(permanent).Should().BeTrue();
+            else permanent.GetEffectiveSubtypes().Should().BeEquivalentTo(Subtypes);
             permanent.GetEffectiveColors().Should().BeEquivalentTo(Colors);
             // CR 111.3: the size the line gives is the token's own; its creator's static ability may still add to it.
             permanent.PrintedPowerToughness.Should().Be((Power, Toughness));
@@ -93,8 +94,8 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
             // A keyword the line does not print is not the token's own: another permanent may still give one.
             var own = permanent.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword).ToList();
             foreach (var keyword in Checked)
-                if (Keywords.Contains(keyword)) permanent.HasEffectiveKeyword(keyword).Should().BeTrue(keyword);
-                else own.Should().NotContain(keyword);
+                if (!Keywords.Contains(keyword)) own.Should().NotContain(keyword);
+                else if (keyword != "Changeling") permanent.HasEffectiveKeyword(keyword).Should().BeTrue(keyword);
         }
     }
 }

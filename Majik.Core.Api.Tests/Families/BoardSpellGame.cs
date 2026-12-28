@@ -27,7 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal abstract class BoardSpellGame : SpellRowGame
 {
     private const string Fixture = "Instruction Fixture";
-    private protected const int X = 3;
+    internal const int X = 3;
     internal const string FixtureBoard = "fixture board";
 
     private protected virtual int FixtureX => X;
@@ -64,6 +64,10 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     /// <summary>Whether the row's spell chooses an opponent of its controller.</summary>
     internal virtual bool TargetsAnOpponent => false;
+
+    /// <summary>Whether the family's proof arranges the board before the spell is cast, so that a mutant plays on the
+    /// board of the original. A row whose game needs that says so in its own class.</summary>
+    internal virtual bool SharesItsBoardWithMutants => false;
 
     /// <param name="casters">Who controls each spell that resolves, the caster of the card first.</param>
     private protected abstract Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words);
@@ -222,7 +226,8 @@ internal abstract class BoardSpellGame : SpellRowGame
         var hasManaCost = !string.IsNullOrEmpty(cost);
         var mana = KeywordLines.Mana(face.Half is not null ? FaceCast.PoolMana(cost) : cost)
             .Replace("X", "", StringComparison.Ordinal)
-            + (cost?.Contains("{X}", StringComparison.Ordinal) == true ? new string('C', X) : "");
+            + (cost?.Contains("{X}", StringComparison.Ordinal) == true
+                ? new string('C', X * Majik.Core.ValueObjects.ManaCost.Parse(cost).XSymbols) : "");
         game.Script(caster).QueueX(X);
 
         if (variant == Variant.Copy)
