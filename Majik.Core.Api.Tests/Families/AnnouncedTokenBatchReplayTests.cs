@@ -53,8 +53,14 @@ public sealed class AnnouncedTokenBatchReplayTests
             else Assert.Empty(result.Entries);
         }
 
-        using var resigned = await GameFacade.FromSnapshot(saved, Position).WaitAsync(HangGuard.Bound);
+        var departurePrompts = Channel.CreateUnbounded<PromptDto>();
+        using var resigned = await GameFacade.FromSnapshot(saved, Position,
+            facade => facade.SubscribePrompts(p => departurePrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var pending = await Next(departurePrompts);
+        while (departurePrompts.Reader.TryRead(out var nextDeparturePrompt)) pending = nextDeparturePrompt;
+        Assert.Contains(nameof(ChooseXCommand), pending.ExpectedKinds);
         await resigned.ConcedeAsync(resigned.Alice.Id).WaitAsync(HangGuard.Bound);
+        Assert.NotEqual(resigned.Alice.Id, (await Next(departurePrompts)).PlayerId);
         Assert.Empty(resigned.LiveStack.BeingCast);
         Assert.DoesNotContain(resigned.Alice.Zones.Battlefield.CardsView, card => card is Permanent { IsToken: true });
     }
