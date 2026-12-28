@@ -14,7 +14,7 @@ using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 

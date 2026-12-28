@@ -3,7 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Targeting;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Layers;
 

@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Diagnostics;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -73,7 +72,6 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     [Fact]
     public void EveryCompiledDeclarationRoundTrips()
     {
-        var watch = Stopwatch.StartNew();
         var count = 0;
         var failures = new List<string>();
         foreach (var (name, declaration) in CompiledDefinitionDump.Declarations())
@@ -82,7 +80,7 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             catch (Exception error) { failures.Add($"{name}: {error.Message}"); }
             count++;
         }
-        output.WriteLine($"Round-tripped {count} compiled declarations in {watch.Elapsed.TotalSeconds:F2} s.");
+        output.WriteLine($"Round-tripped {count} compiled declarations.");
         Assert.True(count > 0, "The compiled witness must contain declarations.");
         Assert.True(failures.Count == 0, $"{failures.Count} failed.{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(30))}");
     }

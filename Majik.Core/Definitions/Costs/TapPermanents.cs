@@ -1,7 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.ValueObjects;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 

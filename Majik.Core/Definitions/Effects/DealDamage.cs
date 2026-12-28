@@ -9,7 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 

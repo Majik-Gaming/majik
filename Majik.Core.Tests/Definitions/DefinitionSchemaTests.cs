@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Metadata;
 using Majik.Core.Definitions.Storage;
 using Xunit;
 

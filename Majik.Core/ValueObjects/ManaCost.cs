@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.ValueObjects;
 

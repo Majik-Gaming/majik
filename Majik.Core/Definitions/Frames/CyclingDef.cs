@@ -1,7 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Keywords;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 

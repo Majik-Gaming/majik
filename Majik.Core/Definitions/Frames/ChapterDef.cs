@@ -5,7 +5,7 @@ using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Players.Agents;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 

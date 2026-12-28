@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Layers;
 

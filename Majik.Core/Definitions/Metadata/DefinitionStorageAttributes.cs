@@ -1,4 +1,4 @@
-namespace Majik.Core.Definitions.Storage;
+namespace Majik.Core.Definitions.Metadata;
 
 /// <summary>Chooses a validated constructor, static factory or static singleton property.</summary>
 [AttributeUsage(AttributeTargets.Constructor | AttributeTargets.Method | AttributeTargets.Property)]

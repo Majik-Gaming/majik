@@ -3,7 +3,7 @@ using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Keywords;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 

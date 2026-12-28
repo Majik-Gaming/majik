@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Reflection;
 using Majik.Core.ValueObjects;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions.Storage;
 

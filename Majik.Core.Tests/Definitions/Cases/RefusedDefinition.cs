@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Reflection;
+using Majik.Core.Definitions.Metadata;
 using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Tests.Definitions.Cases;

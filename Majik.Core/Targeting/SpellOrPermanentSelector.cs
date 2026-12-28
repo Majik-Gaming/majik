@@ -2,7 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Targeting;
 

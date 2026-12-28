@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions.Storage;
 

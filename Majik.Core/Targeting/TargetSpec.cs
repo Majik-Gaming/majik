@@ -1,6 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Definitions.Storage;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Targeting;
 

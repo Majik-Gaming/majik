@@ -1,4 +1,5 @@
 using System.Reflection;
+using Majik.Core.Definitions.Metadata;
 using Majik.Core.Definitions.Storage;
 using Xunit;
 using Xunit.Abstractions;
