@@ -14,13 +14,13 @@
     }
   },
   "other": {
-    "revision": "60b31d1ac780968e023b77882764d516fe3a7465",
-    "measured": "2026-12-28T04:25Z",
+    "revision": "d95450290a171ccb44bb4e09327ca2e13ba8f5af",
+    "measured": "2026-12-28T04:35Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":8,"deckProblems":0},"fourSeats":{"refusedCards":8,"deckProblems":0}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":7,"deckProblems":0},"fourSeats":{"refusedCards":7,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1275,
+  "missingCards": 1274,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"60b31d1ac780968e023b77882764d516fe3a7465","measured":"2026-12-28T04:25Z","count":24,"names":["Abundance","Balance of Terror","Biotech Specialist","Blood Aspirant","Bloodbriar","Body Dropper","Burdened Aerialist","Captain Lannery Storm","Eloise, Nephalia Sleuth","Fleshtaker","Furnace Celebration","Giant Fly","Gixian Infiltrator","Gleaming Geardrake","Graf Mole","Havoc Jester","Kels, Fight Fixer","Lightless Evangel","Moonstone Eulogist","Pavel Chekov, First Posting","Pirate Peddlers","Sorcerer's Broom","Tireless Tracker","Ulvenwald Mysteries"],"currentDeckCount":3}
+  "beingChecked": {"revision":"d95450290a171ccb44bb4e09327ca2e13ba8f5af","measured":"2026-12-28T04:35Z","count":43,"names":["Abundance","Ashiok's Forerunner","Balance of Terror","Biotech Specialist","Blood Aspirant","Bloodbriar","Body Dropper","Burdened Aerialist","Captain Kirk, Boldly Going","Captain Lannery Storm","Chandra's Firemaw","Delivery Moogle","Domri's Nodorog","Eloise, Nephalia Sleuth","Elspeth's Devotee","Ethereal Elk","Fleshtaker","Furnace Celebration","Garruk's Warsteed","Giant Fly","Gideon's Resolve","Gixian Infiltrator","Gleaming Geardrake","Goldmane Griffin","Graf Mole","Havoc Jester","Kels, Fight Fixer","Lightless Evangel","Moonstone Eulogist","Niambi, Faithful Healer","Pavel Chekov, First Posting","Pirate Peddlers","Raven Clan War-Axe","Rowan's Stalwarts","Sorcerer's Broom","Sorin's Guide","Sun-Blessed Mount","Teferi's Wavecaster","Tireless Tracker","Tower Winder","Ulvenwald Mysteries","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":4}
 }
