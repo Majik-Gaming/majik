@@ -363,7 +363,8 @@ public sealed class FrameBuildContext
             var animates = types?.Types.Contains(CardType.Creature) == true;
             var subtypeOnly = types is { Types.IsEmpty: true, Supertypes.IsEmpty: true, Subtypes.IsEmpty: false }
                 && (types.Subtypes.All(CreatureTypes.IsCreatureType)
-                    || types.Subtypes.All(subtype => LandSubtypes.IsLandType(subtype)));
+                    || ability.Effect.Affects is ZoneSelector lands && SelectsLands(lands.Filter)
+                    && types.Subtypes.All(subtype => LandSubtypes.IsLandType(subtype)));
             if (ability.Effect.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
                 || changesType && !animates && !subtypeOnly
                 || setsBase > 1 || animates && setsBase == 0 || givesAbilities > (animates ? 1 : 0)
@@ -427,6 +428,15 @@ public sealed class FrameBuildContext
                 throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
         return changesType ? Layer.Type : changesColor ? Layer.Color : setsBase > 0 ? Layer.PT_SetBase
             : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+
+        // CR 205.3i. A land subtype can only be granted to a group constrained to lands.
+        static bool SelectsLands(ObjectFilter filter) => filter switch
+        {
+            ObjectFilter.HasCardType { Type: CardType.Land } => true,
+            ObjectFilter.And(var left, var right) => SelectsLands(left) || SelectsLands(right),
+            ObjectFilter.Or(var left, var right) => SelectsLands(left) && SelectsLands(right),
+            _ => false,
+        };
 
         // A counted noun asks nothing of layer 7 (CountNoun), so a layer 7c bonus may read it (CR 613.8a).
         static bool SupportsPt(Quantity? quantity) =>

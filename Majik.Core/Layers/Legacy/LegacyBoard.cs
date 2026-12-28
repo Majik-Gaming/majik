@@ -174,6 +174,15 @@ internal static class LegacyBoard
         return null;
     }
 
+    internal static bool EntryStaticsGrantKeyword(ZoneMoveIntent move, Permanent card, string keyword) =>
+        EntryStaticsOf(card, move)?.GrantsKeyword(keyword) == true;
+
+    // A counter can change a static's eligibility or the types other statics select.
+    internal static bool EntryAbilitiesReadCounters(ZoneMoveIntent move, Permanent card, ContinuousEffectsService effects) =>
+        (EntryStaticsOf(card, move)?.Writes ?? CharacteristicSet.None) != CharacteristicSet.None
+        || CopyGifts.Latest(effects, card, asEntering: true) is not null
+        || effects.EntryAbilitiesReadCounters();
+
     private static Definitions.EntryStaticAbilities? EntryStaticsOf(Permanent entrant, ZoneMoveIntent move)
     {
         if (entrant.IsFaceDown || entrant.Definition is not { } definition) return null;
@@ -337,7 +346,6 @@ internal static class LegacyBoard
                     if (registered[i] is IReplacementEffect<ZoneMoveIntent> ability &&
                         ReferenceEquals(ability.EntryAbilitySource, entering))
                         captured.AddEntryReplacement(i, ability);
-                captured.AddEntryStatics(EntryStaticsOf(entering, entry));
             }
             objects.Add(captured);
             byRef.Add(entering.Ref, captured);
@@ -468,6 +476,9 @@ internal static class LegacyBoard
                     def, from?.Ref ?? default, (from?.Controller ?? from?.Owner)?.Ref ?? default, stamp, null, ExpiresAt.Never), effect);
             }
         }
+
+        if (entry is { Card: Permanent projectedEntrant } && byRef.TryGetValue(projectedEntrant.Ref, out var enteringRow))
+            enteringRow.AddEntryStatics(EntryStaticsOf(projectedEntrant, entry));
 
         if (copies is not null)
             foreach (var copy in copies)
@@ -790,9 +801,17 @@ internal static class LegacyBoard
 
         public void AddEntryStatics(Definitions.EntryStaticAbilities? statics)
         {
-            if (statics is null) return;
-            foreach (var ability in statics.Abilities)
-                Abilities.Add(AbilityInstance.Printed(ability));
+            if (statics is { Abilities.IsEmpty: false })
+                Abilities.AddRange(Unregistered(statics.Abilities, Abilities));
+        }
+
+        // Match each registration once. Two separate printed abilities with the same effect still apply twice.
+        private static IEnumerable<AbilityInstance> Unregistered(IEnumerable<AbilityDef.Static> statics,
+            IEnumerable<AbilityInstance> existing)
+        {
+            var remaining = existing.Select(ability => ability.Def).OfType<AbilityDef.Static>().ToList();
+            foreach (var ability in statics)
+                if (!remaining.Remove(ability)) yield return AbilityInstance.Printed(ability);
         }
 
         public AbilityDef.Static AddStatic(StaticAbilityEffect effect, ContinuousEffectDef def)
@@ -802,12 +821,7 @@ internal static class LegacyBoard
                 FunctionsIn = effect.StaticSourceZone == ZoneType.Battlefield
                     ? null : ImmutableHashSet.Create(effect.StaticSourceZone),
             };
-            // CR 614.12. The prospective face already supplied its printed statics.
-            if (effect.GainedAt == default)
-            {
-                if (Entry is null || !Abilities.Any(existing => existing.Def == ability))
-                    Abilities.Add(AbilityInstance.Printed(ability));
-            }
+            if (effect.GainedAt == default) Abilities.Add(AbilityInstance.Printed(ability));
             else (_copiedStatics ??= []).Add(AbilityInstance.Copied(ability, effect.GainedAt));
             return ability;
         }
@@ -819,15 +833,10 @@ internal static class LegacyBoard
             var part = (LayerPart.Copy)definition.Parts[0];
             var values = part.Spec.Values;
             var abilities = values.Abilities;
-            ImmutableArray<AbilityDef.Static> entrantStatics = [];
-            if (Entry is not null && part.Spec.Faces is { } supplied)
-            {
-                entrantStatics = [.. supplied.Faces.SelectMany(f => f.EntryStatics.Abilities)];
-                abilities = abilities.AddRange(entrantStatics.Select(AbilityInstance.Printed));
-            }
             if (_copiedStatics is not null)
-                abilities = abilities.AddRange(_copiedStatics.Where(a => a.Since == copy.Timestamp
-                    && (a.Def is not AbilityDef.Static own || !entrantStatics.Contains(own))));
+                abilities = abilities.AddRange(_copiedStatics.Where(a => a.Since == copy.Timestamp));
+            if (Entry is not null && part.Spec.Faces is { } supplied)
+                abilities = abilities.AddRange(Unregistered(supplied.Faces.SelectMany(f => f.EntryStatics.Abilities), abilities));
             if (_entryReplacements is not null && copy.Copy is { } gifts)
                 foreach (var (ability, effect) in _entryReplacements)
                     if (gifts.Carries(effect)) abilities = abilities.Add(ability);

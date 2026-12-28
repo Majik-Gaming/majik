@@ -26,8 +26,40 @@ internal sealed record EntryStaticAbilities(ImmutableArray<AbilityDef.Static> Ab
         {
             if (!ability.FunctionsWhileIn(ZoneType.Battlefield) || !CanReachSource(ability.Effect.Affects)) return;
             (statics ??= ImmutableArray.CreateBuilder<AbilityDef.Static>()).Add(ability);
+            writes |= WritesOf(ability);
+        }
+
+        static CharacteristicSet WritesOf(AbilityDef.Static ability)
+        {
+            var writes = CharacteristicSet.None;
             foreach (var part in ability.Effect.Parts)
+            {
                 writes |= part.Changes;
+                if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities added }) continue;
+                foreach (var child in added.Added)
+                    if (child is AbilityDef.Static nested) writes |= WritesOf(nested);
+            }
+            return writes;
+        }
+    }
+
+    internal bool GrantsKeyword(string keyword)
+    {
+        foreach (var ability in Abilities)
+            if (Grants(ability, keyword)) return true;
+        return false;
+
+        static bool Grants(AbilityDef.Static ability, string keyword)
+        {
+            foreach (var part in ability.Effect.Parts)
+            {
+                if (part is not LayerPart.Abilities { Change: AbilityChange.AddAbilities added }) continue;
+                foreach (var child in added.Added)
+                    if (child is AbilityDef.Keyword named && string.Equals(named.Name, keyword, StringComparison.OrdinalIgnoreCase)
+                        || child is AbilityDef.Static nested && Grants(nested, keyword))
+                        return true;
+            }
+            return false;
         }
     }
 
@@ -51,8 +83,15 @@ internal sealed record EntryStaticAbilities(ImmutableArray<AbilityDef.Static> Ab
     // CR 613.6, 702.178, 722.2. A conditional section grants its abilities at the layer the printed effect starts.
     internal static AbilityDef.Static Conditional(ObjectFilter condition, Seq<AbilityDef> abilities, bool startsInType = false)
     {
-        var grant = new LayerPart.Abilities(AbilityChange.Add([.. abilities]));
+        var grant = new LayerPart.Abilities(AbilityChange.Add([.. abilities.SelectMany(WithStatics)]));
         return new(ContinuousEffectDef.Of(Selector.SourceMatching(condition),
             startsInType ? [new LayerPart.Type(TypeChange.Add()), grant] : [grant]));
+
+        static IEnumerable<AbilityDef> WithStatics(AbilityDef ability)
+        {
+            yield return ability;
+            if (ability is FrameDef frame)
+                foreach (var nested in frame.EntryStatics) yield return nested;
+        }
     }
 }
