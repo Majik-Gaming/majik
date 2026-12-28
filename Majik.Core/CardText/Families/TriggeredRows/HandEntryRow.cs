@@ -12,7 +12,8 @@ internal sealed class HandEntryRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.MayPutFromHand;
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPutFromHand put && HandEntryRows.Plain(put);
+    internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPutFromHand put
+        && (HandEntryRows.Plain(put) || HandEntryRows.WithHaste(put));
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.StartsWith("you may put ", StringComparison.Ordinal)

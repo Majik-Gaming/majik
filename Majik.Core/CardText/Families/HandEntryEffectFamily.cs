@@ -24,7 +24,7 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 110.5b", "CR 122.6", "CR 202.3", "CR 205.4", "CR 400.2", "CR 608.2d", "CR 614.12", "CR 614.17"],
+        Rules = ["CR 110.5b", "CR 122.6", "CR 202.3", "CR 205.4", "CR 400.2", "CR 400.7", "CR 608.2d", "CR 611.2c", "CR 614.12", "CR 614.17", "CR 702.10"],
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352984521",
         Form = ProofForm.PerCardGames,
     };
@@ -69,8 +69,10 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
             EntersTappedAndAttacking = attacking,
         };
         if (qualifier < 0) return put;
-        var counters = HandEntryCounterWords.Read(put, text[(qualifier + 2)..]);
-        return counters.Count != 0 ? put with { AdditionalCounters = counters } : null;
+        var rider = text[(qualifier + 2)..];
+        var counters = HandEntryCounterWords.Read(put, rider);
+        if (counters.Count != 0) return put with { AdditionalCounters = counters };
+        return HandEntryHasteWords.Read(put, rider);
     }
 
     internal static string Question(EffectDef.MayPutFromHand node, int? limit)
@@ -121,7 +123,8 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
             else return null;
         }
 
-        var qualifier = node.AdditionalCounters.Count == 0 ? "" : HandEntryCounterWords.Print(node);
+        var qualifier = node.HasteDuration is not null ? HandEntryHasteWords.Print(node)
+            : node.AdditionalCounters.Count == 0 ? "" : HandEntryCounterWords.Print(node);
         return qualifier is null ? null : $"you may put {selection}{bound} from your hand onto the battlefield{tapped}{qualifier}";
     }
 }
