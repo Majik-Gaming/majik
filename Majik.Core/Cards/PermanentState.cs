@@ -124,11 +124,13 @@ public sealed class PermanentState
 
     internal ObjectSnapshot? PhaseOutSnapshot => (_rareStatus as Phased)?.Snapshot;
 
-    internal void SetPhasing(PhasedStatus? status, ObjectSnapshot? snapshot)
+    internal IReadOnlyList<TrackedObject>? PhasedCompanions => (_rareStatus as Phased)?.Companions;
+
+    internal void SetPhasing(PhasedStatus? status, ObjectSnapshot? snapshot, IReadOnlyList<TrackedObject>? companions)
     {
         var existing = _rareStatus ?? RareStatus.Empty;
         _rareStatus = status is { } phase
-            ? new Phased(existing.Ordinary, existing.Lasting, existing.Conditions, phase, snapshot!)
+            ? new Phased(existing.Ordinary, existing.Lasting, existing.Conditions, phase, snapshot!, companions)
             : existing is { Ordinary: 0, Lasting: 0, Conditions.IsEmpty: true }
                 ? null
                 : new RareStatus(existing.Ordinary, existing.Lasting, existing.Conditions);
@@ -142,7 +144,7 @@ public sealed class PermanentState
     }
 
     private sealed record Phased(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions,
-        PhasedStatus Status, ObjectSnapshot Snapshot)
+        PhasedStatus Status, ObjectSnapshot Snapshot, IReadOnlyList<TrackedObject>? Companions)
         : RareStatus(Ordinary, Lasting, Conditions);
 
     /// <summary>See <see cref="Card.FaceDownId"/>. Set exactly while
@@ -285,6 +287,18 @@ public sealed class PermanentState
         copy.BelongsTo(owner);
         copy.AttachmentList = [.. AttachmentList];
         return copy;
+    }
+
+    // Some indirect members may have left with their owners (CR 702.26k). Surviving
+    // companions are named by their old identities, without holding live cards in the fork.
+    internal void RelinkPhasedCompanions(IReadOnlyDictionary<Guid, ICard> cards)
+    {
+        if (_rareStatus is not Phased { Companions: { } companions } phased) return;
+        var copies = new List<TrackedObject>(companions.Count);
+        foreach (var companion in companions)
+            if (companion.Current is Card current && cards.TryGetValue(current.InstanceId, out var copy))
+                copies.Add(companion.CopyFor((Card)copy));
+        _rareStatus = phased with { Companions = copies };
     }
 
     /// <summary>Point this copy's links at the copied cards for what

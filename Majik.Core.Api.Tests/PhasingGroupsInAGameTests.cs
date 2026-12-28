@@ -1,0 +1,206 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests;
+
+public sealed class PhasingGroupsInAGameTests
+{
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void AnAuraPhasesWithItsHostAndSurvivesStateBasedActions(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Bob, "Pacifism");
+        aura.AttachTo(host);
+        var moves = game.Record<CardMovedEvent>();
+
+        PhaseGroups.Apply([host], []);
+        game.CheckStateBasedActions();
+
+        Assert.True(aura.IsPhasedOut);
+        Assert.Equal(host.Ref, aura.Phasing?.IndirectRoot);
+        Assert.Equal(ZoneType.Battlefield, aura.Zone);
+        PhaseGroups.Apply([], [host]);
+        Assert.Same(host, aura.AttachedTo);
+        Assert.Empty(moves);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void AnEquipmentChosenWithItsHostCannotReturnAlone(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        blade.AttachTo(host);
+
+        PhaseGroups.Apply([blade, host], []);
+        PhaseGroups.Apply([], [blade]);
+        Assert.True(blade.IsPhasedOut);
+        Assert.Equal(host.Ref, blade.Phasing?.IndirectRoot);
+        PhaseGroups.Apply([], [host]);
+
+        Assert.Same(host, blade.AttachedTo);
+    }
+
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task NestedAttachmentsKeepTheirStateAndPhaseOutMatchesSeeTheWholeOldBoard(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        blade.AttachTo(host);
+        // An Aura that legally enchants an Equipment without turning it into a creature.
+        var aura = (Permanent)game.Place(game.Bob, "Steal Artifact");
+        aura.AttachTo(blade);
+        host.Tap();
+        host.Counters.Add(CounterType.PlusOnePlusOne);
+        host.LiveState.MarkedDamage = 1;
+        var timestamp = blade.Timestamp;
+        var hostIdentity = host.Ref;
+        var outEvents = game.Record<PermanentPhasedOutEvent>();
+        var inEvents = game.Record<PermanentPhasedInEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        var watcher = new TriggeredAbility(aura, game.Bob,
+            new EventTriggerCondition<PermanentPhasedOutEvent>((e, _) =>
+                e.Permanents.Contains(host) && e.Permanents.Contains(aura)
+                && ReferenceEquals(aura.AttachedTo, blade) && ReferenceEquals(blade.AttachedTo, host)),
+            effects: [Fx.Inline("gain 2", () => Fx.GainLife(game.Bob, 2))]);
+        game.Services.Triggers.RegisterTriggeredAbility(watcher);
+
+        PhaseGroups.Apply([aura, host], []);
+        Assert.Equal(host.Ref, blade.Phasing?.IndirectRoot);
+        Assert.Equal(host.Ref, aura.Phasing?.IndirectRoot);
+        Assert.Equal(5, host.PhaseOutSnapshot?.Power);
+        Assert.Equal(3, Assert.Single(outEvents).Permanents.Count);
+        await game.ResolveAsync();
+        Assert.Equal(22, game.Bob.LifeTotal);
+
+        PhaseGroups.Apply([], [host, blade]);
+        await game.ResolveAsync();
+        Assert.Equal(3, Assert.Single(inEvents).Permanents.Count);
+        Assert.Empty(moves);
+        Assert.Equal(hostIdentity, host.Ref);
+        Assert.Equal(timestamp, blade.Timestamp);
+        Assert.Equal(1, host.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, host.LiveState.MarkedDamage);
+        Assert.True(host.IsTapped);
+        Assert.Same(host, blade.AttachedTo);
+        Assert.Same(blade, aura.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ADirectlyPhasedAuraStaysAttachedWhenItsHostIsStillAway(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Bob, "Pacifism");
+        aura.AttachTo(host);
+
+        PhaseGroups.Apply([aura], []);
+        PhaseGroups.Apply([host], []);
+        PhaseGroups.Apply([], [aura]);
+        game.CheckStateBasedActions();
+
+        Assert.True(aura.IsPresentOnBattlefield);
+        Assert.Null(aura.AttachedTo);
+        Assert.Same(host, aura.RetainedAttachedTo);
+        PhaseGroups.Apply([], [host]);
+        Assert.Same(host, aura.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ADirectlyPhasedEquipmentDoesNotReattachToABlinkedHost(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        blade.AttachTo(host);
+        var original = host.Ref;
+
+        PhaseGroups.Apply([blade], []);
+        game.Leave(host, ZoneType.Exile);
+        game.Services.Zones.MoveCard(host, ZoneType.Exile, ZoneType.Battlefield);
+        PhaseGroups.Apply([], [blade]);
+        game.CheckStateBasedActions();
+
+        Assert.NotEqual(original, host.Ref);
+        Assert.Null(blade.AttachedTo);
+        Assert.False(blade.IsAttachedToAnObjectThatIsGone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void AGroupReturnsOnlyInTheForkThatPhasesItsRootIn(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        blade.AttachTo(host);
+        PhaseGroups.Apply([host], []);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(70),
+            _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        var forkHost = Assert.IsAssignableFrom<Permanent>(fork.Game.TryGetRetained(host.Ref));
+        var forkBlade = Assert.IsAssignableFrom<Permanent>(fork.Game.TryGetRetained(blade.Ref));
+        Assert.Same(forkHost, forkBlade.RetainedAttachedTo);
+        Assert.Equal(forkHost.Ref, forkBlade.Phasing?.IndirectRoot);
+        PhaseGroups.Apply([], [forkHost]);
+
+        Assert.Same(forkHost, forkBlade.AttachedTo);
+        Assert.True(host.IsPhasedOut);
+        Assert.True(blade.IsPhasedOut);
+    }
+
+    [Fact]
+    public async Task PhasedBanishingLightReturnsTheHeldCardSilentlyWhenItsOwnerLeaves()
+    {
+        using var size = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Script(game.Bob).QueueTargets([host]);
+        var exile = (Permanent)game.Enter(game.Bob, "Banishing Light");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, host.Zone);
+        PhaseGroups.Apply([exile], []);
+        Assert.Equal(ZoneType.Exile, host.Zone);
+        var moves = game.Record<CardMovedEvent>();
+
+        var conceded = game.Game.ConcedeWhenNextChecked(game.Bob);
+        await game.ResolveAsync();
+        await conceded;
+
+        Assert.True(exile.HasLeftTheGame);
+        Assert.True(host.IsPresentOnBattlefield);
+        Assert.DoesNotContain(moves, move => ReferenceEquals(move.Card, exile));
+    }
+}

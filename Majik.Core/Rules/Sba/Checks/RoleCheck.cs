@@ -14,6 +14,7 @@ public sealed class RoleCheck : IStateBasedActionCheck
 
     public void Find(SbaContext ctx)
     {
+        // CR 702.26b,i. AttachedTo hides a phased-out host until it returns.
         var older = ctx.Permanents
             .Where(p => p.IsPresentOnBattlefield && p.AttachedTo is not null && p.Controller is not null
                 && CurrentCharacteristics.HasSubtype(p, CardSubtype.Role))

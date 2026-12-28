@@ -212,6 +212,9 @@ public partial class Card : ICard
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
         if (status?.PhaseOutSnapshot is { } phased)
         {
+            // CR 610.3, 702.26n. A resolving ability may have exiled cards with the
+            // source after it phased out. Return the live object's holds.
+            phased.Status.ReturnsOnDeparture = status.ReturnsOnDeparture;
             memory.Record(phased.WithDestination(to));
             return;
         }

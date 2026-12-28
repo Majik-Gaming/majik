@@ -21,6 +21,8 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
             if (isAura)
             {
                 if (perm.Enchanted is { } host && CardData.AuraEnchant.CanEnchant(perm, host)) continue;
+                // CR 702.26i. A returning Aura can keep its link to a host that is still phased out.
+                if (perm.RetainedAttachedTo is { IsPhasedOut: true }) continue;
                 FindAuraDeparture(ctx, perm, "no legal attachment");
                 continue;
             }

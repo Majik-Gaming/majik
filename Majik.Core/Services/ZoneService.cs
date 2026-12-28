@@ -639,20 +639,37 @@ public partial class ZoneService
     internal void RemoveFromGame(IReadOnlyList<Card> objects, IReadOnlyList<Majik.Core.Stack.CastInProgress> proposals)
     {
         var announcements = new List<Announcement>();
-        // CR 702.26k. Remove a phased-out object with its owner without
-        // reporting a battlefield departure.
+        List<Primitives.DepartureHold>? silentReturns = null;
         foreach (var card in objects)
-            if (!card.HasLeftTheGame && (card.Zone == ZoneType.Battlefield && card is not Permanent { IsPhasedOut: true }
+        {
+            if (card.HasLeftTheGame) continue;
+            // CR 702.26k, 610.3. The owner takes the phased-out object without a
+            // zone-change trigger. Its actual departure still ends linked exile.
+            if (card is Permanent { IsPhasedOut: true })
+            {
+                if (card.ExistingPermanentState!.ReturnsOnDeparture is { } release)
+                    (silentReturns ??= []).AddRange(release);
+                continue;
+            }
+            if (card.Zone == ZoneType.Battlefield
                 // CR 734.1 — a proposal that the leaving player cannot
                 // complete is undone. It was never a spell to reveal.
                 || card is Permanent { Zone: ZoneType.Stack, IsFaceDown: true }
-                    && !proposals.Any(p => ReferenceEquals(p.Card, card))))
+                    && !proposals.Any(p => ReferenceEquals(p.Card, card)))
                 announcements.Add(Occurrence(card, card.Zone, ZoneType.None));
+        }
         MatchDepartures(announcements);
         using (Triggers?.Layers?.ChangeTogether()) CommitDepartures(objects, announcements);
 
-        // CR 603.10a — one event: they left together (CR 800.4a).
+        // CR 610.3d. Collect the announced returns with the silent ones so the
+        // entire departure owes a single return batch.
+        if (silentReturns is not null)
+            foreach (var announcement in announcements)
+                if (TriggerManager.TakeDepartureHolds(announcement.Moved) is { } release)
+                    silentReturns.AddRange(release);
+
         AnnounceTogether(announcements);
+        if (silentReturns is not null) Triggers?.QueueReturns(silentReturns);
     }
 
     private static void CommitDepartures(IReadOnlyList<Card> objects, List<Announcement> announcements)
