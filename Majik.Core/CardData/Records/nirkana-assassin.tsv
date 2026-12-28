@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nirkana Assassin	hash	0c6f45451a278ef9	
+Nirkana Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Assassin Ally 2/3
+Nirkana Assassin	1	family:triggered(watched-event;Whenever you gain life^ ~ gains deathtouch until end of turn.)	Whenever you gain life, this creature gains deathtouch until end of turn.

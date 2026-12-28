@@ -1,0 +1,4 @@
+card	line	proved by	text
+Celestial Unicorn	hash	566cd7d22820ab29	
+Celestial Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Unicorn 3/2
+Celestial Unicorn	1	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.

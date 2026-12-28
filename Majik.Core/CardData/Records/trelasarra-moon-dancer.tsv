@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trelasarra, Moon Dancer	hash	bcdd1001d7d6361f	
+Trelasarra, Moon Dancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Legendary Creature — Elf Cleric 2/2
+Trelasarra, Moon Dancer	1	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~ and scry 1.)	Whenever you gain life, put a +1/+1 counter on Trelasarra and scry 1.

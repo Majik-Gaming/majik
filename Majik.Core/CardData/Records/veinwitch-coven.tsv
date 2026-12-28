@@ -1,0 +1,5 @@
+card	line	proved by	text
+Veinwitch Coven	hash	2a7eb13605593374	
+Veinwitch Coven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Warlock 3/3
+Veinwitch Coven	1	family:combat-keyword(menace)	Menace
+Veinwitch Coven	2	family:triggered(watched-event;Whenever you gain life^ you may pay {B}. If you do^ return target creature card from your graveyard to your hand.)	Whenever you gain life, you may pay {B}. If you do, return target creature card from your graveyard to your hand.
