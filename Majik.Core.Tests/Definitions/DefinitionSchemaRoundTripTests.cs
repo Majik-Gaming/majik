@@ -1,6 +1,14 @@
+using System.Collections.Immutable;
 using System.Diagnostics;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
+using Majik.Core.Layers;
+using Majik.Core.Players;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.Core.Tests.CardData;
 using Majik.Core.Tests.Definitions.Cases;
 using Xunit;
@@ -82,14 +90,43 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     [Fact]
     public void SupportingValuesPreserveSymbolsAndCollectionState()
     {
-        var cost = Majik.Core.ValueObjects.ManaCost.Parse("{X}{2}{C}{W/U}{2/W}{G/W/P}{W}");
+        var cost = ManaCost.Parse("{X}{2}{C}{W/U}{2/W}{G/W/P}{W}");
         Check(cost.GetType(), cost);
-        var defender = Majik.Core.Players.PlayerRef.DefendingPlayer;
+        var defender = PlayerRef.DefendingPlayer;
         Check(defender.GetType(), defender);
+        Assert.Throws<InvalidOperationException>(() => Schema.CheckValue(typeof(Guid),
+            new Guid("00000000-0000-0000-0000-000000000001")));
 
-        var array = typeof(System.Collections.Immutable.ImmutableArray<int>);
+        var creatureType = Schema.Get(typeof(AsEntersChoiceDef));
+        Assert.Equal(new AsEntersChoiceDef(), creatureType.Construct(new Dictionary<string, object?>
+        {
+            [nameof(AsEntersChoiceDef.Slot)] = ChoiceSlot.CreatureType,
+        }));
+
+        var array = typeof(ImmutableArray<int>);
         Assert.Null(DefinitionValues.Items(array, DefinitionValues.Collect(array, null)));
         Assert.Empty(DefinitionValues.Items(array, DefinitionValues.Collect(array, []))!);
+    }
+
+    [Fact]
+    public void SupportingShapesCompareCollectionsByValue()
+    {
+        object[] examples =
+        [
+            TypeChange.SetLandTypes(CardSubtype.Swamp, CardSubtype.Island),
+            ColorChange.Add(ManaColor.Red, ManaColor.Blue),
+            new ObjectFilter.DevotionBelow(5, [ManaColor.Green, ManaColor.Blue]),
+            new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtCda(PtFormula.Of(1, 2))), characteristicDefining: true)
+            {
+                FunctionsIn = ImmutableHashSet.Create(ZoneType.Graveyard, ZoneType.Exile),
+            },
+            new Quantity.BandedByCounters(CounterType.PlusOnePlusOne, [(1, 2, 3), (4, 5, 6)]),
+            new DurationDef.Conditional([new DurationCondition(DurationObject.Source, DurationState.Tapped)]),
+        ];
+        var errors = examples.Select(example => Record.Exception(() =>
+            Assert.Equal(example.GetHashCode(), Check(example.GetType(), example).GetHashCode())))
+            .OfType<Exception>().Select(error => error.Message).ToArray();
+        Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
     }
 
     private static object Check(Type slot, object value)

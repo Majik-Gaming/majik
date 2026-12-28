@@ -20,7 +20,8 @@ internal abstract class RecordCase
     /// <summary>Values of the same record that must not equal <see cref="Example"/>: one thing in them differs.</summary>
     internal virtual IEnumerable<object> Different() => [];
 
-    /// <summary>Constructions of the record that must throw <see cref="ArgumentException"/> (or a type of it).</summary>
+    /// <summary>Constructions that must throw <see cref="ArgumentException"/>. Use <see cref="Refuse"/> with
+    /// a direct constructor or factory call so the same arguments can also run through the schema.</summary>
     internal virtual IEnumerable<RefusedDefinition> Refused() => [];
 
     protected static RefusedDefinition Refuse(System.Linq.Expressions.Expression<Func<object>> construction) => new(construction);

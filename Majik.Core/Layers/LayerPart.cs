@@ -543,6 +543,11 @@ public abstract record TypeChange
 
     internal sealed record SetLandSubtypes(ImmutableArray<CardSubtype> LandTypes) : TypeChange
     {
+        public bool Equals(SetLandSubtypes? other) => other is not null && LandTypes.IsDefault == other.LandTypes.IsDefault
+            && (LandTypes.IsDefault || LandTypes.SequenceEqual(other.LandTypes));
+
+        public override int GetHashCode() => HashCode.Combine(typeof(SetLandSubtypes), LandTypes.IsDefault ? -1 : LandTypes.Length);
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with
         {
             Subtypes = row.Subtypes.Except(LandSubtypes.All).Union(LandTypes),
@@ -579,6 +584,10 @@ public abstract record ColorChange
 
     internal sealed record AddColors(ImmutableHashSet<ManaColor> Colors) : ColorChange
     {
+        public bool Equals(AddColors? other) => other is not null && Colors.SetEquals(other.Colors);
+
+        public override int GetHashCode() => HashCode.Combine(typeof(AddColors), Colors.Count);
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with { Colors = row.Colors.Union(Colors) };
     }
 }

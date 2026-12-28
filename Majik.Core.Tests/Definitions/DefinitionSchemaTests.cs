@@ -47,10 +47,17 @@ public sealed class DefinitionSchemaTests
     {
         var schema = new DefinitionSchema([typeof(Ordinary)]);
         Assert.Contains(typeof(Ordinary), (IReadOnlySet<Type>)schema.Types);
-        var plans = await Task.WhenAll(Task.Run(() => schema.Get(typeof(Ordinary))), Task.Run(() => schema.Get(typeof(Ordinary))));
+        using var ready = new Barrier(2);
+        var plans = await Task.WhenAll(Task.Run(GetTogether), Task.Run(GetTogether));
         Assert.Same(plans[0], plans[1]);
         var value = new Ordinary(2);
         Assert.Equal(value, plans[0].Construct(plans[0].TakeApart(value)));
+
+        DefinitionShape GetTogether()
+        {
+            ready.SignalAndWait();
+            return schema.Get(typeof(Ordinary));
+        }
     }
 
     [Fact]

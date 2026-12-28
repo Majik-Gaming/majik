@@ -19,9 +19,11 @@ public sealed class DefinitionRefusals : Rewrite
             if (method.Identifier.ValueText != "Refused" || method.ReturnType.ToString() != "IEnumerable<Action>")
                 continue;
             var lambdas = method.DescendantNodes().OfType<ParenthesizedLambdaExpressionSyntax>().ToArray();
-            if (lambdas.Any(lambda => lambda.Body is not ExpressionSyntax || Body(lambda) is WithExpressionSyntax))
+            if (lambdas.Any(lambda => lambda.Body is not ExpressionSyntax || Body(lambda) is WithExpressionSyntax
+                || lambda.DescendantNodes().Any(node => node is ArgumentSyntax { NameColon: not null }
+                    or TupleExpressionSyntax or CollectionExpressionSyntax)))
             {
-                file.Skipped(method, "write a direct constructor and initializer in the refusal");
+                file.Skipped(method, "write a direct constructor with positional arguments and a regular initializer in the refusal");
                 continue;
             }
 
