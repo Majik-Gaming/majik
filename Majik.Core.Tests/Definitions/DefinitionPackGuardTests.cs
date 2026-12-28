@@ -1,0 +1,44 @@
+using System.Runtime.InteropServices;
+using Majik.Core.Definitions.Storage;
+using Majik.Core.Tests.CardData;
+using Majik.TestSupport;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Xunit;
+
+namespace Majik.Core.Tests.Definitions;
+
+[Trait("Category", "Guard")]
+public sealed class DefinitionPackGuardTests
+{
+    [Fact]
+    public void EveryGeneratedDeclarationRoundTripsThroughOnePack()
+    {
+        var declarations = CompiledDefinitionDump.CompiledDeclarations().ToArray();
+        Assert.NotEmpty(declarations);
+        var bytes = DefinitionPackWriter.Write(declarations.Select(row => new DefinitionPackWriter.Input(
+            row.ClassKey, row.Name, DefinitionText.Write(row.ClassKey, row.Declaration))));
+        var pack = DefinitionPack.Open(bytes);
+        Assert.Equal(declarations.Length, pack.Count);
+        var order = Enumerable.Range(0, declarations.Length).ToArray();
+        new Random(1729).Shuffle(order);
+        foreach (var i in order)
+        {
+            var (name, _, original) = declarations[i];
+            Assert.True(original.Equals(pack.Find(name)), $"Packed declaration changed '{name}'.");
+        }
+    }
+
+    [Fact]
+    public void WriterCompilesWithoutAReferenceToTheEngine()
+    {
+        var path = Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "Definitions", "Storage", "DefinitionPackWriter.cs");
+        var syntax = CSharpSyntaxTree.ParseText("using System; using System.Collections.Generic;\n" + File.ReadAllText(path));
+        string[] framework = ["System.Private.CoreLib", "System.Runtime", "System.Collections", "System.Memory", "System.Text.Json"];
+        var references = framework.Select(name =>
+            MetadataReference.CreateFromFile(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), name + ".dll")));
+        var compile = CSharpCompilation.Create("DefinitionPackWriterProbe", [syntax], references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        Assert.Empty(compile.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+    }
+}
