@@ -177,4 +177,24 @@ public sealed class AnnouncedTokenPolicyInAGameTests
         Assert.Equal(3, await agent.ChooseXAsync(activationContext, basket));
         Assert.True(AnnouncedTokenPolicy.WorthActivating(context, activation));
     }
+
+    // CR 702.51a: a creature that can't attack yet pays for {1}, so the mana kept for the next play costs no tokens.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConvokePaysForTheBatchBesideTheManaThatIsKept(bool client)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var march = game.Place(you, "March of the Multitudes", ZoneType.Hand);
+        game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        foreach (var land in new[] { "Plains", "Plains", "Plains", "Forest", "Forest", "Forest" }) game.Place(you, land);
+        for (var index = 0; index < 4; index++)
+            Assert.IsAssignableFrom<Permanent>(game.Place(you, "Memnite")).HasSummoningSickness = true;
+        game.SetTurn(you);
+        IPlayerAgent agent = client ? new BotPlayerAgent(you, new BotConfig("Midrange")) : new HeuristicBotAgent();
+
+        // Six lands and four creatures, less three coloured mana and the two kept for Grizzly Bears.
+        Assert.Equal(5, await agent.ChooseXAsync(game.Context(you), march));
+    }
 }

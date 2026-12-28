@@ -126,19 +126,29 @@ public static class AimedByXPolicy
         {
             var considerReserve = AnnouncedTokenPolicy.MakesTokens(definition.Effect);
             ManaCost? reserve = null;
+            var paidWithoutMana = 0;
 
             bool Payable(int x)
             {
-                if (!fits(x) || !CostReduction.IsXAllowed(card, caster, x, alternative)
-                    || !ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)) return false;
-                if (x == 0) return true;
-                if (considerReserve)
-                {
-                    reserve = CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true);
-                    considerReserve = false;
-                }
-                return reserve is null || CastJudge.CanFundBoth(payment.Search, caster,
-                    DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match, reserve);
+                if (!fits(x) || !CostReduction.IsXAllowed(card, caster, x, alternative)) return false;
+                // Once the reserve is known it settles most amounts, for less work than a search of the whole payment.
+                if (x > 0 && reserve is not null && !LeavesTheReserve(x)) return false;
+                if (!ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)) return false;
+                if (x == 0 || !considerReserve) return true;
+                considerReserve = false;
+                reserve = CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true);
+                if (reserve is null) return true;
+                // CR 702.51a, 702.66a, 702.126a: what costs the bot nothing to tap or exile pays for part of X beside its mana.
+                paidWithoutMana = TotalCostPayments.KindsOn(card, caster)
+                    .SelectMany(kind => kind.Candidates(card, caster).Where(kind.IsFree)).Distinct().Count();
+                return LeavesTheReserve(x);
+            }
+
+            bool LeavesTheReserve(int x)
+            {
+                var cost = DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match;
+                return CastJudge.CanFundBoth(payment.Search, caster,
+                    cost.WithGeneric(Math.Max(0, cost.Generic - paidWithoutMana)), reserve!);
             }
 
             var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs, activePlayer: game.ActivePlayer);

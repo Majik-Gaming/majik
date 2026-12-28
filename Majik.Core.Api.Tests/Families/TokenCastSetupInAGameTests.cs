@@ -73,6 +73,27 @@ public sealed class TokenCastSetupInAGameTests
         Assert.True(AnnouncedTokenPolicy.WorthActivating(context, Assert.Single(basket.Abilities.OfType<ActivatedAbility>())));
     }
 
+    // Two or three setups beside each other, with the X spells in hand, in the graveyard and in both.
+    [Theory]
+    [InlineData(false, "Doublecast,Galvanic Iteration,Secure the Wastes", "")]
+    [InlineData(true, "Doublecast,Galvanic Iteration,Secure the Wastes", "")]
+    [InlineData(false, "Past in Flames,Doublecast,Teach by Example", "Secure the Wastes,Goblin Offensive")]
+    [InlineData(true, "Past in Flames,Doublecast,Teach by Example", "Secure the Wastes,Goblin Offensive")]
+    [InlineData(false, "Past in Flames,Doublecast,Grand Crescendo", "Doublecast,United Front")]
+    [InlineData(true, "Past in Flames,Doublecast,Grand Crescendo", "Doublecast,United Front")]
+    public async Task AChainOfSetupsHasABoundedDecision(bool client, string hand, string graveyard)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        foreach (var name in hand.Split(',')) game.Place(you, name, ZoneType.Hand);
+        foreach (var name in graveyard.Split(',', StringSplitOptions.RemoveEmptyEntries)) game.Place(you, name, ZoneType.Graveyard);
+        foreach (var land in new[] { "Plains", "Plains", "Mountain", "Mountain", "Mountain", "Island", "Island", "Forest", "Forest" })
+            game.Place(you, land);
+        game.SetTurn(you);
+
+        Assert.IsType<PriorityAction.CastSpell>(await Agent(game, client).ChoosePriorityActionAsync(game.Context(you)));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
