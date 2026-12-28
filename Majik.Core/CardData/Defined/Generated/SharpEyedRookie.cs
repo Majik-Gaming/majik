@@ -18,5 +18,5 @@ public static partial class SharpEyedRookie
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature)),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1),
                 new EffectDef.CreatePredefinedTokens(new QuantityDef.Fixed(1), PredefinedToken.Clue, Investigate: true))) { Joins = Seq.Of(EffectDef.StepJoin.And) })
-        { If = new ConditionDef.EntrantComparedWithSource(EntrantMeasure.PowerOrToughness, true, "this creature", EntrantComparisonWords.EachCharacteristic) });
+        { If = new ConditionDef.EntrantComparedWithSource(EntrantMeasure.PowerOrToughness, true, new Affected.ThisObject("this creature"), EntrantComparisonWords.EachCharacteristic) });
 }

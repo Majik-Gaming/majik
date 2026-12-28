@@ -126,7 +126,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
 
     private static (int Power, int Toughness, string[] Keywords) Read(Permanent card)
     {
-        var (power, toughness) = StaticBonusProof.Stats(card);
+        var (power, toughness) = ConditionalSelfStaticProof.StatsAsideFromCounters(card);
         return (power, toughness, [.. StaticBonusProof.Keywords(card)]);
     }
 

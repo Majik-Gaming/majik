@@ -16,7 +16,7 @@ public static partial class PeltCollector
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Warrior)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.WatchedEntersOrDies(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), true),
             new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1))
-        { If = new ConditionDef.EntrantComparedWithSource(EntrantMeasure.Power, true, "this creature", EntrantComparisonWords.ThatCreatures) })
+        { If = new ConditionDef.EntrantComparedWithSource(EntrantMeasure.Power, true, new Affected.ThisObject("this creature"), EntrantComparisonWords.ThatCreatures) })
         .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.SourceMatching(ObjectFilter.HasCounters(CounterType.PlusOnePlusOne, 3)),
             new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Keyword("Trample"))))));
 }

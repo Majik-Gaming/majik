@@ -13,7 +13,7 @@ public abstract partial record ConditionDef
     /// <summary>Compares the event's creature with the source at each check (CR 603.4, 613).
     /// Both reads use the original battlefield objects, even after either leaves or phases out (CR 400.7, 608.2h, 702.26b).
     /// Power and toughness compare independently, and a noncreature has neither (CR 208.3, 702.100c).</summary>
-    public sealed record EntrantComparedWithSource(EntrantMeasure Measure, bool Greater, string SourceReference,
+    public sealed record EntrantComparedWithSource(EntrantMeasure Measure, bool Greater, Affected.ThisObject Source,
         EntrantComparisonWords Words) : ConditionDef
     {
         internal override bool AsksTheEventObject => true;

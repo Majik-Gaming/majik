@@ -19,7 +19,7 @@ internal static class Evolve
     private static readonly TriggerDef.ObjectEnters Entry = new(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature));
 
     internal static readonly ConditionDef.EntrantComparedWithSource Comparison =
-        new(EntrantMeasure.PowerOrToughness, true, "this creature", EntrantComparisonWords.ThatCreatureHas);
+        new(EntrantMeasure.PowerOrToughness, true, new Affected.ThisObject("this creature"), EntrantComparisonWords.ThatCreatureHas);
 
     private static readonly Func<TriggeredAbility, bool> Check = Comparison.BindTriggerCheck();
 

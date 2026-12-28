@@ -69,12 +69,12 @@ public sealed partial class EntrantComparisonConditionFamily : INodeFamily<Condi
             "toughness" => EntrantMeasure.Toughness,
             _ => EntrantMeasure.PowerOrToughness,
         };
-        return new(measure, match.Groups["direction"].Value == "greater", source, words);
+        return new(measure, match.Groups["direction"].Value == "greater", new Affected.ThisObject(source), words);
     }
 
     public string Render(ConditionDef.EntrantComparedWithSource node, IRenderer renderer)
     {
-        var source = node.SourceReference;
+        var source = node.Source.PrintedReference ?? "this creature";
         var direction = node.Greater ? "greater" : "less";
         var measure = node.Measure switch
         {

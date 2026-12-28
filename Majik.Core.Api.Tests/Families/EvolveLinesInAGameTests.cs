@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -38,9 +39,8 @@ public sealed class EvolveLinesInAGameTests
     private static async Task Play(string name, IReadOnlyList<FoundLine> lines)
     {
         foreach (var line in lines)
-        foreach (var seats in new[] { 2, 4 })
         {
-            using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+            using var game = Table.New();
             var source = (Permanent)game.Place(game.Alice, name);
             switch (line.Reading.Family)
             {

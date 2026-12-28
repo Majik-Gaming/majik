@@ -17,5 +17,5 @@ public static partial class HulklingBurgeoningBruiser
         .WithKeyword("Vigilance")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), Another: true),
             new EffectDef.PutCounters(new Affected.ThisObject(CardName[..8]), CounterType.PlusOnePlusOne, 1))
-        { If = new ConditionDef.EntrantComparedWithSource(EntrantMeasure.PowerOrToughness, true, CardName[..8], EntrantComparisonWords.ItHas) });
+        { If = new ConditionDef.EntrantComparedWithSource(EntrantMeasure.PowerOrToughness, true, new Affected.ThisObject(CardName[..8]), EntrantComparisonWords.ItHas) });
 }

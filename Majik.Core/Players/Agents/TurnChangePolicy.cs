@@ -148,8 +148,8 @@ public static class TurnChangePolicy
             TurnChangeRows.Of(instruction) is not null || AnnouncedTokenPolicy.Protection(instruction) is not null;
     }
 
-    /// <summary>Whether <paramref name="candidate"/> is a permanent of the bot's own that the change asking for
-    /// <paramref name="request"/> is of use to now: the one such a spell was held for.</summary>
+    /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
+    /// for a creature the bot wants to help or an entrant whose growth it can stop.</summary>
     public static bool ServesNow(TargetRequest request, object candidate, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -164,7 +164,7 @@ public static class TurnChangePolicy
                 : spell.Effect;
         // A mode's request doesn't say which of the mode's targets it asks for.
         if (request.ModeIndex is null && effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true)
-            return CountersServeNow(permanent, game);
+            return permanent.Controller == game.Self && CountersServeNow(permanent, game);
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
             && (EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change)
                 || Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game));

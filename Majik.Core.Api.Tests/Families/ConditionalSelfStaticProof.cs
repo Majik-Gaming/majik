@@ -136,12 +136,19 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
             && StaticBonusProof.Stats(ally) == (theirs.Item1 + 1, theirs.Item2);
     }
 
-    // Without what its own +1/+1 counters add: a condition may be arranged with them (CR 613.4c).
-    private static (int, int, string) Read(Permanent card)
+    // The counters that meet a condition already change the creature's stats (CR 613.4c).
+    // Measure the effect of the static ability separately from those counters.
+    internal static (int Power, int Toughness) StatsAsideFromCounters(Permanent card)
     {
         var (power, toughness) = StaticBonusProof.Stats(card);
-        var counters = card.Counters.Count(CounterType.PlusOnePlusOne);
-        return (power - counters, toughness - counters, string.Join(",", StaticBonusProof.Keywords(card)));
+        var delta = card.Counters.Count(CounterType.PlusOnePlusOne) - card.Counters.Count(CounterType.MinusOneMinusOne);
+        return (power - delta, toughness - delta);
+    }
+
+    private static (int, int, string) Read(Permanent card)
+    {
+        var (power, toughness) = StatsAsideFromCounters(card);
+        return (power, toughness, string.Join(",", StaticBonusProof.Keywords(card)));
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)

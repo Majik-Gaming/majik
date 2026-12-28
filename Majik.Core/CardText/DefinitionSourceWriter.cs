@@ -109,9 +109,9 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",
             ConditionDef.EntrantHasNoNamesake => "new ConditionDef.EntrantHasNoNamesake()",
-            ConditionDef.EntrantComparedWithSource comparison =>
+            ConditionDef.EntrantComparedWithSource comparison when comparison.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.EntrantComparedWithSource(EntrantMeasure.{comparison.Measure}, "
-                + $"{(comparison.Greater ? "true" : "false")}, {Self(comparison.SourceReference)}, EntrantComparisonWords.{comparison.Words})",
+                + $"{(comparison.Greater ? "true" : "false")}, {source}, EntrantComparisonWords.{comparison.Words})",
             ConditionDef.DeclaredAttackersAgainstYou c => $"new ConditionDef.DeclaredAttackersAgainstYou({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.CreaturesYouControlTotalPower c => $"new ConditionDef.CreaturesYouControlTotalPower({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouControlAtLeast c => Filter(c.Filter) is { } filter
