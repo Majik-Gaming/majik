@@ -33,7 +33,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     public async Task GleancrawlerMayReturnItsNewGraveyardObject()
     {
         var scenario = Scenarios.Single(s => s.Name == "end step on the battlefield, put into the graveyard");
-        (await RunAsync("Gleancrawler", scenario)).Should().BeNull();
+        (await RunAsync("Gleancrawler", scenario, requireResponse: true)).Should().BeNull();
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         }
     }
 
-    private static async Task<string?> RunAsync(string name, Scenario scenario)
+    private static async Task<string?> RunAsync(string name, Scenario scenario, bool requireResponse = false)
     {
         if (scenario.Back && TakesWhateverIsThere.Contains(name)) return null;
         using var game = new TestGame();
@@ -169,10 +169,11 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         {
             // Before the response, the card cannot be put through this scenario
             // (no such zone for it, a choice this seat cannot make).
-            return responder?.Answered is null ? null : $"{name} [{scenario.Name}]: threw {ex.GetType().Name}";
+            return responder?.Answered is null && !requireResponse ? null : $"{name} [{scenario.Name}]: threw {ex.GetType().Name}";
         }
 
-        if (responder.Answered is not { } left || subject is null) return null;
+        if (responder.Answered is not { } left || subject is null)
+            return requireResponse ? $"{name} [{scenario.Name}]: the response was never made" : null;
         return Judge(game, subject, left, responder.ReentrySweep) is { } failure ? $"{name} [{scenario.Name}]: {failure}" : null;
     }
 
