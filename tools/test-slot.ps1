@@ -1790,7 +1790,7 @@ try {
             . (Join-Path $PSScriptRoot 'test-slot-compiler.ps1')
             $passed += @(Get-BoundedCompilerArguments $command.Source $rest)
         } catch {
-            [Console]::Error.WriteLine('test-slot: could not configure the compiler heap limit')
+            [Console]::Error.WriteLine("test-slot: could not configure the compiler heap limit, so this build's compiler has none: $($_.Exception.Message)")
         }
     }
 

@@ -125,7 +125,11 @@ Every local build goes through the wrapper: `tools/test-slot.sh -- dotnet build 
 - **A build with nothing to do still waits for a slot**: the wrapper cannot tell without building. When three long builds run, a 6 second one waits until the first of them ends: a minute or two at the measured times, at most the 30 minute limit, and waiters are not served in order. Build once after a change, then use `--no-build`.
 - `dotnet run` and a `dotnet test` without `--no-build` build too, and take no build slot. Build first, then run with `--no-build`.
 
-Local Windows builds use a per-user copy of the selected SDK's Roslyn toolset. Its shared compiler has a 12 GiB managed heap limit so retained compilations cannot keep growing through a busy day. The configuration applies each time Roslyn starts the server, including after an idle shutdown. The toolset has its own server pipe. Builds already using the installed SDK's server can finish there, and that server exits after ten idle minutes.
+Local Windows builds use a per-user copy of the selected SDK's Roslyn toolset, kept in `%LOCALAPPDATA%\majik\compiler`. Its shared compiler has a 12 GiB managed heap limit so retained compilations cannot keep growing through a busy day; its private memory can be somewhat above the limit. The configuration applies each time Roslyn starts the server, including after an idle shutdown.
+
+At the limit, the server reports `OutOfMemoryException` or ends, and the build compiles again in a compiler of its own, without a limit; only a detailed log says so. A source generator or analyzer that runs out instead fails the build with `CS8785` or `AD0001` naming that exception: build again.
+
+The toolset has its own server pipe, so the installed SDK's server is a second process and has no limit. Checkouts from before this change, a `dotnet test` or `dotnet run` that builds, and builds outside the wrapper still use it. It exits after ten minutes without one.
 
 MSBuild, tests, games, hosted builds, and builds that explicitly select a compiler or pipe use their usual settings. Local Windows slot jobs run below normal priority, including compiler servers that keep running after a build.
 

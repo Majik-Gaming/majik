@@ -46,7 +46,10 @@ function Get-BoundedCompilerArguments([string] $Dotnet, [string[]] $Arguments) {
     $sdk = & $Dotnet --version 2>$null
     if ($LASTEXITCODE -ne 0 -or "$sdk" -notmatch '^\d+\.\d+\.\d+(?:-[\w.-]+)?$') { return }
     $roslyn = Join-Path (Split-Path -Parent $Dotnet) "sdk\$sdk\Roslyn"
-    if (-not [IO.File]::Exists((Join-Path $roslyn 'bincore\VBCSCompiler.runtimeconfig.json'))) { return }
+    # An SDK laid out differently must say so: silence would drop the limit.
+    if (-not [IO.File]::Exists((Join-Path $roslyn 'bincore\VBCSCompiler.runtimeconfig.json'))) {
+        throw "no compiler settings under $roslyn"
+    }
 
     $cache = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'majik\compiler'
     $toolset = Get-BoundedRoslyn $roslyn $cache 12GB

@@ -1792,6 +1792,14 @@ if ($CompilerOnly -or $Part -ne '1') {
     Assert (Test-Path (Join-Path $bounded 'Microsoft.Build.Tasks.CodeAnalysis.dll')) 'the copy contains the matching build task'
     Assert (-not (Test-Path (Join-Path $bounded 'binfx'))) 'copies only the .NET SDK toolset'
 
+    # A dotnet whose SDK has no compiler settings.
+    $bare = Join-Path $work 'bare dotnet'
+    [void][IO.Directory]::CreateDirectory($bare)
+    Set-Content (Join-Path $bare 'dotnet.cmd') '@echo 10.0.100'
+    $thrown = $null
+    try { $null = Get-BoundedCompilerArguments (Join-Path $bare 'dotnet.cmd') @('build') } catch { $thrown = "$_" }
+    Assert ($thrown -match 'no compiler settings') 'an SDK without the compiler settings is reported, not skipped'
+
     # Observe both entry points without starting a compiler.
     $fixture = Join-Path $work 'compiler wrapper'
     [void][IO.Directory]::CreateDirectory($fixture)
