@@ -70,7 +70,7 @@ internal struct TriggerBinder(
             return null;
         var copy = program.Build(original.OperandsFor(mapped, about), builtFor,
             new TriggerIdentity(original.Id, original.Timestamp, original.ReplayTriggerSlot));
-        if (program is TriggerProgram.TurnScopedProgram) rebinder.RememberRegistration(original, copy);
+        if (program is TriggerProgram.RepeatingProgram) rebinder.RememberRegistration(original, copy);
         return copy;
     }
 

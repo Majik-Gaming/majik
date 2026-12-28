@@ -14,6 +14,8 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
     internal const string UpToOpposed = "up to one " + Opposed;
     private const string Choose = "choose ";
     private const string ChosenFight = ". You may have the chosen creatures fight each other";
+    private const string FightEnds = ". ";
+    private const string FighterDeath = " a creature that fought this way dies this turn, you ";
 
     internal static readonly TargetSpec OtherOwnCreature = TargetPhraseFamily.Describe(new TargetSpec(
         Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1, new TargetRules(NotItsSource: true)));
@@ -37,11 +39,27 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
     public EffectDef.Fight? Read(Phrase phrase, IGrammar grammar)
     {
         var text = SliceInfo.Lower(phrase.Text);
-        if (text == Choose + OtherMine + " and " + Opposed + ChosenFight)
+        const string optionalFight = Choose + OtherMine + " and " + Opposed + ChosenFight;
+        if (text.StartsWith(optionalFight, StringComparison.Ordinal))
+        {
+            WatchDeathsThisTurn? watch = null;
+            if (text.Length != optionalFight.Length)
+            {
+                var suffix = text[optionalFight.Length..];
+                var when = suffix.StartsWith(FightEnds + "Whenever" + FighterDeath, StringComparison.Ordinal)
+                    ? "Whenever" : "When";
+                var head = FightEnds + when + FighterDeath;
+                if (!suffix.StartsWith(head, StringComparison.Ordinal)
+                    || grammar.Read<EffectDef.Draw>(NodeKind.Effect, phrase with { Text = suffix[head.Length..] })
+                        is not { Count: QuantityDef.Fixed { Value: 1 } } draw) return null;
+                watch = new(draw, SaysWhenever: when == "Whenever");
+            }
             return new EffectDef.Fight(grammar.DeclareTarget(OtherOwnCreature), grammar.DeclareTarget(OpponentCreature))
             {
                 MayFight = true,
+                DeathWatch = watch,
             };
+        }
 
         var verb = text.IndexOf(Verb, StringComparison.Ordinal);
         if (verb < 0 || text[..verb] is not (Mine or OtherMine)
@@ -66,9 +84,14 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
     public string Render(EffectDef.Fight node, IRenderer renderer) =>
         Words(node, renderer.Target(node.First), renderer.Target(node.Second));
 
-    private static string Words(EffectDef.Fight node, TargetSpec mine, TargetSpec theirs) =>
-        node.MayFight ? $"{Choose}{mine.Description} and {theirs.Description}{ChosenFight}"
+    private static string Words(EffectDef.Fight node, TargetSpec mine, TargetSpec theirs)
+    {
+        var fight = node.MayFight ? $"{Choose}{mine.Description} and {theirs.Description}{ChosenFight}"
             : $"{mine.Description}{Verb}{theirs.Description}";
+        if (node.DeathWatch is not { } watch) return fight;
+        var head = watch.SaysWhenever ? "Whenever" : "When";
+        return fight + FightEnds + head + FighterDeath + Grammar.Engine.Start().Render(NodeKind.Effect, watch.Instruction);
+    }
 
     /// <summary>The spell of a printed fight line: the two targets and the fight.</summary>
     internal static SpellDef? SpellOf(string theirs)

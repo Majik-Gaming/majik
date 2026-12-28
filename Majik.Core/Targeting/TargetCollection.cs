@@ -379,7 +379,8 @@ public static class TargetCollection
                 RequirementCount = requirementTotal ?? count,
                 EstimatedDamage = TargetEffect.JoinedSourceDamage(req.Effect, who),
             };
-            if (fightPartners is not null) promptReq = new FightTargetRequest(promptReq, fightPartners);
+            if (fightPartners is not null && req.Effect is Definitions.EffectDef.Fight scoredFight)
+                promptReq = new FightTargetRequest(promptReq, fightPartners, scoredFight.CardsPerDeath);
             var question = new ChooseTargets(controller,
                 new DecisionContext(DecisionReason.Targets, promptReq.Description)
                 {

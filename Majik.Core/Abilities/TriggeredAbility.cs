@@ -169,7 +169,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         Program is { } program
         && (program switch
         {
-            Simulation.TriggerProgram.TurnScopedProgram => this is RepeatingDelayedTriggeredAbility,
+            Simulation.TriggerProgram.RepeatingProgram => this is RepeatingDelayedTriggeredAbility,
             Simulation.TriggerProgram.DelayedObjectProgram => GetType() == typeof(DelayedTriggeredAbility),
             _ => GetType() == typeof(TriggeredAbility),
         })
@@ -1215,7 +1215,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         occurrences = 0;
         if (e is null) return false;
-        if (Program is Simulation.TriggerProgram.TurnScopedProgram delayed && e.Timestamp <= delayed.Created)
+        if (Program is Simulation.TriggerProgram.RepeatingProgram delayed && e.Timestamp <= delayed.Created)
             return false;
         if (source is null)
         {
@@ -1266,7 +1266,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             CastX = e switch
             {
-                _ when Program is Simulation.TriggerProgram.TurnScopedProgram registration => registration.X,
+                _ when Program is Simulation.TriggerProgram.RepeatingProgram registration => registration.X,
                 Domain.DomainEvents.SpellCastEvent cast => cast.Spell.ChosenX,
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,

@@ -16,6 +16,7 @@ public sealed class About
 {
     private readonly IReadOnlyList<TrackedObject> _objects;
     private readonly bool _actsOnThem;
+    private readonly HashSet<ObjectRef>? _watchedRefs;
 
     private About(IEnumerable<ICard?> cards, bool actsOnThem)
         : this(cards.Select(TrackedObject.Of).OfType<TrackedObject>().ToList(), actsOnThem)
@@ -26,6 +27,7 @@ public sealed class About
     {
         _objects = objects;
         _actsOnThem = actsOnThem;
+        if (!actsOnThem && objects.Count > 2) _watchedRefs = objects.Select(item => item.Ref).ToHashSet();
     }
 
     /// <summary>The ability names no object: "at the beginning of your next
@@ -63,6 +65,10 @@ public sealed class About
     /// </summary>
     public static About Watching(params ICard?[] cards) => new(cards, actsOnThem: false);
 
+    /// <summary>Watch the exact objects an instruction reported, even if a later move has ended them (CR 400.7).</summary>
+    internal static About Watching(IEnumerable<TriggeringObject> named) =>
+        new(named.DistinctBy(item => item.Object).Select(TrackedObject.Of).ToList(), actsOnThem: false);
+
     /// <summary>The objects named, each by its <see cref="ObjectRef"/>.</summary>
     public IReadOnlyList<TrackedObject> Named => _objects;
 
@@ -79,7 +85,11 @@ public sealed class About
     {
         ArgumentNullException.ThrowIfNull(moved);
         var left = moved.ObjectThatLeft;
-        return left is not null && _objects.Any(o => o.Ref == left);
+        if (left is not { } reference) return false;
+        if (_watchedRefs is { } refs) return refs.Contains(reference);
+        foreach (var item in _objects)
+            if (item.Ref == reference) return true;
+        return false;
     }
 
     /// <summary>CR 603.7c — the ability acts on objects and none of them is

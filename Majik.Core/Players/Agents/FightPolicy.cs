@@ -10,11 +10,16 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Estimates a fight from public power, damage, keywords and creature values (CR 701.14, 704.5g–h).</summary>
 public static class FightPolicy
 {
-    internal static int Worth(Permanent first, Permanent second, Player you)
+    internal static int Worth(Permanent first, Permanent second, Player you, int cardsPerDeath = 0)
     {
         var firstDies = Dies(first, second);
         var secondDies = Dies(second, first);
-        return (firstDies ? ValueLost(first, you) : 0) + (secondDies ? ValueLost(second, you) : 0);
+        var score = (firstDies ? ValueLost(first, you) : 0) + (secondDies ? ValueLost(second, you) : 0);
+        var draws = cardsPerDeath * ((firstDies ? 1 : 0) + (secondDies && second != first ? 1 : 0));
+        if (draws == 0) return score;
+        if (draws > you.Zones.Library.Count && you.Replacements?.SavesFromEmptyLibrary(you) != true)
+            return -SacrificeGain.Win;
+        return score + draws * CreatureSacrificeActivationPolicy.PointsPerCard;
     }
 
     /// <summary>Whether some pair the two slots can name is worth <paramref name="fight"/> to the chooser's controller.
@@ -27,7 +32,7 @@ public static class FightPolicy
         {
             if (candidate is not Permanent second || !Opposes(second, you)) continue;
             foreach (var other in firsts)
-                if (other is Permanent first && first != second && Worth(first, second, you) > 0) return true;
+                if (other is Permanent first && first != second && Worth(first, second, you, fight.CardsPerDeath) > 0) return true;
         }
 
         return false;
@@ -58,7 +63,7 @@ public static class FightPolicy
     /// <summary>Choose from the announcement's public pools with the same estimate as the resolution offer.</summary>
     public static IReadOnlyList<object>? Pick(Player you, TargetRequest request)
     {
-        if (request.CopyRetarget is not null || request is not FightTargetRequest { Partners: var partners }) return null;
+        if (request.CopyRetarget is not null || request is not FightTargetRequest { Partners: var partners } fight) return null;
 
         // "Another target creature" lets the bot name its own on both sides: plan against an opponent's while there is one.
         var creatures = partners.OfType<Permanent>().ToArray();
@@ -83,7 +88,7 @@ public static class FightPolicy
             foreach (var partner in shortlist)
             {
                 if (creature == partner) continue;
-                var score = Worth(creature, partner, you);
+                var score = Worth(creature, partner, you, fight.CardsPerDeath);
                 // Damage that kills nothing is still better dealt to an opponent's creature than to one's own.
                 var opposes = Opposes(creature, you);
                 if (score < value || score == value && (opposed || !opposes)) continue;
@@ -100,7 +105,12 @@ public static class FightPolicy
 /// <summary>The other slot's public candidates or earlier pick, carried only by a fight's prompt.</summary>
 internal sealed record FightTargetRequest : TargetRequest
 {
-    internal FightTargetRequest(TargetRequest request, IReadOnlyList<object> partners) : base(request) => Partners = partners;
+    internal FightTargetRequest(TargetRequest request, IReadOnlyList<object> partners, int cardsPerDeath) : base(request)
+    {
+        Partners = partners;
+        CardsPerDeath = cardsPerDeath;
+    }
 
     internal IReadOnlyList<object> Partners { get; }
+    internal int CardsPerDeath { get; }
 }

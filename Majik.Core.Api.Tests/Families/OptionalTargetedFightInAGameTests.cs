@@ -256,14 +256,6 @@ public sealed partial class OptionalTargetedFightInAGameTests
         Assert.Equal(2, ((Permanent)mine[^1]).MarkedDamage);
     }
 
-    [Fact]
-    public void Rank33CardStillRequiresTheDelayedDeathWatcher()
-    {
-        var card = EmbeddedCardRepository.Shared.GetByName("T'Pring, Never Parted")!;
-        var printed = PrintedLines.Of(card).Single(line => line.Number == 1);
-        Assert.Null(new TriggeredLineFamily().Read(card, printed));
-    }
-
     [Theory]
     [InlineData(2, false, true)]
     [InlineData(2, true, false)]
@@ -354,10 +346,11 @@ public sealed partial class OptionalTargetedFightInAGameTests
 
     private static TestGame Table(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
 
-    private static TriggeredAbilityDef Frame()
+    private static TriggeredAbilityDef Frame(string effect = TargetedFightInstructionGame.OptionalFight)
     {
-        var card = new CardEntity { Name = Fixture, TypeLine = "Creature — Human", Layout = "normal", OracleText = Line };
-        return Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(Line, card, out _));
+        var line = $"When this creature enters, {effect}.";
+        var card = new CardEntity { Name = Fixture, TypeLine = "Creature — Human", Layout = "normal", OracleText = line };
+        return Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _));
     }
 
     private static async Task<Permanent> Announce(TestGame game, params object[][] targets)

@@ -34,7 +34,7 @@ namespace Majik.Core.Abilities;
 ///     <see cref="CardMovedEvent"/> and registers/unregisters the card's triggered
 ///     abilities as it moves into/out of their ActiveZones (Rule 603.6a).
 /// </summary>
-public class TriggerManager
+public partial class TriggerManager
 {
     private readonly HashSet<ITriggeredAbility> _abilities = new();
     private List<TriggeredAbility>? _combatForecastTriggers;
@@ -413,7 +413,9 @@ public class TriggerManager
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
             (_combatForecastTriggers ??= []).Add(trigger);
         _abilitiesDirty = true;
-        if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
+        if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
+            IndexWatchedDeaths(watch);
+        else if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
         if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
@@ -427,7 +429,9 @@ public class TriggerManager
         {
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && ForCombatForecast(trigger)) _combatForecastTriggers?.Remove(trigger);
-            if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
+            if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
+                RemoveWatchedDeaths(watch);
+            else if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
             if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen--;
@@ -447,7 +451,9 @@ public class TriggerManager
         {
             _abilitiesSnapshot = _abilities.Count == 0
                 ? Array.Empty<ITriggeredAbility>()
-                : _abilities.ToArray();
+                : _watchedDeaths is null ? _abilities.ToArray()
+                    : _abilities.Where(static ability =>
+                        ability is not TriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram }).ToArray();
             _tappedMana = _abilitiesSnapshot.OfType<TappedForManaAbility>().ToArray();
             _addedMana = _abilitiesSnapshot.OfType<ManaAddedAbility>().ToArray();
             _abilitiesDirty = false;
@@ -892,6 +898,9 @@ public class TriggerManager
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.
     internal void MatchDepartures(ReadOnlySpan<CardMovedEvent> moves)
     {
+        if (_watchedDeaths is not null)
+            foreach (var move in moves)
+                MatchWatchedDeaths(move);
         if (_lookBack.Count == 0) return;
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
@@ -1158,7 +1167,7 @@ public class TriggerManager
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
-            var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.TurnScopedProgram }
+            var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.RepeatingProgram }
                 || registered.HasTypedMode || IsUnresolved(registered) ? registered.NewFiring() : registered;
             var values = match.Values;
             if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
@@ -1611,6 +1620,7 @@ public class TriggerManager
         _abilities.Clear();
         _combatForecastTriggers?.Clear();
         _lookBack.Clear();
+        _watchedDeaths = null;
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;
         _onTargetsChosen = 0;
