@@ -56,7 +56,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
-            "Glimmerburst", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
+            "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath",
             "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
@@ -66,7 +66,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Narrow Escape", "Natural End", "Night's Whisper", "On the Job", "Pharika's Cure",
             "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Ray of Dissolution", "Read the Bones",
-            "Reckless Ransacking", "Reckless Spite", "Refute", "Rewind", "Rise of Eagles",
+            "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rubble Reading", "Sacred Fire",
             "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
@@ -76,7 +76,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Swell of Growth",
             "Syphon Essence", "Syphon Fuel", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
             "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
-            "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall",
+            "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch",
             "Vanquish the Foul", "Vicious Hunger", "Violet Pall", "Void Helix", "Voyage Home",
             "Voyage's End", "Vraska's Contempt", "Warleader's Helix", "Wicked Pact", "Winds of Rebuke",
@@ -156,6 +156,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             foreach (var seats in new[] { 2, 4 }) await AnnouncedXHandCastInAGameTests.PlayWholeCard(name, seats);
             return;
         }
+        if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(name))
+        {
+            foreach (var seats in new[] { 2, 4 }) await AnnouncedTokenBatchesInAGameTests.PlayJoined(name, seats);
+            return;
+        }
 
         foreach (var seats in new[] { 2, 4 })
         {
@@ -187,7 +192,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 .Select(line => (card.Card, Line: line, Split: line.Face is not null
                     && NamedCardFactory.DeclaredDefinitionOf(card.Card.Name) is { HasSplitSpellFaces: true })))
             // Whole-card games arrange objects. Play released halves here as well, using their own targets and cost.
-            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text))
+            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text)
+                || AnnouncedTokenBatchesInAGameTests.PlaysJoined(entry.Card.Name))
             .DistinctBy(entry => entry.Line.RecordText, StringComparer.Ordinal).ToList();
         var text = lines.Select(entry => entry.Line.Text);
         text.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))
@@ -200,6 +206,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (split)
                 {
                     await PlaySplitLine(row, printed, seats);
+                    continue;
+                }
+                if (AnnouncedTokenBatchesInAGameTests.PlaysJoined(row.Name))
+                {
+                    await AnnouncedTokenBatchesInAGameTests.PlayJoined(row.Name, seats);
                     continue;
                 }
 

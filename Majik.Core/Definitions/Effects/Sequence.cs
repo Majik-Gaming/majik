@@ -70,6 +70,20 @@ public abstract partial record EffectDef
         }
 
         internal override bool ReadsAnnouncedX => Steps.Any(step => step.ReadsAnnouncedX);
+        internal override bool OnlyMakesAnnouncedTokens => Steps.All(step => step.OnlyMakesAnnouncedTokens);
+        internal override bool HasValueWithoutAnnouncedTokens(Game.GameContext game) =>
+            Steps.Any(step => step.HasValueWithoutAnnouncedTokens(game));
+
+        internal override bool MakesAnnouncedTokens
+        {
+            get
+            {
+                for (var index = 0; index < Steps.Count; index++)
+                    if (Steps[index].MakesAnnouncedTokens) return true;
+                return false;
+            }
+        }
+
 
         public override bool DrawsAnnouncedX() => Steps.Any(step => step.DrawsAnnouncedX());
 

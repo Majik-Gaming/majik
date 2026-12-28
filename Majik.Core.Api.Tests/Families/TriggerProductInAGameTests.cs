@@ -92,12 +92,42 @@ public sealed class TriggerProductInAGameTests
     [InlineData("Whenever you cast a noncreature spell", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever you cast or copy an instant or sorcery spell", "create a 1/1 red Elemental creature token", true)]
     [InlineData("When this creature enters", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("When this creature enters", "create X 1/1 red Elemental creature tokens", true)]
+    [InlineData("When this creature enters", "create X tapped Treasure tokens", true)]
     [InlineData("Whenever you attack", "create a 1/1 red Elemental creature token", true)]
+    [InlineData("Whenever you attack", "create X 1/1 red Elemental creature tokens", false)]
+    [InlineData("Whenever you attack", "create X tapped Treasure tokens", false)]
     [InlineData("Whenever one or more creatures attack", "create a 1/1 red Elemental creature token", true)]
     [InlineData("Whenever this creature enters or attacks", "create a 1/1 red Elemental creature token", true)]
     [InlineData("When this creature enters or dies", "create a 1/1 red Elemental creature token", true)]
     public void ATokenNeedsAnEventItCannotMakeAgain(string head, string words, bool allowed) =>
         Assert.Equal(allowed, TriggerProductGame.TryFrame(head, words) is { } frame && TriggerProductGame.Allowed(frame));
+
+    [Theory]
+    [InlineData("Whenever another creature you control dies")]
+    [InlineData("Whenever another creature you control leaves the battlefield")]
+    [InlineData("Whenever a creature an opponent controls dies")]
+    public async Task DepartureCountsTheGraveyardAtResolution(string head)
+    {
+        const string on = "departure";
+        const string then = "creature-tokens";
+        const string words = DeathTokenBatchInAGameTests.SpiritWords;
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
+    [Theory]
+    [InlineData("Whenever you cast a historic spell")]
+    [InlineData("Whenever you cast a legendary spell")]
+    public async Task HistoricAndLegendaryCastsCountTheControllersGraveyard(string head)
+    {
+        const string on = "your-cast";
+        const string then = "creature-tokens";
+        const string words = DeathTokenBatchInAGameTests.SpiritWords;
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
 
     [Fact]
     public void EveryRowHasAGameOfItsSide()

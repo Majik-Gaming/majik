@@ -17,6 +17,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
             EachPlayer: false, Abilities.Count: 0,
         } tokens && (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn
             || tokens.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
+            || TokenBatchCount.IsVariableCreation(tokens)
             || includeDeathCount && CreatureTokenEffectFamily.IsDeathCount(tokens.Count))
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
@@ -27,25 +28,32 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) =>
         effect is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: null, TappedAndAttacking: false } tokens
-        && !CreatureTokenEffectFamily.IsDeathCount(tokens.Count) && base.Joins(effect);
+        && !UsesDepartedSource(tokens)
+        && (TokenBatchCount.IsVariableCreation(tokens) || base.Joins(effect));
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.CreateCreatureTokens tokens || !CreatureTokenEffectFamily.IsDeathCount(tokens.Count)
+        effect is not EffectDef.CreateCreatureTokens tokens || !UsesDepartedSource(tokens)
         || trigger is TriggerDef.DiesSelf && condition is null;
 
+    private static bool UsesDepartedSource(EffectDef.CreateCreatureTokens tokens) =>
+        tokens.Count is QuantityDef.SourcePower or QuantityDef.SourceCounters { XWording: true };
+
     internal static bool BindsCount(TriggeredAbilityDef frame) =>
-        frame.Effect is EffectDef.CreateCreatureTokens tokens && CreatureTokenEffectFamily.IsDeathCount(tokens.Count)
+        (TokenBatchCount.IsVariableCreation(frame.Effect)
+            || frame.Effect is EffectDef.CreateCreatureTokens tokens && CreatureTokenEffectFamily.IsDeathCount(tokens.Count)
+            || frame.Effect is EffectDef.Instructions steps && steps.Steps.Any(TokenBatchCount.IsVariableCreation))
         && WatchedEventPartition.Matches(frame);
 
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds
+        | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
         | (effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
-        (CreatureTokenEffectFamily.MayReadDeathCount(phrase.Text)
+        (TokenBatchCount.Starts(phrase.Text)
             || CreatureTokenEffectFamily.MayCountOpponents(phrase.Text)
             || CreatureTokenEffectFamily.MayCountAttackHistory(phrase.Text)
             || phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("create ", StringComparison.Ordinal)
                 && phrase.Text.Contains(CreatureTokenEffectFamily.EndStepExile, StringComparison.Ordinal))
-            ? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase) : null;
+            ? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase with { ReadsTokenBatchAmount = true }) : null;
 }

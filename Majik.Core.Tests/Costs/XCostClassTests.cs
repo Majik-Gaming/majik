@@ -95,7 +95,7 @@ public class XCostClassTests(ITestOutputHelper output)
         // Otherworldly Light bind by their factory definitions, which read X.
         // #4887: Chord of Calling binds by its factory's builder, which reads X,
         // now that the convoke wrapper no longer binds it with its X dropped.
-        "Prismatic Ending", "Secure the Wastes",
+        "Prismatic Ending",
     ];
 
     /// <summary>Implemented spells whose definition reads X as mana while

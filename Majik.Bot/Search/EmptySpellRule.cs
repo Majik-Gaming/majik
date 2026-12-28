@@ -79,6 +79,8 @@ internal static class EmptySpellRule
         // CR 704.5a — nor a cast that takes the bot's last life.
         if (LifeLossRule.RefusesCast(ctx, self, card, forecast, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
+        if (!AnnouncedTokenPolicy.WorthCasting(ctx, card, definition, alternative, additional,
+                freeX ?? (free && alternative is null ? 0 : null))) return true;
         if (AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition) || GraveyardReturnPolicy.HoldsSpell(definition, card, ctx)) return true;
         // A change that ends in cleanup waits for its moment, by the rule both bots share. A cast trigger may still pay for it,
         // unless what is judged below holds it.
