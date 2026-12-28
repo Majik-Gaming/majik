@@ -101,7 +101,6 @@ public sealed partial class ConditionalStepInAGameTests
     }
 
     [Theory]
-    [SecondEffectCase]
     [InlineData(2, 3, true, 2)]
     [InlineData(4, 3, false, 0)]
     [InlineData(4, 4, false, 2)]
@@ -126,6 +125,33 @@ public sealed partial class ConditionalStepInAGameTests
         Assert.Equal(before - damage, active.LifeTotal);
         Assert.Equal(hand + (dredge ? 1 : 0), active.Zones.Hand.Count);
         if (dredge) Assert.Contains(active.Zones.Hand.CardsView, card => card.Name == "Stinkweed Imp");
+    }
+
+    [Theory]
+    [SecondEffectCase]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheCheckCountsACardTakenWithAbundance(int seats)
+    {
+        using var game = Board(seats);
+        var active = game.Players[^1];
+        game.Place(game.Alice, Visions);
+        game.Place(active, "Abundance");
+        FillHand(game, active, 3);
+        var top = active.Zones.Library.CardsView[0];
+        var life = active.LifeTotal;
+        var draws = game.Record<CardDrawnEvent>();
+        var reveals = game.Record<CardRevealedEvent>();
+        game.SetTurn(active);
+        game.Script(active).QueueMode(1);
+
+        await game.BeginStepAsync(StepStateType.End);
+
+        Assert.Empty(draws);
+        Assert.Same(top, Assert.Single(reveals).Card);
+        Assert.Contains(top, active.Zones.Hand.CardsView);
+        Assert.Equal(4, active.Zones.Hand.Count);
+        Assert.Equal(life - 2, active.LifeTotal);
     }
 
     [Fact]

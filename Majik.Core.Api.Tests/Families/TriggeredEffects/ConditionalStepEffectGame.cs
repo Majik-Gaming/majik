@@ -1,6 +1,9 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -14,7 +17,7 @@ internal sealed partial class ConditionalStepEffectGame : TriggeredEffectGame
     [GeneratedRegex(@"^that player draws (?<count>a|two) cards?\. If the player is your opponent and has four or more cards in hand, ~ deals (?<damage>\d+) damage to that player$")]
     private static partial Regex DrawDamage();
 
-    [GeneratedRegex(@"^draw (?<count>a|two) cards?\. If you control another Hero, you gain (?<life>\d+) life$")]
+    [GeneratedRegex(@"^draw (?<count>a|two) cards?\. If you control (?<another>another|a) Hero, you gain (?<life>\d+) life$")]
     private static partial Regex Hero();
 
     [GeneratedRegex(@"^you gain (?<life>\d+) life\. Then if you control a permanent with an oil counter on it, draw (?<count>a|two) cards?$")]
@@ -43,6 +46,18 @@ internal sealed partial class ConditionalStepEffectGame : TriggeredEffectGame
 
     private static int ReadNumber(Group group) => group.Success
         ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+
+    // A board with another Hero witnesses the life gain. Also check whether the source itself is excluded,
+    // since that difference is invisible while the other Hero is present (CR 608.2c).
+    internal static void CheckCondition(TriggeredWords words, TriggeredAbilityDef frame)
+    {
+        if (words.OwnWords is not { } printed || Hero().Match(printed) is not { Success: true } hero) return;
+        var expected = ObjectFilter.Is(CardSubtype.Hero);
+        if (hero.Groups["another"].Value == "another") expected &= ObjectFilter.Other;
+        var joined = Assert.IsType<EffectDef.Instructions>(frame.Effect);
+        var step = Assert.IsType<EffectDef.Conditional>(joined.Steps[1]);
+        Assert.Equal(new ConditionDef.YouControl(expected), step.Condition);
+    }
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {

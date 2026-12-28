@@ -33,7 +33,7 @@ public sealed partial class ItHasCountersFamily : INodeFamily<ConditionDef.SelfC
         var count = Array.IndexOf(KeywordActionLineFamily.Words, match.Groups["count"].Value);
         if (count < 2 || CounterWords.Of(match.Groups["kind"].Value) is not { } kind) return null;
         if (!below)
-            return kind.Kind is CounterWordKind.Marker or CounterWordKind.Size
+            return kind.Kind == CounterWordKind.Size || (phrase.AsStep && kind.Kind == CounterWordKind.Marker)
                 ? new ConditionDef.SelfHasCounters(kind.Counter, count) : null;
         var subject = SliceInfo.Lower(match.Groups["subject"].Value);
         return kind.Kind is CounterWordKind.Marker or CounterWordKind.Size

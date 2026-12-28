@@ -146,6 +146,7 @@ public static partial class CastJudge
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition)) return false;
+        if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback

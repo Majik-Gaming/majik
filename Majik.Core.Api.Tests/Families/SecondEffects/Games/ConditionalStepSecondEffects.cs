@@ -17,8 +17,8 @@ internal sealed class ConditionalStepSecondEffects : ISecondEffectGames
             var branch = ((EffectDef.Instructions)frame.Effect).Steps[1];
             yield return new(new("triggered", "operand/step player's hand", "draw replacement", ReadTime.Resolve),
                 Card, Citation, "ability[0].Effect.Steps[1]", branch, typeof(ConditionalStepInAGameTests),
-                nameof(ConditionalStepInAGameTests.TheCheckUsesTheHandAfterTheDrawReplacement),
-                [2, 3, true, 2], ["Stinkweed Imp"]);
+                nameof(ConditionalStepInAGameTests.TheCheckCountsACardTakenWithAbundance),
+                [2], ["Abundance"]);
         }
     }
 }

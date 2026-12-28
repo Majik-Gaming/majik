@@ -57,6 +57,8 @@ public sealed class NoFullPassInsideAPassGuardTests
                 ("an opponent controls", new ObjectFilter.ControlledByAnOpponent()),
                 ("controls the greatest power", ObjectFilter.YouControlAGreatestPowerCreature),
                 ("each hand is empty", ObjectFilter.EachPlayerHasNoCardsInHand),
+                ("you have 10 or less life", new ConditionDef.PlayerCount(ConditionDef.CountSubject.You,
+                    ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtMost, 10).AsFilter()),
                 ("a library is small", ObjectFilter.ALibraryHasAtMost(3)),
                 ("an opponent was dealt damage", ObjectFilter.AnOpponentWasDealtDamage(1)),
                 ("you attacked with creatures", ObjectFilter.YouAttackedWithCreatures(1)),

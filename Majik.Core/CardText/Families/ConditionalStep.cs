@@ -10,7 +10,7 @@ internal static class ConditionalStep
         var comma = phrase.Text.IndexOf(", ", StringComparison.Ordinal);
         if (comma <= 3
             || ConditionPhrases.Condition(phrase.Text[3..comma], phrase.Card,
-                withEventObject: phrase.Referent == Referent.TriggeringPlayer) is not { } condition
+                withEventObject: phrase.Referent == Referent.TriggeringPlayer, asStep: true) is not { } condition
             || !Supports(condition, phrase.Referent)) return null;
 
         var body = phrase with { Text = phrase.Text[(comma + 2)..], AsStep = true };

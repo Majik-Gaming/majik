@@ -212,6 +212,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
 
         if (words.If is { } condition && frame is not null) TriggeredIfWitness.Check(frame, condition);
+        if (words.Own is ConditionalStepEffectGame && frame is not null) ConditionalStepEffectGame.CheckCondition(words, frame);
         var card = SourceCard(you, words, frame);
         return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)?.Another == true
             ? TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves)
