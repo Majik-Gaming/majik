@@ -238,7 +238,7 @@ public static class CardNameChoice
     /// <summary>The name chosen for <paramref name="card"/> as it entered, or null
     /// (public: what a client shows on the permanent).</summary>
     public static string? ChosenFor(ICard card) =>
-        card is Card { IsPresentOnBattlefield: true } permanent ? permanent.ChoicesMade?.CardName : null;
+        card is Card { Zone: Majik.Core.Zones.ZoneType.Battlefield } permanent ? permanent.ChoicesMade?.CardName : null;
 
     /// <summary>
     /// #3983 — "As this enters, [look at an opponent's hand, then] choose a [nonland]

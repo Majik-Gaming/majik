@@ -35,7 +35,7 @@ public abstract partial record EffectDef
                 || !resolution.SourceIsStillThatPermanent(source)) return;
             await Act.Resolve(context).ConfigureAwait(false);
             // It could not be exiled and is still there: nothing was done.
-            if (source.IsPresentOnBattlefield && resolution.SourceIsStillThatPermanent(source)) return;
+            if (source.Zone == ZoneType.Battlefield && resolution.SourceIsStillThatPermanent(source)) return;
             await Then.Resolve(context).ConfigureAwait(false);
         }
     }

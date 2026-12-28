@@ -347,7 +347,7 @@ public static class KeywordBinder
         ContinuousEffectsService? effects, bool bindMarkers)
     {
         var grants = (effects ?? bearer.ActiveEffects)?.GrantedAbilityObjects(bearer, includeCopied: false);
-        var liveTriggers = bearer.IsPresentOnBattlefield ? controller.Game?.Services.Triggers : null;
+        var liveTriggers = bearer.Zone == ZoneType.Battlefield ? controller.Game?.Services.Triggers : null;
         foreach (var group in printed.GroupBy(k => k.Name, StringComparer.OrdinalIgnoreCase))
         {
             var values = group.Where(k => k.Arg is >= 0).ToArray();
@@ -410,7 +410,7 @@ public static class KeywordBinder
     /// </summary>
     internal static void BindProwess(Permanent bearer, int printed, Player controller, ContinuousEffectsService effects)
     {
-        var grants = bearer.IsPresentOnBattlefield
+        var grants = bearer.Zone == ZoneType.Battlefield
             ? effects.GrantedAbilityObjects(bearer, includeCopied: false) : null;
         List<TriggeredAbility>? stale = null;
         var live = 0;

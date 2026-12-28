@@ -78,7 +78,7 @@ public static partial class SagaBinder
         }
 
         if (bound) perm.SagaState ??= new SagaState(perm);
-        if (bound && perm.IsPresentOnBattlefield) triggers?.BindCard(perm);
+        if (bound && perm.Zone == ZoneType.Battlefield) triggers?.BindCard(perm);
         return bound;
     }
 

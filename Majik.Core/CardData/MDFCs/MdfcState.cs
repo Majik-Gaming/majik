@@ -78,7 +78,7 @@ public sealed class MdfcState
 
     private void RequireOutsideBattlefield()
     {
-        if (AttachedPermanent is { IsPresentOnBattlefield: true })
+        if (AttachedPermanent is { Zone: Zones.ZoneType.Battlefield })
             throw new InvalidOperationException("A battlefield face can change only through the shared transition.");
     }
 

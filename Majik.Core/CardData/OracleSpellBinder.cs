@@ -332,7 +332,7 @@ public static class OracleSpellBinder
         var owner = card.Owner;
         if (owner != null)
         {
-            if (card.IsPresentOnBattlefield) owner.Zones.Battlefield.RemoveCard(card);
+            if (card.Zone == ZoneType.Battlefield) owner.Zones.Battlefield.RemoveCard(card);
             else if (card.Zone == ZoneType.Graveyard) owner.Zones.Graveyard.RemoveCard(card);
             else if (card.Zone == ZoneType.Hand) owner.Zones.Hand.RemoveCard(card);
             else if (card.Zone == ZoneType.Library) owner.Zones.Library.RemoveCard(card);
@@ -519,7 +519,7 @@ public static class OracleSpellBinder
         // replacement ("exile it instead") sees it, the moving permanent's
         // own included (Rest in Peace destroyed is exiled, ruling 2012-10-01),
         // and the move is announced like any other.
-        if (card.IsPresentOnBattlefield
+        if (card.Zone == ZoneType.Battlefield
             && Majik.Core.Services.ZoneServiceRegistry.Get(owner) is { } zones)
         {
             // CR 701.21a — a sacrifice announces itself with its move (#5315).
