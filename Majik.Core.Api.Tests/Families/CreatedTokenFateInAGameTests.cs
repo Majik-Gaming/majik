@@ -37,7 +37,7 @@ public sealed partial class CreatedTokenFateInAGameTests
 
         await game.RunTurnAsync(game.Alice);
 
-        var arrival = Assert.Single(moves.Where(move => move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } }));
+        var arrival = Assert.Single(moves, move => move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } });
         Assert.Contains(moves, move => move.Card == arrival.Card && move.ToZone == ZoneType.Exile);
     }
 
