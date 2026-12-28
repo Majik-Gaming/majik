@@ -267,7 +267,7 @@ public sealed class PhaseOutInAGameTests
             new LayerPart.PtSet(PtFormula.Of(3, 3))), Layer.Type, animator));
         game.Script(you).OtherTargets = request =>
         {
-            Assert.Same(ship, Assert.Single(request.LegalCandidates.Where(candidate => candidate == ship)));
+            Assert.Same(ship, Assert.Single(request.LegalCandidates, candidate => candidate == ship));
             return [ship];
         };
         game.AddMana(you, "2");
