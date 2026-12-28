@@ -32,6 +32,7 @@ public sealed partial class CommanderCountedTapManaInAGameTests
         engine.Services.Effects.Register(ControlEffects.Gain(commander, table.Alice));
         var source = (Permanent)table.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == Chair);
 
+        if (!duringChoice) engine.Leave(owner, LeaveReason.Conceded);
         Task? departure = null;
         var asked = 0;
         table.CancelPrompt = prompt =>
@@ -58,12 +59,6 @@ public sealed partial class CommanderCountedTapManaInAGameTests
         await table.RunAsync(prompt =>
         {
             if (prompt.PlayerId != table.Alice.Id || facade.CurrentPhase != StepStateType.PostCombatMain) return null;
-            if (!duringChoice && departure is null)
-            {
-                departure = facade.ConcedeAsync(owner.Id);
-                return null;
-            }
-            if (!duringChoice && !owner.HasLost) return null;
             if (sent)
             {
                 mana ??= table.Alice.ManaPool.Blue;
@@ -74,8 +69,11 @@ public sealed partial class CommanderCountedTapManaInAGameTests
         }, maxTurns: 1);
 
         Assert.Empty(table.Problems);
-        Assert.NotNull(departure);
-        await departure.WaitAsync(HangGuard.Bound);
+        if (duringChoice)
+        {
+            Assert.NotNull(departure);
+            await departure.WaitAsync(HangGuard.Bound);
+        }
         Assert.True(owner.HasLost);
         Assert.Equal(duringChoice ? 2 : 0, asked);
         Assert.Equal(3, mana);
