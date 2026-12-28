@@ -53,15 +53,9 @@ internal sealed class EntrantGrowthSetup() : CastSetup(10, 10)
         return false;
     }
 
-    // Asked for each cast on offer, so a board without such an ability ends here and allocates nothing. It may count
-    // an ability the permanent has lost or shows on another face: Abilities, read after it, decides that.
-    private static bool MayGrow(Permanent permanent)
-    {
-        var abilities = permanent.AbilitiesOfEveryFace;
-        for (var i = 0; i < abilities.Count; i++)
-            if (GrowthCondition(abilities[i]) is not null) return true;
-        return false;
-    }
+    // Asked for each cast on offer, so a board without such an ability ends here and allocates nothing.
+    private static bool MayGrow(Permanent permanent) =>
+        permanent.MayHaveAbility(static ability => GrowthCondition(ability) is not null);
 
     private static int Growth(Permanent watcher, (int?, int?) entrant, (int?, int?) body)
     {
