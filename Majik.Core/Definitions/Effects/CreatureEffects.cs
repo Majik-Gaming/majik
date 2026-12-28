@@ -219,8 +219,10 @@ public abstract partial record EffectDef
                     var (card, reference) = entrants[i];
                     if (card is { IsPresentOnBattlefield: true, ActiveEffects: { } effects }
                         && TrackedObject.StillNames(card, reference))
-                        effects.Register(haste.UntilEndOfTurn ? AbilityEffects.GrantUntilEndOfTurn(card, "Haste")
-                            : AbilityEffects.Grant(card, "Haste"));
+                    {
+                        if (haste.UntilEndOfTurn) GrantKeywords.GrantTo(card, "Haste");
+                        else effects.Register(AbilityEffects.Grant(card, "Haste"));
+                    }
                 }
             }
 
