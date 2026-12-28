@@ -13,7 +13,7 @@ public static class CommanderAuditRevision
         Assembly[] assemblies =
         [
             executable, typeof(CommanderAdmission).Assembly, typeof(BotCommanderDeckCatalog).Assembly,
-            typeof(GameFacade).Assembly, typeof(EmbeddedCardRepository).Assembly,
+            typeof(GameFacade).Assembly, typeof(EmbeddedCardRepository).Assembly, typeof(DefinitionPackMarker).Assembly,
         ];
         return Require(expected, assemblies.Select(assembly => (assembly.GetName().Name!,
             assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion)));
@@ -26,7 +26,9 @@ public static class CommanderAuditRevision
         foreach (var (assembly, version) in versions)
         {
             var separator = version?.IndexOf('+') ?? -1;
-            if (separator < 0 || !version.AsSpan(separator + 1).Equals(expected, StringComparison.OrdinalIgnoreCase))
+            if (separator < 0)
+                throw new InvalidDataException($"{assembly} has no build revision. Build with -p:MajikStampCommit=true.");
+            if (!version.AsSpan(separator + 1).Equals(expected, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException($"{assembly} does not identify the requested build revision.");
         }
         return expected;

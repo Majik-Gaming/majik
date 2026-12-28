@@ -23,10 +23,16 @@ function Get-Canonical($cards, [string]$name) {
 }
 
 try {
-    foreach ($name in 'Majik.Console', 'Majik.Core', 'Majik.Core.Api', 'Majik.Bot', 'Majik.Bot.Probes') {
+    if ($Revision -notmatch '\A[0-9a-fA-F]{40}\z') { throw 'A full Git commit SHA is required.' }
+    $assemblies = 'Majik.Console', 'Majik.Core', 'Majik.Core.Api', 'Majik.Bot', 'Majik.Bot.Probes'
+    if (Test-Path -LiteralPath (Join-Path $Bin 'Majik.DefinitionPack.dll')) { $assemblies += 'Majik.DefinitionPack' }
+    foreach ($name in $assemblies) {
         $file = Join-Path $Bin "$name.dll"
-        if ((Get-Item -LiteralPath $file).VersionInfo.ProductVersion -notlike "*+$Revision") {
-            [Console]::Error.WriteLine("$name was not built at the requested revision.")
+        $version = (Get-Item -LiteralPath $file).VersionInfo.ProductVersion
+        # --acceptance may name a revision whose pack project never stamped; the assemblies beside it did.
+        $unstampedPack = $name -eq 'Majik.DefinitionPack' -and -not $version.Contains('+')
+        if (-not $unstampedPack -and -not $version.EndsWith("+$Revision", [StringComparison]::OrdinalIgnoreCase)) {
+            [Console]::Error.WriteLine("$name requires the requested revision. Build with -p:MajikStampCommit=true.")
             exit 2
         }
         $null = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $file).Path)
