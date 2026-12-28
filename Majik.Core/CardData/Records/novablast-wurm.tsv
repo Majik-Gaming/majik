@@ -1,0 +1,4 @@
+card	line	proved by	text
+Novablast Wurm	hash	302fc712db5ecebe	
+Novablast Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{W}{W} Creature — Wurm 7/7
+Novablast Wurm	1	family:triggered(watched-event;Whenever ~ attacks^ destroy all other creatures.)	Whenever this creature attacks, destroy all other creatures.

@@ -642,15 +642,20 @@ public sealed partial class CharacteristicsInAGameTests
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
         t.TargetAnswer = p => p.TargetsView?.MinTargets == 0 ? new ChooseTargetsCommand(Array.Empty<Guid>()) : null;
 
+        // CR 117.5, 704.5j: observe the result of the legend rule at priority, before a death trigger can remove
+        // the remaining permanent or a later instruction can move the card which went to the graveyard.
+        (int Kept, int Died)? afterRule = null;
+        t.Observe = prompt =>
+        {
+            if (afterRule is not null || !prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) return;
+            afterRule = (t.Alice.Zones.Battlefield.CardsView.Count(c => c.Name == printed.Name),
+                t.Alice.Zones.Graveyard.CardsView.Count(c => c.Name == printed.Name));
+        };
         await t.RunAsync(_ => null, maxTurns: 1);
 
         t.Problems.Should().BeEmpty();
-        t.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == printed.Name).Should().Be(1,
+        afterRule.Should().Be((1, 1),
             $"two legendary {printed.Name} on one side: the legend rule puts one into the graveyard (CR 704.5j)");
-        // Klothys's own first-main trigger then exiles that card from the graveyard, and Wort's and Ravos's own
-        // upkeep return takes it to their controller's hand.
-        t.Alice.Zones.Graveyard.GetCards().Concat(t.Alice.Zones.Exile.GetCards()).Concat(t.Alice.Zones.Hand.GetCards())
-            .Count(c => c.Name == printed.Name).Should().Be(1);
     }
 
     // ── the game ────────────────────────────────────────────────────────
