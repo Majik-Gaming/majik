@@ -3,11 +3,11 @@ using Majik.Core.Cards;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 701.18 — Regeneration shield. Replacement effect that consumes the
+/// CR 701.19 — Regeneration shield. Replacement effect that consumes the
 /// next destroy of the target permanent: instead, tap it, remove all
 /// damage, and remove it from combat. Single-use (OneShot=true).
 ///
-/// "Remove from combat" semantics (CR 701.15c): the regenerated permanent is
+/// "Remove from combat" semantics (CR 701.19c): the regenerated permanent is
 /// removed from the game's combat
 /// (<see cref="Majik.Core.Combat.CombatState"/>) so an in-combat
 /// target gate (Eiganjo, Seat of the Empire's channel) stops treating it as a
@@ -22,10 +22,15 @@ public sealed class RegenerationShieldEffect : IReplacementEffect<DestroyIntent>
     public string? Instead(DestroyIntent intent) => "it is regenerated";
 
     private readonly Permanent _target;
+    private readonly bool _stored;
+    internal bool IsStored => _stored;
 
-    public RegenerationShieldEffect(Permanent target)
+    public RegenerationShieldEffect(Permanent target) : this(target, stored: false) { }
+
+    internal RegenerationShieldEffect(Permanent target, bool stored)
     {
         _target = target ?? throw new ArgumentNullException(nameof(target));
+        _stored = stored;
     }
 
     public bool OneShot => true;
@@ -38,12 +43,12 @@ public sealed class RegenerationShieldEffect : IReplacementEffect<DestroyIntent>
     {
         if (intent.StageRegeneration is { } stage)
         {
-            stage();
+            stage(_stored);
             return null;
         }
         // CR 701.19a — "its controller taps it".
         Majik.Core.Primitives.Fx.Tap(_target, _target.Controller);
-        // CR 701.15a — remove all damage marked on it; any permanent's creature
+        // CR 701.19a — remove all damage marked on it; any permanent's creature
         // body (#4352: a land animated into a creature regenerates too).
         _target.ClearMarkedDamage();
         // CR 701.19c, 506.4 — a creature that regenerates is removed from

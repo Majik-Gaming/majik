@@ -103,6 +103,10 @@ public static class UntapStepRestrictions
         // other player's untap step", CR 502.1 + the printed static).
         // Keyed by source token for per-source removability.
         internal readonly List<(object Token, Permanent Target, Permanent? Source)> ExtraUntaps = new();
+        // CR 614.10a: whole untap steps each seat has yet to skip, distinct from effects on what untaps.
+        internal Dictionary<Guid, int>? StepSkips;
+        // CR 702.26n: their turns have been passed since the last actual untap step.
+        internal HashSet<Guid>? DepartedReturnSeats;
         internal readonly object Gate = new();
 
         /// <summary>#5824 — a copy of the game untaps as the game does (CR 502.3).</summary>
@@ -122,6 +126,8 @@ public static class UntapStepRestrictions
                 foreach (var (token, subtype, source) in SubtypeSkips) copy.SubtypeSkips.Add((rebinder.Bound(token), subtype, Of(source)));
                 foreach (var cap in CountCaps) copy.CountCaps.Add(rebinder.Bound(cap));
                 foreach (var (token, target, source) in ExtraUntaps) copy.ExtraUntaps.Add((rebinder.Bound(token), rebinder.Bound(target), Of(source)));
+                if (StepSkips is not null) copy.StepSkips = new(StepSkips);
+                if (DepartedReturnSeats is not null) copy.DepartedReturnSeats = new(DepartedReturnSeats);
             }
         }
     }
@@ -161,6 +167,49 @@ public static class UntapStepRestrictions
     private static readonly AmbientRegistryStore<Store> _ambient = new();
 
     private static Store Current => _ambient.Current;
+
+    /// <summary>"[Player] skips their next untap step" (CR 614.10). Each call skips one of its own (CR 614.10a).</summary>
+    internal static void SkipNextStep(Player player)
+    {
+        var store = Current;
+        lock (store.Gate)
+        {
+            var skips = store.StepSkips ??= [];
+            skips[player.Id] = skips.GetValueOrDefault(player.Id) + 1;
+        }
+    }
+
+    /// <summary>Whether the untap step about to begin is skipped. That uses up one skip.</summary>
+    internal static bool SkipStep(Player player)
+    {
+        var store = Current;
+        if (store.StepSkips is null) return false;
+        lock (store.Gate)
+        {
+            if (store.StepSkips is not { } skips || !skips.TryGetValue(player.Id, out var pending)) return false;
+            if (pending == 1) skips.Remove(player.Id);
+            else skips[player.Id] = pending - 1;
+            return true;
+        }
+    }
+
+    internal static void DepartedTurnPassed(Player player)
+    {
+        var store = Current;
+        lock (store.Gate) (store.DepartedReturnSeats ??= []).Add(player.Id);
+    }
+
+    internal static IReadOnlySet<Guid>? TakeDepartedReturnSeats()
+    {
+        var store = Current;
+        if (store.DepartedReturnSeats is null) return null;
+        lock (store.Gate)
+        {
+            var seats = store.DepartedReturnSeats;
+            store.DepartedReturnSeats = null;
+            return seats;
+        }
+    }
 
     /// <summary>
     /// Install a fresh per-game store as the ambient store for the current
@@ -481,6 +530,8 @@ public static class UntapStepRestrictions
             store.SubtypeSkips.Clear();
             store.CountCaps.Clear();
             store.ExtraUntaps.Clear();
+            store.StepSkips = null;
+            store.DepartedReturnSeats = null;
         }
     }
 
@@ -614,6 +665,7 @@ public static class UntapStepRestrictions
         var store = Current;
         lock (store.Gate)
         {
+            store.StepSkips?.Remove(player.Id);
             for (var i = store.NextUntapSkips.Count - 1; i >= 0; i--)
             {
                 if (ReferenceEquals(store.NextUntapSkips[i].Of, player)) store.NextUntapSkips.RemoveAt(i);

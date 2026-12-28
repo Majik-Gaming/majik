@@ -1,0 +1,4 @@
+Majik.Core/Game/UntapPhasing.cs	Majik.Core.Api.Tests	class	PhasingInTheUntapStepTests	-	CR 502.1 and 702.26: simultaneous phasing before untapping
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	PhasingInTheUntapStepTests	-	CR 502.1-2, 702.26m,n: a skipped step, departed return seats, day and night
+Majik.Core/Effects/UntapStepRestrictions.cs	Majik.Core.Api.Tests	class	PhasingInTheUntapStepTests	-	CR 614.10a: skipped steps and returns due after a skip
+Majik.Core.Api.Tests/PhasingInTheUntapStepTests.cs	Majik.Core.Api.Tests	class	PhasingInTheUntapStepTests	-	CR 502.1: turn-based phasing in game
