@@ -144,7 +144,7 @@ export function format(progress) {
 const number = new Intl.NumberFormat('en-US');
 function measurement({ priority, other }) {
   const { measured, revision } = Date.parse(priority.measured) > Date.parse(other.measured) ? priority : other;
-  return `<p class="revision commander-measured">Measured <time datetime="${measured}">${measured.replace('T', ' ').replace('Z', ' UTC')}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a>. Figures are measured after every merge and published when a count changes.</p>`;
+  return `<p class="revision commander-measured">Measured <time datetime="${measured}">${measured.replace('T', ' ').replace('Z', ' UTC')}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a>. </p>`;
 }
 
 function seatIssues(deck) {
@@ -155,30 +155,15 @@ function seatIssues(deck) {
     : `${number.format(two)} / ${number.format(four)} other issues (2 / 4 seats)`;
 }
 
-const plural = (count, one, many) => `${number.format(count)} ${count === 1 ? one : many}`;
 /** The distinct cards a deck still lacks, at the table size that refuses more. */
 export const cardsLeft = deck => Math.max(deck.twoSeats.refusedCards, deck.fourSeats.refusedCards);
 const byName = (a, b) => a.name.localeCompare(b.name, 'en-US');
-
-const unfinishedFirst = (a, b) => a.left - b.left || byName(a, b);
 
 function validateFocus(entry, names) {
   requireFields(entry, ['deck', 'started'], 'focus deck');
   if (!names.includes(entry.deck)) throw new Error('Unknown focus deck');
   if (!isMeasured(entry.started)) throw new Error('Invalid focus start date');
 }
-
-/** A checked-in seed or a new override, applied once so a completed deck cannot take over again. */
-export function parseFocus(text, progress) {
-  if (!text?.trim()) return null;
-  const focus = JSON.parse(text);
-  validateFocus(focus, [...progress.priority.decks, ...progress.other.decks].map(deck => deck.name));
-  return focus;
-}
-
-const matchesFocus = (a, b) => a?.deck === b?.deck && a?.started === b?.started;
-const latestMeasurement = ({ priority, other }) =>
-  Date.parse(priority.measured) > Date.parse(other.measured) ? priority : other;
 
 export function verificationRecords(progress) {
   const verified = new Map(progress.verifiedDecks?.map(({ deck, revision }) => [deck, revision]));
@@ -189,7 +174,7 @@ export function verificationRecords(progress) {
 }
 
 /** Deck membership and status shared by the page, the refresh and every reading of the graph. */
-export function arrange(progress, override = null, previouslyVerified = new Set(), measured = latestMeasurement(progress).measured) {
+export function arrange(progress, previouslyVerified = new Set()) {
   const verified = new Map(verificationRecords(progress).map(({ deck, revision }) => [deck, revision]));
 
   const decks = ['priority', 'other'].flatMap(group => progress[group].decks.map(deck => {
@@ -199,137 +184,16 @@ export function arrange(progress, override = null, previouslyVerified = new Set(
       (!ready(deck) && revision !== null));
     return { ...deck, left: cardsLeft(deck), finished, fellBack, revision, measured: progress[group].measured };
   }));
-  const unfinished = decks.filter(deck => !deck.finished).sort(unfinishedFirst);
-  const find = entry => unfinished.find(deck => deck.name === entry?.deck);
-  const saved = progress.focus?.current ?? null;
-  const newOverride = override && !matchesFocus(override, progress.focus?.override) ? override : null;
-  const selected = find(newOverride) ? newOverride : find(saved) ? saved : null;
-  const current = find(selected) ?? unfinished[0] ?? null;
-  const others = unfinished.filter(deck => deck !== current);
   const finished = decks.filter(deck => deck.finished);
-  return {
-    total: decks.length,
-    finished,
-    current,
-    upcoming: others.slice(0, 3),
-    focus: {
-      current: current ? { deck: current.name, started: selected?.started ?? measured } : null,
-      override,
-    },
-    table: [...current ? [current] : [], ...others, ...finished.toSorted(byName)],
-  };
+  return { total: decks.length, finished, table: decks.toSorted(byName) };
 }
+
+const plural = (count, noun, many) => number.format(count) + ' ' + (count === 1 ? noun : many);
 
 export function finishedSummary(progress) {
   validate(progress);
   const { finished, total } = arrange(progress);
-  return `${finished.length} of ${total} Commander decks finished`;
-}
-
-const states = { finished: 'Finished', working: 'Working on now', upcoming: 'To come' };
-
-function renderDeckMeter({ total, finished, current }) {
-  const working = Number(Boolean(current));
-  const categories = [
-    ['finished', finished.length], ['working', working], ['upcoming', total - finished.length - working],
-  ];
-  const label = categories.map(([state, count]) => `${count} ${state === 'working' ? 'being worked on' : states[state].toLowerCase()}`).join(', ');
-  return `<div class="deck-meter" role="img" aria-label="${label}">
-      ${categories.map(([state, count]) => `<span class="meter-block ${state}"></span>`.repeat(count)).join('')}
-    </div>
-    <ul class="deck-legend" aria-hidden="true">${categories.map(([state, count]) =>
-    `<li class="deck-state ${state}">${count} ${state === 'working' ? 'being worked on' : states[state].toLowerCase()}</li>`).join('')}</ul>`;
-}
-
-const measurementDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-function checkedTime(measured) {
-  const date = measurementDate.format(new Date(measured));
-  const clock = measured.includes('T') ? `, ${measured.slice(11, 16)} UTC` : '';
-  return `<time datetime="${measured}">${date}${clock}</time>`;
-}
-
-function leftOf(deck) {
-  return `${plural(deck.left, 'card', 'cards')} left of ${deck.distinctCards}`;
-}
-
-function deckNotes(deck) {
-  const { twoSeats: two, fourSeats: four } = deck;
-  return [
-    two.refusedCards === four.refusedCards ? '' : `${two.refusedCards} left at 2 seats, ${four.refusedCards} at 4 seats`,
-    seatIssues(deck),
-    deck.fellBack ? 'Finished before, back again' : '',
-  ].filter(Boolean).map(note => `<p class="deck-size">${note}</p>`).join('');
-}
-
-function deckBar(deck, checking) {
-  const work = deck.distinctCards - deck.left;
-  const categories = [['finished', work, 'work'], ...checking === undefined
-    ? [['upcoming', deck.left, 'left']]
-    : [['working', checking, 'built, being checked'], ['upcoming', deck.left - checking, 'still to build']]];
-  const label = categories.map(([, count, word]) => `${count} ${word}`).join('; ');
-  return `<div class="card-meter" style="--cards:${deck.distinctCards}" role="img" aria-label="${label}">
-    ${categories.map(([state, count]) => `<span class="meter-block ${state}"></span>`.repeat(count)).join('')}
-  </div>
-  <ul class="deck-legend" aria-hidden="true">${categories.map(([state, count, word]) =>
-    `<li class="deck-state ${state}">${count} ${word}</li>`).join('')}</ul>`;
-}
-
-function leadSection({ current, upcoming }, { checking, daily, chart = '' }) {
-  return `<section id="commander" class="section commander" aria-labelledby="next-precons-title">
-    <div class="section-heading">
-      <h2 id="next-precons-title">Working on now</h2>
-      ${current ? `<span class="revision">Checked ${checkedTime(current.measured)}</span>` : ''}
-    </div>
-    ${current ? `<article class="panel current-deck">
-      <div class="current-deck-top">
-        <div><h3>${escape(current.name)}</h3>
-          ${daily === undefined ? '' : `<p>${daily < 0 ? `${plural(-daily, 'card', 'cards')} reopened` :
-            `${plural(daily, 'card', 'cards')} finished`} in the last day</p>`}</div>
-        <p class="current-left"><strong>${current.left}</strong> ${current.left === 1 ? 'card' : 'cards'} left of ${current.distinctCards}</p>
-      </div>
-      ${deckBar(current, checking)}
-      ${ready(current) ? '<p class="section-copy">All cards work. The full games are still to be played.</p>' : ''}
-      ${deckNotes(current)}
-      ${chart}
-    </article>` : '<p class="section-copy">Every selected deck is finished.</p>'}
-  </section>
-  ${upcoming.length ? `<section id="up-next" class="section" aria-labelledby="up-next-title">
-    <div class="section-heading">
-      <h2 id="up-next-title">Up next</h2>
-      <span class="revision">The deck with the fewest cards left goes first</span>
-    </div>
-    <ol class="next-grid" role="list">${upcoming.map((deck, index) => `<li class="panel next-deck">
-      <h3><span aria-hidden="true">${index + 1}. </span>${escape(deck.name)}</h3>
-      <span class="chart-track" aria-hidden="true"><span style="width:${(100 * (deck.distinctCards - deck.left) / deck.distinctCards).toFixed(2)}%"></span></span>
-      <p class="next-playable">${leftOf(deck)}</p>
-      ${ready(deck) ? '<p class="deck-size">Full games still to run</p>' : ''}
-      ${deckNotes(deck)}
-    </li>`).join('')}</ol>
-  </section>` : ''}`;
-}
-
-function workList(title, note, names) {
-  const list = cards => `<ul class="work-cards" role="list">${cards.map(name => `<li>${escape(name)}</li>`).join('')}</ul>`;
-  return `<article class="panel work-list">
-    <h3>${title}</h3><p>${note}</p>
-    ${names.length ? list(names.slice(0, 8)) : ''}
-    ${names.length > 8 ? `<details><summary>Show all ${number.format(names.length)}</summary>${list(names.slice(8))}</details>` : ''}
-  </article>`;
-}
-
-function latestWork(checked, newest, reopened) {
-  if (checked === undefined && newest === undefined) return '';
-  return `<section id="latest-work" class="section" aria-labelledby="latest-work-title">
-    <div class="section-heading"><h2 id="latest-work-title">Latest work</h2>
-      <span class="revision">Across the card pool</span></div>
-    <div class="work-grid">
-      ${checked === undefined ? '' : workList(`Built, being checked: ${plural(checked.names.length, 'card', 'cards')}`,
-        `They count once every check has passed. <span class="revision">Checked ${checkedTime(checked.measured)}</span>`,
-        checked.names)}
-      ${newest === undefined ? '' : workList(`Newest playable cards: ${number.format(newest.length)} in the last day`,
-        `Newest first.${reopened ? ` ${plural(reopened, 'card', 'cards')} stopped being playable.` : ''}`, newest)}
-    </div>
-  </section>`;
+  return finished.length + ' of ' + total + ' Commander decks finished';
 }
 
 function fallBackNotice(deck) {
@@ -361,11 +225,7 @@ function finishedDecks({ games }, { finished, table }, dates) {
     </li>`;
   }).join('\n');
   const fallen = table.filter(deck => deck.fellBack);
-  return `<section id="finished" class="section" aria-labelledby="finished-title">
-    <div class="section-heading">
-      <h2 id="finished-title">Finished decks (${finished.length})</h2>
-      ${finished.length ? '<span class="revision">Newest first</span>' : ''}
-    </div>
+  return `<div id="finished" class="finished-decks">
     ${items ? `<ul class="finished-list" id="finished-list">${items}</ul>` : '<p>No deck is finished right now.</p>'}
     ${finished.length > 8 ? `<button type="button" id="finished-more" aria-expanded="false" aria-controls="finished-list" hidden>Show all ${finished.length}</button>` : ''}
     <p class="section-copy commander-note">Finished means every card works, and the deck has played full games with two and four players.</p>
@@ -374,10 +234,10 @@ function finishedDecks({ games }, { finished, table }, dates) {
       <strong>First four decks: ${warning[0]}</strong>
       <p>${warning[1]} ${games.observedGames} of ${targetGames} required games recorded.</p>
     </div>` : ''}
-  </section>`;
+  </div>`;
 }
 
-function explorer({ table: decks, total, current }, progress) {
+function explorer({ table: decks, total }, progress) {
   const same = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
   const sharedIssues = decks.every(deck => deck.twoSeats.deckProblems === deck.fourSeats.deckProblems);
   const hasIssues = decks.some(deck => deck.twoSeats.deckProblems > 0 || deck.fourSeats.deckProblems > 0);
@@ -388,18 +248,17 @@ function explorer({ table: decks, total, current }, progress) {
     ? `<th scope="col" class="numeric">Other deck issues${sharedIssues ? '' : '<span>2 / 4 seats</span>'}</th>` : '';
   const refusalCell = (seats, distinct) => `<td class="numeric refusal">${number.format(seats.refusedCards)} of ${distinct}</td>`;
   const rows = decks.map(deck => {
-    const state = deck.finished ? 'finished' : deck === current ? 'working' : 'upcoming';
+    const state = deck.finished ? 'finished' : 'unfinished';
     return `<tr data-deck="${state}">
       <th scope="row">${escape(deck.name)}${deck.fellBack ? '<span class="deck-size">Finished before, back again</span>' : ''}</th>
-      <td><span class="deck-state ${state}">${state === 'upcoming' && ready(deck) ? 'Full games still to run' : states[state]}</span>
-        ${state === 'working' && ready(deck) ? '<span class="deck-size">Full games still to run</span>' : ''}</td>
+      <td><span class="deck-state ${state}">${deck.finished ? 'Finished' : ready(deck) ? 'Full games still to run' : 'Unfinished'}</span></td>
       ${refusalCell(deck.twoSeats, deck.distinctCards)}${same ? '' : refusalCell(deck.fourSeats, deck.distinctCards)}
       ${hasIssues ? `<td class="numeric">${number.format(deck.twoSeats.deckProblems)}${sharedIssues ? '' : ` / ${number.format(deck.fourSeats.deckProblems)}`}</td>` : ''}
     </tr>`;
   }).join('\n');
 
-  return `<section id="other-precons" class="section" aria-labelledby="other-precons-title">
-    <div class="section-heading"><h2 id="other-precons-title">All ${total} decks</h2></div>
+  return `<details id="other-precons" class="all-decks">
+    <summary>All ${total} decks</summary>
     <div class="panel">
       <div class="filter-bar" id="deck-controls" hidden>
         <label class="search-field" for="deck-search"><span class="sr-only">Find a deck</span><input id="deck-search" type="search" placeholder="Find a deck"></label>
@@ -424,19 +283,18 @@ function explorer({ table: decks, total, current }, progress) {
         <button type="button" id="deck-prev">Previous</button>
         <button type="button" id="deck-next">Next</button>
       </div>
-      <p class="panel-source">Deck lists from <a href="https://mtgjson.com/downloads/all-decks/">MTGJSON</a>.</p>
     </div>
     ${measurement(progress)}
-  </section>`;
+  </details>`;
 }
 
-export function renderCommanderProgress(progress, focus = null, graphs = '', { dates = new Map(), previouslyVerified, checking, daily, chart, checked, newest, reopened } = {}) {
+export function renderCommanderProgress(progress, graphs = '', { dates = new Map(), previouslyVerified } = {}) {
   validate(progress);
-  const decks = arrange(progress, focus, previouslyVerified);
-  return `${renderDeckMeter(decks)}
-  ${leadSection(decks, { checking, daily, chart })}
-  ${latestWork(checked, newest, reopened)}
-  ${finishedDecks(progress.priority, decks, dates)}
-  ${graphs}
-  ${explorer(decks, progress)}`;
+  const decks = arrange(progress, previouslyVerified);
+  return `<section id="commander" class="section" aria-labelledby="commander-title">
+    <div class="section-heading"><h2 id="commander-title">${decks.finished.length} of ${decks.total} Commander decks finished</h2></div>
+    ${finishedDecks(progress.priority, decks, dates)}
+    ${graphs}
+    ${explorer(decks, progress)}
+  </section>`;
 }

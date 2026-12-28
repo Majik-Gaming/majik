@@ -30,6 +30,9 @@ public static class Transforming
     internal static bool ForDayNight(IEnumerable<Permanent> permanents, DayNightDesignation designation) =>
         Turn(permanents, FaceChangeKind.Transform, null, designation);
 
+    internal static bool CanTurnForDayNight(Permanent permanent, DayNightDesignation designation) =>
+        CanTurn(permanent, null, designation, out _);
+
     private static bool Turn(IEnumerable<Permanent> permanents, FaceChangeKind kind,
         ResolutionContext? instruction, DayNightDesignation designation)
     {
