@@ -568,7 +568,8 @@ public class Stack
         && activation is
             { Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
-            or { Definition: ActivatedAbilityDef { Targets.Count: 0, Effect: EffectDef.ReturnCostCard },
+            or { Definition: ActivatedAbilityDef
+                    { Targets.Count: 0, Effect: EffectDef.ReturnCostCard or EffectDef.PutOwnedCommander },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: CyclingDef,
                 Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] };

@@ -320,7 +320,7 @@ public static class BaselineAnswers
         if (intent.HasAny(BotIntent.LoseLife
                           | BotIntent.DiscardCost
                           | BotIntent.CostToDecline
-                          | BotIntent.BenefitsOpponent))
+                          | BotIntent.BenefitsOpponent | BotIntent.CommanderToHand))
         {
             return false;
         }
@@ -536,6 +536,9 @@ public static class BaselineAnswers
     {
         if (intent.HasAny(BotIntent.GiveUpGraveyardCard))
             return GraveyardExileChoicePolicy.Choose(candidates, optional, intent);
+
+        if (intent.HasAny(BotIntent.CommanderToHand))
+            return CommanderToHandPolicy.Preferred(chooser, candidates);
 
         candidates = LegendRulePolicy.WorthChoosing(candidates, chooser, optional, intent);
         if (optional && candidates.Count == 0) return null;
