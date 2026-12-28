@@ -53,21 +53,11 @@ public static class AnnouncedTokenPolicy
                 && (game.CurrentPhase != StepStateType.End
                     || !ReferenceEquals(Majik.Core.Game.Game.NextInTurnOrder(game.AllPlayers, game.ActivePlayer), game.Self))) return false;
         }
-        if (protection is null && HasValueWithoutTheBatch(effect, game)) return true;
+        if (protection is null && effect.HasValueWithoutAnnouncedTokens(game)) return true;
         return (AimedByXPolicy.Applies(definition)
             ? AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX)
             : ChooseX(game, card, definition, alternative, additional, fixedX)) is > 0;
     }
-
-    // The rest of a sequence may still be worth casting for zero, if it can reach something already present.
-    private static bool HasValueWithoutTheBatch(EffectDef effect, GameContext game) => effect switch
-    {
-        { OnlyMakesAnnouncedTokens: true } => false,
-        EffectDef.Sequence sequence => sequence.Steps.Any(step => HasValueWithoutTheBatch(step, game)),
-        EffectDef.PutCounters { Who: Affected.Each group } => game.Self.Zones.Battlefield.CardsView
-            .OfType<Permanent>().Any(card => group.Includes(card, game.Self)),
-        _ => true,
-    };
 
     public static bool WorthActivating(GameContext game, IActivatedAbility ability)
     {

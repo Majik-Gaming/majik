@@ -83,6 +83,7 @@ public abstract partial record EffectDef : IDefinitionData
 
     internal virtual bool OnlyMakesAnnouncedTokens => false;
     internal virtual bool MakesAnnouncedTokens => OnlyMakesAnnouncedTokens;
+    internal virtual bool HasValueWithoutAnnouncedTokens(Game.GameContext game) => !OnlyMakesAnnouncedTokens;
 
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
