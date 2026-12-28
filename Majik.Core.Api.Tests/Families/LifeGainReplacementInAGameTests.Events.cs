@@ -6,6 +6,7 @@ using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -37,6 +38,31 @@ public sealed partial class LifeGainReplacementInAGameTests
         Assert.Equal(new int?[] { 4, 8 }, game.Services.Triggers.QueuedSince(pending).OfType<TriggeredAbility>()
             .Where(t => t.Source == watcher).Select(t => t.TriggeringAmount));
         await game.ResolveAsync();
+    }
+
+    [Fact]
+    public void AStandingReplacementThatLeavesBetweenGainsDoesNotReplaceTheSecond()
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var doubler = game.Place(alice, "Boon Reflection");
+        var first = game.Place(alice, "Vampire Nighthawk");
+        var second = game.Place(alice, "Vampire Nighthawk");
+        var changes = game.Record<LifeChangedEvent>();
+        game.Services.EventBus.Subscribe<LifeChangedEvent>(change =>
+        {
+            if (change.Player == alice && doubler is Permanent { IsPresentOnBattlefield: true })
+                game.Leave(doubler, ZoneType.Exile);
+        });
+
+        using (game.Game.EnterScope())
+        using (DamageFunnel.Simultaneously())
+        {
+            Fx.DealDamageFrom(first, game.Bob, 2);
+            Fx.DealDamageFrom(second, game.Bob, 1);
+        }
+
+        Assert.Equal(new[] { 4, 1 }, changes.Where(c => c.Player == alice).Select(c => c.NewLife - c.PreviousLife));
     }
 
     [Fact]
