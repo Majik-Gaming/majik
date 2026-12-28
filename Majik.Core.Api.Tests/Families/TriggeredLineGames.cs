@@ -258,6 +258,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever an opponent attacks with creatures"
         + @"|Whenever one or more [^,]+ you control attack"
+        + @"|Whenever one or more creatures you control with [^,]+ attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|" + WatchedEntersOrAttacksEventGame.Head

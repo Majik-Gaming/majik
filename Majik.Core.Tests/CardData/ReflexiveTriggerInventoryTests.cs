@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -68,11 +69,14 @@ public sealed class ReflexiveTriggerInventoryTests
         || FactorySources.Value.TryGetValue(name, out var source) && CallsHelper(source);
 
     private static bool DeclaresReflexiveEffect(CardDefinition definition) =>
-        definition.Faces.Any(face => face.Abilities.Any(ability => ability is
-            TriggeredAbilityDef
+        definition.Faces.Any(face => DefinitionReflexiveFrames.In(face.Spell?.Effect).Any()
+            || face.Abilities.Any(ability => ability switch
             {
-                Effect: EffectDef.PayAnyColoredManaForReflexiveDamage
-                    or EffectDef.HandEntryWithEndStep { Delayed: EntrantAtNextEndStep.BottomThenDraw }
+                ActivatedAbilityDef activated => DefinitionReflexiveFrames.In(activated.Effect).Any(),
+                TriggeredAbilityDef trigger => trigger.Effect is EffectDef.PayAnyColoredManaForReflexiveDamage
+                        or EffectDef.HandEntryWithEndStep { Delayed: EntrantAtNextEndStep.BottomThenDraw }
+                    || DefinitionReflexiveFrames.In(trigger.Effect).Any(),
+                _ => false,
             }));
 
     [Fact]
