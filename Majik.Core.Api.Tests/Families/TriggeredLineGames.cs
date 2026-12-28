@@ -215,6 +215,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"(?:~|this creature|it) deals damage equal to its power to (?<to>any target|target player|target opponent)$")]
     private static partial Regex JoinedPowerDamage();
 
+    // The source's printed name has already been normalised by the whole-card game (CR 201.5).
+    [GeneratedRegex(@"^(?<exile>(?:you may )?exile .+?) until (?:~|it) leaves the battlefield(?<rider>$|\. .+$)")]
+    private static partial Regex SourceBoundExile();
+
     [GeneratedRegex(@"^(?<may>you may )?(?<verb>destroy|exile) "
         + @"(?<subject>all [a-z]+(?: and [a-z]+)*|(?:another |up to (?:one|two|three) (?:other )?|one or two |two |three )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
     private static partial Regex Destroy();
@@ -336,6 +340,19 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             };
         if (trigger is WatchedCombatDamageEventGame.HitsYou or WatchedEntersOrAttacksEventGame.Head
             && TriggeredEffectGame.Reading(trigger, effect) is { } incoming) return incoming;
+        if (SourceBoundExile().Match(effect) is { Success: true } held)
+        {
+            var exile = held.Groups["exile"].Value;
+            var rider = held.Groups["rider"].Value;
+            if (rider.StartsWith(". Create ", StringComparison.Ordinal)
+                && Makes().Match(SliceInfo.Lower(rider[2..])) is { Success: true } madeToken)
+                return Of($"{trigger}, {exile}.") with
+                {
+                    WhileSource = true, Made = (Named(madeToken.Groups["name"].Value),
+                        madeToken.Groups["n"].Value == "a" ? 1 : 2, madeToken.Groups["tapped"].Success),
+                };
+            return Of($"{trigger}, {exile}{rider}.") with { WhileSource = true };
+        }
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])
@@ -856,7 +873,7 @@ internal static partial class TriggeredLineGames
         var lifelink = permanentSource is not null && CombatAbilities.HasKeyword(permanentSource, "Lifelink");
         // A choice is made as the ability resolves: Compare reads what was picked.
         // A counter printed beside a token is on the source all the same.
-        if ((words.Token is not null || words.Made is not null) && words.Counter is null || words.Chooses > 0)
+        if ((words.Token is not null || words.Made is not null) && words.Counter is null && !words.Destroys || words.Chooses > 0)
             return new(snap, [], lifelink);
         // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
         if (words.Copies is var (_, ofEntrant))

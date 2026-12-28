@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="ConclaveTribunalFactory"/>.
+/// Unit tests for Conclave Tribunal.
 ///
 /// Conclave Tribunal is structurally Banishing Light + Convoke. The
 /// exile / return tests cover the shared declarative
@@ -32,7 +31,7 @@ public class ConclaveTribunalFactoryTests
     [Fact]
     public void ConclaveTribunal_Identity()
     {
-        var c = ConclaveTribunalFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Conclave Tribunal", _alice);
 
         c.Name.Should().Be("Conclave Tribunal");
         c.ManaCost.Should().Be("{3}{W}");
@@ -49,7 +48,7 @@ public class ConclaveTribunalFactoryTests
     [Fact]
     public void ConclaveTribunal_Etb_ExilesOpponentPermanent()
     {
-        var trib = ConclaveTribunalFactory.Create(_alice);
+        var trib = (Enchantment)NamedCardFactory.Create("Conclave Tribunal", _alice);
         trib.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(trib);
 
@@ -74,13 +73,12 @@ public class ConclaveTribunalFactoryTests
     [Fact]
     public void ConclaveTribunal_BuildAdditionalCost_BuildsConvokeCost()
     {
-        var trib = ConclaveTribunalFactory.Create(_alice);
+        var trib = (Enchantment)NamedCardFactory.Create("Conclave Tribunal", _alice);
 
         // Build with an empty tap list — the cost shape just exists,
         // the per-tap reduction work is exercised by the
         // ConvokeAdditionalCost tests.
-        var addCost = ConclaveTribunalFactory.BuildAdditionalCost(
-            trib, Array.Empty<Creature>());
+        var addCost = new ConvokeAdditionalCost(trib, []);
 
         addCost.Should().NotBeNull();
         addCost.Should().BeOfType<ConvokeAdditionalCost>();

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fairgrounds Warden	hash	aa47c01e37c55f0a	
+Fairgrounds Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dwarf Soldier 1/3
+Fairgrounds Warden	1	family:triggered(watched-event;When ~ enters^ exile target creature an opponent controls until ~ leaves the battlefield.)	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.

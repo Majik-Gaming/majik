@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="BanishingLightFactory"/>.
+/// Unit tests for Banishing Light.
 ///
 /// Covers:
 /// - Identity (Enchantment {2}{W}, owner / controller wired).
@@ -36,7 +35,7 @@ public class BanishingLightFactoryTests : IDisposable
     [Fact]
     public void BanishingLight_Identity()
     {
-        var c = BanishingLightFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Banishing Light", _alice);
 
         c.Name.Should().Be("Banishing Light");
         c.ManaCost.Should().Be("{2}{W}");
@@ -48,7 +47,7 @@ public class BanishingLightFactoryTests : IDisposable
     [Fact]
     public void BanishingLight_Etb_ExilesOpponentPermanent()
     {
-        var light = BanishingLightFactory.Create(_alice);
+        var light = (Enchantment)NamedCardFactory.Create("Banishing Light", _alice);
         light.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(light);
 
@@ -76,7 +75,7 @@ public class BanishingLightFactoryTests : IDisposable
     [Fact]
     public void BanishingLight_Etb_RejectsLandTarget()
     {
-        var light = BanishingLightFactory.Create(_alice);
+        var light = (Enchantment)NamedCardFactory.Create("Banishing Light", _alice);
         light.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(light);
 
@@ -103,7 +102,7 @@ public class BanishingLightFactoryTests : IDisposable
     [Fact]
     public void BanishingLight_Etb_RejectsControllerOwnPermanent()
     {
-        var light = BanishingLightFactory.Create(_alice);
+        var light = (Enchantment)NamedCardFactory.Create("Banishing Light", _alice);
         light.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(light);
 
@@ -130,7 +129,7 @@ public class BanishingLightFactoryTests : IDisposable
     [Fact]
     public void BanishingLight_Ltb_ReturnsExiledCardUnderOwnersControl()
     {
-        var light = BanishingLightFactory.Create(_alice);
+        var light = (Enchantment)NamedCardFactory.Create("Banishing Light", _alice);
         light.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(light);
 
@@ -164,7 +163,7 @@ public class BanishingLightFactoryTests : IDisposable
     [Fact]
     public void BanishingLight_Ltb_NoOpWhenNothingExiled()
     {
-        var light = BanishingLightFactory.Create(_alice);
+        var light = (Enchantment)NamedCardFactory.Create("Banishing Light", _alice);
         light.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(light);
 

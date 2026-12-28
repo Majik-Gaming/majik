@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Families/SourceBoundExileInAGameTests.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileInAGameTests	-	Source identity, linked exile, batches and bot choices through the real game
+Majik.Core/Primitives/ExileUntilSourceLeaves.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileInAGameTests	-	Exile and immediate return in simultaneous moves
+Majik.Core/Definitions/Effects/Exile.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Source-bound duration survives definition data round trips
+Majik.Core.Tests/Definitions/Cases/EffectDefGainEnergyCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Static Prison's energy instruction is covered by definition data tests
+Majik.Core.Api.Tests/Families/SourceBoundExileReplayTests.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileReplayTests	-	A saved game replays a held card and its immediate return
+Majik.Core.Tests/Multiplayer/SourceBoundExileThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.SourceBoundExileThreeSeatTests	-	Both opponents can be chosen and the real cards return

@@ -219,10 +219,15 @@ public partial class ZoneService
     /// <summary>Commit a batch and report the moves of its original proposals, including destination redirects.
     /// A replacement's contributed instructions have their own outcomes, even when they move an original object.</summary>
     internal ValueTask<IReadOnlyList<CommittedZoneMove>> MoveCardsReportingAsync(IReadOnlyList<ZoneMove> moves,
-        ResolutionContext ctx, Action? prepared = null)
+        ResolutionContext ctx, Action? prepared = null, Action<IReadOnlyList<CommittedZoneMove>>? placed = null,
+        Predicate<ICard>? stillAllowed = null)
     {
         RequireReportableMove();
-        return CommitReportingAsync(Plan(moves), ctx, prepared);
+        var plan = Plan(moves);
+        if (stillAllowed is not null)
+            for (var i = 0; i < plan.Count; i++)
+                plan[i] = plan[i] with { EntryAllowed = stillAllowed };
+        return ReportMoves(plan, ctx, prepared, placed);
     }
 
     private void RequireReportableMove()
@@ -231,11 +236,20 @@ public partial class ZoneService
             throw new InvalidOperationException("A replacement contribution cannot read committed moves while its event is preparing.");
     }
 
-    private async ValueTask<IReadOnlyList<CommittedZoneMove>> CommitReportingAsync(IReadOnlyList<PlannedMove> plan,
-        ResolutionContext ctx, Action? prepared = null)
+    private ValueTask<IReadOnlyList<CommittedZoneMove>> ReportMoves(IReadOnlyList<PlannedMove> plan, ResolutionContext ctx,
+        Action? prepared, Action<IReadOnlyList<CommittedZoneMove>>? placed)
     {
-        if (plan.Count == 0 && prepared is null) return [];
-        var reports = new MoveReports(StampsOf(plan), new List<CommittedZoneMove>(plan.Count));
+        if (plan.Count == 0 && prepared is null) return ValueTask.FromResult<IReadOnlyList<CommittedZoneMove>>([]);
+        var committed = placed is null ? new List<CommittedZoneMove>(plan.Count) : new ObservedMoves(plan.Count, placed);
+        return CommitReportingAsync(plan, ctx, prepared, new MoveReports(StampsOf(plan), committed));
+    }
+
+    private ValueTask<IReadOnlyList<CommittedZoneMove>> CommitReportingAsync(IReadOnlyList<PlannedMove> plan,
+        ResolutionContext ctx, Action? prepared = null) => ReportMoves(plan, ctx, prepared, placed: null);
+
+    private async ValueTask<IReadOnlyList<CommittedZoneMove>> CommitReportingAsync(IReadOnlyList<PlannedMove> plan,
+        ResolutionContext ctx, Action? prepared, MoveReports reports)
+    {
         await MoveTogetherAsync(plan, ctx, beforeCommit: prepared, reports: reports).ConfigureAwait(false);
         return reports.Committed;
     }
@@ -310,6 +324,14 @@ public partial class ZoneService
     }
 
     private readonly record struct MoveReports(ObjectRef?[] Originals, List<CommittedZoneMove> Committed);
+
+    // Ordinary reporting uses its existing list. A caller that needs outcomes before announcements
+    // gets a list with the callback for that batch only.
+    private sealed class ObservedMoves(int capacity, Action<IReadOnlyList<CommittedZoneMove>> placed)
+        : List<CommittedZoneMove>(capacity)
+    {
+        internal void NotifyPlaced() => placed(this);
+    }
 
     private static ObjectRef?[] StampsOf(IReadOnlyList<PlannedMove> moves)
     {
@@ -1352,7 +1374,8 @@ public partial class ZoneService
 
         // A reporting instruction that also arranges cards needs the just-placed objects
         // before zone callbacks can move them again (CR 400.7).
-        private bool ReportsAfterPlacement => reports is not null && beforeCommit is not null;
+        private bool ReportsAfterPlacement => reports is { } report
+            && (beforeCommit is not null || report.Committed is ObservedMoves);
 
         public void Dispose()
         {
@@ -1495,6 +1518,7 @@ public partial class ZoneService
                     bottom.OrderArrivals(randomArrivals);
                 }
                 commitWrites?.Invoke(made.Exists(static move => move.Moved.FromZone != move.Moved.ToZone));
+                if (reports?.Committed is ObservedMoves observed) observed.NotifyPlaced();
                 if (notifications is not null)
                     foreach (var entry in notifications)
                         zones.NotifyCommittedMove(entry, revealed is not null && revealed.TryGetValue(entry.Card, out var source) ? source : null);

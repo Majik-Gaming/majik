@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="SealAwayFactory"/> (Dominaria, {1}{W}).
+/// Unit tests for Seal Away (Dominaria, {1}{W}).
 ///
 /// Covers:
 /// - Identity (Enchantment {1}{W}, owner / controller wired, Flash marker).
@@ -45,7 +44,7 @@ public class SealAwayFactoryTests : IDisposable
 
     private Enchantment SealAwayOnBattlefield()
     {
-        var seal = SealAwayFactory.Create(_alice);
+        var seal = (Enchantment)NamedCardFactory.Create("Seal Away", _alice);
         seal.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(seal);
         return seal;
@@ -61,7 +60,7 @@ public class SealAwayFactoryTests : IDisposable
     [Fact]
     public void SealAway_Identity_WithFlash()
     {
-        var c = SealAwayFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Seal Away", _alice);
 
         c.Name.Should().Be("Seal Away");
         c.ManaCost.Should().Be("{1}{W}");

@@ -1,6 +1,9 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -11,8 +14,7 @@ namespace Majik.Core.Tests.Primitives;
 /// "until this [permanent] leaves the battlefield" in one ability (Banishing
 /// Light, Brain Maggot, Glass Casket, …) uses the one mechanism,
 /// <see cref="Majik.Core.Primitives.ExileUntilSourceLeaves"/>: its factory
-/// builds it, or its card definition sets <c>untilThisLeaves</c> on its
-/// <c>exile_until_leaves</c> effect (which builds it). No card of the class
+/// builds it, or its typed exile effect carries <c>UntilSourceLeaves</c>. No card of the class
 /// checks its own permanent's zone itself, and no card of the class keeps its
 /// own leaves-the-battlefield return. The two-ability form ("When this enters,
 /// exile … When this leaves, return …": Oblivion Ring) is not in the class.
@@ -84,12 +86,11 @@ public sealed class ExileUntilSourceLeavesGuardTests
     public void EveryExileUntilThisLeaves_UsesTheOneMechanism()
     {
         var factories = Factories();
-        var definitions = Directory.EnumerateFiles(Path.Combine(CoreRoot(), "CardData", "Cards"), "*.json")
+        var definitions = Directory.EnumerateFiles(Path.Combine(CoreRoot(), "CardData", "Defined"), "*.cs", SearchOption.AllDirectories)
             .Select(File.ReadAllText)
-            .Select(t => (Name: Regex.Match(t, @"""name""\s*:\s*""([^""]+)""").Groups[1].Value, Text: t))
-            .Where(d => d.Name.Length > 0)
-            .GroupBy(d => d.Name, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First().Text, StringComparer.Ordinal);
+            .Where(text => text.Contains("UntilSourceLeaves =", StringComparison.Ordinal))
+            .Select(text => Regex.Match(text, @"const string CardName = ""([^""]+)""").Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
 
         var cards = Class();
         var problems = new List<string>();
@@ -97,12 +98,12 @@ public sealed class ExileUntilSourceLeavesGuardTests
         {
             var front = name.Split(" // ")[0];
             factories.TryGetValue(front, out var factory);
-            definitions.TryGetValue(front, out var definition);
             var viaFactory = factory.Text?.Contains("ExileUntilSourceLeaves.For(", StringComparison.Ordinal) == true;
-            var viaDefinition = definition != null
-                && Regex.IsMatch(definition, @"""untilThisLeaves""\s*:\s*true");
-            var uses = viaFactory || viaDefinition;
-            _out.WriteLine($"{name}: {(viaFactory ? "factory" : viaDefinition ? "definition" : "NOT USED")}");
+            var viaDefinition = definitions.Contains(front)
+                || factory.Text?.Contains("UntilSourceLeaves =", StringComparison.Ordinal) == true;
+            var viaPrintedFrame = !viaFactory && !viaDefinition && ReadsTypedEntry(name);
+            var uses = viaFactory || viaDefinition || viaPrintedFrame;
+            _out.WriteLine($"{name}: {(viaFactory ? "factory" : viaDefinition ? "definition" : viaPrintedFrame ? "printed frame" : "NOT USED")}");
 
             if (NotYet.ContainsKey(name))
             {
@@ -127,12 +128,24 @@ public sealed class ExileUntilSourceLeavesGuardTests
         NotYet.Keys.Except(cards).Should().BeEmpty("a listed card is in the class");
     }
 
+    private static bool ReadsTypedEntry(string name)
+    {
+        if (EmbeddedCardRepository.Shared.GetByName(name) is not { } card) return false;
+        var reader = new TriggeredLineFamily();
+        return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
+            && TriggeredLineFamily.FrameOn(card, reading) is { Effect: var effect }
+            && HasDuration(effect) && OracleTriggeredAbilityBinder.InstallsFrame(card, line));
+
+        static bool HasDuration(EffectDef effect) => effect is EffectDef.Exile { UntilSourceLeaves: not null }
+            || effect is EffectDef.Sequence sequence && sequence.Steps.Any(HasDuration);
+    }
+
     [Fact]
     public void TheDefinitionBuilder_DoesNotCheckTheSourceZoneItself()
     {
-        var runtime = File.ReadAllText(Path.Combine(CoreRoot(), "CardData", "Definitions", "CardDefRuntime.cs"));
-        runtime.Should().NotMatchRegex(@"untilThisLeaves\s*&&\s*card\.Zone");
-        runtime.Should().Contain("ExileUntilSourceLeaves.For(card, controller)");
+        var exile = File.ReadAllText(Path.Combine(CoreRoot(), "Definitions", "Effects", "Exile.cs"));
+        exile.Should().NotContain("ZoneType.Battlefield");
+        exile.Should().Contain("ExileUntilSourceLeaves.ExilePermanentsAsync");
     }
 
     /// <summary>

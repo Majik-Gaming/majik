@@ -19,6 +19,7 @@ internal sealed class ExileTargetInstructionGame : TriggerInstructionGame
         "exile target creature", "exile target artifact", "exile up to one target artifact", "exile another target artifact",
         "exile target artifact an opponent controls", "you may exile target creature", "exile two target creatures",
         "exile up to two target creatures", "exile up to two target artifacts and/or enchantments",
+        "exile target artifact until this permanent leaves the battlefield",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
@@ -30,7 +31,8 @@ internal sealed class ExileTargetInstructionGame : TriggerInstructionGame
         var stays = source.Zone;
         return times =>
         {
-            var exiled = times * DestroyTargetInstructionGame.Picks(words);
+            var held = words.EndsWith(" leaves the battlefield", StringComparison.Ordinal);
+            var exiled = held && !source.IsPresentOnBattlefield ? 0 : times * DestroyTargetInstructionGame.Picks(words);
             Assert.All(victims.Take(exiled), victim => Assert.Equal(ZoneType.Exile, victim.Zone));
             Assert.All(victims.Skip(exiled), victim => Assert.Equal(ZoneType.Battlefield, victim.Zone));
             Assert.Equal(stays, source.Zone);

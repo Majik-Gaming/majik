@@ -1,6 +1,6 @@
+using Majik.Core.CardData;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="CastOutFactory"/>.
+/// Unit tests for Cast Out.
 ///
 /// Cast Out (Hour of Devastation, {3}{W}). Oracle text:
 ///   "Flash
@@ -42,7 +42,7 @@ public class CastOutFactoryTests
     [Fact]
     public void CastOut_Identity()
     {
-        var c = CastOutFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Cast Out", _alice);
 
         c.Name.Should().Be("Cast Out");
         c.ManaCost.Should().Be("{3}{W}");
@@ -56,7 +56,7 @@ public class CastOutFactoryTests
     [Fact]
     public void CastOut_HasFlashKeyword()
     {
-        var c = CastOutFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Cast Out", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Flash",
@@ -66,7 +66,7 @@ public class CastOutFactoryTests
     [Fact]
     public void CastOut_HasCyclingKeyword()
     {
-        var c = CastOutFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Cast Out", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling",
@@ -76,7 +76,7 @@ public class CastOutFactoryTests
     [Fact]
     public void CastOut_Etb_ExilesOpponentPermanent()
     {
-        var castOut = CastOutFactory.Create(_alice);
+        var castOut = (Enchantment)NamedCardFactory.Create("Cast Out", _alice);
         castOut.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(castOut);
 
@@ -103,7 +103,7 @@ public class CastOutFactoryTests
     [Fact]
     public void CastOut_Etb_RejectsLandTarget()
     {
-        var castOut = CastOutFactory.Create(_alice);
+        var castOut = (Enchantment)NamedCardFactory.Create("Cast Out", _alice);
         castOut.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(castOut);
 
@@ -128,7 +128,7 @@ public class CastOutFactoryTests
     [Fact]
     public void CastOut_Etb_RejectsControllerOwnPermanent()
     {
-        var castOut = CastOutFactory.Create(_alice);
+        var castOut = (Enchantment)NamedCardFactory.Create("Cast Out", _alice);
         castOut.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(castOut);
 

@@ -94,6 +94,40 @@ public sealed class ExileUntilSourceLeaves
         return true;
     }
 
+    /// <summary>CR 610.3a–d: move the entire set together. Record the actual exile results before announcing the
+    /// event, so a source that leaves in the same event releases these holds with any it already had.</summary>
+    internal static async ValueTask ExilePermanentsAsync(
+        ResolutionContext ctx, ICard? source, IReadOnlyList<ICard> cards, bool linked)
+    {
+        if (source is not Permanent permanent || !ResolutionContext.IsRetainedPermanent(permanent, ctx.SourceObject))
+            return;
+        var state = permanent.LiveState;
+        var destinations = new Dictionary<ObjectRef, Card>(cards.Count);
+        var moves = new List<ZoneMove>(cards.Count);
+        foreach (var card in cards)
+        {
+            if (card is not Permanent victim) continue;
+            var reference = victim.Ref;
+            moves.Add(new ZoneMove(victim, ZoneType.Exile) { ExpectedObject = reference });
+            if (!victim.IsToken)
+                destinations.TryAdd(reference, ZoneService.StandsFor(victim) ?? victim);
+        }
+        var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(ctx.Controller)
+            ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        await zones.MoveCardsReportingAsync(moves, ctx, placed: Hold,
+            stillAllowed: _ => ResolutionContext.IsRetainedPermanent(permanent, ctx.SourceObject)).ConfigureAwait(false);
+
+        void Hold(IReadOnlyList<CommittedZoneMove> committed)
+        {
+            foreach (var move in committed)
+            {
+                if (move.To != ZoneType.Exile || !destinations.TryGetValue(move.Original, out var card)
+                    || card.Owner is not { } owner || card.Zone != ZoneType.Exile || card.Ref != move.Result) continue;
+                (state.ReturnsOnDeparture ??= []).Add(new(card, owner, move.From, TrackedObject.Of(card)));
+                if (linked) ctx.RecordExiledWith(permanent, card);
+            }
+        }
+    }
 }
 
 /// <summary>CR 610.3. The held object and its original zone, owned by the source's battlefield object.</summary>

@@ -1,6 +1,6 @@
+using Majik.Core.CardData;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -11,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="WerefoxBodyguardFactory"/>.
+/// Unit tests for Werefox Bodyguard.
 ///
 /// Werefox Bodyguard (Bloomburrow, Creature — Elf Fox Knight {1}{W}{W} 2/2).
 ///   "Flash
@@ -47,7 +47,7 @@ public class WerefoxBodyguardFactoryTests
     [Fact]
     public void WerefoxBodyguard_Identity()
     {
-        var c = WerefoxBodyguardFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Werefox Bodyguard", _alice);
 
         c.Name.Should().Be("Werefox Bodyguard");
         c.ManaCost.Should().Be("{1}{W}{W}");
@@ -73,7 +73,7 @@ public class WerefoxBodyguardFactoryTests
     [Fact]
     public void WerefoxBodyguard_Etb_ExilesNonFoxCreature()
     {
-        var werefox = WerefoxBodyguardFactory.Create(_alice);
+        var werefox = (Creature)NamedCardFactory.Create("Werefox Bodyguard", _alice);
         werefox.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(werefox);
 
@@ -96,7 +96,7 @@ public class WerefoxBodyguardFactoryTests
     [Fact]
     public void WerefoxBodyguard_Etb_RejectsFoxCreature()
     {
-        var werefox = WerefoxBodyguardFactory.Create(_alice);
+        var werefox = (Creature)NamedCardFactory.Create("Werefox Bodyguard", _alice);
         werefox.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(werefox);
 
@@ -119,7 +119,7 @@ public class WerefoxBodyguardFactoryTests
     [Fact]
     public void WerefoxBodyguard_Etb_RejectsSelf()
     {
-        var werefox = WerefoxBodyguardFactory.Create(_alice);
+        var werefox = (Creature)NamedCardFactory.Create("Werefox Bodyguard", _alice);
         werefox.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(werefox);
 
@@ -134,7 +134,7 @@ public class WerefoxBodyguardFactoryTests
     [Fact]
     public void WerefoxBodyguard_Etb_IsOptional()
     {
-        var werefox = WerefoxBodyguardFactory.Create(_alice);
+        var werefox = (Creature)NamedCardFactory.Create("Werefox Bodyguard", _alice);
 
         var etb = EtbTrigger(werefox);
         etb.TargetRequests.Should().ContainSingle();
@@ -146,7 +146,7 @@ public class WerefoxBodyguardFactoryTests
     [Fact]
     public void WerefoxBodyguard_SacrificeAbility_GainsTwoLife()
     {
-        var werefox = WerefoxBodyguardFactory.Create(_alice);
+        var werefox = (Creature)NamedCardFactory.Create("Werefox Bodyguard", _alice);
         var activated = werefox.Abilities.OfType<ActivatedAbility>().Single();
 
         // {1}{W}, Sacrifice this creature: You gain 2 life. (CR 602.1)

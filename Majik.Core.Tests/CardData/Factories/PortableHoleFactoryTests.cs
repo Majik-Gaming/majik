@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="PortableHoleFactory"/>.
+/// Unit tests for Portable Hole.
 ///
 /// Portable Hole (Adventures in the Forgotten Realms, {W}) — Artifact. Oracle
 /// text (verified against Scryfall):
@@ -21,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    battlefield."
 ///
 /// Same exile-on-ETB / return-on-LTB closure shape as
-/// <see cref="BanishingLightFactory"/>, narrowed to an opponent's nonland
+/// Banishing Light, narrowed to an opponent's nonland
 /// permanent with mana value 2 or less, on a {W} Artifact.
 ///
 /// Covers:
@@ -48,7 +47,7 @@ public class PortableHoleFactoryTests : IDisposable
     [Fact]
     public void PortableHole_Identity()
     {
-        var c = PortableHoleFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Portable Hole", _alice);
 
         c.Name.Should().Be("Portable Hole");
         c.ManaCost.Should().Be("{W}");
@@ -60,7 +59,7 @@ public class PortableHoleFactoryTests : IDisposable
     [Fact]
     public void PortableHole_Etb_ExilesOpponentLowMvPermanent()
     {
-        var hole = PortableHoleFactory.Create(_alice);
+        var hole = (Artifact)NamedCardFactory.Create("Portable Hole", _alice);
         hole.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(hole);
 
@@ -84,7 +83,7 @@ public class PortableHoleFactoryTests : IDisposable
     [Fact]
     public void PortableHole_Etb_RejectsLandTarget()
     {
-        var hole = PortableHoleFactory.Create(_alice);
+        var hole = (Artifact)NamedCardFactory.Create("Portable Hole", _alice);
         hole.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(hole);
 
@@ -105,7 +104,7 @@ public class PortableHoleFactoryTests : IDisposable
     [Fact]
     public void PortableHole_Etb_RejectsControllerOwnPermanent()
     {
-        var hole = PortableHoleFactory.Create(_alice);
+        var hole = (Artifact)NamedCardFactory.Create("Portable Hole", _alice);
         hole.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(hole);
 
@@ -126,7 +125,7 @@ public class PortableHoleFactoryTests : IDisposable
     [Fact]
     public void PortableHole_Etb_RejectsHighManaValueTarget()
     {
-        var hole = PortableHoleFactory.Create(_alice);
+        var hole = (Artifact)NamedCardFactory.Create("Portable Hole", _alice);
         hole.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(hole);
 
@@ -148,7 +147,7 @@ public class PortableHoleFactoryTests : IDisposable
     [Fact]
     public void PortableHole_Ltb_ReturnsExiledCardUnderOwnersControl()
     {
-        var hole = PortableHoleFactory.Create(_alice);
+        var hole = (Artifact)NamedCardFactory.Create("Portable Hole", _alice);
         hole.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(hole);
 
@@ -176,7 +175,7 @@ public class PortableHoleFactoryTests : IDisposable
     [Fact]
     public void PortableHole_Ltb_NoOpWhenNothingExiled()
     {
-        var hole = PortableHoleFactory.Create(_alice);
+        var hole = (Artifact)NamedCardFactory.Create("Portable Hole", _alice);
         hole.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(hole);
 

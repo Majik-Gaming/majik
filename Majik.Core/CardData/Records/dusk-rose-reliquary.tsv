@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dusk Rose Reliquary	hash	3c16e73800c847d2	
+Dusk Rose Reliquary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact
+Dusk Rose Reliquary	1	family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Dusk Rose Reliquary	2	family:printed-mana-ward(Ward {2})	Ward {2}
+Dusk Rose Reliquary	3	family:triggered(watched-event;When ~ enters^ exile target artifact or creature an opponent controls until ~ leaves the battlefield.)	When this artifact enters, exile target artifact or creature an opponent controls until this artifact leaves the battlefield.

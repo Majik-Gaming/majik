@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="GlassCasketFactory"/>.
+/// Unit tests for Glass Casket.
 ///
 /// Glass Casket (Throne of Eldraine, {1}{W}) — Artifact. Oracle text
 /// (verified against Scryfall):
@@ -20,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    with mana value 3 or less until this artifact leaves the battlefield."
 ///
 /// Same exile-on-ETB / return-on-LTB closure shape as
-/// <see cref="PortableHoleFactory"/>, narrowed to an opponent's *creature*
+/// Portable Hole, narrowed to an opponent's *creature*
 /// with mana value 3 or less, on a {1}{W} Artifact.
 ///
 /// Covers:
@@ -47,7 +46,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Identity()
     {
-        var c = GlassCasketFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
 
         c.Name.Should().Be("Glass Casket");
         c.ManaCost.Should().Be("{1}{W}");
@@ -59,7 +58,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Etb_ExilesOpponentLowMvCreature()
     {
-        var casket = GlassCasketFactory.Create(_alice);
+        var casket = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
         casket.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(casket);
 
@@ -83,7 +82,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Etb_ExilesMvThreeCreature()
     {
-        var casket = GlassCasketFactory.Create(_alice);
+        var casket = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
         casket.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(casket);
 
@@ -105,7 +104,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Etb_RejectsNoncreaturePermanent()
     {
-        var casket = GlassCasketFactory.Create(_alice);
+        var casket = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
         casket.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(casket);
 
@@ -126,7 +125,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Etb_RejectsControllerOwnCreature()
     {
-        var casket = GlassCasketFactory.Create(_alice);
+        var casket = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
         casket.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(casket);
 
@@ -147,7 +146,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Etb_RejectsHighManaValueCreature()
     {
-        var casket = GlassCasketFactory.Create(_alice);
+        var casket = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
         casket.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(casket);
 
@@ -169,7 +168,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Ltb_ReturnsExiledCardUnderOwnersControl()
     {
-        var casket = GlassCasketFactory.Create(_alice);
+        var casket = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
         casket.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(casket);
 
@@ -197,7 +196,7 @@ public class GlassCasketFactoryTests : IDisposable
     [Fact]
     public void GlassCasket_Ltb_NoOpWhenNothingExiled()
     {
-        var casket = GlassCasketFactory.Create(_alice);
+        var casket = (Artifact)NamedCardFactory.Create("Glass Casket", _alice);
         casket.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(casket);
 

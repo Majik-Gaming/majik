@@ -17,7 +17,9 @@ internal sealed class GroupRemovalRow : TriggerInstructionRow
             or EffectDef.Exile { Who: Affected.Each, ForLinked: false, MayExileSecondInOwnMain: false };
 
     internal override bool Matches(EffectDef effect) => Records(effect)
-        && GroupRemovalFamily.PrintRemoval(effect) is { } words && GroupRemovalFamily.ReadRemoval(words) == effect;
+        && (effect is EffectDef.Exile { Who: Affected.Each group, UntilSourceLeaves: not null }
+            ? AffectedGroupFamily.PrintSweepGroup(group) is not null
+            : GroupRemovalFamily.PrintRemoval(effect) is { } words && GroupRemovalFamily.ReadRemoval(words) == effect);
 
     internal override bool Joins(EffectDef effect) => false;
 

@@ -1,7 +1,8 @@
 using Majik.Core.CardText.Families;
 using CostModifierDef = Majik.Core.Definitions.CostModifierDef;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Definitions;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -20,14 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///    When this enchantment enters, exile target nonland permanent an
 ///    opponent controls until this enchantment leaves the battlefield."
 ///
-/// The embedded definition supplies the same exile ability as Banishing Light.
-///
-/// ## Implemented (v1)
-/// - <b>Enchantment {5}{W}</b>. Base shape (name / Enchantment / cost)
-///   materialised from the embedded JSON definition via
-///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   <see cref="CastOutFactory"/> / <see cref="DetentionSphereFactory"/>.
+/// The typed entry ability carries the exile duration (CR 610.3).
 /// - <b>Flash</b> (CR 702.8) — <see cref="KeywordAbility"/> marker; the
 ///   spell-casting rules consult the marker to allow casting at instant
 ///   speed.
@@ -43,10 +37,11 @@ public static class LeylineBindingFactory
 
     public const string CardName = "Leyline Binding";
     public const string PrintedManaCost = "{5}{W}";
-    public const string Slug = "leyline-binding";
 
-    private static readonly CardDefinition Definition =
-        CardDefinitionLoader.FromEmbeddedResource(Slug);
+    private static readonly TriggeredAbilityDef Entry = new(new TriggerDef.EntersSelf("this enchantment"),
+            new EffectDef.Exile(new Affected.Target(0)) { UntilSourceLeaves = "this enchantment" },
+            Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(
+                !ObjectFilter.Is(CardType.Land) & ObjectFilter.Any & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None))));
 
     /// <summary>
     /// Build Leyline Binding with flash, domain cost reduction and its enters ability.
@@ -61,15 +56,10 @@ public static class LeylineBindingFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var built = CardDefinitionFactory.Build(Definition, owner);
-        if (built is not Enchantment card)
-        {
-            throw new InvalidOperationException(
-                $"Expected '{CardName}' to materialise as an Enchantment but got "
-                + $"'{built.GetType().Name}'.");
-        }
+        var card = new Enchantment(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
+        card.AddAbility(Entry.Build(card, owner));
 
         // CR 702.8 — Flash. Allows casting at instant speed.
         card.AddAbility(new KeywordAbility("Flash", card, owner));

@@ -1,6 +1,6 @@
+using Majik.Core.CardData;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -10,7 +10,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="BorrowedTimeFactory"/>.
+/// Unit tests for Borrowed Time.
 ///
 /// Borrowed Time (Murders at Karlov Manor, {2}{W}) — Enchantment.
 ///   "When this enchantment enters, exile target nonland permanent an
@@ -34,7 +34,7 @@ public class BorrowedTimeFactoryTests
     [Fact]
     public void BorrowedTime_Identity()
     {
-        var c = BorrowedTimeFactory.Create(_alice);
+        var c = (Enchantment)NamedCardFactory.Create("Borrowed Time", _alice);
 
         c.Name.Should().Be("Borrowed Time");
         c.ManaCost.Should().Be("{2}{W}");
@@ -48,7 +48,7 @@ public class BorrowedTimeFactoryTests
     [Fact]
     public void BorrowedTime_Etb_ExilesOpponentPermanent()
     {
-        var enchantment = BorrowedTimeFactory.Create(_alice);
+        var enchantment = (Enchantment)NamedCardFactory.Create("Borrowed Time", _alice);
         enchantment.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(enchantment);
 
@@ -75,7 +75,7 @@ public class BorrowedTimeFactoryTests
     [Fact]
     public void BorrowedTime_Etb_RejectsLandTarget()
     {
-        var enchantment = BorrowedTimeFactory.Create(_alice);
+        var enchantment = (Enchantment)NamedCardFactory.Create("Borrowed Time", _alice);
         enchantment.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(enchantment);
 
@@ -100,7 +100,7 @@ public class BorrowedTimeFactoryTests
     [Fact]
     public void BorrowedTime_Etb_RejectsControllerOwnPermanent()
     {
-        var enchantment = BorrowedTimeFactory.Create(_alice);
+        var enchantment = (Enchantment)NamedCardFactory.Create("Borrowed Time", _alice);
         enchantment.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(enchantment);
 
