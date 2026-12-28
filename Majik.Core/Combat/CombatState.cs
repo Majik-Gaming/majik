@@ -645,7 +645,7 @@ public sealed class CombatState
 
     /// <summary>What <paramref name="attacker"/> attacks now, when a reselection moved it off what was declared; null
     /// when it attacks what was declared. <c>Attacked</c> is null when that permanent has gone.</summary>
-    internal (Player? DefendingPlayer, object? Attacked)? ReselectedBy(ObjectRef attacker) =>
+    internal (Player? DefendingPlayer, object? Attacked)? ChangedTargetOf(ObjectRef attacker) =>
         _data.EverAttacking.TryGetValue(attacker, out var attack) && attack.Target != attack.DeclaredTarget
             ? (PlayerOf(attack.Target.DefendingPlayer), Resolve(attack.Target)) : null;
 
@@ -753,10 +753,13 @@ public sealed class CombatState
         ArgumentNullException.ThrowIfNull(permanent);
         var self = permanent.Ref;
         var data = Without(_data, self);
-        Current = data with
+        var index = 0;
+        foreach (var attack in data.Attacks)
         {
-            Attacks = data.Attacks.ConvertAll(a => a.Target.Permanent == self ? Unattacking(a) : a),
-        };
+            if (attack.Target.Permanent == self) data = WithoutDefenderAt(data, index, attack);
+            index++;
+        }
+        Current = data;
     }
 
     // ------------------------------------------------------------------
@@ -815,6 +818,17 @@ public sealed class CombatState
 
     private static Attack Unattacking(Attack attack) =>
         attack with { Target = attack.Target with { Permanent = NothingAttacked } };
+
+    private static Data WithoutDefenderAt(Data data, int index, Attack attack)
+    {
+        var changed = Unattacking(attack);
+        // CR 506.4c, 508.5. A pending attack trigger reads the same missing defender as combat damage.
+        return data with
+        {
+            Attacks = data.Attacks.SetItem(index, changed),
+            EverAttacking = data.EverAttacking.SetItem(attack.Attacker, changed),
+        };
+    }
 
     private List<(Attack Record, Permanent Creature)> LiveAttacks()
     {
