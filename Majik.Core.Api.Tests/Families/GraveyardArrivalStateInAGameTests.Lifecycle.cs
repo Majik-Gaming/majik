@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -111,5 +112,29 @@ public sealed partial class GraveyardArrivalStateInAGameTests
         Assert.True(phased.IsPresentOnBattlefield);
         Assert.Equal(original, phased.Ref);
         Assert.DoesNotContain(moved, move => move.ArrivedCard == phased);
+    }
+
+    // CR 903.9a: a commander can die and then leave the graveyard before the return spell resolves.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task OnlyACommanderStillInTheGraveyardCanReturn(int seats, bool sendToCommand)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library, Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null,
+            format: GameFormat.Commander, dave: seats == 4 ? seat : null);
+        var commander = game.Enter(game.Alice, Assert.Single(game.CommandersOf(game.Alice)));
+        game.Script(game.Alice).QueueYesNo(sendToCommand);
+
+        await ScenarioKit.Cast(game, game.Bob, "Doom Blade", "1B", commander);
+        await game.ResolveAsync();
+        Assert.Equal(sendToCommand ? ZoneType.Command : ZoneType.Graveyard, commander.Zone);
+
+        await ScenarioKit.Cast(game, game.Alice, "Faith's Reward", "3W");
+        await game.ResolveAsync();
+
+        Assert.Equal(sendToCommand ? ZoneType.Command : ZoneType.Battlefield, commander.Zone);
     }
 }
