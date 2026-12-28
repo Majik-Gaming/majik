@@ -1,0 +1,4 @@
+card	line	proved by	text
+Abundance	hash	f4e955fbe6c56e51	
+Abundance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Enchantment
+Abundance	1	family:draw-replacement(chosen-bottom)	If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in any order.
