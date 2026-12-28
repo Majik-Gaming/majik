@@ -69,6 +69,9 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>What "it" in the effect of an ability that triggers on this event is.</summary>
     internal virtual Referent Referent => Referent.None;
 
+    /// <summary>The words used for the source of this event when writing its definition (CR 201.5).</summary>
+    internal virtual string? PrintedSourceReference => null;
+
     /// <summary>Whether the event can supply the actual spell cast to a copy instruction (CR 601.2i, 707.10).</summary>
     internal virtual bool NamesExactCast => false;
 

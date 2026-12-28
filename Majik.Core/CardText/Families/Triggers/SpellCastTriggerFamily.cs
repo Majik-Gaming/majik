@@ -152,6 +152,26 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 
     public string Render(TriggerDef.SpellCast node, IRenderer renderer) => $"Whenever {WordsOf(node)}";
 
+    internal static string? SourceOf(TriggerDef.SpellCast cast, DefinitionSourceWriter writer)
+    {
+        var filter = cast.Spell is { } spell ? SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) : "null";
+        if (filter is null) return null;
+        if (cast.TargetsAtCast is TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount)
+            return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}, null, new TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount())";
+        if (cast.TargetsAtCast is TriggerDef.SpellCast.AnnouncedTargetTest.Matching matching)
+        {
+            var source = matching.Source?.SourceIn(writer) ?? "null";
+            var permanent = matching.Permanent is { } noun ? writer.Filter(noun) : "null";
+            if (permanent is null) return null;
+            var player = matching.Player is { } who ? $"TriggerPlayer.{who}" : "null";
+            return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}, null, "
+                + $"new TriggerDef.SpellCast.AnnouncedTargetTest.Matching({permanent}, {player}, "
+                + $"TriggerDef.SpellCast.TargetCardinality.{matching.Cardinality}, {source}))";
+        }
+        var nth = cast.Nth is { } n ? $", {n}" : "";
+        return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
+    }
+
     internal static string WordsOf(TriggerDef.SpellCast node)
     {
         var caster = node.Who switch

@@ -76,8 +76,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.CombatDamageSelf t => t.PrintedReference,
         TriggerDef.ObjectEnters { PrintedReference: { } reference } => reference,
         TriggerDef.ObjectLeaves { PrintedReference: { } reference } => reference,
-        TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source.PrintedReference: { } reference } } => reference,
-        _ => frame.Effect.SelfWords,
+        _ => frame.When.PrintedSourceReference ?? frame.Effect.SelfWords,
     };
 
     private static AbilitySourceCall? Write(TriggeredAbilityDef frame, string cardName)
@@ -163,26 +162,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             : $"new TriggerDef.ObjectAttacks({what}, TriggerPlayer.{attack.Whose}, Goaded: {(attack.Goaded ? "true" : "false")})";
     }
 
-    private static string? SpellCast(TriggerDef.SpellCast cast, DefinitionSourceWriter writer)
-    {
-        var filter = cast.Spell is { } spell ? SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) : "null";
-        if (filter is null) return null;
-        if (cast.TargetsAtCast is TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount)
-            return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}, null, new TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount())";
-        if (cast.TargetsAtCast is TriggerDef.SpellCast.AnnouncedTargetTest.Matching matching)
-        {
-            var source = matching.Source?.SourceIn(writer) ?? "null";
-            var permanent = matching.Permanent is { } noun ? writer.Filter(noun) : "null";
-            if (permanent is null) return null;
-            var player = matching.Player is { } who ? $"TriggerPlayer.{who}" : "null";
-            return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}, null, "
-                + $"new TriggerDef.SpellCast.AnnouncedTargetTest.Matching({permanent}, {player}, "
-                + $"TriggerDef.SpellCast.TargetCardinality.{matching.Cardinality}, {source}))";
-        }
-        var nth = cast.Nth is { } n ? $", {n}" : "";
-        return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
-    }
-
     private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";
 
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) =>
@@ -240,7 +219,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.SpellCastOfChosenCreatureType => "new TriggerDef.SpellCastOfChosenCreatureType()",
         TriggerDef.SpellCastOrCopied copied => SpellCostReductionFamily.SourceOf(copied.Spell, writer.Namespaces) is { } copiedFilter
             ? $"new TriggerDef.SpellCastOrCopied({copiedFilter})" : null,
-        TriggerDef.SpellCast cast => SpellCast(cast, writer),
+        TriggerDef.SpellCast cast => SpellCastTriggerFamily.SourceOf(cast, writer),
         _ => null,
     };
 }

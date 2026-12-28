@@ -10,6 +10,9 @@ public abstract partial record TriggerDef
 {
     public sealed partial record SpellCast
     {
+        internal override string? PrintedSourceReference =>
+            (TargetsAtCast as AnnouncedTargetTest.Matching)?.Source?.PrintedReference;
+
         internal enum TargetCardinality
         {
             Any,
