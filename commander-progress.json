@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "b097530deca2e97780a4eaa8181649faf671ba31",
-    "measured": "2026-12-28T04:18Z",
+    "revision": "60b31d1ac780968e023b77882764d516fe3a7465",
+    "measured": "2026-12-28T04:25Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1275,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"b097530deca2e97780a4eaa8181649faf671ba31","measured":"2026-12-28T04:18Z","count":23,"names":["Balance of Terror","Biotech Specialist","Blood Aspirant","Bloodbriar","Body Dropper","Burdened Aerialist","Captain Lannery Storm","Eloise, Nephalia Sleuth","Fleshtaker","Furnace Celebration","Giant Fly","Gixian Infiltrator","Gleaming Geardrake","Graf Mole","Havoc Jester","Janice Rand, Essential Aide","Kels, Fight Fixer","Lightless Evangel","Moonstone Eulogist","Pirate Peddlers","Sorcerer's Broom","Tireless Tracker","Ulvenwald Mysteries"],"currentDeckCount":3}
+  "beingChecked": {"revision":"60b31d1ac780968e023b77882764d516fe3a7465","measured":"2026-12-28T04:25Z","count":24,"names":["Abundance","Balance of Terror","Biotech Specialist","Blood Aspirant","Bloodbriar","Body Dropper","Burdened Aerialist","Captain Lannery Storm","Eloise, Nephalia Sleuth","Fleshtaker","Furnace Celebration","Giant Fly","Gixian Infiltrator","Gleaming Geardrake","Graf Mole","Havoc Jester","Kels, Fight Fixer","Lightless Evangel","Moonstone Eulogist","Pavel Chekov, First Posting","Pirate Peddlers","Sorcerer's Broom","Tireless Tracker","Ulvenwald Mysteries"],"currentDeckCount":3}
 }
