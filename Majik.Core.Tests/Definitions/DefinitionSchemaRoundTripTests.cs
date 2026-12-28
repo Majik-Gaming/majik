@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
@@ -15,7 +17,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Tests.Definitions;
 
-/// <summary>Rebuilds the record cases and compiled declarations through the schema, entirely in memory.</summary>
+/// <summary>Rebuilds the record cases and compiled declarations through the definition text.</summary>
 [Trait("Category", "Guard")]
 public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
 {
@@ -49,7 +51,7 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void EachRefusedConstructionThrowsThroughTheSchema()
+    public void EachRefusedConstructionReportsAPathInText()
     {
         var errors = new List<string>();
         var count = 0;
@@ -59,10 +61,11 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             {
                 count++;
                 var direct = Record.Exception(() => refusal.Direct());
-                var throughSchema = Record.Exception(() => refusal.ThroughSchema());
-                if (direct is not ArgumentException expected || throughSchema is not ArgumentException actual
-                    || expected.GetType() != actual.GetType() || expected.ParamName != actual.ParamName)
-                    errors.Add($"{type.FullName}: expected {direct?.GetType().Name} ({direct?.Message}), got {throughSchema?.GetType().Name ?? "no exception"} ({throughSchema?.Message}).");
+                var throughText = Record.Exception(() => refusal.ThroughText(type));
+                if (direct is not ArgumentException || throughText is not FormatException actual
+                    || !actual.Message.Contains($"{type.Name}: ", StringComparison.Ordinal)
+                    || !actual.Message.Contains(", byte ", StringComparison.Ordinal))
+                    errors.Add($"{type.FullName}: expected a refusal in C# and a text path; got {direct?.Message} / {throughText?.Message ?? "no text exception"}.");
             }
         }
         output.WriteLine($"Checked {count} refused constructions.");
@@ -74,9 +77,15 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     {
         var count = 0;
         var failures = new List<string>();
-        foreach (var (name, declaration) in CompiledDefinitionDump.Declarations())
+        foreach (var (name, key, declaration) in CompiledDefinitionDump.Declarations())
         {
-            try { Check(typeof(CardDefinition), declaration); }
+            try
+            {
+                var text = DefinitionText.Write(key, declaration);
+                var copy = DefinitionText.Read(text, key, name);
+                SameValueAndParts(declaration, copy);
+                Assert.True(text.AsSpan().SequenceEqual(DefinitionText.Write(key, copy)), "The rewritten text changed.");
+            }
             catch (Exception error) { failures.Add($"{name}: {error.Message}"); }
             count++;
         }
@@ -101,9 +110,11 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             [nameof(AsEntersChoiceDef.Slot)] = ChoiceSlot.CreatureType,
         }));
 
-        var array = typeof(ImmutableArray<int>);
-        Assert.Null(DefinitionValues.Items(array, DefinitionValues.Collect(array, null)));
-        Assert.Empty(DefinitionValues.Items(array, DefinitionValues.Collect(array, []))!);
+        var array = typeof(ImmutableArray<(int Min, int Max, int Value)>);
+        var absent = DefinitionText.ReadValue(DefinitionText.WriteValue(array, DefinitionValues.Collect(array, null)), array);
+        var empty = DefinitionText.ReadValue(DefinitionText.WriteValue(array, DefinitionValues.Collect(array, [])), array);
+        Assert.Null(DefinitionValues.Items(array, absent!));
+        Assert.Empty(DefinitionValues.Items(array, empty!)!);
     }
 
     [Fact]
@@ -127,47 +138,101 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
         Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
     }
 
+    [Fact]
+    public void SupportingShapesOutsideTheCompiledAndCaseWitnessesRoundTrip()
+    {
+        var spent = new Quantity.UnspentMana(ManaColor.Red);
+        var discarded = new CostAmount.CardsDiscarded();
+        var landTypes = new CostAmount.BasicLandTypes();
+        object[] examples =
+        [
+            new ObjectCostGroup(Names: CostNames.Different, MinimumTotalPower: 4, Range: new(6)),
+            discarded,
+            landTypes,
+            new CostAmount.GraveyardCardTypes(),
+            new CostAmount.Both(discarded, landTypes),
+            new CostAmount.Sum(landTypes, discarded),
+            new CostAmount.SpellsCast(CostSpellHistory.InstantOrSorcery, AtLeast: 2),
+            new CostAmount.OpponentWithout(new(CostZoneScope.Own, CostZoneMeasure.Count, new CostSpellFilter.Monocolored())),
+            new RuleEffects.AttachmentBonus(2, 1, "Flying"),
+            new AbilityChange.RemoveKeywordAbility("Flying"),
+            new AbilityDef.Activated("{T}: Add {G}."),
+            new AbilityDef.Triggered("Whenever this creature attacks, draw a card."),
+            new AbilityDef.BasicLandMana(CardSubtype.Forest),
+            new AbilityDef.EntryReplacement(2),
+            new AbilityDef.Other("Spells you cast cost {1} less to cast."),
+            DurationDef.Indefinite,
+            DurationDef.UntilEndOfCombat,
+            DurationDef.UntilYouLoseControl,
+            new LayerPart.Control(PlayerSelector.You),
+            PlayerSelector.Player(PlayerRef.DefendingPlayer),
+            new LayerPart.PtSwitch(),
+            new Quantity.Negated(new Quantity.Constant(2)),
+            new Quantity.SourceCounterCount(CounterType.Charge),
+            new RuleChange.AdditionalLandPlay(),
+            new RuleChange.AssignsByToughness(),
+            new RuleChange.AttacksAsThoughNoDefender(),
+            new RuleChange.CantActivate(ExcludesManaAbilities: true),
+            new RuleChange.CantBeEnchanted(KeepsExisting: false),
+            new RuleChange.CantBeSacrificed(),
+            new RuleChange.CantCrew(),
+            new RuleChange.Lasting(),
+            new RuleChange.MustAttackPlayer(PlayerRef.DefendingPlayer),
+            new RuleChange.MustBlockEachAttacker(),
+            new RuleChange.RetainMana(ManaColor.Green),
+            new RuleChange.Saddled(),
+            new RuleChange.SearchNeedsPayment(),
+            new RuleChange.TriggerCount(new TriggerCountCause.BattlefieldMove(TriggerCountObjects.Artifact | TriggerCountObjects.Creature,
+                OnlyYourMoves: true, IncludesDeparture: false), TriggerCountSource.PermanentYouControl, TriggerCountChange.AddOne),
+            new AnnouncedXSelector(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), new(XMeasuredBy.Power, false, true)),
+            Selector.Described("target creature with power less than X"),
+            new ObjectFilter.ALibraryIsAtMost(5),
+            new ObjectFilter.AnOpponentWasDealtAtLeast(3),
+            new ObjectFilter.AnyOnTheBattlefield(ObjectFilter.Is(CardType.Artifact)),
+            new ObjectFilter.BlocksSource(),
+            new ObjectFilter.ControlsGreatest(CardType.Artifact, GreatestMeasure.ManaValue),
+            new ObjectFilter.EachHandIsEmpty(),
+            new ObjectFilter.ExactPt(2, 3),
+            new ObjectFilter.HasChosenCreatureType(),
+            new ObjectFilter.HasName("A named permanent"),
+            new ObjectFilter.IsAttackingAlone(),
+            new ObjectFilter.IsMonstrous(),
+            new ObjectFilter.IsSuspected(),
+            new ObjectFilter.IsTheAttachedHost(),
+            new ObjectFilter.NoSpellCastByYouThisTurn(),
+            new ObjectFilter.SharesTheSourcesName(),
+            new ObjectFilter.SharesTypeWithHost(),
+            new ObjectFilter.SourceCounters(CounterType.Charge, 1, 5),
+            new ObjectFilter.SourceIsAttached(),
+            new ObjectFilter.UnspentManaBelow(spent, 2, new Quantity.UnspentMana(ManaColor.Green)),
+            new ObjectFilter.YouAreAtMaxSpeed(),
+            new ObjectFilter.YouControlTotalPowerAtLeast(8),
+            new ObjectFilter.YouDeclaredAtLeastAttackers(3),
+            new ObjectFilter.YouHavePoison(),
+        ];
+        var errors = examples.Select(example => (example.GetType(), Error: Record.Exception(() => Check(example.GetType(), example))))
+            .Where(result => result.Error is not null).Select(result => $"{result.Item1.Name}: {result.Error!.Message}").ToArray();
+        Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
+
+        // LayerPart.Text has only a runtime-only TextChange implementation.
+        var runtimeText = new LayerPart.Text(TextChange.Custom(static (row, _) => row));
+        Assert.Throws<InvalidOperationException>(() => DefinitionText.WriteValue(typeof(LayerPart), runtimeText));
+    }
+
     private static object Check(Type slot, object value)
     {
-        var copy = Rebuild(slot, value)!;
-        Assert.Equal(value.GetType(), copy.GetType());
-        Assert.True(value.Equals(copy), $"Reconstruction changes the value of {value.GetType().FullName}.");
-        SameParts(value, copy);
+        var text = DefinitionText.WriteValue(slot, value);
+        var copy = DefinitionText.ReadValue(text, slot)!;
+        SameValueAndParts(value, copy);
+        Assert.True(text.AsSpan().SequenceEqual(DefinitionText.WriteValue(slot, copy)), "The rewritten text changed.");
         return copy;
     }
 
-    private static object? Rebuild(Type slot, object? value)
+    private static void SameValueAndParts(object value, object copy)
     {
-        Schema.CheckValue(slot, value);
-        if (value is null || DefinitionValues.IsScalar(value.GetType()))
-            return value;
-
-        var type = value.GetType();
-        if (DefinitionValues.Components(type) is { } components)
-        {
-            var items = DefinitionValues.Items(type, value);
-            return DefinitionValues.Collect(type, items?.Select((item, index) =>
-                Rebuild(components.Length == 1 ? components[0] : components[index], item)).ToArray());
-        }
-        var recordSlot = Nullable.GetUnderlyingType(slot) ?? slot;
-        var shape = Schema.Get(type);
-        Assert.Equal(type, Schema.Resolve(recordSlot, shape.Tag));
-        var members = shape.TakeApart(value);
-        for (var i = 0; i < members.Length; i++)
-        {
-            Assert.True(members[i] is not null || shape.Members[i].Type.IsValueType || shape.Members[i].AllowsNull,
-                $"{shape.Tag}.{shape.Members[i].Name} holds null and isn't declared nullable.");
-            members[i] = Rebuild(shape.Members[i].Type, members[i]);
-        }
-        var copy = shape.Construct(members);
-
-        // A member at the record's own default can be left out.
-        var defaults = shape.Defaults(members);
-        var given = shape.Members.Select((member, i) => (member.Name, Value: members[i]))
-            .Where(m => !defaults.TryGetValue(m.Name, out var own) || !Equals(own, m.Value))
-            .ToDictionary(m => m.Name, m => m.Value, StringComparer.Ordinal);
-        Assert.True(copy.Equals(shape.Construct(given)), $"{shape.Tag} changes when its defaults are left out.");
-        return copy;
+        Assert.Equal(value.GetType(), copy.GetType());
+        Assert.True(value.Equals(copy), $"Reconstruction changes the value of {value.GetType().FullName}.");
+        SameParts(value, copy);
     }
 
     private static void SameParts(object? before, object? after)

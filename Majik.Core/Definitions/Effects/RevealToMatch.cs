@@ -26,7 +26,12 @@ public abstract partial record EffectDef
             var match = Match == RevealMatch.ChosenKind
                 ? await LibraryRevealUntil.ChooseKindAsync(player, resolution).ConfigureAwait(false)
                 : Match;
-            await LibraryRevealUntil.ResolveAsync(player, resolution, context.SourceName, match, Hit, Remainder)
+            await ResolveChosenKind(context, match).ConfigureAwait(false);
+        }
+
+        internal async ValueTask ResolveChosenKind(EffectContext context, RevealMatch match)
+        {
+            await LibraryRevealUntil.ResolveAsync(context.Controller, context.Resolution, context.SourceName, match, Hit, Remainder)
                 .ConfigureAwait(false);
         }
     }

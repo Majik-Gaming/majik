@@ -17,7 +17,19 @@ internal static class LibraryRevealUntil
 {
     /// <summary>The choices of "choose land or nonland", in the printed order.</summary>
     internal static readonly IReadOnlyList<string> Kinds = Array.AsReadOnly(new[] { "Land", "Nonland" });
+    internal static readonly IReadOnlyList<string> DrawOrReveal = Array.AsReadOnly(new[]
+    {
+        "Draw a card", "Reveal until a land", "Reveal until a nonland",
+    });
     private static readonly IReadOnlyList<BotIntent> KindIntents = Array.AsReadOnly(new[] { BotIntent.Tutor, BotIntent.Tutor });
+    private static readonly IReadOnlyList<BotIntent> PreferReveal = Array.AsReadOnly(new[]
+    {
+        BotIntent.Draw, BotIntent.CardAdvantage, BotIntent.CardAdvantage,
+    });
+    private static readonly IReadOnlyList<BotIntent> PreferDraw = Array.AsReadOnly(new[]
+    {
+        BotIntent.Draw, BotIntent.BenefitsOpponent, BotIntent.BenefitsOpponent,
+    });
 
     internal readonly record struct Result(ICard? Found, ObjectRef? Original, CommittedZoneMove? Move);
 
@@ -26,6 +38,23 @@ internal static class LibraryRevealUntil
         if (ctx.DecisionsOf(player) is not { } decisions || !decisions.IsSeated(player)) return RevealMatch.Land;
         var choice = await decisions.ModeAsync(player, ctx.Game, Kinds, KindIntents, ctx.Ct).ConfigureAwait(false);
         return choice == 0 ? RevealMatch.Land : RevealMatch.Nonland;
+    }
+
+    internal static async ValueTask<RevealMatch?> ChooseInsteadOfDrawAsync(Player drawer, IDecisions decisions,
+        DecisionContext offer, Func<bool> stillApplies, CancellationToken ct)
+    {
+        var choice = new ChooseOption(drawer, offer with { Reason = DecisionReason.Modes }, DrawOrReveal)
+        {
+            Intents = offer.Intent == BotIntent.CardAdvantage ? PreferReveal : PreferDraw,
+            RebuildAfterDeparture = original => stillApplies() ? original : null,
+        };
+        var selected = await decisions.Ask(choice, ct).ConfigureAwait(false);
+        return selected switch
+        {
+            [1] => RevealMatch.Land,
+            [2] => RevealMatch.Nonland,
+            _ => null,
+        };
     }
 
     internal static ValueTask<Result> ResolveAsync(Player player, ResolutionContext ctx, string reason,

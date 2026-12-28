@@ -184,6 +184,22 @@ which grants read ahead to Saga creatures too, stays refused (#4801). Replay req
 recovery check the saved module identities of the engine and its API before
 creating a game, including when the log is empty.
 
+## Definition text used by the schema guard
+
+The guard writes a compiled declaration to UTF-8 JSON and reads it back through the same
+typed reader intended for the definition pack. Version 1 has a `version`, `classKey`, `name`
+and `definition` envelope. Object variants put `$type` first and use a slot-relative tag.
+A record's constructor or factory orders its members, followed by its init members.
+Members at their schema defaults are omitted. A line has up to 110 columns: scalars and lists of
+scalars fill it, and each nested record has lines of its own. The guard checks that the read value has
+the same parts and rewrites to the same bytes.
+
+A normal positional record needs its existing record case. An irregular shape declares
+its projection and reconstruction next to the type using the definition metadata.
+When a tag or member name changes, regenerate any affected definition text. The reader
+reports malformed input with the card name, member path and byte offset. This guard
+uses in-memory text. The generator still writes the compiled definitions described above.
+
 ## Naming generated cards in tests
 
 When a test needs the authored definition of a generated card, use its printed name with

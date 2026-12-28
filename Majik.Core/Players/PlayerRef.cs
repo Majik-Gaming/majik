@@ -8,7 +8,8 @@ namespace Majik.Core.Players;
 /// effect's controller, a board snapshot) holds for the copy too. Take one with
 /// <see cref="Player.Ref"/>.
 /// </summary>
-public readonly record struct PlayerRef(Guid Id)
+[DefinitionScalar]
+public readonly record struct PlayerRef([property: DefinitionDerived("Definition data has only the defending-player sentinel.")] Guid Id)
 {
     // CR 102.2–4. The same value comparison applies to a live game and a captured board.
     internal static bool AreOpposed(Guid first, Guid second, IReadOnlyDictionary<Guid, int>? teams) =>
@@ -20,9 +21,14 @@ public readonly record struct PlayerRef(Guid Id)
     internal static PlayerRef DefendingPlayer { get; } = new(Guid.Empty) { IsDefendingPlayer = true };
 
     [DefinitionConstructor]
-    private static PlayerRef FromDefinition(Guid id, bool isDefendingPlayer) =>
-        id == Guid.Empty && isDefendingPlayer ? DefendingPlayer
-            : throw new ArgumentException("Only the symbolic defending player belongs in a definition.", nameof(id));
+    private static PlayerRef FromDefinition(string symbol) =>
+        symbol == nameof(DefendingPlayer) ? DefendingPlayer
+            : throw new ArgumentException("Expected the symbolic defending player.", nameof(symbol));
 
+    [DefinitionMember]
+    private string Symbol => this == DefendingPlayer ? nameof(DefendingPlayer)
+        : throw new ArgumentException("Only the symbolic defending player belongs in a definition.");
+
+    [DefinitionDerived("Only the defending-player symbol reconstructs a definition player.")]
     private bool IsDefendingPlayer { get; init; }
 }

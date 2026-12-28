@@ -157,28 +157,26 @@ public class MaskOfMemoryTests
         _alice.Zones.Hand.GetCards().Should().BeEmpty(
             "declining the 'you may draw' choice skips the draw (CR 603.5)");
         _alice.Zones.Graveyard.GetCards().Should().BeEmpty(
-            "no discard when no cards were drawn ('If you do')");
+            "declining the draw also skips the discard (CR 118.12)");
     }
 
     [Fact]
-    public void Loot_EmptyLibrary_SkipsDiscard_IfYouDo()
+    public void Loot_EmptyLibrary_DiscardsAfterChoosingToDraw()
     {
         var bear = NewCreature("Bear", _alice);
         var mask = MaskOfMemoryFactory.Create(_alice);
         PlaceOnBattlefield(mask, _alice);
         mask.AttachTo(bear);
 
-        // Seed a SINGLE card in hand, EMPTY library. Drew zero → no discard.
+        // CR 118.12, 121.3: an empty library still allows choosing to draw.
         var inHand = new Creature("InHand", "{G}", 1, 1) { Owner = _alice };
         _alice.Zones.Hand.AddCard(inHand);
         inHand.SetZone(ZoneType.Hand);
 
         Resolve(mask);
 
-        _alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(inHand,
-            "drew nothing (empty library) so 'If you do' suppresses the discard");
-        _alice.Zones.Graveyard.GetCards().Should().BeEmpty(
-            "no card was drawn, so the reflexive discard does not happen");
+        _alice.Zones.Hand.GetCards().Should().BeEmpty();
+        _alice.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().BeSameAs(inHand);
     }
 
     // -----------------------------------------------------------------------

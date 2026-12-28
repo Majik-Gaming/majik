@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using static Majik.Core.Cards.Types.CardSubtype;
 
 namespace Majik.Core.Cards.Types;
@@ -59,6 +60,10 @@ internal static class SubtypeClasses
         Utrom, Vampire, Varmint, VauNAkat, Vedalken, Villain, Volver, Vorta, Vulcan, Wall, Walrus, Warlock,
         Warrior, Weasel, Weird, Werewolf, Whale, Wizard, Wolf, Wolverine, Wombat, Worm, Wraith, Wurm, Xindi,
         Yeti, Zombie, Zubera);
+
+    /// <summary>The creature types in the order of their printed names.</summary>
+    internal static readonly ImmutableArray<CardSubtype> CreaturesByName =
+        [.. Creatures.OrderBy(SubtypeNames.Printed, StringComparer.Ordinal)];
 
     // CR 205.3q
     internal static readonly FrozenSet<CardSubtype> Battles = Set(Siege);

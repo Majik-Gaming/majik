@@ -56,6 +56,10 @@ public sealed record SpellDef : IDefinitionData
     /// <summary>How the card prints the kicked part. Printed words only.</summary>
     public KickedWording Wording { get; }
 
+    [Metadata.DefinitionConstructor]
+    private static SpellDef FromDefinition(EffectDef effect, Seq<TargetSpec> targets = default, SpellDef? kicked = null,
+        KickedWording wording = KickedWording.Extra) => new(targets, effect, kicked, wording);
+
     public Seq<TargetSpec> Targets { get; }
 
     public EffectDef Effect { get; }

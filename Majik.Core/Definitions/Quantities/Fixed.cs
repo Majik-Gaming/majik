@@ -5,6 +5,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record QuantityDef
 {
     /// <summary>A printed number ("+3", "-1", "0").</summary>
+    [Metadata.DefinitionScalar]
     public sealed record Fixed(int Value) : QuantityDef
     {
         internal override Game.DamageDivisionSpec DivideAtAnnouncement(int targetSlot) => new(Value, targetSlot);

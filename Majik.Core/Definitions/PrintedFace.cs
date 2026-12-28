@@ -13,11 +13,11 @@ namespace Majik.Core.Definitions;
 /// loyalty and no colour indicator, and carries the controller.
 /// </summary>
 public sealed record PrintedFace(
-    string Name,
+    [property: Metadata.DefinitionCardName] string Name,
     string ManaCost,
     Seq<CardType> Types,
-    Seq<CardSubtype> Subtypes,
-    Seq<CardSupertype> Supertypes,
+    Seq<CardSubtype> Subtypes = default,
+    Seq<CardSupertype> Supertypes = default,
     int? Power = null,
     int? Toughness = null,
     int? Loyalty = null,
