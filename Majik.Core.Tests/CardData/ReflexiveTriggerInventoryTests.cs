@@ -63,7 +63,11 @@ public sealed class ReflexiveTriggerInventoryTests
 
     private static bool UsesHelper(string name) =>
         NamedCardFactory.DeclaredDefinitionOf(name)?.Faces.Any(face => face.Abilities.Any(ability => ability is
-            TriggeredAbilityDef { Effect: EffectDef.PayAnyColoredManaForReflexiveDamage })) == true
+            TriggeredAbilityDef
+            {
+                Effect: EffectDef.PayAnyColoredManaForReflexiveDamage
+                    or EffectDef.HandEntryWithEndStep { Delayed: EntrantAtNextEndStep.BottomThenDraw }
+            })) == true
         || FactorySources.Value.TryGetValue(name, out var source) && CallsHelper(source);
 
     /// <summary>Comments (line, block and XML doc) and string literals, removed

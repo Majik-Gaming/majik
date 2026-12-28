@@ -91,11 +91,14 @@ public sealed partial class ManaPaymentResolver
     /// <see cref="ProblemWith"/>, the same rule the payment uses. Probes only.
     /// Beside a filter or an ordered source, the floating mana's own payments
     /// list nothing (<c>CostedSources</c>).
-    /// <para>Each listed source belongs to an executable selection. The list is
-    /// built only for a seat that shows the prompt (a remote player), never in
-    /// a bot's search.</para>
+    /// <para>A completed list shows sources from executable selections. After a
+    /// cutoff it also shows possible contributors. The list is built for a remote seat.</para>
     /// </summary>
     public ManaPaymentOptions OptionsFor(Player payer, ManaCost cost, ManaSpendContext? spend, ICard? exclude, bool autoAvailable)
+        => OptionsFor(payer, cost, spend, exclude, autoAvailable, new(), null, false);
+
+    internal ManaPaymentOptions OptionsFor(Player payer, ManaCost cost, ManaSpendContext? spend, ICard? exclude,
+        bool autoAvailable, PromptSearchBudget budget, IReadOnlyList<IManaAbility>? autoSteps, bool paysWithPhyrexianLife, bool anySourcePays = false)
     {
         ArgumentNullException.ThrowIfNull(payer);
         ArgumentNullException.ThrowIfNull(cost);
@@ -113,31 +116,40 @@ public sealed partial class ManaPaymentResolver
             ways.Any(plain => Helps(plain, pool, ProjectedManaAbility.CountsOf(a)))).ToList()).ToList();
         List<ManaSourceOption> listed;
         var searchLimitReached = false;
+        var uncertainLife = paysWithPhyrexianLife && budget.Stop.Reached;
         if (costed)
         {
-            listed = CostedSources(payer, cost, spend, candidates.Select(c => c.Card).ToList(), options, helpful, pool, out searchLimitReached);
+            listed = CostedSources(payer, cost, spend, candidates.Select(c => c.Card).ToList(), options, helpful, pool, budget, paysWithPhyrexianLife ? null : autoSteps, anySourcePays, out searchLimitReached);
         }
         else
         {
-            var allFree = ManualPlan(payer, cost, helpful.Where(g => g.Count > 0).ToList(), spend, true) != null;
+            var status = new SearchLimitStatus(budget);
+            var allFree = ManualPlan(payer, cost, helpful.Where(g => g.Count > 0).ToList(), spend, true, status) != null;
+            searchLimitReached = !allFree && status.Reached;
             listed = candidates.Select((c, i) => (c.Card, Helping: helpful[i]))
-                .Where(c => allFree && c.Helping.Count != 0)
+                .Where(c => (allFree || searchLimitReached) && c.Helping.Count != 0)
                 .Select(c => SourceOptionOf(c.Card, c.Helping)).ToList();
         }
         // #3885 — CR 601.2b: the player announces which Phyrexian pips to pay
         // with life. Auto-pay for a person pays them only with mana; when it
         // would need life, the player must name the pips. Auto-pay is then
         // unavailable, so it announces no cost (#4075: the two agree).
-        if (autoAvailable && !AutoPaysWithoutLife(payer, cost, exclude, spend))
+        if (autoAvailable && autoSteps is null
+            && TryAutoSelectSources(payer, cost, SourceChoice.Empty, out var selection, exclude, spend, new(budget)))
         {
-            var lifeChoice = PhyrexianChoiceNeeded(cost, Array.Empty<ManaColor>());
-            return new ManaPaymentOptions(listed, searchLimitReached
-                ? lifeChoice with { Text = $"{lifeChoice.Text} {ListIncomplete.Text}" } : lifeChoice);
+            autoSteps = selection.Steps;
+            paysWithPhyrexianLife = selection.PhyrexianLife is { Count: > 0 };
+            uncertainLife = paysWithPhyrexianLife && budget.Stop.Reached;
         }
         var unavailable = searchLimitReached ? autoAvailable ? ListIncomplete : SearchStopped
-            : autoAvailable ? null : WhyNoAutoPay(payer, cost, spend, exclude);
-        return new ManaPaymentOptions(listed, unavailable,
-            autoAvailable ? AutoPayCosts(payer, cost, spend, exclude) : null);
+            : autoAvailable ? null : WhyNoAutoPay(payer, cost, spend, exclude, budget);
+        if (paysWithPhyrexianLife)
+        {
+            var lifeChoice = PhyrexianChoiceNeeded(cost, Array.Empty<ManaColor>());
+            unavailable = uncertainLife ? SearchStopped : searchLimitReached ? lifeChoice with { Text = $"{lifeChoice.Text} {ListIncomplete.Text}" } : lifeChoice;
+        }
+        budget.Report(payer, cost, autoSteps is not null);
+        return new ManaPaymentOptions(listed, unavailable, autoAvailable && !paysWithPhyrexianLife ? AutoPayCostNotes(autoSteps) : null);
     }
 
     private static ManaSourceOption SourceOptionOf(ICard card, IReadOnlyList<IManaAbility> helping)
@@ -162,7 +174,12 @@ public sealed partial class ManaPaymentResolver
         ArgumentNullException.ThrowIfNull(payer);
         ArgumentNullException.ThrowIfNull(cost);
         if (!TryAutoSelectSources(payer, cost, SourceChoice.Empty, out var auto, exclude, spend)) return Array.Empty<string>();
-        if (auto.Steps is not { } abilities) return Array.Empty<string>();
+        return AutoPayCostNotes(auto.Steps);
+    }
+
+    private static IReadOnlyList<string> AutoPayCostNotes(IReadOnlyList<IManaAbility>? abilities)
+    {
+        if (abilities is null) return Array.Empty<string>();
         var notes = new List<string>();
         foreach (var ability in abilities.Where(a => !CostsNothing(a)))
         {
@@ -188,7 +205,7 @@ public sealed partial class ManaPaymentResolver
             var life = reservedLife + 2 * split.Count;
             if (!Rules.LifePayment.CanPay(payer, life)) continue;
             if (FindPayment(payer.ManaPool, options, cost.PayPhyrexian(split), spend, everySource, out _,
-                    manual: true, reservedLife: life, limitStatus: limit, namedSources: limit is not null) is { } found)
+                    manual: true, reservedLife: life, limitStatus: limit, namedSources: limit is { Prompt: null }) is { } found)
                 return found;
         }
         return null;
@@ -332,14 +349,17 @@ public sealed partial class ManaPaymentResolver
             $"Your mana cannot pay {pips} of {cost.ToBraceString()} with {named} paid with life. Name the Phyrexian pips to pay with 2 life each (PhyrexianLifePips) and the sources for the rest, or cancel (CR 107.4f, 601.2b).");
     }
 
-    internal ManaPaymentProblem WhyNoAutoPay(Player payer, ManaCost cost, ManaSpendContext? spend, ICard? exclude)
+    internal ManaPaymentProblem WhyNoAutoPay(Player payer, ManaCost cost, ManaSpendContext? spend, ICard? exclude,
+        PromptSearchBudget? budget = null)
     {
+        if (budget?.Stop.Reached == true && budget.Remaining == 0) return SearchStopped;
+        SearchLimitStatus? Limit() => budget is null ? null : new(budget);
         if (cost.PhyrexianPips.Count > 0)
         {
-            return PhyrexianChoiceNeeded(cost, Array.Empty<ManaColor>());
+            return budget?.Stop.Reached == true ? SearchStopped : PhyrexianChoiceNeeded(cost, Array.Empty<ManaColor>());
         }
         // A source auto-pay does not use: one whose ability sacrifices or discards.
-        if (TrySelectSourcesAllowing(payer, cost, a => a.CostSacrificesOrDiscards, out var withSacrifice, exclude, spend))
+        if (TrySelectSourcesAllowing(payer, cost, a => a.CostSacrificesOrDiscards, out var withSacrifice, exclude, spend, Limit()))
         {
             var givers = withSacrifice.Sources.OfType<Permanent>()
                 .Where(p => EffectiveManaAbilities.For(p, _layers)
@@ -356,7 +376,7 @@ public sealed partial class ManaPaymentResolver
         }
         // #4023 — a source auto-pay does not use: one that costs the last life (CR 119.4).
         if (TrySelectSourcesAllowing(payer, cost, a => CostsLastLife(a, payer) && !a.CostSacrificesOrDiscards,
-                out var withLastLife, exclude, spend))
+                out var withLastLife, exclude, spend, Limit()))
         {
             var lifers = withLastLife.Sources.OfType<Permanent>()
                 .Where(p => EffectiveManaAbilities.For(p, _layers)
@@ -367,7 +387,7 @@ public sealed partial class ManaPaymentResolver
         }
         // Mana this payment may not spend (CR 106.4).
         if (spend is not null
-            && TrySelectSourcesAllowing(payer, cost, _ => true, out var unrestricted, exclude, spend: null))
+            && TrySelectSourcesAllowing(payer, cost, _ => true, out var unrestricted, exclude, spend: null, limit: Limit()))
         {
             var restricted = unrestricted.Sources.OfType<Permanent>()
                 .Where(p => EffectiveManaAbilities.For(p, _layers).Any(a => SafeCanActivate(a) && !Permitted(a, spend)))
@@ -380,14 +400,15 @@ public sealed partial class ManaPaymentResolver
             }
         }
         if (exclude is not null
-            && TrySelectSourcesAllowing(payer, cost, _ => true, out var withSelf, exclude: null, spend)
+            && TrySelectSourcesAllowing(payer, cost, _ => true, out var withSelf, exclude: null, spend, Limit())
             && withSelf.Sources.Any(s => ReferenceEquals(s, exclude)))
         {
             return new(ManaPaymentProblemKind.SourceSpentByCost, new[] { exclude },
                 $"{exclude.Name} is tapped or sacrificed by this cost, so it cannot also pay its mana (CR 602.2b).");
         }
-        return new(ManaPaymentProblemKind.TooFewSources, Array.Empty<ICard>(),
-            $"Your untapped sources cannot pay {cost.ToBraceString()}.");
+        return budget?.Stop.Reached == true ? SearchStopped
+            : new(ManaPaymentProblemKind.TooFewSources, Array.Empty<ICard>(),
+                $"Your untapped sources cannot pay {cost.ToBraceString()}.");
     }
 
     /// <summary>#4023 — what using the source costs beyond tapping it, from the

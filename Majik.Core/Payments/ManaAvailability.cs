@@ -253,7 +253,7 @@ internal sealed class ManaAvailability
     /// wrong colour; a Phyrexian symbol is its colour or 2 life (CR 107.4f).
     /// </summary>
     public ManaAffordability CanPayWithAnySource(ManaCost cost, ManaSpendContext spend, object? subject = null,
-        ICard? excludedSource = null)
+        ICard? excludedSource = null, ManaPaymentResolver.SearchLimitStatus? limit = null)
     {
         ArgumentNullException.ThrowIfNull(cost);
         cost = cost.ForPaymentBy(_payer);
@@ -274,7 +274,7 @@ internal sealed class ManaAvailability
                 .Select(ProjectedManaAbility.CountsOf).Distinct().ToArray())
                 .Where(group => group.Length != 0).ToArray();
             if (cost.HybridResolutions().Any(plain =>
-                    ManaPaymentResolver.SearchPayment(_unrestrictedTaps, pool, plain) != null))
+                    ManaPaymentResolver.SearchPayment(_unrestrictedTaps, pool, plain, status: limit) != null))
                 return ManaAffordability.Payable;
         }
         var sources = Sources
@@ -288,14 +288,14 @@ internal sealed class ManaAvailability
         }
 
         if (cost.PhyrexianPips.Count != 0)
-            return SearchPhyrexian(cost, spend, pool, options);
+            return SearchPhyrexian(cost, spend, pool, options, limit);
 
-        var payable = Search(cost, spend, options, 0, new(0, 1), out var stop);
-        return Answer(cost, payable, stop);
+        var payable = Search(cost, spend, options, 0, new(0, 1), out var stop, limit);
+        return Answer(cost, payable, stop, limit);
     }
 
     private ManaAffordability SearchPhyrexian(ManaCost cost, ManaSpendContext spend, ManaCounts pool,
-        IReadOnlyList<IReadOnlyList<IManaAbility>> options)
+        IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaPaymentResolver.SearchLimitStatus? limit)
     {
         // CR 107.4f, 119.4: reserve life before spending any on mana abilities.
         // A cutoff cannot spend the share reserved for another split.
@@ -309,26 +309,29 @@ internal sealed class ManaAvailability
         for (var i = 0; i < splits.Length; i++)
         {
             var (match, life) = splits[i];
-            var payable = Search(match, spend, options, life, new(i, splits.Length), out var stop);
+            var payable = Search(match, spend, options, life, new(i, splits.Length), out var stop, limit);
             if (stop.Reached)
                 interrupted = new(stop.Reason, interrupted.States + stop.States, interrupted.Work + stop.Work);
-            if (payable) return Answer(cost, true, interrupted);
+            if (payable) return Answer(cost, true, interrupted, limit);
         }
-        return Answer(cost, false, interrupted);
+        return Answer(cost, false, interrupted, limit);
     }
 
     private bool Search(ManaCost match, ManaSpendContext spend, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
-        int life, ManaPaymentResolver.AvailabilityShare share, out ManaPaymentResolver.OrderedSearchStop stop) =>
+        int life, ManaPaymentResolver.AvailabilityShare share, out ManaPaymentResolver.OrderedSearchStop stop,
+        ManaPaymentResolver.SearchLimitStatus? limit) =>
         ManaPaymentResolver.FindPayment(_payer.ManaPool, options, match, spend, everySource: false, out stop,
             keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: life, anyWitness: true,
-            availabilityShare: share) is not null;
+            availabilityShare: share, limitStatus: limit) is not null;
 
-    private ManaAffordability Answer(ManaCost cost, bool payable, ManaPaymentResolver.OrderedSearchStop stop)
+    private ManaAffordability Answer(ManaCost cost, bool payable, ManaPaymentResolver.OrderedSearchStop stop,
+        ManaPaymentResolver.SearchLimitStatus? limit)
     {
-        if (stop.Reached) ManaPaymentResolver.ReportOrderedLimit(_payer, cost, stop, payable);
+        if (stop.Reached && limit?.Prompt is null) ManaPaymentResolver.ReportOrderedLimit(_payer, cost, stop, payable);
         if (payable) return ManaAffordability.Payable;
-        StoppedAtSearchLimit |= stop.Reached;
-        return stop.Reached ? ManaAffordability.Stopped : ManaAffordability.Impossible;
+        var stopped = stop.Reached || limit?.Reached == true;
+        StoppedAtSearchLimit |= stopped;
+        return stopped ? ManaAffordability.Stopped : ManaAffordability.Impossible;
     }
 
     internal bool StoppedAtSearchLimit { get; private set; }
