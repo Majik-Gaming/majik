@@ -425,21 +425,19 @@ public class PriorityPolicy
         if (Majik.Bot.Search.XCastRule.WastesTheCard(ctx, self, card, alternative))
             return current - (Math.Abs(ProjectCastDelta(card, self)) + 1);
         var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, self, card, alternative);
-        return current + ProjectCastDelta(card, self) + XBodyDelta(card, x) + futureValue;
+        return current + ProjectCastDelta(card, self, x) + futureValue;
     }
 
-    /// <summary>
-    /// CR 107.3 / 107.3m — a 0-toughness creature with {X} in its cost
-    /// (Walking Ballista, Hangarback Walker, Endless One) enters with X
-    /// +1/+1 counters: its body is the X the bot can pay (each {X} symbol is
-    /// paid with X), the same X <see cref="BotPlayerAgent"/> chooses. With no
-    /// X to pay it would enter as a 0/0 and die, so it is credited nothing.
-    /// </summary>
-    private double XBodyDelta(ICard card, int x)
+    /// <summary>The change in board value from counters added as the creature enters (CR 614.1c).
+    /// Older X creature definitions use the same X the bot announces.</summary>
+    private double BodyFromEntryCounters(ICard card, Player controller, int x)
     {
-        if (card is not Creature { Toughness: <= 0 }) return 0;
-        if (x <= 0) return 0;
-        return _weights.BoardPower * x + _weights.BoardToughness * x + (x >= 4 ? _weights.KeyCardInPlay : 0);
+        if (CastJudge.EntryCounterGrowth(card, controller, x,
+                () => Majik.Bot.Search.PayableColors.Count(controller, card, x)) is { } growth)
+            return (_weights.BoardPower + _weights.BoardToughness) * growth
+                + (card is Creature { Power: < 4 } body && body.Power + growth >= 4 ? _weights.KeyCardInPlay : 0);
+        if (card is not Creature { Toughness: <= 0 } || x <= 0) return 0;
+        return (_weights.BoardPower + _weights.BoardToughness) * x + (x >= 4 ? _weights.KeyCardInPlay : 0);
     }
 
     /// <summary>
@@ -471,7 +469,7 @@ public class PriorityPolicy
     /// component weights used by BoardEval so the deltas commute with
     /// the global eval.
     /// </summary>
-    protected double ProjectCastDelta(ICard card, Player self)
+    protected double ProjectCastDelta(ICard card, Player self, int x = 0)
     {
         // A cast leaves hand → -1 HandSize. A commander cast from the command
         // zone (CR 903.8) does not.
@@ -523,7 +521,7 @@ public class PriorityPolicy
                 break;
         }
 
-        return delta;
+        return delta + BodyFromEntryCounters(card, self, x);
     }
 
     /// <summary>

@@ -111,6 +111,7 @@ Chill of Foreboding	1	each player	FlashbackThreeSeatTests.ChillOfForeboding_Each
 Chillbringer	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. It doesn't untap during its controller's next untap step.
 Chrome Prowler	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	When this creature enters, tap target creature an opponent controls.
 Cinder Hellion	2	target opponent	ThreeSeatDamageTriggerTests.CinderHellion_DamagesTheTargetedOpponent	When this creature enters, it deals 2 damage to target opponent or planeswalker.
+Cindering Cutthroat	1	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
 Cindervines	1	an opponent	ThreeSeatAnOpponentTests.Cindervines_DamagesWhicheverOpponentCast	Whenever an opponent casts a noncreature spell, this enchantment deals 1 damage to that player.
 Citanul Druid	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts an artifact spell, put a +1/+1 counter on this creature.
 Citizen's Arrest	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target creature or planeswalker an opponent controls until this enchantment leaves the battlefield.
@@ -140,6 +141,7 @@ Creosote Heath	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnter
 Crime // Punishment	1	an opponent	-	Put target creature or enchantment card from an opponent's graveyard onto the battlefield under your control.
 Crown-Hunter Hireling	2	defending player	ThreeSeatAttackRestrictionTests.TheHirelingCanAttackOnlyTheOpponentWhoTookTheCrown	This creature can't attack unless defending player is the monarch.
 Cruel Celebrant	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.
+Cryptborn Horror	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with X +1/+1 counters on it, where X is the total life lost by your opponents this turn.
 Cryptic Command	1	an opponent	ThreeSeatAnOpponentControlsTests.CrypticCommand_TapsTheCreaturesOfBothOpponents	Choose two — • Counter target spell. • Return target permanent to its owner's hand. • Tap all creatures your opponents control. • Draw a card.
 Curiosity	2	an opponent	ThreeSeatAnOpponentTests.Curiosity_DrawsWhenTheCreatureDamagesTheThirdSeat	Whenever enchanted creature deals damage to an opponent, you may draw a card.
 Curse of Disturbance	2	each opponent	AttackedPlayerRewardThreeSeatTests.AnAttackingThirdSeatGetsItsOwnToken	Whenever enchanted player is attacked, create a 2/2 black Zombie creature token. Each opponent attacking that player does the same.
@@ -243,6 +245,7 @@ Forced Fruition	1	an opponent	StepPlayerDrawThreeSeatTests.OnlyTheOpponentWhoCas
 Forlorn Flats	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Fractured Identity	1	each player	CopyCreatorsThreeSeatTests.AnyOfTheThreeSeatsCanBeTheOneWhoGetsNoCopy	Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it.
 Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
+Frilled Sparkshooter	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
 Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Frost Lynx	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Frost Trickster	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
@@ -432,6 +435,7 @@ Monologue Tax	1	an opponent	OrdinalCastThreeSeatTests.EachOpponentHasTheirOwnOrd
 Moonlit Scavengers	1	an opponent	ThreeSeatTriggerConditionTests.MoonlitScavengers_ReturnsACreatureOfTheSecondOpponent	When this creature enters, if you control an artifact or enchantment, return target creature an opponent controls to its owner's hand.
 Moonstone Eulogist	2	an opponent	SacrificeTriggerThreeSeatTests.ADeathOnEitherOpposingSideCreatesBlood	Whenever a creature an opponent controls dies, you create a Blood token.
 Morphic Pool	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
+Mounted Dreadknight	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
 Nadier's Nightblade	1	each opponent	ThreeSeatEachOpponentTests.NadiersNightblade_WhenATokenLeaves_EachOpponentLosesOne	Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.
 Narset, Parter of Veils	1	each opponent	ThreeSeatEachOpponentTests.Narset_EachOpponentDrawsNoMoreThanOneCardATurn	Each opponent can't draw more than one card each turn.
 Nature's Resurgence	1	each player	ThreeSeatDrawSpellTests.NaturesResurgence_EachPlayerCountsTheirOwnGraveyard	Each player draws a card for each creature card in their graveyard.

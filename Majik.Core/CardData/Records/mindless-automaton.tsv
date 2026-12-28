@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mindless Automaton	hash	edec5c19a91b50f1	
+Mindless Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 0/0
+Mindless Automaton	1	family:own-entry-counters(;;;;two;+1/+1;it;)	This creature enters with two +1/+1 counters on it.
+Mindless Automaton	2	family:put-counters-activation({1}%2C Discard a card;1;this)	{1}, Discard a card: Put a +1/+1 counter on this creature.
+Mindless Automaton	3	family:simple-activation(draw;Remove two +1/+1 counters from this creature: Draw a card.)	Remove two +1/+1 counters from this creature: Draw a card.

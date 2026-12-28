@@ -1,0 +1,5 @@
+card	line	proved by	text
+Monoskelion	hash	8e855f26200cf83b	
+Monoskelion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 1/1
+Monoskelion	1	family:own-entry-counters(;;;;a;+1/+1;it;)	This creature enters with a +1/+1 counter on it.
+Monoskelion	2	family:targeted-damage-activation(any-target;{1}%2C Remove a +1/+1 counter from this creature: It deals 1 damage to any target.)	{1}, Remove a +1/+1 counter from this creature: It deals 1 damage to any target.

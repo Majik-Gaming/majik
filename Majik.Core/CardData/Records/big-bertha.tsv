@@ -1,0 +1,6 @@
+card	line	proved by	text
+Big Bertha	hash	22909160d4fe61c5	
+Big Bertha	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G} Legendary Creature — Mutant Hero 1/1
+Big Bertha	1	family:combat-keyword(vigilance)	Vigilance
+Big Bertha	2	family:own-entry-counters(;;;;X;+1/+1;her;)	Big Bertha enters with X +1/+1 counters on her.
+Big Bertha	3	family:put-counters-activation({1}{G}%2C {T};1;this)	{1}{G}, {T}: Put a +1/+1 counter on Big Bertha.

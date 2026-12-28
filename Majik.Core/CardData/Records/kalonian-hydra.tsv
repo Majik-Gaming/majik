@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kalonian Hydra	hash	3b54b81acf2b8866	
+Kalonian Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Hydra 0/0
+Kalonian Hydra	1	family:combat-keyword(trample)	Trample
+Kalonian Hydra	2	family:own-entry-counters(;;;;four;+1/+1;it;)	This creature enters with four +1/+1 counters on it.
+Kalonian Hydra	3	family:triggered(watched-event;Whenever ~ attacks^ double the number of +1/+1 counters on each creature you control.)	Whenever this creature attacks, double the number of +1/+1 counters on each creature you control.

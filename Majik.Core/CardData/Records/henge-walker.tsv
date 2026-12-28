@@ -1,0 +1,4 @@
+card	line	proved by	text
+Henge Walker	hash	fd4a7795eb2f94a9	
+Henge Walker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 2/2
+Henge Walker	1	family:own-entry-counters(Adamant;If;at least three mana of the same color was spent to cast this spell;;a;+1/+1;it;)	Adamant — If at least three mana of the same color was spent to cast this spell, this creature enters with a +1/+1 counter on it.

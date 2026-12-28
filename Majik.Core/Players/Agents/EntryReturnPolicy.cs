@@ -32,7 +32,8 @@ public static class EntryReturnPolicy
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(ctx);
-        return WorthEntry(card, self, ctx.AllPlayers) && CastJudge.RecurringDrawHasAim(ctx, card, free);
+        return CastJudge.OwnEntryCountersAreWorthCasting(ctx, card, free)
+            && WorthEntry(card, self, ctx.AllPlayers) && CastJudge.RecurringDrawHasAim(ctx, card, free);
     }
 
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not

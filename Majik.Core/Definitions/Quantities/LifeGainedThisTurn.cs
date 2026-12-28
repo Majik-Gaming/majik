@@ -9,7 +9,9 @@ public abstract partial record QuantityDef
     {
         internal override string SourceCountWords => "the amount of life you gained this turn";
 
-        internal override int Evaluate(EffectContext context) => context.Controller.LifeGainedThisTurn;
+        internal override int Evaluate(EffectContext context) => For(context.Controller);
+
+        internal override int For(Players.Player you) => you.LifeGainedThisTurn;
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.LifeGainedThisTurn()";
     }

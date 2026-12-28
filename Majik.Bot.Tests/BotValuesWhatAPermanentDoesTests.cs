@@ -200,6 +200,8 @@ public class BotCastsEveryCreatureThatDoesSomethingGuardTests
             var facade = GameFacade.Create(new GameSetup(
                 [SeatSetup.FromDeckList("a", list, repo), SeatSetup.FromDeckList("b", list, repo)], repo, new GameOptions()));
             var seat = facade.Seats[0];
+            // Give an entry that counts a death (such as Bloodcrazed Paladin's) a turn in which it can do something.
+            seat.Game!.Services.TurnState.RecordCreatureDied(seat);
             foreach (var creature in seat.Zones.Library.GetCards().Concat(seat.Zones.Hand.GetCards()).OfType<Creature>())
             {
                 if (creature.Abilities.Count == 0 || creature.Toughness <= 0

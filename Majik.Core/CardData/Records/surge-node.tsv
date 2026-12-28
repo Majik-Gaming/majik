@@ -1,0 +1,5 @@
+card	line	proved by	text
+Surge Node	hash	119700d1dfc35cd2	
+Surge Node	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Surge Node	1	family:own-entry-counters(;;;;six;charge;it;)	This artifact enters with six charge counters on it.
+Surge Node	2	family:put-counters-activation({1}%2C {T}%2C Remove a charge counter from this artifact;1 charge;target artifact)	{1}, {T}, Remove a charge counter from this artifact: Put a charge counter on target artifact.

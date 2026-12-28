@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gravetiller Wurm	hash	72291e0308ab653f	
+Gravetiller Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Wurm 4/4
+Gravetiller Wurm	1	family:combat-keyword(trample)	Trample
+Gravetiller Wurm	2	family:own-entry-counters(Morbid;;;;four;+1/+1;it; if a creature died this turn)	Morbid — This creature enters with four +1/+1 counters on it if a creature died this turn.

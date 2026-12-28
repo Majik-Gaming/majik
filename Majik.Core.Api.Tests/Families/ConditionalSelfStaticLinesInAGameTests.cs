@@ -101,8 +101,11 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var card = original is null ? table.Arrive(name) : table.TakeNow(original);
             var before = Read(original ?? card);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
-            var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
-                Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
+            var counterGrowth = condition.AsFilter() is Core.Targeting.ObjectFilter.WithCounters counters
+                && counters.Kind == Core.Counters.CounterType.PlusOnePlusOne
+                ? counters.AtLeast - card.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne) : 0;
+            var has = (Power: (parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0)) + counterGrowth,
+                Toughness: (parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0)) + counterGrowth,
                 Keywords: before.Keywords.Union(parts.Keywords.Select(k => k.ToLowerInvariant())).Order(StringComparer.Ordinal).ToArray());
 
             var alone = original is null ? before : has;

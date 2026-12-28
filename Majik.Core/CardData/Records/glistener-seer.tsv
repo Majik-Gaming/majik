@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glistener Seer	hash	1fda6210871239b5	
+Glistener Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Phyrexian Advisor 0/3
+Glistener Seer	1	family:own-entry-counters(;;;;three;oil;it;)	This creature enters with three oil counters on it.
+Glistener Seer	2	family:simple-activation(scry;{T}%2C Remove an oil counter from this creature: Scry 1.)	{T}, Remove an oil counter from this creature: Scry 1.

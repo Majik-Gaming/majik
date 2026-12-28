@@ -4,10 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Counters;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -18,9 +15,6 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 ///   - Card identity (name, mana cost, base 0/0, Zombie Troll subtypes).
 ///   - NamedCardFactory dispatch.
-///   - ETB trigger structure (active on battlefield, ETB condition).
-///   - Mechanic: enters with +1/+1 counters equal to creature cards in
-///     controller's graveyard at resolve time.
 ///   - Dredge 6 keyword marker (CR 702.52) with Arg = 6.
 /// </summary>
 public class GolgariGraveTrollTests
@@ -62,69 +56,4 @@ public class GolgariGraveTrollTests
             .Which.Arg.Should().Be(6);
     }
 
-    [Fact]
-    public void GraveTroll_HasEtbTrigger()
-    {
-        var troll = GolgariGraveTrollFactory.Create(_alice);
-
-        var triggers = troll.Abilities.OfType<TriggeredAbility>().ToList();
-        triggers.Should().HaveCount(1);
-        triggers[0].ActiveZones.Should().ContainSingle(z => z == ZoneType.Battlefield);
-    }
-
-    [Fact]
-    public void GraveTroll_EtbWithCounters_OneCounterPerCreatureCardInGraveyard()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        // Stage 3 creature cards in Alice's graveyard.
-        for (int i = 0; i < 3; i++)
-        {
-            var c = new Creature($"Bear-{i}", "{1}{G}", power: 2, toughness: 2);
-            c.SetOwner(_alice);
-            _alice.Zones.Graveyard.AddCard(c);
-            c.SetZone(ZoneType.Graveyard);
-        }
-        // Add a non-creature card — should NOT contribute.
-        var sorcery = new Sorcery("Test Sorcery", "{1}");
-        sorcery.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(sorcery);
-        sorcery.SetZone(ZoneType.Graveyard);
-
-        var troll = GolgariGraveTrollFactory.Create(_alice, triggers, replacements: null);
-        troll.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(troll);
-
-        // Fire the ETB.
-        bus.Publish(new CardMovedEvent(troll, ZoneType.Stack, ZoneType.Battlefield));
-
-        triggers.PendingCount.Should().Be(1);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        troll.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(3,
-            "ETB body counts ONLY Creature cards in controller's graveyard");
-    }
-
-    [Fact]
-    public void GraveTroll_EtbWithEmptyGraveyard_NoCountersAdded()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var troll = GolgariGraveTrollFactory.Create(_alice, triggers, replacements: null);
-        troll.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(troll);
-
-        bus.Publish(new CardMovedEvent(troll, ZoneType.Stack, ZoneType.Battlefield));
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        troll.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0,
-            "no creatures in graveyard -> no counters; SBA will clean up the 0/0");
-    }
 }

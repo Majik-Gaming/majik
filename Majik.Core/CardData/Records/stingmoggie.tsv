@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stingmoggie	hash	9f6925ecdeb7c670	
+Stingmoggie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental 0/0
+Stingmoggie	1	family:own-entry-counters(;;;;two;+1/+1;it;)	This creature enters with two +1/+1 counters on it.
+Stingmoggie	2	family:targeted-removal-activation(destroy;{3}{R}%2C Remove a +1/+1 counter from this creature: Destroy target artifact or land.)	{3}{R}, Remove a +1/+1 counter from this creature: Destroy target artifact or land.
