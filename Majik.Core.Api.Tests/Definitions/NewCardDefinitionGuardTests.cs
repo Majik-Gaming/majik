@@ -45,7 +45,8 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
             problems.AddRange(Differences(card.Entry.Name, card.Result, card.Renamed.RestoreSource, File.ReadAllBytes(path)));
         }
         Output.WriteLine($"{cards.Count} generated cards checked under fresh names.");
-        Assert.True(problems.Count == 0, string.Join('\n', problems.Take(40)));
+        Assert.True(problems.Count == 0, "A new card with the text of one of these cards must get the same definition. Each was read again under "
+            + "another name. When GeneratedDefinitionGuardTests fails too, repair what it names first.\n" + string.Join('\n', problems.Take(40)));
     }
 
     [Theory]
@@ -68,6 +69,19 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
     }
 
     [Fact]
+    public void ACardThatNamesItselfAsAnObjectNamesTheNewCard()
+    {
+        var row = new CardEntity
+        {
+            Name = "Zz Fixture Rat", Layout = "normal", TypeLine = "Creature — Rat",
+            OracleText = "A deck can have any number of cards named Zz Fixture Rat.\nWhen this creature enters, search for a card named Zz Fixture Rat King.",
+        };
+        var renamed = new RenamedCard(row).Row;
+        Assert.Equal($"A deck can have any number of cards named {renamed.Name}.\nWhen this creature enters, search for a card named Zz Fixture Rat King.",
+            renamed.OracleText);
+    }
+
+    [Fact]
     public void ReaderThatRequiresTheOriginalNameFailsTheCheck()
     {
         var row = new CardEntity { Name = "Zz Fixture Guardian", Layout = "normal", TypeLine = "Creature — Bird",
@@ -84,7 +98,8 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
         Func<GeneratedCard, byte[]> write, byte[]? expected)
     {
         if (generated.Card is not { } card)
-            return [$"{name}: {string.Join("; ", generated.Refusals)}"];
+            return [$"{name}: the same text under another name is refused: {string.Join("; ", generated.Refusals)}. A reader asks for this "
+                + "card's name, or looks the card up by name. Read the row it is given (DefineOn), not EmbeddedCardRepository."];
 
         try
         {
@@ -92,14 +107,18 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
             if (expected is null || bytes.AsSpan().SequenceEqual(expected)) return [];
             var originalLines = Encoding.UTF8.GetString(expected).Split('\n');
             var renamedLines = Encoding.UTF8.GetString(bytes).Split('\n');
-            var diff = originalLines.Zip(renamedLines).FirstOrDefault(lines => lines.First != lines.Second);
-            return [$"{name}: the renamed card writes a different definition. Read the supplied card row and its self-references.\n  Original: {diff.First}\n  Renamed:  {diff.Second}"];
+            return [$"{name}: the renamed card writes a different definition. Read the supplied card row and its self-references.\n"
+                + $"  Committed file: {FirstOnlyIn(originalLines, renamedLines)}\n  Renamed card:   {FirstOnlyIn(renamedLines, originalLines)}"];
         }
         catch (Exception error) when (error is InvalidOperationException or NotSupportedException)
         {
             return [$"{name}: the renamed definition could not be written: {error.Message}"];
         }
     }
+
+    // The namespaces only follow from the lines below them.
+    private static string FirstOnlyIn(string[] lines, string[] others) =>
+        lines.Except(others).FirstOrDefault(line => !line.StartsWith("using ", StringComparison.Ordinal))?.Trim() ?? "(no line of its own)";
 
     private sealed class NameBoundReader(string name) : WholeLineFamily("fixture-name-bound", "CR 702.9")
     {

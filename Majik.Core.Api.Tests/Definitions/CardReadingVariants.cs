@@ -21,6 +21,7 @@ internal static class CardReadingVariants
     private static readonly Regex Discover = new(@"\b[Dd]iscover (?<amount>\d+)\..*?mana value is less than (?<limit>\k<amount>)\b",
         RegexOptions.CultureInvariant);
     private static readonly Regex Choice = new(@"\b[Cc]hoose (?<count>one|two|three|four|five)\b", RegexOptions.CultureInvariant);
+    private static readonly Regex AnyMana = new(@"\G mana of any (?=color|type)", RegexOptions.CultureInvariant);
     private static readonly Regex Color = new(@"\b(white|blue|black|red|green)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex TypeWord = new(@"\b\p{Lu}[\p{L}-]*(?: (?:Worker|Lord))?\b", RegexOptions.CultureInvariant);
@@ -57,9 +58,9 @@ internal static class CardReadingVariants
             var after = text.AsSpan(count.Index + count.Length);
             if (choose.Success && count.Index == choose.Groups["count"].Index)
             {
-                // The remaining modes must still be legal choices (CR 700.2).
+                // The number stays below the number of modes (CR 700.2): no card says to choose all of them.
                 if (!after.StartsWith(" —", StringComparison.Ordinal)) continue;
-                var maximum = line.Parts.Count - 1;
+                var maximum = line.Parts.Count - 2;
                 yield return new("number", count.Value.ToLowerInvariant(), CountWords(text, count, Counts.Take(maximum)));
             }
             else if (!count.Value.Equals("one", StringComparison.OrdinalIgnoreCase) || after.StartsWith(" mana", StringComparison.Ordinal))
@@ -119,9 +120,14 @@ internal static class CardReadingVariants
         }
     }
 
-    private static IEnumerable<string> CountWords(string text, Group match, IEnumerable<string> candidates) =>
-        candidates.Where(word => !word.Equals(match.Value, StringComparison.OrdinalIgnoreCase))
+    private static IEnumerable<string> CountWords(string text, Group match, IEnumerable<string> candidates)
+    {
+        // "One mana of any color" becomes "two mana of any one color": no card prints the plural without the second "one".
+        var any = match.Value.Equals("one", StringComparison.OrdinalIgnoreCase) ? AnyMana.Match(text, match.Index + match.Length) : Match.Empty;
+        if (any.Success) text = text.Insert(any.Index + any.Length, "one ");
+        return candidates.Where(word => !word.Equals(match.Value, StringComparison.OrdinalIgnoreCase))
             .Select(word => Replace(text, match, MatchInitialCase(match.Value, word)));
+    }
 
     private static string MatchInitialCase(string original, string word) =>
         char.IsUpper(original[0]) ? char.ToUpperInvariant(word[0]) + word[1..] : word;
@@ -144,15 +150,17 @@ internal static class CardReadingVariants
 
     private static IEnumerable<string> Stats(string text, Group match)
     {
+        // Each side keeps its printed sign: "-1/-1" becomes "-2/-2", and never "1/-1".
         var pair = match.Value.Split('/');
-        var power = int.Parse(pair[0], CultureInfo.InvariantCulture);
-        var toughness = int.Parse(pair[1], CultureInfo.InvariantCulture);
-        foreach (var (p, t) in new[] { (power + 1, toughness + 1), (power + 2, toughness), (power, toughness + 2) })
-            yield return Replace(text, match, $"{Signed(p, pair[0])}/{Signed(t, pair[1])}");
+        foreach (var (power, toughness) in new[] { (1, 1), (2, 0), (0, 2) })
+            yield return Replace(text, match, $"{Larger(pair[0], power)}/{Larger(pair[1], toughness)}");
     }
 
-    private static string Signed(int value, string original) =>
-        value.ToString(original.StartsWith('+') ? "+0;-0;+0" : "0;-0;0", CultureInfo.InvariantCulture);
+    private static string Larger(string printed, int by)
+    {
+        var digits = printed.TrimStart('+', '-');
+        return printed[..^digits.Length] + (int.Parse(digits, CultureInfo.InvariantCulture) + by).ToString(CultureInfo.InvariantCulture);
+    }
 
     private static IEnumerable<int> NumbersNear(int value) => new[] { value + 1, value - 1, 2, 3, 4, 5, 6, 8, 10 }
         .Where(other => other > 0 && other != value).Distinct();

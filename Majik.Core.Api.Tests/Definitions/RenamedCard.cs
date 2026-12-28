@@ -57,7 +57,12 @@ internal sealed class RenamedCard
             // A face resolves its own short name before an identically spelled name of another face.
             if (faceIndex is { } index)
                 printed = SelfReference.MarkNames(printed, LineText.IndividualFace(original.Faces[index]), Reference);
-            return SelfReference.MarkNames(printed, original, Reference);
+            printed = SelfReference.MarkNames(printed, original, Reference);
+            // "A card named <this card>" is no reference to the source, so it isn't marked. A new card prints its own name there.
+            foreach (var ((full, shortened), renamed) in names)
+                if (!shortened)
+                    printed = Regex.Replace(printed, $@"(?<=\bnamed ){Regex.Escape(full)}(?![\p{{L}}\p{{N}}]| \p{{Lu}})", _ => renamed, RegexOptions.CultureInvariant);
+            return printed;
         }
 
         Row = CopyPrint(original);

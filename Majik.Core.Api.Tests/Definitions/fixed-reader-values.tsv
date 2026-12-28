@@ -7,9 +7,6 @@ attacker-count-tokens-and-prevention	creature type	Spider	token
 attacker-count-tokens-and-prevention	number	1/2	token
 blessed-subtype-bonus	creature type	Saproling	template
 blessed-subtype-bonus	number	+2/+2	template
-cast-token-or-counters	color	green	partition
-cast-token-or-counters	creature type	Beast	partition
-cast-token-or-counters	number	3/3, three	partition
 class-section	number	two	section
 commander-identity-life-draw	number	3	cost
 commander-identity-mana	number	one	amount
@@ -19,7 +16,6 @@ counted-size	number	1, 2	offset
 create-tokens-that-fight	color	green	token
 create-tokens-that-fight	creature type	Beast, Phyrexian	token
 create-tokens-that-fight	number	4/4	token
-destroy-target	number	1	cost
 discard-then-draw-spell	number	two	amount
 dragon-spend-haste	creature type	Dragon	filter
 enchant-creature	color	green, red	filter
@@ -40,12 +36,8 @@ ordered-creature-draw-life-gain	number	4	template
 pay-and-tap-for-mana	number	1, one, two	cost
 qualified-creature-entry-copy	creature type	Dragon	filter
 retain-colored-mana	color	red	filter
-sacrifice-for-creature-haste	number	1	cost
 sacrificed-power-draw	number	three	amount
 self-keyword-grant	color	red	protection
-self-token-actions	color	green	token
-self-token-actions	creature type	Cat	token
-self-token-actions	number	2/2, two	token
 standing-zone-play	number	three	threshold
 static-combat-draw-animation	creature type	Elemental	template
 static-combat-draw-animation	number	4, 4/4	template
@@ -65,8 +57,6 @@ triggered/each-upkeep-saproling	number	1/1	partition
 triggered/enters-take-and-stop	creature type	Human	partition
 triggered/entry-basic-land-search	number	two	partition
 triggered/entry-gold-counter	creature type	Dragon	partition
-triggered/filtered-cast-opponent-damage	creature type	Dragon	partition
-triggered/filtered-cast-opponent-damage	number	1	partition
 triggered/goaded-attacker-controller-damage	number	1	partition
 triggered/grouped-opponent-modal	creature type	Dragon	partition
 triggered/grouped-opponent-modal	number	4	partition
@@ -75,8 +65,5 @@ triggered/intervening-attack-creature-form	number	5/5, three	partition
 triggered/monarch-upkeep-dragon	color	red	partition
 triggered/monarch-upkeep-dragon	creature type	Dragon	partition
 triggered/monarch-upkeep-dragon	number	5/5	partition
-triggered/opponent-spell-spider	color	green	partition
-triggered/opponent-spell-spider	creature type	Spider	partition
-triggered/opponent-spell-spider	number	1/2	partition
 triggered/optional-discard-draw	number	two	partition
 vehicle-subtype-count-bonus	number	+1/+1	bonus
