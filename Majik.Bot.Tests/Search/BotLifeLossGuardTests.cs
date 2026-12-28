@@ -106,7 +106,7 @@ public sealed class BotLifeLossGuardTests
     private static readonly HashSet<string> Unread =
     [
         // Offered ("you may"), so judged when asked; a gift to the opponent it was promised to; a draw, and no other.
-        "OptionalDiscardDraw", "OptionalBehold", "GivePromisedCardGift", "DiscardThenDraw", "ConditionalDraw",
+        "OptionalDiscardDraw", "OptionalBehold", "GivePromisedCardGift", "DiscardThenDraw", "Conditional",
         "PayAnyColoredManaForReflexiveDamage",
     ];
 

@@ -197,8 +197,8 @@ internal static class LiveDefinition
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
         ObjectFilter.YouHoldTheBlessing => scope.You is { HasCitysBlessing: true },
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
-        // CR 402.1, 401.1: the hands and the libraries of the players still in the game.
-        ObjectFilter.EachHandIsEmpty => EveryHandIsEmpty(scope),
+        // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
+        ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
         ObjectFilter.GraveyardArrival f => obj is { Zone: ZoneType.Graveyard, Owner.Game: { } game }
             && game.Services.TurnState.WasPutIntoGraveyardThisTurn(obj.Ref, f.Origin),
@@ -705,15 +705,6 @@ internal static class LiveDefinition
             }
 
         return found;
-    }
-
-    // Any player's permanent: a condition about the battlefield, not about anyone's share of it.
-    // Plain loops: this is asked of every combat restriction check, and a lambda here would cost a closure on each call.
-    private static bool EveryHandIsEmpty(in LiveScope scope)
-    {
-        foreach (var player in scope.Players)
-            if (player.IsInGame && player.Zones.Hand.Count != 0) return false;
-        return true;
     }
 
     private static bool ALibraryHasAtMost(in LiveScope scope, int most)

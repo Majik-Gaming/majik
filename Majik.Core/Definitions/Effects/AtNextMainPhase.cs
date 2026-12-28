@@ -107,20 +107,4 @@ public abstract partial record EffectDef
             if (count > 0) await Fx.DrawCardsAsync(context.Controller, count, context.Resolution).ConfigureAwait(false);
         }
     }
-
-    /// <summary>A draw instruction with a condition checked when the instruction resolves (CR 608.2c).</summary>
-    internal sealed record ConditionalDraw(ConditionDef Condition, Draw Then) : EffectDef
-    {
-        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
-
-        internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            writer.Condition(Condition) is { } test && Then.SourceIn(writer) is { } draw
-                ? $"new EffectDef.ConditionalDraw({test}, {draw})" : null;
-
-        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            Then.CardsTakenFromLibrary(probe, player);
-
-        internal override ValueTask Resolve(EffectContext context) =>
-            Condition.Holds(context) ? Then.Resolve(context) : ValueTask.CompletedTask;
-    }
 }

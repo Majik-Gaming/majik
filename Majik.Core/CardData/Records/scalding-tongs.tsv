@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scalding Tongs	hash	a1fbddf99403df35	
+Scalding Tongs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Scalding Tongs	1	family:triggered(watched-event;At the beginning of your upkeep^ if you have three or fewer cards in hand^ ~ deals 1 damage to target opponent or planeswalker.)	At the beginning of your upkeep, if you have three or fewer cards in hand, this artifact deals 1 damage to target opponent or planeswalker.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Convalescence	hash	426c601ccbc9cc14	
+Convalescence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Convalescence	1	family:triggered(watched-event;At the beginning of your upkeep^ if you have 10 or less life^ you gain 1 life.)	At the beginning of your upkeep, if you have 10 or less life, you gain 1 life.

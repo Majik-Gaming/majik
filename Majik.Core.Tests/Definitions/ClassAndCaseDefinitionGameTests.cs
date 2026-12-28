@@ -481,7 +481,7 @@ public sealed class ClassAndCaseDefinitionGameTests
     [InlineData("Wizard Class", "When this Class becomes level 2, draw two cards.")]
     [InlineData("Case of the Filched Falcon", "When this Case enters, investigate.")]
     [InlineData("Case of the Filched Falcon", "Put four +1/+1 counters on target noncreature artifact.")]
-    [InlineData("Case of the Crimson Pulse", "You have no cards in hand.")]
+    [InlineData("Case of the Crimson Pulse", "discard your hand, then draw two cards.")]
     public void ALineTheGrammarCannotRead_IsOnTheCard_AndRefusesIt(string name, string line)
     {
         using var game = new TestGame();
@@ -498,11 +498,27 @@ public sealed class ClassAndCaseDefinitionGameTests
     {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
-        var pulse = await Enter(game, copy: false, PoolPrint("Case of the Crimson Pulse"));
+        var unresolved = Print("Fixture Case", "Enchantment — Case", "case",
+            TopAbility + "\nTo solve — Your devotion to white and red is exactly seven.\nSolved — " + LevelTwoAbility);
+        var theCase = await Enter(game, copy: false, unresolved);
 
         await game.BeginStepAsync(StepStateType.End);
 
-        pulse.IsSolved.Should().BeFalse();
+        theCase.IsSolved.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CrimsonPulseSolvesOnlyWithAnEmptyHand(bool empty)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var pulse = await Enter(game, copy: false, PoolPrint("Case of the Crimson Pulse"));
+        if (!empty) game.Place(game.Alice, "Mountain", ZoneType.Hand);
+
+        await game.BeginStepAsync(StepStateType.End);
+        pulse.IsSolved.Should().Be(empty);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

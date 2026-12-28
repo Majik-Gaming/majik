@@ -298,13 +298,14 @@ public sealed class TriggerConditionsInAGameTests
             return PriorityAction.Pass;
         });
         bool? stacked = null;
+        int life = 0;
         game.Script(you).QueuePriorityAt(StepStateType.End, _ =>
         {
             stacked = game.Services.Stack.GetAll().Any(item => item is TriggeredAbility ability && ability.Source == source);
             if (onResolution != atTheEvent) condition.Set(game, you, text, onResolution);
+            life = you.LifeTotal;
             return PriorityAction.Pass;
         });
-        var life = you.LifeTotal;
 
         await game.RunTurnAsync(you);
 

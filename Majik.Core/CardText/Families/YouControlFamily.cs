@@ -91,6 +91,9 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     [GeneratedRegex(@"^(?<article>a|another) (?<power>[0-9]|1[0-9])/(?<toughness>[0-9]|1[0-9]) creature$")]
     private static partial Regex Sized();
 
+    [GeneratedRegex(@"^a permanent with an? (?<kind>\S+) counter on it$")]
+    private static partial Regex Marked();
+
     private static ObjectFilter? EitherOf(Match either)
     {
         var (a, b) = (either.Groups["a"].Value, either.Groups["b"].Value);
@@ -110,6 +113,9 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
             return ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura));
         if (noun == SnowLand) return ObjectFilter.Is(CardSupertype.Snow) & ObjectFilter.Is(CardType.Land);
         if (noun == BasicLand) return Basic;
+        if (Marked().Match(noun) is { Success: true } marked
+            && CounterWords.Of(marked.Groups["kind"].Value) is { Kind: CounterWordKind.Marker } kind)
+            return ObjectFilter.HasCounters(kind.Counter);
         if (Colored().Match(noun) is { Success: true } colored)
             return ObjectFilter.Is(Enum.Parse<ManaColor>(colored.Groups["color"].Value, ignoreCase: true));
         if (Sized().Match(noun) is not { Success: true } sized) return null;
@@ -128,6 +134,9 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
             return $"{(other ? "another" : "a")} {size.Power.ToString(CultureInfo.InvariantCulture)}/{size.Toughness.ToString(CultureInfo.InvariantCulture)} creature";
         return filter switch
         {
+            ObjectFilter.WithCounters { Kind: { } counter, AtLeast: 1 }
+                when CounterWords.Of(counter) is { Kind: CounterWordKind.Marker } kind =>
+                $"a permanent with {SliceInfo.Article(kind.Word)} {kind.Word} counter on it",
             ObjectFilter.Or
             {
                 A: ObjectFilter.HasCardType { Type: CardType.Enchantment },

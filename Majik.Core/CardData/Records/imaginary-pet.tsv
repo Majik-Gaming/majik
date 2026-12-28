@@ -1,0 +1,4 @@
+card	line	proved by	text
+Imaginary Pet	hash	5ed8d1ff47ac430d	
+Imaginary Pet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion 4/4
+Imaginary Pet	1	family:triggered(watched-event;At the beginning of your upkeep^ if you have a card in hand^ return ~ to its owner's hand.)	At the beginning of your upkeep, if you have a card in hand, return this creature to its owner's hand.
