@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 
@@ -16,7 +17,7 @@ public sealed class About
 {
     private readonly IReadOnlyList<TrackedObject> _objects;
     private readonly bool _actsOnThem;
-    private readonly HashSet<ObjectRef>? _watchedRefs;
+    private readonly FrozenSet<ObjectRef>? _watchedRefs;
 
     private About(IEnumerable<ICard?> cards, bool actsOnThem)
         : this(cards.Select(TrackedObject.Of).OfType<TrackedObject>().ToList(), actsOnThem)
@@ -27,7 +28,7 @@ public sealed class About
     {
         _objects = objects;
         _actsOnThem = actsOnThem;
-        if (!actsOnThem && objects.Count > 2) _watchedRefs = objects.Select(item => item.Ref).ToHashSet();
+        if (!actsOnThem && objects.Count > 2) _watchedRefs = objects.Select(item => item.Ref).ToFrozenSet();
     }
 
     /// <summary>The ability names no object: "at the beginning of your next
