@@ -52,7 +52,7 @@ public abstract partial record EffectDef
             var first = (Card)context.Targets(First)[0];
             var second = (Card)context.Targets(Second)[0];
             watch.Register(context, About.Watching(fighters.Select(reference =>
-                new TriggeringObject(reference.CardId == first.InstanceId ? first : second, reference))));
+                new TriggeringObject(reference.CardId == first.InstanceId ? first : second, reference))), "a creature that fought this way");
         }
 
         /// <summary>The original object references of the creatures that fought, available to a subsequent instruction

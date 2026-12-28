@@ -262,7 +262,7 @@ public sealed class FighterDeathsInAGameTests
             chosenTargets: null), source);
         var about = About.Watching(bodies.Take(watched).Select(body => new TriggeringObject(body, body.Ref)));
         new WatchDeathsThisTurn(new EffectDef.GainLife(new QuantityDef.TriggeringCreaturePower()), SaysWhenever: false)
-            .Register(context, about);
+            .Register(context, about, "that creature");
 
         var life = game.Alice.LifeTotal;
         for (var index = 0; index < bodies.Length; index++)
@@ -274,6 +274,65 @@ public sealed class FighterDeathsInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(life + Enumerable.Range(0, watched).Sum(index => 1 + index % 3), game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DeathsAtTheSameMomentEachFireWithTheirOwnObjectAndAForkKeepsTheWaitingFirings(int seats)
+    {
+        using var game = Table(seats);
+        var bodies = Enumerable.Range(1, 3)
+            .Select(power => (Permanent)game.Place(game.Bob, new Creature($"Body {power}", "", power, 3))).ToArray();
+        var source = game.Place(game.Alice, "Grizzly Bears");
+        new WatchDeathsThisTurn(new EffectDef.GainLife(new QuantityDef.TriggeringCreaturePower())).Register(
+            new EffectContext(ResolutionContext.For(game.Alice, game.Script(game.Alice), game.Context(), chosenTargets: null), source),
+            About.Watching(bodies.Select(body => new TriggeringObject(body, body.Ref))), "that creature");
+        var fired = game.Record<TriggeredAbilityTriggeredEvent>();
+        var life = game.Alice.LifeTotal;
+
+        // CR 603.2c, 704.3: one state check puts all three into the graveyard together.
+        foreach (var body in bodies) game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(body, 0, -3));
+        game.CheckStateBasedActions();
+        Assert.Equal(3, fired.Count);
+        Assert.Equal(3, game.Services.Triggers.PendingCount);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(7), _ => new ScriptedAgent { PlainAnswers = true },
+            liveStack: game.Services.Stack, cardRepo: game.Services.Cards);
+        using (fork.Driver.Open())
+        {
+            await fork.Driver.PriorityRoundAsync();
+            Assert.Equal(life + 6, fork.State.CardMap[source.InstanceId].Owner!.LifeTotal);
+        }
+
+        Assert.Equal(life, game.Alice.LifeTotal);
+        await game.ResolveAsync();
+        Assert.Equal(life + 6, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AFighterThatPhasedOutAndInIsStillWatchedAfterTheSourceDied(int seats)
+    {
+        using var game = Table(seats);
+        var mine = game.Place(game.Alice, new Creature("Fighter", "", 0, 3));
+        var theirs = (Permanent)game.Place(game.Players[^1], new Creature("Other fighter", "", 0, 3));
+        var source = await Announce(game, mine, theirs);
+        await game.ResolveAsync();
+        game.Leave(source, ZoneType.Graveyard);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+
+        // CR 702.26d: phasing makes no new object.
+        theirs.SetPhasedStatus(new(game.Players[^1].Id));
+        theirs.SetPhasedStatus(null);
+        var fired = game.Record<TriggeredAbilityTriggeredEvent>();
+        game.Leave(theirs, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal(1, game.Alice.Zones.Hand.Count);
+        Assert.Equal($"{CardName}: Whenever a creature that fought this way dies this turn",
+            Assert.Single(((TriggeredAbility)Assert.Single(fired).Ability).Effects).Description);
     }
 
     private static TestGame Table(int seats, bool playersGame = false)

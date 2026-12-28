@@ -34,7 +34,7 @@ namespace Majik.Core.Abilities;
 ///     <see cref="CardMovedEvent"/> and registers/unregisters the card's triggered
 ///     abilities as it moves into/out of their ActiveZones (Rule 603.6a).
 /// </summary>
-public partial class TriggerManager
+public class TriggerManager
 {
     private readonly HashSet<ITriggeredAbility> _abilities = new();
     private List<TriggeredAbility>? _combatForecastTriggers;
@@ -408,17 +408,12 @@ public partial class TriggerManager
     /// <summary>Add to the registered set, marking the snapshot dirty if membership changed.</summary>
     private void AddAbility(ITriggeredAbility ability)
     {
+        var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
-        if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
-        {
-            IndexWatchedDeaths(watch);
-            return;
-        }
-
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
             (_combatForecastTriggers ??= []).Add(trigger);
         _abilitiesDirty = true;
-        if (ability.Condition.ZoneTiming == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
+        if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
         if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
@@ -430,12 +425,6 @@ public partial class TriggerManager
     {
         if (_abilities.Remove(ability))
         {
-            if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
-            {
-                RemoveWatchedDeaths(watch);
-                return true;
-            }
-
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && ForCombatForecast(trigger)) _combatForecastTriggers?.Remove(trigger);
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
@@ -458,9 +447,7 @@ public partial class TriggerManager
         {
             _abilitiesSnapshot = _abilities.Count == 0
                 ? Array.Empty<ITriggeredAbility>()
-                : _watchedDeaths is null ? _abilities.ToArray()
-                    : _abilities.Where(static ability =>
-                        ability is not TriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram }).ToArray();
+                : _abilities.ToArray();
             _tappedMana = _abilitiesSnapshot.OfType<TappedForManaAbility>().ToArray();
             _addedMana = _abilitiesSnapshot.OfType<ManaAddedAbility>().ToArray();
             _abilitiesDirty = false;
@@ -905,9 +892,6 @@ public partial class TriggerManager
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.
     internal void MatchDepartures(ReadOnlySpan<CardMovedEvent> moves)
     {
-        if (_watchedDeaths is not null)
-            foreach (var move in moves)
-                MatchWatchedDeaths(move);
         if (_lookBack.Count == 0) return;
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
@@ -1627,7 +1611,6 @@ public partial class TriggerManager
         _abilities.Clear();
         _combatForecastTriggers?.Clear();
         _lookBack.Clear();
-        _watchedDeaths = null;
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;
         _onTargetsChosen = 0;
