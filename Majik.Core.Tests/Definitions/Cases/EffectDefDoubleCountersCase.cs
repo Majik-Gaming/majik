@@ -11,5 +11,6 @@ internal sealed class EffectDefDoubleCountersCase : RecordCase<EffectDef.DoubleC
     [
         new EffectDef.DoubleCounters(new Affected.Target(1)),
         new EffectDef.DoubleCounters(new Affected.Target(0), CounterType.PlusOnePlusOne),
+        new EffectDef.DoubleCounters(new Affected.Target(0)) { EarlierTargetWords = "it" },
     ];
 }

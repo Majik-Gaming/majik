@@ -1,33 +1,77 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>One public-board valuation of a counter doubling (CR 701.10e), for casts, modes, activations and target choices.</summary>
 internal static class DoubleCountersPolicy
 {
-    internal static bool? Worth(IActivatedAbility ability, GameContext game) =>
-        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.DoubleCounters effect } frame, Source: ICard source }
-            ? Evaluate(effect, game, source, target => ForTarget(effect, frame.Targets[target.Slot], new TargetChooser(game.Self, source), game))
-            : null;
+    internal static bool? Worth(IActivatedAbility ability, GameContext game)
+    {
+        if (ability is not ActivatedAbility
+            { Definition: ActivatedAbilityDef { Effect: EffectDef.DoubleCounters effect } frame, Source: ICard source })
+            return null;
+        var price = frame.Costs.OfType<CostDef.Mana>().Sum(cost => ManaCost.Parse(cost.Cost).TotalValue);
+        return Evaluate(effect, new TargetChooser(game.Self, source), game,
+            effect.Who is Affected.Target target ? frame.Targets[target.Slot] : null, price);
+    }
 
     internal static bool? Worth(EffectDef? effect, Func<int, TargetSpec> spec, TargetChooser chooser, GameContext game)
     {
         if (effect is not EffectDef.DoubleCounters doubling) return null;
-        return Evaluate(doubling, game, chooser.Source, target => ForTarget(doubling, spec(target.Slot), chooser, game));
+        return Evaluate(doubling, chooser, game, doubling.Who is Affected.Target target ? spec(target.Slot) : null);
     }
 
-    private static double ForTarget(EffectDef.DoubleCounters effect, TargetSpec spec, TargetChooser chooser, GameContext game) =>
-        WorthCandidates(TargetEvaluator.Candidates(spec, game, chooser), spec.Min, spec.Max, game.Self, effect.Counter);
+    internal static bool? WorthKicker(SpellDefinition printed, ICard source, GameContext game)
+    {
+        var kicked = printed.Kicked!;
+        var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
+        var extras = Doublings(kicked.Effect).Except(Doublings(printed.Effect)).ToArray();
+        if (extras.Length == 0) return kicked.Effect is EffectDef.DoubleCounters ? false : null;
+        if (kicked.Effect is EffectDef.Sequence sequence
+            && !sequence.Steps.Where(step => step is not EffectDef.DoubleCounters).SequenceEqual(OtherSteps(printed.Effect)))
+            return null;
+        return extras.Any(effect => Worth(effect, slot => kicked.TargetRequests[slot].Spec, chooser, game) == true);
 
-    private static bool? Evaluate(EffectDef.DoubleCounters effect, GameContext game, object? source,
-        Func<Affected.Target, double> worthTarget) =>
-        Forecast(effect, game, game.Self, source, worthTarget) is { } worth ? worth > 0 : null;
+        static IEnumerable<EffectDef.DoubleCounters> Doublings(EffectDef? effect)
+        {
+            if (effect is EffectDef.DoubleCounters doubling) return [doubling];
+            return (effect as EffectDef.Sequence)?.Steps.OfType<EffectDef.DoubleCounters>() ?? [];
+        }
+
+        static IEnumerable<EffectDef> OtherSteps(EffectDef? effect)
+        {
+            if (effect is EffectDef.Sequence sequence) return sequence.Steps.Where(step => step is not EffectDef.DoubleCounters);
+            return effect is null or EffectDef.DoubleCounters ? [] : [effect];
+        }
+    }
+
+    internal static IReadOnlyList<IAdditionalCost>? PayableKicker(ICard card, IAlternativeCost? alternative, GameContext game)
+    {
+        if (PrintedCastCosts.Kicker(card) is null
+            || game.SpellDefinitions?.Invoke(card, game.Self) is not { Kicked: not null } printed
+            || WorthKicker(printed, card, game) != true) return null;
+        var option = CastOptions.Candidates(game.Self, game).FirstOrDefault(candidate =>
+            candidate.Card == card && candidate.Kind == CastOptions.KickedKind && Equals(candidate.Alternative, alternative));
+        return option is null ? null : new OfferDryRun(game, game.Self.Game?.Services.Effects).Offer(option)?.Additional;
+    }
+
+    private static bool? Evaluate(EffectDef.DoubleCounters effect, TargetChooser chooser, GameContext game, TargetSpec? spec,
+        int price = 0)
+    {
+        var worth = Forecast(effect, game, game.Self, chooser.Source, _ => spec is null ? 0
+            : WorthCandidates(TargetEvaluator.Candidates(spec, game, chooser), spec.Min, spec.Max, game.Self, effect.Counter));
+        return worth is { } value ? value > 0 && value >= price : null;
+    }
 
     internal static double? Forecast(EffectDef.DoubleCounters effect, GameContext game, Player self, object? source,
         Func<Affected.Target, double> worthTarget)
@@ -41,15 +85,21 @@ internal static class DoubleCountersPolicy
     internal static IReadOnlyList<object>? Pick(Player self, TargetRequest request)
     {
         if (request.CopyRetarget is not null) return null;
-        var (effect, slot) = TargetEffect.InstructionOf(request.Effect, request, request.PrintedSlot ?? request.RequirementIndex);
-        if (At(effect, slot) is not { } doubling) return null;
+        if (Aimed(request, request.RequirementIndex) is not { } doubling) return null;
         return [.. request.LegalCandidates.Select(candidate => (Candidate: candidate, Worth: Value(candidate, self, doubling.Counter)))
             .OrderByDescending(candidate => candidate.Worth).Take(request.MaxTargets)
             .Where((pick, index) => index < request.MinTargets || pick.Worth > 0)
             .Select(pick => pick.Candidate)];
     }
 
-    private static EffectDef.DoubleCounters? At(EffectDef? effect, int slot)
+    internal static EffectDef.DoubleCounters? Aimed(TargetRequest request, int slot)
+    {
+        // A mode's request carries the doubling for its own slot. Its prompt index is relative to the chosen modes.
+        if (request.ModeIndex.HasValue && request.Effect is EffectDef.DoubleCounters chosen) return chosen;
+        return At(request.Effect, request.PrintedSlot ?? slot);
+    }
+
+    internal static EffectDef.DoubleCounters? At(EffectDef? effect, int slot)
     {
         if (effect is EffectDef.DoubleCounters { Who: Affected.Target target } doubling && target.Slot == slot)
             return doubling;
@@ -81,21 +131,16 @@ internal static class DoubleCountersPolicy
         if (kind is { } selected) return ValueOf(selected, permanent.Counters.Count(selected));
         var total = 0.0;
         foreach (var (type, count) in permanent.Counters.All)
-        {
-            var value = ValueOf(type, count);
-            if (sameSide && value < 0) return value;
-            total += value;
-        }
+            total += ValueOf(type, count);
         return total;
 
         double ValueOf(CounterType type, int count)
         {
             if (count <= 0 || !CountersService.CanPut(new Effects.CounterAddIntent(permanent, type, count) { PutBy = self }))
                 return 0;
-            var harmful = type == CounterType.MinusOneMinusOne || type == CounterType.Stun;
             var magnitude = type == CounterType.Charge && StationPolicy.NextSymbol(permanent, count) is { } threshold
                 && count * 2L >= threshold ? count + 3.0 : count;
-            return harmful == sameSide ? -magnitude : magnitude;
+            return CounterWords.HolderValue(permanent, type) * (sameSide ? magnitude : -magnitude);
         }
     }
 }

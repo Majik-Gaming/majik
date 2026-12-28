@@ -395,10 +395,8 @@ public static partial class CastJudge
     {
         if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
 
-        if (game.SpellDefinitions?.Invoke(card, game.Self)?.Kicked is { } kicked
-            && DoubleCountersPolicy.Worth(kicked.Effect, slot => kicked.TargetRequests[slot].Spec,
-                new TargetChooser(game.Self, card, SourceIsSpell: true), game) is { } doubling)
-            return doubling;
+        if (game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
+            && DoubleCountersPolicy.WorthKicker(printed, card, game) is { } doubling) return doubling;
 
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)

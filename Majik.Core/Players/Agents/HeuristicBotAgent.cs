@@ -302,7 +302,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return new PriorityAction.CastSpell(
             best.Card,
             Array.Empty<object>(),
-            AlternativeCost: best.Alt);
+            AlternativeCost: best.Alt,
+            AdditionalCosts: DoubleCountersPolicy.PayableKicker(best.Card, best.Alt, ctx));
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,

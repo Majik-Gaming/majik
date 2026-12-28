@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -32,6 +33,7 @@ public sealed class DoubleCountersActivationInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
+    [SecondEffectCase]
     public async Task EveryCardDoublesItsRecipients(string name)
     {
         await Play(name, 2);
@@ -61,7 +63,7 @@ public sealed class DoubleCountersActivationInAGameTests
                 game.Place(you, TokenFactory.CreateTreasure(you));
         }
 
-        game.Place(you, "Doubling Season");
+        await ScenarioKit.PutReplacement(game, you, "Vorinclex, Monstrous Raider");
         game.AddMana(you, "CCCCCCGGUU");
         Assert.True(await game.ActivateAsync(you, activation, frame.Targets.Count > 0 ? [target] : []));
         await game.ResolveAsync();

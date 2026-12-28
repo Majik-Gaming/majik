@@ -11,7 +11,11 @@ internal sealed class DoubleCountersSpellGame : BoardSpellGame
     internal override string Row => "double-counters";
     internal override string Words => "double the number of each kind of counter on target creature";
     internal override IEnumerable<string> OtherWords =>
-        ["double the number of +1/+1 counters on target creature", "double the number of each kind of counter on target artifact"];
+        [
+            "double the number of +1/+1 counters on target creature",
+            "double the number of each kind of counter on target artifact",
+            "put a +1/+1 counter on target creature you control, then double the number of each kind of counter on that creature",
+        ];
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
@@ -22,9 +26,13 @@ internal sealed class DoubleCountersSpellGame : BoardSpellGame
             CountersService.Add(target, CounterType.Charge, 1);
         }
         var all = words.Contains("each kind", StringComparison.Ordinal);
-        var multiplier = 1 << casters.Count;
+        var resolutions = words.Contains("you control", StringComparison.Ordinal)
+            ? casters.Count(caster => caster == target.Controller) : casters.Count;
+        var multiplier = 1 << resolutions;
+        var placedFirst = words.StartsWith("put ", StringComparison.Ordinal);
+        var size = placedFirst ? 4 * multiplier - 2 : 2 * multiplier;
         return new(() => $"{target.Counters.Count(CounterType.PlusOnePlusOne)} {target.Counters.Count(CounterType.Charge)}",
-            $"{2 * multiplier} {(all ? multiplier : 1)}")
+            $"{size} {(all ? multiplier : 1)}")
         {
             Chosen = [target],
         };

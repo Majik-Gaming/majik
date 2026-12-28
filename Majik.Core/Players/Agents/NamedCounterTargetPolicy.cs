@@ -71,6 +71,7 @@ public static class NamedCounterTargetPolicy
     private static int Value(object candidate, int count, CounterType kind, Player self)
     {
         if (count <= 0 || candidate is not Permanent permanent || permanent.Controller != self) return 0;
+        if (CounterWords.HolderValue(permanent, kind) <= 0) return 0;
         var value = 0;
         var before = permanent.Counters.Count(kind);
         if (kind == CounterType.Charge && StationPolicy.NextSymbol(permanent, before) is { } station)

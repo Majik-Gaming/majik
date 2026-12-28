@@ -14,11 +14,7 @@ public sealed class DoubleCountersEffectFamily : INodeFamily<EffectDef.DoubleCou
     private const string NamedKind = " counters";
     private const string On = " on ";
     private const string EachOf = "each of ";
-
-    private static readonly CounterType[] RulesCounters =
-        [CounterType.Defense, CounterType.Loyalty, CounterType.Lore, CounterType.Level, CounterType.Time];
-
-    private static string NameOf(CounterType counter) => counter.Name.ToLowerInvariant();
+    internal const string AfterPlacement = ", then " + Prefix;
 
     public string Id => "effect.double-counters";
     public NodeKind Kind => NodeKind.Effect;
@@ -27,20 +23,8 @@ public sealed class DoubleCountersEffectFamily : INodeFamily<EffectDef.DoubleCou
 
     public EffectDef.DoubleCounters? Read(Phrase phrase, IGrammar grammar)
     {
-        if (!phrase.Text.StartsWith(Prefix, StringComparison.Ordinal)) return null;
-        var on = phrase.Text.IndexOf(On, Prefix.Length, StringComparison.Ordinal);
-        if (on < 0) return null;
-        var kind = phrase.Text[Prefix.Length..on];
-        CounterType? counter = null;
-        if (kind != EveryKind)
-        {
-            if (!kind.EndsWith(NamedKind, StringComparison.Ordinal)) return null;
-            var name = kind[..^NamedKind.Length];
-            counter = CounterWords.Of(name)?.Counter ?? Array.Find(RulesCounters, known => NameOf(known) == name);
-            if (counter is null) return null;
-        }
-
-        var words = phrase.Text[(on + On.Length)..];
+        if (ReadWords(phrase.Text) is not { } parsed) return null;
+        var (counter, words) = parsed;
         if (words == "it" || SelfReference.IsWholeReference(words, phrase.Card))
             return EffectPhrases.Subject(grammar, phrase, words) is (Affected.ThisObject or Affected.TriggeringPermanent) and var namedObject
                 ? new(namedObject, counter) : null;
@@ -56,16 +40,60 @@ public sealed class DoubleCountersEffectFamily : INodeFamily<EffectDef.DoubleCou
             counter);
     }
 
+    private static (CounterType? Counter, string Who)? ReadWords(string text)
+    {
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+        var on = text.IndexOf(On, Prefix.Length, StringComparison.Ordinal);
+        if (on < 0) return null;
+        var kind = text[Prefix.Length..on];
+        var who = text[(on + On.Length)..];
+        if (kind == EveryKind) return (null, who);
+        if (!kind.EndsWith(NamedKind, StringComparison.Ordinal)) return null;
+        var name = kind[..^NamedKind.Length];
+        var counter = CounterWords.ForDoubling(name)?.Counter;
+        return counter is null ? null : (counter, who);
+    }
+
+    /// <summary>CR 601.2c, 608.2b–c. A placement followed by doubling on “it” or “that creature” has one target.
+    /// The number the second step reads includes the counters actually placed by the first, after replacements.</summary>
+    internal static EffectDef.Instructions? ReadAfterPlacement(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!text.StartsWith("put ", StringComparison.Ordinal)) return null;
+        var split = text.IndexOf(AfterPlacement, StringComparison.Ordinal);
+        if (split < 0 || ReadWords(text[(split + ", then ".Length)..]) is not { } parsed) return null;
+        var (counter, pronoun) = parsed;
+        if (pronoun is not ("it" or "that creature")) return null;
+        var first = phrase with { Text = text[..split] };
+        var probe = Grammar.Engine.Start(phrase.Card);
+        if (probe.Read<EffectDef.PutCounters>(NodeKind.Effect, first) is not { Who: Affected.Target { Distributive: false } }
+            || probe.Targets is not [var spec] || !IsPermanentTarget(spec)
+            || pronoun == "that creature" && !spec.Description.StartsWith("target creature", StringComparison.Ordinal))
+            return null;
+        if (grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, first) is not { Who: Affected.Target target } put) return null;
+        return new EffectDef.Instructions(Seq.Of<EffectDef>(put, new EffectDef.DoubleCounters(target, counter)
+        {
+            EarlierTargetWords = pronoun,
+        })) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) };
+    }
+
+    internal static bool IsPlacementThenDouble(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.CommaThen],
+        Steps: [EffectDef.PutCounters { Who: Affected.Target put },
+            EffectDef.DoubleCounters { Who: Affected.Target doubled, EarlierTargetWords: "it" or "that creature" }],
+    } && put == doubled;
+
     internal static bool IsPermanentTarget(TargetSpec spec) =>
         spec is { Filter: ZoneSelector { Zone: ZoneType.Battlefield }, MaximumQuantity: null, CountIsX: false };
 
     public string Render(EffectDef.DoubleCounters node, IRenderer renderer)
     {
         var kind = node.Counter is null ? EveryKind
-            : (CounterWords.Of(node.Counter)?.Word ?? NameOf(node.Counter)) + NamedKind;
-        var subject = node.Who is Affected.Target target
+            : (CounterWords.ForDoubling(node.Counter)?.Word ?? node.Counter.Name.ToLowerInvariant()) + NamedKind;
+        var subject = node.EarlierTargetWords ?? (node.Who is Affected.Target target
             ? (target.Distributive && !target.NoEach ? EachOf : "") + renderer.Render(NodeKind.Filter, renderer.Target(target.Slot))
-            : renderer.Render(NodeKind.Filter, node.Who);
+            : renderer.Render(NodeKind.Filter, node.Who));
         return Prefix + kind + On + subject;
     }
 

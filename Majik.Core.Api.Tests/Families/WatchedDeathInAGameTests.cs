@@ -231,7 +231,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Card SourceCard(Player owner, TriggeredWords words, TriggeredAbilityDef? frame)
     {
         // CR 301.5, 303.4m: an attachment names its host by either word.
-        var definition = TriggeredLineGames.NamesAHost(words.Trigger)
+        var definition = words.Own is DoubleCountersEffectGame && words.Subject == "enchanted creature"
+            ? CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            : words.Own is DoubleCountersEffectGame && words.Subject == "equipped creature"
+            ? CardDefinition.Artifact("Fixture Source", "").WithSubtype(CardSubtype.Equipment)
+            : TriggeredLineGames.NamesAHost(words.Trigger)
             || words.Trigger is AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted
                 or AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
