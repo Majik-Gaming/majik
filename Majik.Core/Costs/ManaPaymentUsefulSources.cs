@@ -18,7 +18,7 @@ namespace Majik.Core.Costs;
 public sealed partial class ManaPaymentResolver
 {
     /// <summary>The most states one source's question searches. A source left
-    /// undecided is not listed; naming it is still judged in full.</summary>
+    /// undecided is listed if it may help; naming it has its own budget.</summary>
     internal int ListQuestionStates { get; init; } = 2_000;
 
     /// <summary>Sources this resolver's lists left undecided at
@@ -112,17 +112,17 @@ public sealed partial class ManaPaymentResolver
                 var witness = fixedBoard ? AmongFew(i) : null;
                 if (witness is null)
                 {
-                    witness = Asked(useful, i);
+                    witness = Asked(useful, i, limit);
                     if (witness is null && fixedBoard && LastSearchStates >= ListQuestionStates) ListQuestionsCut++;
                 }
                 Keep(i, witness is null ? null : SourceOptionOf(cards[i], Helping(i, witness)));
             }
 
-            List<IManaAbility>? Asked(IReadOnlyList<IReadOnlyList<IManaAbility>> from, int source)
+            List<IManaAbility>? Asked(IReadOnlyList<IReadOnlyList<IManaAbility>> from, int source, SearchLimitStatus? status)
             {
                 LastSearchStates = 0;
                 return FindPayment(payer.ManaPool, from, mana, spend, everySource: false, required: source,
-                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue, limitStatus: limit);
+                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue, limitStatus: status);
             }
 
             // CR 601.2g — a payment from some of the sources is one from all of
@@ -135,11 +135,24 @@ public sealed partial class ManaPaymentResolver
                     || useful[at].Any(a => a.ExtraCost?.Mana is not null)
                     || found!.Any(a => ReferenceEquals(a.Source, cards[at]))).ToList();
                 return few.Count == cards.Count ? null
-                    : Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source));
+                    : Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source), null);
             }
 
             IReadOnlyList<IManaAbility> Helping(int i, List<IManaAbility> witness) =>
                 helpful[i].Count == 0 ? [witness.First(a => ReferenceEquals(a.Source, cards[i]))] : helpful[i];
+        }
+        if (limit.Reached)
+        {
+            // A missed witness eliminates nothing. Fixed-board proofs can
+            // still rule out outputs that cannot help any remaining split.
+            var possible = proof is null ? null : splits.Select(split => Useful(WaysWithMana(cost.PayPhyrexian(split)))).ToArray();
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (listed[i] is not null) continue;
+                var mayHelp = possible is null ? options[i]
+                    : options[i].Where(ability => possible.Any(split => split[i].Contains(ability))).ToArray();
+                if (mayHelp.Count != 0) listed[i] = SourceOptionOf(cards[i], mayHelp);
+            }
         }
         searchLimitReached = limit.Reached;
         return listed.OfType<ManaSourceOption>().ToList();

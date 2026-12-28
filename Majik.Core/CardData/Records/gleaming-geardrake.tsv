@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gleaming Geardrake	hash	557d21b60fe9a60f	
+Gleaming Geardrake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Artifact Creature — Drake 1/1
+Gleaming Geardrake	1	family:combat-keyword(flying)	Flying
+Gleaming Geardrake	2	family:investigate(you;1;this enters)	When this creature enters, investigate.
+Gleaming Geardrake	3	family:triggered(watched-event;Whenever you sacrifice an artifact^ put a +1/+1 counter on ~.)	Whenever you sacrifice an artifact, put a +1/+1 counter on this creature.

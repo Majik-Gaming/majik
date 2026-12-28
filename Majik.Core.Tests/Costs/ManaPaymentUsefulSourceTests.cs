@@ -700,8 +700,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
         }
     }
 
-    // A source the list's state limit leaves undecided is left out of the list,
-    // and naming it still pays.
+    // A source the list's limit leaves undecided is still offered with a reason.
     [Fact]
     public void ASourceAQuestionIsCutFor_IsStillPaidWhenNamed()
     {
@@ -714,11 +713,11 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
             .Sources.Select(s => s.Source).Should().Equal(forest, signet);
 
         var cut = new ManaPaymentResolver(game.Services.Effects) { ListQuestionStates = 1 };
-        var listed = cut.OptionsFor(game.Alice, cost, spend: null, exclude: null, autoAvailable: true)
-            .Sources.Select(s => s.Source).ToList();
+        var options = cut.OptionsFor(game.Alice, cost, spend: null, exclude: null, autoAvailable: true);
 
         cut.ListQuestionsCut.Should().BePositive();
-        listed.Should().NotContain(signet);
+        options.Sources.Select(s => s.Source).Should().Equal(forest, signet);
+        options.AutoPayUnavailable.Should().Be(ManaPaymentResolver.ListIncomplete);
         cut.ProblemWith(game.Alice, cost, [forest, signet], spend: null, exclude: null, "x").Should().BeNull();
     }
 }

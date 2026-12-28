@@ -64,6 +64,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Mistmeadow Vanisher"] = nameof(BecomesTappedInAGameTests.ADelayedReturnAsksTheSagaOwnerForItsReadAheadChapter),
         ["Temporal Tribulation"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Esika's Chariot"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
+        ["Sorcerer's Broom"] = nameof(SacrificeTriggerRulesTests.AQueuedBroomThatBecomesASagaCopiesItsReadAheadEntry),
         ["Irenicus's Vile Duplication"] = nameof(Families.TokenCopyOriginalsInAGameTests.AnAnimatedSaga_IsCopiedAsASaga_WhichAsksForItsChapter),
         ["Jurati, Cordial Queen"] = nameof(ReadAheadEntryInAGameTests.ASagaTokenCopiedByACombatHit_AsksForItsChapter),
         ["Kodama of the East Tree"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),

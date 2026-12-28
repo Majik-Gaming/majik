@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ulvenwald Mysteries	hash	68a2e6ca3e089788	
+Ulvenwald Mysteries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Ulvenwald Mysteries	1	family:triggered(watched-event;Whenever a nontoken creature you control dies^ investigate.)	Whenever a nontoken creature you control dies, investigate.
+Ulvenwald Mysteries	2	family:triggered(watched-event;Whenever you sacrifice a Clue^ create a 1/1 white Human Soldier creature token.)	Whenever you sacrifice a Clue, create a 1/1 white Human Soldier creature token.

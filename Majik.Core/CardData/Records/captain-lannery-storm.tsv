@@ -1,0 +1,6 @@
+card	line	proved by	text
+Captain Lannery Storm	hash	9d8d1853fc55e23e	
+Captain Lannery Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Human Pirate 2/2
+Captain Lannery Storm	1	family:combat-keyword(haste)	Haste
+Captain Lannery Storm	2	family:triggered(watched-event;Whenever ~ attacks^ create a Treasure token.)	Whenever Captain Lannery Storm attacks, create a Treasure token.
+Captain Lannery Storm	3	family:triggered(watched-event;Whenever you sacrifice a Treasure^ ~ gets +1/+0 until end of turn.)	Whenever you sacrifice a Treasure, Captain Lannery Storm gets +1/+0 until end of turn.

@@ -9,10 +9,12 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -154,7 +156,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
-        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, LifeGain, Unmeasured,
+        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, LifeGain, Sacrifice, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -221,6 +223,11 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line.StartsWith(LifeGainEventGame.Head + ", ", StringComparison.Ordinal)) return Drive.LifeGain;
+        if (line.StartsWith(SacrificeTriggerFamily.Head, StringComparison.Ordinal)
+            && line.IndexOf(',') is var comma && comma > SacrificeTriggerFamily.Head.Length
+            && SacrificeTriggerFamily.ReadHead(line[..comma], null) is
+                { What: ObjectFilter.AnyObject or ObjectFilter.HasCardType { Type: CardType.Creature } })
+            return Drive.Sacrifice;
         if (line.StartsWith(AttachedCombatDamageEventGame.Equipped + ", you gain ", StringComparison.Ordinal)
             && line.EndsWith(AttachedHitLifeReturnEffectGame.Return + ".", StringComparison.Ordinal))
             return Drive.EquippedHit;
@@ -275,8 +282,9 @@ public sealed class TriggeredMayInventoryTests
         // behind, including a creature that can pay for a specified subtype (CR 118.3, 702.73a).
         string[] tapFodder = tapPayment ? ["Universal Automaton", "Grizzly Bears"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
+        string[] outlet = drive == Drive.Sacrifice ? ["Viscera Seer"] : [];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
-                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food, .. tapFodder]
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food, .. tapFodder, .. outlet]
                     : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder],
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
@@ -395,6 +403,12 @@ public sealed class TriggeredMayInventoryTests
                 break;
             case Drive.LifeGain:
                 steps.Add(() => LiveTable.Cast(H("Sacred Nectar")));
+                break;
+            case Drive.Sacrifice:
+                var seer = t.In(t.Alice, ZoneType.Battlefield, "Viscera Seer");
+                var sacrifice = Assert.Single(seer.Abilities.OfType<IActivatedAbility>());
+                t.PreferNames.Add(bears.Name);
+                steps.Add(() => new ActivateAbilityCommand(seer.InstanceId, sacrifice.Id));
                 break;
             case Drive.EquipmentEnters:
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });

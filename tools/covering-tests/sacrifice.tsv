@@ -1,0 +1,2 @@
+Majik.Core/Definitions/Frames/TriggerDef.Sacrifices.cs	Majik.Core.Tests	class	CardText.WatchedEventRoutingGuardTests	-	A discovered sacrifice event supplies its own route and source
+Majik.Core/CardText/Families/TriggeredRows/SacrificeRow.cs	Majik.Core.Api.Tests	class	Families.SacrificeTriggerRulesTests	-	Real sacrifice payments and simultaneous departures at two and four seats

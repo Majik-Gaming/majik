@@ -175,10 +175,11 @@ public sealed partial class SquadPaymentInAGameTests
     }
 
     [Theory]
-    [InlineData(null, 5, 5)]
-    [InlineData(0, 5, 11)]
+    [InlineData(null, false)]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
     [ExpectsContainedFault]
-    public async Task ASearchThatStopsAtItsLimitOffersNoMoreThanTheBoardCouldEverPay(int? stateLimit, int least, int most)
+    public async Task ASearchThatStopsLeavesSquadOpenForAnExactAnswer(int? stateLimit, bool fourSeats)
     {
         const string name = "Grizzly Bears";
         using var stop = new CancellationTokenSource(HangGuard.Bound);
@@ -186,10 +187,18 @@ public sealed partial class SquadPaymentInAGameTests
         var repo = EmbeddedCardRepository.Shared;
         ICard Shell(string cardName) => DeckCardShellBuilder.Build(repo.GetByName(cardName)!);
         var deck = Enumerable.Repeat("Wastes", 20).ToArray();
-        string[] lands = [.. Enumerable.Repeat("Forest", 6), .. Enumerable.Repeat("Unknown Shores", 6)];
-        using var game = GameFacade.Create(new GameSetup(
-            [new SeatSetup("Alice", deck.Concat(lands).Append(name).Select(Shell).ToArray()),
-                new SeatSetup("Bob", deck.Select(Shell).ToArray())],
+        string[] lands = ["Forest", "Forest", "Unknown Shores", "Unknown Shores"];
+        var seats = new List<SeatSetup>
+        {
+            new("Alice", deck.Concat(lands).Append(name).Select(Shell).ToArray()),
+            new("Bob", deck.Select(Shell).ToArray()),
+        };
+        if (fourSeats)
+        {
+            seats.Add(new("Carol", deck.Select(Shell).ToArray()));
+            seats.Add(new("Dan", deck.Select(Shell).ToArray()));
+        }
+        using var game = GameFacade.Create(new GameSetup(seats,
             repo, new GameOptions
             {
                 DefinitionOverrides = new Dictionary<string, CardDefinition> { [name] = SquadFixture(name, "{U}", "{U}").Build() },
@@ -212,9 +221,15 @@ public sealed partial class SquadPaymentInAGameTests
         await game.SubmitAsync(LiveTable.Cast(card) with { PlayerId = ask.PlayerId }, stop.Token);
         ask = await prompts.Reader.ReadAsync(stop.Token);
 
-        // Six Forests pay for six filters: {U} and five times {U}. Twelve lands never make more than twelve mana.
         Assert.Contains(nameof(ChooseXCommand), ask.ExpectedKinds);
-        Assert.InRange(Assert.IsType<int>(ask.MaxX), least, most);
+        Assert.Equal(stateLimit is null ? 1 : (int?)null, ask.MaxX);
+        await game.SubmitAsync(new ChooseXCommand(1) { PlayerId = ask.PlayerId }, stop.Token);
+        ask = await prompts.Reader.ReadAsync(stop.Token);
+        var ids = game.Alice.Zones.Battlefield.GetCards().Where(card => lands.Contains(card.Name))
+            .Select(card => card.InstanceId).ToList();
+        await game.SubmitAsync(new ChooseManaCommand(ids) { PlayerId = ask.PlayerId }, stop.Token);
+        _ = await prompts.Reader.ReadAsync(stop.Token);
+        Assert.Equal(1, Assert.Single(Assert.IsAssignableFrom<Majik.Core.Spells.Spell>(game.LiveStack.Top).SquadPaid).Times);
         Assert.Equal(stateLimit is null, diagnostics.Faults.Count == 0);
     }
 }

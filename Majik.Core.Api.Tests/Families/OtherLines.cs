@@ -66,6 +66,15 @@ internal static class OtherLines
             },
         });
 
+    /// <summary>Activation proofs isolate the printed cost and effect. Separate games play the sibling sacrifice
+    /// firing above that activation (CR 603.3b).</summary>
+    internal static void SilenceSacrificeSiblings(TestGame game, object fixture, Permanent source, Seq<CostDef> costs)
+    {
+        if (costs.Any(cost => cost is CostDef.Sacrifice or CostDef.SacrificeSelf))
+            game.Services.Triggers.AddAbilitySuppression(fixture, trigger => trigger is TriggeredAbility
+                { Definition.When: TriggerDef.Sacrifices } && ReferenceEquals(trigger.Source, source));
+    }
+
     public static void Answer(TestGame game, CardEntity row) => Answer(game, row, game.Alice, game.Bob);
 
     /// <summary>Queues <paramref name="you"/>'s answers for the prompts of <paramref name="row"/>'s
