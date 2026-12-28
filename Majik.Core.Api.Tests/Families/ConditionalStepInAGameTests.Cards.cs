@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[OwnCardRows("Exercises each newly read condition and the printed action it controls at two and four seats.")]
+[Trait("NotAGuard", "Plays focused game scenarios and supplies the activation family's line game.")]
 [PlaysFamily(ActivatedConditionalStepsFamily.FamilyName)]
 public sealed partial class ConditionalStepInAGameTests
 {

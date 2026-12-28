@@ -28,6 +28,16 @@ public sealed partial class ConditionalStepInAGameTests
         + "If the player is your opponent and has four or more cards in hand, this enchantment deals 2 damage to that player.";
 
     [Theory]
+    [InlineData(EachPlayerStepEventGame.End, true)]
+    [InlineData("At the beginning of your end step", false)]
+    [InlineData("Whenever this creature attacks", false)]
+    public void TheTriggerProductRequiresAnEventPlayerForTheConditionalStep(string head, bool allowed)
+    {
+        const string words = "draw a card. If the player is your opponent and has four or more cards in hand, you gain 2 life";
+        Assert.Equal(allowed, TriggerProductGame.Allowed(head, words));
+    }
+
+    [Theory]
     [InlineData(2, 2, false, 2)]
     [InlineData(4, 2, false, 2)]
     [InlineData(4, 1, false, 0)]
