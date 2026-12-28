@@ -2,8 +2,11 @@ using System.Text.Json;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Simulation;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
@@ -152,13 +155,13 @@ public static class KeywordBinder
         }
         // The keyword-name list has neither the number nor reliable occurrence counts.
         result.AddRange(PrintedKeywordLines.Parse(entity.OracleText)
-            .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k)
+            .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k) || k.Name == PrintedManaWardDef.WardKeyword
                 || k is { Name: Myriad.Keyword or StormHelper.Keyword or Demonstrate.Keyword, Parameter: null }));
         return result;
     }
 
     private static bool NeedsPrintedDetails(string name) =>
-        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name is Myriad.Keyword or StormHelper.Keyword or Demonstrate.Keyword;
+        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name is Myriad.Keyword or StormHelper.Keyword or Demonstrate.Keyword or PrintedManaWardDef.WardKeyword;
 
     public static void Bind(ICard card, CardEntity entity, Player controller,
         ContinuousEffectsService? effects = null)
@@ -173,6 +176,7 @@ public static class KeywordBinder
         BindBlockingRestrictions(card, entity, controller);
         BindCombatDeclarations(card, entity, controller);
         BindFaceDownCast(card, entity, controller);
+        if (card is Permanent wardBearer) BindPrintedManaWard(wardBearer, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         List<PrintedKeyword>? numbered = null;
         if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);
@@ -313,6 +317,39 @@ public static class KeywordBinder
             if (creature.Controller == null) creature.SetController(controller);
             card.AddAbility(EvokeFactory.Build(creature));
         }
+    }
+
+    // CR 702.21a. The legacy route and the definition route build the same ward.
+    private static void BindPrintedManaWard(Permanent bearer, CardEntity entity, Player controller)
+    {
+        if (entity.OracleText?.Contains("ard {", StringComparison.Ordinal) != true) return;
+
+        var printed = PrintedLines.Of(entity).Where(LineText.IsUnconditional)
+            .Where(line => line.Text.Contains("ard {", StringComparison.Ordinal))
+            .SelectMany(line => PrintedManaWardFamily.ReadList(line.Text) ?? default)
+            .OfType<PrintedManaWardDef>().ToArray();
+        if (printed.Length == 0) return;
+
+        var markers = bearer.AbilitiesOnUpFace.OfType<KeywordAbility>()
+            .Where(marker => marker.Keyword == PrintedManaWardDef.WardKeyword).ToArray();
+        if (!markers.Select(marker => marker.Parameter).SequenceEqual(printed.Select(ward => ward.Price.Cost)))
+        {
+            foreach (var marker in markers) bearer.RemoveAbility(marker);
+            foreach (var ward in printed) bearer.AddAbility(ward.Marker(bearer, controller));
+        }
+
+        var existing = bearer.AbilitiesOnUpFace.OfType<TriggeredAbility>().Where(trigger => !trigger.IsGranted
+            && trigger.Program is TriggerProgram.WardProgram
+            {
+                Kind: WardTriggerWiring.WardTriggerKind.SpellOrAbility,
+                Payment: WardTriggerWiring.WardPayment.Mana,
+            }).ToArray();
+        if (existing.Select(trigger => ((TriggerProgram.WardProgram)trigger.Program!).Mana)
+            .SequenceEqual(printed.Select(ward => ValueObjects.ManaCost.Parse(ward.Price.Cost))))
+            return;
+
+        foreach (var trigger in existing) bearer.RemoveAbility(trigger);
+        foreach (var ward in printed) bearer.AddAbility(ward.Build(bearer, controller));
     }
 
     // A keyword whose printed instances each carry a number: the name list of a card has neither the number nor how often.

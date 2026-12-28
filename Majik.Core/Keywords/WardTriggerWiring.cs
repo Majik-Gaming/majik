@@ -37,7 +37,7 @@ namespace Majik.Core.Keywords;
 /// On resolution the bound <see cref="WardEffect"/> charges its
 /// <see cref="WardEffect.PaymentCost"/> against the targeting player; if they
 /// can't (or, in v1's pay-when-able posture, won't) pay, the spell/ability is
-/// countered (CR 701.5b — a countered spell goes to its owner's graveyard; a
+/// countered (CR 701.6a — a countered spell goes to its owner's graveyard; a
 /// countered ability simply ceases to exist). The counter reaches the LIVE
 /// stack via <see cref="ResolutionContext.Game"/> (<c>ctx.Game.Stack</c>,
 /// CR 608) — the <see cref="Majik.Core.Services.StackResolver"/> hands every
@@ -111,11 +111,14 @@ public static class WardTriggerWiring
             // warded permanent's own controller's spells/abilities.
             var sourceController = e.TargetingController;
             if (sourceController == null) return false;
-            if (ReferenceEquals(sourceController, controller)) return false;
+            if (sourceController.Id == controller.Id || controller.Game?.AreOpponents(controller.Id, sourceController.Id) == false)
+                return false;
 
             // CR 702.21a — "this permanent becomes the target": the warded
             // permanent must be among the chosen targets.
-            return e.Targets.Any(target => TargetIsPermanent(target, permanent));
+            for (var index = 0; index < e.Targets.Count; index++)
+                if (TargetIsPermanent(e.Targets[index], permanent)) return true;
+            return false;
         });
 
         var counterEffect = new Effect(
@@ -140,12 +143,12 @@ public static class WardTriggerWiring
                     ? (m.Cost, (IReadOnlyList<Majik.Core.Costs.ICost>)Array.Empty<Majik.Core.Costs.ICost>())
                     : (Majik.Core.ValueObjects.ManaCost.Zero, new[] { ward.PaymentCost });
                 if (await Majik.Core.Primitives.PayUnlessCounterRider
-                        .TryPayUnlessAsync(source, mana, ctx, others, permanent).ConfigureAwait(false))
+                        .TryPayUnlessAsync(source, mana, ctx, others, permanent, acknowledgeZero: true).ConfigureAwait(false))
                 {
                     return; // paid → not countered.
                 }
 
-                // CR 701.5b — counter the spell/ability. An uncounterable spell
+                // CR 701.6a — counter the spell/ability. An uncounterable spell
                 // stays; a countered ability simply ceases to exist.
                 OracleSpellBinder.CounterSpell(liveStack, source);
             });

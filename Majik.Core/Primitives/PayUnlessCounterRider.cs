@@ -101,7 +101,7 @@ public static class PayUnlessCounterRider
         ManaCost cost,
         ResolutionContext ctx,
         IReadOnlyList<Majik.Core.Costs.ICost>? otherCosts = null,
-        ICard? source = null)
+        ICard? source = null, bool acknowledgeZero = false)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ctx);
@@ -114,7 +114,7 @@ public static class PayUnlessCounterRider
         };
         // CR 800.4f takes precedence over acknowledging a cost of {0} (CR 118.5).
         if (controller is null || controller.HasLost) return false;
-        if (cost.TotalValue <= 0 && others.Count == 0) return true;
+        if (!acknowledgeZero && cost.TotalValue <= 0 && others.Count == 0) return true;
         var offer = PaymentOffer.CounterUnless(controller, cost, target, source ?? ctx.SourceCard ?? ctx.Source, others);
         return await ResolutionPayment.TryPayAsync(offer, ctx).ConfigureAwait(false);
     }

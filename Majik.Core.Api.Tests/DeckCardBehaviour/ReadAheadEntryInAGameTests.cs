@@ -8,6 +8,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
@@ -15,6 +16,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -446,6 +448,29 @@ public sealed class ReadAheadEntryInAGameTests
         asked.Should().Equal([table.Alice.Id]);
         table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should()
             .ContainSingle(p => p.IsToken && p.SagaState != null).Which.SagaState!.LoreCounters.Should().Be(2, "I was chosen");
+    }
+
+    [Fact]
+    public async Task ASagaThatEntersAsADragon_IsCopiedAndAsksForItsChapter()
+    {
+        const string miirym = "Miirym, Sentinel Wyrm";
+        var table = LiveTable.Create(new Seat(Hand: [War],
+            Battlefield: [miirym, "Bello, Bard of the Brambles", "Mountain", "Mountain", "Mountain", "Mountain"]), new Seat());
+        using var facade = table.Facade;
+        var watcher = (Permanent)table.In(table.Alice, ZoneType.Battlefield, miirym);
+        // CR 603.6a, 702.155a, 707.2. The layer effect makes the entering Saga a Dragon.
+        facade.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(watcher,
+            ObjectFilter.Is(CardType.Enchantment), CardSubtype.Dragon));
+        table.ModeAnswer = 1;
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, War))));
+
+        table.Problems.Should().BeEmpty();
+        table.Prompts.Where(p => p.Label?.Contains("Read ahead", StringComparison.Ordinal) == true)
+            .Select(p => p.PlayerId).Should().Equal(table.Alice.Id, table.Alice.Id);
+        table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Should().ContainSingle(p => p.IsToken && p.Name == War)
+            .Which.SagaState!.LoreCounters.Should().Be(2);
     }
 
     /// <summary>CR 101.4, 610.3, 614.12, 702.155a. One sweep ends both exiles, so the Sagas of two players come
