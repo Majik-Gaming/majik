@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "c8f64aa436a3499c70717c0b3a1b00316f3780a8",
-    "measured": "2026-12-28T14:06Z",
+    "revision": "6c4fafd827d3516bdce6307c8920cb91b5689fbc",
+    "measured": "2026-12-28T14:33Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -43,9 +43,9 @@
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
+      {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
-      {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":50,"deckProblems":0},"fourSeats":{"refusedCards":50,"deckProblems":0}},
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1256,
+  "missingCards": 1255,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"c8f64aa436a3499c70717c0b3a1b00316f3780a8","measured":"2026-12-28T14:06Z","count":61,"names":["Arcade Cabinet","Archive Dragon","Battlewing Mystic","Blink Dog","Blue Marvel, Adam Brashear","Borrowed Knowledge","Cactusfolk Sureshot","Captain Janeway, Endgame","Cetacean Ops","Chief Miles O'Brien","Clever Concealment","Command Beacon","Crystal Golem","Dangerous Wager","Deepglow Skate","Dictate of Kruphix","Dragonsguard Elite","Font of Mythos","Forced Fruition","Guardian of Faith","Harmonious Grovestrider","Haystack","Howling Mine","Humpback Whales","Invasion Tactics","Jackdaw","Kami of the Crescent Moon","Lionheart Glimmer","Lord of Change","Marauding Brinefang","Miirym, Sentinel Wyrm","Nekusar, the Mindrazer","Nim Abomination","Norn's Wellspring","Patchwork Automaton","Punk Frogs","Rainbow Efreet","Reality Ripple","Red Ghost, Intangible Genius","Renegade Silent","Rimeshield Frost Giant","Robe of Stars","Slip Out the Back","Smellerbee, Rebel Fighter","Spider-Rex, Daring Dino","Spiteful Visions","Toadstool Admirer","Tomakul Honor Guard","Trelane, Squire of Gothos","Tyrranax Rex","U.S.S. Defiant, Mirror Migrant","U.S.S. Enterprise-A, Free Spirit","U.S.S. Enterprise-C, Time-Tossed","Unflinching Hortimancer","Uthros Research Craft","Vanishing","Vodalian Illusionist","Vorel of the Hull Clade","Waterfall Aerialist","Wrecking Gecko","Zimone, Paradox Sculptor"],"currentDeckCount":1}
+  "beingChecked": {"revision":"6c4fafd827d3516bdce6307c8920cb91b5689fbc","measured":"2026-12-28T14:33Z","count":40,"names":["Arcade Cabinet","Battlewing Mystic","Blink Dog","Borrowed Knowledge","Bramble Sovereign","Captain Janeway, Endgame","Chief Miles O'Brien","Clever Concealment","Command Beacon","Crystal Golem","Dangerous Wager","Deepglow Skate","Dictate of Kruphix","Dragonsguard Elite","Font of Mythos","Forced Fruition","Fractured Identity","Guardian of Faith","Haystack","Howling Mine","Invasion Tactics","Jackdaw","Kami of the Crescent Moon","Nekusar, the Mindrazer","Nim Abomination","Norn's Wellspring","Rainbow Efreet","Reality Ripple","Renegade Silent","Robe of Stars","Slip Out the Back","Smellerbee, Rebel Fighter","Spiteful Visions","U.S.S. Defiant, Mirror Migrant","U.S.S. Enterprise-C, Time-Tossed","Uthros Research Craft","Vanishing","Vodalian Illusionist","Vorel of the Hull Clade","Zimone, Paradox Sculptor"],"currentDeckCount":1}
 }
