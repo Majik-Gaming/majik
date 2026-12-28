@@ -3,7 +3,6 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
-using Majik.Core.Services;
 
 namespace Majik.Core.Players.Agents;
 
@@ -29,6 +28,24 @@ public static class GraveyardReturnPolicy
         var gains = IsGroup(effect) ? GroupGain(effect, (Permanent)activation.Source, game) : TargetGain(activation, effect, game);
         return gains - frame.Costs.Sum(cost => cost.PointsGivenUp((Permanent)activation.Source));
     }
+
+    /// <summary>Find the return that acts on this target, including one beside a targetless instruction.</summary>
+    public static EffectDef.ReturnFromGraveyard? ForTarget(TargetRequest request)
+    {
+        if (request.Effect is EffectDef.ReturnFromGraveyard back) return back;
+        if (request.Effect is EffectDef.Sequence sequence)
+            for (var slot = 0; slot < sequence.Steps.Count; slot++)
+                if (sequence.Steps[slot] is EffectDef.ReturnFromGraveyard { Who: Affected.Target target } step
+                    && target.Slot == request.RequirementIndex) return step;
+        return null;
+    }
+
+    /// <summary>A card is useful even at mana value zero. A second legend on the battlefield will not stay (CR 704.5j), and
+    /// one whose entry could only cost its controller buys nothing there (<see cref="EntryReturnPolicy"/>).</summary>
+    public static int Value(EffectDef.ReturnFromGraveyard effect, object candidate, Player self) =>
+        candidate is ICard card && (effect.To is not ReturnTo.Battlefield || !LegendRulePolicy.WouldBeASecond(card, self)
+                && (self.Game is not { } game || EntryReturnPolicy.WorthEntry(card, self, game.Players)))
+            ? CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(card) : 0;
 
     /// <summary>Both bots hold a simple group return with no useful result for their side.</summary>
     public static bool HoldsSpell(SpellDefinition spell, ICard source, GameContext game)
@@ -56,28 +73,10 @@ public static class GraveyardReturnPolicy
         {
             if (candidate is not Card card) continue;
             var recipient = returns.To is ReturnTo.Battlefield { UnderOwnersControl: false } ? self : card.Owner!;
-            if (returns.To is ReturnTo.Battlefield && ZoneService.EntryIsProhibited(card, recipient)) continue;
+            if (returns.To is ReturnTo.Battlefield && Services.ZoneService.EntryIsProhibited(card, recipient)) continue;
             var value = Value(returns, card, recipient);
             gain += self.Game?.AreOpponents(self.Id, recipient.Id) == true ? -value : value;
         }
         return gain;
     }
-
-    /// <summary>Find the return that acts on this target, including one beside a targetless instruction.</summary>
-    public static EffectDef.ReturnFromGraveyard? ForTarget(TargetRequest request)
-    {
-        if (request.Effect is EffectDef.ReturnFromGraveyard back) return back;
-        if (request.Effect is EffectDef.Sequence sequence)
-            for (var slot = 0; slot < sequence.Steps.Count; slot++)
-                if (sequence.Steps[slot] is EffectDef.ReturnFromGraveyard { Who: Affected.Target target } step
-                    && target.Slot == request.RequirementIndex) return step;
-        return null;
-    }
-
-    /// <summary>A card is useful even at mana value zero. A second legend on the battlefield will not stay (CR 704.5j), and
-    /// one whose entry could only cost its controller buys nothing there (<see cref="EntryReturnPolicy"/>).</summary>
-    public static int Value(EffectDef.ReturnFromGraveyard effect, object candidate, Player self) =>
-        candidate is ICard card && (effect.To is not ReturnTo.Battlefield || !LegendRulePolicy.WouldBeASecond(card, self)
-                && (self.Game is not { } game || EntryReturnPolicy.WorthEntry(card, self, game.Players)))
-            ? CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(card) : 0;
 }
