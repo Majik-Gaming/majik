@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// Agent surveil decision flows through
 /// <see cref="Majik.Core.Players.Agents.AgentRegistry"/>; an empty-library draw
 /// flags the draw-from-empty SBA (CR 120.3 / 704.5b) via the <c>draw_card</c>
-/// verb's <see cref="Majik.Core.Primitives.Fx.DrawCards"/> route.
+/// verb's <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/> route.
 /// </summary>
 [CardName("Consider")]
 public static class ConsiderFactory

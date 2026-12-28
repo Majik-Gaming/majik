@@ -157,7 +157,7 @@ public static class TheStoneBrainFactory
         Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(toExile, ZoneType.Exile);
         var handExiled = fromHand.Count(card => card.Zone == ZoneType.Exile);
         LibraryShuffle.ShuffleLibrary(targetOpponent, Slug);
-        if (handExiled > 0) Fx.DrawCards(targetOpponent, handExiled);
+        if (handExiled > 0) await Fx.DrawCardsAsync(targetOpponent, handExiled, rc).ConfigureAwait(false);
     }
 
     private static void AddMatches(List<ICard> sweep, IEnumerable<ICard> source, string name)

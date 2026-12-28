@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Relationship to its analogues
 /// - The Gift clause ("Gift a card" → recipient draws a card) is identical
 ///   to <see cref="LongRiversPullFactory"/> / <see cref="WildfireHowlFactory"/>
-///   — the recipient draws one card (<see cref="Fx.DrawCards"/>) and the
+///   — the recipient draws one card (<see cref="Fx.DrawCardsAsync"/>) and the
 ///   printed body upgrades when the promise is made. Coiling Rebirth is the
 ///   third "Gift a card" (draw-a-card) implementor and reuses the shared
 ///   <see cref="Majik.Core.Spells.IGiftClause"/> cast-time delivery contract.
@@ -245,18 +245,6 @@ public static class CoilingRebirthFactory
     }
 
     /// <summary>
-    /// CR 701.59 Gift delivery — the recipient draws a card ("Gift a card").
-    /// Routed through <see cref="Fx.DrawCards"/> so the engine's
-    /// draw-replacement bus (CR 614) + draw triggers see the gift draw. Shared
-    /// shape with <see cref="WildfireHowlFactory.DeliverCardGift"/>.
-    /// </summary>
-    public static void DeliverCardGift(Player recipient)
-    {
-        ArgumentNullException.ThrowIfNull(recipient);
-        Fx.DrawCards(recipient, 1);
-    }
-
-    /// <summary>
     /// Concrete card class for Coiling Rebirth. Subclasses <see cref="Sorcery"/>
     /// and implements <see cref="Majik.Core.Spells.IGiftClause"/> so
     /// <see cref="Majik.Core.Game.SpellCastFlow"/> picks up the gift hook at
@@ -264,7 +252,7 @@ public static class CoilingRebirthFactory
     /// to the printed-effect implementation (mirrors
     /// <see cref="WildfireHowlFactory.WildfireHowlCard"/>).
     /// </summary>
-    public sealed class CoilingRebirthCard : Sorcery, IGiftClause
+    public sealed class CoilingRebirthCard : Sorcery, ICardDrawGiftClause
     {
         public CoilingRebirthCard(string name, string manaCost) : base(name, manaCost) { }
 
@@ -277,11 +265,5 @@ public static class CoilingRebirthFactory
         /// <inheritdoc />
         public string Description => GiftDescription;
 
-        /// <inheritdoc />
-        public void DeliverTo(Player recipient, Majik.Core.Spells.Spell spell)
-        {
-            ArgumentNullException.ThrowIfNull(recipient);
-            DeliverCardGift(recipient);
-        }
     }
 }

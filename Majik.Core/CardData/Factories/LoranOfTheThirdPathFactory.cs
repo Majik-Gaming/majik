@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller draws one card and, if the chosen target resolves to an
 ///   opponent <see cref="Player"/> (CR 109.1 — "opponent" excludes the
 ///   controller), that opponent draws one card too, both routed through
-///   <see cref="Fx.DrawCards"/> so DrawCardIntent replacements (Dredge,
+///   <see cref="Fx.DrawCardsAsync"/> so DrawCardIntent replacements (Dredge,
 ///   Narset, etc.) participate.
 ///
 /// ## Deferred (v1 gaps — same posture as the other "target opponent" /
@@ -153,14 +153,14 @@ public static class LoranOfTheThirdPathFactory
         // Cost: tap Loran (CR 602.1 / 118.3). Declares a single 1..1
         // "target opponent" TargetRequest (player target — same posture as
         // ArchiveTrapFactory). On resolution the controller draws 1 and the
-        // chosen opponent draws 1, both via Fx.DrawCards so DrawCardIntent
+        // chosen opponent draws 1, both via Fx.DrawCardsAsync so DrawCardIntent
         // replacements participate (CR 614).
         // ----------------------------------------------------------------
         ActivatedAbility? draw = null;
 
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: you and target opponent each draw a card",
-            rc => ResolveDraw(rc.You(abilitySource), draw));
+            async rc => await ResolveDrawAsync(rc.You(abilitySource), draw, rc).ConfigureAwait(false));
 
         draw = new ActivatedAbility(
             source: card,
@@ -213,15 +213,15 @@ public static class LoranOfTheThirdPathFactory
     /// own draw is not a target and always happens (CR 602). The opponent
     /// draw fires only when the agent chose an opponent <see cref="Player"/>
     /// (CR 109.1 — "opponent" excludes the controller). Both draws route
-    /// through <see cref="Fx.DrawCards"/> so replacement effects participate
+    /// through <see cref="Fx.DrawCardsAsync"/> so replacement effects participate
     /// (CR 614).
     /// </summary>
-    private static void ResolveDraw(Player controller, ActivatedAbility? draw)
+    private static async ValueTask ResolveDrawAsync(Player controller, ActivatedAbility? draw, ResolutionContext rc)
     {
         // CR 102.3 / sequencing: APNAP — the controller draws first, then the
         // targeted opponent. Single-player resolution order is otherwise
         // immaterial here.
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
 
         if (draw != null
             && draw.ChosenTargets.Count > 0
@@ -229,7 +229,7 @@ public static class LoranOfTheThirdPathFactory
             && draw.ChosenTargets[0][0] is Player target
             && !ReferenceEquals(target, controller))
         {
-            Fx.DrawCards(target, 1);
+            await Fx.DrawCardsAsync(target, 1, rc).ConfigureAwait(false);
         }
     }
 }

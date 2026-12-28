@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## CR notes
 /// - <b>"Each player draws a card"</b> (CR 121.1): one top-of-library draw per
 ///   player, performed for ALL players before any discard. Routed through
-///   <see cref="Fx.DrawCards"/>, so an empty library flags the SBA loss
+///   <see cref="Fx.DrawCardsAsync"/>, so an empty library flags the SBA loss
 ///   (CR 704.5b) via <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>.
 /// - <b>"...then discards a card"</b> (CR 701.16): a normal discard — the
 ///   player chooses which card. each player chooses through
@@ -114,7 +114,7 @@ public static class GeierReachSanitariumFactory
                 foreach (var p in ApnapOrdering.PlayersThisTurn(players))
                 {
                     if (p == null) continue;
-                    Fx.DrawCards(p, DrawCount);
+                    await Fx.DrawCardsAsync(p, DrawCount, ctx).ConfigureAwait(false);
                 }
 
                 // CR 701.8, 101.4 — then each player chooses a card of their

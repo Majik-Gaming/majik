@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -12,7 +13,7 @@ namespace Majik.Core.Players.Agents;
 public static class AttackRewardPolicy
 {
     /// <summary>One reward per ability on a directly attacked player, regardless of the number of attackers.</summary>
-    public static IReadOnlyDictionary<Player, double>? ByDefender(GameContext ctx, Player attacker)
+    public static IReadOnlyDictionary<Player, double>? ByDefender(GameContext ctx, Player attacker, AttackRequest? declaration = null)
     {
         Dictionary<Player, double>? rewards = null;
         for (var seatIndex = 0; seatIndex < ctx.AllPlayers.Count; seatIndex++)
@@ -31,8 +32,65 @@ public static class AttackRewardPolicy
                 rewards[defender] = rewards.GetValueOrDefault(defender) + worth;
             }
         }
+        if (declaration is not null)
+        {
+            for (var i = 0; i < declaration.Eligible.Count; i++)
+            {
+                var source = declaration.Eligible[i];
+                if (!HasHitCounters(source)) continue;
+                foreach (var defender in declaration.DefendersFor(source, declaration.Defenders).OfType<Player>())
+                {
+                    var worth = OnOpenHit(source, defender);
+                    if (worth == 0) continue;
+                    rewards ??= [];
+                    rewards[defender] = rewards.GetValueOrDefault(defender) + worth;
+                }
+            }
+        }
         return rewards;
     }
+
+    private static bool HasHitCounters(Permanent attacker)
+    {
+        if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return false;
+        for (var i = 0; i < triggers.Count; i++)
+            if (HitCount(triggers[i], attacker) is not null) return true;
+        return false;
+    }
+
+    /// <summary>Value the counters from a hit that the public battlefield cannot block (CR 510.2, 608.2h).</summary>
+    public static double OnOpenHit(Permanent attacker, Player defender)
+    {
+        if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return 0;
+        var counters = 0;
+        for (var i = 0; i < triggers.Count; i++)
+        {
+            var trigger = triggers[i];
+            if (HitCount(trigger, attacker) is { } count && trigger.IsActiveFace()
+                && attacker.EffectiveAbilities.Contains(trigger))
+                counters += count.Measure(attacker, attacker.Ref, defender);
+        }
+
+        if (counters == 0) return 0;
+        var damage = attacker.CombatDamagePower();
+        if (damage <= 0 || defender.Replacements?.Lessens(
+                new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) == true) return 0;
+
+        var needed = CombatDeclarationRules.MinBlockers(attacker);
+        foreach (var card in BattlefieldGroupGatherer.ControlledBy(defender))
+            if (card is Permanent blocker && BlockLegality.CanBlock(blocker, attacker, null) && --needed == 0) return 0;
+
+        return counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
+    }
+
+    private static QuantityDef.ControlledByNamedPlayer? HitCount(TriggeredAbility ability, Permanent attacker) =>
+        ReferenceEquals(ability.Source, attacker) && ability.Definition is
+        {
+            When: TriggerDef.CombatDamageSelf,
+            If: null, Optional: false,
+            Effect: EffectDef.PutCountedCounters
+            { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer count, Counter: var counter },
+        } && counter == CounterType.PlusOnePlusOne ? count : null;
 
     /// <summary>The host the caster can most readily attack, with threat breaking ties.</summary>
     public static Player? HostForCast(GameContext ctx, Player caster, TargetRequest request)

@@ -89,7 +89,7 @@ public static class RelicOfProgenitusFactory
         // "{1}, Exile this artifact: Exile all graveyards. Draw a card."
         var sweepEffect = new Effect(
             "Relic of Progenitus: exile all graveyards, draw a card",
-            ctx =>
+            async ctx =>
             {
                 // Every player of the game this resolves in; with no game, the controller.
                 var players = ctx.Game?.AllPlayers
@@ -99,8 +99,7 @@ public static class RelicOfProgenitusFactory
                     .SelectMany(player => player.Zones.Graveyard.GetCards());
                 Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(cards, ZoneType.Exile);
 
-                Fx.DrawCards(ctx.YouOf(owner), 1);
-                return ValueTask.CompletedTask;
+                await Fx.DrawCardsAsync(ctx.YouOf(owner), 1, ctx).ConfigureAwait(false);
             });
 
         var sweepAbility = new ActivatedAbility(

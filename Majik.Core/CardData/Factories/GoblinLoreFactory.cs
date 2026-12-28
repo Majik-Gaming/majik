@@ -95,7 +95,7 @@ public static class GoblinLoreFactory
 
         return new IEffect[]
         {
-            new Effect("Goblin Lore: draw four cards, then discard three cards at random.", () =>
+            new Effect("Goblin Lore: draw four cards, then discard three cards at random.", async rc =>
             {
                 // ----------------------------------------------------------
                 // CR 121.1 — "Draw four cards." Four top-of-library draws,
@@ -104,7 +104,7 @@ public static class GoblinLoreFactory
                 // library mid-draw flags the SBA loss (CR 704.5b) and
                 // short-circuits — same handling as Cathartic Reunion.
                 // ----------------------------------------------------------
-                Fx.DrawCards(caster, DrawCount);
+                await Fx.DrawCardsAsync(caster, DrawCount, rc).ConfigureAwait(false);
 
                 // ----------------------------------------------------------
                 // CR 701.9b — "...discard three cards at random." The

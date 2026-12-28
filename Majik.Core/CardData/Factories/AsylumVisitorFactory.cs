@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   intervening-if re-checks "that player has no cards in hand" at trigger time
 ///   AND on resolution (CR 603.4). On resolution the <b>controller</b> (read
 ///   live via <c>card.Controller</c>) draws a card and loses 1 life — NOT the
-///   upkeep player. The draw routes through <see cref="Fx.DrawCards"/> (CR 121.1
+///   upkeep player. The draw routes through <see cref="Fx.DrawCardsAsync"/> (CR 121.1
 ///   / CR 614 replacement-aware) and the life loss through
 ///   <see cref="Player.LoseLife"/>.
 /// - <b>Madness {1}{B} (CR 702.35)</b> — wired through the shared reusable
@@ -152,18 +152,18 @@ public static class AsylumVisitorFactory
         bool InterveningIf() =>
             upkeepPlayer != null && !upkeepPlayer.Zones.Hand.GetCards().Any();
 
-        var upkeepEffect = Effect.WithContext(
+        var upkeepEffect = new Effect(
             $"{CardName}: controller draws a card and loses {LifeLoss} life",
-            rc =>
+            async rc =>
             {
                 // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
                 // CR 603.4 — re-check the intervening-if on resolution.
                 if (!InterveningIf()) return;
 
                 var controller = rc.You(abilitySource);
-                // CR 121.1 — "you draw a card" routes through Fx.DrawCards
+                // CR 121.1 — "you draw a card" routes through Fx.DrawCardsAsync
                 // (replacement-aware; marks empty-library draw for SBA).
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
                 // CR 119.3 — "you lose 1 life" (life loss, not damage).
                 Fx.LoseLife(controller, LifeLoss);
             });

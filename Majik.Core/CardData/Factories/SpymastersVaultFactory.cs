@@ -164,7 +164,7 @@ public static class SpymastersVaultFactory
                 // is used as a fallback only when no live context is available.
                 var x = rc.Game?.TurnState?.CreaturesDiedThisTurn
                     ?? turnState?.CreaturesDiedThisTurn ?? 0;
-                await Fx.ConniveAsync(target, target.Ref, x).ConfigureAwait(false);
+                await Fx.ConniveAsync(target, target.Ref, x, rc).ConfigureAwait(false);
             });
 
         ability = new ActivatedAbility(

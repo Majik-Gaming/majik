@@ -133,7 +133,7 @@ public static class TormentingVoiceFactory
                 // flags the player for the SBA loss (CR 704.5b) and
                 // short-circuits the remaining draws.
                 // ----------------------------------------------------------
-                Fx.DrawCards(caster, DrawCount);
+                await Fx.DrawCardsAsync(caster, DrawCount, ctx).ConfigureAwait(false);
             }),
         };
     }

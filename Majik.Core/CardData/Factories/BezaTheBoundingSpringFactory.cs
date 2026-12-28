@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="TokenFactory.CreateOnBattlefield"/> tokens stamped
 ///     <see cref="ManaColor.Blue"/> (CR 111.4).</description></item>
 ///     <item><description><b>Draw</b> — "draw a card if an opponent has more
-///     cards in hand than you" → <see cref="Fx.DrawCards"/> 1 (CR 120.2).</description></item>
+///     cards in hand than you" → <see cref="Fx.DrawCardsAsync"/> 1 (CR 120.2).</description></item>
 ///   </list>
 ///   Each clause's condition is re-read independently, so a single resolution
 ///   can fire any subset of the four (CR 608.2 — the resolving ability does
@@ -124,7 +124,7 @@ public static class BezaTheBoundingSpringFactory
         // --------------------------------------------------------------------
         var etbEffect = new Effect(
             $"{CardName}: four opponent-comparison ETB clauses",
-            ctx =>
+            async ctx =>
             {
                 var controller = ctx.You(abilitySource);
 
@@ -160,10 +160,8 @@ public static class BezaTheBoundingSpringFactory
                 // Clause 4 — CR 120.2: draw a card if behind on hand size.
                 if (AnOpponentHasMore(ctx, controller, p => p.Zones.Hand.GetCards().Count()))
                 {
-                    Fx.DrawCards(controller, 1);
+                    await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
                 }
-
-                return ValueTask.CompletedTask;
             });
 
         var etb = new TriggeredAbility(

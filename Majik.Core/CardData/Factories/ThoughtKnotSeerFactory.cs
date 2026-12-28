@@ -210,7 +210,7 @@ public static class ThoughtKnotSeerFactory
 
         var ltbEffect = new Effect(
             $"{CardName}: target opponent draws a card (LTB)",
-            () =>
+            async rc =>
             {
                 if (ltb == null) return;
                 var chosen = ltb.ChosenTargets;
@@ -219,9 +219,9 @@ public static class ThoughtKnotSeerFactory
                 if (chosen[0][0] is not Player drawTarget) return;
 
                 // CR 121.1 — "draws a card" routes through the shared
-                // Fx.DrawCards primitive so the empty-library state-loss
+                // Fx.DrawCardsAsync primitive so the empty-library state-loss
                 // marker is set if the library is empty (CR 704.5b).
-                Fx.DrawCards(drawTarget, 1);
+                await Fx.DrawCardsAsync(drawTarget, 1, rc).ConfigureAwait(false);
             });
 
         ltb = new TriggeredAbility(

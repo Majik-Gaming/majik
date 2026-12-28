@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   token-ness is captured BEFORE the bounce (CR 603.10 last-known-information
 ///   — a token that left the battlefield ceases to exist via SBA 704.5d, so the
 ///   "was it a token" test reads its pre-bounce state); if it was a token the
-///   Kirin's controller draws a card (CR 701.20 via <see cref="Fx.DrawCards"/>).
+///   Kirin's controller draws a card (CR 701.20 via <see cref="Fx.DrawCardsAsync"/>).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape only. The ETB trigger is attached for
@@ -160,7 +160,7 @@ public static class SunpearlKirinFactory
         if (wasToken)
         {
             var controller = rc.You(card);
-            Fx.DrawCards(controller, 1);
+            await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
         }
     }
 

@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     (<see cref="ContainmentPriestExileReplacementEffect"/> — CR 614).
 ///   - The Anger of the Gods EOT-expirable, spell-registered replacement
 ///     wrapper (<see cref="AngerOfTheGodsFactory"/> — CR 514.2 cleanup drop).
-///   - The Deadly Dispute cantrip (<see cref="Fx.DrawCards"/> — CR 121.1).
+///   - The Deadly Dispute cantrip (<see cref="Fx.DrawCardsAsync"/> — CR 121.1).
 ///
 /// Covers:
 ///   - Identity (name, type, mana cost, white, owner/controller) +

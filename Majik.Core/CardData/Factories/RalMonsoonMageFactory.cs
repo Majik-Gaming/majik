@@ -179,7 +179,7 @@ public static class RalMonsoonMageFactory
             -2,
             LoyaltyTarget.AnyTarget("Ral deals 2 damage divided as you choose among one or two targets")
                 with { Max = DividedDamage },
-            (rc, legal) =>
+            async (rc, legal) =>
             {
                 // CR 601.2d, 608.2b — the division was announced with the
                 // targets; the share of a target no longer legal is lost.
@@ -199,9 +199,8 @@ public static class RalMonsoonMageFactory
                 if (SacrificeChoice.Controlled(rc.Controller)
                     .Any(p => !ReferenceEquals(p, card) && p.GetEffectiveColors().Contains(ManaColor.Blue)))
                 {
-                    Fx.DrawCards(rc.Controller, 1);
+                    await Fx.DrawCardsAsync(rc.Controller, 1, rc).ConfigureAwait(false);
                 }
-                return ValueTask.CompletedTask;
             },
             new DamageDivisionSpec(DividedDamage));
 

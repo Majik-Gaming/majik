@@ -79,7 +79,7 @@ public class KalitasTraitorOfGhetTests
         var island = game.Place(game.Bob, "Island", ZoneType.Library);
         var watcher = game.Place(game.Bob, new Creature("Watcher", "", 1, 4));
         var draws = new TriggeredAbility(watcher, game.Bob, Triggers.OnDies(bear), effects:
-            [new Effect("Draw a card", () => { Fx.DrawCards(game.Bob, 1); })],
+            [new Effect("Draw a card", () => { Fx.DrawCardsForTests(game.Bob, 1); })],
             activeZones: [ZoneType.Battlefield]);
         watcher.AddAbility(draws);
         game.Services.Triggers.RegisterTriggeredAbility(draws);

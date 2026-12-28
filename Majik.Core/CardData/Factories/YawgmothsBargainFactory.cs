@@ -140,11 +140,11 @@ public static class YawgmothsBargainFactory
             {
                 new Effect(
                     "Yawgmoth's Bargain: draw a card",
-                    () =>
+                    async rc =>
                     {
                         // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
 
-                        Fx.DrawCards(owner, 1);
+                        await Fx.DrawCardsAsync(owner, 1, rc).ConfigureAwait(false);
                     }),
             });
 

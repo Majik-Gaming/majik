@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///       counters are placed (CR 122.1 — zero counters is a no-op).</item>
 ///     <item>One card is drawn per Wolf the controller controls (Voja is a
 ///       Wolf, so the minimum is 1), routed through
-///       <see cref="Fx.DrawCards"/> (replacement bus per draw; empty-library
+///       <see cref="Fx.DrawCardsAsync"/> (replacement bus per draw; empty-library
 ///       loss flagged via SBA, CR 704.5c, rather than throwing).</item>
 ///   </list>
 ///   The controller is read off <c>ResolutionContext.Source</c>'s controller so
@@ -162,10 +162,9 @@ public static class VojaJawsOfTheConclaveFactory
 
         var effect = new Effect(
             $"{CardName}: on attack, +X +1/+1 counters on each creature you control (X = Elves), draw per Wolf",
-            ctx =>
+            async ctx =>
             {
-                ResolveAttackTrigger(card, owner, ctx, ResolvingGame.Replacements(ctx, replacements));
-                return ValueTask.CompletedTask;
+                await ResolveAttackTriggerAsync(card, owner, ctx, ResolvingGame.Replacements(ctx, replacements)).ConfigureAwait(false);
             });
 
         var trigger = new TriggeredAbility(
@@ -183,7 +182,7 @@ public static class VojaJawsOfTheConclaveFactory
         triggers?.RegisterTriggeredAbility(trigger);
     }
 
-    private static void ResolveAttackTrigger(
+    private static async ValueTask ResolveAttackTriggerAsync(
         Permanent card,
         Player owner,
         ResolutionContext ctx,
@@ -212,9 +211,9 @@ public static class VojaJawsOfTheConclaveFactory
         }
 
         // "Draw a card for each Wolf you control" — Voja is a Wolf, so the
-        // minimum is 1. Fx.DrawCards no-ops on 0 and flags empty-library loss
+        // minimum is 1. Fx.DrawCardsAsync no-ops on 0 and flags empty-library loss
         // via SBA (CR 704.5c) rather than throwing.
         var wolves = CountSubtypeControlled(controller, CardSubtype.Wolf);
-        Fx.DrawCards(controller, wolves);
+        await Fx.DrawCardsAsync(controller, wolves, ctx).ConfigureAwait(false);
     }
 }

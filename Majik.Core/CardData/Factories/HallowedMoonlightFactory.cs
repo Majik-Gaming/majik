@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///    it at end of turn. This is the exact "spell registers an EOT-expirable
 ///    replacement at resolution" shape proven by
 ///    <see cref="AngerOfTheGodsFactory"/>.
-/// 3. <b>Cantrip (CR 121.1)</b> — <see cref="Fx.DrawCards"/> draws one card,
+/// 3. <b>Cantrip (CR 121.1)</b> — <see cref="Fx.DrawCardsAsync"/> draws one card,
 ///    same as Deadly Dispute's draw half.
 ///
 /// ## Implemented (v1)
@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 /// scope is otherwise identical to Containment Priest's: creatures only.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Live cantrip-draw replacement bus</b>: <see cref="Fx.DrawCards"/>
+/// - <b>Live cantrip-draw replacement bus</b>: <see cref="Fx.DrawCardsAsync"/>
 ///   routes through the player's own replacement bus when one is attached
 ///   (CR 614 — Dredge etc.); on the shape-only unit path no per-player bus
 ///   is wired, matching every other JSON-backed cantrip factory.
@@ -89,7 +89,7 @@ public static class HallowedMoonlightFactory
     ///      to exile (CR 614). When <paramref name="replacements"/> is null,
     ///      the rider half is skipped (shape-only test path) — the cantrip
     ///      still draws.
-    ///   2. The caster draws one card (CR 121.1) via <see cref="Fx.DrawCards"/>.
+    ///   2. The caster draws one card (CR 121.1) via <see cref="Fx.DrawCardsAsync"/>.
     /// </summary>
     /// <param name="caster">The player who cast Hallowed Moonlight; draws the
     /// card. The replacement itself is global (it affects every creature
@@ -106,9 +106,9 @@ public static class HallowedMoonlightFactory
 
         return new IEffect[]
         {
-            Effect.WithContext(
+            new Effect(
                 $"{CardName}: until EOT exile non-cast creatures that would enter; draw a card.",
-                rc =>
+                async rc =>
                 {
                     // CR 614 — register the "until end of turn" exile-instead
                     // replacement. The bus's cleanup-step sweep (CR 514.2)
@@ -119,7 +119,7 @@ public static class HallowedMoonlightFactory
                     // CR 121.1 — "Draw a card." Per-draw replacement bus when
                     // the caster has one attached; empty library stamps the
                     // SBA loss flag (CR 704.5b) without throwing.
-                    Fx.DrawCards(caster, DrawAmount);
+                    await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
                 }),
         };
     }

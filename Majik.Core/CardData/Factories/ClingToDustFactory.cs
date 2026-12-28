@@ -114,6 +114,6 @@ public static class ClingToDustFactory
             await OracleSpellBinder.MoveToExileAsync(card, rc).ConfigureAwait(false);
 
             if (wasCreature) Fx.GainLife(caster, LifeGained);
-            else Fx.DrawCards(caster, 1);
+            else await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
         });
 }

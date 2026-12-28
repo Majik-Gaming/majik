@@ -1,0 +1,18 @@
+namespace Majik.Core.Abilities
+{
+    public class ResolutionContext { }
+    public sealed class Effect
+    {
+        public Effect(string description, Action action) { }
+        public Effect(string description, Func<ResolutionContext, ValueTask> action) { }
+        public static Effect WithContext(string description, Action<ResolutionContext> action) => new(description, () => {});
+    }
+}
+namespace Majik.Core.Primitives
+{
+    public static class Fx
+    {
+        public static int DrawCards(object player, int count) => count;
+        public static ValueTask<int> DrawCardsAsync(object player, int count, Abilities.ResolutionContext ctx) => new(count);
+    }
+}

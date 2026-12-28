@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   This is distinct from the "you may <i>reveal</i>" loyalty abilities
 ///   (Tezzeret +1, Narset -2) which DO make the chosen card public (CR 701.16).
 /// - <b>0: draw 3, then bottom-up-top 2 from hand (CR 606 + CR 121 +
-///   CR 701.20)</b>: draws via <see cref="Fx.DrawCards"/>; then takes
+///   CR 701.20)</b>: draws via <see cref="Fx.DrawCardsAsync"/>; then takes
 ///   the first two cards in hand and re-inserts them at index 0 of
 ///   controller's library (top), preserving printed-order semantics
 ///   (CR 608.2c). Agent-picked order is the deferred gap. With &lt; 2
@@ -177,7 +177,7 @@ public static class JaceTheMindSculptorFactory
         jace.AddAbility(new LoyaltyAbility(jace, 0, async ctx =>
         {
             var controller = ctx.You(source);
-            Fx.DrawCards(controller, ZeroDrawCount);
+            await Fx.DrawCardsAsync(controller, ZeroDrawCount, ctx).ConfigureAwait(false);
 
             // CR 401.4 — the player chooses the two cards and their order.
             var hand = controller.Zones.Hand.GetCards().ToList();

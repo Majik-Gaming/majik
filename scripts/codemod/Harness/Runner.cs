@@ -52,6 +52,7 @@ public sealed class RunReport
     public int Found => Sites.Count;
     public int Rewritten => Sites.Count(s => s.Outcome == SiteOutcome.Rewritten);
     public int Skipped => Sites.Count(s => s.Outcome == SiteOutcome.Skipped);
+    public int Unrecognized => Sites.Count(s => s.Outcome == SiteOutcome.Unrecognized);
 }
 
 /// <summary>
@@ -114,7 +115,7 @@ public static class Runner
                 var sites = 0;
                 foreach (var (site, edits) in context.Sites)
                 {
-                    if (site.Outcome == SiteOutcome.Skipped)
+                    if (site.Outcome != SiteOutcome.Rewritten)
                     {
                         report.Sites.Add(site);
                         continue;

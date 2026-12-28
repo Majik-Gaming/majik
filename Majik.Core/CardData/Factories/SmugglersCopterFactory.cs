@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Attack-or-block loot trigger</b> (CR 508.3a, 509.3a):
 ///   one <see cref="TriggeredAbility"/> on
 ///   <see cref="Triggers.AttacksOrBlocksSelf"/>. The effect is the canonical "loot 1" —
-///   <see cref="Majik.Core.Primitives.Fx.DrawCards"/> 1 then
+///   <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/> 1 then
 ///   <see cref="Majik.Core.Primitives.DiscardChoice"/> 1 under the controller.
 /// - <b>Crew 1</b> (CR 702.122): <see cref="CrewCost"/>, paid through the
 ///   activated ability <see cref="Majik.Core.Keywords.CrewAndSaddle"/> adds
@@ -96,7 +96,7 @@ public static class SmugglersCopterFactory
                 // resolves (CR 603.5, OptionalTriggerBinder). "If you do":
                 // discard only when a card was drawn, and the controller
                 // chooses it (CR 701.9a).
-                var drawn = Majik.Core.Primitives.Fx.DrawCards(controller, 1);
+                var drawn = await Majik.Core.Primitives.Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
                 if (drawn.Count == 0) return;
                 await Majik.Core.Primitives.DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false);
             });

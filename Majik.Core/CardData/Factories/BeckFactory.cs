@@ -141,10 +141,10 @@ public static class BeckFactory
                     // choice closure is supplied (degrade-to-yes).
                     var drawEffect = new Effect(
                         $"{CardName}: a creature entered — you may draw a card",
-                        () =>
+                        async resolving =>
                         {
                             if (mayDraw != null && !mayDraw()) return;
-                            DrawOne(caster);
+                            await DrawOneAsync(caster, resolving).ConfigureAwait(false);
                         });
 
                     // CR 603.7e — TURN-SCOPED REPEATING delayed trigger.
@@ -174,8 +174,8 @@ public static class BeckFactory
     /// (CR 704.5b) ends the game on the next pass. Mirrors
     /// <see cref="CuriosityFactory"/>'s simple-draw shape.
     /// </summary>
-    private static void DrawOne(Player player)
+    private static async ValueTask DrawOneAsync(Player player, ResolutionContext rc)
     {
-        Fx.DrawCards(player, 1);
+        await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
     }
 }

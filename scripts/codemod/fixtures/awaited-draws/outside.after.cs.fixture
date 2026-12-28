@@ -1,0 +1,9 @@
+using Majik.Core.Primitives;
+
+class OtherDraws
+{
+    public int Unrelated(object player) => DrawCards(player, 2);
+    private int DrawCards(object player, int count) => count;
+
+    public int OutsideAResolution(object player) => Fx.DrawCards(player, 1);
+}

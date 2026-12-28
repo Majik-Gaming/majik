@@ -203,8 +203,8 @@ public sealed class DrawTriggersInAGameTests
         Task? departure = null;
         Probe(game, () =>
         {
-            Fx.DrawCards(game.Bob, 1);
-            Fx.DrawCards(game.Carol, 1);
+            Fx.DrawCardsForTests(game.Bob, 1);
+            Fx.DrawCardsForTests(game.Carol, 1);
             game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Exile, game.Alice);
             if (bobConcedes) departure = game.Game.ConcedeWhenNextChecked(game.Bob);
         });
@@ -263,10 +263,10 @@ public sealed class DrawTriggersInAGameTests
         Probe(game, () =>
         {
             // CR 603.3a: keep Alice's firing, but check the next event for Bob.
-            Fx.DrawCards(name == Mastermind ? game.Bob : game.Alice, 2);
+            Fx.DrawCardsForTests(name == Mastermind ? game.Bob : game.Alice, 2);
             game.Services.Effects.Register(ControlEffects.Gain(card, game.Bob));
             card.Controller.Should().BeSameAs(game.Bob);
-            Fx.DrawCards(name == Mastermind ? game.Alice : game.Bob, 2);
+            Fx.DrawCardsForTests(name == Mastermind ? game.Alice : game.Bob, 2);
         });
         await game.ResolveAsync();
 
@@ -288,9 +288,9 @@ public sealed class DrawTriggersInAGameTests
         var card = (Permanent)game.Enter(game.Alice, Sheoldred);
         Probe(game, () =>
         {
-            Fx.DrawCards(game.Carol, 1);
+            Fx.DrawCardsForTests(game.Carol, 1);
             game.Services.Effects.Register(ControlEffects.Gain(card, game.Bob));
-            Fx.DrawCards(game.Bob, 1);
+            Fx.DrawCardsForTests(game.Bob, 1);
         });
         await game.ResolveAsync();
 
@@ -345,7 +345,7 @@ public sealed class DrawTriggersInAGameTests
 
     private static async Task DrawAsync(TestGame game, Player player, int count)
     {
-        Probe(game, () => Fx.DrawCards(player, count));
+        Probe(game, () => Fx.DrawCardsForTests(player, count));
         await game.ResolveAsync();
     }
 

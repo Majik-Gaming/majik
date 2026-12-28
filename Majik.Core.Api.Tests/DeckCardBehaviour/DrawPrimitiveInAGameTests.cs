@@ -8,7 +8,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// #5298 — every draw goes through the one draw primitive (<c>Fx.DrawCards</c> /
+/// #5298 — every draw goes through the one draw primitive (<c>Fx.DrawCardsAsync</c> /
 /// <c>Fx.DrawCardsAsync</c>), so the draw replacements apply to a spell's draw
 /// like any other (CR 121.1, 614.1a): dredge (CR 702.52a), Laboratory Maniac's
 /// win on an empty library, Spirit of the Labyrinth's limit of one draw a turn.

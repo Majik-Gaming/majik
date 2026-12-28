@@ -108,7 +108,9 @@ public sealed partial class Game
     }
 
     /// <summary>CR 603.10a / 608.2h — the last known information of this game.</summary>
-    internal LastKnownStore Memory { get; } = new();
+    internal LastKnownStore Memory { get; set; } = new();
+
+    internal void TrackDepartureBattlefield(Player player) => Memory = Memory.TrackingBattlefieldOf(player.Ref);
 
     /// <summary>CR 607.2a — which cards each object of this game has exiled.</summary>
     internal ExileLinks ExileLinks { get; } = new();
@@ -514,6 +516,10 @@ public sealed partial class Game
             .OfType<IHoldsObjects>();
         var held = holders.SelectMany(h => h.HeldObjects).ToHashSet();
         Memory.KeepOnly(held);
+        // CR 800.4i. The last battlefield of a player who left is read by a firing alone.
+        if (Memory.TracksAnyBattlefield
+            && !holders.Any(holder => holder is Abilities.TriggeredAbility { NamedPlayerCount: not null }))
+            Memory = Memory.WithoutBattlefields();
         // A link nothing can read any more goes with it.
         ExileLinks.Prune(source => held.Contains(source) || TryGetRetained(source) is not null);
     }

@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BuildSpellDefinition"/>) declares one 1..1 "target player"
 ///   request. On resolution the TARGET player (not necessarily the caster):
 ///     1. <b>Draws 2 cards</b> (CR 121.1) — routed through
-///        <see cref="Fx.DrawCards"/> so the replacement bus (Dredge etc.)
+///        <see cref="Fx.DrawCardsAsync"/> so the replacement bus (Dredge etc.)
 ///        gets a shot per draw. An empty library stamps the SBA loss flag
 ///        (CR 704.5b) without throwing.
 ///     2. <b>Loses 2 life</b> (CR 119.3) — single life-loss event for the
@@ -66,7 +66,7 @@ public static class SignInBloodFactory
     /// <summary>
     /// Build the <see cref="SpellDefinition"/> used when Sign in Blood is
     /// cast. Single 1..1 "target player" request; on resolution the target
-    /// draws 2 cards (<see cref="Fx.DrawCards"/>) and loses 2 life
+    /// draws 2 cards (<see cref="Fx.DrawCardsAsync"/>) and loses 2 life
     /// (<see cref="Fx.LoseLife"/>). CR 608.2b guard no-ops on non-Player
     /// targets.
     /// </summary>
@@ -89,18 +89,18 @@ public static class SignInBloodFactory
                 var raw = resolver(chosen.Targets[0][0]);
                 return new IEffect[]
                 {
-                    new Effect($"{CardName}: target player draws 2 cards and loses 2 life.", () =>
+                    new Effect($"{CardName}: target player draws 2 cards and loses 2 life.", async rc =>
                     {
                         // CR 608.2b — illegal-target check. If the resolved
                         // object is not a Player (e.g. the targeted player
                         // left the game), the spell is a no-op.
                         if (raw is not Player target) return;
 
-                        // CR 121.1 — draw 2. Routes through Fx.DrawCards so
+                        // CR 121.1 — draw 2. Routes through Fx.DrawCardsAsync so
                         // the replacement bus (Dredge etc.) gets a shot per
                         // draw, and empty-library stamps the SBA loss flag
                         // (CR 704.5b) without throwing.
-                        Fx.DrawCards(target, DrawAmount);
+                        await Fx.DrawCardsAsync(target, DrawAmount, rc).ConfigureAwait(false);
 
                         // CR 119.3 — "loses 2 life." Single life-loss event;
                         // not 2 × 1 (matches Read the Bones / Night's Whisper

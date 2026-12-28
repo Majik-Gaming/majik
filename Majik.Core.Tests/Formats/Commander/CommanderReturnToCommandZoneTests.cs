@@ -363,7 +363,7 @@ public class CommanderReturnToCommandZoneTests
         var drawn = game.Record<CardDrawnEvent>();
         game.Script(game.Alice).QueueYesNo(true);
 
-        Majik.Core.Primitives.Fx.DrawCards(game.Alice, 1);
+        Majik.Core.Primitives.Fx.DrawCardsForTests(game.Alice, 1);
 
         isamaru.Zone.Should().Be(ZoneType.Command);
         game.Alice.Zones.Hand.Count.Should().Be(0);

@@ -1141,10 +1141,9 @@ public static class TokenFactory
         Destination = "battlefield_tapped",
     };
 
-    private static ValueTask DrawOne(ResolutionContext ctx)
+    private static async ValueTask DrawOne(ResolutionContext ctx)
     {
-        Fx.DrawCards(ctx.Controller, 1);
-        return ValueTask.CompletedTask;
+        await Fx.DrawCardsAsync(ctx.Controller, 1, ctx).ConfigureAwait(false);
     }
 
     private static ActivatedAbility Ability(

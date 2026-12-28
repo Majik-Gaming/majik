@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Triggers.OnDies"/> (CR 700.4 / 603.6 — Battlefield →
 ///   Graveyard self-move; <c>OnDies</c> is permanent-agnostic despite the
 ///   creature-flavoured name). The ability triggers from the battlefield immediately before the move (CR 603.10a). Resolves to
-///   <see cref="Fx.DrawCards"/>(controller, 1). Mirrors Chromatic Star.
+///   <see cref="Fx.DrawCardsAsync"/>(controller, 1). Mirrors Chromatic Star.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Sacrifice payment side effects</b>: mirrors Chromatic Star / Lotus
@@ -170,9 +170,9 @@ public static class TerrarionFactory
         // source card). The ability triggers from the battlefield immediately before the move (CR 603.10a).
         // ----------------------------------------------------------------
         // CR 109.5, 603.3a, 603.10a — "you" is the controller the card had as it died.
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: draw a card on LTB battlefield->graveyard",
-            rc => Fx.DrawCards(rc.You(abilitySource), 1));
+            async rc => await Fx.DrawCardsAsync(rc.You(abilitySource), 1, rc).ConfigureAwait(false));
 
         var ltbTrigger = new TriggeredAbility(
             source: card,

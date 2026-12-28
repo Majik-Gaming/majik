@@ -750,7 +750,7 @@ public static class ManlandBinder
                     var discarded = await Majik.Core.Primitives.DiscardChoice.DiscardAsync(
                         rc, ctrl, new Majik.Core.Primitives.DiscardRule(1) { UpTo = true }).ConfigureAwait(false);
                     if (discarded.Count == 0) return;
-                    Majik.Core.Primitives.Fx.DrawCards(ctrl, 1);
+                    await Majik.Core.Primitives.Fx.DrawCardsAsync(ctrl, 1, rc).ConfigureAwait(false);
                 });
         }
         else if (Scry.Match(effectText) is { Success: true } sm)

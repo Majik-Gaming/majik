@@ -1,0 +1,6 @@
+Majik.Core/CardText/ExileLinkage.cs	Majik.Core.Api.Tests	class	Families.EachPlayerExileInAGameTests	-	CR 607.2a: generated activated writer and committed exile objects
+Majik.Core/CardText/Families/ActivatedEachPlayerExilesFamily.cs	Majik.Core.Api.Tests	class	Families.EachPlayerExileInAGameTests	-	CR 101.4 and 608.2d: public choices, simultaneous exile and optional follow-up
+Majik.Core/Definitions/Effects/EachPlayerExiles.cs	Majik.Core.Api.Tests	class	Families.EachPlayerExileInAGameTests	-	CR 400.7, 614.6 and 800.4a: object identity, replacements, departures and replay
+Majik.Core/Players/Agents/GraveyardExileChoicePolicy.cs	Majik.Core.Api.Tests	class	Families.EachPlayerExileInAGameTests	-	Both bots' resolving graveyard exile choices
+Majik.Core.Api.Tests/Families/ActivatedEachPlayerExilesProof.cs	Majik.Core.Api.Tests	class	Families.EachPlayerExileInAGameTests	-	The game proof runs for the printed reading and checks near misses
+Majik.Core.Tests/Definitions/Cases/EachPlayerExilesCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Every graveyard exile operand survives as definition data

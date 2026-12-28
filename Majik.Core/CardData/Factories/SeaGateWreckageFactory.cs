@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the ability on <c>controller.Zones.Hand.Count == 0</c>; v1 exposes
 ///   the gate as <see cref="HasNoCardsInHand"/> for activator / bot
 ///   policy probing. Resolution routes a single draw through
-///   <see cref="Fx.DrawCards"/> so any future
+///   <see cref="Fx.DrawCardsAsync"/> so any future
 ///   <see cref="DrawCardIntent"/> replacements (Dredge, etc.) participate.
 ///
 /// ## Deferred (v1 gaps)
@@ -88,7 +88,7 @@ public static class SeaGateWreckageFactory
         // hand.
         //
         // CR 602 — ordinary activated ability. Cost = {2} mana + tap
-        // self. Resolution draws a single card through Fx.DrawCards so
+        // self. Resolution draws a single card through Fx.DrawCardsAsync so
         // Dredge-style DrawCardIntent replacements participate.
         //
         // The empty-hand gate is exposed via HasNoCardsInHand for
@@ -96,12 +96,12 @@ public static class SeaGateWreckageFactory
         // does not yet expose a generic CanActivate hook (same posture
         // as Magmatic Channeler's delirium-style gate).
         // ----------------------------------------------------------------
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: draw a card",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         land.AddAbility(new ActivatedAbility(

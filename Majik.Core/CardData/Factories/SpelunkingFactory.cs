@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB trigger (CR 603.6a)</b> — a <see cref="CardMovedEvent"/> trigger
 ///   that fires when THIS enchantment enters (ToZone == Battlefield). On
 ///   resolve, in printed order:
-///     1. <b>Draw a card</b> (CR 121.1) via <see cref="Fx.DrawCards"/> — an
+///     1. <b>Draw a card</b> (CR 121.1) via <see cref="Fx.DrawCardsAsync"/> — an
 ///        empty library stamps the CR 704.5b pending-loss flag rather than
 ///        throwing. The draw runs FIRST, so a land just drawn is itself a
 ///        legal candidate for the put-land step below.
@@ -151,9 +151,9 @@ public static class SpelunkingFactory
                 var controller = ctx.You(abilitySource);
 
                 // CR 121.1 — "draw a card." Empty library stamps the CR 704.5b
-                // pending-loss flag via Fx.DrawCards (no throw). Runs FIRST so
+                // pending-loss flag via Fx.DrawCardsAsync (no throw). Runs FIRST so
                 // a land just drawn is a legal put-land candidate below.
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
 
                 // CR 113.6c — "then you may put a land card from your hand onto
                 // the battlefield." CR 119.3 — "If you put a Cave onto the

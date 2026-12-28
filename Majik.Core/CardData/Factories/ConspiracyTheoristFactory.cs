@@ -120,7 +120,7 @@ public static class ConspiracyTheoristFactory
         if (discarded.Count == 0) return; // can't pay the optional cost — no card.
 
         // "If you do, draw a card." CR 121.3.
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
     }
 
     // -----------------------------------------------------------------------

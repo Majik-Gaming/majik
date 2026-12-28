@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ExperimentalSynthesizerFactory"/>
 /// (<see cref="ManaCostCost"/> + <see cref="SacrificeSelfCost"/>) with the
 /// draw-a-card + Treasure-mint resolve of Deadly Dispute
-/// (<see cref="Fx.DrawCards"/> + <see cref="TokenFactory.CreateTreasure"/>).
+/// (<see cref="Fx.DrawCardsAsync"/> + <see cref="TokenFactory.CreateTreasure"/>).
 /// All three primitives already ship — no new engine mechanic is required.
 ///
 /// ## Implemented (v1)
@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="SacrificeSelfCost"/> (CR 701.16). NOT sorcery-speed — the
 ///   ability has no timing rider, so it activates at instant speed
 ///   (CR 602.2). On resolve: the controller draws one card (CR 121.1) via
-///   <see cref="Fx.DrawCards"/> (per-draw replacement bus; an empty library
+///   <see cref="Fx.DrawCardsAsync"/> (per-draw replacement bus; an empty library
 ///   stamps the SBA loss flag — CR 704.5b — without throwing), then creates
 ///   one Treasure token under their control (CR 111.10) via
 ///   <see cref="TokenFactory.CreateTreasure"/> — a colourless artifact with
@@ -106,16 +106,16 @@ public static class RecklessLackeyFactory
         // through the standard ManaCostCost; the self-sacrifice through
         // SacrificeSelfCost.
         // ----------------------------------------------------------------
-        var drawAndTreasureEffect = Effect.WithContext(
+        var drawAndTreasureEffect = new Effect(
             $"{CardName}: draw a card and create a Treasure token.",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
 
                 // CR 121.1 — draw a card. Replacement bus per-draw; an empty
                 // library stamps the SBA loss flag (CR 704.5b) without
                 // throwing.
-                Fx.DrawCards(controller, DrawAmount);
+                await Fx.DrawCardsAsync(controller, DrawAmount, rc).ConfigureAwait(false);
 
                 // CR 111.10 — create one Treasure token: a colourless
                 // artifact with the five-option any-colour sac mana ability.

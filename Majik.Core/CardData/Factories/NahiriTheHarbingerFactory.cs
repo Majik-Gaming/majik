@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 606 loyalty + CR 701.16 discard + CR 121 draw.) Uses
 ///   <see cref="DiscardChoice"/> for the controller's first hand card; the
 ///   "if you do" rider (CR 700.6 — the draw is conditional on the discard
-///   actually happening) gates the <see cref="Fx.DrawCards"/> on a non-empty
+///   actually happening) gates the <see cref="Fx.DrawCardsAsync"/> on a non-empty
 ///   discard result. Empty hand ⇒ no discard ⇒ no draw (the "may" resolves
 ///   to declining), loyalty change still applies (CR 606.3).
 /// - <b>−2: Exile target enchantment, tapped artifact, or tapped creature.</b>
@@ -161,7 +161,7 @@ public static class NahiriTheHarbingerFactory
                 rc, controller, new DiscardRule(1) { UpTo = true }).ConfigureAwait(false);
             if (discarded.Count > 0)
             {
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             }
         }));
 

@@ -175,7 +175,7 @@ public static class LifesparkSpellbombFactory
             {
                 await SacrificeSelfAsync(abilitySource, owner, resolving).ConfigureAwait(false);
 
-                Fx.DrawCards(owner, 1);
+                await Fx.DrawCardsAsync(owner, 1, resolving).ConfigureAwait(false);
             });
 
         var drawAbility = new ActivatedAbility(

@@ -219,7 +219,7 @@ public static class FlameOfAnorFactory
     private static IEffect BuildDrawEffect(
         ChosenSpellParams p,
         Func<object, object> resolver) =>
-        new Effect("Flame of Anor — target player draws two cards", () =>
+        new Effect("Flame of Anor — target player draws two cards", async rc =>
         {
             if (p.Targets.Count <= ModeDraw) return;
             var slot = p.Targets[ModeDraw];
@@ -229,7 +229,7 @@ public static class FlameOfAnorFactory
             // CR 121.1 — two top-of-library draws.
             for (var i = 0; i < 2; i++)
             {
-                Fx.DrawCards(target, 1);
+                await Fx.DrawCardsAsync(target, 1, rc).ConfigureAwait(false);
             }
         });
 

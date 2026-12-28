@@ -103,7 +103,7 @@ public class QuantumRiddlerTests
         var c1 = NewCardInLibrary(game, "L1");
         var c2 = NewCardInLibrary(game, "L2");
 
-        var drawn = Fx.DrawCards(game.Alice, 1);
+        var drawn = Fx.DrawCardsForTests(game.Alice, 1);
 
         drawn.Should().HaveCount(2, "hand was empty (<= 1) so draw-1 becomes draw-2");
         game.Alice.Zones.Hand.GetCards().Should().BeEquivalentTo(new[] { c1, c2 });
@@ -120,7 +120,7 @@ public class QuantumRiddlerTests
         NewCardInLibrary(game, "L1");
         NewCardInLibrary(game, "L2");
 
-        var drawn = Fx.DrawCards(game.Alice, 1);
+        var drawn = Fx.DrawCardsForTests(game.Alice, 1);
 
         drawn.Should().HaveCount(1, "hand has 2 cards (> 1) so the +1 clause is inactive");
     }
@@ -133,7 +133,7 @@ public class QuantumRiddlerTests
         NewCardInLibrary(game, "L1");
         NewCardInLibrary(game, "L2");
 
-        var drawn = Fx.DrawCards(game.Alice, 1);
+        var drawn = Fx.DrawCardsForTests(game.Alice, 1);
 
         drawn.Should().HaveCount(1, "Quantum Riddler is not on the battlefield");
     }
@@ -147,7 +147,7 @@ public class QuantumRiddlerTests
         NewCardInLibrary(game, "L1");
         NewCardInLibrary(game, "L2");
 
-        var drawn = Fx.DrawCards(game.Alice, 1);
+        var drawn = Fx.DrawCardsForTests(game.Alice, 1);
 
         drawn.Should().HaveCount(1, "Quantum Riddler left the battlefield → replacement unregistered");
     }

@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 
 namespace Majik.Core.Spells;
 
@@ -12,7 +14,7 @@ namespace Majik.Core.Spells;
 /// opponent controls" to "nonland permanent an opponent controls").
 ///
 /// <para>v1 contract — gift delivery is a CAST-TIME side-effect
-/// (DeliverTo runs as the gift promise is recorded by SpellCastFlow
+/// (DeliverToAsync runs as the gift promise is recorded by SpellCastFlow
 /// BEFORE the spell hits the stack), not a resolve-time effect.
 /// This deviates from the strict CR 701.59 reading ("create the
 /// token before the spell's other effects" places it inside the
@@ -48,5 +50,13 @@ public interface IGiftClause
     /// inspect <see cref="Spell.Controller"/> or <see cref="Spell.Card"/>
     /// for context (e.g. to clone-stamp a token with the spell's
     /// controller as the token's "source" for trigger attribution).</param>
-    void DeliverTo(Player recipient, Spell spell);
+    /// <param name="context">The cast context for any decisions the gift requires.</param>
+    ValueTask DeliverToAsync(Player recipient, Spell spell, ResolutionContext context);
+}
+
+/// <summary>The recipient of a legacy card gift draws using the cast's decision channel.</summary>
+internal interface ICardDrawGiftClause : IGiftClause
+{
+    async ValueTask IGiftClause.DeliverToAsync(Player recipient, Spell spell, ResolutionContext context) =>
+        await Fx.DrawCardsAsync(recipient, 1, context).ConfigureAwait(false);
 }

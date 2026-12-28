@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 4/4 Legendary Creature — Elemental, mana cost {1}{R}{G}{W}{U}.
 /// - <b>ETB triggered ability (CR 603.6a)</b> via
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/>: on resolve the
-///   controller draws 1 card via <see cref="Fx.DrawCards"/>.
+///   controller draws 1 card via <see cref="Fx.DrawCardsAsync"/>.
 /// - <b>Landfall trigger (CR 614 / Zendikar)</b> via
 ///   <see cref="Triggers.OnLandEntersUnderControl"/>. Each resolution
 ///   increments a per-turn counter held in a closure; the resolved
@@ -117,7 +117,7 @@ public static class OmnathLocusOfCreationFactory
         // ----------------------------------------------------------------
         var etbEffect = new Effect(
             $"{CardName}: ETB — draw a card",
-            () => Fx.DrawCards(owner, 1));
+            async rc => await Fx.DrawCardsAsync(owner, 1, rc).ConfigureAwait(false));
 
         var etbTrigger = new TriggeredAbility(
             source: card,

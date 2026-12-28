@@ -127,7 +127,7 @@ public static class EtchedOracleFactory
         // AdditionalCost.RebindSource, so the whole ability is sound under rebind.
         var drawEffect = new Effect(
             $"{CardName}: target player draws {CardsDrawn} cards",
-            ctx =>
+            async ctx =>
             {
                 // Resolve the chosen target. CR 608.2b — if a target was
                 // declared but is no longer legal (empty inner list) the
@@ -138,7 +138,7 @@ public static class EtchedOracleFactory
                 Player? target;
                 if (chosen is { Count: > 0 })
                 {
-                    if (chosen[0].Count == 0) return ValueTask.CompletedTask; // CR 608.2b.
+                    if (chosen[0].Count == 0) return; // CR 608.2b.
                     target = chosen[0][0] as Player;
                 }
                 else
@@ -148,10 +148,8 @@ public static class EtchedOracleFactory
 
                 if (target != null)
                 {
-                    Fx.DrawCards(target, CardsDrawn);
+                    await Fx.DrawCardsAsync(target, CardsDrawn, ctx).ConfigureAwait(false);
                 }
-
-                return ValueTask.CompletedTask;
             });
 
         var ability = new ActivatedAbility(

@@ -109,7 +109,7 @@ public static class ThoughtScourFactory
                 {
                     new Effect(
                         $"{CardName} — target player mills {MillCount}, then caster draws 1",
-                        () =>
+                        async rc =>
                         {
                             // CR 608.2b — if the target token did not resolve
                             // to a Player the entire spell is a no-op.
@@ -121,7 +121,7 @@ public static class ThoughtScourFactory
                             // 2. "Draw a card." — for the caster (CR 121.1).
                             // Empty library: flag player for the draw-from-
                             // empty-library SBA loss (CR 704.5b).
-                            Fx.DrawCards(caster, 1);
+                            await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
                         }),
                 };
             });

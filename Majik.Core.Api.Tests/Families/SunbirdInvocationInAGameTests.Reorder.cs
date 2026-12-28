@@ -253,7 +253,7 @@ public sealed partial class SunbirdInvocationInAGameTests
         var before = cards.Cast<Card>().Select(card => card.Ref).ToArray();
         game.Script(you).QueueFromRevealed((_, legal) =>
         {
-            if (draw) Assert.Same(cards[0], Assert.Single(Fx.DrawCards(you, 1)));
+            if (draw) Assert.Same(cards[0], Assert.Single(Fx.DrawCardsForTests(you, 1)));
             else ScryAction.PutBack(you, 1, new([cards[0]], []));
             Assert.False(SeatCardView.Of(game.Bob, cards[0]).MayKnowFace);
             Assert.Null(game.Game.TryGet(before[0]));

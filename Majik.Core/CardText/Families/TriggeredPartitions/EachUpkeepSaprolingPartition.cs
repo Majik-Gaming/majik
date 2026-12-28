@@ -10,7 +10,8 @@ internal sealed class EachUpkeepSaprolingPartition : TriggeredLinePartition
     internal const string Name = "each-upkeep-saproling";
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.When is TriggerDef.EachUpkeep && frame.Effect is not EffectDef.ShareKeywords;
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.When is TriggerDef.EachUpkeep
+        && TriggerProduct.EventOf(frame.When)?.AcceptsInstruction(frame.Effect) != true;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

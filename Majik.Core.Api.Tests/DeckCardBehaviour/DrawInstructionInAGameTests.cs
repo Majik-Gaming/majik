@@ -332,7 +332,7 @@ public sealed class DrawInstructionInAGameTests
     {
         var spell = game.Place(game.Alice, "Reach Through Mists", ZoneType.Hand);
         var effect = synchronous
-            ? Fx.Inline("Draw", () => Fx.DrawCards(game.Alice, count))
+            ? Fx.Inline("Draw", () => Fx.DrawCardsForTests(game.Alice, count))
             : Fx.Inline("Draw", async ctx => { await Fx.DrawCardsAsync(game.Alice, count, ctx); });
         game.PushSpell(game.Alice, spell, effect);
         await game.ResolveAsync();

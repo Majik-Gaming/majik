@@ -1206,7 +1206,7 @@ public sealed class ConniveSelfEffectDef : EffectDefinition
 /// "Target creature you control connives [N]" (CR 701.50) — the targeted
 /// connive verb. The declarative serialization of the Connive keyword action
 /// onto the shared <see cref="Majik.Core.Keywords.ConniveAction.ApplyN"/>
-/// primitive (<see cref="Majik.Core.Primitives.Fx.Connive"/>) — the SAME sink
+/// primitive (<see cref="Majik.Core.Primitives.Fx.ConniveAsync"/>) — the SAME sink
 /// the source-form <see cref="ConniveSelfEffectDef"/> uses, but with the chosen
 /// creature (read off
 /// <see cref="Majik.Core.Abilities.ResolutionContext.ChosenTargets"/> at the

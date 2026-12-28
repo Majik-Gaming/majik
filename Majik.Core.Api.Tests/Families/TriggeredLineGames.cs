@@ -256,7 +256,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn|each upkeep|each combat)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
 
-    [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X )(?<subject>.+)$")]
+    [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]
     private static partial Regex Puts();
 
     [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) cards?$")]
@@ -1035,7 +1035,7 @@ internal static partial class TriggeredLineGames
         await Happens(game, you, words, source, board, () =>
         {
             using var scope = game.Game.EnterScope();
-            Majik.Core.Primitives.Fx.DrawCards(drawer, nth).Count.Should().Be(nth, "the cards are drawn");
+            Majik.Core.Primitives.Fx.DrawCardsForTests(drawer, nth).Count.Should().Be(nth, "the cards are drawn");
         }, sourceLeaves);
     }
 

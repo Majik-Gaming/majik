@@ -170,7 +170,7 @@ public static class VendilionCliqueFactory
                 // This is the OTHER end of the library from where we just
                 // bottomed pick (Library.AddCard appends, so the previous
                 // top is unchanged).
-                Fx.DrawCards(target, 1);
+                await Fx.DrawCardsAsync(target, 1, ctx).ConfigureAwait(false);
             });
 
         etb = new TriggeredAbility(
