@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Each-player's-upkeep trigger fires on both Alice and Bob's upkeep
 ///     (unlike Roiling Vortex's controller-only trigger).
 ///   - Damage routes to the active player (StepStartedEvent.Player).
-///   - "Players can't gain life" replacement zeros every GainLife while
+///   - The standing replacement zeros every GainLife while
 ///     the bus is attached.
 /// </summary>
 [Trait("Color", "R")]
@@ -126,6 +126,26 @@ public class SulfuricVortexFactoryTests
     // -------------------------------------------------------------------------
     // Life-gain replacement
     // -------------------------------------------------------------------------
+
+    [Fact]
+    public void GameBuild_RegistersOneReplacementAndStopsOneGain()
+    {
+        using var game = new TestGame();
+        var vortex = game.Place(game.Alice, SulfuricVortexFactory.CardName);
+        var gain = new LifeGainIntent(game.Bob, 5);
+        var life = game.Bob.LifeTotal;
+        var changes = game.Record<LifeChangedEvent>();
+
+        var replacement = Assert.Single(game.Services.Replacements.All
+            .OfType<IReplacementEffect<LifeGainIntent>>()
+            .Where(effect => effect is IReplacementSource source && ReferenceEquals(source.Source, vortex)));
+        Assert.True(replacement.Applies(gain, []));
+
+        game.Bob.GainLife(gain.Amount);
+
+        Assert.Equal(life, game.Bob.LifeTotal);
+        Assert.Empty(changes);
+    }
 
     [Fact]
     public void LifeGainReplacement_BlocksGainLifeOnEveryPlayer()
