@@ -77,12 +77,14 @@ public record ResolutionContext(
         internal ImmutableArray<object> History { get; }
     }
 
-    internal ResolutionContext ForDrawReplacement(Player controller, Permanent source) =>
+    // CR 109.5, 614.6. The source's controller is "you", the player whose draw is replaced "that player".
+    internal ResolutionContext ForDrawReplacement(Player controller, Permanent source, Player drawer) =>
         For(controller, agent: null, Game?.AsSeenBy(controller), chosenTargets: null, Ct, source, sourceCard: source)
             .WithDrawReplacementHistory(DrawReplacementHistory) with
         {
             PaymentDecisions = Decisions,
             SourceObject = source.Ref,
+            TriggeringPlayer = drawer,
         };
 
     internal Layers.DurationHistory? SourceHistory { get; init; }

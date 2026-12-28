@@ -82,6 +82,7 @@ public sealed partial class DrawReplacementInAGameTests
         using var game = NewGame(seats);
         AddRule(game, game.Alice, "First rule", GainLife(4), Question);
         AddRule(game, game.Alice, "Second rule", GainLife(6), Question);
+        game.SetTurn(game.Bob);
         var decisions = Watch(game);
         var drawn = game.Record<CardDrawnEvent>();
         game.Script(game.Alice).QueueReplacementOrder(first);
@@ -94,6 +95,9 @@ public sealed partial class DrawReplacementInAGameTests
         Assert.Empty(drawn);
         var order = Assert.Single(decisions.Entries, entry => entry.Decision.Context.Reason == DecisionReason.ReplacementOrder);
         Assert.Same(game.Alice, order.Decision.For);
+        // Bob is active and his spell resolves: the drawer still answers from their own view (CR 121.6, 616.1).
+        Assert.Same(game.Alice, order.Decision.Context.View!.Self);
+        Assert.All(Offers(decisions), offer => Assert.Same(game.Alice, offer.Decision.Context.View!.Self));
         Assert.Equal(first == 0 ? "First rule" : "Second rule", Offers(decisions).First().Decision.Context.SourceName);
         Assert.Equal(acceptFirst ? 1 : 2, Offers(decisions).Count());
     }
@@ -226,6 +230,97 @@ public sealed partial class DrawReplacementInAGameTests
         Assert.Equal(new[] { "Forest", "Grizzly Bears" }, game.Alice.Zones.Hand.CardsView.Select(card => card.Name));
         Assert.Empty(drawn);
         Assert.Equal(0, game.Alice.CardsDrawnThisTurn);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheSubstituteNamesTheDrawerAsThatPlayerAndTheControllerAsYou(int seats)
+    {
+        using var game = NewGame(seats);
+        AddRule(game, game.Alice, "Theirs", new EffectDef.Sequence(Seq.Of<EffectDef>(
+            new EffectDef.DealDamage(new Affected.TriggeringPlayer(), QuantityDef.Of(2)), GainLife(4))),
+            Question, TriggerPlayer.AnOpponent);
+        var decisions = Watch(game);
+        game.Script(game.Bob).QueueYesNo(true);
+        var caster = seats == 4 ? game.Carol : game.Alice;
+
+        await CastDraw(game, caster, TargetDraw(), game.Bob);
+
+        Assert.Same(game.Bob, Assert.Single(Offers(decisions)).Decision.For);
+        Assert.Equal(24, game.Alice.LifeTotal);
+        Assert.Equal(18, game.Bob.LifeTotal);
+        Assert.Equal(0, game.Bob.CardsDrawnThisTurn);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheMiddleOfThreeDrawsBecomesTwoThatAnotherReplacementStillSees(int seats)
+    {
+        using var game = NewGame(seats);
+        AddRule(game, game.Alice, "Two cards", new EffectDef.Draw(QuantityDef.Of(2)), Question);
+        AddRule(game, game.Alice, "Life", GainLife(4), Question);
+        var decisions = Watch(game);
+        var drawn = game.Record<CardDrawnEvent>();
+        var script = game.Script(game.Alice);
+        // The first draw: neither. The second: two cards, one of them life. The third: life.
+        foreach (var order in new[] { 0, 0, 1 }) script.QueueReplacementOrder(order);
+        foreach (var answer in new[] { false, false, true, true, false, true }) script.QueueYesNo(answer);
+
+        await CastDraw(game, game.Alice, new EffectDef.Draw(QuantityDef.Of(3)));
+
+        Assert.Equal(new[] { "Two cards", "Life", "Two cards", "Life", "Life", "Life" },
+            Offers(decisions).Select(offer => offer.Decision.Context.SourceName));
+        Assert.Equal(new[] { 1, 2 }, drawn.Select(draw => draw.Ordinal));
+        Assert.Equal(28, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ASourceLostBetweenTwoDrawsOffersNothingForTheRest(int seats, bool stolen)
+    {
+        using var game = NewGame(seats);
+        var rule = AddRule(game, game.Alice, "Life", GainLife(4), Question);
+        var decisions = Watch(game);
+        var drawn = game.Record<CardDrawnEvent>();
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(draw =>
+        {
+            if (draw.Ordinal != 1) return;
+            if (stolen) rule.ChangeController(game.Bob);
+            else game.Leave(rule, ZoneType.Exile);
+        });
+        game.Script(game.Alice).QueueYesNo(false);
+
+        await CastDraw(game, game.Alice, new EffectDef.Draw(QuantityDef.Of(3)));
+
+        Assert.Single(Offers(decisions));
+        Assert.Equal(3, drawn.Count);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public async Task DredgeCompetesWithTheOfferForTheSameDraw(int seats, bool dredges)
+    {
+        using var game = NewGame(seats);
+        var dredger = Assert.IsAssignableFrom<Card>(game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard));
+        Majik.Core.Keywords.DredgeFactory.Build(dredger, 6, game.Services.Replacements);
+        AddRule(game, game.Alice, "Life", GainLife(4), Question);
+        var drawn = game.Record<CardDrawnEvent>();
+        // Decline the first of the two and take the other (CR 616.1, 702.52a).
+        game.Script(game.Alice).QueueReplacementOrder(dredges ? 1 : 0);
+        game.Script(game.Alice).QueueYesNo(false);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await CastDraw(game, game.Alice, new EffectDef.Draw(QuantityDef.Of(1)));
+
+        Assert.Empty(drawn);
+        Assert.Equal(dredges ? ZoneType.Hand : ZoneType.Graveyard, dredger.Zone);
+        Assert.Equal(dredges ? 20 : 24, game.Alice.LifeTotal);
     }
 
     [Fact]

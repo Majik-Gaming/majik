@@ -177,7 +177,7 @@ public static class DredgeFactory
                 if (decisions is null) return intent;
 
                 var yes = await Majik.Core.Decisions.EffectQuestions.MayAsync(
-                        decisions, owner, ctx.Game, DredgeQuestion(source, n),
+                        decisions, owner, ctx.Game?.AsSeenBy(owner), DredgeQuestion(source, n),
                         Majik.Core.Cards.BotIntent.CardAdvantage, source.Name, ctx.Ct)
                     .ConfigureAwait(false);
                 return yes ? RunDredge(owner, source, n) : intent;

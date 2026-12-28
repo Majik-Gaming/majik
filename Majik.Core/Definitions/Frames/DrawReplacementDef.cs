@@ -80,7 +80,7 @@ public sealed record DrawReplacementDef(TriggerPlayer Whose, EffectDef Instead, 
                 bool StillApplies() => source.Ref == sourceObject && source.Controller == controller && AppliesTo(drawer);
                 var prompt = new YesNo(drawer, new DecisionContext(DecisionReason.May, question)
                 {
-                    View = context.Game,
+                    View = context.Game?.AsSeenBy(drawer),
                     SourceName = source.Name,
                     Origin = ChoiceOrigin.Rule,
                     Intent = DrawReplacementJudge.Intent(definition.Instead, source, controller, drawer),
@@ -93,7 +93,7 @@ public sealed record DrawReplacementDef(TriggerPlayer Whose, EffectDef Instead, 
                 if (!accepted || !StillApplies()) return intent;
             }
 
-            var replacement = new EffectContext(context.ForDrawReplacement(controller, source), source).WithChosenPlayer(drawer);
+            var replacement = new EffectContext(context.ForDrawReplacement(controller, source, drawer), source).WithChosenPlayer(drawer);
             await definition.Instead.Resolve(replacement).ConfigureAwait(false);
             return null;
         }

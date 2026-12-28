@@ -1,11 +1,13 @@
 using FluentAssertions;
 using Majik.Bot.Search;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -190,6 +192,29 @@ public sealed class BotKeepsItsLibraryInAGameTests
         (await BotCasts(game, bot, spell)).Should().BeTrue();
 
         game.Bob.HasLost.Should().BeTrue();
+    }
+
+    // CR 121.2b, 614.17, 704.5b: a draw that can't be made is not an attempt to draw from an empty library.
+    [Theory]
+    [InlineData("heuristic", 1, false)]
+    [InlineData("heuristic", 1, true)]
+    [InlineData("heuristic", 3, false)]
+    [InlineData("mcts", 1, false)]
+    public async Task AncestralRecall_IsTheBotsOwn_WhenADrawLimitKeepsTheOpponentFromAnEmptyLibrary(
+        string strategy, int opponents, bool savedAnyway)
+    {
+        var (game, bot) = NewGame(20, opponents, bobLibrary: 3, strategy: strategy);
+        using var open = game;
+        game.Place(game.Alice, "Narset, Parter of Veils");
+        // Bob is at the limit already, so a Laboratory Maniac would save nobody this turn (CR 614.17c).
+        await Fx.DrawCardsAsync(game.Bob, 1, ResolutionContext.For(game.Bob, null, game.Context(game.Bob), null));
+        if (savedAnyway) game.Place(game.Bob, "Laboratory Maniac");
+        var spell = game.Place(game.Alice, "Ancestral Recall", ZoneType.Hand);
+
+        (await BotCasts(game, bot, spell)).Should().BeTrue();
+
+        Library(game.Alice).Should().Be(17);
+        Library(game.Bob).Should().Be(2);
     }
 
     [Theory]
