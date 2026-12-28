@@ -14,13 +14,13 @@
     }
   },
   "other": {
-    "revision": "af1805c9f64ffed03afb56448e32abe637662298",
-    "measured": "2026-12-28T06:02Z",
+    "revision": "a13fdce408258c28455a577e825eec3774b38642",
+    "measured": "2026-12-28T06:07Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":5,"deckProblems":0},"fourSeats":{"refusedCards":5,"deckProblems":0}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":4,"deckProblems":0},"fourSeats":{"refusedCards":4,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1272,
+  "missingCards": 1271,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"af1805c9f64ffed03afb56448e32abe637662298","measured":"2026-12-28T06:02Z","count":31,"names":["Ashiok's Forerunner","Captain Kirk, Boldly Going","Chandra's Firemaw","Chasm Skulker","Delivery Moogle","Domri's Nodorog","Elenda's Hierophant","Elenda, the Dusk Rose","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Hallowed Spiritkeeper","Heliod, God of the Sun","Nested Shambler","Niambi, Faithful Healer","Nylea, God of the Hunt","Purphoros, God of the Forge","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Stratagem Emulator","Sun-Blessed Mount","Teferi's Wavecaster","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tower Winder","Tribble Cluster","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":2}
+  "beingChecked": {"revision":"a13fdce408258c28455a577e825eec3774b38642","measured":"2026-12-28T06:07Z","count":31,"names":["Ashiok's Forerunner","Captain Kirk, Boldly Going","Chandra's Firemaw","Chasm Skulker","Delivery Moogle","Domri's Nodorog","Elenda's Hierophant","Elenda, the Dusk Rose","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Hallowed Spiritkeeper","Heliod, God of the Sun","Nested Shambler","Niambi, Faithful Healer","Nylea, God of the Hunt","Purphoros, God of the Forge","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Stratagem Emulator","Sun-Blessed Mount","Teferi's Wavecaster","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tower Winder","Tribble Cluster","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":2}
 }
