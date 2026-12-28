@@ -224,6 +224,9 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
         var text = DefinitionText.WriteValue(slot, value);
         var copy = DefinitionText.ReadValue(text, slot)!;
         SameValueAndParts(value, copy);
+        // The game's reader binds on demand and refuses a slot that no definition has.
+        if (DefinitionSchema.ForRead.Contains(slot))
+            SameValueAndParts(value, DefinitionText.ReadValue(text, slot, DefinitionSchema.ForRead)!);
         Assert.True(text.AsSpan().SequenceEqual(DefinitionText.WriteValue(slot, copy)), "The rewritten text changed.");
         return copy;
     }
