@@ -12,10 +12,11 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests;
 
-public sealed class PhasingGroupsInAGameTests
+public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData(2)]
@@ -60,7 +61,6 @@ public sealed class PhasingGroupsInAGameTests
         Assert.Same(host, blade.AttachedTo);
     }
 
-
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -76,7 +76,7 @@ public sealed class PhasingGroupsInAGameTests
         aura.AttachTo(blade);
         host.Tap();
         host.Counters.Add(CounterType.PlusOnePlusOne);
-        host.LiveState.MarkedDamage = 1;
+        host.MarkDamage(1);
         var timestamp = blade.Timestamp;
         var hostIdentity = host.Ref;
         var outEvents = game.Record<PermanentPhasedOutEvent>();
@@ -104,7 +104,7 @@ public sealed class PhasingGroupsInAGameTests
         Assert.Equal(hostIdentity, host.Ref);
         Assert.Equal(timestamp, blade.Timestamp);
         Assert.Equal(1, host.Counters.Count(CounterType.PlusOnePlusOne));
-        Assert.Equal(1, host.LiveState.MarkedDamage);
+        Assert.Equal(1, host.MarkedDamage);
         Assert.True(host.IsTapped);
         Assert.Same(host, blade.AttachedTo);
         Assert.Same(blade, aura.AttachedTo);
@@ -179,6 +179,101 @@ public sealed class PhasingGroupsInAGameTests
         Assert.Same(forkHost, forkBlade.AttachedTo);
         Assert.True(host.IsPhasedOut);
         Assert.True(blade.IsPhasedOut);
+    }
+
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void AControlEffectCanExpireWhileTheGroupIsAway(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        blade.AttachTo(host);
+        game.Services.Effects.Register(ControlEffects.GainUntilEndOfTurn(host, game.Bob));
+        var events = game.Record<CardMovedEvent>();
+        Assert.Same(game.Bob, host.Controller);
+
+        PhaseGroups.Apply([host], []);
+        game.Services.Effects.ExpireEndOfTurn();
+
+        Assert.Same(game.Alice, host.Controller);
+        Assert.Equal(game.Bob.Id, host.Phasing?.ReturnControllerId);
+        Assert.True(blade.IsPhasedOut);
+        Assert.Empty(events);
+        PhaseGroups.Apply([], [host]);
+        Assert.Same(host, blade.AttachedTo);
+        Assert.Same(game.Bob, blade.Controller);
+    }
+
+    [Fact]
+    public async Task APhasedPermanentStillControlledByALeaverIsExiledWithoutALeavesTrigger()
+    {
+        using var size = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        host.ChangeController(game.Bob);
+        var watcher = (Permanent)game.Place(game.Alice, "Syr Konrad, the Grim");
+        var leaving = new TriggeredAbility(watcher, game.Alice,
+            new EventTriggerCondition<CardMovedEvent>((e, _) => ReferenceEquals(e.Card, host) && e.LeavesBattlefield,
+                timing: ZoneTriggerTiming.LookBack),
+            effects: [Fx.Inline("gain 2", () => Fx.GainLife(game.Alice, 2))]);
+        game.Services.Triggers.RegisterTriggeredAbility(leaving);
+
+        PhaseGroups.Apply([host], []);
+        var conceded = game.Game.ConcedeWhenNextChecked(game.Bob);
+        await game.ResolveAsync();
+        await conceded;
+
+        Assert.Equal(ZoneType.Exile, host.Zone);
+        Assert.Equal(20, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(100, false)]
+    [InlineData(10, true)]
+    public void AttachmentClosureVisitsEachMemberOnceEvenWhenSelectedDirectly(int attachments, bool chain)
+    {
+        using var game = new TestGame(seed: 12);
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var attachedTo = host;
+        for (var i = 0; i < attachments; i++)
+        {
+            var child = (Permanent)game.Place(game.Bob, chain ? "Faith's Fetters" : "Bonesplitter");
+            child.AttachTo(attachedTo);
+            if (chain) attachedTo = child;
+        }
+        var original = Fingerprint();
+        var departures = game.Record<PermanentPhasedOutEvent>();
+        var arrivals = game.Record<PermanentPhasedInEvent>();
+        Permanent[] none = [];
+        Permanent[] outgoing = [attachedTo, host, host];
+        Permanent[] incoming = [host, attachedTo];
+        PhaseGroups.Apply(none, none);
+        var emptyBefore = GC.GetAllocatedBytesForCurrentThread();
+        PhaseGroups.Apply(none, none);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - emptyBefore);
+        Assert.Equal(original, Fingerprint());
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        PhaseGroups.Apply(outgoing, none);
+        PhaseGroups.Apply(none, incoming);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var left = Assert.Single(departures).Permanents;
+        var returned = Assert.Single(arrivals).Permanents;
+
+        Assert.Equal(attachments + 1, left.Count);
+        Assert.Equal(left.Count, left.Distinct().Count());
+        Assert.Equal(left, returned);
+        Assert.Equal(original, Fingerprint());
+        output.WriteLine($"attachments={attachments} chain={chain} members={left.Count} round-trip bytes={allocated}");
+
+        string Fingerprint() =>
+            StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
     }
 
     [Fact]
