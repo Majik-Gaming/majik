@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class WatchedEntryOrAttackInAGameTests
+public sealed partial class WatchedEntryOrAttackInAGameTests
 {
     private const string Janice = "Janice Rand, Essential Aide";
 
