@@ -13,5 +13,5 @@ public static partial class ArdenvalePaladin
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{W}", 2, 5)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Knight)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent, ManaColor.White), 3), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.OfColor(ManaColor.White), 3), Unless: false));
 }

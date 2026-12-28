@@ -13,5 +13,5 @@ public static partial class HengeWalker
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}", 2, 2)
         .WithType(CardType.Artifact)
         .WithSubtypes(CardSubtype.Golem)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.MostManaOfAColor), 3), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.MostOfAColor(), 3), Unless: false));
 }

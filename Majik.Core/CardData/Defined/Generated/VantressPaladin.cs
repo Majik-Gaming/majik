@@ -14,5 +14,5 @@ public static partial class VantressPaladin
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{U}", 2, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Knight)
         .WithKeyword("Flying")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent, ManaColor.Blue), 3), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.OfColor(ManaColor.Blue), 3), Unless: false));
 }

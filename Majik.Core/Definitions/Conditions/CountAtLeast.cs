@@ -10,6 +10,8 @@ public abstract partial record ConditionDef
     /// <summary>A threshold on a turn or cast record, read when the frame asks for it (CR 608.2c, 614.12).</summary>
     internal sealed record CountAtLeast(QuantityDef Count, int Minimum) : ConditionDef
     {
+        internal override bool AsksTheSource => Count.NeedsCastValues;
+
         internal override bool Holds(EffectContext context) => Count.Evaluate(context) >= Minimum;
 
         internal override bool Holds(Permanent source, Player you) => Count.OnSource(source, you) >= Minimum;

@@ -12,5 +12,5 @@ public static partial class SpringmantleCleric
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{G}", 2, 3)
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Cleric)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), 1)));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastManaSpent.Colors(), 1)));
 }

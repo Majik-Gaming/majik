@@ -12,5 +12,5 @@ public static partial class GoblinBoarders
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{R}", 3, 2)
         .WithSubtypes(CardSubtype.Goblin, CardSubtype.Pirate)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.Attackers), 1), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.YouAttackedWithAtLeast(1), Unless: false));
 }

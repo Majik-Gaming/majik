@@ -76,13 +76,13 @@ public sealed class OwnEntryCountersLineGames
     }
 
     private static bool Supported(OwnEntryCountersDef frame) =>
-        (frame.Amount is QuantityDef.Fixed { Value: > 0 } or QuantityDef.X or QuantityDef.TurnCount
+        (frame.Amount is QuantityDef.Fixed { Value: > 0 } or QuantityDef.X or QuantityDef.TurnCount or QuantityDef.LifeGainedThisTurn
             || frame.Amount.AsCounted is { Expression: Quantity.CountOf { Selector: ZoneSelector } }
             || frame.Amount is QuantityDef.Scaled
-                { Inner: QuantityDef.TurnCount or QuantityDef.CastCount { Fact: QuantityDef.CastFact.ManaColors } })
+                { Inner: QuantityDef.TurnCount or QuantityDef.CastManaSpent.Colors })
         && (frame.Condition is null or ConditionDef.CountAtLeast
-            { Count: QuantityDef.TurnCount or QuantityDef.CastCount or QuantityDef.ModifiedCreatures }
-            || frame.Condition is ConditionDef.YouControl);
+            { Count: QuantityDef.TurnCount or QuantityDef.CastCount or QuantityDef.CastManaSpent or QuantityDef.ModifiedCreatures }
+            || frame.Condition is ConditionDef.YouControl or ConditionDef.YouAttackedWithAtLeast);
 
     private static OwnEntryCountersDef Frame(CardEntity row, LineReading line) =>
         Assert.Single(Reader.DefineOn(row, line)!.Value.OfType<OwnEntryCountersDef>());
@@ -160,10 +160,10 @@ public sealed class OwnEntryCountersLineGames
             }
             if (!enabled)
             {
-                if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastCount }) cast = false;
+                if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent }) cast = false;
                 return 0;
             }
-            if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastCount, Multiplier: var multiplier })
+            if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent.Colors, Multiplier: var multiplier })
                 return multiplier * mana.Distinct().Count(c => c is 'W' or 'U' or 'B' or 'R' or 'G');
             if (frame.Amount.AsCounted is { Expression: Quantity.CountOf { Selector: ZoneSelector selection }, Each: var each })
             {
@@ -172,6 +172,11 @@ public sealed class OwnEntryCountersLineGames
             }
             if (frame.Amount is QuantityDef.Scaled { Inner: QuantityDef.TurnCount inner, Multiplier: var times })
                 return times * TurnCount(inner.Fact);
+            if (frame.Amount is QuantityDef.LifeGainedThisTurn)
+            {
+                game.Alice.GainLife(2);
+                return 2;
+            }
             return TurnCount(Assert.IsType<QuantityDef.TurnCount>(frame.Amount).Fact);
         }
 
@@ -201,9 +206,6 @@ public sealed class OwnEntryCountersLineGames
         {
             switch (fact)
             {
-                case QuantityDef.TurnFact.Attackers:
-                    attack = true;
-                    return 1;
                 case QuantityDef.TurnFact.CreatureDeaths:
                     game.Leave(game.Place(game.Bob, "Grizzly Bears"), ZoneType.Graveyard);
                     return 1;
@@ -212,9 +214,6 @@ public sealed class OwnEntryCountersLineGames
                     return 1;
                 case QuantityDef.TurnFact.OpponentLifeLost:
                     game.Bob!.LoseLife(2);
-                    return 2;
-                case QuantityDef.TurnFact.LifeGained:
-                    game.Alice.GainLife(2);
                     return 2;
                 case QuantityDef.TurnFact.OtherSpellsCast:
                     return 1;
@@ -232,6 +231,8 @@ public sealed class OwnEntryCountersLineGames
                 case ConditionDef.YouControl:
                     if (enabled) game.Place(game.Alice, "Colossal Dreadmaw");
                     return enabled;
+                case ConditionDef.YouAttackedWithAtLeast { Creatures: 1 }:
+                    return attack = enabled;
                 case ConditionDef.CountAtLeast { Count: QuantityDef.ModifiedCreatures }:
                     if (enabled) Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, "Grizzly Bears"))
                         .Counters.Add(CounterType.PlusOnePlusOne, 1);
@@ -242,14 +243,16 @@ public sealed class OwnEntryCountersLineGames
                     return true;
                 case ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount turn }:
                     return enabled && TurnCount(turn.Fact) > 0;
-                case ConditionDef.CountAtLeast { Count: QuantityDef.CastCount payment }:
-                    if (payment.Fact == QuantityDef.CastFact.ManaColors && enabled)
+                case ConditionDef.CountAtLeast { Count: QuantityDef.CastCount }:
+                    return cast = enabled;
+                case ConditionDef.CountAtLeast { Count: QuantityDef.CastManaSpent payment }:
+                    if (payment is QuantityDef.CastManaSpent.Colors && enabled)
                         mana = "2WUR";
-                    else if (payment.Fact is QuantityDef.CastFact.CastFromYourHand || frame.Unless) cast = enabled;
+                    else if (frame.Unless) cast = enabled;
                     else if (enabled)
                     {
-                        var color = payment.Color?.ToString()[0] ?? 'G';
-                        if (payment.Color == ManaColor.Blue) color = 'U';
+                        var printed = (payment as QuantityDef.CastManaSpent.OfColor)?.Color ?? ManaColor.Green;
+                        var color = printed == ManaColor.Blue ? 'U' : printed.ToString()[0];
                         mana = new string(color, ManaCost.Parse(mana).TotalValue);
                     }
                     return enabled;

@@ -14,5 +14,5 @@ public static partial class RancorousArchaic
         .WithSubtypes(CardSubtype.Avatar)
         .WithKeyword("Reach")
         .WithKeyword("Trample")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), 1)));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastManaSpent.Colors(), 1)));
 }

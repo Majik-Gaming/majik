@@ -103,6 +103,24 @@ public sealed class OwnEntryCountersInAGameTests
         }
     }
 
+    /// <summary>CR 601.2h. The size comes from the payment, so the bots judge the cast by the colors they can spend.</summary>
+    [Theory]
+    [InlineData(false, "Skyrider Elf", 4)]
+    [InlineData(true, "Skyrider Elf", 4)]
+    [InlineData(false, "Tajuru Stalwart", 3)]
+    [InlineData(true, "Tajuru Stalwart", 3)]
+    public async Task BotsCastACreatureSizedByTheColorsSpent(bool clientBot, string name, int colors)
+    {
+        using var game = WithBot(clientBot);
+        var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
+        foreach (var land in new[] { "Forest", "Island", "Plains", "Swamp" }.Take(colors)) game.Place(game.Alice, land);
+
+        await game.RunTurnAsync(game.Alice);
+
+        card.IsPresentOnBattlefield.Should().BeTrue();
+        card.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(colors);
+    }
+
     private static TestGame WithBot(bool clientBot)
     {
         var game = new TestGame(alice: new(Deck: ["Island"]), carol: new(), dave: new(), seed: 61412);

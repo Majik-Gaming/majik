@@ -13,5 +13,5 @@ public static partial class SkyriderElf
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{X}{G}{U}", 0, 0)
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Warrior, CardSubtype.Ally)
         .WithKeyword("Flying")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), 1)));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastManaSpent.Colors(), 1)));
 }

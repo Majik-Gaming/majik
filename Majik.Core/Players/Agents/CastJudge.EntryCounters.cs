@@ -22,13 +22,13 @@ public static partial class CastJudge
         {
             if (face.Abilities[i] is not OwnEntryCountersDef frame) continue;
             hasOwnEntryCounters = true;
-            if (!free && game.CanPrepareForCombat && frame is
-                { Kind: var kind, Unless: false, Condition: ConditionDef.CountAtLeast
-                    { Count: QuantityDef.TurnCount { Fact: var fact } } check }
-                && kind == CounterType.PlusOnePlusOne
-                && fact is QuantityDef.TurnFact.Attackers or QuantityDef.TurnFact.CreatureDeaths
+            var needsDeath = frame.Condition is ConditionDef.CountAtLeast
+                { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.CreatureDeaths } };
+            if (!free && game.CanPrepareForCombat && game.ActivePlayer == game.Self
+                && frame is { Unless: false, Condition: { } check } && frame.Kind == CounterType.PlusOnePlusOne
+                && (needsDeath || check is ConditionDef.YouAttackedWithAtLeast)
                 && !check.Holds(creature, game.Self)
-                && AttackMayQualify(game, fact == QuantityDef.TurnFact.CreatureDeaths))
+                && AttackMayQualify(game, needsDeath))
                 return false;
             if (!free && (frame.Amount.NeedsCastValues || frame.Condition is ConditionDef.CountAtLeast
                 { Count.NeedsCastValues: true })) return true;
@@ -40,12 +40,14 @@ public static partial class CastJudge
     }
 
     /// <summary>The change in a creature's size from its definition's entry counters in the current position.
-    /// Payment-specific values are available after payment. Returns null for a card without the frame.</summary>
-    public static int? EntryCounterGrowth(ICard card, Player controller, int x) =>
+    /// What was paid is known after payment, so a count of the colors spent (CR 601.2h) is taken from
+    /// <paramref name="payableColors"/>. Returns null for a card without the frame.</summary>
+    public static int? EntryCounterGrowth(ICard card, Player controller, int x, Func<int>? payableColors = null) =>
         card is Permanent creature && creature.IsEffectivelyCreature()
-            ? PreviewOwnEntryGrowth(creature, controller, ZoneType.Stack, x) : null;
+            ? PreviewOwnEntryGrowth(creature, controller, ZoneType.Stack, x, payableColors) : null;
 
-    internal static int? PreviewOwnEntryGrowth(Permanent card, Player controller, ZoneType from, int x)
+    internal static int? PreviewOwnEntryGrowth(Permanent card, Player controller, ZoneType from, int x,
+        Func<int>? payableColors = null)
     {
         if (card is not { Definition.Faces: [var face], IsFaceDown: false }) return null;
         ZoneMoveIntent? entry = null;
@@ -53,7 +55,9 @@ public static partial class CastJudge
         {
             if (face.Abilities[i] is not OwnEntryCountersDef frame) continue;
             entry ??= new ZoneMoveIntent(card, from, ZoneType.Battlefield, controller) { CastX = x };
-            var n = frame.Counters(entry, card, controller);
+            var n = payableColors is not null && frame is
+                { Condition: null, Amount: QuantityDef.Scaled { Inner: QuantityDef.CastManaSpent.Colors, Multiplier: var each } }
+                ? each * payableColors() : frame.Counters(entry, card, controller);
             if (n > 0) entry = entry.WithExtraCounter(frame.Kind, n);
         }
         if (entry is null) return null;

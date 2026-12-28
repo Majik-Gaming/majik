@@ -14,6 +14,6 @@ public static partial class WarNameAspirant
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{R}", 2, 1)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Warrior)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.Attackers), 1), Unless: false))
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.YouAttackedWithAtLeast(1), Unless: false))
         .WithAbility(RuleEffects.CantBeBlockedBy(Selector.Source, (ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(1))));
 }

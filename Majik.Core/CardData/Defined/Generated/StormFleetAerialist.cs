@@ -13,5 +13,5 @@ public static partial class StormFleetAerialist
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{U}", 1, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Pirate)
         .WithKeyword("Flying")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.Attackers), 1), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.YouAttackedWithAtLeast(1), Unless: false));
 }

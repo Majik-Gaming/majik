@@ -14,5 +14,5 @@ public static partial class EmberethPaladin
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{R}", 4, 1)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Knight)
         .WithKeyword("Haste")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent, ManaColor.Red), 3), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.OfColor(ManaColor.Red), 3), Unless: false));
 }

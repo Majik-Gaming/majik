@@ -12,5 +12,5 @@ public static partial class VoraciousWurm
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{G}", 2, 2)
         .WithSubtypes(CardSubtype.Wurm)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.TurnCount(QuantityDef.TurnFact.LifeGained)));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.LifeGainedThisTurn()));
 }

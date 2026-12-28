@@ -13,5 +13,5 @@ public static partial class RiggingRunner
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{R}", 1, 1)
         .WithSubtypes(CardSubtype.Goblin, CardSubtype.Pirate)
         .WithKeyword("First strike")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.Attackers), 1), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.YouAttackedWithAtLeast(1), Unless: false));
 }

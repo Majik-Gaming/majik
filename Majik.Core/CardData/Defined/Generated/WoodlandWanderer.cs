@@ -14,5 +14,5 @@ public static partial class WoodlandWanderer
         .WithSubtypes(CardSubtype.Elemental)
         .WithKeyword("Vigilance")
         .WithKeyword("Trample")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), 1)));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastManaSpent.Colors(), 1)));
 }

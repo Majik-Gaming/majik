@@ -14,5 +14,5 @@ public static partial class LocthwainPaladin
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{B}", 3, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Knight)
         .WithKeyword("Menace")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent, ManaColor.Black), 3), Unless: false));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.OfColor(ManaColor.Black), 3), Unless: false));
 }

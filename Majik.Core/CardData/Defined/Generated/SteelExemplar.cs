@@ -14,5 +14,5 @@ public static partial class SteelExemplar
         .WithType(CardType.Artifact)
         .WithSubtypes(CardSubtype.Wizard)
         .WithKeyword("Trample")
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(2), new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), 2), Unless: true));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(2), new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.Colors(), 2), Unless: true));
 }

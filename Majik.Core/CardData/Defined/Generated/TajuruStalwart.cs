@@ -12,5 +12,5 @@ public static partial class TajuruStalwart
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{G}", 0, 1)
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Scout, CardSubtype.Ally)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), 1)));
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastManaSpent.Colors(), 1)));
 }

@@ -104,11 +104,11 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
         if (n > 0 && tail.StartsWith(" for each ", StringComparison.Ordinal))
         {
             var noun = tail[" for each ".Length..];
-            var cast = noun switch
+            QuantityDef? cast = noun switch
             {
                 "time it was kicked" or "time he was kicked" or "time she was kicked" =>
                     new QuantityDef.CastCount(QuantityDef.CastFact.Kicks, LinkedCardName: card?.Name),
-                "color of mana spent to cast it" => new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors),
+                "color of mana spent to cast it" => new QuantityDef.CastManaSpent.Colors(),
                 _ => null,
             };
             if (cast is not null) return new QuantityDef.Scaled(cast, n);
@@ -124,8 +124,8 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
         {
             "the total life lost by your opponents this turn" => new QuantityDef.TurnCount(QuantityDef.TurnFact.OpponentLifeLost),
             "the amount of life you gained this turn" or "the amount of life you've gained this turn" =>
-                new QuantityDef.TurnCount(QuantityDef.TurnFact.LifeGained),
-            "the amount of mana spent to cast it" => new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent),
+                new QuantityDef.LifeGainedThisTurn(),
+            "the amount of mana spent to cast it" => new QuantityDef.CastManaSpent.Total(),
             _ => words.StartsWith("the number of ", StringComparison.Ordinal)
                 && CountedTurn(words["the number of ".Length..], plural: true) is { } turn
                     ? turn : Counted(words, card),
@@ -149,8 +149,8 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
         if (words == "you didn't cast it from your hand" || words == "it wasn't cast or no mana was spent to cast it")
         {
             unless = !unless;
-            return new ConditionDef.CountAtLeast(new QuantityDef.CastCount(words.StartsWith("you", StringComparison.Ordinal)
-                ? QuantityDef.CastFact.CastFromYourHand : QuantityDef.CastFact.ManaSpent), 1);
+            return new ConditionDef.CountAtLeast(words.StartsWith("you", StringComparison.Ordinal)
+                ? new QuantityDef.CastCount(QuantityDef.CastFact.CastFromYourHand) : new QuantityDef.CastManaSpent.Total(), 1);
         }
         if (words == "you cast it from your hand")
             return new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.CastFromYourHand), 1);
@@ -160,19 +160,19 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
         {
             var color = adamant.Groups["color"].Value;
             return new ConditionDef.CountAtLeast(color.Length == 0
-                ? new QuantityDef.CastCount(QuantityDef.CastFact.MostManaOfAColor)
-                : new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent, Enum.Parse<ManaColor>(color, ignoreCase: true)), mana);
+                ? new QuantityDef.CastManaSpent.MostOfAColor()
+                : new QuantityDef.CastManaSpent.OfColor(Enum.Parse<ManaColor>(color, ignoreCase: true)), mana);
         }
         if (SpellsCast().Match(words) is { Success: true } spells && Number(spells.Groups["n"].Value) is > 0 and var n)
             return new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), n);
         if (ManaColors().Match(words) is { Success: true } colorCount && Number(colorCount.Groups["n"].Value) is > 0 and var colors)
-            return new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), colors);
+            return new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.Colors(), colors);
         if (AnotherColoredSpell().Match(words) is { Success: true } another)
             return new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast,
                 Enum.Parse<SpellColors>(another.Groups["color"].Value, ignoreCase: true)), 1);
+        if (words == "you attacked this turn") return new ConditionDef.YouAttackedWithAtLeast(1);
         QuantityDef.TurnFact? fact = words switch
         {
-            "you attacked this turn" => QuantityDef.TurnFact.Attackers,
             "a creature died this turn" => QuantityDef.TurnFact.CreatureDeaths,
             "a permanent left the battlefield under your control this turn" => QuantityDef.TurnFact.Departures,
             "an opponent lost life this turn" => QuantityDef.TurnFact.OpponentLifeLost,
@@ -207,6 +207,8 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
             null => "null",
             ConditionDef.CountAtLeast check when check.Count.SourceIn(writer) is { } term =>
                 $"new ConditionDef.CountAtLeast({term}, {DefinitionLiterals.Number(check.Minimum)})",
+            ConditionDef.YouAttackedWithAtLeast check =>
+                $"new ConditionDef.YouAttackedWithAtLeast({DefinitionLiterals.Number(check.Creatures)})",
             { } check => writer.Condition(check),
         };
         if (condition is null) return null;

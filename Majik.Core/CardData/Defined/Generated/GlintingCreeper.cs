@@ -14,6 +14,6 @@ public static partial class GlintingCreeper
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{G}", 0, 0)
         .WithSubtypes(CardSubtype.Plant)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastCount(QuantityDef.CastFact.ManaColors), 2)))
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Scaled(new QuantityDef.CastManaSpent.Colors(), 2)))
         .WithAbility(RuleEffects.CantBeBlockedBy(Selector.Source, (ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2))));
 }

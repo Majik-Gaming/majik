@@ -15,6 +15,6 @@ public static partial class GarenbrigPaladin
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{G}", 4, 4)
         .WithSubtypes(CardSubtype.Giant, CardSubtype.Knight)
-        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent, ManaColor.Green), 3), Unless: false))
+        .WithAbility(new OwnEntryCountersDef(CounterType.PlusOnePlusOne, new QuantityDef.Fixed(1), new ConditionDef.CountAtLeast(new QuantityDef.CastManaSpent.OfColor(ManaColor.Green), 3), Unless: false))
         .WithAbility(RuleEffects.CantBeBlockedBy(Selector.Source, (ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2))));
 }
