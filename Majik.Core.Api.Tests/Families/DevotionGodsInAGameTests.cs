@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -91,6 +92,33 @@ public sealed partial class DevotionGodsInAGameTests
         Assert.All(game.Players.Skip(1), opponent => Assert.Equal(land ? 20 : 18, opponent.LifeTotal));
         Assert.Equal(0, you.ManaPool.Red);
         Assert.Equal(land ? 1 : 0, you.ManaPool.Green);
+
+        var afterCombat = game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([afterCombat]);
+        await game.BeginStepAsync(StepStateType.PostCombatMain);
+        Assert.Equal(ZoneType.Graveyard, afterCombat.Zone);
+    }
+
+    [Fact]
+    public async Task KlothysDealsDamageOnlyToOpponentsStillInTheGame()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        var carol = game.Carol;
+        var dave = game.Players[3];
+        game.SetTurn(you);
+        game.Place(you, Klothys);
+        var victim = game.Place(game.Bob, "Sol Ring", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([victim]);
+        game.Game.Leave(carol, LeaveReason.Conceded);
+
+        await game.BeginStepAsync(StepStateType.PreCombatMain);
+
+        Assert.Equal(ZoneType.Exile, victim.Zone);
+        Assert.Equal(22, you.LifeTotal);
+        Assert.Equal(18, game.Bob.LifeTotal);
+        Assert.Equal(20, carol.LifeTotal);
+        Assert.Equal(18, dave.LifeTotal);
     }
 
     [Theory]
