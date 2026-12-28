@@ -78,7 +78,7 @@ public static class TormodsCryptFactory
             {
                 // Self-sacrifice: move Tormod's Crypt from Battlefield →
                 // Graveyard. Guard against double-execution.
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     await Majik.Core.Primitives.Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }

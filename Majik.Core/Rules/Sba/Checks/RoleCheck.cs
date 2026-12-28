@@ -15,7 +15,7 @@ public sealed class RoleCheck : IStateBasedActionCheck
     public void Find(SbaContext ctx)
     {
         var older = ctx.Permanents
-            .Where(p => p.Zone == ZoneType.Battlefield && p.AttachedTo is not null && p.Controller is not null
+            .Where(p => p.IsPresentOnBattlefield && p.AttachedTo is not null && p.Controller is not null
                 && CurrentCharacteristics.HasSubtype(p, CardSubtype.Role))
             .GroupBy(p => (Host: p.AttachedTo!, Controller: p.Controller!))
             .Where(roles => roles.Count() > 1)

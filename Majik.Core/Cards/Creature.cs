@@ -147,7 +147,7 @@ public class Creature : Permanent
     // CR 613.4c — with no layer system wired, the own "gets +N/+N" ability
     // still functions on the battlefield (CR 113.6).
     private int OwnShift(Func<CharacteristicContext, int>? value) =>
-        value is not null && Zone == ZoneType.Battlefield && CharacteristicContext.For(this) is { } ctx
+        value is not null && IsPresentOnBattlefield && CharacteristicContext.For(this) is { } ctx
             ? value(ctx)
             : 0;
 
@@ -182,7 +182,7 @@ public class Creature : Permanent
         // #3991 — damage reaches a creature through the one damage funnel. A
         // mark made outside it skipped the replacement bus and the source
         // rules; it is reported so a real game flags it.
-        if (amount > 0 && Zone == Majik.Core.Zones.ZoneType.Battlefield && !Majik.Core.Effects.DamageFunnel.Dealing)
+        if (amount > 0 && IsPresentOnBattlefield && !Majik.Core.Effects.DamageFunnel.Dealing)
         {
             (Majik.Core.Events.EventBusRegistry.Get(Controller) ?? Majik.Core.Events.EventBusRegistry.Default)?.Publish(
                 new Majik.Core.Effects.DamageOutsideFunnelEvent(this, amount, Name));

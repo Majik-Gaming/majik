@@ -111,7 +111,7 @@ public static class MistbreathElderFactory
     /// </summary>
     public static async ValueTask ResolveUpkeepAsync(Permanent card, ZoneService? zoneService, ResolutionContext ctx)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
         var controller = ctx.You(card);
 
         // "another creature you control" (CR 109.5 — self-excluded).
@@ -135,7 +135,7 @@ public static class MistbreathElderFactory
             await Fx.BounceToHandAsync(chosen, ctx, zoneService).ConfigureAwait(false);
 
             // "If you do, put a +1/+1 counter on this creature." (CR 122.1c)
-            if (card.Zone == ZoneType.Battlefield)
+            if (card.IsPresentOnBattlefield)
                 CountersService.Add(card, CounterType.PlusOnePlusOne);
 
             return;

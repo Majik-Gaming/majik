@@ -26,7 +26,7 @@ public abstract partial record EffectDef
         {
             // The original legal slot is already known (CR 608.2b). Changing control or types cannot change the recipient.
             var recipient = Target is { } target ? context.Target(target.Slot) : context.CurrentSource;
-            if (recipient is Cards.Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } bearer)
+            if (recipient is Cards.Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } bearer)
                 effects.Register(AbilityEffects.Gains(bearer, GrantedAbility.Triggered(Ability)));
             return ValueTask.CompletedTask;
         }

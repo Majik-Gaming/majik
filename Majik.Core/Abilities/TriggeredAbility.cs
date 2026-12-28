@@ -1506,7 +1506,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (TargetRequests.Count > 0 || ModeRequest is not null || DamageDivision is not null
             || offered != declared || !declared.Rememberable
             || Source is not Majik.Core.Cards.Card card
-            || card is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield } permanent
+            || card is Permanent { IsPresentOnBattlefield: true } permanent
                 && !ReferenceEquals(permanent.Controller, Controller)) return null;
         // Two abilities of a card that ask in the same words are told apart by their order on it.
         var order = 0;

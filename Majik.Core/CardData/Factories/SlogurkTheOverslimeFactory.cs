@@ -186,7 +186,7 @@ public static class SlogurkTheOverslimeFactory
                 // the engine doesn't yet validate counter-pay costs
                 // pre-activation. Same posture as Priest of Fell
                 // Rites' zone-guard for its graveyard-exile-self cost.
-                if (subject.Zone != ZoneType.Battlefield) return;
+                if (!subject.IsPresentOnBattlefield) return;
                 if (subject.Counters.Count(CounterType.PlusOnePlusOne)
                     < BouncePerActivationCounters) return;
 

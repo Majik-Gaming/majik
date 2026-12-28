@@ -138,7 +138,7 @@ public static class WickedWolfFactory
 
                 // CR 701.12c — both fighters must be on the battlefield;
                 // if Wicked Wolf already left, the fight does nothing.
-                if (abilitySource.Zone != ZoneType.Battlefield)
+                if (!abilitySource.IsPresentOnBattlefield)
                     return ValueTask.CompletedTask;
 
                 // Deterministic v1 picker — first creature any opponent
@@ -147,7 +147,7 @@ public static class WickedWolfFactory
                 var foe = ContextOpponents.Of(ctx, controller)
                     .SelectMany(opp => opp.Zones.Battlefield.GetCards())
                     .Creatures()
-                    .FirstOrDefault(c => c.Zone == ZoneType.Battlefield);
+                    .FirstOrDefault(c => c.IsPresentOnBattlefield);
 
                 // "up to one" — no opposing creature means a clean no-op.
                 if (foe != null)

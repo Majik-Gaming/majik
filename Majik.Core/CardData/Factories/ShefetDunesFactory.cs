@@ -194,7 +194,7 @@ public static class ShefetDunesFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent land, Player owner, ResolutionContext rc)
     {
-        if (land.Zone != ZoneType.Battlefield) return;
+        if (!land.IsPresentOnBattlefield) return;
         var holder = rc.You(land);
         await Majik.Core.Primitives.Fx.SacrificeAsync(land, rc).ConfigureAwait(false);
     }

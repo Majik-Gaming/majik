@@ -123,7 +123,7 @@ public static class GenerousVisitorFactory
 
                 // CR 608.2b — resolve-time legality recheck. The chosen
                 // target must still be a Creature on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 CountersService.Add(target, CounterType.PlusOnePlusOne, 1);

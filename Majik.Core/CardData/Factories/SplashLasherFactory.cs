@@ -146,7 +146,7 @@ public static class SplashLasherFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — illegal target at resolution = no effect.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.20 — tap. CR 122.1c — put one stun counter on it. The

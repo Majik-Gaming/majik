@@ -157,7 +157,7 @@ public sealed class AbzanFalconerFlyingEffect : StaticAbilityEffect
     public override Permanent? Source => _source;
 
     /// <summary>Active only while the source is on the battlefield.</summary>
-    public override bool IsActive() => _source.Zone == ZoneType.Battlefield;
+    public override bool IsActive() => _source.IsPresentOnBattlefield;
 
     /// <summary>
     /// CR 109.5 — "you control" filters to the source's controller. The
@@ -170,7 +170,7 @@ public sealed class AbzanFalconerFlyingEffect : StaticAbilityEffect
     // #4056: a crewed Vehicle is a creature without being the Creature class.
     public override bool AppliesTo(Permanent creature)
     {
-        if (creature.Zone != ZoneType.Battlefield) return false;
+        if (!creature.IsPresentOnBattlefield) return false;
         if (!IsCreatureForLaterLayer(creature)) return false;
         if (!ReferenceEquals(creature.Controller, _source.Controller)) return false;
         return creature.Counters.Count(CounterType.PlusOnePlusOne) > 0;

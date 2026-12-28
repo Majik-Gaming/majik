@@ -121,7 +121,7 @@ public static class DoppelgangFactory
                     async rc =>
                     {
                         var targets = p.Targets.Count == 0 ? Array.Empty<object>() : p.Targets[0];
-                        var sources = targets.OfType<Permanent>().Where(card => card.Zone == ZoneType.Battlefield);
+                        var sources = targets.OfType<Permanent>().Where(card => card.IsPresentOnBattlefield);
                         await TokenFactory.CreateCopiesOfEachAsync(sources, rc.YouOf(caster), targets.Count, rc).ConfigureAwait(false);
                     }),
             });
@@ -153,7 +153,7 @@ public static class DoppelgangFactory
         // number of copies each target makes.
         var x = chosenTargets.Count;
 
-        var sources = chosenTargets.OfType<Permanent>().Where(p => p.Zone == ZoneType.Battlefield);
+        var sources = chosenTargets.OfType<Permanent>().Where(p => p.IsPresentOnBattlefield);
         return TokenFactory.CreateCopiesOfEach(sources, caster, x, zones);
     }
 }

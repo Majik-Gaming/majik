@@ -133,7 +133,7 @@ public static class ReflectorMageFactory
 
                 // CR 608.2b — if the target is no longer on the battlefield
                 // at resolution, the ability does nothing.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 var targetOwner = target.Owner;
                 if (targetOwner == null) return;

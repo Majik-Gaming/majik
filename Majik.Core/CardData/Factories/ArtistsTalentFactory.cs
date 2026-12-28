@@ -206,7 +206,7 @@ public static class ArtistsTalentFactory
 
         replacements.Register<DamageIntent>(new DamageIncreaseReplacement(
             predicate: intent =>
-                card.Zone == ZoneType.Battlefield
+                card.IsPresentOnBattlefield
                 && classState.CurrentLevel >= 3
                 && !intent.IsCombatDamage
                 && AngrathsMaraudersFactory.SourceControlledBy(intent, card.Controller)

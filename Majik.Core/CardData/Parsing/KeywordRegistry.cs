@@ -86,7 +86,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Flying",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Flying is handled by combat system */ }) as object));
 
         Register("reach", new KeywordInfo(
@@ -97,7 +97,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Reach",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Reach is handled by combat system */ }) as object));
 
         Register("shadow", new KeywordInfo(
@@ -108,7 +108,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Shadow",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Shadow is handled by combat system */ }) as object));
 
         // Combat abilities
@@ -120,7 +120,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Trample",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Trample is handled by combat system */ }) as object));
 
         Register("first strike", new KeywordInfo(
@@ -131,7 +131,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "First Strike",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* First strike is handled by combat system */ }) as object));
 
         Register("double strike", new KeywordInfo(
@@ -142,7 +142,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Double Strike",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Double strike is handled by combat system */ }) as object));
 
         Register("deathtouch", new KeywordInfo(
@@ -153,7 +153,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Deathtouch",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Deathtouch is handled by damage system */ }) as object));
 
         Register("lifelink", new KeywordInfo(
@@ -164,7 +164,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Lifelink",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Lifelink is handled by damage system */ }) as object));
 
         Register("vigilance", new KeywordInfo(
@@ -175,7 +175,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Vigilance",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Vigilance is handled by combat system */ }) as object));
 
         Register("haste", new KeywordInfo(
@@ -186,7 +186,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Haste",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Haste removes summoning sickness */ }) as object));
 
         Register("flash", new KeywordInfo(
@@ -209,7 +209,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Hexproof",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Hexproof is handled by targeting system */ }) as object));
 
         Register("shroud", new KeywordInfo(
@@ -220,7 +220,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Shroud",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Shroud is handled by targeting system */ }) as object));
 
         // Other static abilities
@@ -232,7 +232,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Indestructible",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Indestructible is handled by destruction system */ }) as object));
 
         // Triggered Abilities
@@ -269,7 +269,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Defender",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Defender is handled by combat system */ }) as object));
 
         Register("menace", new KeywordInfo(
@@ -280,7 +280,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Menace",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Menace is handled by combat system */ }) as object));
 
         Register("skulk", new KeywordInfo(
@@ -291,7 +291,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Skulk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Skulk is handled by combat system */ }) as object));
 
         Register("fear", new KeywordInfo(
@@ -302,7 +302,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Fear",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Fear is handled by combat system */ }) as object));
 
         Register("intimidate", new KeywordInfo(
@@ -313,7 +313,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Intimidate",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Intimidate is handled by combat system */ }) as object));
 
         Register("horsemanship", new KeywordInfo(
@@ -324,7 +324,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Horsemanship",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Horsemanship is handled by combat system */ }) as object));
 
         // Landwalk abilities (static, layer 6)
@@ -336,7 +336,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Islandwalk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Islandwalk is handled by combat system */ }) as object));
 
         Register("swampwalk", new KeywordInfo(
@@ -347,7 +347,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Swampwalk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Swampwalk is handled by combat system */ }) as object));
 
         Register("forestwalk", new KeywordInfo(
@@ -358,7 +358,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Forestwalk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Forestwalk is handled by combat system */ }) as object));
 
         Register("mountainwalk", new KeywordInfo(
@@ -369,7 +369,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Mountainwalk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Mountainwalk is handled by combat system */ }) as object));
 
         Register("plainswalk", new KeywordInfo(
@@ -380,7 +380,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Plainswalk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Plainswalk is handled by combat system */ }) as object));
 
         Register("landwalk", new KeywordInfo(
@@ -391,7 +391,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Landwalk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Landwalk is handled by combat system */ }) as object));
 
         Register("desertwalk", new KeywordInfo(
@@ -402,7 +402,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Desertwalk",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Desertwalk is handled by combat system */ }) as object));
 
         // Additional Triggered Abilities
@@ -498,7 +498,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Infect",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Infect is handled by damage system */ }) as object));
 
         Register("wither", new KeywordInfo(
@@ -509,7 +509,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Wither",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Wither is handled by damage system */ }) as object));
 
         Register("toxic", new KeywordInfo(
@@ -520,7 +520,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Toxic",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Toxic is handled by damage system */ }) as object));
 
         Register("decayed", new KeywordInfo(
@@ -531,7 +531,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Decayed",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Decayed is handled by combat system */ }) as object));
 
         Register("ward", new KeywordInfo(
@@ -548,7 +548,7 @@ public static class KeywordRegistry
                 source,
                 controller,
                 "Protection",
-                isActiveCheck: () => source is Cards.Permanent p && p.Zone == Zones.ZoneType.Battlefield,
+                isActiveCheck: () => source is Cards.Permanent p && p.IsPresentOnBattlefield,
                 applyEffect: () => { /* Protection is handled by targeting/damage system */ }) as object));
 
         // Note: Many keywords have variable parameters (e.g., "ward {2}", "protection from X", "hexproof from X")

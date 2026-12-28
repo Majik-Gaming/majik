@@ -60,7 +60,7 @@ public sealed class BounceLandPitchAlternativeCost : IAlternativeCost
     /// </summary>
     public bool CanCastFor(ICard card, Player caster)
     {
-        if (BouncedPermanent.Zone != ZoneType.Battlefield) return false;
+        if (!BouncedPermanent.IsPresentOnBattlefield) return false;
         if (!ReferenceEquals(BouncedPermanent.Controller, caster)) return false;
         if (ReferenceEquals(BouncedPermanent, card)) return false;
         if (!CurrentCharacteristics.HasSubtype(BouncedPermanent, RequiredSubtype)) return false;
@@ -81,7 +81,7 @@ public sealed class BounceLandPitchAlternativeCost : IAlternativeCost
     /// </summary>
     public void PayAtCast(ICard card, Player caster)
     {
-        if (BouncedPermanent.Zone != ZoneType.Battlefield) return;
+        if (!BouncedPermanent.IsPresentOnBattlefield) return;
         var owner = BouncedPermanent.Owner ?? caster;
         owner.Zones.Battlefield.RemoveCard(BouncedPermanent);
         owner.Zones.Hand.AddCard(BouncedPermanent);
@@ -89,7 +89,7 @@ public sealed class BounceLandPitchAlternativeCost : IAlternativeCost
     }
 
     /// <summary>CR 601.2h — the chosen objects are still where the cost takes them from.</summary>
-    public bool CanPayAtCast(ICard card, Player caster) => BouncedPermanent.Zone == ZoneType.Battlefield;
+    public bool CanPayAtCast(ICard card, Player caster) => BouncedPermanent.IsPresentOnBattlefield;
 
     /// <summary>Nothing to do on resolution: the cost was paid at cast (<see cref="PayAtCast"/>).</summary>
     public void OnResolved(ICard card, Player caster) { }

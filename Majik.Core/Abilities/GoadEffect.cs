@@ -39,7 +39,7 @@ internal sealed record GoadEffect(DurationDef Duration, bool IncludesSource = fa
         List<Permanent>? affected = null;
         HashSet<Permanent>? seen = null;
         foreach (var item in selected)
-            if (item is Permanent { Zone: ZoneType.Battlefield } creature && creature.Controller?.Game == game
+            if (item is Permanent { IsPresentOnBattlefield: true } creature && creature.Controller?.Game == game
                 && Game.Game.GoadersOf(creature) != 0 && creature.IsEffectivelyCreature()
                 && (seen ??= new(ReferenceEqualityComparer.Instance)).Add(creature))
                 (affected ??= []).Add(creature);

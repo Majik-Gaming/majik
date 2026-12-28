@@ -84,7 +84,7 @@ public static class ReturnAsAuraOnDeathEffect
         }
 
         ZoneService.PutNewObjectOntoBattlefield(aura, controller, zones);
-        return aura.Zone == ZoneType.Battlefield ? aura : null;
+        return aura.IsPresentOnBattlefield ? aura : null;
     }
 
     // CR 611.2, 613.1f — the effect gave the Aura this ability, it does not print it. A method of its own, so

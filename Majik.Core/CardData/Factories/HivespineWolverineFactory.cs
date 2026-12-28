@@ -283,7 +283,7 @@ public static class HivespineWolverineFactory
         if (target == null) return;
 
         // CR 608.2b — illegal-on-resolution check (still a battlefield creature).
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         CountersService.Add(target, CounterType.PlusOnePlusOne, 1);
     }
@@ -310,8 +310,8 @@ public static class HivespineWolverineFactory
 
         // CR 608.2b — both fighters must still be battlefield creatures and the
         // target must still be a token, or the fight does nothing.
-        if (self.Zone != ZoneType.Battlefield) return;
-        if (token.Zone != ZoneType.Battlefield || !token.IsToken || !token.IsEffectivelyCreature()) return;
+        if (!self.IsPresentOnBattlefield) return;
+        if (!token.IsPresentOnBattlefield || !token.IsToken || !token.IsEffectivelyCreature()) return;
 
         // CR 701.12a — simultaneous mutual damage (Fx snapshots both powers).
         Fx.Fight(self, token);
@@ -337,7 +337,7 @@ public static class HivespineWolverineFactory
         if (picked == null) return;
 
         // CR 608.2b — illegal-on-resolution check.
-        if (picked.Zone != ZoneType.Battlefield) return;
+        if (!picked.IsPresentOnBattlefield) return;
         if (!(CurrentCharacteristics.HasType(picked, CardType.Artifact)
               || CurrentCharacteristics.HasType(picked, CardType.Enchantment))) return;
 

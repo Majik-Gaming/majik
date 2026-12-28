@@ -87,7 +87,7 @@ public static class FurnaceOfRathFactory
         if (replacements != null)
         {
             replacements.Register<DamageIntent>(new DamageDoubleReplacement(
-                _ => abilitySource.Zone == ZoneType.Battlefield, source: card));
+                _ => abilitySource.IsPresentOnBattlefield, source: card));
         }
 
         return card;

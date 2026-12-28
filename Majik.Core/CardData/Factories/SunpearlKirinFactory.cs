@@ -177,7 +177,7 @@ public static class SunpearlKirinFactory
         // "other" — cannot target Sunpearl Kirin itself (CR 109.5).
         if (ReferenceEquals(target, card)) return null;
         // CR 608.2b — resolution-time legality re-check.
-        if (target.Zone != ZoneType.Battlefield) return null;
+        if (!target.IsPresentOnBattlefield) return null;
         if (!ReferenceEquals(target.Controller, owner)) return null;
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return null; // "nonland" (CR 305)
         return target;

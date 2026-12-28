@@ -179,7 +179,7 @@ public static class YavimayaElderFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
         var controller = rc.You(card);
         await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }

@@ -332,7 +332,7 @@ public static class OracleSpellBinder
         var owner = card.Owner;
         if (owner != null)
         {
-            if (card.Zone == ZoneType.Battlefield) owner.Zones.Battlefield.RemoveCard(card);
+            if (card.IsPresentOnBattlefield) owner.Zones.Battlefield.RemoveCard(card);
             else if (card.Zone == ZoneType.Graveyard) owner.Zones.Graveyard.RemoveCard(card);
             else if (card.Zone == ZoneType.Hand) owner.Zones.Hand.RemoveCard(card);
             else if (card.Zone == ZoneType.Library) owner.Zones.Library.RemoveCard(card);
@@ -396,7 +396,7 @@ public static class OracleSpellBinder
         if (GameZones(cards, ctx) is { } zones)
         {
             await zones.MoveCardsToAsync(
-                cards.Where(card => card.Zone == ZoneType.Battlefield && !SurvivesDestruction(card, reason))
+                cards.Where(card => card.IsPresentOnBattlefield && !SurvivesDestruction(card, reason))
                     .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard))
                     .ToArray(), ctx).ConfigureAwait(false);
             return;
@@ -436,13 +436,13 @@ public static class OracleSpellBinder
 
     private static IReadOnlyList<Services.ZoneMove> NamedDestructionMoves(IReadOnlyList<ICard> cards)
     {
-        var named = cards.Where(card => card.Zone == ZoneType.Battlefield)
+        var named = cards.Where(card => card.IsPresentOnBattlefield)
             .Distinct<ICard>(ReferenceEqualityComparer.Instance)
             .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = (card as Card)?.Ref })
             .ToArray();
         var moves = new List<Services.ZoneMove>(named.Length);
         foreach (var move in named)
-            if (move.Card.Zone == ZoneType.Battlefield && (move.Card as Card)?.Ref == move.ExpectedObject
+            if (move.Card.IsPresentOnBattlefield && (move.Card as Card)?.Ref == move.ExpectedObject
                 && !SurvivesDestruction(move.Card, ZoneMoveReason.Destroy)) moves.Add(move);
         return moves;
     }
@@ -519,7 +519,7 @@ public static class OracleSpellBinder
         // replacement ("exile it instead") sees it, the moving permanent's
         // own included (Rest in Peace destroyed is exiled, ruling 2012-10-01),
         // and the move is announced like any other.
-        if (card.Zone == ZoneType.Battlefield
+        if (card.IsPresentOnBattlefield
             && Majik.Core.Services.ZoneServiceRegistry.Get(owner) is { } zones)
         {
             // CR 701.21a — a sacrifice announces itself with its move (#5315).

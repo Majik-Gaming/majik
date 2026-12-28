@@ -210,7 +210,7 @@ public static class NightshadeAssassinFactory
 
         // CR 608.2b — illegal-on-resolution check: the −X/−X fizzles cleanly even
         // though the reveal already happened.
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (target.ActiveEffects == null) return; // pure-shape test path → no-op
 
         // CR 611 / CR 514.2 — register −X/−X until end of turn on the creature's

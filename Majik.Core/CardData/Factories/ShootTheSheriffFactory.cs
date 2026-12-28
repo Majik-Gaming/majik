@@ -119,7 +119,7 @@ public static class ShootTheSheriffFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Creature target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             // CR 205.3m — non-outlaw filter: a creature with any
                             // of the five outlaw subtypes is an illegal target.
                             if (IsOutlaw(target)) return;

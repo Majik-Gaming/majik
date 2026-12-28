@@ -127,7 +127,7 @@ public static class ThespiansStageFactory
                 if (copyAbility.ChosenTargets.Count == 0) return;
                 if (copyAbility.ChosenTargets[0].Count == 0) return;
                 if (copyAbility.ChosenTargets[0][0] is not Permanent source) return;
-                if (source.Zone != ZoneType.Battlefield) return;
+                if (!source.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(source, CardType.Land)) return;
 
                 // CR 707.2 / 613.2 Layer 1 — becomes a copy in place. NOT

@@ -112,7 +112,7 @@ public static class GoblinCratermakerFactory
                     && damageAbility.ChosenTargets.Count > 0
                     && damageAbility.ChosenTargets[0].Count > 0
                     && damageAbility.ChosenTargets[0][0] is Permanent target && target.IsEffectivelyCreature()
-                    && target.Zone == ZoneType.Battlefield)
+                    && target.IsPresentOnBattlefield)
                 {
                     Fx.DealDamage(target, DamageAmount);
                 }
@@ -185,7 +185,7 @@ public static class GoblinCratermakerFactory
     /// </summary>
     private static bool IsLegalDestroyTarget(Permanent perm)
     {
-        if (perm.Zone != ZoneType.Battlefield) return false;
+        if (!perm.IsPresentOnBattlefield) return false;
         if (CurrentCharacteristics.HasType(perm, CardType.Land)) return false;
         return CardColors.GetColors(perm).Count == 0;
     }
@@ -202,7 +202,7 @@ public static class GoblinCratermakerFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent cratermaker, Player owner, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (cratermaker.Zone != ZoneType.Battlefield) return;
+        if (!cratermaker.IsPresentOnBattlefield) return;
 
         if (eventBus != null)
         {

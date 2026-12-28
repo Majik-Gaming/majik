@@ -90,7 +90,7 @@ public static class SentinelTotemFactory
             {
                 // Self-exile: move the Totem from Battlefield → Exile.
                 // Idempotent if already exiled by the time this closure runs.
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     await Majik.Core.Primitives.Fx.MoveToExileAsync(abilitySource, ctx).ConfigureAwait(false);
                 }

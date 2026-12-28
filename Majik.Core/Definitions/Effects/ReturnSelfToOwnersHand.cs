@@ -22,7 +22,7 @@ public abstract partial record EffectDef
             $"new EffectDef.ReturnSelfToOwnersHand({writer.Self(PrintedReference)})";
 
         internal override ValueTask Resolve(EffectContext context) =>
-            context.CurrentSource is { Zone: ZoneType.Battlefield, Owner: not null } source
+            context.CurrentSource is { IsPresentOnBattlefield: true, Owner: not null } source
                 ? Fx.BounceToHandAsync(source, context.Resolution, ResolvingGame.Zones(context.Resolution, null))
                 : ValueTask.CompletedTask;
     }

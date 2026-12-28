@@ -164,7 +164,7 @@ public static class BalefulMasteryFactory
                             // exile only fires when the target is still a
                             // creature or planeswalker on the battlefield.
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                                 && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 

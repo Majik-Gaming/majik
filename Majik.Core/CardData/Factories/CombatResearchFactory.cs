@@ -250,9 +250,9 @@ internal sealed class ConditionalWardWhileLegendaryEffect : StaticAbilityEffect
     public override Permanent? Source => _aura;
 
     public override bool IsActive() =>
-        _aura.Zone == ZoneType.Battlefield
+        _aura.IsPresentOnBattlefield
         && _aura.AttachedTo != null
-        && _aura.AttachedTo.Zone == ZoneType.Battlefield
+        && _aura.AttachedTo.IsPresentOnBattlefield
         && CombatResearchFactory.IsAttachedToLegendary(_aura);
 
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);

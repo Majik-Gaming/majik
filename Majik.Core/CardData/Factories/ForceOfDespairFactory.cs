@@ -113,7 +113,7 @@ public static class ForceOfDespairFactory
         // a stable order for determinism).
         var victims = turnState.PermanentsEnteredThisTurn
             .OfType<Creature>()
-            .Where(c => c.Zone == ZoneType.Battlefield)
+            .Where(c => c.IsPresentOnBattlefield)
             .ToList();
 
         var leaving = new List<ICard>();

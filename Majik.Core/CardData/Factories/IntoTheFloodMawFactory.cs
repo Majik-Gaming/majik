@@ -190,7 +190,7 @@ public static class IntoTheFloodMawFactory
         // Bind target as Card (gift-mode covers all nonland permanent
         // types — Artifact / Enchantment / Planeswalker / Creature).
         if (raw is not Card target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         bool gifted = card?.HasGiftPromised ?? false;
 

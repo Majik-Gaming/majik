@@ -132,7 +132,7 @@ public static class SerrasEmissaryFactory
             void OnMoved(CardMovedEvent e)
             {
                 if (!ReferenceEquals(e.Card, abilitySource)) return;
-                if (abilitySource.Zone != ZoneType.Battlefield)
+                if (!abilitySource.IsPresentOnBattlefield)
                 {
                     PlayerStaticAbilities.RemoveProtectionFromCardType(token);
                 }

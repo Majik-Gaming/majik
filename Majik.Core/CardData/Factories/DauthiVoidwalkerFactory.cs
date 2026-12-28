@@ -175,7 +175,7 @@ public sealed class VoidwalkerExileReplacement : IReplacementEffect<ZoneMoveInte
     {
         if (intent.ToZone != ZoneType.Graveyard) return false;
         // CR 113.6 / 614.12 — only while Voidwalker is on the battlefield.
-        if (_voidwalker.Zone != ZoneType.Battlefield) return false;
+        if (!_voidwalker.IsPresentOnBattlefield) return false;
 
         var cardOwner = intent.Card.Owner;
         if (cardOwner == null) return false;

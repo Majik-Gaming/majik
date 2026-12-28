@@ -90,7 +90,7 @@ public sealed class ColorChoice
     internal ManaCost PreviewLinkedMana(bool doubled)
     {
         var color = LinkedColor;
-        if (color is null && _card.Zone != ZoneType.Battlefield) color = _defaultColor;
+        if (color is null && !_card.IsPresentOnBattlefield) color = _defaultColor;
         return color is { } chosen ? CostForColor(chosen, doubled) : ManaCost.Zero;
     }
 

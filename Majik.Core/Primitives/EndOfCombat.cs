@@ -31,7 +31,7 @@ internal static class EndOfCombat
             [
                 new Effect(text, async rc =>
                 {
-                    foreach (var card in about.StillThere.Where(c => c.Zone == ZoneType.Battlefield).ToList())
+                    foreach (var card in about.StillThere.Where(c => c.IsPresentOnBattlefield).ToList())
                         await act(card, rc).ConfigureAwait(false);
                 }),
             ]));
@@ -48,7 +48,7 @@ internal static class EndOfCombat
     }
 
     internal static ValueTask ExileTracked(About about, ResolutionContext ctx) =>
-        Fx.MoveToExileAsync(about.StillThere.Where(static card => card.Zone == ZoneType.Battlefield).ToList<ICard>(), ctx);
+        Fx.MoveToExileAsync(about.StillThere.Where(static card => card.IsPresentOnBattlefield).ToList<ICard>(), ctx);
 
     private static EventTriggerCondition<StepStartedEvent> After(DateTime created) =>
         new((e, _) => e.StepType == StepStateType.EndOfCombat && e.Timestamp > created);

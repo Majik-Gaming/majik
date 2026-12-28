@@ -156,7 +156,7 @@ public static class StrokeOfMidnightFactory
                             // CR 608.2b — resolution-time legality re-check.
                             // Destroy only fires when the target is still a
                             // nonland permanent on the battlefield.
-                            if (target.Zone == ZoneType.Battlefield
+                            if (target.IsPresentOnBattlefield
                                 && !CurrentCharacteristics.HasType(target, CardType.Land))
                             {
                                 // CR 701.7 — Destroy. Indestructible

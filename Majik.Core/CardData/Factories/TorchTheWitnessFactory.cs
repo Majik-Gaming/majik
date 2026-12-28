@@ -151,7 +151,7 @@ public static class TorchTheWitnessFactory
                             // battlefield / not a creature) → the spell does
                             // nothing; no damage, no investigate.
                             if (rawTarget is not Creature creature
-                                || creature.Zone != ZoneType.Battlefield)
+                                || !creature.IsPresentOnBattlefield)
                             {
                                 return;
                             }

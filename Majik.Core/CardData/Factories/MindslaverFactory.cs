@@ -121,7 +121,7 @@ public static class MindslaverFactory
                 // through Fx.Sacrifice so a PermanentSacrificedEvent is
                 // published; in the live activation path the cost already
                 // moved the slaver, so this no-ops (single publish either way).
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }

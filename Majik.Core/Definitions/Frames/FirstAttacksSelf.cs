@@ -48,7 +48,7 @@ public abstract partial record ConditionDef
         {
             var game = controller.Game;
             if (game?.Combat is not { } combat) return false;
-            if (source.Ref == attacker && source.Zone == ZoneType.Battlefield)
+            if (source.Ref == attacker && source.IsPresentOnBattlefield)
                 return Dethrone.AttacksLifeLeader(source.Controller, combat.DefenderOf(source));
 
             // CR 608.2h. Read the departed object's attack and controller as

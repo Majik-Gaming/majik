@@ -113,7 +113,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             foreach (var card in found) LibrarySearch.PublishRevealIfRequested(searcher, card, sourceName);
         if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
         foreach (var card in found)
-            if (card is Permanent entered && entered.Zone == ZoneType.Battlefield) OnEntered?.Invoke(entered);
+            if (card is Permanent entered && entered.IsPresentOnBattlefield) OnEntered?.Invoke(entered);
 
         // CR 701.23b / 701.24a — shuffle whether or not a card was found.
         LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");

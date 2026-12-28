@@ -101,7 +101,7 @@ public static class SipOfHemlockFactory
                             // If the target is illegal the entire spell does
                             // nothing — including the 2 life-loss rider.
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // Capture the controller BEFORE destruction — the
                             // permanent will leave the battlefield after the

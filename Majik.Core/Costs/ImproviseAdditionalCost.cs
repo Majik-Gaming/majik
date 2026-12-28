@@ -111,7 +111,7 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
         foreach (var a in Chosen)
         {
             if (a == null) return false;
-            if (a.Zone != ZoneType.Battlefield) return false;
+            if (!a.IsPresentOnBattlefield) return false;
             if (!ReferenceEquals(a.Controller, caster)) return false;
             if (!CurrentCharacteristics.HasType(a, CardType.Artifact)) return false;
             if (a.IsTapped) return false;

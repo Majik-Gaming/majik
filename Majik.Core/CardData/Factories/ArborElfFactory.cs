@@ -90,7 +90,7 @@ public static class ArborElfFactory
 
                 // CR 608.2b — illegal-on-resolution. Target must still
                 // be on the battlefield AND still be a Forest.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (!CurrentCharacteristics.HasSubtype(target, CardSubtype.Forest)) return;
 

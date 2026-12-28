@@ -98,7 +98,7 @@ public static class FieryImpulseFactory
                         // CR 608.2b — resolution-time legality re-check: the
                         // target must still be a creature on the battlefield.
                         if (target is not Permanent creature || !creature.IsEffectivelyCreature()) return;
-                        if (creature.Zone != ZoneType.Battlefield) return;
+                        if (!creature.IsPresentOnBattlefield) return;
 
                         var amount = IsSpellMasteryActive(controller)
                             ? SpellMasteryDamage

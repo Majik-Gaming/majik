@@ -45,7 +45,7 @@ public static partial class CastJudge
     private static int RepeatableLandfall(Permanent permanent)
     {
         var count = 0;
-        var abilities = permanent.Zone == ZoneType.Battlefield ? permanent.EffectiveAbilities : permanent.Abilities;
+        var abilities = permanent.IsPresentOnBattlefield ? permanent.EffectiveAbilities : permanent.Abilities;
         foreach (var ability in abilities)
             if (ability is TriggeredAbility
                 {

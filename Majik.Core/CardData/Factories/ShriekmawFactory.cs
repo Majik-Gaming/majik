@@ -165,7 +165,7 @@ public static class ShriekmawFactory
                 // creature" on the battlefield. If control / characteristics
                 // changed so it's now an artifact or black, the spell/ability
                 // doesn't affect it (clean no-op).
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
                 if (IsBlack(target)) return;
 

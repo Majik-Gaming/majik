@@ -104,7 +104,7 @@ public static class TouchTheSpiritRealmFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — resolution-time legality re-check.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Artifact) && !CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.21 — exile until this leaves.
@@ -159,7 +159,7 @@ public static class TouchTheSpiritRealmFactory
                 if (ability.ChosenTargets[0][0] is not Permanent target) return;
 
                 // CR 608.2b — resolution-time legality re-check.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Artifact) && !CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.21 — exile. Prefer ZoneService so LTB events fire.

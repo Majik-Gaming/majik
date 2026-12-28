@@ -178,7 +178,7 @@ public static class DemonicDreadFactory
     public static void ApplyCannotBlock(object resolved)
     {
         if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return; // CR 608.2b
+        if (!target.IsPresentOnBattlefield) return; // CR 608.2b
         if (target.ActiveEffects == null) return;
 
         var restriction = new Majik.Core.Definitions.EffectDef.RestrictCombat(new Majik.Core.Definitions.Affected.Target(0),

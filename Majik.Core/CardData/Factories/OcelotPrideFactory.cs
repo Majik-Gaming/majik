@@ -172,7 +172,7 @@ public static class OcelotPrideFactory
             $"{CardName}: end-step exile-and-return if a creature you controlled dealt combat damage to a player",
             async ctx =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 if (!damagedAPlayerThisTurn[0]) return;
 
                 await FlickerToOwnerAsync(abilitySource, ResolvingGame.Zones(ctx, zoneService), ctx).ConfigureAwait(false);

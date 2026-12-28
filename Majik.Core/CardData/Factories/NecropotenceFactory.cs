@@ -111,7 +111,7 @@ public static class NecropotenceFactory
             source: card,
             controller: owner,
             description: "Skip your draw step.",
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield,
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield,
             applyEffect: null));
 
         // -----------------------------------------------------------------

@@ -99,7 +99,7 @@ public sealed class InfectDamageReplacement : IReplacementEffect<DamageIntent>
     internal static bool SourceHasInfect(object? source)
     {
         if (source is not Permanent permanent) return false;
-        if (permanent.Zone != ZoneType.Battlefield) return false;
+        if (!permanent.IsPresentOnBattlefield) return false;
 
         // Layer system source-of-truth (CR 613) for granted keywords.
         if (permanent.ActiveEffects is { } layers

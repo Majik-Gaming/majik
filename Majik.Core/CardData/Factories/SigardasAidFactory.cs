@@ -141,7 +141,7 @@ public static class SigardasAidFactory
                 // CR 603.7c — re-check legality at resolution. If the
                 // Equipment has already left the battlefield (e.g. an
                 // earlier resolution moved it elsewhere) skip the attach.
-                if (equipment.Zone != ZoneType.Battlefield) return;
+                if (!equipment.IsPresentOnBattlefield) return;
 
                 // "target creature you control" — v1 auto-picks the first
                 // creature on the controller's battlefield (CR 701.3a

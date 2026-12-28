@@ -251,7 +251,7 @@ public static class SpitefulPranksterFactory
         /// is the controller's turn — so the keyword is absent from the computed
         /// set on an opponent's turn (CR 702.7 / CR 613.7c).</summary>
         public override bool IsActive() =>
-            _source.Zone == ZoneType.Battlefield && _isControllersTurn();
+            _source.IsPresentOnBattlefield && _isControllersTurn();
 
         /// <summary>The static grants the keyword to its own source only.</summary>
         public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);

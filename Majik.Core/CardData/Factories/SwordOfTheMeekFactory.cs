@@ -213,7 +213,7 @@ public static class SwordOfTheMeekFactory
                 // "then attach it to that creature" — CR 701.3. Only attach
                 // if the creature is still on the battlefield (CR 608.2c — do
                 // as much as possible if it has since left).
-                if (enteringCreature.Zone == ZoneType.Battlefield)
+                if (enteringCreature.IsPresentOnBattlefield)
                 {
                     abilitySource.AttachTo(enteringCreature);
                 }

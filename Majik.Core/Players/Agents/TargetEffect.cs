@@ -74,7 +74,7 @@ public readonly record struct TargetEffect(
             ],
         }
         && kind == CounterType.PlusOnePlusOne
-        && chooser.Source is Permanent { Zone: ZoneType.Battlefield } source
+        && chooser.Source is Permanent { IsPresentOnBattlefield: true } source
         && chooser.SourceObject == source.Ref && source.IsEffectivelyCreature()
             ? Math.Max(0, source.GetEffectivePower() + counters)
             : 0;
@@ -156,7 +156,7 @@ public readonly record struct TargetEffect(
             foreach (var effect in replacements.Registered<TokenCreationIntent>())
             {
                 // A known public doubler can be forecast without applying replacements or asking for a choice.
-                if (effect is TokenDoublerReplacement { Source: Permanent { Zone: ZoneType.Battlefield, IsFaceDown: false } source }
+                if (effect is TokenDoublerReplacement { Source: Permanent { IsPresentOnBattlefield: true, IsFaceDown: false } source }
                     && !ReferenceEquals(source, creature) && !replacements.IsGatedByItsSource(effect)
                     && effect.Applies(intent, []))
                     count = (int)Math.Min(2L * count, int.MaxValue);

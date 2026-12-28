@@ -72,7 +72,7 @@ public class RulesEngine
         }
 
         // Source must be on battlefield (for most abilities)
-        if (ability.Source is ICard sourceCard && sourceCard.Zone != ZoneType.Battlefield)
+        if (ability.Source is ICard sourceCard && !sourceCard.IsPresentOnBattlefield)
         {
             return false;
         }

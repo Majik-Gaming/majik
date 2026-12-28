@@ -132,7 +132,7 @@ public static class UnderworldBreachFactory
             // including one that escaped before: it is a new object there.
             eventBus.Subscribe<CardMovedEvent>(e =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield || e.ToZone != ZoneType.Graveyard) return;
+                if (!abilitySource.IsPresentOnBattlefield || e.ToZone != ZoneType.Graveyard) return;
                 if (ReferenceEquals(e.ArrivedCard.Owner, owner)) GrantEscape(e.ArrivedCard);
             });
 

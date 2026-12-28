@@ -318,7 +318,7 @@ public class Permanent : Card
         var alias = FaceDownId ?? InstanceId;
         ClearFaceDownState();
         libraryTopSight.Dispose(); // CR 401.5 — the paid special action has finished.
-        if (Zone != ZoneType.Battlefield) return;
+        if (!IsPresentOnBattlefield) return;
         AnnounceTurnFaceUp(alias);
     }
 
@@ -941,7 +941,7 @@ public class Permanent : Card
 
     internal void BecomeMonstrous()
     {
-        if (Zone != ZoneType.Battlefield || State.IsMonstrous) return;
+        if (!IsPresentOnBattlefield || State.IsMonstrous) return;
         State.IsMonstrous = true;
         ActiveEffects?.BumpGeneration();
         if (Controller is { } controller)

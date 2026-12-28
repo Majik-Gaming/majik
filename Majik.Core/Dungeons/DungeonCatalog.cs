@@ -129,7 +129,7 @@ internal static class DungeonCatalog
             "basic land card", "Undercity: Secret Entrance", "search:Undercity").ConfigureAwait(false);
 
     private static Permanent? TargetCreature(ResolutionContext context) =>
-        context.ChosenTargets is [[Permanent { Zone: ZoneType.Battlefield } creature, ..], ..] ? creature : null;
+        context.ChosenTargets is [[Permanent { IsPresentOnBattlefield: true } creature, ..], ..] ? creature : null;
 
     private static ValueTask PutCounters(ResolutionContext context, int count)
     {
@@ -283,7 +283,7 @@ internal static class DungeonCatalog
             {
                 await zones.MoveCardAsync(picked, ZoneType.Library, ZoneType.Battlefield, context, you,
                     entersWith: (CounterType.PlusOnePlusOne, 3)).ConfigureAwait(false);
-                if (picked is Permanent { Zone: ZoneType.Battlefield } creature
+                if (picked is Permanent { IsPresentOnBattlefield: true } creature
                     && ResolvingGame.Effects(context, null) is { } effects)
                     effects.Register(AbilityEffects.GrantUntilNextTurnOf(creature, you, "Hexproof"));
             }

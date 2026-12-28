@@ -120,7 +120,7 @@ public static class SkredFactory
     {
         // CR 608.2b — target must still be a creature on the battlefield.
         if (target is not Permanent creature || !creature.IsEffectivelyCreature()) return;
-        if (creature.Zone != ZoneType.Battlefield) return;
+        if (!creature.IsPresentOnBattlefield) return;
 
         var n = CountSnowPermanents(caster);
         if (n <= 0) return; // no snow permanents → 0 damage = clean no-op

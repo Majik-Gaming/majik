@@ -135,7 +135,7 @@ public static class InsidiousFungusFactory
                     && ability.ChosenTargets.Count > 0
                     && ability.ChosenTargets[0].Count > 0
                     && ability.ChosenTargets[0][0] is Permanent target
-                    && target.Zone == ZoneType.Battlefield
+                    && target.IsPresentOnBattlefield
                     && CurrentCharacteristics.HasType(target, requiredType))
                 {
                     // CR 701.7 — Destroy. Indestructible (CR 702.12) /
@@ -256,7 +256,7 @@ public static class InsidiousFungusFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent fungus, Player owner, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (fungus.Zone != ZoneType.Battlefield) return;
+        if (!fungus.IsPresentOnBattlefield) return;
 
         if (eventBus != null)
         {

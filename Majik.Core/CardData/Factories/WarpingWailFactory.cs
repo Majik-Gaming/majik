@@ -183,7 +183,7 @@ public static class WarpingWailFactory
                 // CR 608.2b — a target that left the battlefield or no longer
                 // has power or toughness 1 or less is illegal: the spell's
                 // resolution recheck judges the request's rider (#4403).
-                if (creature.Zone != ZoneType.Battlefield) return;
+                if (!creature.IsPresentOnBattlefield) return;
 
                 // CR 701.20 — exile (not "destroy"); Indestructible does not
                 // protect against exile.

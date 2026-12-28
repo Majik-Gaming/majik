@@ -159,7 +159,7 @@ public static class AttackingTokenPolicy
                         { Count: QuantityDef.OpponentsAttackedThisTurn, TappedAndAttacking: true } batch,
                     If: null,
                 }
-                && trigger.Source is Permanent { Zone: ZoneType.Battlefield } source
+                && trigger.Source is Permanent { IsPresentOnBattlefield: true } source
                 && ReferenceEquals(source.Controller, player) && trigger.IsActiveFace())
             {
                 batches++;

@@ -99,7 +99,7 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            if (context.CurrentSource is not { Zone: Zones.ZoneType.Battlefield } source
+            if (context.CurrentSource is not { IsPresentOnBattlefield: true } source
                 || source.ActiveEffects is not { } effects)
                 return ValueTask.CompletedTask;
 

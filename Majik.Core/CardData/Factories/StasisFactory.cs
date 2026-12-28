@@ -109,7 +109,7 @@ public static class StasisFactory
             // it, only if they still control it, through the zone service.
             consequence: async (rc, you) => await Majik.Core.Primitives.Fx.SacrificeIfYouControlAsync(rc, abilitySource, you).ConfigureAwait(false),
             promptText: "Pay {U} to keep Stasis?",
-            guard: () => abilitySource.Zone == ZoneType.Battlefield,
+            guard: () => abilitySource.IsPresentOnBattlefield,
             ifUnpaid: Majik.Core.Players.Agents.UnpaidConsequence.SacrificePermanent,
             atStake: card);
 

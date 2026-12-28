@@ -150,7 +150,7 @@ public static class SacrificeAttackPolicy
             var trigger = candidates[i];
             if (trigger.Definition is not { If: null, When: var when,
                     Effect: EffectDef.MayPay { Price: CostDef.Sacrifice { Count: 1 } } paid }
-                || trigger.Source is not Permanent { Zone: ZoneType.Battlefield } source
+                || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || !ReferenceEquals(source.Controller, context.Self)) continue;
 
             var selfAttack = when is TriggerDef.AttacksSelf { While: null };

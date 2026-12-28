@@ -82,7 +82,7 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
     /// one: null once the planeswalker has left the battlefield, as the object
     /// that was attacked (CR 506.4c, 400.7).</summary>
     public object? Defender => DefenderGone ? null : Attacked is Cards.Permanent permanent
-        ? permanent.Zone == Zones.ZoneType.Battlefield && permanent.Ref == AttackedObject ? permanent : null
+        ? permanent.IsPresentOnBattlefield && permanent.Ref == AttackedObject ? permanent : null
         : Attacked;
 }
 

@@ -127,7 +127,7 @@ public static class NamelessInversionFactory
     {
         // CR 608.2b — target must still be a creature on the battlefield.
         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         // Register the EOT-scoped Layer 7c (+3/-3) and Layer 4
         // (lose-all-creature-types) effects on the target. When ActiveEffects

@@ -236,7 +236,7 @@ public static class GristFactory
                             var toSacrifice = await SacrificeChoice.ChooseAsync(rc, controller, SacrificeChoice.IsCreature,
                                 "Choose a creature to sacrifice (Grist, the Hunger Tide)",
                                 resolver: () => sacrificeResolver?.Invoke()?.FirstOrDefault()).ConfigureAwait(false);
-                            if (toSacrifice is null || toSacrifice.Zone != ZoneType.Battlefield) return false;
+                            if (toSacrifice is null || !toSacrifice.IsPresentOnBattlefield) return false;
                             await Fx.SacrificeIfYouControlAsync(toSacrifice, controller, rc).ConfigureAwait(false); // CR 701.21
                             return true;
                         },
@@ -252,7 +252,7 @@ public static class GristFactory
                                         ? destroyRc.ChosenTargets[0][0] as Permanent
                                         : null)
                                         ?? (destroyRc.Game is null ? destroyTargetResolver?.Invoke()?.FirstOrDefault() : null);
-                                    if (toDestroy is not null && toDestroy.Zone == ZoneType.Battlefield)
+                                    if (toDestroy is not null && toDestroy.IsPresentOnBattlefield)
                                         await Fx.MoveToGraveyardAsync(toDestroy, ZoneMoveReason.Destroy, destroyRc).ConfigureAwait(false); // CR 701.7
                                 }),
                             },

@@ -122,7 +122,7 @@ public static class FestivalOfEmbersFactory
             description:
                 "During your turn, you may cast instant and sorcery spells from "
                 + "your graveyard by paying 1 life in addition to their other costs.",
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield));
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield));
         // CR 601.3 — the permission itself, held while Festival is on the
         // battlefield. The 1 life is paid with the other costs (CR 601.2f, h).
         ZonePlayPermissions.WhileOnBattlefield(card, new ZonePlayPermission
@@ -190,7 +190,7 @@ public static class FestivalOfEmbersFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent festival, Player owner, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (festival.Zone != ZoneType.Battlefield) return;
+        if (!festival.IsPresentOnBattlefield) return;
 
         if (eventBus != null)
         {
@@ -227,7 +227,7 @@ public sealed class FestivalOfEmbersGraveToExileReplacement : IReplacementEffect
 
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
-        if (_source.Zone != ZoneType.Battlefield) return false;
+        if (!_source.IsPresentOnBattlefield) return false;
         if (intent.ToZone != ZoneType.Graveyard) return false;
 
         // "your graveyard" — only the controller's own cards (CR 109.5).

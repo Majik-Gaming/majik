@@ -125,7 +125,7 @@ public static class SealAwayFactory
                 // CR 608.2b — "tapped creature an opponent controls" is the
                 // request's rider: the trigger's resolution recheck judges it
                 // (TriggeredAbility.EveryChosenTargetIsIllegal, #4403).
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // CR 701.21 — exile until Seal Away leaves.
                 await until.ExileAsync(rc, target, etbTrigger).ConfigureAwait(false);

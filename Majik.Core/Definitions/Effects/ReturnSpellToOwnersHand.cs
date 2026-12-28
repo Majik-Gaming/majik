@@ -26,7 +26,7 @@ public abstract partial record EffectDef
             var target = context.Target(Slot);
             if (target is IStackObject entry && StackEntry.Unwrap(entry) is ISpell spell)
                 SpellStackExit.Return(ResolvingGame.Stack(context.Resolution, null), spell);
-            return target is Permanent { Owner: not null, Zone: ZoneType.Battlefield } permanent
+            return target is Permanent { Owner: not null, IsPresentOnBattlefield: true } permanent
                 ? Fx.BounceToHandAsync(permanent, context.Resolution, ResolvingGame.Zones(context.Resolution, null))
                 : ValueTask.CompletedTask;
         }

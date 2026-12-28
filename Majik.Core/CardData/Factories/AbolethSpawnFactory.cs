@@ -134,7 +134,7 @@ public static class AbolethSpawnFactory
                 if (etb.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
 
                 // CR 608.2b — resolution-time legality.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // CR 109.1 — re-check the "opponent controls" predicate at
                 // resolution. If the target's controller is now the same as

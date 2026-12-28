@@ -37,7 +37,7 @@ public sealed class LegendRuleCheck : IStateBasedActionCheck
 
     public void Find(SbaContext ctx)
     {
-        var byController = ctx.Permanents.Where(p => p.Zone == ZoneType.Battlefield
+        var byController = ctx.Permanents.Where(p => p.IsPresentOnBattlefield
             && p.HasEffectiveSupertype(CardSupertype.Legendary)).ToLookup(p => p.Controller);
         var controllers = Services.ApnapOrdering.PlayersThisTurn(ctx.Players).Cast<Player?>()
             .Concat(byController.Select(g => g.Key)).Distinct();

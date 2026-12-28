@@ -109,7 +109,7 @@ public static class DeceiverExarchFactory
 
                 // CR 608.2b — illegal-on-resolution. Target must still
                 // be on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // Resolve-time legality: opponent's permanent (any type)
                 // OR your noncreature permanent. v1 collapses CR 700.2d

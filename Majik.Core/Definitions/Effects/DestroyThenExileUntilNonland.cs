@@ -27,7 +27,7 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            if (Who.Resolve(context).FirstOrDefault() is not Permanent { Zone: ZoneType.Battlefield } target) return;
+            if (Who.Resolve(context).FirstOrDefault() is not Permanent { IsPresentOnBattlefield: true } target) return;
             var original = target.Ref;
             var resolution = context.Resolution;
             var moves = await Fx.DestroyAndReportAsync([target], resolution).ConfigureAwait(false);

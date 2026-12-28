@@ -142,7 +142,7 @@ public static class UmezawasJitteFactory
             $"{CardName}: put two charge counters on Jitte",
             () =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 CountersService.Add(abilitySource, CounterType.Charge, 2);
             });
 

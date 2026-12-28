@@ -57,16 +57,16 @@ public abstract partial record EffectDef
             var optional = context.Target(second) as Permanent;
             var original = optional?.Ref;
             // CR 608.2c: each sentence is a separate zone-change event.
-            if (context.Target(first) is Permanent { Zone: ZoneType.Battlefield } required)
+            if (context.Target(first) is Permanent { IsPresentOnBattlefield: true } required)
                 await ExilePermanents([required], context).ConfigureAwait(false);
-            if (!resolution.CastDuringControllersMainPhase || optional is not { Zone: ZoneType.Battlefield }
+            if (!resolution.CastDuringControllersMainPhase || optional is not { IsPresentOnBattlefield: true }
                 || optional.Ref != original) return;
 
             var you = context.Controller;
             if (await resolution.Decisions.Ask(Offer(), resolution.Ct).ConfigureAwait(false) && StillThere())
                 await ExilePermanents([optional], context).ConfigureAwait(false);
 
-            bool StillThere() => optional.Zone == ZoneType.Battlefield && optional.Ref == original;
+            bool StillThere() => optional.IsPresentOnBattlefield && optional.Ref == original;
 
             YesNo Offer()
             {

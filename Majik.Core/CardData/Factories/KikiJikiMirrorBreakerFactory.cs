@@ -175,7 +175,7 @@ public static class KikiJikiMirrorBreakerFactory
                 // still on the battlefield) gate at resolve, measured against
                 // the live source + controller so the re-homed copy means
                 // "another than the BEARER, that the BEARER's controller controls".
-                if (original.Zone != ZoneType.Battlefield) return;
+                if (!original.IsPresentOnBattlefield) return;
                 if (ReferenceEquals(original, self)) return;          // "another"
                 if (CurrentCharacteristics.HasSupertype(original, CardSupertype.Legendary)) return;   // "nonlegendary"
                 if (!ReferenceEquals(original.Controller, controller)) return; // "you control"
@@ -201,7 +201,7 @@ public static class KikiJikiMirrorBreakerFactory
                         async rc =>
                         {
                             var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                            if (token.Zone != ZoneType.Battlefield) return;
+                            if (!token.IsPresentOnBattlefield) return;
                             if (!controller.Zones.Battlefield.GetCards().Contains(token)) return;
 
                             if (zoneServiceInPlay != null)

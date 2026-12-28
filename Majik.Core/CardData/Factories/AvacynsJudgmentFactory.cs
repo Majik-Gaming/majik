@@ -242,7 +242,7 @@ public static class AvacynsJudgmentFactory
     private static bool IsLegalTarget(object live)
     {
         if (live is Player) return true;
-        if (live is Permanent p) return p.Zone == ZoneType.Battlefield;
+        if (live is Permanent p) return p.IsPresentOnBattlefield;
         return false;
     }
 }

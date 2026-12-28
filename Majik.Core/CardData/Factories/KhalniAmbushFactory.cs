@@ -160,8 +160,8 @@ public static class KhalniAmbushFactory
 
         // CR 608.2b — both targets must still be creatures on the battlefield;
         // otherwise the fight does nothing.
-        if (a is not Creature ca || ca.Zone != ZoneType.Battlefield) return;
-        if (b is not Creature cb || cb.Zone != ZoneType.Battlefield) return;
+        if (a is not Creature ca || !ca.IsPresentOnBattlefield) return;
+        if (b is not Creature cb || !cb.IsPresentOnBattlefield) return;
 
         Majik.Core.Primitives.Fx.Fight(ca, cb);
     }
