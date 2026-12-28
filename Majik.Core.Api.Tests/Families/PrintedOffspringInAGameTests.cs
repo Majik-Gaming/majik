@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -28,7 +29,43 @@ public sealed class PrintedOffspringInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Selects(CardEntity card) =>
-        card.Name is Bandit or "Intrepid Rabbit" or "Finch Formation" or "Rust-Shield Rampager";
+        card.OracleText?.Contains("Offspring {", StringComparison.Ordinal) == true
+        && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces
+            .Any(face => face.Abilities.Any(ability => ability is PrintedOffspringDef)) == true;
+
+    public static IPlaysLine LineGame { get; } = new CardLineGame(PlayCard);
+
+    // CR 702.175, 607.2i: only the paid cast produces a 1/1 copy.
+    private static async Task PlayCard(string name, IReadOnlyList<FoundLine> lines)
+    {
+        var offspring = ManaCost.Parse(Assert.Single(lines).Reading.Parameters);
+        foreach (var pay in new[] { false, true })
+        {
+            using var game = new TestGame();
+            var parent = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+            var other = game.Place(game.Alice, "Grizzly Bears");
+            game.Script(game.Alice).OtherTargets = _ => [other];
+            game.AddMana(game.Alice, "8WWUUBBRRGG");
+            var basePrice = ManaCost.Parse(parent.ManaCost);
+            var offers = CastOptions.Candidates(game.Alice, game.Context()).Where(offer => offer.Card == parent);
+            var paid = Assert.Single(offers, offer => offer.Kind == CastOptions.OffspringKind);
+            Assert.Equal(basePrice.Combine(offspring).ToBraceString(), CastOptions.Braces(paid.ManaCost));
+
+            await Cast(game, game.Alice, parent, pay);
+            await game.ResolveAsync();
+
+            Assert.Equal(pay, parent.WasOffspringPaid);
+            var children = Children(game.Alice, name);
+            if (!pay)
+            {
+                Assert.Empty(children);
+                continue;
+            }
+            var child = Assert.Single(children);
+            Assert.Equal((1, 1), Stats(child));
+            Assert.False(child.WasOffspringPaid);
+        }
+    }
 
     [Fact]
     [ProvesFamily(Family, Scenario.Baseline)]
