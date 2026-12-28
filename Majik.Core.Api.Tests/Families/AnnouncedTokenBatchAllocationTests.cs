@@ -45,9 +45,8 @@ public sealed class AnnouncedTokenBatchAllocationTests(ITestOutputHelper output)
                     card = game.Place(you, Assert.IsAssignableFrom<Card>(DefinitionBuild.Build(definition, you)), ZoneType.Hand);
                 var entries = game.Record<CardMovedEvent>();
                 await ScenarioKit.CastForX(game, you, card, x, x == 0 ? "W" : $"{x}W");
-                var before = GC.GetTotalAllocatedBytes(precise: true);
-                await game.ResolveAsync();
-                if (pass > 0) bytes = Math.Min(bytes, GC.GetTotalAllocatedBytes(precise: true) - before);
+                var spent = await AllocationMeasurement.ObserveProcessBytesAsync(game.ResolveAsync);
+                if (pass > 0) bytes = Math.Min(bytes, spent);
                 moved = entries.Count(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true });
                 fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
             }
