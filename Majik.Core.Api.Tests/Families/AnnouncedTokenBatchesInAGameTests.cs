@@ -116,6 +116,13 @@ public sealed class AnnouncedTokenBatchesInAGameTests
     internal static bool PlaysJoined(string name) =>
         name is "Grand Crescendo" or "Release the Gremlins" or "United Front";
 
+    [Theory]
+    [InlineData("Release the Gremlins", 2)]
+    [InlineData("Release the Gremlins", 4)]
+    [InlineData("United Front", 2)]
+    [InlineData("United Front", 4)]
+    public Task TheSameXAppliesToTheWholeParagraph(string name, int seats) => PlayJoined(name, seats);
+
     internal static async Task PlayJoined(string name, int seats)
     {
         if (name == "Grand Crescendo")
