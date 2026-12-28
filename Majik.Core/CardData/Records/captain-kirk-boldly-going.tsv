@@ -1,0 +1,6 @@
+card	line	proved by	text
+Captain Kirk, Boldly Going	hash	c81621a72c56ad77	
+Captain Kirk, Boldly Going	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W}{U} Legendary Creature — Human Officer 3/4
+Captain Kirk, Boldly Going	1	family:combat-keyword(vigilance)	Vigilance
+Captain Kirk, Boldly Going	2	family:static-bonus(of Spacecraft_creatures_you_control +3/+3)	Spacecraft creatures you control get +3/+3.
+Captain Kirk, Boldly Going	3	family:triggered(watched-event;Whenever ~ enters or attacks^ search your library and/or graveyard for a basic land card or a card named Starship Enterprise^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	Whenever Captain Kirk enters or attacks, search your library and/or graveyard for a basic land card or a card named Starship Enterprise, reveal it, and put it into your hand. If you search your library this way, shuffle.

@@ -41,6 +41,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
 
     public EffectDef.SearchForLands? Read(Phrase phrase, IGrammar grammar)
     {
+        if (QualifiedSearchWords.Read(phrase.Text) is { } qualified) return qualified;
         // Every other effect is rejected on two characters' worth of work, before any pattern runs.
         if (phrase.Text.Length <= Head.Length || !phrase.Text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
             || Printed().Match(phrase.Text) is not { Success: true } m) return null;
@@ -87,6 +88,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
 
     private static string? Print(EffectDef.SearchForLands node)
     {
+        if (node.Zones != Zones.SearchZones.Library) return QualifiedSearchWords.Print(node);
         var several = node.Count > 1;
         if (node.Count < 1 || (!several && (node.UpTo || node.ShareALandType)) || LandQuality.Words(node.Finds) is not { } words)
             return null;

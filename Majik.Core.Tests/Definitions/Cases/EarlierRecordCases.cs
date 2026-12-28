@@ -386,6 +386,7 @@ internal static class EarlierRecordCases
         [
             Make() with { EachPlayer = true, Abilities = default },
             Make() with { EachPlayer = true, CannotBlock = true, Abilities = default },
+            Make() with { Count = QuantityDef.SourcePower.Its, EntersTapped = true, Abilities = default },
         ];
     }
 

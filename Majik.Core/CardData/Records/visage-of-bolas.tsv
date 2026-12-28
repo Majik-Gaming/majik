@@ -1,0 +1,5 @@
+card	line	proved by	text
+Visage of Bolas	hash	121d54e4beb1591a	
+Visage of Bolas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Visage of Bolas	1	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Nicol Bolas^ the Deceiver^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this artifact enters, you may search your library and/or graveyard for a card named Nicol Bolas, the Deceiver, reveal it, and put it into your hand. If you search your library this way, shuffle.
+Visage of Bolas	2	family:tap-for-mana(U or B or R)	{T}: Add {U}, {B}, or {R}.

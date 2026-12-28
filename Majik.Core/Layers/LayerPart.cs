@@ -792,6 +792,10 @@ public abstract record RuleChange
     /// <summary>CR 701.19 — a player pays to search a library.</summary>
     internal sealed record SearchNeedsPayment : RuleChange;
 
+    /// <summary>CR 101.2, 701.23f. Players search only the top cards of a library, or none for zero. Only
+    /// <see cref="Zones.LandSearchRider"/> asks so far; the hand-written searches don't.</summary>
+    internal sealed record LimitLibrarySearch(int TopCards, bool OpponentsOnly) : RuleChange;
+
     /// <summary>CR 305.2a. The source's controller may play one additional land on each of their turns.</summary>
     internal sealed record AdditionalLandPlay : RuleChange;
 

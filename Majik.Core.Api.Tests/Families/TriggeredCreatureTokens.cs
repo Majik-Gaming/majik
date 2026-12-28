@@ -23,7 +23,7 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
     private static readonly string[] Checked =
     [
         "Flying", "Reach", "Vigilance", "Trample", "Haste", "First strike", "Double strike", "Deathtouch", "Lifelink",
-        "Menace", "Hexproof", "Indestructible", "Defender", "Prowess",
+        "Menace", "Hexproof", "Indestructible", "Defender", "Prowess", "Islandwalk",
     ];
 
     private static readonly string[] Numbers = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

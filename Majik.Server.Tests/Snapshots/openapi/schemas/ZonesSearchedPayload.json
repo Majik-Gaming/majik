@@ -1,0 +1,20 @@
+{
+  "properties": {
+    "graveyard": {
+      "type": "boolean"
+    },
+    "library": {
+      "type": "boolean"
+    },
+    "playerId": {
+      "format": "uuid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "playerId",
+    "library",
+    "graveyard"
+  ],
+  "type": "object"
+}

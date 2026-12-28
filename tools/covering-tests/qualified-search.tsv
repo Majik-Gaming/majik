@@ -1,0 +1,5 @@
+Majik.Core/Zones/LandSearchRider.cs	Majik.Core.Api.Tests	class	Families.QualifiedSearchInAGameTests	-	CR 701.23, 701.24: zone choice, combined cap, restricted libraries, reveal and destination
+Majik.Core/Zones/LandSearchRider.cs	Majik.Core.Api.Tests	class	Families.QualifiedSearchBoundaryTests	-	CR 400.7, 707.10, 712.6a, 800.4a: object identity, copying, private choices and departure
+Majik.Core/Zones/LandSearchRider.cs	Majik.Core.Api.Tests	class	Families.LandSearchSpellBoundaryTests	-	Existing library-only spells still search, reveal and shuffle as printed
+Majik.Core/Zones/LandSearchRider.cs	Majik.Core.Api.Tests	class	Families.LandSearchActivationBoundaryTests	-	Existing activated land searches still resolve through the same path
+Majik.Core/CardText/Families/TriggeredRows/QualifiedSearchRow.cs	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	-	Named operands come from the printed search and round-trip as builder data
