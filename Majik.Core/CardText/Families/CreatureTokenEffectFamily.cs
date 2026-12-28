@@ -11,8 +11,9 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A batch of creature tokens with identical printed characteristics (CR 111.2, 111.3, 701.7a): no colour to five,
-/// an artifact or enchantment creature, one to three creature types and any of the keywords a token is bound with.</summary>
+/// <summary>A batch of creature tokens with identical printed characteristics (CR 111.2, 111.3, 701.7a). The tokens
+/// can be any colour, can have a second card type, and get their printed subtypes and keywords. The number can be
+/// fixed, announced with the spell or ability (CR 107.3), or counted at resolution (CR 608.2h).</summary>
 public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.CreateCreatureTokens>
 {
     internal const string EachPlayerCreates = "each player creates ";
@@ -24,12 +25,6 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     private const string Tapped = "tapped ";
     private static readonly QuantityDef GraveyardCreatureCount = new QuantityDef.InView(
         CountNoun.Read("creature cards in your graveyard", plural: true, asItResolves: true)!);
-
-    internal static bool MayReadDeathCount(string text) => text.StartsWith("create X ", StringComparison.Ordinal)
-        || text.StartsWith("Create X ", StringComparison.Ordinal);
-
-    internal static bool MayBindDeathCount(string line) => line.Contains(", create X ", StringComparison.Ordinal)
-        && line.Contains(WhereX, StringComparison.Ordinal);
 
     internal static bool IsDeathCount(QuantityDef count) =>
         count is QuantityDef.SourcePower or QuantityDef.SourceCounters { XWording: true }
@@ -62,7 +57,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     private const string Color = "(?:white|blue|black|red|green)";
 
-    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many|X)) (?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many|X)) (?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment|land) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -142,7 +137,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             text = text[..^ThatTokenGainsHaste.Length];
         }
 
-        var deathCount = MayReadDeathCount(text) ? ReadDeathCount(ref text, phrase) : null;
+        var deathCount = TokenBatchCount.Starts(text) ? ReadDeathCount(ref text, phrase) : null;
+        var batchCount = deathCount ?? TokenBatchCount.Read(ref text, phrase, grammar);
         var variable = phrase.HasExactCast && text.EndsWith(ManaSpentSize, StringComparison.Ordinal);
         if (variable) text = text[..^ManaSpentSize.Length];
 
@@ -165,19 +161,21 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var number = match.Groups["count"].Value;
         var eventCount = number == "that many";
         var tapped = match.Groups["tapped"].Success;
-        if ((number == "X") != (deathCount is not null) || tapped && deathCount is null
-            || deathCount is not null && opponents is not null) return null;
+        if ((number == "X") != (batchCount is not null) || tapped && batchCount is null
+            || batchCount is not null && opponents is not null) return null;
         if (eventCount && (opponents is not null || phrase.EventAmount != TriggerAmountKind.CombatDamage || split)) return null;
         var count = name is not null || number == "an" ? 1 : Array.IndexOf(Counts, number) + 1;
         var power = 0;
         var toughness = 0;
-        if (variable != match.Groups["variable"].Success
-            || sourceCount is not null && count != 1 || (deathCount is not null || eventCount || count > 1) != match.Groups["plural"].Success
-            || !variable && (!int.TryParse(match.Groups["power"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out power)
+        var announcedSize = batchCount is QuantityDef.X && match.Groups["variable"].Success;
+        var land = match.Groups["type"].ValueSpan.SequenceEqual("land");
+        if ((variable || announcedSize) != match.Groups["variable"].Success
+            || sourceCount is not null && count != 1 || (batchCount is not null || eventCount || count > 1) != match.Groups["plural"].Success
+            || !(variable || announcedSize) && (!int.TryParse(match.Groups["power"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out power)
                 || !int.TryParse(match.Groups["toughness"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out toughness))
             || name is null && count == 1 && number != (variable ? "an" : Article(power))
             || Colors(match.Groups["colors"].Value) is not { } colors
-            || Subtypes(match.Groups["subtypes"].Value) is not { } subtypes) return null;
+            || Subtypes(match.Groups["subtypes"].Value, land) is not { } subtypes) return null;
 
         Seq<string> keywords = default;
         if (match.Groups["keywords"] is { Success: true } printed)
@@ -188,7 +186,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         }
 
         Seq<FrameDef> abilities = default;
-        var cannotBlock = split && deathCount is not null && quoted == BlockingQuote;
+        var cannotBlock = split && batchCount is not null
+            && quoted == (batchCount is QuantityDef.X ? BlockingWords + "." : BlockingQuote);
         if (split && !cannotBlock)
         {
             if (QuotedAbility.Read(quoted, subtypes) is not { } frame || !IsTokenAbility(frame)) return null;
@@ -201,11 +200,11 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (historical && history is not QuantityDef.OpponentsAttackedThisTurn) return null;
         QuantityDef quantity = history ?? (opponents is not null ? CountForOpponents(count)
             : sourceCount is { } measured ? measured
-            : deathCount ?? (eventCount ? new QuantityDef.TriggeringCombatDamage() : QuantityDef.Of(count)));
+            : batchCount ?? (eventCount ? new QuantityDef.TriggeringCombatDamage() : QuantityDef.Of(count)));
         var token = new EffectDef.CreateCreatureTokens(quantity, power, toughness, colors, subtypes, keywords)
         {
             Abilities = abilities,
-            BodySize = variable ? new QuantityDef.TriggeringCastManaSpent() : null,
+            BodySize = variable ? new QuantityDef.TriggeringCastManaSpent() : announcedSize ? QuantityDef.AnnouncedX : null,
             ExileAtNextEndStep = exile,
             Named = name,
             Legendary = name is not null,
@@ -230,7 +229,13 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var separator = text[at - 1];
         if (separator != ',' && (separator != '"' || text[at - 2] != ',')) return null;
         var words = text[(at + WhereX.Length)..];
-        text = text[..(separator == ',' ? at - 1 : at)];
+        var count = ReadDeathQuantity(words, phrase);
+        if (count is not null) text = text[..(separator == ',' ? at - 1 : at)];
+        return count;
+    }
+
+    private static QuantityDef? ReadDeathQuantity(string words, Phrase phrase)
+    {
         if (words == CreaturesInYourGraveyard) return GraveyardCreatureCount;
         const string numberOf = "the number of ";
         if (words.StartsWith(numberOf, StringComparison.Ordinal))
@@ -335,12 +340,13 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     }
 
     // Each name is one creature type that prints back, so "Time Lord" is never read as two (CR 205.3m).
-    private static Seq<CardSubtype>? Subtypes(string words)
+    private static Seq<CardSubtype>? Subtypes(string words, bool land)
     {
         var read = new List<CardSubtype>(3);
         foreach (var word in words.Replace("Time Lord", nameof(CardSubtype.TimeLord), StringComparison.Ordinal).Split(' '))
         {
-            if (CreatureTypes.ToSubtype(word) is not { } subtype) return null;
+            if (CreatureTypes.ToSubtype(word) is not { } subtype
+                && (!land || !Enum.TryParse(word, out subtype) || !LandSubtypes.All.Contains(subtype))) return null;
             read.Add(subtype);
         }
 
@@ -399,11 +405,16 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         node is { Subtypes.Count: >= 1 and <= 3 }
         && (node is { BodySize: null, Power: >= 0, Toughness: >= 0 } && (node.Toughness > 0 || node.Legendary)
             || node is { BodySize: QuantityDef.TriggeringCastManaSpent, Power: 0, Toughness: 0,
-                Count: QuantityDef.Fixed { Value: 1 }, ExileAtNextEndStep: not null })
+                Count: QuantityDef.Fixed { Value: 1 }, ExileAtNextEndStep: not null }
+            || node is { BodySize: QuantityDef.X, Count: QuantityDef.X, Power: 0, Toughness: 0 })
         && node.Colors.All(color => color is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green)
         && node.Colors.Distinct().Count() == node.Colors.Count
-        && node.ExtraTypes is [] or [CardType.Artifact] or [CardType.Enchantment]
-        && node.Subtypes.All(CreatureTypes.IsCreatureType) && node.Subtypes.Distinct().Count() == node.Subtypes.Count
+        && node.ExtraTypes is [] or [CardType.Artifact] or [CardType.Enchantment] or [CardType.Land]
+        && (node.ExtraTypes is [CardType.Land]
+            ? node.Count is QuantityDef.X && node.Subtypes.Any(CreatureTypes.IsCreatureType)
+                && node.Subtypes.All(subtype => LandSubtypes.All.Contains(subtype) || CreatureTypes.IsCreatureType(subtype))
+            : node.Subtypes.All(CreatureTypes.IsCreatureType))
+        && node.Subtypes.Distinct().Count() == node.Subtypes.Count
         && node.Keywords.All(deathCount ? IsDeathTokenKeyword : TokenKeywords.Contains)
         && node.Keywords.Distinct().Count() == node.Keywords.Count;
 
@@ -418,6 +429,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
                     || CounterWords.Of(counters.Counter) is { Kind: CounterWordKind.Marker }
                     || counters.Counter == CounterType.PlusOnePlusOne)
                 && HasWritableCharacteristics(node, deathCount: true);
+        if (TokenBatchCount.IsVariableCreation(node))
+            return node is { Named: null, Legendary: false, HasteUntilEndOfTurn: null, Abilities.Count: 0 }
+                && CanWriteExile(node) && HasWritableCharacteristics(node);
         if (node.EntersTapped) return false;
         if (node.TappedAndAttacking || node.Count is QuantityDef.OpponentsAttackedThisTurn)
             return IsAttackHistoryBatch(node);
@@ -467,7 +481,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         TokenExileReference.It or TokenExileReference.ThatToken or TokenExileReference.TheToken =>
             node.Count is QuantityDef.Fixed { Value: 1 },
         TokenExileReference.Them or TokenExileReference.ThoseTokens or TokenExileReference.TheTokens =>
-            node.Count is QuantityDef.Fixed { Value: > 1 },
+            node.Count is QuantityDef.Fixed { Value: > 1 } or QuantityDef.X,
         _ => false,
     };
 
@@ -478,18 +492,20 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
         var deathCount = IsDeathCount(node.Count);
-        if (!CanWrite(node) || !deathCount && node.OpponentMultiplier is null
+        var xCount = deathCount || TokenBatchCount.IsVariableCreation(node);
+        if (!CanWrite(node) || !xCount && node.OpponentMultiplier is null
             && node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage or QuantityDef.SourceCounters
                 or QuantityDef.OpponentsAttackedThisTurn))
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var printedCount = node.OpponentMultiplier ?? node.Count.Printed;
-        var singular = !deathCount && (printedCount == 1
+        var singular = !xCount && (printedCount == 1
             || node.Count is QuantityDef.SourceCounters or QuantityDef.OpponentsAttackedThisTurn);
-        var number = deathCount ? "X" : node.Named is { } name ? $"{name}, a legendary"
+        var number = xCount ? "X" : node.Named is { } name ? $"{name}, a legendary"
             : singular ? node.BodySize is null ? Article(node.Power) : "an"
             : printedCount is > 1 ? Counts[printedCount.Value - 1] : "that many";
         var quantity = deathCount
             ? (node.CannotBlock ? "" : ",") + WhereX + (node.Count.SourceCountWords ?? CreaturesInYourGraveyard)
+            : xCount && TokenBatchCount.CountedWords(node.Count) is { } words ? TokenBatchCount.WhereX + words
             : node.Count is QuantityDef.SourceCounters countedEach
                 ? $"{PerCounter}{CounterWords.Of(countedEach.Counter)!.Word} counter on {countedEach.PrintedReference}"
                 : "";
@@ -498,7 +514,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             : $" {(keywords.Length == 0 ? "with" : "and")} \"{QuotedAbility.Render(node.Abilities[0], node.Subtypes)}\"";
         var type = node.ExtraTypes.Count == 0 ? "" : SliceInfo.Lower(node.ExtraTypes[0].ToString()) + " ";
         if (node.CannotBlock)
-            ability = deathCount ? $" {(keywords.Length == 0 ? "with" : "and")} \"{BlockingQuote}\"" : CannotBlock;
+            ability = xCount && node.Count is not QuantityDef.X
+                ? $" {(keywords.Length == 0 ? "with" : "and")} \"{BlockingQuote}\"" : CannotBlock;
         var create = node.OpponentWording switch
         {
             OpponentTokenWording.BeforeCreation => ForEachOpponentPrefix + "create ",
@@ -533,7 +550,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         return $"{create}{number} {entry}{body} "
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
             + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}{quantity}"
-            + (node.BodySize is null ? "" : ManaSpentSize) + haste
+            + (node.BodySize is QuantityDef.TriggeringCastManaSpent ? ManaSpentSize : "") + haste
             + (exile is null ? "" : $"{EndStepExile}{exile}{NextEndStep}");
     }
 }

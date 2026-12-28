@@ -77,8 +77,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="MalakirRebirthFactory"/> — the dies → return-tapped EOT grant
 ///   this factory mirrors (this card adds +2/+0 + a Treasure and removes the
 ///   2-life cost).
-/// - <see cref="TreasureVaultFactory"/> — <see cref="TokenFactory.CreateTreasure"/>
-///   minting a CR 111.10 Treasure.
+/// - Treasure Vault also creates the predefined Treasure token (CR 111.10).
 /// - <see cref="ApostlesBlessingFactory"/> — EOT <see cref="Majik.Core.Effects.AbilityEffects"/> grant
 ///   registered on a target creature's <see cref="Creature.ActiveEffects"/>.
 /// </summary>

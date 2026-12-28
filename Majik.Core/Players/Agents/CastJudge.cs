@@ -142,6 +142,7 @@ public static partial class CastJudge
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
+        if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback
             && !OpensOwnManaFlashback(game, card, alternative, free)) return false;
         if (!HasPayableAim(game, card, definition, alternative, additional: null,
@@ -149,7 +150,7 @@ public static partial class CastJudge
             return false;
         // CR 107.3b: a free cast's X is 0.
         if (free && definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
-            && !AimedByXPolicy.Applies(definition)
+            && !AimedByXPolicy.Applies(definition) && !AnnouncedTokenPolicy.MakesTokens(definition.Effect)
             && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))) return false;
         // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
         if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition, alternative: alternative,
@@ -394,6 +395,8 @@ public static partial class CastJudge
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
         if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
+        if (game.SpellDefinitions?.Invoke(card, game.Self)?.AsAnnounced(additional) is { } spell
+            && !AnnouncedTokenPolicy.WorthCasting(game, card, spell, additional: additional)) return false;
 
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)

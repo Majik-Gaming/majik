@@ -357,7 +357,6 @@ Kozilek, Butcher of Truth	TriggerManager	Factory:owner/name/args	-	-
 Kozilek, the Great Distortion	Stack	Factory:owner/name/args	-	-
 Kozilek, the Great Distortion	TriggerManager	Factory:owner/name/args	-	-
 Krang, Master Mind	TriggerManager	Factory:owner/name/args	Affinity	-
-Krenko, Mob Boss	ZoneService	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	ContinuousEffectsService	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	TriggerManager	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	ZoneService	Factory:owner/name/args	-	-

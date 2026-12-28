@@ -17,7 +17,7 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
-    [GeneratedRegex(@"^(?<other>other )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
+    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
     private readonly string _verb;
@@ -26,24 +26,27 @@ internal sealed partial class CountedWords
     private CountedWords(string verb, Match noun) => (_verb, _noun) = (verb, noun);
 
     /// <summary>The words of <paramref name="instruction"/>, in either capital, or null when they say no counted amount.</summary>
-    internal static CountedWords? Of(string instruction)
+    internal static CountedWords? Of(string instruction, bool readsDistinctNames = false)
     {
         if (instruction.Length == 0) return null;
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
         var noun = Noun().Match(sentence.Groups["noun"].Value);
-        return noun.Success && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery"
+        return noun.Success && (readsDistinctNames || !noun.Groups["distinct"].Success)
+            && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery"
                 || Enum.TryParse<CardSubtype>(head, out _))
             ? new(sentence.Groups["verb"].Value, noun) : null;
     }
 
     private static string Head(Match noun) => noun.Groups["head"].Value is var head && head.StartsWith("creature", StringComparison.Ordinal)
         ? "creature" : head.StartsWith("artifact", StringComparison.Ordinal) ? "artifact"
-        : head.StartsWith("land", StringComparison.Ordinal) ? "land" : head;
+            : head.StartsWith("land", StringComparison.Ordinal) ? "land"
+            : head is "Elves" ? "Elf" : head.EndsWith('s') && Enum.TryParse<CardSubtype>(head[..^1], out _) ? head[..^1] : head;
 
     private string Where => _noun.Groups["where"].Value;
 
     private bool EverySeat => Where is "on the battlefield" or "in all graveyards";
+    private bool DistinctNames => _noun.Groups["distinct"].Success;
 
     private ZoneType Zone => Where is "in your graveyard" or "in all graveyards" ? ZoneType.Graveyard
         : Where == "in your hand" ? ZoneType.Hand : ZoneType.Battlefield;
@@ -56,9 +59,17 @@ internal sealed partial class CountedWords
     internal void Arrange(TestGame game)
     {
         var seats = game.Players.ToList();
-        foreach (var seat in seats)
+        for (var seatIndex = 0; seatIndex < seats.Count; seatIndex++)
         {
-            for (var i = 0; i <= seats.IndexOf(seat); i++) Put(game, seat);
+            var seat = seats[seatIndex];
+            for (var i = 0; i <= seatIndex; i++)
+                if (DistinctNames && Head(_noun) == "land")
+                {
+                    var land = CardDefinition.Land($"Fixture Land {i}").Build();
+                    game.Place(seat, (Card)DefinitionBuild.Build(land, seat), Zone);
+                    game.Place(seat, (Card)DefinitionBuild.Build(land, seat), Zone);
+                }
+                else Put(game, seat);
             if (Zone == ZoneType.Graveyard && Head(_noun).Length > 0) game.Place(seat, "Island", ZoneType.Graveyard);
         }
     }
@@ -91,6 +102,7 @@ internal sealed partial class CountedWords
             var builder = head switch
             {
                 "artifact" => CardDefinition.Artifact("Fixture Artifact", ""),
+                "Bobblehead" => CardDefinition.Artifact("Fixture Bobblehead", "").WithSubtype(CardSubtype.Bobblehead),
                 "Equipment" => CardDefinition.Artifact("Fixture Blade", "").WithSubtype(CardSubtype.Equipment),
                 "Gate" or "Locus" => CardDefinition.Land($"Fixture {head}").WithSubtype(Enum.Parse<CardSubtype>(head)),
                 "Shrine" => CardDefinition.Enchantment("Fixture Shrine", "").WithSubtype(CardSubtype.Shrine),
@@ -123,15 +135,16 @@ internal sealed partial class CountedWords
     }
 
     /// <summary>The number counted for <paramref name="you"/> as the board stands.</summary>
-    internal int Count(TestGame game, Player you, ICard? source = null)
+    internal int Count(TestGame game, Player you, ICard? source = null, IReadOnlySet<Permanent>? excluded = null)
     {
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
-        return game.Players.Where(seat => EverySeat || seat == you).Sum(seat => (Zone switch
+        var counted = game.Players.Where(seat => EverySeat || seat == you).SelectMany(seat => Zone switch
         {
-            ZoneType.Graveyard => seat.Zones.Graveyard.GetCards(),
+            ZoneType.Graveyard => seat.Zones.Graveyard.GetCards().Where(card => card is not Permanent { IsToken: true }),
             ZoneType.Hand => seat.Zones.Hand.GetCards(),
-            _ => permanents.Where(p => p.Controller == seat).Cast<ICard>(),
-        }).Count(card => Counts(card, source)));
+            _ => permanents.Where(p => p.Controller == seat && excluded?.Contains(p) != true).Cast<ICard>(),
+        }).Where(card => Counts(card, source));
+        return DistinctNames ? counted.Select(card => card.Name).Distinct(StringComparer.Ordinal).Count() : counted.Count();
     }
 
     /// <summary>What one resolution does with <paramref name="count"/> counted: the cards "you" draw, the life "you" gain

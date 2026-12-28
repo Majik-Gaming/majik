@@ -66,7 +66,8 @@ public static class AimedByXPolicy
         SpellDefinition definition, IReadOnlyList<int> offered, int count, IAlternativeCost? alternative = null,
         IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
     {
-        if (!Applies(definition)) return (offered, null);
+        if (!Applies(definition)) return (offered,
+            AnnouncedTokenPolicy.ChooseX(game, card, definition, alternative, additional, fixedX));
 
         var bounded = offered.Where(mode => RequestsFor(definition, mode).Any(request => request.ReadsAnnouncedX)).ToHashSet();
         if (bounded.Count == 0) return (offered, null);
@@ -101,8 +102,9 @@ public static class AimedByXPolicy
     private static CastInProgress? CurrentCast(GameContext game, ICard card) => game.Stack.BeingCast.LastOrDefault(
         c => ReferenceEquals(c.Card, card) && ReferenceEquals(c.Caster, game.Self));
 
-    private static int? FindX(GameContext game, ICard card, SpellDefinition definition,
-        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits, int highest = int.MaxValue)
+    internal static int? FindX(GameContext game, ICard card, SpellDefinition definition,
+        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits,
+        int highest = int.MaxValue)
     {
         var caster = game.Self;
         var cast = CurrentCast(game, card);
@@ -116,8 +118,11 @@ public static class AimedByXPolicy
             Card = card, Caster = caster, Definition = definition, Alternative = alternative,
             Additional = costs.ToImmutableList(),
         };
-        var mana = new ManaAvailability(PaymentContext.For(caster), BotManaPolicy.MayTapOrSpend);
+        var payment = PaymentContext.For(caster);
+        var mana = new ManaAvailability(payment, BotManaPolicy.MayTapOrSpend);
         var dry = new CastDryContext(game, mana, null);
+        var reserve = AnnouncedTokenPolicy.MakesTokens(definition.Effect)
+            ? CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true) : null;
         try
         {
             var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs, activePlayer: game.ActivePlayer);
@@ -147,7 +152,9 @@ public static class AimedByXPolicy
         return null;
 
         bool Payable(int x) => fits(x) && CostReduction.IsXAllowed(card, caster, x, alternative)
-            && ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry);
+            && ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)
+            && (reserve is null || CastJudge.CanFundBoth(payment.Search, caster,
+                DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match, reserve));
     }
 
     private static IEnumerable<TargetRequest> RequestsFor(SpellDefinition definition, int mode) =>

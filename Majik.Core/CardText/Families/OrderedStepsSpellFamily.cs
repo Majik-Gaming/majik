@@ -29,7 +29,10 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
 
         // A paragraph a family claims whole is that family's.
         if (SpellStepReader.Claim(words.Text, words.Card) is not null) return null;
-        var instructions = OrderedSteps.Read(words, grammar, new SpellStepReader(words.Card?.Name ?? "", grammar.Targets));
+        var mayMakeBatch = TokenBatchCount.Starts(words.Text) || words.Text.Contains(". Create X ", StringComparison.Ordinal)
+            || words.Text.Contains(" create X ", StringComparison.Ordinal);
+        var instructions = OrderedSteps.Read(words, grammar,
+            new SpellStepReader(words.Card?.Name ?? "", grammar.Targets, mayJoinTurnChanges: mayMakeBatch));
         // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
         return instructions?.Steps.Count(step => step is EffectDef.DivideDamage) > 1 ? null : instructions;
     }
@@ -39,7 +42,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
         // These joined X spells have their own games. The damage and draw announce distinct slots (CR 601.2c).
-        if (steps.ReadsAnnouncedX)
+        if (steps.ReadsAnnouncedX && !steps.Steps.Any(TokenBatchCount.IsVariableCreation))
             return steps.Joins is [EffectDef.StepJoin.Sentence] && (spell.Targets is [_] && steps.Steps is
                 [EffectDef.DealDamage { Amount: QuantityDef.X }, EffectDef.CastFromHandForFree { Maximum: QuantityDef.X }]
                 || spell.Targets is [var damage, var player] && damage == TargetSpec.AnyTarget() && player == TargetSpec.Player()

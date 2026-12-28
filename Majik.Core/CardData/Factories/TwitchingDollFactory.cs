@@ -34,8 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// effects so long as it could add mana and doesn't target) and the
 /// <see cref="RatchetBombFactory"/> "{T}, Sacrifice: …" snapshot-before-sac
 /// shape, combined with the <see cref="TwinSilkSpiderFactory"/> 2/2-green-
-/// Spider-with-reach token spec and the <see cref="KrenkoMobBossFactory"/>
-/// "create N tokens" loop.
+/// Spider-with-reach token spec for each counter counted.
 ///
 /// ## Implemented (v1)
 /// - 2/2 <see cref="Creature"/> that is also an <see cref="Artifact"/>

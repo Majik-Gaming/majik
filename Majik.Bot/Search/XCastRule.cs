@@ -88,7 +88,8 @@ internal static class XCastRule
     // mana ("X target artifacts" with only so many to target).
     private static int ForSpell(GameContext ctx, Player self, ICard card) =>
         ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true } definition
-            && (AimedByXPolicy.Applies(definition) || definition.Effect?.DescribeXGroup() is not null)
+            && (AimedByXPolicy.Applies(definition) || AnnouncedTokenPolicy.MakesTokens(definition.Effect)
+                || definition.Effect?.DescribeXGroup() is not null)
             ? ChooseX(ctx, self, card)
             : ctx.SuggestedActivationX ?? ChooseX(ctx, self, card);
 
@@ -106,6 +107,7 @@ internal static class XCastRule
     private static int ForAbility(GameContext ctx, Player self, ActivatedAbility ability, Permanent source)
     {
         if (GroupOf(ability) is { } group) return ChooseSweep(ctx, self, ability, source, group) ?? 0;
+        if (AnnouncedTokenPolicy.ChooseActivationX(ctx, ability) is { } batch) return batch;
         var costs = ability.Costs.OfType<ManaCostCost>().Where(m => m.Cost.HasX).ToList();
         var available = LegalActionEnumerator.UntappedManaSources(self);
         if (!source.IsTapped && source.Abilities.OfType<IManaAbility>().Any()) available--;
@@ -134,8 +136,9 @@ internal static class XCastRule
     /// <summary>False when <paramref name="ability"/> takes a group sized by X and no X it could pay is worth
     /// activating it for.</summary>
     public static bool WorthActivating(GameContext ctx, Player self, ActivatedAbility ability) =>
-        GroupOf(ability) is not { } group || ability.Source is not Permanent source
-        || ChooseSweep(ctx, self, ability, source, group) is not null;
+        AnnouncedTokenPolicy.WorthActivating(ctx, ability)
+        && (GroupOf(ability) is not { } group || ability.Source is not Permanent source
+            || ChooseSweep(ctx, self, ability, source, group) is not null);
 
     private static XGroup? GroupOf(ActivatedAbility ability) =>
         ability.Definition is ActivatedAbilityDef { Effect: var effect } ? effect.DescribeXGroup() : null;
@@ -160,6 +163,8 @@ internal static class XCastRule
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
         if (definition is not null && AimedByXPolicy.Applies(definition))
             return AimedByXPolicy.ChooseX(ctx, card, definition, alternative) ?? 0;
+        if (definition is not null && AnnouncedTokenPolicy.ChooseX(ctx, card, definition, alternative) is { } tokens)
+            return tokens;
         alternative = WayWithX(ctx, card, alternative);
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
         if (XDoesNothing(card, definition)) return 0;

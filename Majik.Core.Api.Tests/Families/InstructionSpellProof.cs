@@ -30,7 +30,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
         var game = Game(node);
         if (game is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);
-        else if (game is BoardSpellGame board && game is TurnChangeSpellGame or HoldUntapSpellGame)
+        else if (game is BoardSpellGame board && game is TurnChangeSpellGame or HoldUntapSpellGame or VariableTokenBatchSpellGame)
             scene.Facts[BoardSpellGame.FixtureBoard] = board.ArrangeFixture(scene, Words(node));
     }
 

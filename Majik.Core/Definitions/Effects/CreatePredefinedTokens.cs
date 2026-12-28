@@ -39,6 +39,11 @@ public abstract partial record EffectDef
         public override RecipientChange? DescribeRecipientChange() => Creator is { } target
             ? new(target, Helps: true, Temporary: false) : null;
 
+        internal override bool ReadsAnnouncedX => Count is QuantityDef.X;
+
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
+            Count is QuantityDef.X ? Count.AboveZero : null;
+
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer is var offer && offer != TriggerOffer.None
             ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 

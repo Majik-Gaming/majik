@@ -27,7 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal abstract class BoardSpellGame : SpellRowGame
 {
     private const string Fixture = "Instruction Fixture";
-    private protected const int X = 3;
+    internal const int X = 3;
     internal const string FixtureBoard = "fixture board";
 
     private protected virtual int FixtureX => X;
@@ -190,7 +190,8 @@ internal abstract class BoardSpellGame : SpellRowGame
         var hasManaCost = !string.IsNullOrEmpty(cost);
         var mana = KeywordLines.Mana(face.Half is not null ? FaceCast.PoolMana(cost) : cost)
             .Replace("X", "", StringComparison.Ordinal)
-            + (cost?.Contains("{X}", StringComparison.Ordinal) == true ? new string('C', X) : "");
+            + (cost?.Contains("{X}", StringComparison.Ordinal) == true
+                ? new string('C', X * Majik.Core.ValueObjects.ManaCost.Parse(cost).XSymbols) : "");
         game.Script(caster).QueueX(X);
 
         if (variant == Variant.Copy)

@@ -223,7 +223,9 @@ public static class ModeJudge
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
         if (mode.Effect is EffectDef.GrantGraveyardFlashback)
             return new(index, FlashbackWorth(ctx, self, card, modal, index, offered, canChooseSeveral, price));
-        var worth = mode.Effect.ModeWorth(view) + life * 0.05;
+        var worth = (definition.HasVariableX && AnnouncedTokenPolicy.MakesTokens(mode.Effect)
+            ? AnnouncedTokenPolicy.ModeWorth(mode.Effect, view, forecastX ?? 0)
+            : mode.Effect.ModeWorth(view)) + life * 0.05;
         if (!pricedSweep && (worth != 0 || draws > 0 || life < 0)
             && (holds?.Invoke(asSpell) == true || CastJudge.OnlyReachesTheWrongSide(asSpell, card, ctx,
                 forecastX is { } x ? (spec, aim) => TargetEvaluator.Candidates(spec, ctx, aim with { X = x }) : null)))
