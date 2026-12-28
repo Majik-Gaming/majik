@@ -135,7 +135,7 @@ public readonly record struct DecisionCheck(string? Problem)
 /// </summary>
 /// <param name="Reason">Why the question is asked.</param>
 /// <param name="Prompt">The wording for a person.</param>
-public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
+public record DecisionContext(DecisionReason Reason, string Prompt = "")
 {
     /// <summary>The moment of the game the question is asked at, as the asked
     /// player sees it. Null where the asking code has none (an effect resolved

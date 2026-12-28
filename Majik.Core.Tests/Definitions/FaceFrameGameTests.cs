@@ -11,6 +11,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Tests.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -252,9 +253,10 @@ public sealed class FaceFrameGameTests
     {
         using var game = new TestGame();
         var types = minimumCreatureManaValue > 0
-            ? Seq.Of(CardType.Creature) : Seq.Of(CardType.Instant, CardType.Sorcery);
+            ? ObjectFilter.Is(CardType.Creature)
+            : ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery);
         var trigger = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.RevealTopIf(
-            types, new EffectDef.TransformSelf(), minimumCreatureManaValue));
+            types, new EffectDef.TransformSelf(), LookFirst: true, MinimumManaValue: minimumCreatureManaValue));
         var definition = CardDefinition.Creature("Fixture Researcher", "{U}", 1, 1).WithAbility(trigger);
         if (twice) definition.WithAbility(trigger);
         var source = (Creature)DefinitionBuild.Build(definition, game.Alice);
@@ -273,7 +275,8 @@ public sealed class FaceFrameGameTests
         if (twice) game.Script(game.Bob).QueueYesNo(reveal);
         await game.BeginStepAsync(StepStateType.Upkeep);
         top.Zone.Should().Be(ZoneType.Library);
-        events.Select(e => e.Card).Should().Equal(Enumerable.Repeat(top, reveal ? (twice ? 2 : 1) : 0));
+        events.Where(e => e.Viewers is null).Select(e => e.Card).Should().Equal(Enumerable.Repeat(top, reveal ? (twice ? 2 : 1) : 0));
+        events.Where(e => e.Viewers is not null).Should().HaveCount(twice ? 2 : 1);
         source.MdfcState.IsBackFace.Should().Be(transforms);
         source.MdfcState.TransformCount.Should().Be(transforms ? 1 : 0);
         source.HasEffectiveKeyword("Flying").Should().Be(transforms);
