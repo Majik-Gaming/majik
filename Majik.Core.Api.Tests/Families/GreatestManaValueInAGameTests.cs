@@ -324,13 +324,12 @@ public sealed class GreatestManaValueInAGameTests
         var trigger = Assert.Single(padeem.Abilities.OfType<TriggeredAbility>());
         foreach (var seat in game.Players) Relic(game, seat, "{3}");
         var met = true;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++) met &= trigger.CanBePutOnStack();
-        });
+        }).AtMost(0);
 
         Assert.True(met);
-        Assert.Equal(0, bytes);
     }
 
     [Theory]
@@ -343,13 +342,12 @@ public sealed class GreatestManaValueInAGameTests
         Place(game, game.Alice, "Grizzly Bears");
         var condition = new ConditionDef.YouControlGreatest(CardType.Creature, measure);
         var met = true;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++) met &= condition.Holds(source, game.Alice);
-        });
+        }).AtMost(0);
 
         Assert.True(met);
-        Assert.Equal(0, bytes);
     }
 
     // The temporary type applies before the grant and expires in cleanup (CR 613.1d, 613.1f, 702.11b, 514.2).

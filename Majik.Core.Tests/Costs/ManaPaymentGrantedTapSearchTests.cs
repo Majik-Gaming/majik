@@ -79,7 +79,7 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
         const int cap = 3_000;
         using var limit = ManaPaymentResolver.WithStateCap(cap);
         int firstStates = 0;
-        long firstBytes = 0;
+        long previousBytes = 0;
         foreach (var count in new[] { 5, 10, 20, 40 })
         {
             using var game = new TestGame();
@@ -91,18 +91,21 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
             for (var i = 0; i < count; i++) Bearer(game, i);
             var options = Options(game, cost);
             options.Should().HaveCount(count + 4);
-            if (count == 5) Search(game, options, cost); // Warm the measured path.
-            var bytesBefore = GC.GetAllocatedBytesForCurrentThread();
+            var samples = AllocationMeasurement.MeasureBytes(() => Search(game, options, cost));
+            var context = $"Ordered mana search with {count} bearers.";
+            var bytes = count == 40
+                ? samples.AtMost(previousBytes * 3 - 1, context)
+                : samples.ForGrowthBaseline(context);
             var plan = Search(game, options, cost);
-            var bytes = GC.GetAllocatedBytesForCurrentThread() - bytesBefore;
             var states = ManaPaymentResolver.LastSearchStates;
             output.WriteLine($"{count} bearers: {states} states, {bytes:N0} bytes");
             states.Should().BeLessThan(cap, $"the board has {count} creatures with the same tap");
             plan.Should().NotBeNull();
-            if (count == 5) (firstStates, firstBytes) = (states, bytes);
+            if (count == 5) firstStates = states;
             // One more creature adds one more count, never twice the subsets.
             states.Should().BeLessThanOrEqualTo(firstStates * count / 5);
-            bytes.Should().BeLessThan(firstBytes * count / 5 * 3);
+            if (previousBytes > 0) bytes.Should().BeLessThan(previousBytes * 3);
+            previousBytes = bytes;
         }
     }
 

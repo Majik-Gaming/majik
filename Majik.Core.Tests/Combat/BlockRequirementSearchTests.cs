@@ -152,16 +152,15 @@ public sealed class BlockRequirementSearchTests(ITestOutputHelper output)
         var request = board.Request();
         var first = request.Default;
 
-        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++)
             {
                 _ = request.RequirementsToObey;
                 _ = request.Default;
             }
-        });
+        }).AtMost(0);
 
-        allocated.Should().Be(0);
         request.Default.Should().BeSameAs(first);
     }
 

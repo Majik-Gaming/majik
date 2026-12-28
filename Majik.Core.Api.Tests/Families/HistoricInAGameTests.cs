@@ -254,9 +254,8 @@ public sealed partial class HistoricInAGameTests
         }
 
         var result = (Visited: 0, Historic: 0);
-        var bytes = AllocationMeasurement.MinimumBytes(() => result = Visit(rows));
+        AllocationMeasurement.MeasureBytes(() => result = Visit(rows)).AtMost(0);
         result.Should().Be((candidates, (candidates + 1) / 2));
-        bytes.Should().Be(0);
     }
 
     // CR 613.7: what comes last in layer 4 decides, and flying in layer 6 follows it.

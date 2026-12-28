@@ -381,13 +381,12 @@ public sealed class KickedEntryInAGameTests
             var firing = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
             game.Leave(source, ZoneType.Exile);
             var met = true;
-            var bytes = AllocationMeasurement.MinimumBytes(() =>
+            AllocationMeasurement.MeasureBytes(() =>
             {
                 for (var i = 0; i < 100; i++) met &= firing.CanBePutOnStack();
-            });
+            }).AtMost(0);
 
             Assert.True(met);
-            Assert.Equal(0, bytes);
             return PriorityAction.Pass;
         });
 

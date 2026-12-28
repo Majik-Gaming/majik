@@ -39,9 +39,9 @@ public sealed class KickerFamilyTests
         var line = PrintedLines.Of(card).Single(l => l.Number == 1);
 
         foreach (var family in new WholeLineFamily[] { new KickerKeywordFamily(), new KickedEntryCountersFamily() })
-            AllocationMeasurement.MinimumBytes(() =>
+            AllocationMeasurement.MeasureBytes(() =>
             {
                 for (var i = 0; i < 100; i++) family.Read(card, line);
-            }).Should().Be(0, $"{family.Name} read a line it does not take");
+            }).AtMost(0, $"{family.Name} read a line it does not take");
     }
 }

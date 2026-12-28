@@ -327,17 +327,16 @@ public sealed class RuleEffectsAsDataTests : IDisposable
         EnterAttached(_game, aura, bear);
         var effects = _game.Services.Effects;
         var wrongResults = 0;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 1000; i++)
             {
                 if (!effects.HasRestriction(bear, CombatRestriction.CannotBlock)) wrongResults++;
                 if (effects.HasRestriction(other, CombatRestriction.CannotBlock)) wrongResults++;
             }
-        });
+        }).AtMost(0);
 
         wrongResults.Should().Be(0);
-        bytes.Should().Be(0);
     }
 
     private static void EnterAttached(TestGame game, Permanent aura, Permanent host) =>
