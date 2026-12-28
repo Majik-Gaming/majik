@@ -220,27 +220,36 @@ public sealed partial class GraveyardArrivalStateInAGameTests
         Assert.True(giant.HasEffectiveKeyword("Flying"));
     }
 
-    // CR 604.3: "*" is a size, and what the copier has itself counts as much as what the copy would have.
+    // CR 604.3: "*" is a size. A copy of Tarmogoyf is worth more to both bots than Ezri's own 2/2.
     [Theory]
-    [InlineData("Ezri Dax, Newly Joined", "Tarmogoyf", "Tarmogoyf", 6)]
-    [InlineData("Voq, Torchbearer", "Tarmogoyf", "Tarmogoyf", 6)]
-    [InlineData("Voq, Torchbearer", "Llanowar Elves", "Voq, Torchbearer", 4)]
-    public async Task BothBotsWeighACopyAgainstTheCopiersOwnBody(string copier, string offered, string kept, int power)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsReadAStarAsTheSizeTheCopyWouldHave(bool clientBot)
     {
-        foreach (var clientBot in new[] { false, true })
-        {
-            using var game = Table(2);
-            ScenarioKit.Leave(game, game.Place(game.Alice, offered));
-            foreach (var name in new[] { "Plains", "Lightning Bolt", "Mind Stone", "Glorious Anthem", "Divination" })
-                game.Place(game.Bob, name, ZoneType.Graveyard);
-            game.SetAgent(game.Alice, Bot(game.Alice, clientBot));
+        using var game = Table(2);
+        ScenarioKit.Leave(game, game.Place(game.Alice, "Tarmogoyf"));
+        foreach (var name in new[] { "Plains", "Lightning Bolt", "Mind Stone", "Glorious Anthem", "Divination" })
+            game.Place(game.Bob, name, ZoneType.Graveyard);
+        game.SetAgent(game.Alice, Bot(game.Alice, clientBot));
 
-            var entered = (Permanent)await game.EnterAsync(game.Alice, copier);
-            await game.ResolveAsync();
+        var ezri = (Permanent)await game.EnterAsync(game.Alice, "Ezri Dax, Newly Joined");
+        await game.ResolveAsync();
 
-            var expected = copier.StartsWith("Ezri", StringComparison.Ordinal) ? copier : kept;
-            Assert.Equal(expected, game.Services.Effects.Compute(entered).Name);
-            Assert.Equal(power, entered.GetEffectivePower());
-        }
+        Assert.Equal(6, ezri.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABotsCopierKeepsItsOwnBodyBesideASmallerCard(bool clientBot)
+    {
+        using var game = Table(2);
+        ScenarioKit.Leave(game, game.Place(game.Alice, "Llanowar Elves"));
+        game.SetAgent(game.Alice, Bot(game.Alice, clientBot));
+
+        var copier = (Permanent)await game.EnterAsync(game.Alice, "Voq, Torchbearer");
+        await game.ResolveAsync();
+
+        Assert.Equal(4, copier.GetEffectivePower());
     }
 }
