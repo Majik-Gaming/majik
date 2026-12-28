@@ -98,10 +98,18 @@ public sealed class VariableTokenBatchSpellProofTests(ITestOutputHelper output)
     private const string Family = "line." + InstructionSpellFamily.FamilyName;
     private const string Row = VariableTokenBatchSpellRow.Partition;
     private static BoardSpellGame Game => (BoardSpellGame)SpellRowGame.For(Row);
+    private static LineReading Reading => new(InstructionSpellFamily.FamilyName, $"{Row};{Game.Words}");
 
     [Fact, ProvesFamily(Family, Scenario.Baseline, Partition = Row)]
-    public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(
-        new LineReading(InstructionSpellFamily.FamilyName, $"{Row};{Game.Words}"));
+    public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(Reading);
+
+    [Fact]
+    public async Task AChangedTokenBatchCannotPassTheOriginalGame()
+    {
+        var family = FamilyRegistry.Audited.Single(candidate => candidate.Id == Family);
+        Assert.NotEmpty(family.Proof!.Mutations(Reading));
+        Assert.Empty(await FamilyAudit.Survivors(family, [Reading]));
+    }
 
     [Fact, ProvesFamily(Family, Scenario.ControlChange, Partition = Row)]
     public Task ControlChange() => Sweep(Variant.ControlChange);

@@ -18,9 +18,11 @@ public sealed class AnnouncedTokenSpellFramesInAGameTests
     private const string Creation = "Create X 1/1 white Soldier creature tokens.";
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AModeUsesTheSameBatchAndTheSameAnnouncedX(bool client)
+    [InlineData(false, 0)]
+    [InlineData(false, 2)]
+    [InlineData(true, 0)]
+    [InlineData(true, 2)]
+    public async Task AModeUsesTheSameBatchAndTheSameAnnouncedX(bool client, int x)
     {
         const string text = "Choose one —\n• " + Creation + "\n• You gain 1 life.";
         using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
@@ -29,10 +31,12 @@ public sealed class AnnouncedTokenSpellFramesInAGameTests
         IPlayerAgent agent = client ? new BotPlayerAgent(you, new BotConfig("Midrange")) : new HeuristicBotAgent();
         game.SetAgent(you, agent);
         game.SetTurn(you);
-        game.AddMana(you, "2W");
+        game.AddMana(you, x == 0 ? "W" : "2W");
+        var life = you.LifeTotal;
         Assert.True(await game.CastAsync(you, card));
         await game.ResolveAsync();
-        Assert.Equal(2, you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken));
+        Assert.Equal(x, you.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken));
+        Assert.Equal(life + (x == 0 ? 1 : 0), you.LifeTotal);
     }
 
     [Theory]
@@ -48,8 +52,11 @@ public sealed class AnnouncedTokenSpellFramesInAGameTests
         game.SetAgent(you, agent);
         var kicker = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card));
         game.SetTurn(you);
-        game.AddMana(you, "3W");
+        game.AddMana(you, "1W");
+        Assert.False(CastJudge.WorthKicking(game.Context(you), card, [kicker]));
+        game.AddMana(you, "2");
         var ctx = game.Context(you);
+        Assert.True(CastJudge.WorthKicking(ctx, card, [kicker]));
         var definition = ctx.SpellDefinitions!(card, you)!.AsAnnounced([kicker]);
         Assert.Equal(2, AnnouncedTokenPolicy.ChooseX(ctx, card, definition, additional: [kicker]));
         Assert.True(await game.ActAsync(you, new PriorityAction.CastSpell(card, [], AdditionalCosts: [kicker])));

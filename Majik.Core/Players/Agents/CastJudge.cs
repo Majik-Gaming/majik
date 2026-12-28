@@ -422,8 +422,9 @@ public static partial class CastJudge
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
         if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
-        if (game.SpellDefinitions?.Invoke(card, game.Self)?.AsAnnounced(additional) is { } spell
-            && !AnnouncedTokenPolicy.WorthCasting(game, card, spell, additional: additional)) return false;
+        if (card.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
+            && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
+            && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
 
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)

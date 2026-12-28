@@ -18,6 +18,13 @@ public static class AnnouncedTokenPolicy
 {
     public static bool MakesTokens(EffectDef? effect) => effect?.MakesAnnouncedTokens == true;
 
+    internal static EffectDef.GrantKeywords? Protection(EffectDef? effect) =>
+        effect is EffectDef.Sequence { MakesAnnouncedTokens: true } sequence
+            ? sequence.Steps.OfType<EffectDef.GrantKeywords>().FirstOrDefault(grant =>
+                grant.Who is Affected.Each && grant.Duration == DurationDef.UntilEndOfTurn
+                && grant.Keywords.Any(keyword => keyword.Name is "Indestructible" or "Hexproof" or "Shroud"))
+            : null;
+
     public static int? ChooseX(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
     {
@@ -36,11 +43,7 @@ public static class AnnouncedTokenPolicy
     {
         if (!definition.HasVariableX || definition.Effect is not { } effect || effect is EffectDef.Modal
             || !MakesTokens(effect)) return true;
-        var protection = definition.Effect is EffectDef.Sequence steps
-            ? steps.Steps.OfType<EffectDef.GrantKeywords>().FirstOrDefault(grant =>
-                grant.Who is Affected.Each && grant.Duration == DurationDef.UntilEndOfTurn
-                && grant.Keywords.Any(keyword => keyword.Name is "Indestructible" or "Hexproof" or "Shroud"))
-            : null;
+        var protection = Protection(effect);
         if (protection is not null)
         {
             if (!TurnChangePolicy.HoldsSpell(definition with { Effect = protection }, card, game.Self, game)) return true;
