@@ -3,8 +3,12 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -38,7 +42,7 @@ public sealed class ConditionalNoncreatureLinesInAGameTests
     [MemberData(nameof(Cards))]
     public Task CrossesThePrintedThresholdInBothDirections(string name, int seats) => Play(name, seats);
 
-    private static Task Play(string name, int seats)
+    private static async Task Play(string name, int seats)
     {
         var entity = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = Family.LinesOf(name).Single().Reading;
@@ -65,8 +69,28 @@ public sealed class ConditionalNoncreatureLinesInAGameTests
         game.Enter(you, last);
         Assert.True(god.IsEffectivelyCreature());
         Assert.Contains(CardSubtype.God, god.GetEffectiveSubtypes());
-        game.Leave(last, ZoneType.Graveyard);
+
+        var removal = game.Place(game.Bob, "Disenchant", ZoneType.Hand);
+        game.Place(game.Bob, "Plains");
+        game.Place(game.Bob, "Plains");
+        game.Script(game.Bob).QueueTargets([last]);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareAttackers, _ => new PriorityAction.CastSpell(removal, []));
+        god.ClearSummoningSickness();
+        var script = game.Script(you);
+        script.QueueAttackers(new CombatPlan([new AttackerDeclaration(god, game.Bob)]));
+        script.OtherTargets = request =>
+        {
+            Assert.Equal(0, request.MinTargets);
+            return [];
+        };
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(you);
+
+        Assert.Contains(attacks, attack => attack.Attacker == god);
+        Assert.Empty(game.Script(game.Bob).ActionsReversed);
+        Assert.Equal(ZoneType.Graveyard, last.Zone);
         Assert.False(god.IsEffectivelyCreature());
-        return Task.CompletedTask;
+        Assert.Equal(20, game.Bob.LifeTotal);
     }
 }

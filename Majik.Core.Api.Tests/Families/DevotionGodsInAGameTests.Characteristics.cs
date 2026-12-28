@@ -127,6 +127,60 @@ public sealed partial class DevotionGodsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task ACopyOfHeliodKeepsItsAddedArtifactTypeAcrossDevotionChanges(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var original = (Permanent)game.Place(game.Bob, Heliod);
+        game.Place(game.Bob, "Glorious Anthem");
+        game.Place(game.Bob, "Glorious Anthem");
+        Assert.True(original.IsEffectivelyCreature());
+
+        game.Script(you).QueueFromPile(cards => Assert.Single(cards, card => ReferenceEquals(card, original)));
+        var metamorph = (Permanent)game.Place(you, "Phyrexian Metamorph", ZoneType.Hand);
+        game.AddMana(you, "{3}{U}");
+        Assert.True(await game.CastAsync(you, metamorph));
+        await game.ResolveAsync();
+
+        Assert.Equal(Heliod, game.Services.Effects.Compute(metamorph).Name);
+        Assert.True(CurrentCharacteristics.HasType(metamorph, CardType.Artifact));
+        Assert.True(CurrentCharacteristics.HasType(metamorph, CardType.Enchantment));
+        Assert.False(metamorph.IsEffectivelyCreature());
+
+        game.Enter(you, "Glorious Anthem");
+        game.Enter(you, "Glorious Anthem");
+        Assert.True(metamorph.IsEffectivelyCreature());
+        Assert.True(CurrentCharacteristics.HasType(metamorph, CardType.Artifact));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACreatureTutorAndAReanimationSpellFindTheGod(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var inLibrary = game.Place(you, Heliod, ZoneType.Library);
+        var inGraveyard = (Permanent)game.Place(you, Heliod, ZoneType.Graveyard);
+        var tutor = game.Place(you, "Worldly Tutor", ZoneType.Hand);
+        var reanimation = game.Place(you, "Unearth", ZoneType.Hand);
+        game.Script(you).QueueLibraryPick(cards => Assert.Single(cards, card => ReferenceEquals(card, inLibrary)));
+        game.AddMana(you, "{G}{B}");
+
+        Assert.True(await game.CastAsync(you, tutor));
+        await game.ResolveAsync();
+        Assert.Same(inLibrary, you.Zones.Library.GetCards().First());
+
+        Assert.True(await game.CastAsync(you, reanimation, inGraveyard));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, inGraveyard.Zone);
+        Assert.False(inGraveyard.IsEffectivelyCreature());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task TheGodIsACreatureInEveryZoneExceptTheBattlefield(int seats)
     {
         var opponent = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
