@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planebound Accomplice	hash	2050f56989773db5	
+Planebound Accomplice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 1/3
+Planebound Accomplice	1	family:simple-activation(hand-entry;{R}: You may put a planeswalker card from your hand onto the battlefield. Sacrifice it at the beginning of the next end step.)	{R}: You may put a planeswalker card from your hand onto the battlefield. Sacrifice it at the beginning of the next end step.

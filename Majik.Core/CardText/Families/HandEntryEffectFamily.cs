@@ -11,7 +11,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPutFromHand>
 {
-    [GeneratedRegex(@"^you may put (?:(?<article>an?)|up to (?<count>one|two|three|four|five|X)) (?<noun>.+?) card(?<plural>s)?(?<bound> with mana value (?<max>[1-9][0-9]*) or less| with equal or lesser mana value)? from your hand onto the battlefield(?<tapped> tapped(?<attacking> and attacking)?)?$")]
+    [GeneratedRegex(@"^you may put (?:(?<article>an?)|up to (?<count>one|two|three|four|five|X)) (?<noun>.+?) card(?<plural>s)?(?<bound> with mana value (?<max>[1-9][0-9]*) or less| with equal or lesser mana value)?(?<size> with total power and toughness (?<total>[1-9][0-9]*) or less)? from your hand onto the battlefield(?<tapped> tapped(?<attacking> and attacking)?)?$")]
     private static partial Regex Words();
 
     private const string EqualOrLesser = " with equal or lesser mana value";
@@ -57,6 +57,14 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
         }
 
         var tapped = match.Groups["tapped"].Success;
+        if (match.Groups["size"].Success)
+        {
+            if (counted || bound is not null || what is not CostSpellFilter.Type { Value: Cards.Types.CardType.Creature }
+                || !int.TryParse(match.Groups["total"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var total))
+                return null;
+            what = new CostSpellFilter.CreatureTotalPowerToughnessAtMost(total);
+        }
+
         var attacking = match.Groups["attacking"].Success;
         // Only the printed pairings: "equal or lesser" is measured from the entry that triggered, and records the ability.
         if (stamped && (tapped || what is not CostSpellFilter.PermanentCard)) return null;
@@ -104,8 +112,17 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
             return null;
 
         string noun;
-        try { noun = CostModifierFamily.Print(node.What); }
-        catch (InvalidOperationException) { return null; }
+        if (node.What is CostSpellFilter.CreatureTotalPowerToughnessAtMost size)
+        {
+            if (size.Maximum <= 0 || node.MaximumCount is not null || bound.Length != 0) return null;
+            noun = "creature";
+            bound = $" with total power and toughness {size.Maximum.ToString(CultureInfo.InvariantCulture)} or less";
+        }
+        else
+        {
+            try { noun = CostModifierFamily.Print(node.What); }
+            catch (InvalidOperationException) { return null; }
+        }
         var tapped = node.EntersTappedAndAttacking ? " tapped and attacking" : node.EntersTapped ? " tapped" : "";
         var selection = $"{SliceInfo.Article(noun)} {noun} card";
         if (choiceLimit is { } limit)

@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Enterprise-E, Sovereign	hash	5361abe8f0ec5b83	
+U.S.S. Enterprise-E, Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Artifact — Spacecraft 7/7
+U.S.S. Enterprise-E, Sovereign	1	GroupRemovalTriggerCardsInAGameTests.EnterpriseDestroysTheCreaturesTappedAtResolution, family:triggered(watched-event;When ~ enters^ destroy all tapped creatures.)	When U.S.S. Enterprise-E enters, destroy all tapped creatures.
+U.S.S. Enterprise-E, Sovereign	2	family:station()	Station
+U.S.S. Enterprise-E, Sovereign	3	family:station-symbol(8|7/7|1|family:combat-keyword(flying;vigilance))	8+ | Flying, vigilance

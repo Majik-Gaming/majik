@@ -14,6 +14,8 @@ branch=$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT
 git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit -sa -m 'Lower ratchet baselines from main'
 gh auth setup-git
-git push origin "HEAD:refs/heads/$branch"
+# The workflow ends a transfer that stands still (GIT_HTTP_LOW_SPEED_*): three tries.
+git push origin "HEAD:refs/heads/$branch" || { sleep 5; git push origin "HEAD:refs/heads/$branch"; } ||
+    { sleep 10; git push origin "HEAD:refs/heads/$branch"; }
 gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main --title 'Lower ratchet baselines from main' \
     --body 'Scheduled ratchet cleanup from main. Normal CI, review and the merge queue apply. Client impact: none.'

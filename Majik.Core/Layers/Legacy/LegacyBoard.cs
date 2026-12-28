@@ -333,7 +333,7 @@ internal static class LegacyBoard
         // outside the captured zones. A battlefield commander uses its row.
         if (readsCommanders)
             foreach (var player in game.Players)
-                foreach (var commander in game.CommanderCardsOf(player))
+                foreach (var commander in game.CommanderCardsForEffects(player))
                     if (!byRef.ContainsKey(commander.Ref) && !payment!.Unavailable.Contains(commander))
                         AddOmittedCommanderValue(player.Ref, Rules.SpellManaValue.CurrentOf(commander, game.Services.Stack));
 

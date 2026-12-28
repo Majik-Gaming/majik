@@ -41,8 +41,10 @@ public static class GraveyardReturnPolicy
         return null;
     }
 
-    /// <summary>A card is useful even at mana value zero. A second legend on the battlefield will not stay (CR 704.5j).</summary>
+    /// <summary>A card is useful even at mana value zero. A second legend on the battlefield will not stay (CR 704.5j), and
+    /// one whose entry could only cost its controller buys nothing there (<see cref="EntryReturnPolicy"/>).</summary>
     public static int Value(EffectDef.ReturnFromGraveyard effect, object candidate, Player self) =>
-        candidate is ICard card && (effect.To is not ReturnTo.Battlefield || !LegendRulePolicy.WouldBeASecond(card, self))
+        candidate is ICard card && (effect.To is not ReturnTo.Battlefield || !LegendRulePolicy.WouldBeASecond(card, self)
+                && (self.Game is not { } game || EntryReturnPolicy.WorthEntry(card, self, game.Players)))
             ? CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(card) : 0;
 }

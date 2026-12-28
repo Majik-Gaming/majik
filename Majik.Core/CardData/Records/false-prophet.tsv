@@ -1,0 +1,4 @@
+card	line	proved by	text
+False Prophet	hash	c7e047f0febdab7b	
+False Prophet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Cleric 2/2
+False Prophet	1	family:triggered(watched-event;When ~ dies^ exile all creatures.)	When this creature dies, exile all creatures.

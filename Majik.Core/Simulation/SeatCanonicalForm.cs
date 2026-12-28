@@ -92,7 +92,7 @@ internal sealed class SeatCanonicalForm
         var cards = 0;
         foreach (var player in game.Players)
         foreach (var zone in GameStateCloner.ZoneTypes)
-            cards += player.Zones.GetZone(zone).CardsView.Count;
+            cards += player.Zones.GetZone(zone).RetainedCardsView.Count;
         _seen = new(1024 + 16 * cards, ReferenceEqualityComparer.Instance);
         _found = new(1024 + 16 * cards);
         _base = (clockNow / ClockSpan + 1) * ClockSpan;
@@ -128,7 +128,8 @@ internal sealed class SeatCanonicalForm
         foreach (var player in _game.Players) Named(player.Id);
         foreach (var player in _game.Players)
         foreach (var zone in GameStateCloner.ZoneTypes)
-        foreach (Card card in player.Zones.GetZone(zone).CardsView)
+        // CR 702.26d: name every object the battlefield holds, in retained order.
+        foreach (Card card in player.Zones.GetZone(zone).RetainedCardsView)
             See(card);
         NameRepeatedEntries();
         See(_game);
@@ -501,7 +502,7 @@ internal sealed class SeatCanonicalForm
     // What every game shares and no game's identity is in, and what the form sets itself.
     private static readonly Type[] PlainBases =
     [
-        typeof(CardData.ICardRepository), typeof(CardData.IPrintedCardBuild), typeof(ValueObjects.ManaCost),
+        typeof(CardData.ICardRepository), typeof(CardData.IPrintedCardBuild), typeof(CardData.CardEntity), typeof(ValueObjects.ManaCost),
         typeof(Dungeons.DungeonDefinition), typeof(Definitions.IDefinitionData), typeof(MemberInfo), typeof(Module),
         typeof(Assembly), typeof(System.Text.RegularExpressions.Regex), typeof(System.Globalization.CultureInfo),
         typeof(ILogicalClock), typeof(IDeterministicIdSource),

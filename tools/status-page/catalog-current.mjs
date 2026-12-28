@@ -124,7 +124,10 @@ export async function checkPage(published, expected, catalog, env = process.env)
   };
   if (await matches(ref)) return;
   // Fails where there is no such remote branch; the ref read above then stands.
-  git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/status-data:${ref}`);
+  // Tried three times only where the workflow's limit ended a transfer that stood still.
+  const stalled = () => git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/status-data:${ref}`)
+    .stderr?.includes('Operation too slow');
+  for (let tries = 1; stalled() && tries < 3; tries++) await new Promise(resolve => setTimeout(resolve, 5000 * tries));
   if (await matches(ref)) return;
   const committed = Number(git('log', '-1', '--format=%ct', ref, '--').stdout.trim());
   if (committed && Date.now() / 1000 - committed < deploying && await matches(`${ref}~1`)) return;

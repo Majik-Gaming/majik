@@ -8,6 +8,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -65,8 +66,20 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
 
     private static TestSeat Deck() => new(Deck: Lands);
 
-    private static List<Card> PlaceVictims(TestGame game, string name, Player owner) =>
-        [.. Victims[name].Select(victim => game.Place(owner, victim))];
+    private static List<Card> PlaceVictims(TestGame game, string name, Player owner)
+    {
+        // A group of permanents the bearer controls can include another player's cards (CR 109.5, 110.2a).
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var sweepsOwnGroup = PrintedLines.Of(printed).Any(line => line.RecordText.EndsWith(
+            ", exile all other permanents you control.", StringComparison.Ordinal));
+        if (!sweepsOwnGroup) return [.. Victims[name].Select(victim => game.Place(owner, victim))];
+
+        var creature = (Permanent)game.Place(owner, "Grizzly Bears");
+        var land = (Permanent)game.Place(owner, "Forest");
+        creature.ChangeController(game.Alice);
+        land.ChangeController(game.Alice);
+        return [creature, land];
+    }
 
     private static async Task<Permanent> Enter(TestGame game, string name, IReadOnlyList<Card> victims, Player? by = null)
     {

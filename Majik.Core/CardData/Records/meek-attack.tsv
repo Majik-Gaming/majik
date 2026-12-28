@@ -1,0 +1,4 @@
+card	line	proved by	text
+Meek Attack	hash	b1fc79dcf97f816c	
+Meek Attack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Meek Attack	1	family:simple-activation(hand-entry;{1}{R}: You may put a creature card with total power and toughness 5 or less from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step%2C sacrifice that creature.)	{1}{R}: You may put a creature card with total power and toughness 5 or less from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, sacrifice that creature.

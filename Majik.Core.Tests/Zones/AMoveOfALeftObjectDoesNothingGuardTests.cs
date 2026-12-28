@@ -3,6 +3,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Definitions;
 using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Game;
@@ -163,7 +165,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         }
 
         if (responder.Answered is not { } left || subject is null) return null;
-        return Judge(game, subject, left) is { } failure ? $"{name} [{scenario.Name}]: {failure}" : null;
+        return Judge(game, subject, left, responder.ReentrySweep) is { } failure ? $"{name} [{scenario.Name}]: {failure}" : null;
     }
 
     // Every ability a card has, resolved as if it had been put on the stack and
@@ -236,6 +238,9 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 if (how.Back) game.Place(game.Alice, card, from);
             }
             var left = card.Ref;
+            var reentrySweep = how.Back && ability is TriggeredAbility { Definition: { Optional: false, If: null } frame }
+                ? SweepDestination(frame.Effect, card, game.Alice)
+                : null;
 
             using var scope = game.Game.EnterScope();
             if (ability is TriggeredAbility triggered)
@@ -249,7 +254,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 await activated.ResolveAsync(agent, game.Context(game.Alice));
             }
 
-            var failure = Judge(game, card, left);
+            var failure = Judge(game, card, left, reentrySweep);
             return (failure is null ? null : $"{name} [ability {index} {how.Name}]: {failure}", more);
         }
         catch (Exception)
@@ -278,8 +283,26 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         game.Place(game.Alice, "Forest", ZoneType.Battlefield);
     }
 
-    // Null while the card is the object the response left, in that zone only.
-    private static string? Judge(TestGame game, Card card, ObjectRef left)
+    // CR 400.7, 608.2h: a returned object can meet an independent battlefield filter.
+    // These fixtures have no competing zone replacements for the card that the response returned.
+    private static ZoneType? SweepDestination(EffectDef effect, Card subject, Player you)
+    {
+        if (subject is not Permanent { IsPresentOnBattlefield: true } permanent
+            || effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
+            || !sweep.Includes(permanent, you)) return null;
+
+        return effect switch
+        {
+            EffectDef.Exile => ZoneType.Exile,
+            EffectDef.Destroy destroy when !CombatAbilities.HasIndestructible(permanent)
+                && (destroy.CantBeRegenerated || !permanent.HasRegenerationShield) => ZoneType.Graveyard,
+            _ => null,
+        };
+    }
+
+    // The response leaves exactly one object in one zone. If a sweep picks the new object,
+    // it makes exactly one move from that incarnation to the independent effect's destination.
+    private static string? Judge(TestGame game, Card card, ObjectRef left, ZoneType? reentrySweep)
     {
         var holding = game.Game.Players
             .SelectMany(p => Enum.GetValues<ZoneType>()
@@ -287,7 +310,9 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 .SelectMany(z => p.Zones.GetZone(z)?.GetCards().Where(c => ReferenceEquals(c, card)).Select(_ => z)
                                  ?? []))
             .ToList();
-        return card.Ref == left && holding.Count == 1 && holding[0] == card.Zone
+        var expected = reentrySweep is null ? left : new ObjectRef(left.CardId, left.Incarnation + 1);
+        return card.Ref == expected && holding.Count == 1 && holding[0] == card.Zone
+            && (reentrySweep is null || card.Zone == reentrySweep)
             ? null
             : $"zone {card.Zone}, held by {string.Join("+", holding)}, moved {card.Ref.Incarnation - left.Incarnation} more times";
     }
@@ -296,6 +321,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     private sealed class Responder(TestGame game, Card? card, Scenario? scenario = null) : StubAgent, IPlayerAgent
     {
         public ObjectRef? Answered { get; private set; }
+        public ZoneType? ReentrySweep { get; private set; }
         private int _asked;
 
         Task<PriorityAction> IPlayerAgent.ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct)
@@ -307,7 +333,12 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 var from = card.Zone;
                 game.Services.Zones.MoveCard(card, from, scenario.Answer, card.Owner);
                 // Put back without a move event: a new object nothing triggered on.
-                if (scenario.Back) game.Place(card.Owner!, card, from);
+                if (scenario.Back)
+                {
+                    game.Place(card.Owner!, card, from);
+                    if (game.Services.Stack.Top is TriggeredAbility { Definition: { Optional: false, If: null } frame } sweep)
+                        ReentrySweep = SweepDestination(frame.Effect, card, sweep.Controller);
+                }
                 Answered = card.Ref;
             }
             return Task.FromResult<PriorityAction>(new PriorityAction.PassAction());

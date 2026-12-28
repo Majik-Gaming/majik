@@ -38,6 +38,7 @@ public class EventPayloadOpenApiTests : IClassFixture<TestAppFactory>
         "DamageDealtPayload",
         "CounterAddedPayload",
         "PermanentTappedPayload",
+        "PermanentPhasingPayload",
         "TriggeredAbilityTriggeredPayload",
         "AttackersDeclaredPayload",
         "BlockersDeclaredPayload",

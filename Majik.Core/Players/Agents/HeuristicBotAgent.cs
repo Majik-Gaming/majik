@@ -1512,7 +1512,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
         return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
-            TollJudge.Attacks(declaring, paidReward))));
+            TollJudge.Attacks(declaring, GroupRemovalPolicy.KeepHome(declaring, paidReward)))));
     }
 
     private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)

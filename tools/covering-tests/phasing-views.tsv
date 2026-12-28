@@ -1,0 +1,2 @@
+Majik.Core.Api.Tests/PhasingViewsTests.cs	Majik.Core.Api.Tests	class	PhasingViewsTests	-	CR 702.26 and 708.9: phased display, replays, stale answers, and face-down reveals
+Majik.Bot.Tests/Search/PhasingDeterminizationTests.cs	Majik.Bot.Tests	class	Search.PhasingDeterminizationTests	-	CR 702.26d: count known phased cards outside hidden zones and live actions

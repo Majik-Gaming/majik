@@ -39,6 +39,12 @@ public abstract partial record Affected
             LiveDefinition.Picks(Filter, new LiveScope(null, caster, null), permanent)
             && (ManaValue?.Value.Printed is not { } printed || Within(permanent, ManaValue!.AtLeast, printed));
 
+        /// <summary>Whether the group of <paramref name="entrant"/>'s own ability would include it, asked before it enters.</summary>
+        internal bool IncludesItsSource(Permanent entrant, Players.Player controller) =>
+            Filter is ZoneSelector { Filter: var filter }
+            && LiveDefinition.Matches(filter, new LiveScope(entrant, controller, null), entrant)
+            && (ManaValue?.Value.Printed is not { } printed || Within(entrant, ManaValue!.AtLeast, printed));
+
         /// <summary>Whether the group of a spell <paramref name="caster"/> would cast now has any permanent, at this
         /// <paramref name="x"/>.</summary>
         internal bool PicksAny(Players.Player caster, int x)
