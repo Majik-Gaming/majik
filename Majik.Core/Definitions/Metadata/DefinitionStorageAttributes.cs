@@ -25,3 +25,11 @@ internal sealed class DefinitionRuntimeOnlyAttribute(string reason) : Attribute
 {
     public string Reason { get; } = reason;
 }
+
+/// <summary>Use a shape's single scalar member directly when the slot identifies the shape.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
+internal sealed class DefinitionScalarAttribute : Attribute;
+
+/// <summary>Uses the envelope's card name when this name is omitted.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+internal sealed class DefinitionCardNameAttribute : Attribute;

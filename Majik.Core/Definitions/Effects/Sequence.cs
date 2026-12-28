@@ -1,6 +1,7 @@
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions.Metadata;
 
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
@@ -183,6 +184,7 @@ public abstract partial record EffectDef
 
         /// <summary>The printed words between the steps, one fewer than the steps. Resolution reads only whether one
         /// ends a paragraph.</summary>
+        [DefinitionDerived("Each join is carried by the step after it.")]
         public required Seq<StepJoin> Joins
         {
             get => _joins;
@@ -193,12 +195,32 @@ public abstract partial record EffectDef
 
         /// <summary>How each step prints its subject, one per step, or none when each prints as its own family prints
         /// it. Printed words only.</summary>
+        [DefinitionDerived("Each step carries its subject; all-usual reconstructs the empty subjects sequence.")]
         public Seq<StepSubject> Subjects
         {
             get => _subjects;
             init => _subjects = value.Count == 0 || value.Count == Steps.Count && value.Any(s => s != StepSubject.Usual)
                 ? value
                 : throw new ArgumentException("A subject for each step, not all usual.", nameof(value));
+        }
+
+        internal sealed record Step(EffectDef Effect, StepJoin? Join = null, StepSubject Subject = StepSubject.Usual);
+
+        // The first step has no join. Every other join and non-usual subject is recovered in order.
+        [DefinitionMember(nameof(Steps))]
+        private Seq<Step> TextSteps => new(Steps.Select((effect, i) =>
+            new Step(effect, i == 0 ? null : Joins[i - 1], Subjects.Count == 0 ? StepSubject.Usual : Subjects[i])));
+
+        [DefinitionConstructor]
+        private static Instructions FromDefinition(Seq<Step> steps)
+        {
+            if (steps.Count < 2 || steps[0].Join is not null || steps.Skip(1).Any(step => step.Join is null))
+                throw new ArgumentException("An instruction has at least two steps, with a join before every step after the first.", nameof(steps));
+            return new Instructions(new Seq<EffectDef>(steps.Select(step => step.Effect)))
+            {
+                Joins = new(steps.Skip(1).Select(step => step.Join!.Value)),
+                Subjects = steps.All(step => step.Subject == StepSubject.Usual) ? default : new(steps.Select(step => step.Subject)),
+            };
         }
 
         private readonly Seq<StepJoin> _joins;

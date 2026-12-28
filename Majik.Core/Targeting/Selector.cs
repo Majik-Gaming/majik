@@ -236,6 +236,9 @@ internal sealed record AttachedToSelector(ObjectFilter Filter) : ViewSelector
 
 internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSelector
 {
+    [Definitions.Metadata.DefinitionConstructor]
+    private static ZoneSelector FromDefinition(ObjectFilter filter, ZoneType zone = ZoneType.Battlefield) => new(zone, filter);
+
     internal bool IsOwnedGraveyard => Zone == ZoneType.Graveyard
         && Filter is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var described } && IsCardDescription(described);
 

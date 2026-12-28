@@ -73,25 +73,55 @@ internal sealed class DefinitionSchema
     internal static string Tag(Type type) => (type.Namespace is { } ns ? type.FullName![(ns.Length + 1)..] : type.FullName!)
         .Replace('+', '.');
 
+    internal static string Tag(Type slot, Type type)
+    {
+        var tag = Tag(type);
+        var prefix = Tag(slot) + ".";
+        return tag.StartsWith(prefix, StringComparison.Ordinal) ? tag[prefix.Length..] : tag;
+    }
+
+    private readonly ConcurrentDictionary<(Type Slot, Type Wire), Type> _scalarTypes = new();
+
+    internal Type? ScalarType(Type slot, Type wire)
+    {
+        // A string in a polymorphic slot is a tag, and a number can identify one nested scalar.
+        if (wire == typeof(string))
+            return IsRecord(slot) && Get(slot).Scalar?.Type == wire ? slot : null;
+        var type = _scalarTypes.GetOrAdd((slot, wire), key => Types
+            .Where(candidate => (candidate == key.Slot || candidate.DeclaringType == key.Slot)
+                && IsRecord(candidate) && candidate.IsDefined(typeof(DefinitionScalarAttribute), false)
+                && Get(candidate).Scalar?.Type == key.Wire)
+            .SingleOrDefault() ?? typeof(void));
+        return type == typeof(void) ? null : type;
+    }
+
     internal Type Resolve(Type slot, string tag)
     {
         if (!Types.Contains(slot))
             throw Error(slot, "this slot is outside the definition type set");
         if (!_tags.GetOrAdd(slot, t => new(() => FindTags(t))).Value.TryGetValue(tag, out var type))
-            throw Error(slot, $"no definition type has the tag '{tag}' in this slot");
+            throw Error(slot, $"no definition type has the tag '{tag}' in this slot; regenerate the card definitions if a record was renamed");
         return type;
     }
 
     private FrozenDictionary<string, Type> FindTags(Type slot)
     {
         var tags = new Dictionary<string, Type>(StringComparer.Ordinal);
+        var spelling = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
         foreach (var type in Types.Where(t => IsRecord(t) && slot.IsAssignableFrom(t)).OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
-            var tag = Tag(type);
-            if (!tags.TryAdd(tag, type))
-                throw Error(slot, $"tag '{tag}' names both {tags[tag].FullName} and {type.FullName}; give the records distinct names");
+            Add(Tag(type), type);
+            Add(Tag(slot, type), type);
         }
         return tags.ToFrozenDictionary(StringComparer.Ordinal);
+
+        void Add(string tag, Type type)
+        {
+            if (spelling.TryGetValue(tag, out var other) && other != type)
+                throw Error(slot, $"tag '{tag}' names both {other.FullName} and {type.FullName}; give the records distinct names");
+            spelling[tag] = type;
+            tags[tag] = type;
+        }
     }
 
     internal void CheckValue(Type slot, object? value)

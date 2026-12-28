@@ -9,6 +9,8 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
+using Majik.Core.Definitions.Metadata;
+
 namespace Majik.Core.Targeting;
 
 /// <summary>
@@ -495,15 +497,54 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 
-    internal sealed record And(ObjectFilter A, ObjectFilter B) : ObjectFilter
+    private static Seq<ObjectFilter> Flatten(ObjectFilter value, Func<ObjectFilter, (ObjectFilter Left, ObjectFilter Right)?> split)
     {
+        var operands = new List<ObjectFilter>();
+        while (split(value) is { } pair)
+        {
+            operands.Add(pair.Right);
+            value = pair.Left;
+        }
+        operands.Add(value);
+        operands.Reverse();
+        return new(operands);
+    }
+
+    internal sealed record And(
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter A,
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter B) : ObjectFilter
+    {
+        // A same-kind right operand stays nested, so different associations retain different text.
+        [DefinitionMember]
+        private Seq<ObjectFilter> Operands => Flatten(this, static item => item is And pair ? (pair.A, pair.B) : null);
+
+        [DefinitionConstructor]
+        private static And FromDefinition(Seq<ObjectFilter> operands) =>
+            operands.Count >= 2
+                ? (And)operands.Aggregate((left, right) => new And(left, right))
+                : throw new ArgumentException("A filter needs at least two operands.", nameof(operands));
+
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             A.Matches(scope, obj, now) && B.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads | B.Reads;
     }
 
-    internal sealed record Or(ObjectFilter A, ObjectFilter B) : ObjectFilter
+    internal sealed record Or(
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter A,
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter B) : ObjectFilter
     {
+        // A same-kind right operand stays nested, so different associations retain different text.
+        [DefinitionMember]
+        private Seq<ObjectFilter> Operands => Flatten(this, static item => item is Or pair ? (pair.A, pair.B) : null);
+
+        [DefinitionConstructor]
+        private static Or FromDefinition(Seq<ObjectFilter> operands) =>
+            operands.Count >= 2
+                ? (Or)operands.Aggregate((left, right) => new Or(left, right))
+                : throw new ArgumentException("A filter needs at least two operands.", nameof(operands));
+
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             A.Matches(scope, obj, now) || B.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads | B.Reads;

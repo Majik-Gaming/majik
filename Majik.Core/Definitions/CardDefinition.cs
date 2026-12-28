@@ -24,9 +24,14 @@ public sealed partial record CardDefinition : IDefinitionData, IPrintedCardBuild
         DefinitionKey = definitionKey ?? $"definition:{name}";
     }
 
+    [Metadata.DefinitionConstructor]
+    private static CardDefinition FromDefinition(string name, Seq<FaceDef> faces, Layout layout = Layout.Normal,
+        string? definitionKey = null) => new(name, layout, faces, definitionKey);
+
     ICard IPrintedCardBuild.Build(Player owner, GameServices services) =>
         DefinitionBuild.Build(this, new CardBuildContext(owner, null, services));
 
+    [Metadata.DefinitionCardName]
     public string Name { get; }
 
     /// <summary>Identifies a printed record shared across instances. An ordinal indexes Faces in this record.</summary>

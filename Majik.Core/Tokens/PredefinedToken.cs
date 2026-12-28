@@ -11,6 +11,7 @@ namespace Majik.Core.Tokens;
 /// and a real game proves the token once for all of those cards (#4889, #4942,
 /// <c>PredefinedTokenFamilyInAGameTests</c>).
 /// </summary>
+[DefinitionScalar]
 public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPrintedCardBuild
 {
     private PredefinedToken(
@@ -167,8 +168,11 @@ public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPri
         new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>The token of this name.</summary>
-    [DefinitionConstructor]
     public static PredefinedToken Named(string name) => All.Single(t => t.Name == name);
+
+    [DefinitionConstructor]
+    private static PredefinedToken FromDefinition(string name) =>
+        Find(name) ?? throw new ArgumentException($"Expected a predefined token name, got '{name}'.", nameof(name));
 
     /// <summary>The token of this name, or null.</summary>
     public static PredefinedToken? Find(string name) => All.FirstOrDefault(t => t.Name == name);

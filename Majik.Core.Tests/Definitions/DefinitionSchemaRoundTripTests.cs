@@ -15,7 +15,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Tests.Definitions;
 
-/// <summary>Rebuilds the record cases and compiled declarations through the schema, entirely in memory.</summary>
+/// <summary>Rebuilds the record cases and compiled declarations through the definition text.</summary>
 [Trait("Category", "Guard")]
 public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
 {
@@ -49,7 +49,7 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void EachRefusedConstructionThrowsThroughTheSchema()
+    public void EachRefusedConstructionReportsAPathInText()
     {
         var errors = new List<string>();
         var count = 0;
@@ -59,10 +59,11 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             {
                 count++;
                 var direct = Record.Exception(() => refusal.Direct());
-                var throughSchema = Record.Exception(() => refusal.ThroughSchema());
-                if (direct is not ArgumentException expected || throughSchema is not ArgumentException actual
-                    || expected.GetType() != actual.GetType() || expected.ParamName != actual.ParamName)
-                    errors.Add($"{type.FullName}: expected {direct?.GetType().Name} ({direct?.Message}), got {throughSchema?.GetType().Name ?? "no exception"} ({throughSchema?.Message}).");
+                var throughText = Record.Exception(() => refusal.ThroughText(type));
+                if (direct is not ArgumentException || throughText is not FormatException actual
+                    || !actual.Message.Contains($"{type.Name}: ", StringComparison.Ordinal)
+                    || !actual.Message.Contains(", byte ", StringComparison.Ordinal))
+                    errors.Add($"{type.FullName}: expected a refusal in C# and a text path; got {direct?.Message} / {throughText?.Message ?? "no text exception"}.");
             }
         }
         output.WriteLine($"Checked {count} refused constructions.");
@@ -74,9 +75,15 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     {
         var count = 0;
         var failures = new List<string>();
-        foreach (var (name, declaration) in CompiledDefinitionDump.Declarations())
+        foreach (var (name, key, declaration) in CompiledDefinitionDump.Declarations())
         {
-            try { Check(typeof(CardDefinition), declaration); }
+            try
+            {
+                var text = DefinitionText.Write(key, declaration);
+                var copy = DefinitionText.Read(text, key, name);
+                SameValueAndParts(declaration, copy);
+                Assert.True(text.AsSpan().SequenceEqual(DefinitionText.Write(key, copy)), "The rewritten text changed.");
+            }
             catch (Exception error) { failures.Add($"{name}: {error.Message}"); }
             count++;
         }
@@ -129,45 +136,18 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
 
     private static object Check(Type slot, object value)
     {
-        var copy = Rebuild(slot, value)!;
-        Assert.Equal(value.GetType(), copy.GetType());
-        Assert.True(value.Equals(copy), $"Reconstruction changes the value of {value.GetType().FullName}.");
-        SameParts(value, copy);
+        var text = DefinitionText.WriteValue(slot, value);
+        var copy = DefinitionText.ReadValue(text, slot)!;
+        SameValueAndParts(value, copy);
+        Assert.True(text.AsSpan().SequenceEqual(DefinitionText.WriteValue(slot, copy)), "The rewritten text changed.");
         return copy;
     }
 
-    private static object? Rebuild(Type slot, object? value)
+    private static void SameValueAndParts(object value, object copy)
     {
-        Schema.CheckValue(slot, value);
-        if (value is null || DefinitionValues.IsScalar(value.GetType()))
-            return value;
-
-        var type = value.GetType();
-        if (DefinitionValues.Components(type) is { } components)
-        {
-            var items = DefinitionValues.Items(type, value);
-            return DefinitionValues.Collect(type, items?.Select((item, index) =>
-                Rebuild(components.Length == 1 ? components[0] : components[index], item)).ToArray());
-        }
-        var recordSlot = Nullable.GetUnderlyingType(slot) ?? slot;
-        var shape = Schema.Get(type);
-        Assert.Equal(type, Schema.Resolve(recordSlot, shape.Tag));
-        var members = shape.TakeApart(value);
-        for (var i = 0; i < members.Length; i++)
-        {
-            Assert.True(members[i] is not null || shape.Members[i].Type.IsValueType || shape.Members[i].AllowsNull,
-                $"{shape.Tag}.{shape.Members[i].Name} holds null and isn't declared nullable.");
-            members[i] = Rebuild(shape.Members[i].Type, members[i]);
-        }
-        var copy = shape.Construct(members);
-
-        // A member at the record's own default can be left out.
-        var defaults = shape.Defaults(members);
-        var given = shape.Members.Select((member, i) => (member.Name, Value: members[i]))
-            .Where(m => !defaults.TryGetValue(m.Name, out var own) || !Equals(own, m.Value))
-            .ToDictionary(m => m.Name, m => m.Value, StringComparer.Ordinal);
-        Assert.True(copy.Equals(shape.Construct(given)), $"{shape.Tag} changes when its defaults are left out.");
-        return copy;
+        Assert.Equal(value.GetType(), copy.GetType());
+        Assert.True(value.Equals(copy), $"Reconstruction changes the value of {value.GetType().FullName}.");
+        SameParts(value, copy);
     }
 
     private static void SameParts(object? before, object? after)

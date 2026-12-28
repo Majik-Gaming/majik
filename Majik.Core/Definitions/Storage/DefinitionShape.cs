@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions.Storage;
@@ -17,10 +18,26 @@ internal sealed partial class DefinitionShape
     /// takes the value: the constructors themselves don't all check it.</summary>
     internal sealed record Member(string Name, Type Type, PropertyInfo? Property)
     {
+        internal string TextName { get; } = JsonNamingPolicy.CamelCase.ConvertName(Name);
+        internal bool UsesCardName { get; } = Property?.IsDefined(typeof(DefinitionCardNameAttribute)) == true;
+        internal bool Optional { get; init; }
         internal bool AllowsNull { get; init; }
         internal bool CanInitialize => Property?.SetMethod is { IsPrivate: false } setter
             && setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));
         internal bool IsRequired => Property?.IsDefined(typeof(RequiredMemberAttribute)) == true;
+    }
+
+    internal Member? Scalar => Type.IsDefined(typeof(DefinitionScalarAttribute), false)
+        ? Members is [var member] && DefinitionValues.IsScalar(member.Type) && !member.AllowsNull && !member.Optional
+            ? member : throw DefinitionSchema.Error(Type, "a scalar projection needs one required non-null scalar member")
+        : null;
+
+    internal int TextMemberIndex(string? name)
+    {
+        for (var i = 0; i < Members.Length; i++)
+            if (Members[i].TextName == name)
+                return i;
+        return -1;
     }
 
     private sealed record Route(MethodBase Method, int[] ParameterMembers, int[] Initializers);
@@ -28,6 +45,9 @@ internal sealed partial class DefinitionShape
     internal static IEnumerable<Member> StoredMembers(Type type)
     {
         var properties = type.GetProperties(Instance);
+        var projected = properties.Where(p => p.IsDefined(typeof(DefinitionMemberAttribute))).ToArray();
+        var replaced = projected.Select(p => p.GetCustomAttribute<DefinitionMemberAttribute>()!.Name)
+            .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         var members = new HashSet<PropertyInfo>();
         for (var owner = type; owner is not null; owner = owner.BaseType)
         {
@@ -37,7 +57,7 @@ internal sealed partial class DefinitionShape
                 var name = field.GetCustomAttribute<DefinitionMemberAttribute>()?.Name ?? FieldName(field);
                 var property = ownedProperties.FirstOrDefault(p => p.Name == name)
                     ?? ownedProperties.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-                if (field.IsDefined(typeof(DefinitionDerivedAttribute)) ||
+                if (replaced.Contains(name) || field.IsDefined(typeof(DefinitionDerivedAttribute)) ||
                     property?.IsDefined(typeof(DefinitionDerivedAttribute)) == true && property.PropertyType == field.FieldType)
                     continue;
                 if (property?.GetMethod is not null && property.PropertyType == field.FieldType && members.Add(property))
@@ -46,7 +66,7 @@ internal sealed partial class DefinitionShape
                     yield return new(name, field.FieldType, null);
             }
         }
-        foreach (var property in properties.Where(p => p.IsDefined(typeof(DefinitionMemberAttribute)) && members.Add(p)))
+        foreach (var property in projected.Where(p => members.Add(p)))
             yield return new(property.GetCustomAttribute<DefinitionMemberAttribute>()!.Name ?? property.Name, property.PropertyType, property);
     }
 
@@ -97,8 +117,8 @@ internal sealed partial class DefinitionShape
         var nullability = new NullabilityInfoContext();
         var parameters = route.Method.GetParameters();
         return [
-            .. route.ParameterMembers.Select((index, i) => members[index] with { AllowsNull = Allows(nullability.Create(parameters[i])) }),
-            .. route.Initializers.Select(index => members[index] with { AllowsNull = Allows(nullability.Create(members[index].Property!)) }),
+            .. route.ParameterMembers.Select((index, i) => members[index] with { Optional = parameters[i].HasDefaultValue, AllowsNull = Allows(nullability.Create(parameters[i])) }),
+            .. route.Initializers.Select(index => members[index] with { Optional = !members[index].IsRequired, AllowsNull = Allows(nullability.Create(members[index].Property!)) }),
         ];
 
         static bool Allows(NullabilityInfo declared) => declared.WriteState == NullabilityState.Nullable;
