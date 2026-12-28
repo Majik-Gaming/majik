@@ -1,4 +1,7 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -14,6 +17,25 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed partial class EntrantComparisonInAGameTests
 {
+    [Fact]
+    public async Task KimUsesHisPrintedRankAndSurnameAsTheSource()
+    {
+        const string name = "Ensign Harry Kim, Operations";
+        using var game = new TestGame();
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var first = Assert.Single(PrintedLines.Of(printed), line => line.Number == 1);
+        Assert.True(SelfReference.IsWholeReference("Ensign Kim", printed), printed.TypeLine);
+        Assert.NotNull(ConditionPhrases.Condition("it has greater power than Ensign Kim", printed, onAttack: true,
+            withEventObject: true, intervening: true));
+        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(first.Text, printed, out _);
+        Assert.True(frame is not null, first.Text);
+        var definition = CardDefinition.Creature(name, "{1}{W}", 1, 2).WithAbility(frame).Build();
+        var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice));
+        game.Enter(game.Alice, "Grizzly Bears");
+        await game.ResolveAsync();
+        Assert.Equal(1, Counters(source));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

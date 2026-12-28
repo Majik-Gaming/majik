@@ -31,7 +31,6 @@ Muxus, Goblin Grandee	effect:DefinedStaticEffect
 Null Rod	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	handler:TurnStartedEvent
-Pelt Collector	effect:PeltCollectorTrampleEffect
 Rattlechains	handler:CardMovedEvent
 Resplendent Angel	handler:LifeChangedEvent | handler:TurnStartedEvent
 Ruination Guide	effect:ColorlessCreatureAnthemEffect

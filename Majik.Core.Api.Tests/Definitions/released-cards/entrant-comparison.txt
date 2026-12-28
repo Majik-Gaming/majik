@@ -1,3 +1,4 @@
+# Creatures grow when a larger creature enters under your control.
 Adaptive Snapjaw
 Battering Krasis
 Clinging Anemones

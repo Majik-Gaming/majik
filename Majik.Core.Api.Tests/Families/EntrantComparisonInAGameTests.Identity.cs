@@ -37,7 +37,7 @@ public sealed partial class EntrantComparisonInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(0, Counters(source));
-        Assert.Single(game.Alice.Zones.Battlefield.CardsView.Where(card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Clue)));
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Clue));
     }
 
     [Theory]
@@ -118,6 +118,35 @@ public sealed partial class EntrantComparisonInAGameTests
         var entrant = game.Place(game.Alice, "Silvercoat Lion", ZoneType.Hand);
         game.Services.Zones.MoveCardsTo([new ZoneMove(source, ZoneType.Battlefield, game.Alice),
             new ZoneMove(entrant, ZoneType.Battlefield, game.Alice)]);
+        await game.ResolveAsync();
+        Assert.Equal(1, Counters(source));
+    }
+
+    [Fact]
+    public async Task AChangeOfControlChangesWhoseEntryIsWatched()
+    {
+        using var game = new TestGame();
+        var source = PutEvolveCreature(game);
+        using (game.Game.EnterScope()) source.ChangeController(game.Bob);
+        game.Enter(game.Alice, "Hill Giant");
+        game.Enter(game.Bob, "Hill Giant");
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Stack.GetAll()));
+        Assert.Same(game.Bob, firing.Controller);
+        using (game.Game.EnterScope()) source.ChangeController(game.Alice);
+        await game.ResolveAsync();
+        Assert.Equal(1, Counters(source));
+    }
+
+    [Theory]
+    [InlineData(-1, 3, "Wall of Wood")]
+    [InlineData(0, 1, "Arcbound Worker")]
+    public async Task TheComparisonSeesNegativePowerAndCountersAsTheCreatureEnters(int power, int toughness, string name)
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Creature("Fixture Source", "", power, toughness).WithKeyword("Evolve").Build();
+        var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice));
+        game.Enter(game.Alice, name);
         await game.ResolveAsync();
         Assert.Equal(1, Counters(source));
     }

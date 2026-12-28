@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elusive Krasis	hash	4c87648b354e9506	
+Elusive Krasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Fish Mutant 0/4
+Elusive Krasis	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Elusive Krasis	2	family:evolve(1)	Evolve

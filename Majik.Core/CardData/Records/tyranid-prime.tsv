@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tyranid Prime	hash	f15be946c510cb78	
+Tyranid Prime	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Tyranid 0/4
+Tyranid Prime	1	family:evolve(1)	Evolve
+Tyranid Prime	2	family:group-evolve-grant(Other creatures you control)	Synapse Creature — Other creatures you control have evolve.

@@ -1,11 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
@@ -78,9 +80,17 @@ public static partial class CastJudge
         TriggeredAbility { Definition:
             {
                 If: ConditionDef.EntrantComparedWithSource { Greater: true } compare,
-                When: TriggerDef.ObjectEnters { Whose: TriggerPlayer.You },
-                Effect: EffectDef.PutCounters { Who: Affected.ThisObject, Count: 1 } put,
-            } } when put.Counter == CounterType.PlusOnePlusOne => compare,
+                When: TriggerDef.ObjectEnters
+                    { Whose: TriggerPlayer.You, What: ObjectFilter.HasCardType { Type: CardType.Creature }, OrSelf: false, OneOrMore: false }
+                    or TriggerDef.WatchedEntersOrDies
+                    { Whose: TriggerPlayer.You, What: ObjectFilter.HasCardType { Type: CardType.Creature } },
+                Effect: var effect,
+            } } when GrowsByOneCounter(effect)
+                || effect is EffectDef.Instructions { Steps: [var first, ..] } && GrowsByOneCounter(first) => compare,
         _ => null,
     };
+
+    private static bool GrowsByOneCounter(EffectDef effect) =>
+        effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: 1 } put
+        && put.Counter == CounterType.PlusOnePlusOne;
 }

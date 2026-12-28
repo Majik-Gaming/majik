@@ -17,7 +17,6 @@ public abstract partial record ConditionDef
         EntrantComparisonWords Words) : ConditionDef
     {
         internal override bool AsksTheEventObject => true;
-        internal override bool AsksTheSource => true;
 
         internal override ObjectFilter AsFilter() =>
             throw new NotSupportedException("A relative comparison needs both named battlefield objects.");

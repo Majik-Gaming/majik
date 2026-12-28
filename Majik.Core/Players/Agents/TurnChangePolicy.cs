@@ -154,7 +154,7 @@ public static class TurnChangePolicy
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(game);
-        if (candidate is not Permanent permanent || permanent.Controller != game.Self) return false;
+        if (candidate is not Permanent permanent) return false;
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = request.Effect;
         // A spell's request carries no effect: its definition does, a mode's for the targets of that mode (CR 700.2c).
@@ -163,7 +163,8 @@ public static class TurnChangePolicy
                 ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
                 : spell.Effect;
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
-            && Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game);
+            && (EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change)
+                || Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game));
     }
 
     private static bool Serves(Permanent permanent, TurnChange change, bool sorcery, Player self, GameContext game) =>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clinging Anemones	hash	104635b20cd8fe85	
+Clinging Anemones	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Jellyfish 1/4
+Clinging Anemones	1	family:combat-keyword(defender)	Defender
+Clinging Anemones	2	family:evolve(1)	Evolve

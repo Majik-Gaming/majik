@@ -20,6 +20,8 @@ namespace Majik.Core.Api.Tests.Families;
     CounterRegenerationFamily.FamilyName)]
 public sealed class EvolveLinesInAGameTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
+
     public static IPlaysLine LineGame => new CardLineGame(Play);
 
     [Fact]
@@ -73,7 +75,7 @@ public sealed class EvolveLinesInAGameTests
         var family = FamilyRegistry.LineFamily(CounterRegenerationFamily.FamilyName);
         var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(family.DefineOn(definition, reading)!.Value));
         var cost = Assert.IsType<CostDef.RemoveCounters>(Assert.Single(frame.Costs));
-        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>().Where(a => a.Definition == frame));
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), a => a.Definition == frame);
         CountersService.Add(source, cost.Counter, cost.Count);
         game.SetTurn(game.Alice);
         Assert.True(await game.ActivateAsync(game.Alice, ability));

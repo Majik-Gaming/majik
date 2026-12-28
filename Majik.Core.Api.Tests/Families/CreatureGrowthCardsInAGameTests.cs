@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -77,6 +78,27 @@ public sealed class CreatureGrowthCardsInAGameTests
         await game.ResolveAsync();
         Assert.Equal(0, Count(source));
         Assert.Equal(1, source.RegenerationShieldCount);
+    }
+
+    [Fact]
+    public async Task TheRadstagCopyHasNoCountersAndItsEntryCanEvolveAnotherCreature()
+    {
+        using var game = new TestGame();
+        var radstag = (Permanent)game.Place(game.Alice, "Watchful Radstag");
+        var raptor = (Permanent)game.Place(game.Alice, "Cloudfin Raptor");
+        var hulkling = (Permanent)game.Place(game.Alice, "Hulkling, Burgeoning Bruiser");
+        var evolved = game.Record<CreatureEvolvedEvent>();
+
+        game.Enter(game.Alice, "Hill Giant");
+        await game.ResolveAsync();
+
+        var copy = Assert.IsAssignableFrom<Permanent>(Assert.Single(game.Alice.Zones.Battlefield.CardsView,
+            card => card is Permanent { IsToken: true } && card.Name == radstag.Name));
+        Assert.Equal(1, Count(radstag));
+        Assert.Equal(0, Count(copy));
+        Assert.Equal(2, Count(raptor));
+        Assert.Equal(1, Count(hulkling));
+        Assert.DoesNotContain(evolved, occurrence => occurrence.Creature == hulkling);
     }
 
     private static int Count(Permanent source) => source.Counters.Count(CounterType.PlusOnePlusOne);
