@@ -150,6 +150,18 @@ public static class EntryCounters
         return Resolved(intent, placed);
     }
 
+    /// <summary>The counters <paramref name="intent"/> would place after the counter replacements on the board
+    /// (CR 614.16), for a bot that weighs the entry. Nothing is applied, asked or used up.</summary>
+    internal static ZoneMoveIntent Preview(ZoneMoveIntent intent)
+    {
+        if (!Pending(intent, out var permanent) || EnteringController(intent, permanent) is not { Replacements: { } bus } controller)
+            return intent;
+        var placed = new List<(CounterType Type, int Amount)>();
+        foreach (var (type, amount) in Requested(intent))
+            Keep(placed, bus.Orders(Intent(intent, permanent, type, amount, controller)).MaxBy(order => order.Result?.Amount ?? 0)?.Result);
+        return Resolved(intent, placed);
+    }
+
     /// <summary>
     /// Put the entry counters on <paramref name="permanent"/> as it lands
     /// (CR 614.1c-d: it enters with them). Resolves them first if no earlier

@@ -39,6 +39,11 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         "Coven", "Corrupted", "Delirium", "Ferocious", "Formidable", "Hellbent", "Metalcraft", "Morbid", "Raid", "Threshold",
     }.ToFrozenSet(StringComparer.Ordinal);
 
+    /// <summary>The ability words that only label what their line says (CR 207.2c): every activated line of the pool that prints one
+    /// states its whole effect and any restriction in its own words, so the line is read by its text. "Strange new worlds" labels the
+    /// count of differently named lands, which each line spells out.</summary>
+    private static readonly FrozenSet<string> LabelWords = new[] { "Strange new worlds" }.ToFrozenSet(StringComparer.Ordinal);
+
     /// <summary>The word before a dash is more than flavor: the ability that follows is restricted by it or is not activated from the
     /// battlefield, and the line is not read. Any other is a flavor word, which has no rules meaning (CR 207.2d).</summary>
     internal static bool IsRulesWord(string word) => KeywordNames.TryCanonical(word, out _) || AbilityWords.Contains(word);
@@ -90,8 +95,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
         // An ability word has no rules meaning (CR 207.2c): the line it stands before does what its words say. One that stands
         // before the condition it is named for is that line's flavor; with no condition it hides a rule, and the line is not read.
-        // Strange new worlds labels a named-land count; it imposes no zone or activation restriction.
-        if (!boast && !maxSpeed && word is not null and not "Strange new worlds" && IsRulesWord(word)
+        if (!boast && !maxSpeed && word is not null && IsRulesWord(word) && !LabelWords.Contains(word)
             && !(timing.If is not null && ConditionWords.Contains(word))) return null;
         var costs = new List<CostDef>();
         foreach (var part in m.Groups["cost"].Value.Split(", "))

@@ -16,3 +16,6 @@ Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Api.Tests	class	DeckC
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	Distinguish the hand entry instruction from a permanent's own entry
 Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	Distinguish the hand entry instruction from a permanent's own entry
 Majik.Core/CardText/Families/HandEntryEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	Distinguish the hand entry instruction from a permanent's own entry
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	CR 614.12 and 722.2b: an entry's charge counters turn on its own creature symbol
+Majik.Core/Definitions/Frames/StationSymbolDef.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	CR 614.12 and 722.2b: an entry's charge counters turn on its own creature symbol
+Majik.Core/Players/Agents/HandEntryPolicy.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	Both bots weigh the counters the board would leave

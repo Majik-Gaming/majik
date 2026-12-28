@@ -84,8 +84,8 @@ public static class HandEntryPolicy
             return Worth(card) ? SacrificeTradePolicy.Value(card) : null;
 
         // The chooser can see this card and the battlefield. The estimate applies the offered riders without moving
-        // anything or taking an as-entry choice. The rules path still settles all replacements on the chosen card.
-        var entry = counters.AddTo(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, owner));
+        // anything or taking an as-entry choice, and counts what the board's counter replacements would leave of them.
+        var entry = EntryCounters.Preview(counters.AddTo(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, owner)));
         var growth = entry.PlusOneCountersOnEnter;
         if (CastJudge.WastedAtZero(card) && permanent.GetEffectiveToughness() + growth <= 0) return null;
         if (owner.Game is { } game && !EntryReturnPolicy.WorthEntry(card, owner, game.Players)) return null;

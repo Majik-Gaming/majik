@@ -55,7 +55,10 @@ public abstract partial record EffectDef
         /// records its ability nor attacks.</summary>
         public QuantityDef? MaximumCount { get; init; }
 
-        /// <summary>Independent placements whose conditions read the proposed permanent (CR 614.12).</summary>
+        /// <summary>Independent placements of one entry effect. Their amounts are fixed once, before the card is chosen (CR 608.2h).
+        /// All conditions read the same proposed permanent, after the copy and back-face steps and any other replacement already
+        /// applied (CR 614.5, 614.12, 616.1): the charge counters given here can turn on station (CR 722.2b), but not this effect's
+        /// own creature condition. Each kind then goes through the ordinary counter replacements (CR 122.6, 614.16).</summary>
         public Seq<EntryCounterDef> AdditionalCounters { get; init; }
 
         internal override bool HasChapterGame => HandEntryCounterWords.IsChapterEntry(this);
