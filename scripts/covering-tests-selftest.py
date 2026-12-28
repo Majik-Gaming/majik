@@ -759,7 +759,8 @@ def repo_checks(real_rows):
 
 def launcher_checks(repo):
     root = repo.root
-    shutil.copy(HERE / "covering-tests.py", write(root, "scripts/covering-tests.py"))
+    for script in ("covering-tests.py", "card_definitions.py"):
+        shutil.copy(HERE / script, write(root, f"scripts/{script}"))
     shutil.copy(HERE / "covering-tests-selftest.py", write(root, "scripts/covering-tests-selftest.py"))
     shutil.copy(ROOT / "tools" / "covering-tests.sh", write(root, "tools/covering-tests.sh"))
     calls = root.parent / (root.name + "-calls.txt")
@@ -959,6 +960,76 @@ def card_name_cases():
     note = ct.uncovered_note([factory, "Majik.Core/Zones/Zone.cs", "docs/a.md"])
     check(note and "NOT COVERED: 1 " in note and "Zone.cs" in note, "cards: shared code is reported as not covered")
     check(ct.uncovered_note([factory, "docs/a.md"]) is None, "cards: no note for a diff of card files")
+
+
+def definition_data_cases():
+    folder = "Majik.Core/CardData/Defined/Generated"
+    cs = f"{folder}/Split.cs"
+    data = f"{folder}/Split.def.json"
+    name = 'Front, "Quoted" // Béa'
+    document = {"version": 1, "classKey": "Split", "name": name,
+                "definition": {"faces": [{"printed": {"name": 'Front, "Quoted"'}},
+                                         {"printed": {"name": "Béa"}}]}}
+    valid = json.dumps(document)
+    check(ct.card_files([data]) == [data], "definition data is a card file")
+    rows = rows_of(tsv(cs, "Majik.Core.Tests", "class", "Zones.ZoneTests", "1", "e"))
+    check(ct.select([cs], rows) == ct.select([data], rows), "definition data selects the C# coverage rows")
+    for defect in (b'\xff', "{", valid.replace('"version": 1', '"version": 2'),
+                   valid.replace('"version": 1', '"version": 1, "version": 1'),
+                   valid.replace('"classKey": "Split"', '"classKey": "Wrong"'),
+                   json.dumps({k: v for k, v in document.items() if k != "name"}),
+                   valid.replace('"printed": {', '"printed": {"name": "", ')):
+        try:
+            ct.names_of(data, None, defect)
+            check(False, f"definition data accepts {defect}")
+        except ct.Problem as error:
+            check(data in str(error), f"invalid definition data names its path: {error}")
+    check(ct.names_of(data, None, valid) == {name}, "definition data reads its canonical name")
+    check(ct.definition_of(data, valid).faces == ('Front, "Quoted"', "B\u00e9a"),
+          "definition data reads the printed names of both faces")
+    check(ct.names_of(data, valid, None) == {name}, "definition data reads deleted names")
+
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        repo = make_repo(tmp)
+        root = repo.root
+        source = write(root, cs, '[CardName("Front, \\"Quoted\\" // B\u00e9a")] class Split {}')
+        repo.commit("compiled")
+        base = repo.git("rev-parse", "HEAD").strip()
+
+        def changed():
+            paths, mb = ct.changed_paths(root, base)
+            return ct.changed_cards(root, mb, paths, [])
+
+        packed = write(root, data, valid)
+        try:
+            changed()
+            check(False, "mixed compiled and packed definitions are refused")
+        except ct.Problem as error:
+            check(cs in str(error) and data in str(error), f"mixed definitions name both paths: {error}")
+        source.unlink()
+        check(changed() == [name], "a C# to data conversion names the same card once")
+        collision_path = f"{folder}/Other.def.json"
+        collision = write(root, collision_path, valid.replace('"Split"', '"Other"'))
+        try:
+            changed()
+            check(False, "two packed registrations for one name are refused")
+        except ct.Problem as error:
+            check(data in str(error) and collision_path in str(error), f"duplicate names name both files: {error}")
+        collision.unlink()
+        borrowed = 'class F { public const string CardName = Split.CardName; }'
+        check(ct.borrowed_names(root, (None, borrowed)) == {name}, "a factory can borrow its name from data")
+        repo.commit("packed")
+        base = repo.git("rev-parse", "HEAD").strip()
+        packed.write_text(valid.replace('"faces"', '"layout": "Split", "faces"'), encoding="utf-8")
+        check(changed() == [name], "an edited definition data file names its card")
+        moved = write(root, f"{folder}/Moved.def.json", valid.replace('"Split"', '"Moved"'))
+        packed.unlink()
+        check(changed() == [name], "a renamed definition data file names its card once")
+        moved.unlink()
+        check(changed() == [name], "a deleted definition data file reads its git blob")
+        packed.write_bytes(b"{}")
+        status, out, err = repo.run(base)
+        check(status != 0 and not out and data in err, "the normal selector fails closed on malformed data")
 
 
 def card_filter_of(project, targets):
@@ -1436,6 +1507,7 @@ def self_test():
     repo_checks(rows)
     row_file_checks()
     card_name_cases()
+    definition_data_cases()
     card_row_cases(rows)
     card_selection_cases()
     stale_cases()

@@ -25,6 +25,13 @@ The unresolved mana-line inventory (CR 605.1a) keys each entry by canonical card
 
 ## Release inventories
 
+Generated definitions in C# and in DefinitionText use the same card selection.
+A packed definition uses the covering-test rows for its corresponding C# path
+and the pack manifest guard. Per-card checks read its canonical name and faces
+from the data. A data-only edit refreshes stale test outputs with normal
+incremental builds so the checks read the latest pack.
+
+
 After generating a cohort's definitions and records, run `tools/release-cohort.sh [<base>]` before `tools/full-check.sh`.
 It compares the working tree with its merge base with `origin/main` (or `<base>`) and builds and runs the declared
 inventory tests and the per-card checks over the changed cards ([testing](testing.md)).

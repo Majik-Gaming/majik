@@ -191,6 +191,9 @@ def verify(root):
     definition(definitions, "First", "d3")
     os.utime(first, ns=(before[0], before[0] - 10_000_000_000))
     assert "changed: data/definitions/First.def.json" in stale()
+    run(root, "build", "Host", "--no-dependencies", "-m:1", "-v:q")
+    assert run(out, "Host.dll") == host
+    assert "changed: data/definitions/First.def.json" in stale()
     changed = build("older same-size definition", leaf, proof="renamed.tsv=r1", pack_runs=True)
     assert changed != host
     host = changed

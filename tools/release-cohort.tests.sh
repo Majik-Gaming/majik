@@ -12,12 +12,15 @@ echo 'ok: this checkout declares every registered writer'
 cd "$work"
 unset GITHUB_ACTIONS
 mkdir -p scripts tools bin Majik.Core.Tests Majik.Core/CardData/Records
-cp "$dir/../scripts/"{release-cohort,covering-tests,merge-rows}.py scripts/
+cp "$dir/../scripts/"{release-cohort,covering-tests,card_definitions,merge-rows}.py scripts/
 cp "$dir/release-cohort.sh" tools/
 cat >bin/dotnet <<'EOF'
 #!/usr/bin/env bash
 set -eu
-[[ $1 = test ]] || exit 0
+if [[ $1 == build ]]; then
+    printf '%s\n' "$2" >>build-order
+    exit 0
+fi
 result() {
     printf '<TestRun><Message>%s</Message><UnitTest name="%s" id="1"><TestMethod className="Majik.Core.Tests.%s" name="%s"/></UnitTest><UnitTestResult testId="1" outcome="Passed"/></TestRun>\n' "${CASE_MESSAGE-}" "$1" "${CLASS-Inventory}" "$1" >cohort.trx.tmp
     shift
@@ -168,6 +171,24 @@ echo 'ok: a missing example names the changed definition that uses it'
 
 git restore -- Majik.Core/CardData/Records/card.tsv
 rm Majik.Core/CardData/Defined/Card.cs
+mkdir -p Majik.DefinitionPack Majik.Core/CardData/Defined/Generated
+touch Majik.DefinitionPack/Majik.DefinitionPack.csproj
+packed=Majik.Core/CardData/Defined/Generated/Card.def.json
+cat >"$packed" <<'EOF'
+{"version":1,"classKey":"Card","name":"Test Card","definition":{"faces":[{"printed":{"typeLine":"Other"}}],"spell":{"effect":{"$type":"Example"},"then":"Scalar"},"text":"EffectDef.Unrelated"}}
+EOF
+: >build-order
+CASE_MESSAGE='EffectDef.Example has no example: EffectDef.Unrelated has no example: EffectDef.Scalar has no example:' ROW= tools/release-cohort.sh >out
+grep -q 'Test Card: EffectDef.Example needs a definition example' out
+! grep -q 'Test Card: EffectDef.Unrelated needs a definition example' out
+grep -q 'Test Card: EffectDef.Scalar needs a definition example' out
+[[ $(head -1 build-order) == Majik.DefinitionPack ]]
+echo 'ok: packed input builds before the proof writer and identifies the missing type tag'
+sed -i 's/"version":1/"version":2/' "$packed"
+if tools/release-cohort.sh >out 2>&1; then exit 1; fi
+grep -q "$packed.*format version 1" out
+rm "$packed"
+echo 'ok: a malformed packed definition stops the release before writing'
 printf '// changed measurement\n' >>Majik.Core.Tests/Inventory.cs
 EXPECT_WHOLE=1 ROW= tools/release-cohort.sh >out
 grep -q 'Inventory.Write measures every card because Majik.Core.Tests/Inventory.cs changed' out

@@ -450,7 +450,7 @@ printf '# card, why\nApe\t#1 why\nBear\t#2 why\nCat\t#3 why\nDog\t#4 why\n' >$NO
 printf '# file, sites\nA.cs\t3\nB.cs\t1\n' >$SITES
 printf '# signature, category, issue, reason\nAlpha\tDefect\t1\tx\nBravo\tDefect\t2\tx\n' >$NOCHANGE
 printf '%s merge=majik-rows\n' $NOT_YET $SITES $NOCHANGE >>.gitattributes
-cp "$here/../scripts/covering-tests.py" scripts/
+cp "$here/../scripts/"{covering-tests,card_definitions}.py scripts/
 : >Majik.Core.Tests/Majik.Core.Tests.csproj
 printf '# rows\nMajik.Core/Base.cs\tMajik.Core.Tests\tclass\tBaseTests\t-\tbase\n' >tools/covering-tests.tsv
 git add -A
