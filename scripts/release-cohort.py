@@ -193,9 +193,8 @@ def test_results(path, definitions):
         return [e for e in tree.iter() if e.tag.rsplit("}", 1)[-1] == tag]
     for message in elements("Message"):
         for example in re.findall(r"\b([\w.]+) has no example:", message.text or ""):
-            pattern = re.compile(rf"\b{re.escape(example)}\b")
-            for source, names in definitions:
-                if pattern.search(source):
+            for definition, names in definitions:
+                if definition.uses_example(example):
                     for card in sorted(names):
                         print(f"release-cohort: {card}: {example} needs a definition example")
     for stdout in elements("StdOut"):
@@ -347,11 +346,20 @@ def release(root, base, registry, plan):
     if cards:
         print("\n".join(f"  {card}" for card in cards), flush=True)
     definitions = []
-    for path in paths:
-        if cover.DEFINED_PATH.fullmatch(path) and (root / path).is_file():
-            source = cover.read_text(root / path)
-            definitions.append((source, cover.code_names(source) & set(cards)))
+    changed_definitions = [path for path in paths if cover.DEFINED_PATH.fullmatch(path)]
+    card_names = set(cards)
+    for path in changed_definitions:
+        source = cover.card_source(root, path)
+        if source is not None:
+            definition = cover.definition_of(path, source, examples=True)
+            definitions.append((definition, definition.names & card_names))
     env = clean_environment()
+    # Definitions and done records are release inputs. Pack them before any
+    # proof writer runs, and use normal consumer builds to refresh their copies.
+    pack = "Majik.DefinitionPack"
+    if changed_definitions and (root / pack / f"{pack}.csproj").is_file():
+        if run(root, env, ["build", pack, "--nologo", "-v", "quiet"]):
+            raise Problem(f"{pack} did not build")
 
     started = time.monotonic()
     failed = False
