@@ -22,7 +22,7 @@ public sealed class DefinitionTextTests
 
     [Theory]
     [InlineData("Cathar Commando", 10_000)]
-    [InlineData("Expansion // Explosion", 18_000)]
+    [InlineData("Expansion // Explosion", 15_000)]
     public void WarmReadsHaveAnAllocationBudget(string name, int budget)
     {
         var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
@@ -119,6 +119,14 @@ public sealed class DefinitionTextTests
     }
 
     [Fact]
+    public void StandaloneValuesRefuseEngineRecordsOutsideTheRoster()
+    {
+        var error = Assert.Throws<FormatException>(() => DefinitionText.ReadValue(
+            """{"color1":"White","color2":"Blue"}"""u8, typeof(HybridPip)));
+        Assert.Contains("expected '$type' for HybridPip", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ThirtyTwoColdReadersGetIndependentCards()
     {
         var cards = new[] { "Cathar Commando", "Expansion // Explosion" }.Select(NamedCardFactory.RequireDefinition).ToArray();
@@ -143,9 +151,10 @@ public sealed class DefinitionTextTests
     [Fact]
     public void EscapedNamesResolveLikePlainUtf8()
     {
+        var schema = new DefinitionSchema();
         Assert.Equal(new EffectDef.Draw(QuantityDef.Of(1)), DefinitionText.ReadValue(
-            """{"$t\u0079pe":"Dr\u0061w","c\u006funt":1}"""u8, typeof(EffectDef)));
-        Assert.Equal(CardSubtype.Human, DefinitionText.ReadValue("\"H\\u0075man\""u8, typeof(CardSubtype)));
+            """{"$t\u0079pe":"Dr\u0061w","c\u006funt":1}"""u8, typeof(EffectDef), schema));
+        Assert.Equal(CardSubtype.Human, DefinitionText.ReadValue("\"H\\u0075man\""u8, typeof(CardSubtype), schema));
     }
 
     [Fact]

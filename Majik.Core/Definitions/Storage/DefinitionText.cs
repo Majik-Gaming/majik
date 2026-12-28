@@ -12,8 +12,9 @@ internal static partial class DefinitionText
     internal static CardDefinition Read(ReadOnlySpan<byte> bytes, string classKey, string name, DefinitionSchema schema) =>
         (CardDefinition)ReadDocument(bytes, schema, typeof(CardDefinition), name, classKey)!;
 
+    // A standalone test value can supply any root slot, so use the audited roster by default.
     internal static object? ReadValue(ReadOnlySpan<byte> bytes, Type slot, DefinitionSchema? schema = null) =>
-        ReadDocument(bytes, schema ?? DefinitionSchema.ForRead, slot, slot.Name, null);
+        ReadDocument(bytes, schema ?? Schema, slot, slot.Name, null);
 
     private static object? ReadDocument(ReadOnlySpan<byte> bytes, DefinitionSchema schema, Type slot,
         string name, string? classKey)

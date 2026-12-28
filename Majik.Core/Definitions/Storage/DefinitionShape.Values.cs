@@ -84,8 +84,8 @@ internal sealed partial class DefinitionShape
         return Construct(parts, offsets);
     }
 
-    // Offset + 1 marks a supplied member, even if its value is null. An omitted
-    // card name is filled in by the envelope and can only be a required parameter.
+    // Offset + 1 marks a supplied member, even if its value is null. The envelope
+    // supplies omitted card names, which are always required members.
     internal object Construct(Span<object?> parts, ReadOnlySpan<long> offsets)
     {
         for (var i = 0; i < _defaults.Length; i++)
