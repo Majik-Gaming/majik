@@ -197,6 +197,10 @@ jobs:
         # check fails on a planted analyzer error. Small projects of its own.
         run: tools/full-check.tests.sh
 
+      - name: Definition pack incremental build and publish
+        if: matrix.leg == 'other'
+        run: tools/test-slot.sh --light -- python3 scripts/definition-pack-build-tests.py
+
       - name: Release cohort tooling
         if: matrix.leg == 'other'
         run: tools/test-slot.sh --light -- tools/release-cohort.tests.sh
