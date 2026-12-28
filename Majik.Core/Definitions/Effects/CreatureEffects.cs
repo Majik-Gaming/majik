@@ -246,26 +246,6 @@ public abstract partial record EffectDef
             Return(context, Who.Resolve(context), new ReturnTo.Battlefield());
     }
 
-    /// <summary>"It deals that much damage to each other opponent": the source deals the triggering amount
-    /// to every opponent but "that player", all at one time (CR 120.1, 608.2h). The source may have left:
-    /// it still deals the damage, as it last existed (CR 608.2h, 113.7a).</summary>
-    public sealed record DealThatMuchToEachOtherOpponent : EffectDef
-    {
-        internal override ValueTask Resolve(EffectContext context)
-        {
-            if (context.Resolution.TriggeringAmount is not { } amount
-                || context.Resolution.TriggeringPlayer is not { } damaged
-                || context.Source is not { } source || context.Controller.Game is not { } game)
-                return ValueTask.CompletedTask;
-            var you = context.Controller;
-            using var change = Fx.ChangeTogether(you);
-            foreach (var opponent in ContextOpponents.Of(ApnapOrdering.PlayersThisTurn(game.Players), you))
-                if (!ReferenceEquals(opponent, damaged))
-                    Fx.DealDamageFrom(source, opponent, amount);
-            return ValueTask.CompletedTask;
-        }
-    }
-
     /// <summary>"If it's the first combat phase of your turn, there is an additional combat phase after
     /// this phase" (CR 500.8, 506.1).</summary>
     public sealed record AdditionalCombatIfFirst : EffectDef
