@@ -24,6 +24,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The cards this family claims enter with their printed number, including after cast and turn conditions
 /// (CR 107.3m, 122.6, 614.12). A move observer sees the counters and a counter observer sees a single placement.</summary>
 [PlaysFamily(OwnEntryCountersFamily.FamilyName)]
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class OwnEntryCountersLineGames
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
