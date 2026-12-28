@@ -133,13 +133,18 @@ CI cannot measure Commander admission because the deck lists are private.
 The card pool leads the page. **Completed** shows the first-parent changes of main over seven calendar
 days. The build applies the catalog’s card-record judge to each side of every changed record. A new
 edition rechecks the records against each edition’s own printed cards. Gains and losses must add up to
-the change in the playable total. The page starts in UTC and uses the reader’s calendar with JavaScript.
+the change in the playable total. A change is dated by when its pull request merged, which GitHub is asked
+for 100 commits at a time (the commit’s own time is when the merge queue made it, often 20 minutes before).
+The page starts in UTC and uses the reader’s calendar with JavaScript; the list, the seven-day figure at the
+head of the page and the graph of cards for each day count by the same days.
 
 **Being built and checked** applies the same judge to the records of each open pull request and its
 merge base. Only same-repository pull requests by authors with write access are included. Their Git
 objects are read as data. Each change lists its own gains, and the section total counts each card once.
 A request remains listed until it closes or its cards become playable on main. The timestamp shows when
-the reading was made.
+the reading was made. **Checked, about to land** is a request in the merge queue, or a green one whose exact
+head is approved as the watcher reads an approval ([approved heads](../../tools/README.md#approved-heads)).
+A record file the judge cannot read in any open head leaves the whole section without a reading.
 
 Start every new `.txt` or `.tsv` file in `Majik.Core.Api.Tests/Definitions/released-cards/` with
 `# ` followed by one short sentence telling a player what the cards now do. The existing release readers

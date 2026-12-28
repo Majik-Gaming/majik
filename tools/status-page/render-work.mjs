@@ -1,5 +1,5 @@
 
-import { dayTotals, groupDays } from './completed-days.mjs';
+import { dayTotals, groupDays, listedTotal } from './completed-days.mjs';
 import { plainSubject } from './latest-work.mjs';
 
 export const escape = value => String(value).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -65,15 +65,17 @@ export function renderChecking(checked) {
 }
 
 export function workMeter(playable, total, entries, time, estimate) {
-  const sum = days => entries ? entries.filter(entry => entry.time > time - days * day)
-    .reduce((count, entry) => count + entry.gains.length - entry.losses.length, 0) : null;
-  const tile = (label, value) => '<li><strong>' + value + '</strong><span>' + label + '</span></li>';
+  const lastDay = entries && entries.filter(entry => entry.time > time - day)
+    .reduce((count, entry) => count + entry.gains.length - entry.losses.length, 0);
+  const week = entries && listedTotal(groupDays(entries, time, 'UTC'));
+  const tile = (label, value, id) => '<li><strong' + (id ? ' id="' + id + '"' : '') + '>' + value + '</strong><span>' +
+    label + '</span></li>';
   return '<h1>' + fmt(playable) + ' of ' + fmt(total) + ' cards work <span>(' +
     (total ? (100 * playable / total).toFixed(1) : '0.0') + '%)</span></h1>' +
     '<progress class="pool-meter" aria-label="Whole card pool" value="' + playable + '" max="' + (total || 1) + '"></progress>' +
     '<ul class="pool-stats">' +
-    tile('Net cards added in the last day', sum(1) === null ? '—' : fmt(sum(1))) +
-    tile('Net cards added in the last 7 days', sum(7) === null ? '—' : fmt(sum(7))) +
+    tile('Net cards added in the last 24 hours', entries ? fmt(lastDay) : '—') +
+    tile('Net cards added in the 7 days listed below', entries ? fmt(week) : '—', 'week-total') +
     tile('Rough estimate for the whole pool', escape(estimate || '—')) + '</ul>';
 }
 

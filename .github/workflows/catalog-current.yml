@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: read
+  # When each change merged, for the days of the status page.
+  pull-requests: read
 
 env:
   # Let Git fail a stalled HTTP fetch so checkout can retry it.
@@ -45,6 +47,7 @@ jobs:
       - name: Compare the publication with the pinned checkout
         env:
           STATUS_CARD_BIN: Majik.Core.Api.Tests/bin/Debug/net10.0
+          GH_TOKEN: ${{ github.token }}
           COMMANDER_DATA_REF: refs/remotes/origin/status-data
           COMMANDER_MAIN_REF: refs/remotes/origin/main
           HISTORY_DATA_REF: refs/remotes/origin/metrics

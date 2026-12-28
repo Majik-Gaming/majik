@@ -137,7 +137,7 @@ function measure({ git, run, bin, revision, currentPool }, edges) {
 }
 
 export function releaseHeading(text) {
-  const heading = /^# ([^\r\n\t\u0000-\u001f]{1,180})(?:\r?\n|$)/.exec(text.replace(/^\uFEFF/, ''))?.[1].trim();
+  const heading = /^# ([^\u0000-\u001f\u007f]{1,180})(?:\r?\n|$)/.exec(text.replace(/^\uFEFF/, ''))?.[1].trim();
   return heading || null;
 }
 
@@ -162,6 +162,44 @@ export function reconcileHistory(edges, playable) {
   });
 }
 
+const landedQuery = `query($owner: String!, $name: String!, $revision: GitObjectID!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    object(oid: $revision) { ... on Commit { history(first: 100, after: $endCursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { oid associatedPullRequests(first: 5) { nodes { mergedAt mergeCommit { oid } } } }
+    } } }
+  }
+}`;
+
+/**
+ * When each commit reached main: the time its pull request merged. The commit's own time is when the merge queue made
+ * it to test it, often 20 minutes earlier, which can be the day before. One request reads 100 commits. A commit
+ * without a merged pull request keeps its own time.
+ */
+export function landedTimes(run, revision, commits) {
+  const wanted = new Set(commits);
+  const times = new Map();
+  let cursor = null;
+  try {
+    while (wanted.size) {
+      const result = run('gh', ['api', 'graphql', '-f', 'query=' + landedQuery, '-f', 'owner=Majik-Gaming',
+        '-f', 'name=majik', '-f', 'revision=' + revision, ...cursor ? ['-f', 'endCursor=' + cursor] : []]);
+      if (result.status !== 0) throw new Error();
+      const { nodes, pageInfo } = JSON.parse(result.stdout).data.repository.object.history;
+      for (const { oid, associatedPullRequests } of nodes) {
+        if (!wanted.delete(oid)) continue;
+        const merged = Date.parse(associatedPullRequests.nodes.find(pr => pr.mergeCommit?.oid === oid)?.mergedAt);
+        if (Number.isFinite(merged)) times.set(oid, merged);
+      }
+      if (!pageInfo.hasNextPage) break;
+      cursor = pageInfo.endCursor;
+    }
+  } catch {
+    throw new Error('GitHub could not say when the changes landed.');
+  }
+  return times;
+}
+
 export function pageCardWork({ git, run, bin, revision, time, total }) {
   const currentPool = poolAt(git, revision);
   let afterPool = currentPool;
@@ -175,7 +213,10 @@ export function pageCardWork({ git, run, bin, revision, time, total }) {
   });
   const measured = measure({ git, run, bin, revision, currentPool }, edges);
   if (measured.playable.size !== total) throw new Error('The playable names disagree with the catalog total.');
-  return { pool: measured.pool, playable: measured.playable, changes: reconcileHistory(measured.edges, measured.playable) };
+  const landed = landedTimes(run, revision, measured.edges.map(edge => edge.id));
+  const changes = reconcileHistory(measured.edges, measured.playable)
+    .map(change => ({ ...change, time: landed.get(change.id) ?? change.time }));
+  return { pool: measured.pool, playable: measured.playable, changes };
 }
 
 export function judgeOpen({ git, run, main, bin }, heads) {

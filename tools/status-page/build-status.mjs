@@ -209,14 +209,15 @@ try {
   if (cardWork && !published.workUnavailable)
     checked = readPublishedWork({ git: gitIn, ref: published.source, legacy: current.beingChecked,
       pool: cardWork.pool, playable: cardWork.playable });
+  // One time for the list, the figures and the graph: the newest of this commit, its landing and the open changes.
+  const asOf = Math.max(committed, Date.parse(checked?.measured) || 0, ...cardWork?.changes.map(change => change.time) ?? []);
   const graphs = renderProgress({ catalog: catalogReadings(), decks: deckReadings(progress, current),
-    missingCards: current.missingCards, completed: cardWork?.changes });
+    missingCards: current.missingCards, completed: cardWork?.changes, asOf });
   data.progress = graphs.data;
   const headings = JSON.parse(source('work-summaries.json'));
-  const asOf = Math.max(committed, Date.parse(checked?.measured) || 0);
   slots = {
     commit, short: commit.slice(0, 9), date, tiles,
-    hero: workMeter(playable, total, cardWork?.changes, committed, graphs.data?.cards?.range),
+    hero: workMeter(playable, total, cardWork?.changes, asOf, graphs.data?.cards?.range),
     completed: cardWork ? renderCompleted(cardWork.changes, asOf, headings) : '',
     checking: renderChecking(checked),
     next: renderNext(next), graphs: graphs.html,

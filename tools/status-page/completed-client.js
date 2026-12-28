@@ -9,6 +9,21 @@ function localizeCompleted() {
       reopened: Number(node.dataset.reopened) }))
     .sort((a, b) => b.time - a.time);
   const days = groupDays(entries, Number(root.dataset.asOf), zone);
+  // The head of the page and the graph count by the same days as the list.
+  const week = document.getElementById('week-total');
+  if (week) week.textContent = listedTotal(days).toLocaleString('en-US');
+  const graph = document.getElementById('chart-added');
+  if (graph && D.progress?.cards?.wholeDays) {
+    const bars = D.progress.cards.bars = dailyBars(days);
+    for (const [i, row] of [...graph.parentElement.querySelectorAll('tbody tr')].entries()) {
+      const bar = bars[bars.length - 1 - i];
+      row.cells[0].textContent = bar.label;
+      row.cells[1].textContent = bar.added.toLocaleString('en-US');
+    }
+    graph.parentElement.querySelector('thead th').textContent = 'Day';
+    document.getElementById('chart-added-summary').textContent =
+      'Net cards added each day, in your local time. The last bar is today so far.';
+  }
   for (const [i, details] of [...root.children].entries()) {
     const day = days[i];
     const summary = details.firstElementChild;

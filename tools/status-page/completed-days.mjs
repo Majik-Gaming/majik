@@ -28,6 +28,19 @@ export function groupDays(entries, now, timeZone) {
   return days;
 }
 
+/** The one sum of the days shown, so that the figure at the head of the page is what the list below adds up to. */
+export const listedTotal = days => days.reduce((sum, day) => sum + day.net, 0);
+
+/** One bar of the graph for each listed day, oldest first; a calendar date is drawn from its midnight. */
+export function dailyBars(days) {
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return days.toReversed().map(({ date, net }, i) => {
+    const from = Date.parse(date);
+    const label = new Date(from).getUTCDate() + ' ' + names[new Date(from).getUTCMonth()];
+    return { from, to: from + 86_400_000, added: net, perDay: net, label: label + (i === days.length - 1 ? ' so far' : '') };
+  });
+}
+
 export function dayTotals(day) {
   const number = count => count.toLocaleString('en-US');
   const units = (count, noun) => number(count) + ' ' + noun + (Math.abs(count) === 1 ? '' : 's');

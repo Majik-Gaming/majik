@@ -129,6 +129,8 @@ The [ability status page](https://majik-gaming.github.io/majik/) and the seven p
 `status-page.yml` deploys on every push to `main`, and on the dispatch that follows a publication of the
 [Commander figures](../docs/reference/proofs.md#the-status-pages-commander-figures); it builds only on branch dispatches.
 
+With `STATUS_CARD_BIN` the build asks GitHub when each change merged, so `gh` must be signed in.
+
 ```bash
 MajikStampCommit=true tools/catalog.sh --out artifacts/catalog
 STATUS_CARD_BIN=Majik.Core.Api.Tests/bin/Debug/net10.0 \

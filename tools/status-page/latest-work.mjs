@@ -8,17 +8,57 @@ const plain = /^[^\u0000-\u001f\u007f]{1,180}$/;
 const date = /^\d{4}-\d{2}-\d{2}T\d\d:\d\d(?::\d\d)?Z$/;
 
 export function plainSubject(subject) {
-  return String(subject ?? '').replace(/\s*\((?:#\d+|[UD]\d[^)]*|unit \d[^)]*|CR [^)]*)\)/gi, '')
-    .replace(/^\s*[\w-]+:\s+/, '').replace(/\s+/g, ' ').trim().slice(0, 180);
+  return String(subject ?? '')
+    .replace(/\s*\([^()]*\)/g, '')
+    .replace(/^\s*U\d+[^—]{0,20}—\s*/, '')
+    .replace(/^\s*(?:feat|fix|ci|docs|test|perf|chore|refactor|build|tools)(?:\([^)]*\))?!?:\s+/i, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 180);
 }
 
-function stateOf(pr, approved) {
+const startMarker = '<!-- review:start -->';
+const reviewQuery = `query($owner: String!, $name: String!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(states: OPEN, first: 50, after: $endCursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { number mergeQueueEntry { state }
+        comments(last: 100) { nodes { body createdAt updatedAt lastEditedAt isMinimized author { login } } } }
+    }
+  }
+}`;
+
+/**
+ * The head the watcher would take as approved (tools/pr-shepherd.sh, approval_of), or null: the newest record by an
+ * account with write access, unedited, after that account's own review start, with no later start. The author of the
+ * pull request counts: builders and reviewers share one account.
+ */
+function approvedHead(comments, writers) {
+  let start = null;
+  let approved = null;
+  for (const comment of comments) {
+    const login = comment.author?.login?.toLowerCase();
+    if (!writers.has(login)) continue;
+    const body = comment.body ?? '';
+    const original = comment.lastEditedAt === null && !comment.isMinimized && comment.createdAt === comment.updatedAt;
+    if (original && body.startsWith(startMarker)) {
+      start = { login, at: comment.createdAt };
+      approved = null;
+    }
+    const match = /^<!-- review:approved ([0-9a-f]{40}) -->(?=\r?\n|$)/i.exec(body);
+    if (match) approved = original && body.split('<!-- review:approved').length === 2 &&
+      start?.login === login && start.at < comment.createdAt ? match[1].toLowerCase() : null;
+  }
+  return approved;
+}
+
+function stateOf(pr, review, writers) {
+  if (review?.mergeQueueEntry) return states[2];
   if (pr.isDraft) return states[0];
   const checks = pr.statusCheckRollup ?? [];
   const passed = checks.some(check => (check.conclusion || check.state) === 'SUCCESS') &&
     checks.every(check => green.has(check.conclusion || check.state));
-  if (passed && !['DIRTY', 'BEHIND'].includes(pr.mergeStateStatus) && approved(pr)) return states[2];
-  return states[1];
+  const approved = pr.reviewDecision === 'APPROVED' || Boolean(pr.autoMergeRequest) ||
+    approvedHead(review?.comments?.nodes ?? [], writers) === pr.headRefOid;
+  return passed && pr.mergeStateStatus !== 'DIRTY' && approved ? states[2] : states[1];
 }
 
 /** Only same-repository heads whose authors have write access are fetched, and only as Git objects. */
@@ -53,25 +93,23 @@ export function readChecking({ run, fetch, judge, headings = {} }) {
   fetch(...new Set(heads));
   const { edges, playable, pool } = judge(heads);
   if (edges.length !== heads.length) throw new Error('The open changes did not match the requested reading.');
-  const approved = pr => {
-    if (pr.reviewDecision === 'APPROVED' || pr.autoMergeRequest) return true;
-    const comments = read('the review of an open change', ['api',
-      'repos/' + repository + '/issues/' + pr.number + '/comments?per_page=100', '--paginate', '--slurp']);
-    const records = comments.flat().filter(comment => {
-      const author = comment.user?.login?.toLowerCase();
-      return author !== pr.author.login.toLowerCase() && writers.has(author) &&
-        /^<!-- review:(?:start|approved)\b/.test(comment.body);
-    });
-    const latest = records.at(-1);
-    return latest?.created_at === latest?.updated_at &&
-      latest?.body.split(/\r?\n/, 1)[0] === '<!-- review:approved ' + pr.headRefOid + ' -->';
-  };
+  let pages;
+  try {
+    const [owner, name] = repository.split('/');
+    const result = run('gh', ['api', 'graphql', '--paginate', '--slurp', '-f', 'query=' + reviewQuery,
+      '-f', 'owner=' + owner, '-f', 'name=' + name]);
+    if (result.status !== 0) throw new Error();
+    pages = JSON.parse(result.stdout).flatMap(page => page.data.repository.pullRequests.nodes);
+  } catch {
+    throw new Error('GitHub could not read the reviews and the merge queue.');
+  }
+  const reviews = new Map(pages.map(review => [review.number, review]));
   return trusted.flatMap((pr, index) => {
     const { before, after, heading } = edges[index];
     const previous = new Set(before);
     const names = [...new Set(after)].filter(name => pool.has(name) && !playable.has(name) && !previous.has(name)).sort();
     return names.length ? [{ number: pr.number, heading: headings[pr.number] || heading ||
-      plainSubject(pr.title) || 'Cards with newly proved abilities', state: stateOf(pr, approved), names }] : [];
+      plainSubject(pr.title) || 'Cards with newly proved abilities', state: stateOf(pr, reviews.get(pr.number), writers), names }] : [];
   }).sort((a, b) => states.indexOf(b.state) - states.indexOf(a.state) || b.number - a.number);
 }
 

@@ -1,4 +1,4 @@
-import { groupDays } from './completed-days.mjs';
+import { dailyBars, groupDays } from './completed-days.mjs';
 // The status page's progress section: what the graphs hold, their text summaries and their tables. The graphs
 // themselves are drawn in the browser (progress-charts.js) from the data returned here; without JavaScript the
 // figures, summaries and tables still show. Everything comes from checked numbers and times.
@@ -79,16 +79,14 @@ const panel = (id, title, summary, legend, numbers) => `<div class="panel chart-
 const legend = items => `<ul class="chart-legend">${items.map(([key, label]) =>
   `<li><span class="key ${key}" aria-hidden="true"></span>${label}</li>`).join('')}</ul>`;
 
-function cardsPart(readings, openOneOff, completed) {
+function cardsPart(readings, openOneOff, completed, asOf) {
   const first = readings[0];
   const last = readings.at(-1);
   const result = estimate({ readings, openOneOff });
   const words = estimateWords(result);
-  const lastDays = completed && groupDays(completed, last.time, 'UTC').toReversed();
-  const steps = lastDays ? lastDays.map(({ date, net }, i) => {
-    const from = Date.parse(date);
-    return { from, to: from + DAY, added: net, perDay: net, label: shortDate(from) + (i === lastDays.length - 1 ? ' so far' : '') };
-  }) : bars(readings);
+  // The same days as the list of completed changes; in a browser both are counted again in the reader's own zone.
+  const lastDays = completed ? dailyBars(groupDays(completed, asOf ?? last.time, 'UTC')) : null;
+  const steps = lastDays ?? bars(readings);
   // Two readings of one day are told apart by their times.
   const when = shortDate(first.time) === shortDate(last.time) ? stamp : shortDate;
   const trend = readings.length > 1
@@ -102,7 +100,7 @@ function cardsPart(readings, openOneOff, completed) {
       readings.toReversed().map(r => [stamp(r.time), fmt(r.playable), fmt(r.total)])));
   const latest = steps.at(-1);
   const added = panel('chart-added', 'Cards added per day',
-    lastDays ? 'Net cards added each UTC day. The last bar is today so far.' : steps.length
+    lastDays ? 'Net cards added each day, in UTC. The last bar is today so far.' : steps.length
       ? `About ${fmt(latest.perDay)} cards a day up to ${shortDate(latest.to)}. Each bar covers the time between two readings, so a missed day makes a wider bar.`
       : 'A bar needs two readings on different days.',
     '',
@@ -150,14 +148,14 @@ function deckPart(readings, missingCards) {
  * The section and the data its graphs are drawn from, or {html: '', data: null} when there are no readings.
  * `catalog` is {readings, openOneOff}, `decks` the Commander readings; either can be missing.
  */
-export function renderProgress({ catalog, decks, missingCards, completed }) {
-  const cards = catalog?.readings.length ? cardsPart(catalog.readings, catalog.openOneOff, completed) : null;
+export function renderProgress({ catalog, decks, missingCards, completed, asOf }) {
+  const cards = catalog?.readings.length ? cardsPart(catalog.readings, catalog.openOneOff, completed, asOf) : null;
   const commander = decks?.length ? deckPart(decks, missingCards) : null;
   const html = cards ? `<section id="progress" class="section" aria-labelledby="progress-title">
     <div class="section-heading">
       <div>
         <h2 id="progress-title">Progress over time</h2>
-        <p class="section-copy">Whole card pool · UTC</p>
+        <p class="section-copy">Whole card pool. Readings are dated in UTC.</p>
       </div>
     </div>
     ${cards.panels.join('\n')}
