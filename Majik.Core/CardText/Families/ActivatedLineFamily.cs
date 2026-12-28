@@ -102,8 +102,11 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 
     private bool Fits(string line) => Candidate(line) && !line.Contains('\n') && !line.Contains('"');
 
+    /// <summary>A flavor-only ability word whose complete instruction this family proves (CR 207.2c).</summary>
+    private protected virtual string? ProvedAbilityWord => null;
+
     private ActivatedAbilityDef? Parse(CardEntity card, string line) =>
-        ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card), ReadInstruction);
+        ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card), ReadInstruction, ProvedAbilityWord);
 
     // A target or cost with no printed wording is no line: a writer asked about any ability answers so.
     private string? Render(ActivatedAbilityDef frame)

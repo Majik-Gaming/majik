@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
+using Majik.Core.Game.Casting;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -36,39 +37,14 @@ public abstract partial record EffectDef
             }
 
             if (moves.Count == 0) return;
-            var committed = await zones.MoveCardsReportingAsync(moves, resolution).ConfigureAwait(false);
-            if (game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot }) return;
 
-            // CR 400.7, 614.6. Only a committed library-to-exile move of the named object gives us its successor.
-            var exiled = committed.Where(move => move is { From: ZoneType.Library, To: ZoneType.Exile })
-                .ToDictionary(move => move.Original.CardId,
-                    move => move.Original with { Incarnation = move.Original.Incarnation + 1 });
-            var free = FreeCast.Unrestricted;
             var choice = resolution.ForObject(new DecisionContext(DecisionReason.CastOffer, "Choose the next spell to cast for free")
             {
                 View = game,
                 Intent = Intent,
             });
-            bool StillExiled(Card card, ObjectRef reference) =>
-                !card.HasLeftTheGame && card.Zone == ZoneType.Exile && !card.IsExiledFaceDown && card.Ref == reference;
-            IReadOnlyList<ICard> Available() => moves.Select(move => (Card)move.Card)
-                .Where(card => exiled.TryGetValue(card.InstanceId, out var reference) && StillExiled(card, reference)
-                    && whyNot(caster, card, free) is null)
-                .ToArray();
-
-            // Each announcement can change the legality of the remaining spells, including which targets are on the stack.
-            while (!caster.HasLost && Available() is { Count: > 0 } options)
-            {
-                var question = new ChooseOne<ICard>(caster, choice, options, Optional: true)
-                {
-                    RebuildAfterDeparture = original => !caster.HasLost && Available() is { Count: > 0 } live
-                        ? (ChooseOne<ICard>)original with { Options = live } : null,
-                };
-                var selected = await resolution.Decisions.Ask(question, resolution.Ct).ConfigureAwait(false);
-                if (selected is not Card chosen || caster.HasLost) break;
-                if (exiled.Remove(chosen.InstanceId, out var reference) && StillExiled(chosen, reference))
-                    await cast(caster, chosen, free, resolution.Ct).ConfigureAwait(false);
-            }
+            await ExiledCastBatch.ResolveAsync(resolution, zones, caster, moves, FreeCast.Unrestricted, choice,
+                maximumCasts: int.MaxValue).ConfigureAwait(false);
         }
     }
 }
