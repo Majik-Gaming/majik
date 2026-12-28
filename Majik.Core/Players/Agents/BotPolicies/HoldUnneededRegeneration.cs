@@ -1,4 +1,3 @@
-using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -10,13 +9,10 @@ internal sealed class HoldUnneededRegeneration() : CastHold(85, 85)
     {
         if (cast.Definition is not { Effect: EffectDef.Regenerate regeneration } spell) return false;
         var game = cast.Game;
-        return regeneration.Who switch
-        {
-            Affected.Target when spell.TargetRequests is [var target] => !TargetEvaluator
+        if (regeneration.Who is Affected.Target && spell.TargetRequests is [var target])
+            return !TargetEvaluator
                 .Candidates(target.Spec, game, new TargetChooser(cast.Self, cast.Card))
-                .OfType<Permanent>().Any(p => RegenerationWorth.For(game, p) > 0),
-            Affected.Each each => RegenerationWorth.ForGroup(game, each, givesUp: null) == 0,
-            _ => false,
-        };
+                .Any(candidate => regeneration.InstructionTargetValue(game, candidate) is > 0);
+        return regeneration.Who is Affected.Each && regeneration.InstructionValue(game, cast.Card, givesUp: null) == 0;
     }
 }

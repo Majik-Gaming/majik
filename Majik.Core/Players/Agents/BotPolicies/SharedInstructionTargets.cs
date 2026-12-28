@@ -16,7 +16,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         var bestValue = int.MinValue;
         foreach (var candidate in request.LegalCandidates)
         {
-            if (InstructionWorth.Target(effect, game, candidate) is not { } value) continue;
+            if (effect.InstructionTargetValue(game, candidate) is not { } value) continue;
             if (!InstructionWorth.Prefers(candidate, value, best, bestValue)) continue;
             best = candidate;
             bestValue = value;

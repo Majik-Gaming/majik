@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
@@ -29,6 +30,12 @@ public abstract partial record EffectDef
     public sealed record DealDamage : EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
+        internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this);
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Amount is QuantityDef.Fixed amount && HasInstructionValue
+                ? OpponentDamageWorth.For(game, source, amount.Value) : 0;
 
         // The players it also hits are counted beside the permanents, or alone when it reaches none.
         internal override double ModeWorth(Majik.Core.Players.Agents.ModeJudge.View view) =>

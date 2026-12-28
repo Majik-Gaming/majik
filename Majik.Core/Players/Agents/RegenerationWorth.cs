@@ -29,13 +29,10 @@ internal static class RegenerationWorth
                 && permanent.IsEffectivelyCreature() && damage.Value + permanent.MarkedDamage >= permanent.GetEffectiveToughness())
                 return SacrificeTradePolicy.Value(permanent);
 
-            bool Hits(Affected who) => who switch
-            {
-                Affected.ThisObject => entry is ActivatedAbility ability && ability.Source == permanent,
-                Affected.Target => OntoTheStack.TargetsOf(entry).Contains(permanent),
-                Affected.Each each => each.Includes(permanent, entry.Controller),
-                _ => false,
-            };
+            bool Hits(Affected who) =>
+                who is Affected.ThisObject && entry is ActivatedAbility ability && ability.Source == permanent
+                || who is Affected.Target && OntoTheStack.TargetsOf(entry).Contains(permanent)
+                || who is Affected.Each each && each.Includes(permanent, entry.Controller);
         }
 
         if (game.Combat is not { BlockersDeclared: true, CombatDamageDealt: false } combat

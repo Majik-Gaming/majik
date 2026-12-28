@@ -98,7 +98,7 @@ public static class SacrificeGain
         var fodder = eligible[0];
         if (concrete.Definition is ActivatedAbilityDef definition)
         {
-            if (InstructionWorth.Values(definition.Effect) && self.Game?.Services.Stack is { } liveStack
+            if (definition.Effect.HasInstructionValue && self.Game?.Services.Stack is { } liveStack
                 && InstructionWorth.OfActivation(concrete, new GameContext(self, players, self, 0, null, liveStack),
                     permanent => payment.Takes(permanent, 1)) is { } instruction)
             {
