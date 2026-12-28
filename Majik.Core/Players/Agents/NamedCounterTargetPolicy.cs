@@ -23,6 +23,7 @@ public static class NamedCounterTargetPolicy
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(game);
+        if (DoubleCountersPolicy.Worth(ability, game) is { } doubled) return doubled;
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [var target] } frame, Source: ICard source }
             || MarkerAt(frame.Effect, 0) is not { } put) return null;
         var self = game.Self;
@@ -48,6 +49,7 @@ public static class NamedCounterTargetPolicy
     /// <summary>Rank the legal candidates from public battlefield abilities, for either bot.</summary>
     public static IReadOnlyList<object>? Pick(Player self, TargetRequest request)
     {
+        if (DoubleCountersPolicy.Pick(self, request) is { } doubled) return doubled;
         if (MarkerAt(request.Effect, request.RequirementIndex) is not { } put) return null;
         Permanent? best = null;
         var bestValue = 0;

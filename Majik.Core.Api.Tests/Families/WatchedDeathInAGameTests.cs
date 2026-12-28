@@ -399,6 +399,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("destroy all artifacts and enchantments", "destroy all enchantments", StringComparison.Ordinal),
                 line.Replace("target artifact or enchantment", "target artifact", StringComparison.Ordinal),
                 line.Replace("target artifact or enchantment", "target enchantment", StringComparison.Ordinal),
+                line.Replace("double the number of each kind of counter", "double the number of +1/+1 counters", StringComparison.Ordinal),
+                line.Replace("double the number of +1/+1 counters", "double the number of charge counters", StringComparison.Ordinal),
                 line.Replace("target permanent", "target creature", StringComparison.Ordinal),
                 line.Replace("target creature.", "target permanent.", StringComparison.Ordinal),
             ];

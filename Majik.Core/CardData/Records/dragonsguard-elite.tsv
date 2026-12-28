@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonsguard Elite	hash	c25f642068550155	
+Dragonsguard Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 2/2
+Dragonsguard Elite	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ put a +1/+1 counter on ~.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, put a +1/+1 counter on this creature.
+Dragonsguard Elite	2	family:double-counters-activation(double-counters;{4}{G}{G}: Double the number of +1/+1 counters on this creature.)	{4}{G}{G}: Double the number of +1/+1 counters on this creature.
