@@ -470,6 +470,7 @@ Ruin Crab	1	each opponent	ThreeSeatEachOpponentTests.RuinCrab_Landfall_EachOppon
 Ruinous Ultimatum	1	an opponent	ThreeSeatAnOpponentControlsTests.RuinousUltimatum_DestroysTheNonlandPermanentsOfBothOpponents	Destroy all nonland permanents your opponents control.
 Runaway Boulder	2	an opponent	-	When this artifact enters, it deals 6 damage to target creature an opponent controls.
 Runed Servitor	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
+S.S. Botany Bay	1	each opponent	LinkedGraveyardExileThreeSeatTests.BothOpponentsChooseBeforeTheControllerCanStoreACard	{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.
 Sabotender	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
 Sam Kirk, Xenoanthropologist	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a creature spell, investigate.
 Sanctuary Lockdown	2	an opponent	OpposingCreaturesThreeSeatTests.TapHumansToTapAnOpposingCreature	{2}, Tap two untapped Humans you control: Tap target creature an opponent controls.
