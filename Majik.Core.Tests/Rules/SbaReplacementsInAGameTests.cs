@@ -218,6 +218,32 @@ public sealed class SbaReplacementsInAGameTests
         game.Script(game.Alice).YesNoAsked.Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData(2, ZoneType.Exile)]
+    [InlineData(4, ZoneType.Battlefield)]
+    public async Task ImmediateReturnWaitsForAContinuingGame(int seats, ZoneType destination)
+    {
+        using var game = Table(seats);
+        using var scope = game.Game.EnterScope();
+        var source = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var held = game.Place(game.Alice, "Runeclaw Bear");
+        var context = ResolutionContext.For(game.Bob, null, null, null, source: source) with { SourceObject = source.Ref };
+        (await ExileUntilSourceLeaves.For(source, game.Bob).ExileAsync(context, held)).Should().BeTrue();
+        var lossObserved = false;
+        game.Services.EventBus.Subscribe<PlayerLostEvent>(_ => lossObserved = true);
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == held) lossObserved.Should().BeTrue();
+        });
+        Fx.DealDamage(source, 2);
+        Fx.LoseLife(game.Bob, game.Bob.LifeTotal);
+
+        await game.ResolveAsync();
+
+        lossObserved.Should().BeTrue();
+        held.Zone.Should().Be(destination);
+    }
+
     private static void Redirect(TestGame game, ZoneType to, bool oneShot = false) =>
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard,

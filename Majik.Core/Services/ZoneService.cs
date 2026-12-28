@@ -318,7 +318,7 @@ public partial class ZoneService
         }
         try
         {
-            var intent = _replacements is null ? original
+            var intent = _replacements is null || planned.StateCheckMove is not null && !_replacements.Has<ZoneMoveIntent>() ? original
                 : await _replacements.ApplyAsync(original, ctx).ConfigureAwait(false);
             ReleaseReplacedEntry(original, intent);
             if (intent is null) return null;

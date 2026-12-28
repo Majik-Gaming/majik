@@ -93,8 +93,10 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         if (context.Zones is { } zones && moves.Count != 0)
         {
             var seat = ApnapOrdering.ActiveAmong(context.Players) ?? moves[0].Source.Controller ?? moves[0].Source.Owner;
+            var replacements = context.Replacements;
+            var needsView = replacements?.Has<ZoneMoveIntent>() == true || replacements?.Has<DestroyIntent>() == true;
             var resolution = seat is null ? ResolutionContext.Legacy with { Ct = ct }
-                : ResolutionContext.For(seat, null, seat.Game?.Services.Triggers.ReturnView?.Invoke(seat), null, ct);
+                : ResolutionContext.For(seat, null, needsView ? seat.Game?.Services.Triggers.ReturnView?.Invoke(seat) : null, null, ct);
             try
             {
                 await zones.MoveForStateCheckAsync(moves, resolution, this).ConfigureAwait(false);
@@ -377,6 +379,8 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         foreach (var arrival in _declined)
             if (arrival.Object.IsCurrent) arrival.Commanders.NoteOwnerLeftItThere(arrival.Object.Card);
 
+        using var destructionWrites = _replacedDestruction.Count > 0
+            ? context.Zones?.Triggers?.Layers?.ChangeTogether() : null;
         foreach (var (target, stored, regenerates, clearsDamage) in _replacedDestruction)
         {
             if (!target.IsCurrent) continue;

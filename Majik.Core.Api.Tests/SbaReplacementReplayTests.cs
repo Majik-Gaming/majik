@@ -63,11 +63,13 @@ public sealed class SbaReplacementReplayTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task ForkAndSaveDuringAReplacementReproduceTheQuestionsAndMoves(int seats)
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ForkAndSaveDuringAReplacementReproduceTheQuestionsAndMoves(int seats, bool order)
     {
-        using var live = Build(seats);
+        using var live = Build(seats, order);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var watch = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         await Answer(live, await Start(live, prompts.Reader));
@@ -78,37 +80,41 @@ public sealed class SbaReplacementReplayTests
         var fork = SandboxGame.From(live.Seats, new GameRandom(583), _ =>
         {
             var agent = new ScriptedAgent { PlainAnswers = true };
-            agent.QueueYesNo(true);
+            if (order) agent.QueueReplacementOrder(0);
+            else agent.QueueYesNo(true);
             return agent;
         }, liveStack: live.LiveStack, liveTurnState: live.Game.Services.TurnState);
         var asked = new List<string>();
         fork.Game.Services.Decisions.Decided += entry =>
         {
-            if (entry.Decision is YesNo) asked.Add(entry.Decision.For.Name);
+            if (entry.Decision is YesNo || entry.Decision.Context.Reason == DecisionReason.ReplacementOrder)
+                asked.Add(entry.Decision.For.Name);
         };
         fork.Driver.SetPosition(fork.Game.Players[0], 1, StepStateType.PreCombatMain);
         using (fork.Driver.Open())
             await fork.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
         Assert.Equal(original.Select(card => card.Owner!.Name), asked);
-        Assert.All(fork.Game.Players, player => Assert.Single(player.Zones.Command.CardsView));
+        Assert.All(fork.Game.Players.Take(3), player => Assert.Contains(
+            order ? player.Zones.Hand.CardsView : player.Zones.Command.CardsView, card => card.Name != "Mountain"));
         Assert.All(original, card => Assert.Equal(ZoneType.Battlefield, card.Zone));
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
-        using var replay = await GameFacade.FromSnapshot(snapshot, () => Build(seats),
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => Build(seats, order),
             f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         _ = await Next(replayPrompts.Reader);
         var replayPending = await Next(replayPrompts.Reader);
         for (var i = 1; i < original.Length; i++)
         {
             Assert.Equal(pending.YesNoView?.SourceCardName, replayPending.YesNoView?.SourceCardName);
+            Assert.Equal(pending.ModeOptions, replayPending.ModeOptions);
             await Answer(live, pending);
             await Answer(replay, replayPending);
             if (i + 1 == original.Length) break;
             pending = await Next(prompts.Reader);
             replayPending = await Next(replayPrompts.Reader);
         }
-        Assert.All(original, card => Assert.Equal(ZoneType.Command, card.Zone));
+        Assert.All(original, card => Assert.Equal(order ? ZoneType.Hand : ZoneType.Command, card.Zone));
         Assert.Equal(Fingerprint(live), Fingerprint(replay));
     }
 

@@ -79,9 +79,12 @@ public sealed class CommanderReturnReplacement : IReplacementEffect<ZoneMoveInte
             : intent;
 
     public async ValueTask<ZoneMoveIntent?> ReplaceAsync(
-        ZoneMoveIntent intent, IReadOnlyList<object> history, ResolutionContext ctx) =>
-        await OwnerWantsItAsync(intent, ctx.Ct, ctx, ctx.EntryBatch?.StateCheck is not null ? history.ToArray() : null)
+        ZoneMoveIntent intent, IReadOnlyList<object> history, ResolutionContext ctx)
+    {
+        var preparing = ctx.EntryBatch?.StateCheck is not null;
+        return await OwnerWantsItAsync(intent, ctx.Ct, preparing ? ctx : null, preparing ? history.ToArray() : null)
             .ConfigureAwait(false) ? InCommandZone(intent) : intent;
+    }
 
     /// <summary>Not known before the owner answers; an order is never tried
     /// through it (<see cref="ReplacementBus.Orders{TIntent}"/>).</summary>

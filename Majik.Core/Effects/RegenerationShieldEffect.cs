@@ -7,7 +7,7 @@ namespace Majik.Core.Effects;
 /// next destroy of the target permanent: instead, tap it, remove all
 /// damage, and remove it from combat. Single-use (OneShot=true).
 ///
-/// "Remove from combat" semantics (CR 701.15c): the regenerated permanent is
+/// "Remove from combat" semantics (CR 701.19c): the regenerated permanent is
 /// removed from the game's combat
 /// (<see cref="Majik.Core.Combat.CombatState"/>) so an in-combat
 /// target gate (Eiganjo, Seat of the Empire's channel) stops treating it as a
@@ -48,7 +48,7 @@ public sealed class RegenerationShieldEffect : IReplacementEffect<DestroyIntent>
         }
         // CR 701.19a — "its controller taps it".
         Majik.Core.Primitives.Fx.Tap(_target, _target.Controller);
-        // CR 701.15a — remove all damage marked on it; any permanent's creature
+        // CR 701.19a — remove all damage marked on it; any permanent's creature
         // body (#4352: a land animated into a creature regenerates too).
         _target.ClearMarkedDamage();
         // CR 701.19c, 506.4 — a creature that regenerates is removed from

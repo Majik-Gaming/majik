@@ -389,7 +389,8 @@ public partial class ZoneService
             if (stateCheck is not null) stateCheck.Finish(reports!.Value.Committed);
             break;
         }
-        if (!returning && triggers is not null) await triggers.DrainReturnsAsync(ctx).ConfigureAwait(false);
+        // The SBA coordinator stops before returns when the committed losses end the game.
+        if (!returning && stateCheck is null && triggers is not null) await triggers.DrainReturnsAsync(ctx).ConfigureAwait(false);
     }
 
     // CR 104.3a. Leaving during an entry decision is a separate event. Restore
@@ -504,21 +505,21 @@ public partial class ZoneService
     private static async ValueTask<int> ChooseSharedReplacementInput(Preparation input, IReadOnlyList<Preparation> pending,
         int index, ReplacementBus replacements, EntryBatch batch)
     {
-        if (input.Chooser is not { } chooser || pending[index + 1].Chooser != chooser || !input.IsCurrent
+        if (input.Chooser is not { } player || pending[index + 1].Chooser != player || !input.IsCurrent
             || replacements.StateCheckOneShots(input.Move.Intent, batch) is not { } effects) return index;
         foreach (var effect in effects)
         {
             List<int>? candidates = null;
-            for (var i = index + 1; i < pending.Count && pending[i].Chooser == chooser; i++)
+            for (var i = index + 1; i < pending.Count && pending[i].Chooser == player; i++)
                 if (pending[i].IsCurrent && replacements.StateCheckOneShots(pending[i].Move.Intent, batch)?.Contains(effect) == true)
                     (candidates ??= [index]).Add(i);
             if (candidates is null) continue;
             var ctx = input.Context with { EntryBatch = batch, ReplacementTarget = input.Move.Intent.Card };
-            if (ctx.DecisionsOf(chooser) is not { } decisions) return index;
+            if (ctx.DecisionsOf(player) is not { } decisions) return index;
             var cards = candidates.Select(i => pending[i].Move.Intent.Card).ToArray();
-            var question = new ChooseOne<ICard>(chooser, new DecisionContext(DecisionReason.ReplacementOrder,
+            var question = new ChooseOne<ICard>(player, new DecisionContext(DecisionReason.ReplacementOrder,
                 $"Which object should get the first opportunity to use {ReplacementBus.SourceName(effect)}?")
-                { View = ctx.Game?.AsSeenBy(chooser) }, cards);
+                { View = ctx.Game?.AsSeenBy(player) }, cards);
             var offer = cards.Select(card => (object)new SbaObject(card)).Prepend(effect).ToArray();
             var response = await EntryBatch.Ask(decisions, question, offer, ctx.Ct).ConfigureAwait(false);
             return candidates[Array.IndexOf(cards, response)];
