@@ -429,7 +429,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
-        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card);
+        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card)
+            + CastJudge.ExtraCombatDamageRecipients(ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
@@ -1596,13 +1597,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // the most dangerous creatures. Trample, lifelink and assignment size
         // weighted into the threat score; ties broken by mana value
         // (proxy for "what the spend is").
-        var sorted = attackers
-            .OrderByDescending(a => ThreatScore(a))
-            .ThenByDescending(a => Cmc(a))
-            .ToList();
-
         var incomingDamage = attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
+        var sorted = attackers
+            .OrderByDescending(a => ThreatScore(a) + (!lethalIncoming && ctx.Combat?.DefenderOf(a) is not Permanent
+                ? CombatHitDamagePolicy.BlockPriority(a, ctx.Self) : 0))
+            .ThenByDescending(a => Cmc(a))
+            .ToList();
 
         foreach (var atk in sorted)
         {

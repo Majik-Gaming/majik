@@ -19,12 +19,13 @@ internal static class SourceDamagePhrase
 
     internal const string To = " damage to ";
     internal const string AnnouncedX = FixedDamagePhrase.AnnouncedX;
+    private const string ThatMuch = "that much";
     private const string AnyTarget = "any target";
     private const string PowerDamage = "damage equal to its power to ";
     private static readonly QuantityDef.SourcePower ItsPower = QuantityDef.SourcePower.Its;
 
     internal static (string Source, QuantityDef Amount, string Recipient)? Read(
-        string text, string verb = Deals, bool sourcePower = false)
+        string text, string verb = Deals, bool sourcePower = false, bool combatDamage = false)
     {
         var at = text.IndexOf(To, StringComparison.Ordinal);
         if (at <= 0)
@@ -35,22 +36,24 @@ internal static class SourceDamagePhrase
         }
         var head = text[..at];
         var split = head.LastIndexOf(verb, StringComparison.Ordinal);
-        return split > 0 && AmountOf(head[(split + verb.Length)..]) is { } amount
+        return split > 0 && AmountOf(head[(split + verb.Length)..], combatDamage) is { } amount
             ? (head[..split], amount, text[(at + To.Length)..])
             : null;
     }
 
     /// <summary>The words <see cref="Read"/> reads, or null for an amount it does not.</summary>
-    internal static string? Print(string source, QuantityDef amount, string recipient, bool sourcePower = false) =>
+    internal static string? Print(string source, QuantityDef amount, string recipient, bool sourcePower = false, bool combatDamage = false) =>
         sourcePower && amount == ItsPower ? source + Deals + PowerDamage + recipient
+        : combatDamage && amount is QuantityDef.TriggeringCombatDamage ? source + Deals + ThatMuch + To + recipient
         : IsRead(amount)
             ? source + Deals + (amount is QuantityDef.Fixed number ? DefinitionLiterals.Number(number.Value) : AnnouncedX)
                 + To + recipient
             : null;
 
     /// <summary>A positive number or the announced X (CR 107.3a, 107.3m).</summary>
-    internal static bool IsRead(QuantityDef amount, bool sourcePower = false) =>
-        amount == QuantityDef.AnnouncedX || amount is QuantityDef.Fixed { Value: > 0 } || sourcePower && amount == ItsPower;
+    internal static bool IsRead(QuantityDef amount, bool sourcePower = false, bool combatDamage = false) =>
+        amount == QuantityDef.AnnouncedX || amount is QuantityDef.Fixed { Value: > 0 }
+        || sourcePower && amount == ItsPower || combatDamage && amount is QuantityDef.TriggeringCombatDamage;
 
     /// <summary>The target the recipient's words name, when damage can be dealt to it.</summary>
     /// <param name="recipient">The words after "damage to".</param>
@@ -82,8 +85,9 @@ internal static class SourceDamagePhrase
         || target == TargetSpec.PlayerOrPlaneswalker() || target == TargetSpec.OpponentOrPlaneswalker();
 
     // A number with no leading zero, or the X.
-    private static QuantityDef? AmountOf(string number) =>
-        number == AnnouncedX ? QuantityDef.AnnouncedX
+    private static QuantityDef? AmountOf(string number, bool combatDamage) =>
+        combatDamage && number == ThatMuch ? new QuantityDef.TriggeringCombatDamage()
+        : number == AnnouncedX ? QuantityDef.AnnouncedX
         : int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0
             && number == DefinitionLiterals.Number(value) ? QuantityDef.Of(value)
         : null;

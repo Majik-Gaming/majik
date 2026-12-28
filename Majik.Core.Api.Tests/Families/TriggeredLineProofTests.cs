@@ -210,6 +210,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (TriggeredPartitionGame.For(PartitionOf(node)) is { } proof)
             foreach (var changed in proof.MutateReadings(node)) yield return changed;
+        if (line.Contains("deals that much damage to each ", StringComparison.Ordinal))
+        {
+            yield return With(line.Replace("that much damage", "that many damage", StringComparison.Ordinal));
+            yield return With(line.Replace("opponent.", "teammate.", StringComparison.Ordinal));
+        }
         if (IsExpendOpponentDamage(node))
         {
             var (_, damage) = ExpendOpponentDamageInAGameTests.Expected(node);

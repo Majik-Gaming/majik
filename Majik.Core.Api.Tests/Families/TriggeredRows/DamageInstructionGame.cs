@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
@@ -11,6 +12,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// The source's own lines are written out beside each wording and read by nothing of the engine.</summary>
 internal sealed class DamageInstructionGame : TriggerInstructionGame
 {
+    private const string EachOpponent = "this creature deals that much damage to each opponent";
+    private const string EachOtherOpponent = "this creature deals that much damage to each other opponent";
+
     private enum Hit
     {
         LastOpponent,
@@ -51,6 +55,8 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
+        if (words is EachOpponent or EachOtherOpponent)
+            return at.NoCombatDamageAmount(head) ?? (words == EachOtherOpponent ? at.NoNamedPlayer(head) : null);
         if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSource)
             return "CR 603.2: 'it' needs an event that refers to the source.";
         if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
@@ -60,10 +66,11 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
             ? "CR 508.7a: the instruction needs the source's own attack." : null;
     }
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, EachOpponent, EachOtherOpponent];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words is EachOpponent or EachOtherOpponent) return;
         var (_, on) = Wordings[words];
         var foe = game.Players.Last(seat => seat != you);
         // Creatures of a side no head watches; a creature of yours too, so "an opponent controls" has one to refuse.
@@ -80,6 +87,7 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words is EachOpponent or EachOtherOpponent) return WatchHit(game, you, source, words == EachOtherOpponent);
         var (amount, on) = Wordings[words];
         var foe = game.Players.Last(seat => seat != you);
         var victims = _victims[game];
@@ -98,6 +106,24 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
                 Assert.Equal(life - (seat == damaged ? times * amount : 0), seat.LifeTotal);
             Assert.Equal(marked[0] + (on == Hit.OpposingCreature ? times * amount : 0), victims[0].MarkedDamage);
             Assert.Equal(marked[1], victims[1].MarkedDamage);
+        };
+    }
+
+    private static Action<int> WatchHit(TestGame game, Player you, Permanent source, bool other)
+    {
+        var firings = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+            .OfType<TriggeredAbility>().Where(firing => firing.Source == source).ToArray();
+        Assert.NotEmpty(firings);
+        var before = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();
+        return times =>
+        {
+            Assert.Equal(times, firings.Length);
+            foreach (var (seat, life) in before)
+            {
+                var damage = seat == you ? 0 : firings.Where(firing => !other || firing.TriggeringPlayer != seat)
+                    .Sum(firing => firing.TriggeringAmount ?? throw new InvalidOperationException("A hit must supply its damage."));
+                Assert.Equal(life - damage, seat.LifeTotal);
+            }
         };
     }
 }

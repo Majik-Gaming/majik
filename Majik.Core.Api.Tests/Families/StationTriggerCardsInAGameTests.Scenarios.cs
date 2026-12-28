@@ -28,6 +28,8 @@ public sealed partial class StationTriggerCardsInAGameTests
         LinkedCreatureReturnInAGameTests.Ship => new LinkedCreatureReturnInAGameTests().TheWholeShipStoresAndReturnsItsCreatures(seats),
         Galileo => GalileoAttack(seats, 7),
         Enterprise => new StationTriggerCardsInAGameTests().EnterpriseDrawsOnlyFromItsOwnHitAtSixteen(seats, "prevented"),
+        CombatDamageToOtherOpponentsInAGameTests.Prometheus =>
+            new CombatDamageToOtherOpponentsInAGameTests().StationedPrometheusDealsTheActualHitToTheOtherOpponents(seats),
         Dreadnought => new StationTriggerCardsInAGameTests().DawnsireOnlyTriggersAtTen(seats, "creature"),
         Seedship => new StationTriggerCardsInAGameTests().SeedshipOffersACreatureOnlyWhenStationed(seats, true),
         Vessel => new StationTriggerCardsInAGameTests().VesselPaysForArtifactsAndTriggersOnlyOnCasts(seats),

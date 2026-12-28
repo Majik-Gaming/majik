@@ -165,10 +165,15 @@ public abstract partial record EffectDef
                 DamagedPlayers.Each => true,
                 DamagedPlayers.You => own,
                 DamagedPlayers.Opponents => ContextOpponents.AreOpposed(probe.Controller, player),
+                DamagedPlayers.OpponentsExceptTriggeringPlayer => probe.TriggeringPlayer is { } hit
+                    && hit != player && ContextOpponents.AreOpposed(probe.Controller, player),
                 _ => false,
             };
             var times = (named ? 1 : 0) + (grouped ? 1 : 0);
-            return times == 0 ? 0 : -times * LifeAmount(probe, Amount);
+            if (times == 0) return 0;
+            var amount = Amount is QuantityDef.TriggeringCombatDamage ? Math.Max(0, probe.TriggeringAmount ?? 0)
+                : LifeAmount(probe, Amount);
+            return -times * amount;
         }
 
         internal override ValueTask Resolve(EffectContext context) => Resolve(context, Amount.Evaluate(context));
