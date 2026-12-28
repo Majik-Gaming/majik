@@ -162,7 +162,8 @@ public static class TurnChangePolicy
                 ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
                 : spell.Effect;
         // A mode's request doesn't say which of the mode's targets it asks for.
-        if (request.ModeIndex is null && effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true)
+        if (request.ModeIndex is null && (effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true
+            || RecentEntryActivationPolicy.HelpsRecentTarget(request, effect)))
             return CountersServeNow(permanent, game);
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
             && Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game);

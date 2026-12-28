@@ -1,12 +1,18 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -89,5 +95,29 @@ public sealed partial class EnteredThisTurnInAGameTests
 
         Assert.False(ledger.DidEnterThisTurn(first));
         Assert.True(ledger.DidEnterThisTurn(second));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AFollowingInstructionSeesTokensFromTheSameResolution(int seats)
+    {
+        using var game = NewGame(seats);
+        var you = game.Alice;
+        var old = (Permanent)game.Place(you, "Grizzly Bears");
+        var filter = ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & new ObjectFilter.EnteredThisTurn();
+        var instructions = new EffectDef.Sequence(Seq.Of<EffectDef>(
+            new EffectDef.CreateCreatureTokens(QuantityDef.Of(2), 1, 1, ManaColor.White, Seq.Of(CardSubtype.Soldier), default),
+            new EffectDef.PutCounters(new Affected.Each(Selector.Permanents(filter), distributive: true), CounterType.PlusOnePlusOne, 1)));
+        var source = CardDefinition.Artifact("Fixture token maker", "{1}")
+            .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), default, instructions, TimingDef.AnyTime)).Build();
+        var permanent = game.Place(you, (Permanent)DefinitionBuild.Build(source, you));
+        Assert.True(await game.ActivateAsync(you, Assert.Single(permanent.Abilities.OfType<IActivatedAbility>())));
+        await game.ResolveAsync();
+
+        var tokens = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
+        Assert.Equal(2, tokens.Length);
+        Assert.All(tokens, token => Assert.Equal(1, token.Counters.Count(CounterType.PlusOnePlusOne)));
+        Assert.Equal(0, old.Counters.Count(CounterType.PlusOnePlusOne));
     }
 }
