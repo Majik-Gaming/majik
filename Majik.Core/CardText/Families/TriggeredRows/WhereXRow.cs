@@ -6,8 +6,10 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "[draw X cards and lose X life], where X is [a count]": one value, fixed as the instructions are applied (CR 608.2h) and
 /// read by each of them, so a replaced draw does not change the life lost. Two or more instructions, each of "draw X cards",
-/// "you lose X life", "each opponent loses X life" and "you gain X life", joined in one sentence (CR 608.2c). The count is
-/// one <see cref="CountQuantityFamily"/> writes without "for each".
+/// "you lose X life", "each opponent loses X life" and "you gain X life", joined in one sentence (CR 608.2c).
+/// A self-attack can instead draw and then optionally put up to X lands in tapped. Both steps use the same value,
+/// even when a draw replacement changes the battlefield. The count is one <see cref="CountQuantityFamily"/> writes
+/// without "for each".
 /// </summary>
 internal sealed class WhereXRow : TriggerInstructionRow
 {
@@ -18,7 +20,18 @@ internal sealed class WhereXRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.WhereX { Then: EffectDef.Instructions };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.WhereX { Then: EffectDef.Instructions bound } x
-        && x.Amount is not QuantityDef.Scaled && CountQuantityFamily.IsCounted(x.Amount) && bound.Steps.All(BoundXSteps.Counted.JoinsStep);
+        && x.Amount is not QuantityDef.Scaled && CountQuantityFamily.IsCounted(x.Amount)
+        && bound.Steps.All(BoundXSteps.Counted.JoinsStep)
+        && (!bound.Steps.Any(BoundXSteps.IsBoundLandEntry) || DrawThenLand(bound));
+
+    private static bool DrawThenLand(EffectDef.Instructions steps) => steps is
+    {
+        Steps: [EffectDef.Draw { Count: QuantityDef.X }, var put], Joins: [EffectDef.StepJoin.CommaThen], Subjects.Count: 0,
+    } && BoundXSteps.IsBoundLandEntry(put);
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.WhereX { Then: EffectDef.Instructions steps } || !DrawThenLand(steps)
+        || trigger is TriggerDef.AttacksSelf { While: null } && condition is null;
 
     /// <summary>Whether the words may bind X: a "where X is" the row's own reader takes.</summary>
     internal static bool MayBindX(string body) => body.Contains(WhereX, StringComparison.Ordinal);

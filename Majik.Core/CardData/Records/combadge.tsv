@@ -1,0 +1,6 @@
+card	line	proved by	text
+Combadge	hash	2083b7b02fbd4c52	
+Combadge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Communicator Equipment
+Combadge	1	family:triggered(watched-event;When you cast this spell^ copy it.)	When you cast this spell, copy it.
+Combadge	2	family:static-grant(Equipped creature;;;Whenever this creature attacks while you control another creature with a Communicator attached to it%2C this creature can't be blocked this turn.)	Equipped creature has "Whenever this creature attacks while you control another creature with a Communicator attached to it, this creature can't be blocked this turn."
+Combadge	3	family:equip({2})	Equip {2}

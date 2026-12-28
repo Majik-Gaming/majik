@@ -13,7 +13,9 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="Quantity"/> (CR 613.4). No effect family reads a counted noun by itself.
 /// <para>Read: permanents on the battlefield, yours or anyone's; permanents attached to the source; cards in your
 /// graveyard or in all graveyards; cards in your hand; basic land types among lands you control; card types among cards in
-/// graveyards. A noun is read only when the quantity prints back as the same words.</para>
+/// graveyards. A resolving count can also count other controlled creatures with an attached subtype (CR 301.5d,
+/// 608.2h). Each bearer contributes once regardless of who controls the attachments. A noun is read only when the
+/// quantity prints back as the same words.</para>
 /// </summary>
 internal static partial class CountNoun
 {
@@ -21,6 +23,11 @@ internal static partial class CountNoun
     private const string AttachedToIt = " attached to it";
     private const string OnTheBattlefield = " on the battlefield";
     private const string YouControl = " you control";
+    private const string OtherBearers = "other creatures you control with ";
+    private const string OtherBearer = "other creature you control with ";
+    private const string AnotherBearer = "another creature with ";
+
+    private static readonly ObjectFilter OtherCreature = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
 
     private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
         Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl));
@@ -52,6 +59,8 @@ internal static partial class CountNoun
 
     private static Quantity? Parse(string words, bool plural, bool asItResolves)
     {
+        if (asItResolves && ReadOtherBearer(words, plural ? OtherBearers : OtherBearer, plural) is { } bearer)
+            return Quantity.Count(Selector.Permanents(bearer & ObjectFilter.YouControl));
         if (words == DomainWords(plural)) return Domain;
         if (words == HandWords(plural))
             return Quantity.Count(Selector.CardsIn(ZoneType.Hand, ObjectFilter.OwnedByYou));
@@ -141,6 +150,9 @@ internal static partial class CountNoun
 
     private static string? PrintBattlefield(ZoneSelector zone, bool plural, bool asItResolves)
     {
+        if (asItResolves && zone.Filter is ObjectFilter.And(var bearer, ObjectFilter.ControlledByYou)
+            && PrintOtherBearer(bearer, plural ? OtherBearers : OtherBearer, plural) is { } attachedCreature)
+            return attachedCreature;
         if (!asItResolves && zone.Filter is ObjectFilter.And(var worn, ObjectFilter.IsAttachedToTheSource))
         {
             var aura = plural ? "Auras" : "Aura";
@@ -163,6 +175,41 @@ internal static partial class CountNoun
     private static string HandWords(bool plural) => plural ? "cards in your hand" : "card in your hand";
 
     private static ObjectFilter Subtype(string word) => ObjectFilter.Is(Enum.Parse<CardSubtype>(word));
+
+    internal static ObjectFilter? ReadAnotherBearer(string words) => ReadOtherBearer(words, AnotherBearer, plural: false);
+
+    internal static string? PrintAnotherBearer(ObjectFilter filter) => PrintOtherBearer(filter, AnotherBearer, plural: false);
+
+    /// <summary>The attachment's subtype when <paramref name="filter"/> is "another creature with (it) attached",
+    /// with or without "you control".</summary>
+    internal static CardSubtype? CarriedByOthers(ObjectFilter filter) =>
+        WornByOther(filter is ObjectFilter.And(var bearer, ObjectFilter.ControlledByYou) ? bearer : filter);
+
+    private static CardSubtype? WornByOther(ObjectFilter filter) =>
+        filter is ObjectFilter.And(var creature, ObjectFilter.WithAttached(ObjectFilter.HasCardSubtype(var subtype)))
+        && creature == OtherCreature ? subtype : null;
+
+    private static string AttachmentSuffix(bool plural) => plural ? " attached to them" : AttachedToIt;
+
+    private static bool CanAttach(CardSubtype type) => type == CardSubtype.Aura || ArtifactSubtypes.All.Contains(type);
+
+    private static ObjectFilter? ReadOtherBearer(string words, string head, bool plural)
+    {
+        var tail = AttachmentSuffix(plural);
+        if (!words.StartsWith(head, StringComparison.Ordinal) || !words.EndsWith(tail, StringComparison.Ordinal)
+            || words.Length <= head.Length + tail.Length) return null;
+        var articleAndType = words[head.Length..^tail.Length];
+        var space = articleAndType.IndexOf(' ', StringComparison.Ordinal);
+        if (space < 1 || space == articleAndType.Length - 1) return null;
+        var type = articleAndType[(space + 1)..];
+        return Enum.TryParse<CardSubtype>(type, out var subtype) && subtype.ToString() == type && CanAttach(subtype)
+            && articleAndType[..space] == SliceInfo.Article(type)
+            ? OtherCreature & ObjectFilter.HasAttached(ObjectFilter.Is(subtype)) : null;
+    }
+
+    private static string? PrintOtherBearer(ObjectFilter filter, string head, bool plural) =>
+        WornByOther(filter) is { } subtype && CanAttach(subtype)
+            ? $"{head}{SliceInfo.Article(subtype.ToString())} {subtype}{AttachmentSuffix(plural)}" : null;
 
     private static Selector Graveyards(string where, ObjectFilter? noun)
     {
