@@ -1,0 +1,4 @@
+card	line	proved by	text
+Melancholic Poet	hash	800280d38c94ca83	
+Melancholic Poet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Bard 2/2
+Melancholic Poet	1	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ each opponent loses 1 life and you gain 1 life.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, each opponent loses 1 life and you gain 1 life.

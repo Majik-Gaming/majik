@@ -18,7 +18,7 @@ internal sealed class CopyCastInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (head != CastWithTargetsInAGameTests.Head) return;
+        if (!YourCastEventGame.CountsSpellTargets(head) && !CastAtTargetGame.IsTargetingHead(head)) return;
         game.Script(you).QueueTargets([]);
         game.Script(you).QueueTargets([]);
     }

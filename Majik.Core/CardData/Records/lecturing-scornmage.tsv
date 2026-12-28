@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lecturing Scornmage	hash	6ff6b2c571ca803b	
+Lecturing Scornmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Warlock 1/1
+Lecturing Scornmage	1	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ put a +1/+1 counter on ~.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, put a +1/+1 counter on this creature.

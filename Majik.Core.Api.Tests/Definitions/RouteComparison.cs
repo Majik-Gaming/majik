@@ -83,8 +83,11 @@ internal static partial class RouteComparison
     {
         var prepareCopyTarget = after.Faces.Any(face =>
             face.Spell?.Effect is EffectDef.CopySpell { Subject: SpellCopySubject.Target });
-        var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget);
-        var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget);
+        var aimAtSource = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .Any(ability => ability.When is TriggerDef.SpellCast
+                { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source: not null } });
+        var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource);
+        var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -106,7 +109,7 @@ internal static partial class RouteComparison
     }
 
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
-        Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false)
+        Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -165,6 +168,12 @@ internal static partial class RouteComparison
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+                if (aimAtSource)
+                    await Game("its controller casts a spell targeting it", ZoneType.Battlefield, async (table, subject) =>
+                    {
+                        await Casts(table.Game, table.Game.Alice, "Giant Growth", subject);
+                        return true;
+                    });
             }
 
             if (row.TypeLine.Contains("Land", StringComparison.Ordinal))

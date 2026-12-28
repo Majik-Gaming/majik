@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnarlback Rhino	hash	5d02a9e95c2493b1	
+Gnarlback Rhino	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Rhino 4/4
+Gnarlback Rhino	1	family:combat-keyword(trample)	Trample
+Gnarlback Rhino	2	family:triggered(watched-event;Whenever you cast a spell that targets ~^ draw a card.)	Whenever you cast a spell that targets this creature, draw a card.

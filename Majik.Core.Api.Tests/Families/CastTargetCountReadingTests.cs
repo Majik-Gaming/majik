@@ -42,10 +42,10 @@ public sealed class CastTargetCountReadingTests
         Assert.Equal(printed.RecordText, Grammar.Engine.Start(card).Render(NodeKind.Ability, frame));
         var cast = Assert.IsType<TriggerDef.SpellCast>(frame.When);
         Assert.Equal(TriggerPlayer.You, cast.Who);
-        Assert.Equal(TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount, cast.TargetsAtCast);
+        Assert.IsType<TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount>(cast.TargetsAtCast);
         Assert.IsType<QuantityDef.TriggeringCastTargetCount>(Assert.IsType<EffectDef.Draw>(frame.Effect).Count);
         var source = TriggeredLineFamily.SourceOf(frame, new DefinitionSourceWriter(Bibliophile))!;
-        Assert.Contains("TriggerPlayer.You, null, null, TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount", source);
+        Assert.Contains("TriggerPlayer.You, null, null, new TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount()", source);
         Assert.Contains("new EffectDef.Draw(new QuantityDef.TriggeringCastTargetCount())", source);
     }
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arena Athlete	hash	91e23775024b2711	
+Arena Athlete	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human 2/1
+Arena Athlete	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ target creature an opponent controls can't block this turn.)	Heroic — Whenever you cast a spell that targets this creature, target creature an opponent controls can't block this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Triton Fortune Hunter	hash	a46e205c4bb8e1dc	
+Triton Fortune Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Soldier 2/2
+Triton Fortune Hunter	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ draw a card.)	Heroic — Whenever you cast a spell that targets this creature, draw a card.

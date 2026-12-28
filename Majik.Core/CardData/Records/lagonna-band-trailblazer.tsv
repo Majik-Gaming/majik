@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lagonna-Band Trailblazer	hash	e6122bf493e0fb75	
+Lagonna-Band Trailblazer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Centaur Scout 0/4
+Lagonna-Band Trailblazer	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on it.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on it.

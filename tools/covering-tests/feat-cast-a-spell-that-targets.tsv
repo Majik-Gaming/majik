@@ -1,0 +1,9 @@
+Majik.Core/Definitions/Frames/TriggerDef.SpellCast.Targets.cs	Majik.Core.Api.Tests	class	Families.CastAtTargetsInAGameTests	-	The cast-time target predicate in play.
+Majik.Core/CardText/Families/Triggers/CastTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.CastAtTargetsInAGameTests	-	Announced source, player and permanent target phrases.
+Majik.Core.Api.Tests/Families/CastAtTargetsInAGameTests.cs	Majik.Core.Api.Tests	class	Families.CastAtTargetsInAGameTests	-	Cast targets, control, copies, retargets and bot aim.
+Majik.Core.Api.Tests/Families/TriggeredRows/CastAtTargetGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	The fixture for casts with a particular target.
+Majik.Core/Players/Agents/CastJudge.CastTargets.cs	Majik.Core.Api.Tests	class	Families.CastAtTargetsInAGameTests	-	Both agents choose the source of a reward.
+Majik.Core.Api.Tests/Families/CastAtTargetsReleaseInAGameTests.cs	Majik.Core.Api.Tests	class	Families.CastAtTargetsReleaseInAGameTests	-	Seeded four-seat games for released cast rewards.
+Majik.Core.Tests/CardData/AkroanCrusaderInAGameTests.cs	Majik.Core.Tests	class	CardData.AkroanCrusaderInAGameTests	-	Printed heroic behavior on the generated definition.
+Majik.Core/CardData/Factories/LeylineOfResonanceFactory.cs	Majik.Core.Tests	class	CardData.Factories.LeylineOfResonanceFactoryTests	-	The legacy Leyline uses the shared cast trigger.
+Majik.Core.Tests/Multiplayer/CastTargetsThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.CastTargetsThreeSeatTests	-	Both opponents and their permanent choices at three seats.

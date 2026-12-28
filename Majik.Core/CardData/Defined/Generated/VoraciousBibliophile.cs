@@ -13,6 +13,6 @@ public static partial class VoraciousBibliophile
         .WithSubtypes(CardSubtype.Dragon)
         .WithKeyword("Flying")
         .WithKeyword("Vigilance")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null, null, TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount),
+        .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null, null, new TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount()),
             new EffectDef.Draw(new QuantityDef.TriggeringCastTargetCount())));
 }
