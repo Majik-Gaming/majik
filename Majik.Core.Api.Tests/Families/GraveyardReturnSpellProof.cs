@@ -24,8 +24,11 @@ public sealed class GraveyardReturnSpellProof : WholeLineProof<GraveyardReturnSp
 
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = "{0}", OracleText = Family.TryRender(node) ?? "",
+        Name = Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = CostOf(node), OracleText = Family.TryRender(node) ?? "",
     };
+
+    private static string CostOf(LineReading node) =>
+        GraveyardReturnSpellGame.AnnouncesX(GraveyardReturnSpellGame.Parts(node).Words) ? "{X}" : "{0}";
 
     public override void Arrange(LineReading node, Scene scene) { }
 
@@ -36,7 +39,7 @@ public sealed class GraveyardReturnSpellProof : WholeLineProof<GraveyardReturnSp
         game.SetTurn(you);
         GraveyardReturnSpellGame.Stock(game);
         var (_, words) = GraveyardReturnSpellGame.Parts(node);
-        var definition = CardDefinition.Instant(Fixture, "{0}");
+        var definition = CardDefinition.Instant(Fixture, omitLine ? "{0}" : CostOf(node));
         var spell = Family.DefineSpell(node) ?? throw new NotSupportedException("The reading has no definition.");
         if (!omitLine) definition.Spell(targets => targets.Target(spell.Targets[0]), spell.Effect);
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
@@ -49,6 +52,7 @@ public sealed class GraveyardReturnSpellProof : WholeLineProof<GraveyardReturnSp
             scene.Facts[Others] = GraveyardReturnSpellGame.Others(game, picked);
             return [.. picked];
         };
+        if (!omitLine) GraveyardReturnSpellGame.FundX(game, you, words);
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
         await game.ResolveAsync();
     }

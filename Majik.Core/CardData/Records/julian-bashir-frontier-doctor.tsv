@@ -1,0 +1,5 @@
+card	line	proved by	text
+Julian Bashir, Frontier Doctor	hash	6d16bb0b35c69607	
+Julian Bashir, Frontier Doctor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Doctor 1/1
+Julian Bashir, Frontier Doctor	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on Julian Bashir.
+Julian Bashir, Frontier Doctor	2	family:triggered(watched-event;Whenever ~ attacks^ return target creature card with mana value X or less from your graveyard to the battlefield^ where X is ~'s power.)	Whenever Julian Bashir attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is Julian Bashir's power.

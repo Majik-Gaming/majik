@@ -45,7 +45,6 @@ Cultivate: line 1
 Cunning Wish: line 1
 Curiosity: line 2
 Cursed Totem: line 1
-Custodi Soulcaller: line 2
 Cynical Loner: line 2
 Dauntless Bodyguard: line 1
 Dauntless Bodyguard: line 2

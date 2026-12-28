@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dune Drifter	hash	d3a3525f20c83671	
+Dune Drifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{B} Artifact — Vehicle 3/3
+Dune Drifter	1	family:triggered(watched-event;When ~ enters^ return target artifact or creature card with mana value X or less from your graveyard to the battlefield.)	When this Vehicle enters, return target artifact or creature card with mana value X or less from your graveyard to the battlefield.
+Dune Drifter	2	family:crew(2)	Crew 2

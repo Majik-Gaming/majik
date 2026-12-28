@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
@@ -30,6 +31,46 @@ public static class GraveyardReturnPolicy
         return gains - frame.Costs.Sum(cost => cost.PointsGivenUp((Permanent)activation.Source));
     }
 
+    /// <summary>The useful public returns this attack currently offers (CR 508.3a, 603.3d).</summary>
+    public static IReadOnlyList<(ICard Card, int Value)> AttackOffers(Permanent attacker)
+    {
+        if (attacker.Controller is not { Game: { } game } you) return [];
+        var triggers = game.Services.Triggers.CombatForecastTriggers;
+        GameContext? context = null;
+        List<(ICard Card, int Value)>? offers = null;
+        for (var i = 0; i < triggers.Count; i++)
+        {
+            var trigger = triggers[i];
+            if (!ReferenceEquals(trigger.Source, attacker) || trigger.Definition is not { HasLiveAttackReturn: true } frame
+                || !trigger.IsActiveFace() || !attacker.EffectiveAbilities.Contains(trigger)) continue;
+            context ??= new GameContext(you, game.Players, you, game.TurnNumber, game.CurrentStep, game.Services.Stack);
+            var targets = TargetEvaluator.Candidates(frame.Targets[0], context, new TargetChooser(you, attacker)
+                { SourceObject = attacker.Ref });
+            var effect = (EffectDef.ReturnFromGraveyard)frame.Effect;
+            foreach (var target in targets)
+                if (target is ICard card && Value(effect, card, you) is > 0 and var value)
+                    (offers ??= []).Add((card, value));
+        }
+        return offers ?? (IReadOnlyList<(ICard Card, int Value)>)[];
+    }
+
+    /// <summary>Credit the strongest eligible card still available to this attack plan once.</summary>
+    public static int ReserveBest(IReadOnlyList<(ICard Card, int Value)> offers, ref HashSet<ICard>? reserved,
+        int mustBeat = 0)
+    {
+        ICard? card = null;
+        var score = mustBeat;
+        for (var i = 0; i < offers.Count; i++)
+        {
+            var offer = offers[i];
+            if (offer.Value <= score || reserved?.Contains(offer.Card) == true) continue;
+            (card, score) = offer;
+        }
+        if (card is null) return 0;
+        (reserved ??= new HashSet<ICard>(ReferenceEqualityComparer.Instance)).Add(card);
+        return score;
+    }
+
     /// <summary>Find the return that acts on this target, including one beside a targetless instruction.</summary>
     public static EffectDef.ReturnFromGraveyard? ForTarget(TargetRequest request)
     {
@@ -39,6 +80,14 @@ public static class GraveyardReturnPolicy
                 if (sequence.Steps[slot] is EffectDef.ReturnFromGraveyard { Who: Affected.Target target } step
                     && target.Slot == request.RequirementIndex) return step;
         return null;
+    }
+
+    internal static bool AllowAttack(Permanent attacker, bool losing, ref HashSet<ICard>? reserved)
+    {
+        var offers = AttackOffers(attacker);
+        if (offers.Count == 0) return !losing;
+        var cost = losing ? CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(attacker) : 0;
+        return ReserveBest(offers, ref reserved, cost) > 0 || !losing;
     }
 
     /// <summary>A card is useful even at mana value zero. A second legend on the battlefield will not stay (CR 704.5j), and
