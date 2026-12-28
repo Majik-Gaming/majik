@@ -1,11 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.Combat;
 
@@ -14,16 +12,19 @@ public sealed class AttackerPumpForecast
 {
     private readonly int _counted;
     private readonly int _power;
-    private readonly int _commanderCounters;
     private readonly int _toughness;
+    private readonly List<(TriggerDef When, Permanent Source, int Count)>? _counters;
+    private readonly Player _controller;
     private readonly Dictionary<Permanent, IReadOnlySet<CardSubtype>> _types = [];
 
-    private AttackerPumpForecast(int counted, int power, int toughness, int commanderCounters)
+    private AttackerPumpForecast(int counted, int power, int toughness,
+        List<(TriggerDef When, Permanent Source, int Count)>? counters, Player controller)
     {
         _counted = counted;
         _power = power;
         _toughness = toughness;
-        _commanderCounters = commanderCounters;
+        _counters = counters;
+        _controller = controller;
     }
 
     public static AttackerPumpForecast? For(Player controller)
@@ -31,7 +32,7 @@ public sealed class AttackerPumpForecast
         var counted = 0;
         var power = 0;
         var toughness = 0;
-        var commanderCounters = 0;
+        List<(TriggerDef When, Permanent Source, int Count)>? placed = null;
         // The registered combat triggers, not the board: a game without one of these pays for an empty list.
         if (controller.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return null;
         for (var i = 0; i < triggers.Count; i++)
@@ -39,41 +40,32 @@ public sealed class AttackerPumpForecast
             var trigger = triggers[i];
             if (trigger.Definition is not { } frame) continue;
             var pump = AttackerPump.Of(frame);
-            var counters = pump is null ? CommanderCounter(frame) : 0;
+            var counters = pump is null ? AttackerCounters.Of(frame) : 0;
             if ((pump is null && counters == 0)
                 || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || !ReferenceEquals(source.Controller, controller) || !trigger.IsActiveFace()) continue;
             if (pump is null)
             {
-                if (source.EffectiveAbilities.Contains(trigger)) commanderCounters += counters;
+                (placed ??= []).Add((frame.When, source, counters));
                 continue;
             }
             if (pump.Power is QuantityDef.OtherAttackingCreaturesSharingType) counted++;
             else power += pump.Power.Printed.GetValueOrDefault();
             toughness += pump.Toughness.Printed.GetValueOrDefault();
         }
-        return counted == 0 && power == 0 && toughness == 0 && commanderCounters == 0
-            ? null : new(counted, power, toughness, commanderCounters);
+        return counted == 0 && power == 0 && toughness == 0 && placed is null
+            ? null : new(counted, power, toughness, placed, controller);
     }
-
-    // Use the public designation to project the counter before blocks. Revealing the land is then resolved by the game.
-    private static int CommanderCounter(TriggeredAbilityDef frame) => frame is
-    {
-        If: null,
-        When: TriggerDef.WatchedEntersOrAttacks { Whose: TriggerPlayer.You, What: ObjectFilter.IsCommander },
-        Effect: EffectDef.Sequence
-        {
-            Steps: [EffectDef.PutCounters { Who: Affected.TriggeringPermanent, Count: > 0 and var count } put, EffectDef.RevealFirstLandTapped],
-        },
-    } && put.Counter == CounterType.PlusOnePlusOne ? count : 0;
 
     public Dictionary<Permanent, (int Damage, int Toughness)> Project(IReadOnlyList<Permanent> attackers)
     {
         var stats = new Dictionary<Permanent, (int, int)>(attackers.Count);
         foreach (var attacker in attackers)
         {
-            var counters = _commanderCounters != 0 && attacker.Controller?.Game?.Commanders.IsCommander(attacker) == true
-                ? _commanderCounters : 0;
+            var counters = 0;
+            if (_counters is not null)
+                foreach (var (when, source, count) in _counters)
+                    if (AttackerCounters.Reaches(when, attacker, source, _controller)) counters += count;
             var power = _power + counters;
             if (_counted != 0)
             {
