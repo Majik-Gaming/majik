@@ -45,7 +45,7 @@ public sealed class OwnEntryCountersInAGameTests
 
     [Fact]
     [Trait("ReleaseCohort", "check")]
-    public async Task AHandCastConditionDoesNotFollowABlinkedObject()
+    public async Task AHandCastConditionOnlyCountsTheControllersOwnHand()
     {
         const string name = "Patched Plaything";
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
@@ -63,6 +63,14 @@ public sealed class OwnEntryCountersInAGameTests
         Assert.True(await game.CastAsync(game.Alice, cloudshift, toy));
         await game.ResolveAsync();
         toy.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0);
+
+        // Arrange the spell after a permission to cast somebody else's card has been used.
+        var borrowed = (Creature)game.Place(game.Bob, name, ZoneType.Hand);
+        game.PushSpell(game.Alice, borrowed);
+        borrowed.SetWasCastFromHand(true);
+        borrowed.StampCast(game.Alice.Id, duringOwnMainPhase: true);
+        await game.ResolveAsync();
+        borrowed.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0);
     }
 
     [Theory]

@@ -77,7 +77,9 @@ public abstract partial record QuantityDef
             CastFact.MostManaOfAColor => cast.ManaSpent.MostOfAColor,
             CastFact.ManaSpent when Color is { } color => cast.ManaSpent.OfColor(color),
             CastFact.ManaSpent => cast.ManaSpent.Total,
-            CastFact.CastFromYourHand => cast.WasCastFromHand && cast.CasterSeatId == you.Id ? 1 : 0,
+            // CR 400.3: a card in a hand is in its owner's hand. A permission to cast from someone else's hand
+            // does not satisfy "you cast it from your hand."
+            CastFact.CastFromYourHand => cast.WasCastFromHand && cast.CasterSeatId == you.Id && source.Owner?.Id == you.Id ? 1 : 0,
             _ => throw new ArgumentOutOfRangeException(nameof(Fact)),
         };
 
