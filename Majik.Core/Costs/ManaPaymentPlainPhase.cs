@@ -290,7 +290,7 @@ public sealed partial class ManaPaymentResolver
     private static List<IManaAbility[]> PlainFrontier(
         IReadOnlyList<IReadOnlyList<IManaAbility>> sources, ManaCost cost, bool[] named, int most,
         bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle, ResourceBudget funds,
-        DamageBudget? damage, bool searchPaysLife, Func<bool> canContinue)
+        DamageBudget? damage, bool searchPaysLife, Func<bool> canContinue, int stateLimit)
     {
         var start = new PlainClass(
             new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless), ManaCounts.None, 0, 0);
@@ -301,6 +301,12 @@ public sealed partial class ManaPaymentResolver
             abilities.Max(a => ResourcePrice(a, damage, funds.KeepsLastLife).Life)));
         foreach (var abilities in sources)
         {
+            var remaining = stateLimit - LastSearchStates;
+            if (!everySource && states.Count > remaining)
+            {
+                CountStates(remaining);
+                return [];
+            }
             // A source that need not be used: every state so far stands.
             List<PlainState> next = everySource ? [] : [.. states];
             // The states of a class: the latest, and for each the one before it.
@@ -355,6 +361,11 @@ public sealed partial class ManaPaymentResolver
                         next[place] = reached;
                         continue;
                     }
+                    if (next.Count == remaining)
+                    {
+                        CountStates(remaining);
+                        return [];
+                    }
                     earlier.Add(same);
                     latest[reached.Class] = next.Count;
                     next.Add(reached);
@@ -362,9 +373,14 @@ public sealed partial class ManaPaymentResolver
             }
             if (dropped) next.RemoveAll(state => state.Used == Dropped);
             states = next;
-            LastSearchStates += states.Count;
-            SearchStatesTotal += states.Count;
-            PlainPhaseStatesTotal += states.Count;
+            CountStates(states.Count);
+        }
+
+        static void CountStates(int count)
+        {
+            LastSearchStates += count;
+            SearchStatesTotal += count;
+            PlainPhaseStatesTotal += count;
         }
 
         // Fewest sources first, so a class is only compared with those that

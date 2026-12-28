@@ -27,11 +27,13 @@ public sealed partial class ManaPaymentResolver
 
     private List<ManaSourceOption> CostedSources(Player payer, ManaCost cost, ManaSpendContext? spend,
         IReadOnlyList<ICard> cards, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
-        IReadOnlyList<IReadOnlyList<IManaAbility>> helpful, ManaCounts pool, out bool searchLimitReached)
+        IReadOnlyList<IReadOnlyList<IManaAbility>> helpful, ManaCounts pool, PromptSearchBudget budget,
+        IReadOnlyList<IManaAbility>? zeroLifeWitness, out bool searchLimitReached)
     {
         searchLimitReached = false;
-        var limit = new SearchLimitStatus();
+        var limit = new SearchLimitStatus(budget);
         var listed = new ManaSourceOption?[cards.Count];
+        var unverified = new ManaSourceOption?[cards.Count];
         // CR 107.4f — a split the floating mana pays needs no source.
         var splits = cost.PhyrexianSplits()
             .Where(split => Rules.LifePayment.CanPay(payer, split.Count * 2) && !pool.CanPay(cost.PayPhyrexian(split)))
@@ -62,16 +64,32 @@ public sealed partial class ManaPaymentResolver
             var answered = new Dictionary<string, ManaSourceOption?>(StringComparer.Ordinal);
             // Each source of a payment helps it, so an output that cannot help
             // is in none: a Treasure's other colors are not searched.
-            var useful = proof is null ? options : Useful(ways);
+            var useful = proof is not null ? Useful(ways) : reads?.HasClosedConditions == true
+                ? options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a => reads.Condition(a) is not false).ToArray()).ToArray()
+                : options;
             // What helps at once, alone: no filter, so finding these pay is quick.
             var atOnce = proof is null ? [] : useful.Select(group =>
                 (IReadOnlyList<IManaAbility>)group.Where(a => HelpsAtOnce(a, ways, pool)).ToArray()).ToArray();
-            bool? payable = null;
-            List<IManaAbility>? found = null;
+            List<IManaAbility>? found = life == 0 && zeroLifeWitness is not null
+                && zeroLifeWitness.All(a => HelpsAtOnce(a, ways, pool)) ? zeroLifeWitness.ToList() : null;
+            bool? payable = found is null ? null : true;
+            var payabilityStopped = false;
+            bool? directWitness = found is null ? null : true;
             // Whether anything pays this split, asked only when it matters.
-            bool Payable() => payable ??=
-                (found = Pays(atOnce.Where(group => group.Count != 0).ToArray()) ?? Pays(useful)) is not null;
-            List<IManaAbility>? Pays(IReadOnlyList<IReadOnlyList<IManaAbility>> from) => from.Count == 0 ? null
+            bool Payable()
+            {
+                if (payable is { } known) return known;
+                limit.Reached = false;
+                var immediate = atOnce.Where(group => group.Count != 0).ToArray();
+                found = Pays(immediate);
+                if (found is null && (immediate.Length != useful.Count
+                    || atOnce.Where((group, i) => group.Count != useful[i].Count).Any()))
+                    found = Pays(useful);
+                payabilityStopped = found is null && limit.Reached;
+                return (payable = found is not null).Value;
+            }
+
+            List<IManaAbility>? Pays(IReadOnlyList<IReadOnlyList<IManaAbility>> from) => from.All(group => group.Count == 0) ? null
                 : FindPayment(payer.ManaPool, from, mana, spend, everySource: false, manual: false,
                     reservedLife: life, anyWitness: true, limitStatus: limit);
 
@@ -83,8 +101,7 @@ public sealed partial class ManaPaymentResolver
 
             for (var i = 0; i < cards.Count; i++)
             {
-                if (limit.Reached) break;
-                if (listed[i] is not null) continue;
+                if (listed[i] is not null || useful[i].Count == 0) continue;
                 if (proof is not null)
                 {
                     // CR 601.2g — a source whose mana helps at once joins any
@@ -94,35 +111,47 @@ public sealed partial class ManaPaymentResolver
                         Keep(i, SourceOptionOf(cards[i], helpful[i].Count == 0 ? [atOnce[i][0]] : helpful[i]));
                         continue;
                     }
-                    if (payable == false) break;
                     if (signatures[i] is { } same && answered.TryGetValue(same, out var twin))
                     {
                         listed[i] = twin is null ? null : twin with { Source = cards[i] };
                         continue;
                     }
-                    if (useful[i].Count == 0)
-                    {
-                        Keep(i, null);
-                        continue;
-                    }
                 }
                 // Nothing pays this split: no source is part of a payment for
                 // it, and asking about each would search as long as this does.
-                if (!Payable()) break;
+                if (!Payable())
+                {
+                    if (payabilityStopped) unverified[i] ??= SourceOptionOf(cards[i], useful[i]);
+                    continue;
+                }
+                if (found is { } payment && (directWitness ??= payment.All(a => HelpsAtOnce(a, ways, pool))) == true
+                    && payment.Any(a => ReferenceEquals(a.Source, cards[i])))
+                {
+                    Keep(i, SourceOptionOf(cards[i], Helping(i, payment)));
+                    continue;
+                }
+                if (budget.Remaining == 0)
+                {
+                    budget.Record(new("state budget", 0, 0));
+                    unverified[i] ??= SourceOptionOf(cards[i], useful[i]);
+                    continue;
+                }
                 var witness = fixedBoard ? AmongFew(i) : null;
                 if (witness is null)
                 {
-                    witness = Asked(useful, i, limit);
+                    witness = Asked(useful, i);
                     if (witness is null && fixedBoard && LastSearchStates >= ListQuestionStates) ListQuestionsCut++;
                 }
-                Keep(i, witness is null ? null : SourceOptionOf(cards[i], Helping(i, witness)));
+                if (witness is null && limit.Reached) unverified[i] ??= SourceOptionOf(cards[i], useful[i]);
+                else Keep(i, witness is null ? null : SourceOptionOf(cards[i], Helping(i, witness)));
             }
 
-            List<IManaAbility>? Asked(IReadOnlyList<IReadOnlyList<IManaAbility>> from, int source, SearchLimitStatus? status)
+            List<IManaAbility>? Asked(IReadOnlyList<IReadOnlyList<IManaAbility>> from, int source)
             {
+                limit.Reached = false;
                 LastSearchStates = 0;
                 return FindPayment(payer.ManaPool, from, mana, spend, everySource: false, required: source,
-                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue, limitStatus: status);
+                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue, limitStatus: limit);
             }
 
             // CR 601.2g — a payment from some of the sources is one from all of
@@ -135,26 +164,18 @@ public sealed partial class ManaPaymentResolver
                     || useful[at].Any(a => a.ExtraCost?.Mana is not null)
                     || found!.Any(a => ReferenceEquals(a.Source, cards[at]))).ToList();
                 return few.Count == cards.Count ? null
-                    : Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source), null);
+                    : Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source));
             }
 
             IReadOnlyList<IManaAbility> Helping(int i, List<IManaAbility> witness) =>
                 helpful[i].Count == 0 ? [witness.First(a => ReferenceEquals(a.Source, cards[i]))] : helpful[i];
         }
-        if (limit.Reached)
+        for (var i = 0; i < cards.Count; i++)
         {
-            // A missed witness eliminates nothing. Fixed-board proofs can
-            // still rule out outputs that cannot help any remaining split.
-            var possible = proof is null ? null : splits.Select(split => Useful(WaysWithMana(cost.PayPhyrexian(split)))).ToArray();
-            for (var i = 0; i < cards.Count; i++)
-            {
-                if (listed[i] is not null) continue;
-                var mayHelp = possible is null ? options[i]
-                    : options[i].Where(ability => possible.Any(split => split[i].Contains(ability))).ToArray();
-                if (mayHelp.Count != 0) listed[i] = SourceOptionOf(cards[i], mayHelp);
-            }
+            if (listed[i] is not null || unverified[i] is null) continue;
+            listed[i] = unverified[i];
+            searchLimitReached = true;
         }
-        searchLimitReached = limit.Reached;
         return listed.OfType<ManaSourceOption>().ToList();
 
         // CR 602.5b: nor is an ability whose condition is false and stays so.

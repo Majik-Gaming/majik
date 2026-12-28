@@ -19,9 +19,19 @@ public sealed class PaymentRequest
     private readonly Lazy<PaymentPlan?> _proposal;
     private readonly Lazy<ManaPaymentOptions> _options;
     private ManaAffordability? _affordability;
+    private readonly PromptSearchBudget _budget;
+    private List<IManaAbility>? _proposalSteps;
 
-    internal ManaAffordability Affordability => _affordability ??=
-        Payment.Availability(Cost, Context, new ManaAvailability(Context), Source);
+    internal ManaAffordability Affordability => _affordability ??= CheckAffordability();
+
+    private ManaAffordability CheckAffordability()
+    {
+        var result = Payment.Availability(Cost, Context, new ManaAvailability(Context), Source,
+            new SearchLimitStatus(_budget), _proposal.IsValueCreated && Proposal is not null);
+        if (Context.Payer.Game?.Services.Decisions.KindOf(Context.Payer) != Decisions.SeatKind.Remote)
+            _budget.Report(Context.Payer, Cost.Match, result == ManaAffordability.Payable);
+        return result;
+    }
 
     /// <param name="cost">The cost to pay.</param>
     /// <param name="context">Who pays, in which game.</param>
@@ -30,19 +40,25 @@ public sealed class PaymentRequest
     /// <param name="stackEntryId">The stack entry of the spell being cast,
     /// when it has one (display only).</param>
     public PaymentRequest(TotalCost cost, PaymentContext context, ICard? source, Guid? stackEntryId = null)
+        : this(cost, context, source, new PromptSearchBudget(), stackEntryId) { }
+
+    internal PaymentRequest(TotalCost cost, PaymentContext context, ICard? source, PromptSearchBudget budget, Guid? stackEntryId = null)
     {
+        _budget = budget;
         Cost = cost ?? throw new ArgumentNullException(nameof(cost));
         Context = context ?? throw new ArgumentNullException(nameof(context));
         Source = source;
         StackEntryId = stackEntryId;
-        _proposal = new Lazy<PaymentPlan?>(() => Payment.Propose(Cost, Context));
+        _proposal = new Lazy<PaymentPlan?>(() => Payment.Propose(Cost, Context, new SearchLimitStatus(_budget), out _proposalSteps));
         // Floating mana that pays leaves nothing for a source to pay. Proving that
         // of each source beside a filter and several Treasures is a long search.
         _options = new Lazy<ManaPaymentOptions>(() =>
         {
             if (FloatingManaPays && AutoPayAvailable) return new([], null, []);
+            var proposal = Proposal;
             var options = Context.Search.OptionsFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer),
-                Cost.Spend, Context.Exclude, AutoPayAvailable);
+                Cost.Spend, Context.Exclude, proposal is not null, _budget, _proposalSteps,
+                proposal?.Other.Any(choice => choice is PhyrexianLife) == true);
             return !AutoPayAvailable && _affordability == ManaAffordability.Stopped
                 ? options with { AutoPayUnavailable = SearchStopped } : options;
         });
@@ -156,8 +172,10 @@ public sealed class PaymentRequest
             return check.Problem ?? (check.Unpayable is { } why
                 ? new(ManaPaymentProblemKind.SourcesDoNotPay, [], why) : null);
         }
-        return EmptyAnswerPays ? null : Affordability == ManaAffordability.Stopped ? SearchStopped
-            : Context.Search.WhyNoAutoPay(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer), Cost.Spend, Context.Exclude);
+        if (EmptyAnswerPays) return null;
+        return _options.IsValueCreated ? Options.AutoPayUnavailable
+            : Affordability == ManaAffordability.Stopped ? SearchStopped
+            : Context.Search.WhyNoAutoPay(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer), Cost.Spend, Context.Exclude, _budget);
     }
 
     /// <summary>
@@ -186,6 +204,8 @@ public sealed class PaymentRequest
     {
         witness = null;
         ArgumentNullException.ThrowIfNull(sources);
+        if (sources.Count == 0 && Cost.ManaToPay.PhyrexianPips.Count == 0 && phyrexianLife is not { Count: > 0 })
+            return Check(PaymentAnswer.Proposed);
         if (sources.Count == 0 && phyrexianLife is not { Count: > 0 } && !AutoPayAvailable
             && Affordability == ManaAffordability.Stopped) return SearchStopped;
         return RefusalFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer),

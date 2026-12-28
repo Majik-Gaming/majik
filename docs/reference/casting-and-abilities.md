@@ -498,7 +498,7 @@ Once the characteristic read proves control and type stable through the proposed
 
 The stability proof follows the characteristics each effect reads and writes (CR 613). An anthem's power and toughness do not change a grant that reads creature type, control and counters. A change to an activated-ability grant does not register a mana trigger. For a proposed departure, the proof checks whether the departing object can satisfy a selector or contribute to a count such as devotion. It retains order when a relevant change remains possible.
 
-When the automatic search stops, the mana prompt includes sources that may still contribute and explains the uncertainty. An answer that names sources gets its own bounded search. Squad and X prompts show a mana maximum only when a search proves it. The announced amount still goes through the ordinary cost check (CR 601.2b, 601.2g–h, 702.157a).
+The mana prompt shares one 2,000-state search allowance across its proposal, affordability, source list and auto-pay explanation. Cost notes use the selected proposal. When a list search stops, the prompt keeps possible contributors and explains the uncertainty. An answer that names sources gets its own bounded search. Squad and X prompts show a mana maximum only when a search proves it. The announced amount still goes through the ordinary cost check (CR 601.2b, 601.2g–h, 702.157a).
 
 A named source may appear more than once in a mana payment. An ability with a chosen sacrifice or discard asks separately for each occurrence before the first one is activated. Auto-pay still leaves those choices to the payer. A life-for-mana permission from a resolving spell lasts until cleanup, and each activation spends the life named on that permission.
 
