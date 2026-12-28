@@ -236,8 +236,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => (sorceryWindow || IsInstantSpeed(c)) && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c) || AttackProtectionPolicy.HasWorthwhileMode(ctx, c)))
-            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || TurnChangePolicy.IsForCombat(c, ctx))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c))
+                && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c) || AttackProtectionPolicy.HasWorthwhileMode(ctx, c)))
+            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || IsCombatCast(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
             .ToList();
@@ -253,7 +254,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (topCast != null
             && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
-            && (!ownCombat || TurnChangePolicy.IsForCombat(topCast, ctx))
+            && (!ownCombat || IsCombatCast(topCast, ctx))
             && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, topCast) || AttackProtectionPolicy.HasWorthwhileMode(ctx, topCast))
             && (sorceryWindow || IsInstantSpeed(topCast))
             && !_failedThisTurn.Contains(topCast.InstanceId)
@@ -276,7 +277,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 if (way.Card is not Card { Definition.HasSplitSpellFaces: true } || !pool.Contains(way.Card)
                     || dry.Offer(way) is null) continue;
                 var cast = new PriorityAction.CastSpell(way.Card, [], AlternativeCost: way.Alternative);
-                if (!CastJudge.AsAnnounced(ctx, cast, view => (!ownCombat || TurnChangePolicy.IsForCombat(way.Card, view))
+                if (!CastJudge.AsAnnounced(ctx, cast, view => (!ownCombat || IsCombatCast(way.Card, view))
                         && (view.SpellDefinitions?.Invoke(way.Card, view.Self) is not { } half
                             || TargetPoolDefaults.HasOpposingStackTarget(half, view)))) continue;
                 bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.CheapestTotal));
@@ -607,7 +608,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility idle || idle.WouldChangeAnythingNow(ctx))
             // Nor a return to hand that could only take back its own permanents for nothing.
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility returning
-                || ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx))
+                || ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx)
+                    && PhaseOutPolicy.WorthActivating(returning, ctx))
             // Nor one whose other costs take what the bot would rather keep.
             .Where(a => ObjectCostActivationPolicy.WorthActivating(a, self, ctx))
             // CR 701.21a — not a sacrifice that buys less than it gives up.
@@ -658,6 +660,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             || (Targeting.TargetFeasibility.HasLegalTargets(definition, ctx, card)
                 && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx));
     }
+
+    private static bool IsCombatCast(ICard card, GameContext game) =>
+        TurnChangePolicy.IsForCombat(card, game) || PhaseOutPolicy.ProtectsInCombat(game, card);
 
     private static bool IsCastableSpell(ICard c) =>
         CurrentCharacteristics.HasType(c, CardType.Creature)
@@ -1155,7 +1160,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
+        CastJudge.WaitsForPhasingEntry(ctx, card)
+        || CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
         || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
             && (CastJudge.WaitsForOwnMainBonus(ctx, card, definition)
                 || !CastJudge.HasPayableAim(ctx, card, definition, alternative)

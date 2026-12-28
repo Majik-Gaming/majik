@@ -24,5 +24,6 @@ internal sealed class UpToGoadRow : TriggerInstructionRow
         && effect is EffectDef.Goad { Who: Affected.Target { Distributive: var several } }
         && several == (target.Max > 1);
 
-    internal override bool Joins(EffectDef effect) => false;
+    // CR 608.2c: it reads nothing an earlier step did.
+    internal override bool Joins(EffectDef effect) => Matches(effect);
 }

@@ -164,7 +164,16 @@ public sealed partial class ProtectedAttackPairsInAGameTests
         Assert.NotNull(game.Services.Effects.ForbiddenAttack(attacker, game.Alice));
         if (phase)
         {
-            PhaseGroups.Apply([attacker], []);
+            attacker.ClearSummoningSickness();
+            Assert.Contains(attacker, Request(game.Carol).Eligible);
+            var phaseSpell = game.Place(game.Alice, "Slip Out the Back", ZoneType.Hand);
+            game.AddMana(game.Alice, "U");
+            Assert.True(await game.CastAsync(game.Alice, phaseSpell, attacker));
+            await game.ResolveAsync();
+            Assert.True(attacker.IsPhasedOut);
+            Assert.Equal(1, attacker.Counters.Count(counter));
+            Assert.DoesNotContain(attacker, Request(game.Carol).Eligible);
+            Assert.Null(game.Services.Effects.ForbiddenAttack(attacker, game.Alice));
             PhaseGroups.Apply([], [attacker]);
         }
         else

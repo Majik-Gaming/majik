@@ -37,6 +37,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         if (AttackedPlayerRewardsInAGameTests.Selects(row)) return AttackedPlayerRewardsInAGameTests.PlayEnchantLine(name);
         if (ControllerAuraCardsInAGameTests.Selects(row)) return ControllerAuraCardsInAGameTests.Play(name);
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
+        if (PhasingAurasInAGameTests.Selects(row)) return PhasingAurasInAGameTests.Play(name, 2);
         if (GroupAttackRequirementCase.Enchants(row)) return GroupAttackRequirementCase.CastAura(row);
         if (StaticCombatPairCase.ReadsAura(row)) return StaticCombatPairCase.CastAura(row);
         if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
@@ -68,6 +69,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || StaticCountBonusInAGameTests.Enchants(card)
         || StaticDoesNotUntapProofTests.Enchants(card)
         || TapHostAndCrownInAGameTests.OnlyTapsItsHost(card)
+        || PhasingAurasInAGameTests.Selects(card)
         || OrdinaryCreatureAuraInAGameTests.Selects(card)
         || AttachedLayerTransformationInAGameTests.Selects(card)
         || PutCountersActivationTimingTests.SelectsEnchant(card)

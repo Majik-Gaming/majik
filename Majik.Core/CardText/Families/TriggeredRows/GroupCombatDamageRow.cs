@@ -11,6 +11,8 @@ internal sealed class GroupCombatDamageRow : TriggerEventRow
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.NewToken | TriggerOffer.Source
         | TriggerOffer.SourcePermanent | TriggerOffer.Player | TriggerOffer.Once;
 
-    internal override bool Matches(TriggerDef trigger) =>
+    internal override bool Matches(TriggerDef trigger) => IsGroupedHit(trigger);
+
+    internal static bool IsGroupedHit(TriggerDef trigger) =>
         trigger is TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer;
 }

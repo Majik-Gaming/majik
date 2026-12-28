@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reality Ripple	hash	9e05364086e09ca7	
+Reality Ripple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Reality Ripple	1	family:spell-instruction(phase-out;target artifact%2C creature%2C or land phases out)	Target artifact, creature, or land phases out.

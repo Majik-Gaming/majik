@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crystal Golem	hash	7595965ab1e48517	
+Crystal Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 3/3
+Crystal Golem	1	family:triggered(watched-event;At the beginning of your end step^ ~ phases out.)	At the beginning of your end step, this creature phases out.
