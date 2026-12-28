@@ -5,7 +5,11 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 701.44, 400.7. Every repetition names the exact same object, using its history if it left.</summary>
+    /// <summary>
+    /// CR 701.44. The source, a permanent named by the firing, or a legal target (CR 608.2b) explores. Every
+    /// repetition names the exact same object: it and its last controller stay the explorer after it leaves
+    /// (CR 400.7, 701.44c).
+    /// </summary>
     internal sealed record ExploreTriggeringPermanent(Affected? Who = null, int Count = 1) : EffectDef
     {
         private static readonly Affected EventObject = new Affected.TriggeringPermanent();

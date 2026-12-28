@@ -20,12 +20,16 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     // More than enough to find a card whose definition holds the line.
     private const int MostTried = 12;
 
-    // Families with a separate reason to test the missing line outside a whole-card definition.
+    private const string NotBuiltFromADefinition = "no card with this line, all of whose lines have a game, is built from a definition";
+
+    // Families whose line no card of theirs can be built without, with the reason. Each is checked to be so.
     private static readonly Dictionary<string, string> NothingToRemove = new(StringComparer.Ordinal)
     {
         ["partner"] = "a deck-building rule the deck check reads from the printed text (CR 702.124a); "
             + "PartnerLinesInAGameTests changes the text",
         ["attached-blocking-grant"] = "no card with this line is built from a definition",
+        ["connive"] = NotBuiltFromADefinition,
+        ["proliferate"] = NotBuiltFromADefinition,
         ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
             + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };
@@ -174,6 +178,9 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         }
 
         tried.Should().BeEmpty($"the game of {family} notices a card without one of its abilities");
+        // No card was altered, so nothing was shown: that has to be a decision, not the family having lost its cards.
+        NothingToRemove.Should().ContainKey(family,
+            $"no card of {family} has an ability to take off; find why, or give the reason in {nameof(NothingToRemove)}");
     }
 
     private bool Noticed(Exception? failure, string family)

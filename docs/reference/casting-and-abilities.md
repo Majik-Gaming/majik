@@ -951,15 +951,6 @@ grammar or another row claims. The tests take one new file each: `RecordCase<T>`
 
 A pair the game cannot play declares why in its `TriggerInstructionGame.Excludes` override, beside its example words in `Majik.Core.Api.Tests/Families/TriggeredRows/`. Put a reason that applies across instructions in the corresponding `TriggerEventGame` file. Cite the applicable rule and narrow the exclusion to the heads and words that need it. `OnlyWhatTheEventCannotGiveIsLeftOut` checks both directions against the parsed product and identifies the fixture file for each mismatch. For example, an instruction played only after the source's own attack declares `at is SelfAttackEventGame ? null : "CR 508.3a: ..."`, and one that changes its source returns `at.CannotChangeSource`. A new event says what it supplies, and the instructions already there read it: `NamesPlayer` ("that player"), `ItNamesSource` ("it"), `CannotChangeSource` (the source is no permanent to change), `CopyEntersAgain` (a new copy would be the next event) and `NoCombatDamageAmount` (null when one hit supplies its damage). `TriggerProductInAGameTests` itself is not edited. `TriggerOffer` uses flags in the matching path. Give a new flag an unused bit in `TriggerProduct.cs`. `TriggerOfferGuardTests` checks the values as part of `tools/full-check.sh`.
 
-A becomes-tapped trigger watches `PermanentTappedEvent` (CR 603.2e, 701.26a). The event follows the
-state change, including a tap paid during announcement, and the firing waits for priority (CR 603.3b).
-The record can name its own source, an attachment's host, or a permanent matching the printed noun and
-controller. It stamps the tapped incarnation. Mana production is a separate trigger event (CR 106.12a).
-
-Explore uses the same instruction for the source, a permanent named by the firing, or a legal target
-(CR 608.2b, 701.44). The original object and its last controller remain the explorer after it leaves
-(CR 400.7, 701.44c). The public reveal and the nonland choice use the existing explore action and prompt.
-
 A type that creates a spell cast during resolution declares `[CastsWhileResolving]` on the type (CR 608.2g). `CastPermissionGuardTests` checks that each use of the resolving cast permission has a declaration and that each declaration has a use.
 
 A controller's instant or sorcery cast can put a named counter on the source. A strict upper bound reads that kind of counter on the original source at the cast and again as the trigger resolves (CR 122.1, 603.4, 608.2h). If the source has left, the condition uses its last known count. Placement requires the same battlefield object (CR 400.7). Counter replacements can increase a permitted placement past the threshold (CR 614.1, 614.16).

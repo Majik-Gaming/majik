@@ -515,13 +515,15 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var payer = Owed > 0 && PaysLifeAhead(ability) ? this with { DirectDamage = DirectDamage - Owed } : this;
         if (energy > Energy || !payer.CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
             yield break;
-        if (keepLastLife && damage > 0 && !HasLife(damage + life + reservedLife, keepLastLife: true)) yield break;
+        // A trigger on the tap deals its damage after the payment: it counts only against a last life that is kept.
+        var waiting = keepLastLife ? ManaAbilityCosts.TapDamage(ability) : 0;
+        if (keepLastLife && damage + waiting > 0 && !HasLife(damage + waiting + life + reservedLife, keepLastLife: true)) yield break;
 
         var next = this with
         {
             Life = Life - life,
             Energy = Energy - energy,
-            DirectDamage = DirectDamage + damage,
+            DirectDamage = DirectDamage + damage + waiting,
             HasPaidResource = HasPaidResource || life + energy + damage > 0
                 || price is { PlacedCounter: not null } or { RemovedCounter: not null }
                 || ability.CostSacrificesOnlyItsSource || IsOpaque(ability),

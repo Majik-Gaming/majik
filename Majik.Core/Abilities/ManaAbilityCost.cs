@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using Majik.Core.Costs;
+using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -199,6 +201,31 @@ public static class ManaAbilityCosts
 
     /// <summary>The life <paramref name="ability"/> costs; 0 when none.</summary>
     public static int LifeCost(IManaAbility ability) => ability.ExtraCost?.Life ?? 0;
+
+    /// <summary>
+    /// CR 120.3, 603.2 — the damage the source's own "becomes tapped" trigger
+    /// deals its controller when <paramref name="ability"/> taps it (City of
+    /// Brass); 0 when none. Whichever ability taps it, a granted one included.
+    /// It is no part of the cost: the trigger waits until the spell or ability
+    /// has been announced (CR 603.3b), so it never limits what can be paid.
+    /// Only a choice made for the player reads it: auto-pay's order and the
+    /// last life a seat keeps.
+    /// </summary>
+    internal static int TapDamage(IManaAbility ability)
+    {
+        if (!ability.TapsAsCost || ability.Source is not Permanent source) return 0;
+        var damage = 0;
+        foreach (var other in source.Abilities)
+            if (other is TriggeredAbility { Definition: { When: TriggerDef.BecomesTapped { PrintedReference: not null },
+                    Effect: EffectDef.DealDamage { Players: DamagedPlayers.You, Amount: QuantityDef.Fixed { Value: var amount } } } })
+                damage += amount;
+        return damage;
+    }
+
+    /// <summary>The life a player loses for <paramref name="ability"/>: what it
+    /// costs (<see cref="LifeCost"/>) and what its tap deals them
+    /// (<see cref="TapDamage"/>).</summary>
+    internal static int LifeLost(IManaAbility ability) => LifeCost(ability) + TapDamage(ability);
 
     /// <summary>#4148 — a simulated copy's payer declares what the live one declared.</summary>
     internal static void CarryOver(Action<Player> original, Action<Player> copy)

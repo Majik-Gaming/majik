@@ -12,7 +12,12 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record TriggerDef
 {
-    /// <summary>CR 603.2e, 701.26a. A real tap of the source, its host, or one matching permanent.</summary>
+    /// <summary>
+    /// CR 603.2e, 701.26a. A real tap of the source, its host, or one matching permanent: it watches
+    /// <see cref="PermanentTappedEvent"/>, which follows the state change, a tap paid during announcement
+    /// included; the firing then waits for priority (CR 603.3b). It stamps the tapped incarnation. Tapping
+    /// for mana is another trigger event (CR 106.12a).
+    /// </summary>
     public sealed record BecomesTapped(string? PrintedReference = null, ObjectFilter? What = null,
         TriggerPlayer Whose = TriggerPlayer.APlayer, bool Another = false, string? Attached = null, bool SaysWhen = false)
         : TriggerDef
