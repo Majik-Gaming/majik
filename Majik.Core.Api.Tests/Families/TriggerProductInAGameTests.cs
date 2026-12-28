@@ -75,6 +75,7 @@ public sealed class TriggerProductInAGameTests
     [InlineData("When this creature enters", "create a token that's a copy of this creature", false)]
     [InlineData("Whenever another creature you control enters", "create a token that's a copy of that creature", false)]
     [InlineData("Whenever another nontoken creature you control enters", "create a token that's a copy of that creature", true)]
+    [InlineData("Whenever this creature or another nontoken creature you control enters", "create a token that's a copy of this creature", false)]
     [InlineData("Whenever this creature attacks", "create a token that's a copy of this creature", true)]
     [InlineData("Whenever this creature attacks", "create a token that's a copy of that creature", false)]
     public void ACopyNeedsAnEventItsTokenCannotMakeAgain(string head, string words, bool allowed) =>
