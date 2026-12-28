@@ -67,32 +67,43 @@ public static class AttackRewardPolicy
         {
             var trigger = triggers[i];
             if (HitCount(trigger, attacker) is not null
-                || ReferenceEquals(trigger.Source, attacker) && LinkedGraveyardExilePolicy.LinkedReturn(trigger) is not null)
+                || ReferenceEquals(trigger.Source, attacker) && (LinkedGraveyardExilePolicy.LinkedReturn(trigger) is not null
+                    || CombatHitDamagePolicy.Instruction(trigger.Definition) is not null))
                 return true;
         }
         return false;
     }
 
     /// <summary>Value the rewards from a hit that the public battlefield cannot block (CR 510.2, 608.2h).</summary>
-    public static double OnOpenHit(Permanent attacker, Player defender)
+    public static double OnOpenHit(Permanent attacker, Player defender) => OnOpenHit(attacker, defender, out _);
+
+    /// <summary>Include the value of damage the triggered instruction sends across the table.</summary>
+    public static double OnOpenHit(Permanent attacker, Player defender, out int damageWorth)
     {
+        damageWorth = 0;
         if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return 0;
         var counters = 0;
         double linkedReturn = 0;
+        var pressure = 0;
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
             if (!ReferenceEquals(trigger.Source, attacker)) continue;
             var count = HitCount(trigger, attacker);
             var linked = LinkedGraveyardExilePolicy.LinkedReturn(trigger);
-            if ((count is null && linked is null) || !trigger.IsActiveFace()
+            var damageEffect = CombatHitDamagePolicy.Instruction(trigger.Definition);
+            if ((count is null && linked is null && damageEffect is null) || !trigger.IsActiveFace()
                 || !attacker.EffectiveAbilities.Contains(trigger)) continue;
             if (count is not null) counters += count.Measure(attacker, attacker.Ref, defender);
             if (linked is not null) linkedReturn += LinkedGraveyardExilePolicy.HitReward(attacker, trigger, linked);
+            if (damageEffect is not null && attacker.Controller is { } controller)
+                pressure += CombatHitDamagePolicy.Pressure(damageEffect, attacker, controller, defender, attacker.CombatDamagePower());
         }
 
-        if ((counters == 0 && linkedReturn == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
-        return linkedReturn + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
+        if ((counters == 0 && linkedReturn == 0 && pressure == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
+        damageWorth = pressure;
+        return damageWorth + linkedReturn
+            + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
     }
 
     internal static bool CanHitPlayerUnblocked(Permanent attacker, Player defender)

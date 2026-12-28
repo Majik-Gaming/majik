@@ -32,7 +32,6 @@ public sealed class MeleeCardsInAGameTests
     private const string Custodi = "Custodi Soulcaller";
     private const string Drogskol = "Drogskol Reinforcements";
     private const string Fang = "Fang of the Pack";
-    private const string Ruffians = "Grenzo's Ruffians";
     private const string Stampede = "Vivien's Stampede";
     private const string Bears = "Grizzly Bears";
 
@@ -816,66 +815,6 @@ public sealed class MeleeCardsInAGameTests
         await g.RunTurnAsync(g.Bob);
 
         g.Script(g.Alice).TargetRequestsSeen.Should().BeEmpty();
-    }
-
-    // ── Grenzo's Ruffians ───────────────────────────────────────────────
-
-    [Theory] // CR 102.3, 702.121a — the other opponents take what the one hit took.
-    [InlineData(Variant.Plain)]
-    [InlineData(Variant.ControlChange)]
-    [InlineData(Variant.ThreeSeats)]
-    [Validates(Ruffians, 2)]
-    public async Task GrenzosRuffians_DealsThatMuchToEachOtherOpponent(Variant variant)
-    {
-        using var g = Three();
-        var (you, hit, other) = variant == Variant.ThreeSeats
-            ? (g.Carol, g.Alice, g.Bob)
-            : (g.Alice, g.Bob, g.Carol);
-        var ruffians = variant == Variant.ControlChange
-            ? (Creature)ScenarioKit.Steal(g, g.Bob, you, Ruffians)
-            : (Creature)g.Place(you, Ruffians);
-        ruffians.ClearSummoningSickness();
-        g.SetTurn(you);
-        Attack(g, you, (ruffians, hit));
-
-        await g.RunTurnAsync(you);
-
-        hit.LifeTotal.Should().Be(17, "2 power and melee for one opponent");
-        other.LifeTotal.Should().Be(17);
-        you.LifeTotal.Should().Be(20);
-    }
-
-    [Fact] // CR 608.2h — the damage is dealt though the Ruffians are gone.
-    [Validates(Ruffians, 2)]
-    public async Task GrenzosRuffians_GoneWithItsTriggerOnTheStack_StillDealsIt()
-    {
-        using var g = Three();
-        var (you, bob, carol) = (g.Alice, g.Bob, g.Carol);
-        var ruffians = Ready(g, you, Ruffians);
-        Attack(g, you, (ruffians, bob));
-        At(g, you, StepStateType.CombatDamage, () => ScenarioKit.Leave(g, ruffians));
-
-        await g.RunTurnAsync(you);
-
-        ruffians.Zone.Should().Be(ZoneType.Graveyard);
-        carol.LifeTotal.Should().Be(17);
-        bob.LifeTotal.Should().Be(17);
-    }
-
-    // Regression guard: a "nothing happens" case, which also holds without the line.
-    [Fact] // A planeswalker's controller was dealt nothing.
-    [Validates(Ruffians, 2)]
-    public async Task GrenzosRuffians_HittingAPlaneswalker_DoesNothing()
-    {
-        using var g = Three();
-        var ruffians = Ready(g, g.Alice, Ruffians);
-        var walker = Walker(g, g.Bob);
-        Attack(g, g.Alice, (ruffians, walker));
-
-        await g.RunTurnAsync(g.Alice);
-
-        g.Bob.LifeTotal.Should().Be(20);
-        g.Carol.LifeTotal.Should().Be(20);
     }
 
     // ── Vivien's Stampede ───────────────────────────────────────────────

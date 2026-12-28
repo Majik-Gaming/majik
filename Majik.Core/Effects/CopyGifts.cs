@@ -127,9 +127,9 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     internal void Add(IAbility ability)
     {
         _abilities.Add(ability);
-        // This is itself a static ability in the copy's copiable values. Adding it also
-        // registers its separate layer-six effect, which grants its child conditionally.
-        if (ability is ConditionalSelfGrant)
+        // A conditional grant registers its child in layer six. Attach the copied station creature
+        // symbol with those grants so their order matches the printed face (CR 707.2, 722.2).
+        if (ability is ConditionalSelfGrant or Definitions.StationCreatureMarker)
             Add(() => target.AddAbility(ability), () => target.RemoveAbility(ability));
         else Add(AbilityEffects.Copied(target, GrantedAbility.Of(ability, "a copied ability"), false, tracking));
     }
