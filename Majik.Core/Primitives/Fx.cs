@@ -352,6 +352,31 @@ public static class Fx
         player.LoseLife(amount);
     }
 
+    /// <summary>CR 119.5 — Set a player's total by gaining or losing the difference, subject to replacements.</summary>
+    public static void MakeLifeTotal(Player player, int total) =>
+        player.AnnounceLifeChange(player.CommitLifeChange(player.PrepareLifeChange(total - player.LifeTotal)));
+
+    /// <summary>CR 119.7–8, 701.12 — Exchange totals as one event. A prohibition on an original gain
+    /// or loss prevents the exchange. A replacement may change what either participant gains or loses.</summary>
+    public static void ExchangeLifeTotals(Player first, Player second)
+    {
+        if (first.HasLost || second.HasLost || first.LifeTotal == second.LifeTotal) return;
+        var gain = first.LifeTotal < second.LifeTotal ? first : second;
+        var loss = ReferenceEquals(first, gain) ? second : first;
+        var amount = loss.LifeTotal - gain.LifeTotal;
+        if (!Rules.LifePayment.CanGain(gain, amount)
+            || loss.Replacements?.Prohibits(new LifeLossIntent(loss, amount)) == true) return;
+
+        var increase = gain.PrepareLifeChange(amount);
+        if (first.HasLost || second.HasLost) return;
+        var decrease = loss.PrepareLifeChange(-amount);
+        if (first.HasLost || second.HasLost) return;
+        var raised = gain.CommitLifeChange(increase);
+        var lowered = loss.CommitLifeChange(decrease);
+        gain.AnnounceLifeChange(raised);
+        loss.AnnounceLifeChange(lowered);
+    }
+
     /// <summary>
     /// CR 119.4 — <paramref name="player"/> pays <paramref name="amount"/> life
     /// for a cost or a "you may pay": they lose that much life and one

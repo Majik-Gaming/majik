@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plague Drone	hash	41acf09aa997e20a	
+Plague Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Demon 3/3
+Plague Drone	1	family:combat-keyword(flying)	Flying
+Plague Drone	2	family:life-gain-replacement(lose)	Rot Fly — If an opponent would gain life, that player loses that much life instead.
