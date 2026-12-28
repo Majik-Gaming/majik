@@ -1,0 +1,6 @@
+card	line	proved by	text
+Command Chair	hash	1f029985fc2f82bf	
+Command Chair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Command Chair	1	family:enters-tapped(this)	This artifact enters tapped.
+Command Chair	2	family:tap-for-mana(3 of any one color)	{T}: Add three mana of any one color.
+Command Chair	3	family:tap-for-mana(the greatest mana value among commanders you control)	{T}: Add X mana of any one color, where X is the greatest mana value among commanders you control.

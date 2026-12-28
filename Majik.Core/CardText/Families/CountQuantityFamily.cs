@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -20,6 +22,12 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
 
     private const string Number = "the number of ";
     private const string ForEach = " for each ";
+
+    internal const string GreatestControlledCommanderWords = "the greatest mana value among commanders you control";
+
+    // CR 903.3d. The designation stays with the card, and the selector uses the current battlefield and controller.
+    internal static readonly QuantityDef ControlledCommanderMaximum = new QuantityDef.InView(
+        Quantity.GreatestManaValue(Selector.Permanents(new ObjectFilter.IsCommander() & ObjectFilter.YouControl)));
     // CR 508.6: a count of the turn's history, not of objects, so it is its own quantity and no CountNoun.
     private static readonly QuantityDef.OpponentsAttackedThisTurn Attacked = new();
 
@@ -44,6 +52,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     {
         var text = phrase.Text;
         if (Printing(text) is { } number) return number;
+        if (text == GreatestControlledCommanderWords) return ControlledCommanderMaximum;
         if (text.StartsWith(Number, StringComparison.Ordinal)) return Counted(text[Number.Length..], plural: true);
         var at = text.IndexOf(ForEach, StringComparison.Ordinal);
         return at > 0 && Printing(text[..at]) is { } each && Counted(text[(at + ForEach.Length)..], plural: false) is { } counted
@@ -65,6 +74,7 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
 
     internal static string? CountedWords(QuantityDef amount)
     {
+        if (amount == ControlledCommanderMaximum) return GreatestControlledCommanderWords;
         var (counted, each) = amount is QuantityDef.Scaled scaled ? (scaled.Inner, (int?)scaled.Multiplier) : (amount, null);
         if (each is < 1 or > Largest) return null;
         if (counted.CountedNoun(plural: each is null) is not { } noun) return null;

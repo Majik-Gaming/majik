@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/CountQuantityFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderCountedTapManaWriterTests	-	CR 903.3d: the maximum over controlled commanders
+Majik.Core/CardText/Families/TapForManaFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderCountedTapManaWriterTests	-	CR 106.1a, 605.3b: a single chosen color for the counted amount
+Majik.Core/CardText/Families/TapForManaFamily.cs	Majik.Core.Api.Tests	class	Families.TapForManaProofTests	-	Play all printed readings of the tap family
+Majik.Core.Api.Tests/Families/CommanderCountedTapManaInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.CommanderCountedTapManaInAGameTests	-	Command Chair in real games and through the facade
+Majik.Core.Api.Tests/Families/SecondEffects/Games/CommanderCountedTapManaSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Second effects for the controller, copy and current mana value
