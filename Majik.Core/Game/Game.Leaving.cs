@@ -139,7 +139,8 @@ public sealed partial class Game
         if (leaving.Count == 0) return;
         using var scope = EnterRegistryScope();
 
-        // CR 104.1, 104.2a, 104.4a: with fewer than two players the game is over.
+        // CR 104.2a — the last player in the game wins at once, and with
+        // nobody left it is a draw (CR 104.4a): the game has ended (CR 104.1).
         var continues = Players.Count(p => !p.HasLost) >= 2;
         var losses = prepared is null
             ? CaptureLosses(leaving, reason, continues)

@@ -49,14 +49,9 @@ public sealed class SimultaneousLossesInAGameTests
         var bus = game.Services.EventBus;
         bus.Subscribe<CardMovedEvent>(move =>
         {
-            if (move.Card == dying)
+            if (move.Card == dying || move.Card == bobs || move.Card == carols)
             {
-                trace.Add("death");
-                RecordDepartureView();
-            }
-            if (move.Card == bobs || move.Card == carols)
-            {
-                trace.Add($"owned:{move.ToZone}");
+                trace.Add(move.Card == dying ? "death" : $"owned:{move.ToZone}");
                 RecordDepartureView();
             }
             if (move.Card == borrowedByBob || move.Card == borrowedByCarol) trace.Add($"borrowed:{move.ToZone}");

@@ -94,7 +94,6 @@ public sealed class DepartureReplayTests
         Assert.Equal(Position(live), Position(replay));
     }
 
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
