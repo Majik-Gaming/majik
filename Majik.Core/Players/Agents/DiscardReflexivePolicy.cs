@@ -1,5 +1,9 @@
 using System.Collections;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -44,12 +48,38 @@ internal static class DiscardReflexivePolicy
 
     internal static int Reward(EffectDef.WhenYouDo reflexive, GameContext game, Player player, ICard source)
     {
-        if (reflexive.Then.Targets is not [var target]
-            || NamedCounterTargetPolicy.MarkerAt(reflexive.Then.Effect, 0) is not { } put) return 0;
+        if (reflexive.Then.Targets is not [var target]) return 0;
+        var marker = NamedCounterTargetPolicy.MarkerAt(reflexive.Then.Effect, 0);
         var best = 0;
         foreach (var candidate in TargetEvaluator.Candidates(target, game, new TargetChooser(player, source)))
-            best = Math.Max(best, NamedCounterTargetPolicy.Value(candidate, put.Count, put.Counter, player));
+        {
+            var value = marker is not null
+                ? NamedCounterTargetPolicy.Value(candidate, marker.Count, marker.Counter, player)
+                : RewardOf(reflexive.Then.Effect, candidate, player);
+            best = Math.Max(best, value);
+        }
         return best;
+    }
+
+    private static int RewardOf(EffectDef effect, object candidate, Player player)
+    {
+        if (candidate is Permanent permanent && permanent.Controller is { } controller)
+        {
+            if (controller == player && effect is EffectDef.PutCounters put)
+                return CounterWords.HolderValue(permanent, put.Counter) > 0 ? 2 : 0;
+            if (!ContextOpponents.AreOpposed(player, controller) || effect is not EffectDef.DealDamage damage)
+                return 0;
+
+            var lethal = permanent.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(permanent)
+                ? permanent.GetEffectiveToughness() - permanent.MarkedDamage : int.MaxValue;
+            if (CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))
+                lethal = Math.Min(lethal, permanent.Counters.Count(CounterType.Loyalty));
+            // A variable amount will be set by the discarded card. A fixed hit can be valued now.
+            return damage.Amount is QuantityDef.Fixed amount ? amount.Value >= lethal ? 5 : 0
+                : lethal < int.MaxValue ? 2 : 0;
+        }
+        return candidate is Player opponent && ContextOpponents.AreOpposed(player, opponent)
+            && effect is EffectDef.MillTarget ? 2 : 0;
     }
 
     internal static ICard? Pick(Player player, Choices choices, bool optional)
@@ -67,8 +97,9 @@ internal static class DiscardReflexivePolicy
         var spellCost = int.MaxValue;
         var spellReward = 0;
 
-        foreach (var card in choices)
+        for (var i = 0; i < choices.Count; i++)
         {
+            var card = choices[i];
             if (IsLand(card))
             {
                 firstLand ??= card;

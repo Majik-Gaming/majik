@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Stack;
@@ -67,7 +68,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     {
         var lines = FamilyCards.PoolLines().SelectMany(c => c.Lines.Select(line =>
             (c.Card, Line: line, Reading: Family.Read(c.Card, line.RecordText)))).Where(l => l.Reading is not null).ToArray();
-        lines.Should().HaveCount(50);
+        lines.Should().HaveCount(52);
         lines.Count(l => ActivatedLootFamily.PartitionOf(l.Reading!) == Two).Should().Be(4);
         foreach (var (card, line, reading) in lines)
         {
@@ -229,18 +230,32 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
         var table = Table.Of(game);
         var source = table.Put(name);
         Ability(source).Label.Should().Be(printed.Text);
-        var reflexive = ActivatedLootFamily.PartitionOf(printed.Reading) == Reflexive;
-        await Play(game, table.You, source, mana, tap, count, newest: !reflexive, leave, reflexive);
+        var reflexive = ActivatedLootProof.ReflexiveOf(printed.Reading);
+        await Play(game, table.You, source, mana, tap, count, newest: reflexive is null, leave, reflexive);
     }
 
     internal static async Task Play(TestGame game, Player you, Permanent source, string mana, bool tap, int count, bool newest,
-        bool leave = false, bool reflexive = false)
+        bool leave = false, EffectDef.WhenYouDo? reflexive = null)
     {
         var ability = Ability(source);
         ability.TargetRequests.Should().BeEmpty();
         var wasTapped = source.IsTapped;
-        var old = game.Place(you, reflexive ? "Shock" : "Memnite", ZoneType.Hand);
-        var target = reflexive ? (Permanent)game.Place(you, "Sol Ring") : null;
+        var reward = reflexive?.Then.Effect;
+        var oldName = reward switch
+        {
+            EffectDef.RestrictCombat => "Grizzly Bears",
+            EffectDef.MillTarget => "Colossal Dreadmaw",
+            null => "Memnite",
+            _ => "Shock",
+        };
+        var old = game.Place(you, oldName, ZoneType.Hand);
+        object? target = reward switch
+        {
+            EffectDef.PutCounters => game.Place(you, "Sol Ring"),
+            EffectDef.RestrictCombat => game.Place(you, "Hill Giant"),
+            EffectDef.MillTarget => game.Players.First(player => player != you),
+            _ => null,
+        };
         if (target is not null) game.Script(you).QueueTargets([target]);
         source.ClearSummoningSickness();
         var library = you.Zones.Library.GetCards().ToArray();
@@ -281,11 +296,19 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
             .Should().ContainSingle().Which.Should().BeOfType<ChooseOne<ICard>>().Which;
         choice.For.Should().BeSameAs(you);
         choice.Optional.Should().BeFalse();
-        if (target is not null) target.Counters.Count(CounterType.Charge).Should().Be(2);
+        switch (reward)
+        {
+            case EffectDef.PutCounters put:
+                ((Permanent)target!).Counters.Count(put.Counter).Should().Be(put.Count);
+                break;
+            case EffectDef.RestrictCombat:
+                game.Services.Effects.HasRestriction((Permanent)target!, CombatRestriction.CannotBeBlocked).Should().BeTrue();
+                break;
+        }
         foreach (var other in others)
         {
             other.Player.Zones.Hand.GetCards().Should().Equal(other.Hand);
-            other.Player.Zones.Library.GetCards().Should().Equal(other.Library);
+            other.Player.Zones.Library.GetCards().Should().Equal(other.Library.Skip(other.Player == target ? 6 : 0));
         }
     }
 

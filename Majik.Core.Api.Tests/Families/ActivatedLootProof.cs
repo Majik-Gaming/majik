@@ -36,8 +36,9 @@ public sealed class ActivatedLootProof : WholeLineProof<ActivatedLootFamily>
         var artifact = (Permanent)scene.Game.Place(scene.You, DefinitionBuild.Build(definition.Build(), scene.You));
         var (mana, tap, count) = Parameters(original);
         if (!tap) Fx.Tap(artifact, scene.You);
-        var reflexive = PartitionOf(original) == ActivatedLootFamily.Reflexive;
-        await ActivatedLootProofTests.Play(scene.Game, scene.You, artifact, mana, tap, count, newest: !reflexive, reflexive: reflexive);
+        var reflexive = ReflexiveOf(original);
+        await ActivatedLootProofTests.Play(scene.Game, scene.You, artifact, mana, tap, count,
+            newest: reflexive is null, reflexive: reflexive);
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
@@ -47,6 +48,12 @@ public sealed class ActivatedLootProof : WholeLineProof<ActivatedLootFamily>
         after[0].Hand.Should().Equal(PartitionOf(node) == ActivatedLootFamily.Reflexive
             ? ScenarioKit.Library.Take(count) : new[] { "Memnite" }.Concat(ScenarioKit.Library.Take(count - 1)));
     }
+
+    internal static EffectDef.WhenYouDo? ReflexiveOf(LineReading node) =>
+        FamilyRegistry.Reader<ActivatedLootFamily>().Define(node)?.SingleOrDefault() is ActivatedAbilityDef
+        {
+            Effect: EffectDef.Sequence { Steps: [EffectDef.Draw, EffectDef.WhenYouDo reflexive] },
+        } ? reflexive : null;
 
     internal static (string Mana, bool Tap, int Count) Parameters(LineReading node)
     {
@@ -60,8 +67,12 @@ public sealed class ActivatedLootProof : WholeLineProof<ActivatedLootFamily>
         var tail = parts.Length == 5 ? $";{parts[3]};{parts[4]}" : "";
         if (parts.Length == 5)
         {
-            yield return node with { Parameters = node.Parameters.Replace("nonland card", "creature card", StringComparison.Ordinal) };
-            yield return node with { Parameters = node.Parameters.Replace("two charge counters", "three charge counters", StringComparison.Ordinal) };
+            if (parts[4].Contains("nonland card", StringComparison.Ordinal))
+                yield return node with { Parameters = node.Parameters.Replace("nonland card", "creature card", StringComparison.Ordinal) };
+            if (parts[4].Contains("creature card", StringComparison.Ordinal))
+                yield return node with { Parameters = node.Parameters.Replace("creature card", "land card", StringComparison.Ordinal) };
+            if (parts[4].Contains("two charge counters", StringComparison.Ordinal))
+                yield return node with { Parameters = node.Parameters.Replace("two charge counters", "three charge counters", StringComparison.Ordinal) };
         }
         yield return node with { Parameters = $"{parts[0]}{{1}};{parts[1]};{parts[2]}{tail}" };
         yield return node with { Parameters = $"{parts[0]};{(parts[1] == "1" ? "0" : "1")};{parts[2]}{tail}" };

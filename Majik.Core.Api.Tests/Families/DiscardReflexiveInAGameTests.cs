@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -127,6 +128,27 @@ public sealed partial class DiscardReflexiveInAGameTests
         (discards.Single().Card == spell).Should().Be(usefulTarget);
         target.Counters.Count(CounterType.Charge).Should().Be(usefulTarget ? 3 : 1);
         rival.Counters.Count(CounterType.Charge).Should().Be(0);
+    }
+
+    [Theory, SecondEffectCase]
+    [InlineData(4)]
+    public async Task AGraveyardReplacementStillLetsSevenOfNineTrigger(int seats)
+    {
+        using var seatFloor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
+        var source = (Permanent)game.Place(game.Alice, Seven);
+        source.ClearSummoningSickness();
+        var card = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        var target = (Permanent)game.Place(game.Carol, "Sol Ring");
+        await ScenarioKit.PutReplacement(game, game.Bob, "Rest in Peace");
+        game.Script(game.Alice).QueueFromHand(card);
+        game.Script(game.Alice).QueueTargets([target]);
+
+        (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        card.Zone.Should().Be(ZoneType.Exile);
+        target.Counters.Count(CounterType.Charge).Should().Be(2);
     }
 
     private static async Task ResolveActivation(TestGame game)

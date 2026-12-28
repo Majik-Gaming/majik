@@ -26,9 +26,12 @@ public static class CurrentCharacteristics
             ? permanent.GetEffectiveColors()
             : CardColors.GetColors(card);
 
-    public static int ManaValue(Card card, ObjectRef reference) => TrackedObject.StillNames(card, reference) && card is not Permanent { IsPhasedOut: true }
-        ? ManaValue(card)
-        : ObjectViews.LastSeen(card, reference)?.DamageCharacteristics?.ManaValue ?? 0;
+    public static int ManaValue(Card card, ObjectRef reference) => ManaValue(card, reference, 0);
+
+    internal static int ManaValue(Card card, ObjectRef reference, int lastKnown) =>
+        TrackedObject.StillNames(card, reference) && card is not Permanent { IsPhasedOut: true }
+            ? ManaValue(card)
+            : ObjectViews.LastSeen(card, reference)?.DamageCharacteristics?.ManaValue ?? lastKnown;
 
     public static IReadOnlySet<ManaColor> Colors(Card card, ObjectRef reference) => TrackedObject.StillNames(card, reference) && card is not Permanent { IsPhasedOut: true }
         ? Colors(card)

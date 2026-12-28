@@ -2,3 +2,5 @@ Majik.Core/Definitions/Effects/WhenYouDo.cs	Majik.Core.Api.Tests	class	Families.
 Majik.Core/CardText/Families/ActivatedLootFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedLootProofTests	-	Loot readings and printed activation games
 Majik.Core/Primitives/DiscardChoice.cs	Majik.Core.Tests	class	Primitives.DiscardChoiceTests	-	Ordinary discard choices and grouping
 Majik.Core/Players/Agents/DiscardReflexivePolicy.cs	Majik.Core.Api.Tests	class	Families.DiscardReflexiveInAGameTests	-	Both bots compare the discard and its public reward
+Majik.Core/CardText/Families/SpellInstructionRows/DiscardReflexiveSpellRow.cs	Majik.Core.Api.Tests	class	Families.DiscardReflexiveSpellProofTests	-	Printed discard spells resolve independent damage triggers
+Majik.Core/CardText/Families/TriggeredRows/DrawDiscardReflexiveRow.cs	Majik.Core.Api.Tests	class	Families.DiscardReflexiveTriggerProductTests	-	Each compatible watched event makes a separately targeted trigger

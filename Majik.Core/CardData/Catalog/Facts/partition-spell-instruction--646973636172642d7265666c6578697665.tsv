@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	discard-reflexive	Baseline	passed	DiscardReflexiveSpellProofTests.TheDiscardMakesItsOwnDamageTrigger	-
+spell-instruction	discard-reflexive	ControlChange	passed	DiscardReflexiveSpellProofTests.TheTriggerBelongsToTheCaster	-
+spell-instruction	discard-reflexive	LastKnownInformation	passed	DiscardReflexiveSpellProofTests.DamageAfterTheSpellLeavesTheStackUsesItsSource	-
+spell-instruction	discard-reflexive	ThreeSeats	passed	DiscardReflexiveSpellProofTests.TheTriggerCanTargetAcrossTheTable	-
+spell-instruction	discard-reflexive	Replacement	passed	DiscardReflexiveSpellProofTests.ExilingTheDiscardedCardDoesNotPreventTheTrigger	-
+spell-instruction	discard-reflexive	Copy	passed	DiscardReflexiveSpellProofTests.EachCopyDiscardsAndTriggersForItsController	-

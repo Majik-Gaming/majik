@@ -89,6 +89,8 @@ public abstract partial record EffectDef
         /// <summary>Other instructions that finish before the printed reflexive clause is created (CR 608.2c).</summary>
         public EffectDef? Continuation { get; }
 
+        internal override string? SelfWords => Then.Effect.SelfWords ?? Continuation?.SelfWords ?? Action.SelfWords;
+
         internal override TriggerOffer EventAmountNeeds => Action.EventAmountNeeds
             | (Continuation?.EventAmountNeeds ?? TriggerOffer.None);
 
@@ -107,8 +109,11 @@ public abstract partial record EffectDef
         {
             var result = await Action.ResolveAction(context, this).ConfigureAwait(false);
             var (count, card) = Condition.Match(result, context);
-            var named = card is not null && ActionResultCondition.HasCharacteristics(card)
-                ? new TriggeringObject(card, card.Ref) : null;
+            TriggeringObject? named = null;
+            if (card is not null && ActionResultCondition.HasCharacteristics(card))
+                named = Action is Discard
+                    ? new TriggeringObject.Discarded(card, card.Ref, CurrentCharacteristics.ManaValue(card))
+                    : new TriggeringObject(card, card.Ref);
             if (Continuation is not null) await Continuation.Resolve(context).ConfigureAwait(false);
             if (count == 0 || context.SourceCard is not { } source) return;
 

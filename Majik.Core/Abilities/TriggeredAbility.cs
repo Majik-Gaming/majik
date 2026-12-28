@@ -600,7 +600,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>Stamp an object of <paramref name="card"/> that the trigger event
     /// named and that may be gone already (the permanent that left).</summary>
     public void SetTriggeringObject(Cards.Card card, ObjectRef named) =>
-        Firing = Firing with { Object = new TriggeringObject(card, named) };
+        SetTriggeringObject(new TriggeringObject(card, named));
+
+    internal void SetTriggeringObject(TriggeringObject named) => Firing = Firing with { Object = named };
 
     /// <summary>
     /// CR 603.2 / 119.9 / 608.2h — the "that much" / "that many" of the trigger

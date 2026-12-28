@@ -78,7 +78,7 @@ public static class ReflexiveTrigger
         TriggeringObject? named = null, int? amount = null)
     {
         var trigger = frame.Build(source, controller);
-        if (named is not null) trigger.SetTriggeringObject(named.Card, named.Object);
+        if (named is not null) trigger.SetTriggeringObject(named);
         if (amount is not null) trigger.SetTriggeringAmount(amount);
         return FireAsync(trigger, rc, new(rc.SourceObject, controller, rc.SourceHistory));
     }
