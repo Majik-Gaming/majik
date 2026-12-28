@@ -63,27 +63,37 @@ internal static class CombatSearch
     internal static (CombatPlan plan, double score) FindBestAttackPlan(
         Player self, Player opp, IReadOnlyList<Permanent> eligible,
         ArchetypeWeights weights, int workBudget, out int damageWorth,
-        IBotDecisionSink? sink = null, bool accompanied = false)
+        IBotDecisionSink? sink = null, bool accompanied = false, IReadOnlySet<ICard>? committedReturns = null)
     {
         sink ??= NullBotDecisionSink.Instance;
         var pump = AttackerPumpForecast.For(self);
-        var usable = pump is null
-            ? eligible.Where(c => c.CombatDamagePower() > 0).ToList()
-            : eligible.ToList();
+        Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>>? returns = null;
+        for (var i = 0; i < eligible.Count; i++)
+        {
+            var attacker = eligible[i];
+            var offers = GraveyardReturnPolicy.AttackOffers(attacker);
+            if (offers.Count > 0 && (committedReturns is null || offers.Any(offer => !committedReturns.Contains(offer.Card))))
+                (returns ??= []).Add(attacker, offers);
+        }
+        var usable = pump is null ? eligible.Where(c => c.CombatDamagePower() > 0).ToList() : eligible.ToList();
+        if (returns is not null && pump is null)
+            foreach (var creature in returns.Keys)
+                if (creature.CombatDamagePower() <= 0) usable.Add(creature);
         if (usable.Count > TopKAttackers)
-            usable = usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList();
+            usable = returns is null ? usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList()
+                : TopRewardingAttackers(usable, returns, committedReturns, weights.BoardPower / 2d);
 
         // CR 509.1b — tapped creatures can't block (attacker-independent part
         // of BlockLegality.CanBlock); per-pair restrictions (flying,
         // protection) are checked via the memo below.
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
-        Dictionary<Permanent, double>? hitRewards = null;
+        Dictionary<Permanent, double>? openHitRewards = null;
         Dictionary<Permanent, int>? damageRewards = null;
         foreach (var attacker in usable)
         {
             var worth = AttackRewardPolicy.OnOpenHit(attacker, opp, out var damage);
-            if (worth > 0) (hitRewards ??= []).Add(attacker, worth);
+            if (worth > 0) (openHitRewards ??= []).Add(attacker, worth);
             if (damage > 0) (damageRewards ??= []).Add(attacker, damage);
         }
         var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
@@ -103,9 +113,10 @@ internal static class CombatSearch
         // Pass 1: greedy block projection over all attacker subsets.
         var (best, bestScore) = SearchSubsets(
             usable, oppBlockers, opp, weights,
-            WithHitRewards((subset, blockers) => sharedBlocks
+            WithAttackRewards((subset, blockers) => sharedBlocks
                 ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, pump?.Project(subset))
-                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards, groupedHits),
+                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
+                openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d),
             scored, deep: false, accompanied);
 
         bool usedDeep = false;
@@ -120,8 +131,9 @@ internal static class CombatSearch
             var deepScored = new List<(IReadOnlyList<Permanent> subset, double score, bool deep)>();
             (best, bestScore) = SearchSubsets(
                 usable, oppBlockers, opp, weights,
-                WithHitRewards((subset, blockers) =>
-                    ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards, groupedHits),
+                WithAttackRewards((subset, blockers) =>
+                    ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
+                    openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d),
                 deepScored, deep: true, accompanied);
             scored.Clear();
             scored.AddRange(deepScored);
@@ -136,22 +148,43 @@ internal static class CombatSearch
         return (best, bestScore);
     }
 
-    private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithHitRewards(
-        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
-        GroupedHitAttackValue.Forecast? grouped)
+    private static List<Permanent> TopRewardingAttackers(List<Permanent> usable,
+        Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>> returns, IReadOnlySet<ICard>? committed,
+        double returnWeight) => usable.OrderByDescending(attacker =>
+            attacker.CombatDamagePower() + (returns.TryGetValue(attacker, out var offers)
+                ? offers.Where(offer => committed?.Contains(offer.Card) != true).Max(offer => offer.Value) * returnWeight
+                : 0)).Take(TopKAttackers).ToList();
+
+    private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithAttackRewards(
+        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? openHits,
+        GroupedHitAttackValue.Forecast? grouped, Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>>? returns,
+        IReadOnlySet<ICard>? committed, double returnWeight)
     {
-        return rewards is null && grouped is null ? score : AddRewards(score, rewards, grouped);
+        return openHits is null && grouped is null && returns is null ? score
+            : AddRewards(score, openHits, grouped, returns, committed, returnWeight);
 
         static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> AddRewards(
-            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
-            GroupedHitAttackValue.Forecast? grouped) =>
-            (attackers, blockers) =>
+            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? openHits,
+            GroupedHitAttackValue.Forecast? grouped, Dictionary<Permanent, IReadOnlyList<(ICard Card, int Value)>>? returns,
+            IReadOnlySet<ICard>? committed, double returnWeight)
+        {
+            HashSet<ICard>? reserved = null;
+            return (attackers, blockers) =>
             {
                 var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0);
-                if (rewards is not null)
-                    for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]);
+                reserved?.Clear();
+                if (returns is not null && committed is not null)
+                    (reserved ??= new HashSet<ICard>(ReferenceEqualityComparer.Instance)).UnionWith(committed);
+                for (var i = 0; i < attackers.Count; i++)
+                {
+                    var attacker = attackers[i];
+                    worth += openHits?.GetValueOrDefault(attacker) ?? 0;
+                    if (returns?.TryGetValue(attacker, out var offers) == true)
+                        worth += GraveyardReturnPolicy.ReserveBest(offers, ref reserved) * returnWeight;
+                }
                 return worth;
             };
+        }
     }
 
     /// <summary>CR 506.5 — it can't attack alone.</summary>

@@ -1,6 +1,8 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Defined;
 
@@ -14,13 +16,13 @@ namespace Majik.Core.CardData.Defined;
 public static partial class CustodiSoulcaller
 {
     public const string CardName = "Custodi Soulcaller";
-    private const string Returned = "target creature card with mana value X or less from your graveyard";
 
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{W}{W}", 1, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Cleric)
         .WithKeyword("Melee")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf(),
-            new EffectDef.ReturnToBattlefield(new Affected.Target(0)),
-            Seq.Of(new TargetSpec(Selector.Described(Returned, new QuantityDef.PlayersAttackedThisCombat()),
-                1, 1, TargetRules.None) { Description = Returned })));
+        .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
+            new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield()),
+            Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(new GraveyardManaValueSelector(
+                new ZoneSelector(ZoneType.Graveyard, ObjectFilter.OwnedByYou & ObjectFilter.Is(CardType.Creature)),
+                new QuantityDef.PlayersAttackedThisCombat()), 1, 1, TargetRules.None)))));
 }

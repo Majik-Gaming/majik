@@ -21,6 +21,12 @@ public static class CurrentCharacteristics
         _ => SpellManaValue.Of(card),
     };
 
+    /// <summary>CR 700.9: a counter, any Equipment, or an Aura controlled by the creature's controller.</summary>
+    internal static bool IsModified(Permanent permanent) =>
+        permanent.Counters.HasAny || permanent.Attachments.Any(attachment => attachment.IsPresentOnBattlefield
+            && (HasSubtype(attachment, CardSubtype.Equipment) || HasSubtype(attachment, CardSubtype.Aura)
+                && ReferenceEquals(attachment.Controller, permanent.Controller)));
+
     public static IReadOnlySet<ManaColor> Colors(ICard card) =>
         card is Permanent { IsPresentOnBattlefield: true } permanent
             ? permanent.GetEffectiveColors()
