@@ -200,7 +200,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
         foreach (var registration in _registrations) registration.Give();
         using (Majik.Core.Primitives.Fx.ChangeTogether(service))
         {
-            foreach (var effect in _effects) service.Register(effect);
+            foreach (var effect in _effects) service.Restore(effect);
         }
         // Rule 603.2: a restored trigger must see the next event, even before a characteristic read.
         foreach (var effect in _effects)

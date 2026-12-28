@@ -155,6 +155,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
+        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
+            return SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
         var you = game.Alice;
         if (line == "When ~ enters, " + CounterThenCastInstructionGame.WordsWithCondition + ".")
@@ -286,6 +288,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     await new CounterThenCastInstructionGame().Play(game, at.You, at.Foe,
                         (Card)game.Place(at.You, card, ZoneType.Hand),
                         steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
+                    continue;
+                }
+                if (TriggeredLineFamily.Frame(lines[i].Reading)?.When is TriggerDef.SelfCast)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await SelfCastEventGame.PlayCard(game, at, card);
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);

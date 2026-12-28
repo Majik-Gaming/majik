@@ -166,12 +166,13 @@ internal sealed partial record PrintedActivation(
             ? TapWordsRead.Of(instruction) : null;
         var holds = instruction.StartsWith("Target ", StringComparison.Ordinal) && instruction.EndsWith(Held, StringComparison.Ordinal);
         if (holds) taps = TapWordsRead.Of("Tap t" + instruction[1..^Held.Length]);
+        var fights = IsFight(instruction);
         var amount = CountedWords.Of(instruction);
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
-            && TokenWords.Of(instruction) is null && !copiesNextCast)
+            && TokenWords.Of(instruction) is null && !copiesNextCast && !fights)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -206,6 +207,7 @@ internal sealed partial record PrintedActivation(
             Removal = removal,
             Chosen = chosen,
             CopiesNextCast = copiesNextCast,
+            Fights = fights,
             Removes = removes,
             Places = places,
             Taps = taps,
@@ -331,6 +333,7 @@ internal sealed partial class SimpleActivationGame
             _game.Services.Triggers.AddAbilitySuppression(this, ability => ability is TriggeredAbility { Source: Permanent by }
                 && by.Name == _source.Name);
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
+        if (_printed.Fights) ArrangeFight();
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -446,7 +449,7 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.CreateCreatureTokens or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
+                or EffectDef.CreateCreatureTokens or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand or EffectDef.Fight } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -473,6 +476,7 @@ internal sealed partial class SimpleActivationGame
                     return [.. picks];
                 });
         }
+        QueueFighters();
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
         if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
@@ -616,6 +620,7 @@ internal sealed partial class SimpleActivationGame
         CheckCopy(sourceLeft: false);
         CheckTokens(tokens);
         CheckNextCastRegistration();
+        CheckFighters(redirected);
     }
 
     // CR 701.26a, 502.3: the chosen permanents are tapped or untapped, or held for their controller's next untap step.
@@ -722,6 +727,7 @@ internal sealed partial class SimpleActivationGame
         CheckFromHand(redirected: false);
         CheckTokens();
         CheckNextCastRegistration();
+        CheckFighters();
         CheckTaps();
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);

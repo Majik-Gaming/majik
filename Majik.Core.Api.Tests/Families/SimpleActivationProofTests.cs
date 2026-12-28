@@ -22,7 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// replaced and with the source gone before the ability resolves.</summary>
 [Trait("Category", "Guard")]
 [PlaysFamily(SimpleActivationFamily.FamilyName)]
-public sealed class SimpleActivationProofTests(ITestOutputHelper output)
+public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + SimpleActivationFamily.FamilyName;
     private const string Draw = SimpleInstructionRows.Draw;

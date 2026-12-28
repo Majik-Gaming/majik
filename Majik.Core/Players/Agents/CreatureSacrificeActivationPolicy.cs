@@ -58,7 +58,7 @@ public static class CreatureSacrificeActivationPolicy
     /// <summary>The permanent the bot would sacrifice first: the one its sacrifice choice puts first.</summary>
     public static Permanent? Fodder(IActivatedAbility ability, Player self) =>
         CreatureCost(ability, self) is { } cost
-            ? SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source).FirstOrDefault()
+            ? InPaymentOrder(cost, ability, self).FirstOrDefault()
             : null;
 
     /// <summary>A creature that returns to the battlefield when it dies:
@@ -211,7 +211,7 @@ public static class CreatureSacrificeActivationPolicy
         ArgumentNullException.ThrowIfNull(players);
         // A same-turn play trades against the mana and the land play still available.
         if (TreasureExileActivationPolicy.Judges(ability) || CreatureCost(ability, self) is not { } cost) return null;
-        var eligible = SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source);
+        var eligible = InPaymentOrder(cost, ability, self);
         // Every cost of the kind is paid ("Sacrifice three Foods" is three of them), each with something else.
         var gives = eligible.Take(cost.SacrificeCount).ToList();
         foreach (var other in ability.Costs.OfType<ISacrificeChoiceCost>().Where(c => !ReferenceEquals(c, cost)))
@@ -228,6 +228,10 @@ public static class CreatureSacrificeActivationPolicy
             return (int.MinValue, int.MinValue);
         return (UnreadGain - life - given, gain - life - given);
     }
+
+    private static IReadOnlyList<Permanent> InPaymentOrder(ISacrificeChoiceCost cost, IActivatedAbility ability, Player self) =>
+        cost is SacrificeFilteredCost { ReturnSacrificedUnder: not null } ? cost.EligiblePermanents(self)
+            : SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source);
 
     private static int LifeOf(string? description) =>
         Regex.Match(description ?? "", @"\d+") is { Success: true } m

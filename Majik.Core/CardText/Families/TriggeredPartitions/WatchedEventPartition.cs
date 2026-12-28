@@ -76,9 +76,18 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var read = own ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
             ?? session.Read<EffectDef>(NodeKind.Effect, body)
             ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) });
-        if (read is null) return null;
+        var on = TriggerProduct.EventOf(trigger);
+        // A syntax reader can recognize an instruction the event does not supply. Reject it before
+        // constructing a frame, whose constructor checks the instruction's event operands.
+        if (read is null || on?.AcceptsInstruction(read) == false) return null;
         var targets = session.Targets.ToArray();
-        var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition, Optional = optional };
+        var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets))
+        {
+            Word = word,
+            If = condition,
+            Optional = optional,
+            FunctionsIn = on?.FunctionsIn ?? Zones.ZoneType.Battlefield,
+        };
         return Matches(frame) || MarkerCounterRow.AcceptsInstantOrSorcery(frame) ? (frame, targets) : null;
     }
 }

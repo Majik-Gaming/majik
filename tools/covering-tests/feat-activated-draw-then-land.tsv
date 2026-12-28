@@ -1,0 +1,8 @@
+Majik.Core.Api.Tests/Families/ActivatedDrawThenHandEntryInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.ActivatedDrawThenHandEntryInAGameTests	-	CR 608.2c and 305.4: draw and optional land entry
+Majik.Core/CardText/Families/ActivatedDrawThenHandEntryFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedDrawThenHandEntryInAGameTests	-	CR 602.2b: ordered draw and land entry on activation
+Majik.Core/Players/Agents/DrawThenHandEntryActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.ActivatedDrawThenHandEntryInAGameTests	-	Choose a window to spend mana and draw
+Majik.Core/CardText/Families/HandEntryEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DrawThenHandEntryInAGameTests	-	CR 608.2d: single and counted private hand entry
+Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DrawThenHandEntryInAGameTests	-	CR 608.2d: choose from the current hand
+Majik.Core.Api.Tests/Families/TriggeredEffects/DrawThenHandEntryEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	CR 608.2d: answer the counted hand-entry prompt
+Majik.Core.Api.Tests/Families/TriggeredEffects/DrawThenHandEntryEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Answer only the hand-entry choice in triggered line proofs
+Majik.Core.Api.Tests/Families/CombatRestrictionGames.cs	Majik.Core.Api.Tests	class	Families.CombatRestrictionProofTests	-	Keep the caster short of mana while testing the target offer

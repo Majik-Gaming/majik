@@ -178,7 +178,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (taps ? ": Untap " + effect[": Tap ".Length..] : ": Tap " + effect[": Untap ".Length..]),
                 taps ? SimpleInstructionRows.UntapTarget : SimpleInstructionRows.TapTarget);
         }
-        else if (effect.StartsWith(": Target ", StringComparison.Ordinal))
+        else if (partition == SimpleInstructionRows.Fight)
+        {
+            yield return With(costs + effect.Replace(": Target creature you control ", ": Target creature ", StringComparison.Ordinal));
+            yield return With(costs + effect.Replace(" fights another target ", " fights up to one other target ", StringComparison.Ordinal)
+                .Replace(" fights target ", " fights up to one target ", StringComparison.Ordinal));
+        }
+        else if (partition == SimpleInstructionRows.HoldTarget)
         {
             var target = effect[": Target ".Length..effect.IndexOf(" doesn't", StringComparison.Ordinal)];
             yield return With(costs + $": Tap target {target}.", SimpleInstructionRows.TapTarget);

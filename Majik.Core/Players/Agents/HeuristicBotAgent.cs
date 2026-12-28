@@ -577,6 +577,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Judge library activations from public information and keep the reveal source for combat.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
                 && RevealDamageActivationPolicy.Worth(a, ctx) is not false
+                && DrawThenHandEntryActivationPolicy.Worth(a, ctx) is not false
                 && TreasureExileActivationPolicy.Worth(a, ctx) is not false)
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
@@ -823,6 +824,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (FightPolicy.Pick(ctx.Self, request) is { } fighters) return Task.FromResult(fighters);
         if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);

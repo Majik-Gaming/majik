@@ -47,7 +47,7 @@ public abstract class KeywordActionLineFamily : WholeLineFamily
         (KeywordActionFamilies.Surveil, Whole(@"Surveil (?<n>\d+)\.")),
         (KeywordActionFamilies.Mill, Whole(@"Mill " + Count + @"\.")),
         (KeywordActionFamilies.Mill, Whole(@"(?<who>Target player|Target opponent|Each opponent|Each player) mills " + Count + @"\.")),
-        (KeywordActionFamilies.Fight, Whole(@"(?<who>Target creature you control) fights (?<other>target creature (?:you don't control|an opponent controls))\.")),
+        (KeywordActionFamilies.Fight, Whole(@"(?<who>Target creature you control) fights (?<other>target creature (?:you don't control|an opponent controls)|another target creature)\.")),
         (KeywordActionFamilies.Investigate, Whole(@"Investigate\.")),
         (KeywordActionFamilies.Proliferate, Whole(@"Proliferate\.")),
         (KeywordActionFamilies.Scry, Whole(This + @"scry (?<n>\d+)\.")),
@@ -247,7 +247,7 @@ public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilie
             : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(Definitions.SpellDef spell, string cardName) =>
-        spell is { Effect: Definitions.EffectDef.Fight { First: 0, Second: 1 } }
+        spell is { Effect: Definitions.EffectDef.Fight { First: 0, Second: 1, MayFight: false } }
         && Families.TargetedFightEffectFamily.Sources([.. spell.Targets]) is var (mine, theirs)
             ? AbilitySourceCall.Needing(
                 $"Spell(static targets => targets.Target({mine}).Target({theirs}),\n            new EffectDef.Fight(0, 1))",

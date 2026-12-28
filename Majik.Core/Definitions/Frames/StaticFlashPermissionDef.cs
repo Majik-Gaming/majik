@@ -1,7 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -46,7 +45,7 @@ public sealed record StaticFlashPermissionDef : FrameDef
             FlashGrantRegistry.AddGrant(token, (spell, caster) =>
             {
                 IReadOnlySet<ManaColor>? colors = null;
-                return source.Zone == ZoneType.Battlefield && ReferenceEquals(source.Controller, caster)
+                return source.IsPresentOnBattlefield && ReferenceEquals(source.Controller, caster)
                     && filter.Matches(spell, ref colors) && source.HasAttachedAbility(ability);
             });
             return () => FlashGrantRegistry.RemoveGrant(token);

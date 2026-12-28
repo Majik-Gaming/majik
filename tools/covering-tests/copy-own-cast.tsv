@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/TriggeredRows/SelfCastRow.cs	Majik.Core.Api.Tests	class	Families.CopyOwnCastInAGameTests	-	Self-cast text, spell copies and replay
+Majik.Core/CardText/Families/TriggeredRows/CopyCastRow.cs	Majik.Core.Api.Tests	class	Families.CopyOwnCastInAGameTests	-	Keep the triggering permanent spell targets
+Majik.Core/Definitions/Frames/TriggerDef.SelfCast.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Carry the exact own cast and its last known values in a fork

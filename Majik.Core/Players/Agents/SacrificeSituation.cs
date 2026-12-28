@@ -59,6 +59,19 @@ public static class SacrificeSituation
         };
     }
 
+    internal static bool IsAboutToBeStolen(Permanent permanent, Players.Player controller)
+    {
+        if (controller.Game?.Services.Stack is not { IsEmpty: false } stack) return false;
+        foreach (var entry in stack.GetAll())
+        {
+            if (ReferenceEquals(entry.Controller, controller)) continue;
+            var (text, targets) = TextAndTargets(entry);
+            if (!Modal.IsMatch(text) && text.Contains("gain control of target", StringComparison.OrdinalIgnoreCase)
+                && targets.Any(target => ReferenceEquals(target, permanent))) return true;
+        }
+        return false;
+    }
+
     private static Leaving WhatTakes(Permanent permanent)
     {
         ArgumentNullException.ThrowIfNull(permanent);

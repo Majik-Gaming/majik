@@ -39,6 +39,9 @@ public abstract partial record CostDef
                 SourceHasLeft = context.SourceHasLeft,
             };
 
+        internal ICost BindForReturn(CostContext context, ReturnedUnder under) =>
+            new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}", context.Card, Group, under) { Resolving = true };
+
         internal override IAdditionalCost AsAdditionalCost() =>
             Group is null ? new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}") : base.AsAdditionalCost();
     }

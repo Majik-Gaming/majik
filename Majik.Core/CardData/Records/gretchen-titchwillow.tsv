@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gretchen Titchwillow	hash	dd135a7b005eb2f0	
+Gretchen Titchwillow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Legendary Creature — Halfling Druid 0/4
+Gretchen Titchwillow	1	family:activated-draw-then-hand-entry(;{2}{G}{U}: Draw a card. You may put a land card from your hand onto the battlefield.)	{2}{G}{U}: Draw a card. You may put a land card from your hand onto the battlefield.

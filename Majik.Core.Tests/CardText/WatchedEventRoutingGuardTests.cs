@@ -50,6 +50,20 @@ public sealed class WatchedEventRoutingGuardTests
         }
     }
 
+    /// <summary>CR 601.2i, 707.10: <see cref="TriggerDef.NamesExactCast"/> is the one place that knows which events give the
+    /// spell that was cast. The frame checks it and the product offers it, so a row that declares it too is a second list.</summary>
+    [Fact]
+    public void OnlyTheTriggerRecordSaysThatItsEventNamesTheCast()
+    {
+        var examples = TriggerProduct.Events.OfType<WatchedTriggerEventRow>()
+            .SelectMany(row => row.Examples.Select(trigger => (Row: (TriggerEventRow)row, Trigger: trigger)))
+            .Append((new YourCastRow(), new TriggerDef.SpellCast(TriggerPlayer.You, null))).ToArray();
+        Assert.All(examples, example => Assert.Equal(TriggerOffer.None, example.Row.Offers(example.Trigger) & TriggerOffer.ExactCast));
+        Assert.All(examples, example =>
+            Assert.Equal(example.Trigger.NamesExactCast, TriggerProduct.EffectWords("", null, example.Trigger).HasExactCast));
+        Assert.Contains(examples, example => example.Trigger is TriggerDef.SelfCast && example.Trigger.NamesExactCast);
+    }
+
     [Fact]
     public void ADiscoveredRowRoundTripsItsNamedSource()
     {

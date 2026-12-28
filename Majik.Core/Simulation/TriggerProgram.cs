@@ -96,7 +96,7 @@ internal readonly record struct TriggerIdentity(Guid Id, DateTime Timestamp, int
 /// ability with no program, or one this build does not restore, is still selected by the markers it
 /// has always had, behind <see cref="Select"/>.
 /// </remarks>
-internal abstract record TriggerProgram
+internal abstract partial record TriggerProgram
 {
     private TriggerProgram() { }
 
@@ -290,7 +290,7 @@ internal abstract record TriggerProgram
         (Counters.CounterType Type, int Amount)? With) : NextEndStepProgram(Created, Text)
     {
         protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
-            Primitives.ExileAndReturn.ReturnTracked(about, ctx, Under, Tapped, With);
+            Primitives.ExileAndReturn.ReturnTracked(about, ctx, Zones.ZoneType.Exile, Under, Tapped, With);
     }
 
     internal sealed record YourNextEndStepStillExiledProgram(DateTime Created, string Text, int DamagePerCard)

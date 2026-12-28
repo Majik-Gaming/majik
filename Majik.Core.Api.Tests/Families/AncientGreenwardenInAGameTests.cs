@@ -217,7 +217,7 @@ public sealed class AncientGreenwardenInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task ItGivesNoLandPlayWhileItIsPhasedOut(int seats)
+    public async Task ItGivesNeitherThePlayNorTheTriggerWhileItIsPhasedOut(int seats)
     {
         using var game = Seats(seats);
         var warden = (Permanent)game.Place(game.Alice, Greenwarden);
@@ -226,11 +226,14 @@ public sealed class AncientGreenwardenInAGameTests
         warden.SetPhasedStatus(new(game.Alice.Id));
         Assert.DoesNotContain(land.InstanceId, Legal(game, game.Alice).PlayableLandIds);
         Assert.False(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
+        game.Enter(game.Alice, "Island");
+        await game.ResolveAsync();
+        Assert.Equal(19, game.Bob.LifeTotal);
 
         warden.SetPhasedStatus(null);
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
         await game.ResolveAsync();
-        Assert.Equal(18, game.Bob.LifeTotal);
+        Assert.Equal(17, game.Bob.LifeTotal);
     }
 
     [Theory]

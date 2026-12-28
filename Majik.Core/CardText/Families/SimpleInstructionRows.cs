@@ -25,6 +25,7 @@ internal static class SimpleInstructionRows
     internal const string TapTarget = "tap-target";
     internal const string UntapTarget = "untap-target";
     internal const string HoldTarget = "hold-untap-target";
+    internal const string Fight = "targeted-fight";
 
     internal const string CountedGainLife = "counted-gain-life";
     internal const string HandEntry = "hand-entry";
@@ -80,6 +81,14 @@ internal static class SimpleInstructionRows
             Targets: [var target], Effect: EffectDef.DoesNotUntapNextStep
                 { TapFirst: false, Yours: false, Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
         } && TapWords.Proved(target)),
+        // CR 602.2b, 701.14: both participants are announced before paying for the ability.
+        new(Fight, " fights ", static frame => frame is
+        {
+            Effect: EffectDef.Fight { MayFight: false } fight,
+            Costs: [CostDef.Mana, CostDef.TapSelf or CostDef.SacrificeSelf],
+            Timing: var timing, CostsLess: null,
+        } && timing == TimingDef.AnyTime && TargetedFightEffectFamily.Sources(frame.Targets) is not null
+            && TargetedFightEffectFamily.Matches(fight, frame.Targets)),
         // CR 701.8, 701.13: every permanent of a group, none of them targeted (CR 115.1a).
         Untargeted(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
         Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),

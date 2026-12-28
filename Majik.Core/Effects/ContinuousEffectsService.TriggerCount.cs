@@ -44,7 +44,7 @@ public sealed partial class ContinuousEffectsService
         if (ability is not
             {
                 IsReflexive: false,
-                Source: Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { _triggerCountRules: { Count: > 0 } rules } effects } permanent
+                Source: Permanent { IsPresentOnBattlefield: true, ActiveEffects: { _triggerCountRules: { Count: > 0 } rules } effects } permanent
             }
             || ability is DelayedTriggeredAbility || source.Object != permanent.Ref || source.Controller is not { } controller)
             return default;
@@ -110,7 +110,7 @@ public sealed partial class ContinuousEffectsService
 
         // CR 603.6a, 613.1. The entrant's types and controller are those on the settled battlefield.
         return move.FromZone != ZoneType.Battlefield && move.ToZone == ZoneType.Battlefield
-            && move.ArrivedCard is Permanent { Zone: ZoneType.Battlefield } entrant
+            && move.ArrivedCard is Permanent { IsPresentOnBattlefield: true } entrant
             && (!rule.OnlyYourMoves || ReferenceEquals(entrant.Controller, controller))
             && MatchesObject(rule.Objects, entrant);
     }

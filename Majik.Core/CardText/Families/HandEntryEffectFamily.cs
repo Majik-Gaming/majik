@@ -68,11 +68,20 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
         };
     }
 
+    internal static string Question(EffectDef.MayPutFromHand node, int? limit)
+    {
+        var words = Words(node, limit) ?? Words(node with { What = new CostSpellFilter.PermanentCard() }, limit)
+            ?? "you may put a card from your hand onto the battlefield";
+        return $"{SliceInfo.Sentence(words)}, or choose none";
+    }
+
     public string Render(EffectDef.MayPutFromHand node, IRenderer renderer) =>
         Words(node) ?? throw new InvalidOperationException($"No wording for {node}.");
 
     /// <summary>The words of <paramref name="node"/>, or null when this reader has none.</summary>
-    internal static string? Words(EffectDef.MayPutFromHand node)
+    internal static string? Words(EffectDef.MayPutFromHand node) => Words(node, choiceLimit: null);
+
+    private static string? Words(EffectDef.MayPutFromHand node, int? choiceLimit)
     {
         if (node.EntersTapped && node.EntersTappedAndAttacking) return null;
         var most = node.MaximumManaValue;
@@ -92,7 +101,12 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
         catch (InvalidOperationException) { return null; }
         var tapped = node.EntersTappedAndAttacking ? " tapped and attacking" : node.EntersTapped ? " tapped" : "";
         var selection = $"{SliceInfo.Article(noun)} {noun} card";
-        if (node.MaximumCount is not null)
+        if (choiceLimit is { } limit)
+        {
+            var number = LineText.NumberWord(limit) ?? limit.ToString(CultureInfo.InvariantCulture);
+            selection = $"up to {number} {noun} card{(limit == 1 ? "" : "s")}";
+        }
+        else if (node.MaximumCount is not null)
         {
             if (node is not { MaximumCount: QuantityDef.Fixed { Value: > 0 } count, MaximumManaValue: null,
                 StampsEntry: false, EntersTappedAndAttacking: false }

@@ -38,5 +38,5 @@ public sealed class DamageCantBePreventedWhileOnBattlefield(Permanent source, Fu
     public Permanent Source { get; } = source;
 
     public bool Suppresses(DamageIntent intent) =>
-        Source.Zone == Zones.ZoneType.Battlefield && covers(intent);
+        Source.IsPresentOnBattlefield && covers(intent);
 }

@@ -21,7 +21,7 @@ public abstract partial record Affected
                 $"{context.SourceName}: only an ability a static ability granted has a granter (CR 201.5a).");
             // TryGet answers for that object only: never a later object of the card (CR 400.7).
             return context.Controller.Game?.TryGet(named) is Cards.Permanent
-                { Zone: Zones.ZoneType.Battlefield } granter
+                { IsPresentOnBattlefield: true } granter
                 ? [granter]
                 : [];
         }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pit Fight	hash	94cdbae61b377660	
+Pit Fight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/G} Instant
+Pit Fight	1	family:fight(target creature you control;another target creature)	Target creature you control fights another target creature.

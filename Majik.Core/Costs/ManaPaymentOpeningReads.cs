@@ -33,8 +33,8 @@ public sealed partial class ManaPaymentResolver
     {
         private readonly Dictionary<ManaRead<bool>, bool> _conditions = [];
         private readonly HashSet<ManaRead<ManaCost>> _outputs = [];
-        private readonly Dictionary<PostCostManaOutput, ManaCost> _postCostAmounts = [];
-        private readonly HashSet<PostCostManaOutput> _boundedPostCostOutputs = [];
+        private readonly Dictionary<PostCostManaRead, ManaCost> _postCostAmounts = [];
+        private readonly HashSet<PostCostManaRead> _boundedPostCostOutputs = [];
         internal bool HasClosedConditions => _conditions.ContainsValue(false);
         internal bool StableDepartures { get; private init; }
         internal bool StableLandTypes { get; private init; }
@@ -107,14 +107,29 @@ public sealed partial class ManaPaymentResolver
                     && FixedSelection(selected, source))
                     proof._outputs.Add(output);
                 if (!stableDeposits || ability.PostCostOutput is not { HasFixedInputs: true } postCost
-                    || source.Zone != Zones.ZoneType.Battlefield || proof._boundedPostCostOutputs.Contains(postCost))
+                    || source.Zone != Zones.ZoneType.Battlefield || proof._postCostAmounts.ContainsKey(postCost)
+                    || proof._boundedPostCostOutputs.Contains(postCost))
                     continue;
 
-                var postCostSelection = ManaRead.ControlledSelection(postCost.Filter);
-                var staysFixed = FixedSelection(postCostSelection, source, postCost.ChecksMinimumCreaturePower);
+                if (postCost is GreatestManaValueTapOutput greatest)
+                {
+                    // While no payment can change a surviving commander's mana value or bring a greater one under this
+                    // player's control, the opening amount bounds the maximum. With control fixed too, the departure
+                    // of a lower candidate, or of one tied with a survivor, cannot change it at all.
+                    var stays = Stays(greatest.Characteristics);
+                    if (!stays && !(Stays(CharacteristicSet.ManaCost) && greatest.CountsTheGreatestCommander(payer))) continue;
+                    proof._boundedPostCostOutputs.Add(postCost);
+                    if (stays && greatest.AmountIfUnchanged(payer, departures) is { } countedAmount)
+                        proof._postCostAmounts.Add(postCost, countedAmount);
+                    continue;
+                }
+
+                if (postCost is not PostCostManaOutput doubled) continue;
+                var postCostSelection = ManaRead.ControlledSelection(doubled.Filter);
+                var staysFixed = FixedSelection(postCostSelection, source, doubled.ChecksMinimumCreaturePower);
                 // Removing witnesses cannot increase a minimum-power output if the
                 // remaining creatures' characteristics and control stay fixed.
-                if (!staysFixed && !(postCost.ChecksMinimumCreaturePower
+                if (!staysFixed && !(doubled.ChecksMinimumCreaturePower
                     && PaymentCharacteristicStability.IsFixed(payer, postCostSelection.Reads | CharacteristicSet.Controller,
                         changes, exactAbilities: true, haste: true, departures: departures,
                         payerPowerOnly: true, counterWrites: counterWrites)))
@@ -130,6 +145,9 @@ public sealed partial class ManaPaymentResolver
             bool GrantStays(ManaRead<bool> condition) => condition.Grant is not null && (condition.Inputs & changes) == 0
                 && (condition.Characteristics & ~(CharacteristicSet.Controller | CharacteristicSet.Types
                     | CharacteristicSet.Subtypes)) == CharacteristicSet.None;
+
+            bool Stays(CharacteristicSet reads) =>
+                PaymentCharacteristicStability.IsFixed(payer, reads, changes, departures: departures, counterWrites: counterWrites);
 
             bool FixedSelection(ViewSelector selection, Permanent source, bool payerPowerOnly = false) =>
                 PaymentCharacteristicStability.IsFixed(payer, selection.Reads | CharacteristicSet.Controller,
