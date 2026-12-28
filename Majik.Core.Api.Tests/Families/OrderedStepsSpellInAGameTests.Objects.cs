@@ -134,7 +134,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     private static bool ActsOnAnObject(string line) => AnnouncedXHandCast(line)
         || DividedSpellStepsInAGameTests.ReadsDivision(line) || Clauses(line).Any(words =>
-        Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words) || words is Chooses or Sweeps or UntapsTheTeam);
+        Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words)
+        || words is Chooses or Sweeps or UntapsTheTeam or TapsOpponents);
 
     // "gets +1/+0 and gains first strike" is one instruction.
     private static string[] Clauses(string printed) => printed.TrimEnd('.').ToLowerInvariant()
@@ -142,6 +143,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
 
     private const string UntapsTheTeam = "untap all creatures you control";
+    private const string TapsOpponents = "tap all creatures your opponents control";
 
     private static bool PlayerOnly(string what) => what is "player or planeswalker" or "opponent or planeswalker";
 
@@ -166,6 +168,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
             {
                 Put(game, game.Alice, "Grizzly Bears").Tap();
                 Put(game, game.Bob, "Grizzly Bears").Tap();
+                continue;
+            }
+            if (words == TapsOpponents)
+            {
+                foreach (var foe in game.Players.Skip(1)) Put(game, foe, "Runeclaw Bear");
                 continue;
             }
 
@@ -223,6 +230,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         // CR 701.26b: only the caster's creature is untapped. CR 725.2g: cast outside combat, so nothing is offered; the
         // offer is played by MercifulMandateInAGameTests.
         if (words == UntapsTheTeam) events.Add($"untap {game.Alice.Name}");
+        if (words == TapsOpponents)
+        {
+            events.AddRange(game.Players.Skip(1).Select(_ => "tap Runeclaw Bear"));
+            return true;
+        }
         if (words is UntapsTheTeam or "if it's a combat phase" or "you may end the combat phase") return true;
 
         if (words == Chooses)

@@ -707,7 +707,7 @@ public class Permanent : Card
         AnnounceTapped(causedBy);
     }
 
-    private void CommitTap()
+    internal void CommitTap()
     {
         State.IsTapped = true;
         // CR 613: tap status gates some continuous effects.

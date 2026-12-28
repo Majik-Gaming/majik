@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ivory Giant	hash	9243cf661ec29462	
+Ivory Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Creature — Giant 3/4
+Ivory Giant	1	family:triggered(watched-event;When ~ enters^ tap all nonwhite creatures.)	When this creature enters, tap all nonwhite creatures.
+Ivory Giant	2	family:suspend-keyword(5—{W})	Suspend 5—{W}
