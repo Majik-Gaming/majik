@@ -6,6 +6,7 @@ using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -142,7 +143,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (PickHighestPriorityCast(ctx, sorceryWindow, groupTapOnly: groupTapWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
-            _aim = CreatureSacrificeActivationPolicy.AimOf(castAction, ctx);
+            _aim = TargetChoice.CommittedAim(ctx, castAction, activation: false);
             return Task.FromResult<PriorityAction>(castAction);
         }
 
@@ -153,10 +154,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             _lastAbilityProposed = fired.Id;
             _station.Proposed(fired, ctx.Self);
-            _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. CreatureSacrificeActivationPolicy.NoTargetFor(fired, ctx)];
+            _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. TargetChoice.LostBeforeTargets(ctx, fired)];
             var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
-            _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx)
-                ?? TargetedDamageActivationPolicy.AimOf(activation, ctx);
+            _aim = TargetChoice.CommittedAim(ctx, activation, activation: true);
             return Task.FromResult<PriorityAction>(activation);
         }
 
@@ -237,7 +237,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
             .Where(c => (sorceryWindow || IsInstantSpeed(c))
-                && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c) || AttackProtectionPolicy.HasWorthwhileMode(ctx, c)))
+                && (!groupTapOnly || !CastHold.All(CoreBotPolicies.CastHoldList.BeforeAttackers, new(ctx, ctx.Self, c, alternative: null))))
             .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || IsCombatCast(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
@@ -255,7 +255,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
             && (!ownCombat || IsCombatCast(topCast, ctx))
-            && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, topCast) || AttackProtectionPolicy.HasWorthwhileMode(ctx, topCast))
+            && (!groupTapOnly || !CastHold.All(CoreBotPolicies.CastHoldList.BeforeAttackers, new(ctx, ctx.Self, topCast, alternative: null)))
             && (sorceryWindow || IsInstantSpeed(topCast))
             && !_failedThisTurn.Contains(topCast.InstanceId)
             && TargetsExist(topCast, ctx))
@@ -431,8 +431,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
-        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card)
-            + CastJudge.ExtraCombatDamageRecipients(ctx, card);
+        var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
@@ -585,55 +584,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            // Judge library activations from public information and keep the reveal source for combat.
-            .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
-                && RevealDamageActivationPolicy.Worth(a, ctx) is not false
-                && DrawThenHandEntryActivationPolicy.Worth(a, ctx) is not false
-                && LinkedGraveyardExilePolicy.Worth(a, ctx) is not false
-                && ExiledCastActivationPolicy.Worth(a, ctx) is not false
-                && TreasureExileActivationPolicy.Worth(a, ctx) is not false)
-            // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
-            .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
-                ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
-                    && TapCostPolicy.WorthActivating(a, ctx)
-                : a.Costs.All(cost => cost.CanPay(self)))
-            // CR 602.2b — an ability whose required targets don't exist
-            // can't be activated.
-            .Where(a => a is not Majik.Core.Abilities.ActivatedAbility withTargets
-                || Targeting.TargetFeasibility.HasLegalTargets(withTargets.TargetRequests, ctx, withTargets.Source))
-            // #3699 — not when the only target left is a permanent its own
-            // cost sacrifices (Ghost Quarter aimed at itself, CR 608.2b).
-            .Where(a => a is not Majik.Core.Abilities.ActivatedAbility sacrificing
-                || TargetPoolDefaults.HasTargetSurvivingCosts(sacrificing, ctx))
-            // Not an activation that would change nothing now (crewing a
-            // Vehicle that is already a creature).
-            .Where(a => a is not Majik.Core.Abilities.ActivatedAbility idle || idle.WouldChangeAnythingNow(ctx))
-            // Nor a return to hand that could only take back its own permanents for nothing.
-            .Where(a => a is not Majik.Core.Abilities.ActivatedAbility returning
-                || ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx)
-                    && PhaseOutPolicy.WorthActivating(returning, ctx))
-            // Nor one whose other costs take what the bot would rather keep.
-            .Where(a => ObjectCostActivationPolicy.WorthActivating(a, self, ctx))
-            // CR 701.21a — not a sacrifice that buys less than it gives up.
-            .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
-            // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
-            .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
-            .Where(a => AnnouncedTokenPolicy.WorthActivating(ctx, a))
-            // Nor one that throws away a hand better than what it draws.
-            .Where(a => HandRedrawPolicy.WorthActivating(a, ctx))
-            // Nor a copy until cleanup that would not fight better.
-            .Where(a => CopyActivationPolicy.WorthActivating(a, ctx))
-            // A group destroyed or exiled: not at more cost to the bot than to its opponents.
-            .Where(a => GroupRemovalPolicy.WorthActivating(a, ctx))
-            // Nor a removal that could only take the bot's own.
-            .Where(a => TargetedRemovalActivationPolicy.WorthActivating(a, ctx))
-            // CR 704.5a — nor one whose effect takes the last life.
-            .Where(a => !LifeLossRule.Refuses(ctx, self, new PriorityAction.ActivateAbility(a, [])))
-            // Nor damage that could only hit the bot's own, or a source sacrificed for nothing.
-            .Where(a => TargetedDamageActivationPolicy.WorthActivating(a, ctx))
-            .Where(a => GraveyardReturnPolicy.Gain(a, ctx) is not <= 0)
-            // Nor a harm that must have more targets than opponents have to lose.
-            .Where(a => RequiredTargetsPolicy.WorthActivating(a, ctx))
+            .Where(a => ActivationCheck.AllAllow(CoreBotPolicies.ActivationCheckList.Engine, ctx, self, a))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first
@@ -723,7 +674,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ImmediateAbilities(p).Where(a => spend.Permits(a.SpendRestriction) && !ManaAbility.TapsForNothing(a));
     }
 
-    private static bool HasActivatableManaAbility(Permanent p, Majik.Core.Mana.ManaSpendContext spend) => ActivatableManaAbilities(p, spend).Any();
+    internal static bool HasActivatableManaAbility(Permanent p, Majik.Core.Mana.ManaSpendContext spend) => ActivatableManaAbilities(p, spend).Any();
     private static List<ICard>? TryPickManaSources(Player self, ManaCost cost, Majik.Core.Mana.ManaSpendContext spend)
     {
         // CR 107.4e (#3718) — a hybrid pip is paid by one of its halves: the
@@ -822,294 +773,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
-        request = WardPricePolicy.Constrain(ctx, ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(ctx,
-            TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation))));
-        if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
-            return Task.FromResult<IReadOnlyList<object>>([]);
-        if (GoadTargetPolicy.Pick(ctx, ctx.Self, request) is { } goaded) return Task.FromResult(goaded);
-        if (TokenCopyPolicy.Pick(ctx, request) is { } copies) return Task.FromResult(copies);
-        if (request.Effect is Definitions.EffectDef.TokensForExiledCreatures
-            && TargetEffect.OfRequest(ctx, ctx.Self, request) is { ExchangeToken: not null } exchange)
-            return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
-                .OrderByDescending(candidate => exchange.ExchangeWorth(candidate, ctx.Self)).Take(request.MinTargets).ToArray());
-        if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
-        if (AttackRewardPolicy.HostForEquip(ctx, request) is { } attacker)
-            return Task.FromResult<IReadOnlyList<object>>([attacker]);
-        if (DividedDamagePolicy.Pick(ctx.Self, request) is { } recipients) return Task.FromResult(recipients);
-        if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
-        {
-            _aim = null;
-            return Task.FromResult(aimed);
-        }
-        if (NamedCounterTargetPolicy.Pick(ctx.Self, request) is { } marker) return Task.FromResult(marker);
-        // CR 508.7: whose attack to move, the policy shared by both bots.
-        if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
-            return Task.FromResult(moved);
-        if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
-        if (FightPolicy.Pick(ctx.Self, request) is { } fighters) return Task.FromResult(fighters);
-        if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
-        if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
-        if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return Task.FromResult(optionalOther);
-        if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);
-        if (HandRedrawPolicy.Pick(ctx, request) is { } counted) return Task.FromResult(counted);
-        if (request.CopyRetarget is { } retarget)
-        {
-            var foe = OpponentThreat.Top(ctx, ctx.Self);
-            return Task.FromResult(SpellCopyPolicy.Retarget(ctx, ctx.Self, request, retarget,
-                (target, effect) => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, ctx)
-                    ? Score(target, ctx.Self, foe, effect.Polarity == TargetPolarity.Beneficial,
-                        request.Description, request.Intent)
-                    : 0, out _));
-        }
-        if (request.Effect is { } borrowing && borrowing.DescribeBorrowedTarget() == request.RequirementIndex)
-            return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
-                .OrderByDescending(candidate => BorrowedCreaturePolicy.Worth(candidate, ctx.Self, borrowing)).Take(request.MinTargets).ToArray());
-        var label = (request.Description ?? "").ToLowerInvariant();
-        var opponent = OpponentThreat.Top(ctx, ctx.Self);
-        // Prefer self-side targets when the request's BotIntent flags a
-        // self-favoring effect (Buff/Heal/Protection/Draw/Cantrip). Fall back
-        // to the legacy label-sniff when no intent was stamped (e.g. older
-        // templates or compiled rows from pre-classifier DBs).
-        var preferSelf = request.Intent.HasAny(
-                             BotIntent.Buff | BotIntent.Heal
-                             | BotIntent.Protection | BotIntent.Draw
-                             | BotIntent.Cantrip | BotIntent.BenefitsTarget)
-                         || (request.Intent == BotIntent.None && LabelIsBuff(label));
-
-        // CR 601.2c: a spell may harm one target and help its caster or another target beside it. What the instruction does
-        // to this slot decides its side, not what the whole spell is for.
-        var (instruction, slot) = TargetEffect.InstructionOf(request.Effect ?? EffectBeingCast(ctx), request, request.RequirementIndex);
-        if (instruction is Definitions.EffectDef.Sequence
-            && TargetEffect.OfSlot(instruction, slot) is { Polarity: not TargetPolarity.Unknown } said)
-            preferSelf = said.Polarity == TargetPolarity.Beneficial;
-
-        // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
-        if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
-            && CurrentCharacteristics.HasType(aura, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura))
-        {
-            var polarity = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity;
-            preferSelf = request.Description is "target player" or "target opponent"
-                ? polarity == TargetPolarity.Beneficial : polarity != TargetPolarity.Harmful;
-        }
-
-        if (AttackRewardPolicy.HostForCast(ctx, ctx.Self, request) is { } curseHost)
-            return Task.FromResult<IReadOnlyList<object>>([curseHost]);
-
-        // Engine-supplied candidate list takes precedence. Rank them so the
-        // "first N" pick is actually the most-impactful N, not the first N
-        // by insertion order. Buff-style effects (label hints like "you
-        // control", "you may", or no-opponent-context) flip the ranking to
-        // prefer caster-side targets.
-        if (request.LegalCandidates.Count > 0 && !request.CandidatesSynthesized)
-        {
-            // Vanilla-shell graceful degrade: notice any unimplemented card
-            // in the candidate pool so the operator hears about it. We still
-            // rank + pick normally — for permanents the body / mana value
-            // is enough signal even when the printed rules text is opaque.
-            if (_vanillaTracker is not null)
-            {
-                foreach (var candidate in request.LegalCandidates)
-                {
-                    if (candidate is ICard c && c.IsVanillaShell)
-                    {
-                        _vanillaTracker.Notice(c, ctx.Self, "target candidate");
-                    }
-                }
-            }
-            if (GraveyardReturnPolicy.ForTarget(request) is { } back)
-                return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
-                    .Select(c => (Card: c, Value: GraveyardReturnPolicy.Value(back, c, ctx.Self)))
-                    .OrderByDescending(c => c.Value).Take(request.MaxTargets)
-                    .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList());
-            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);
-            return Task.FromResult<IReadOnlyList<object>>(SourceBoundExileTargetPolicy.TakeOptionalOpponents(ctx, request, ordered)
-                ?? SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList());
-        }
-
-        // Empty candidate list — fall back to engine-side picks. Card
-        // binders that lack a candidate-gathering pass (e.g. damage-any
-        // templates) get sensible defaults so the cast doesn't crash.
-        var picked = new List<object>();
-        for (var i = 0; i < request.MinTargets; i++)
-        {
-            object? choice = label switch
-            {
-                _ when label.Contains("player") || label.Contains("any target")
-                    => PickPlayerTarget(ctx, opponent, preferSelf),
-                _ when label.Contains("creature")
-                    => PickCreatureTarget(ctx, preferSelf),
-                _ when label.Contains("permanent")
-                    => PickPermanentTarget(ctx, preferSelf),
-                _ when label.Contains("spell")
-                    => ctx.Stack.Top,
-                _ => opponent,
-            };
-            // #3667 — only a legal target: the top of the stack is not a
-            // spell when it is an ability, and a "mana value 2" rider is not
-            // in the label sniff.
-            choice = TargetPoolDefaults.WithinPool(choice, request, picked, ctx.Self);
-            if (choice != null) picked.Add(choice);
-        }
-        return Task.FromResult<IReadOnlyList<object>>(picked);
+        request = TargetChoice.Prepare(ctx, request, _sacrificedByActivation);
+        if (TargetChoice.First(CoreBotPolicies.TargetChoiceList.Engine, ctx, ctx.Self, request, ref _aim) is { } picks)
+            return Task.FromResult(picks);
+        return Task.FromResult(EngineTargetRanking.Pick(ctx, request, _vanillaTracker));
     }
-
-    // ----- target-selection helpers -----
-
-    /// <summary>
-    /// The picks of a slot of several permanents whose effect says whether it helps (CR 601.2c): every one of the bot's own
-    /// for a help, every opponent's that the change does something to for a harm, then only what the minimum forces. Null for
-    /// any other request. One pass over the ranked candidates: no subset is searched.
-    /// </summary>
-    private static IReadOnlyList<object>? SeveralTargets(IEnumerable<object> ordered, TargetRequest request, GameContext ctx)
-    {
-        var self = ctx.Self;
-        if (request.MaxTargets < (request.HasBoundCeiling ? 1 : 2)
-            || (request.Effect ?? EffectBeingCast(ctx)) is not { } effect) return null;
-        // A change until end of turn is read from its numbers, one with keywords and numbers among them; a trade of
-        // toughness for power is neither a help nor a harm and is left to the ranking.
-        var turn = CardText.Families.TurnChangeRows.Of(effect);
-        if (turn is { Power: > 0, Toughness: < 0 }) return null;
-        var change = RequiredTargetsPolicy.ChangeTo(effect, request.RequirementIndex);
-        if ((turn is null ? change?.Helps : turn.Toughness >= 0 && turn.Power >= 0) is not { } helps) return null;
-        var ranked = ordered.ToList();
-        var wanted = ranked.Where(c => c is Permanent p && (helps
-                ? p.Controller == self
-                : p.Controller != self && self.Game?.AreOpponents(self.Id, p.Controller!.Id) != false)
-                && (change is not { } does || RequiredTargetsPolicy.Touches(does, p)))
-            .Take(request.MaxTargets).ToList();
-        if (wanted.Count < request.MinTargets)
-            // A harm fills its count with other players' first, then with what it does nothing to (a tapped one for "tap").
-            wanted.AddRange(ranked.Except(wanted)
-                .OrderBy(c => helps || c is not Permanent { Controller: { } controller } p || controller != self ? 0
-                    : change is { } harm && !RequiredTargetsPolicy.Touches(harm, p) ? 1 : 2)
-                .Take(request.MinTargets - wanted.Count));
-        return wanted;
-    }
-
-    // A spell's request carries no effect: its definition does. A mode's targets are the mode's own (CR 700.2c).
-    private static Definitions.EffectDef? EffectBeingCast(GameContext ctx) =>
-        ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self)) is { } cast
-            && ctx.SpellDefinitions?.Invoke(cast.Card, ctx.Self)?.AsAnnounced(cast.Additional) is { Modes.Count: 0 } definition
-            ? definition.Effect : null;
-
-    /// <summary>Heuristic: rank candidates so high-impact picks come first.
-    /// Removal/burn defaults to opponent's biggest threat. Buff defaults to
-    /// caster's best attacker. Players: lethal-face when opponent low, else
-    /// damage opponent.</summary>
-    private static IEnumerable<object> RankCandidates(
-        IReadOnlyList<object> candidates, GameContext ctx, Player? opponent,
-        bool preferSelf, string label, BotIntent intent = BotIntent.None, Definitions.EffectDef? effect = null,
-        TargetRequest? request = null)
-    {
-        var self = ctx.Self;
-        var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
-        var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
-        return candidates.OrderByDescending(c =>
-        {
-            if (TurnChangePolicy.WorthOfATrade(effect, c, self) is { } trade) return trade;
-            if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
-            double score = Score(c, self, opponent, preferSelf, label, intent)
-                + CastJudge.CastTargetReward(helpfulCast, self, request, c);
-            if (TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
-            if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx)) return score + 1000;
-            return preferSelf && score < 0 && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent ? lent : score;
-        });
-    }
-
-    private static int Score(object candidate, Player self, Player? opponent, bool preferSelf, string label, BotIntent intent = BotIntent.None)
-    {
-        switch (candidate)
-        {
-            case Player p:
-                if (preferSelf)
-                {
-                    // Self-favoring effect (Heal, Draw-to-target-player, etc.) —
-                    // self beats opponent regardless of life total.
-                    return ReferenceEquals(p, self) ? 1000 : 0;
-                }
-                // Adversarial effect (Burn/Removal-on-player) — pick the
-                // closest-to-lethal opponent. Lower life = higher score.
-                // At a table the biggest threat that is offered: it first, then
-                // the others still in the game ahead of the bot itself.
-                if (ReferenceEquals(p, opponent)) return 1000 - p.LifeTotal;
-                if (ReferenceEquals(p, self) || p.HasLost) return 0;
-                return (int)Math.Min(500, OpponentThreat.Score(self, p) / 4);
-
-            case Permanent c when c.IsEffectivelyCreature():
-                var bigThreat = c.CombatDamagePower() * 10 + c.GetEffectiveToughness();
-                if (Majik.Core.Combat.CombatAbilities.HasFlying(c)) bigThreat += 5;
-                if (Majik.Core.Combat.CombatAbilities.HasTrample(c)) bigThreat += 5;
-                if (Majik.Core.Combat.CombatAbilities.HasLifelink(c)) bigThreat += 8;
-                if (Majik.Core.Combat.CombatAbilities.HasDeathtouch(c)) bigThreat += 3;
-                // Intent-aware bumps. Removal+Burn weight combat damage more heavily so
-                // the biggest opposing threat ranks highest. Pump+CombatTrick
-                // prefer our attackers' damage over flat board stats.
-                if (intent.HasAny(BotIntent.Removal | BotIntent.Burn))
-                {
-                    bigThreat += c.CombatDamagePower() * 5;                         // emphasise damage
-                }
-                if (intent.HasAny(BotIntent.Buff | BotIntent.CombatTrick))
-                {
-                    bigThreat += c.CombatDamagePower() * 3;                         // bias toward existing attackers
-                }
-                // For removal: opponent's biggest is BEST; ours is WORST.
-                // For buff: ours is BEST; opponent's is WORST.
-                var ownership = ReferenceEquals(c.Controller, self) ? 1 : -1;
-                return preferSelf ? bigThreat * ownership : bigThreat * -ownership;
-
-            // Counter an opposing entry that the effect can remove. Rank spells by their printed cost.
-            case IStackObject entry when intent.HasAny(BotIntent.Counter):
-                if (!TargetPoolDefaults.IsCounterable(entry)) return 0;
-                if (ReferenceEquals(entry.Controller, self)) return -100;
-                var spellCmc = entry is ISpell { Card: { } source } ? ManaCost.Parse(source.ManaCost ?? "").TotalValue : 0;
-                return 100 + spellCmc * 10;
-
-            case Cards.ICard card:
-                // Generic non-creature permanent / card target. Score by
-                // mana value as a "spend" proxy — bigger mana value = more
-                // valuable target. Ownership flip same as creature.
-                var cmc = ValueObjects.ManaCost.Parse(card.ManaCost ?? "").TotalValue;
-                // Bounce / Discard / Mill: opponent's most-expensive card is best.
-                if (intent.HasAny(BotIntent.Bounce | BotIntent.Discard | BotIntent.Mill))
-                {
-                    var oppOwned = ReferenceEquals(card.Controller, self) ? -1 : 1;
-                    // A land has mana value 0 (CR 202.3a): the side still decides.
-                    return (cmc * 5 + 1) * oppOwned;
-                }
-                var own = ReferenceEquals(card.Controller, self) ? 1 : -1;
-                return preferSelf ? cmc * own : cmc * -own;
-
-            default:
-                return 0;
-        }
-    }
-
-    private static bool LabelIsBuff(string label) =>
-        label.Contains("you control")
-        || label.Contains(" yours")
-        || label.Contains("gains")
-        || label.Contains("gain life")
-        || label.Contains("draws")
-        || label.Contains("you own");
-
-    private static object? PickPlayerTarget(GameContext ctx, Player? opponent, bool preferSelf)
-        => preferSelf ? (object?)ctx.Self : opponent;
-
-    // The biggest threat's permanent first; the next opponent's when it has none.
-    private static IEnumerable<Player> TargetSide(GameContext ctx, bool preferSelf) =>
-        preferSelf ? [ctx.Self] : OpponentThreat.Rank(ctx, ctx.Self).Select(r => r.Opponent);
-
-    private static object? PickCreatureTarget(GameContext ctx, bool preferSelf) =>
-        TargetSide(ctx, preferSelf)
-            .SelectMany(p => p.Zones.Battlefield.GetCards().Creatures()
-                .OrderByDescending(c => c.CombatDamagePower() * 10 + c.GetEffectiveToughness()))
-            .FirstOrDefault();
-
-    private static object? PickPermanentTarget(GameContext ctx, bool preferSelf) =>
-        TargetSide(ctx, preferSelf)
-            .SelectMany(p => p.Zones.Battlefield.GetCards()
-                .OrderByDescending(c => ValueObjects.ManaCost.Parse(c.ManaCost ?? "").TotalValue))
-            .FirstOrDefault();
 
     /// <summary>Pick X = the largest value affordable from untapped mana
     /// after subtracting the printed non-X cost. Caps at 10 to avoid
@@ -1119,39 +787,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// When the bot can lethal-face by spending more (e.g. Devil's Play
     /// {X}{R}: deals X damage to any target), pick the opponent's life
     /// total when that's >= 1 and we can pay it.</summary>
-    public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
-    {
-        if (ctx.SuggestedActivationX is not null && source is Permanent { IsPresentOnBattlefield: true } permanent)
-            foreach (var ability in permanent.Abilities)
-                if (ability is ActivatedAbility activation && AnnouncedTokenPolicy.ChooseActivationX(ctx, activation) is { } batch)
-                    return Task.FromResult(batch);
-        var definition = ctx.SpellDefinitions?.Invoke(source, ctx.Self);
-        if (definition is not null && AimedByXPolicy.Applies(definition))
-            return Task.FromResult(AimedByXPolicy.ChooseX(ctx, source, definition) ?? 0);
-        if (definition is not null && AnnouncedTokenPolicy.ChooseX(ctx, source, definition) is { } tokens)
-            return Task.FromResult(tokens);
-        if (ctx.SuggestedActivationX is { } x) return Task.FromResult(x);
-        var alternative = _lastProposed == source.InstanceId ? _lastProposedAlternative : null;
-        // A spell whose definition reads no X (#4000) gains nothing from X.
-        if (definition is { HasVariableX: false }
-            && (CurrentCharacteristics.HasType(source, CardType.Instant) || CurrentCharacteristics.HasType(source, CardType.Sorcery)))
-            return Task.FromResult(0);
-        var available = LargestX(ctx, source, alternative);
-
-        // Lethal-face heuristic: if there's an opponent at low life and the
-        // card likely deals X damage, aim for exact-lethal.
-        foreach (var (opp, _) in OpponentThreat.Rank(ctx, ctx.Self))
-        {
-            if (opp.LifeTotal > 0 && opp.LifeTotal <= available
-                && Majik.Core.Costs.CostReduction.IsXAllowed(source, ctx.Self, opp.LifeTotal, alternative))
-            {
-                return Task.FromResult(opp.LifeTotal);
-            }
-        }
-
-        // Otherwise just spend everything we have on X (within sanity cap).
-        return Task.FromResult(LargestX(ctx, source, alternative, upTo: 10));
-    }
+    public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default) =>
+        Task.FromResult(EngineXChoice.Choose(ctx, source, _lastProposed == source.InstanceId ? _lastProposedAlternative : null));
 
     /// <summary>Modal-spell mode pick. Without per-card semantics, score
     /// each mode label by simple keyword sniffing:
@@ -1172,70 +809,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             ?? BotModeChoice.FromBestMode(
                 await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
 
-    // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
-    // A modal spell is judged mode by mode (CR 700.2).
+    // Whether any rule keeps this cast back, for the way of casting the bot would announce.
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        CastJudge.WaitsForPhasingEntry(ctx, card)
-        || CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
-        || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
-            && (CastJudge.WaitsForOwnMainBonus(ctx, card, definition)
-                || !CastJudge.HasPayableAim(ctx, card, definition, alternative)
-                || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
-                || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
-                || CastJudge.WaitsToTapAGroup(ctx, card, definition)
-                || GraveyardReturnPolicy.HoldsSpell(definition, card, ctx)
-                || CastJudge.WaitsForAttackProtection(ctx, card, definition)
-                || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
-                || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
-                || !AnnouncedTokenPolicy.WorthCasting(ctx, card, definition, alternative)
-                || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback
-                    && !CastJudge.OpensOwnManaFlashback(ctx, card, alternative)))
-        || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
-        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost),
-            alternative: alternative)
-        || DiesAtZero(ctx, card, alternative);
-
-    // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.
-    private static Game.SpellDefinition? SpellOf(GameContext ctx, ICard card) =>
-        CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery)
-            ? ctx.SpellDefinitions?.Invoke(card, ctx.Self)
-            : null;
-
-    /// <summary>CR 107.3b, 704.5f: a creature that would be cast for X = 0 and has no toughness of its own.</summary>
-    private static bool DiesAtZero(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        CastJudge.WastedAtZero(card) && (alternative is null or IFaceCastCost
-            ? LargestX(ctx, card, alternative) == 0
-            : alternative.AlternativeManaCost?.HasX != true);
-
-    // The largest X whose TOTAL (X added, then every tax, reduction and minimum such as Trinisphere) the untapped sources
-    // cover: the same function the client's bot uses.
-    private static int LargestX(GameContext ctx, ICard source, IAlternativeCost? alternative, int upTo = int.MaxValue)
-    {
-        var cast = ctx.Stack.FindCast(source);
-        var spend = Majik.Core.Game.CastSpend.ForChoosingX(source, ctx.Self, cast);
-        var untapped = ctx.Self.Zones.Battlefield.GetCards()
-            .OfType<Permanent>()
-            .Where(p => !p.IsTapped)
-            // CR 305.6 — null layers ⇒ printed-abilities fallback; same
-            // rationale as CanAffordWithReserve.
-            .Where(p => HasActivatableManaAbility(p, spend))
-            .Count();
-        // Subtract the EFFECTIVE non-X portion of the cost — the engine has
-        // already required the (reduced) non-X cost paid; X mana sits on top.
-        // CR 117.7 / 601.2f — a cost-reduction static (Goblin Electromancer,
-        // affinity, Domain, …) lowers the generic portion of the spell's
-        // non-X cost, leaving MORE mana for {X}. Mirror the cast pipeline's
-        // CostReduction.GetEffectiveCost (the same layer SpellCastFlow pays
-        // with) so the affordable-X math accounts for those reducers; using
-        // the raw printed cost here makes the bot under-spend on X whenever a
-        // reducer is in play. The {X} pip itself contributes 0 to TotalValue,
-        // so the reduced TotalValue is exactly the non-X mana the bot must
-        // hold back before sinking the rest into X.
-        // CR 601.2f — the same single calculation the cast pays, for the way
-        // of casting the bot proposed (an alternative cost when it chose one).
-        return Majik.Core.Costs.CostReduction.LargestAffordableX(
-            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: Math.Min(untapped, upTo), alternative, cast?.Additional, ctx.ActivePlayer) ?? 0;
-    }
+        CastHold.Any(CoreBotPolicies.CastHoldList.Engine, new(ctx, ctx.Self, card, alternative));
 
     /// <summary>CR 601.2c / 700.2 (#3900) - only the modes the engine offers.</summary>
     public async Task<int> ChooseModeAmongAsync(
@@ -1473,7 +1049,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var ourTwoTurnDamage = unblockedDamage * 2;
         var oppTwoTurnDamage = oppThreat * 2;
         var raceWonLookahead = ourTwoTurnDamage >= defender.LifeTotal
-            && oppTwoTurnDamage < ctx.Self.LifeTotal;
+            && CombatRace.Survives(ctx.Self, eligibleAttackers, animatedLandAttackers, oppTwoTurnDamage);
 
         // 3) Compute the set of attackers to hold back as blockers when
         //    threatened. Greedy: pick the smallest set whose collective

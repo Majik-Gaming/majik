@@ -120,7 +120,7 @@ public static class SacrificeGain
                 return cards.Value > self.Zones.Library.Count
                     ? int.MinValue
                     : CreatureSacrificeActivationPolicy.PointsPerCard * cards.Value;
-            if (definition.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gained }) return gained.Value;
+            if (definition.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gained }) return self.PreviewLifeGain(gained.Value);
             // A point for each card looked at (CR 701.22, 701.25); a mill is worth nothing to a bot that reads no
             // graveyard (CR 701.17).
             if (definition.Effect is EffectDef.LibraryLook { Count: QuantityDef.Fixed looks })

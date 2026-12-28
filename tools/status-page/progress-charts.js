@@ -42,7 +42,7 @@ function drawProgress(data) {
   }
 
   /** The frame every graph shares: the axes, and the values on hover or with the arrow keys. */
-  function frame(box, { height, t0, t1, top, bottom = 0, stops, start = stops.length - 1 }) {
+  function frame(box, { height, t0, t1, top, bottom = 0, stops, tickShift = 0, start = stops.length - 1 }) {
     box.textContent = '';
     const width = Math.max(box.clientWidth, 200);
     const margin = { left: 44, right: 14, top: 22, bottom: 24 };
@@ -57,8 +57,8 @@ function drawProgress(data) {
       node(svg, 'line', { class: v ? 'grid' : 'axis', x1: margin.left, x2: width - margin.right, y1: y(v), y2: y(v) });
       node(svg, 'text', { x: margin.left - 7, y: y(v) + 4, 'text-anchor': 'end' }, axisNumber(v));
     }
-    for (const [t, label] of timeTicks(t0, t1, width - margin.left - margin.right, 56)) {
-      const at = x(t);
+    for (const [t, label] of timeTicks(t0, t1 - tickShift, width - margin.left - margin.right, 56)) {
+      const at = x(t + tickShift);
       node(svg, 'text', { x: at, y: height - 6, 'text-anchor': at > width - 30 ? 'end' : at < 60 ? 'start' : 'middle' }, label);
     }
 
@@ -162,8 +162,9 @@ function drawProgress(data) {
 
   function added(box, cards) {
     const { bars } = cards;
-    const stops = bars.map(b => [(b.from + b.to) / 2, `${b.label}: ${num(b.added)} added, about ${num(b.perDay)} a day`]);
+    const stops = bars.map(b => [(b.from + b.to) / 2, `${b.label}: ${num(b.added)} net cards added`]);
     const { svg, x, y } = frame(box, { height: 200, t0: bars[0].from, t1: bars.at(-1).to, stops,
+      tickShift: cards.wholeDays ? day / 2 : 0,
       top: Math.max(0, ...bars.map(b => b.perDay)), bottom: Math.min(0, ...bars.map(b => b.perDay)) });
     for (const bar of bars) {
       const left = x(bar.from) + 1;
@@ -199,9 +200,7 @@ function drawProgress(data) {
     box.setAttribute('aria-describedby', `${id}-summary`);
     drawings.push({ box, draw, width: 0 });
   };
-  const { cards, decks: readings, currentDeck } = data;
-  if (currentDeck?.length) add('chart-current-deck', 'Graph of cards left in this deck', box =>
-    decks(box, currentDeck, 'left', 'cards left', Math.max(...currentDeck.map(r => r.left)), true, 170));
+  const { cards, decks: readings } = data;
   if (cards) add('chart-playable', 'Graph of playable cards', box => playable(box, cards));
   if (cards?.bars.length) add('chart-added', 'Graph of cards added per day', box => added(box, cards));
   if (readings) {

@@ -267,8 +267,9 @@ public static class ModeJudge
         /// <summary>The worth of an effect the judge does not read.</summary>
         public double Unread => ModeJudge.Unread;
 
-        /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
-        public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
+        /// <summary>A card drawn or a token made is worth one each; life only when it is short, and nothing when a gain
+        /// would be none or a loss (CR 119.7, 614.6).</summary>
+        public double GainedLife => self.PreviewLifeGain(1) <= 0 ? 0 : self.LifeTotal <= 8 ? 1 : 0.3;
 
         internal double DoubleCounters(EffectDef.DoubleCounters effect) =>
             DoubleCountersPolicy.Forecast(effect, ctx, self, null, target => (uint)target.Slot < pools.Count

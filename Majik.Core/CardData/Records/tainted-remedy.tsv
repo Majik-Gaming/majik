@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tainted Remedy	hash	6067f15514f57cbb	
+Tainted Remedy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Tainted Remedy	1	family:life-gain-replacement(lose)	If an opponent would gain life, that player loses that much life instead.

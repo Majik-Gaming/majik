@@ -104,7 +104,7 @@ internal static partial class PrintedClassAndCaseFaces
             else if (Grammar.Engine.ReadClassOrCaseActivation(line, row) is { } activation)
                 read = new PrintedTransformCreatureFaces.PrintedActivation(activation, text);
             else if (level is null)
-                read = ReadClassTreasureEntry(line, row);
+                read = CardText.Families.LifeGainReplacementFamily.ReadClassTop(line) ?? (FrameDef?)ReadClassTreasureEntry(line, row);
             else
                 read = ReadClassTreasureGrant(line, row) ?? (FrameDef?)ReadClassTreasureCast(line, row);
         }

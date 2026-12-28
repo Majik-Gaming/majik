@@ -1563,6 +1563,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)
+        {
+            var amount = Math.Max(0, gain.Amount.Evaluate(new Definitions.EffectContext(context, gainSource)));
+            if (!Rules.LifePayment.CanGain(controller, amount)) return null; // CR 608.2d, 119.7.
+            if (controller.PreviewLifeGain(amount) < 0) return offered with { Intent = BotIntent.BenefitsOpponent };
+        }
         if (frame.OptionalFight is { } fight)
         {
             // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.

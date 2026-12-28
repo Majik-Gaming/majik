@@ -1,0 +1,10 @@
+class HeuristicBotAgent
+{
+    object ChooseTargetsAsync()
+    {
+        request = WardPricePolicy.Constrain(ctx, request);
+        var intervening = SomethingNew();
+        var label = request.Description;
+        return Fallback(label);
+    }
+}
