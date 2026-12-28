@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -41,7 +42,13 @@ internal sealed class ReturnGroupSpellGame : BoardSpellGame
             Put(game, me, "Darksteel Relic"), Put(game, foe, "Darksteel Relic"), Put(game, foe, "Glorious Anthem"),
             Put(game, me, "Hardened Scales"), Put(game, me, "Forest"), Put(game, foe, "Island"),
         };
-        var group = words["return ".Length..words.IndexOf(" to their", StringComparison.Ordinal)];
+        var group = words["return ".Length..words.IndexOf(" to ", StringComparison.Ordinal)];
+        const string nonHistoric = "each nonland permanent that's not historic";
+        if (group == nonHistoric)
+        {
+            all.Add(Put(game, me, "Isamaru, Hound of Konda"));
+            all.Add(game.Place(foe, new Enchantment("Witness Saga", "{2}", subtypes: [CardSubtype.Saga])));
+        }
         if (group == "all attacking creatures")
         {
             game.SetTurn(foe);
@@ -52,6 +59,8 @@ internal sealed class ReturnGroupSpellGame : BoardSpellGame
         {
             "all attacking creatures" => attackers.Contains(c),
             "all nonland permanents" => !Is(c, "Land"),
+            nonHistoric => !c.CardTypes.Contains(CardType.Land) && !c.CardTypes.Contains(CardType.Artifact)
+                && !c.Supertypes.Contains(CardSupertype.Legendary) && !c.Subtypes.Contains(CardSubtype.Saga),
             "all nonland permanents with mana value X or less" => !Is(c, "Land") && ManaValues[c.Name] <= 3,
             "all creatures" => Is(c, "Creature"),
             "all green permanents" => Green.Contains(c.Name),

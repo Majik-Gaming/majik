@@ -26,6 +26,7 @@ public sealed partial class StaticBonusFamily
             ObjectFilter.WithKeyword => !grantsKeywords,
             ObjectFilter.WithAttached { Attachment: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Aura } } => true,
             ObjectFilter.HasCardType or ObjectFilter.HasCardSupertype or ObjectFilter.HasCardSubtype
+                or ObjectFilter.IsHistoricObject
                 or ObjectFilter.HasColor or ObjectFilter.IsAToken or ObjectFilter.NotTheSource
                 or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.IsAttackingNow or ObjectFilter.WithCounters
                 or ObjectFilter.AnyObject => true,

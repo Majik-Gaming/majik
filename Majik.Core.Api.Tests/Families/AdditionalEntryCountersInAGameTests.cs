@@ -189,6 +189,29 @@ public sealed class AdditionalEntryCountersInAGameTests
     }
 
     [Fact]
+    public async Task AdditionalCountersReadTheEntrantsHistoricCharacteristics()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var reader = new AdditionalEntryCountersFamily();
+        const string line = "Each historic permanent you control enters with two additional +1/+1 counters on it.";
+        var reading = reader.Read(null, line);
+        reading.Should().NotBeNull();
+        reader.TryRender(reading!).Should().Be(line);
+        var bonus = CardDefinition.Artifact("Entry bonus", "{1}")
+            .WithAbility(Assert.Single(reader.Define(reading!)!.Value));
+        var build = new CardBuildContext(you, null, game.Services);
+        game.Place(you, DefinitionBuild.Build(bonus, build));
+
+        var saga = CardDefinition.Enchantment("Fixture Saga", "{1}").WithSubtype(CardSubtype.Saga);
+        CountersOn(await game.EnterAsync(you, DefinitionBuild.Build(saga, build))).Should().Be(2);
+        CountersOn(await game.EnterAsync(you, "Sol Ring")).Should().Be(2);
+        CountersOn(await game.EnterAsync(you, "Isamaru, Hound of Konda")).Should().Be(2);
+        CountersOn(await game.EnterAsync(you, "Grizzly Bears")).Should().Be(0);
+        CountersOn(await game.EnterAsync(game.Bob, "Sol Ring")).Should().Be(0);
+    }
+
+    [Fact]
     public void TheWarmedReplacementAllocatesNothingOnUnrelatedMoves()
     {
         using var game = new TestGame();
