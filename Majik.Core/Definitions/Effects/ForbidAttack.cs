@@ -13,14 +13,16 @@ public abstract partial record EffectDef
     /// <summary>CR 508.1c, 611.2b–c. A rule about defenders reaches later creatures in a live group.
     /// An explicit group of objects or a target keeps its identity through the duration.</summary>
     public sealed record ForbidAttack(Affected Who, AttackedKinds Attacked, DurationDef Duration, bool Exact = false,
-        Affected? AttackingPlayer = null, Affected? ProtectedPlayer = null, string? AttackerWords = null) : EffectDef
+        Affected? AttackingPlayer = null, Affected? ProtectedPlayer = null, ForbidAttack.AttackerPhrase? AttackerWords = null) : EffectDef
     {
+        public enum AttackerPhrase { ThatPlayer, They, CreaturesThatPlayerControls, CreaturesTheyControl }
+
         internal override string? SelfWords => Who.SelfWords;
         internal override IEnumerable<LinkDef> Links => Who.Links.Concat(AttackingPlayer?.Links ?? [])
             .Concat(ProtectedPlayer?.Links ?? []);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.AttackProtection(this);
 
-        internal bool IsLiveGroup => !Exact && Who is Affected.Each { ManaValue: null };
+        internal bool IsLiveGroup => !Exact && Who is Affected.Each { Filter: ZoneSelector, ManaValue: null };
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -34,7 +36,7 @@ public abstract partial record EffectDef
             var args = Exact ? ", Exact: true" : "";
             if (attackers is not null) args += $", AttackingPlayer: {attackers}";
             if (protectedPlayer is not null) args += $", ProtectedPlayer: {protectedPlayer}";
-            if (AttackerWords is not null) args += $", AttackerWords: {DefinitionLiterals.Literal(AttackerWords)}";
+            if (AttackerWords is { } words) args += $", AttackerWords: EffectDef.ForbidAttack.AttackerPhrase.{words}";
             return writer.Using("Majik.Core.Layers", $"new EffectDef.ForbidAttack({who}, {KindsSource(Attacked)}, {duration}{args})");
         }
 

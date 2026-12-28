@@ -109,13 +109,13 @@ public static class OpponentThreat
     }
 
     /// <summary>CR 508.1c. A public combat forecast after untapping uses the declaration's restrictions.</summary>
-    public static bool CanAttackSeat(Permanent attacker, Player defender)
+    public static bool CanAttackSeat(Permanent attacker, Player defender, bool afterCleanup = true)
     {
         var effects = attacker.ActiveEffects;
         return attacker.IsPresentOnBattlefield && attacker.IsEffectivelyCreature()
             && !BlockLegality.DefenderStopsAttack(attacker, effects)
             && !CombatDeclarationRules.ForbiddenToAttack(attacker, effects)
-            && effects?.ForbiddenAttack(attacker, defender) is null;
+            && effects?.ForbiddenAttack(attacker, defender, afterCleanup) is null;
     }
 
     /// <summary>CR 704.6c — whether <paramref name="through"/> more combat damage from

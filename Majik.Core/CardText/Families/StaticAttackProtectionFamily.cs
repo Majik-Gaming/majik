@@ -55,7 +55,7 @@ public sealed class StaticAttackProtectionFamily : WholeLineFamily, IAbilitySour
         if (kinds == 0) return null;
         subject = words[..at];
         (int Power, int Toughness)? bonus = null;
-        string? keyword = null;
+        AbilityDef.Keyword? keyword = null;
         if (joined >= 0)
         {
             var gets = subject.IndexOf(Gets, StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public sealed class StaticAttackProtectionFamily : WholeLineFamily, IAbilitySour
                     != $"{StaticBonusFamily.Signed(pt.Power)}/{StaticBonusFamily.Signed(pt.Toughness)}") return null;
             var printed = subject[(has + Has.Length)..];
             if (!StaticBonusFamily.IsReadKeyword(printed)) return null;
-            (subject, bonus, keyword) = (subject[..gets], pt, SliceInfo.Sentence(printed));
+            (subject, bonus, keyword) = (subject[..gets], pt, new AbilityDef.Keyword(SliceInfo.Sentence(printed)));
         }
 
         var selector = StaticRuleSubject.Host(subject);

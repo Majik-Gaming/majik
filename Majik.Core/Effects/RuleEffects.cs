@@ -276,16 +276,12 @@ public static class RuleEffects
 
     /// <summary>CR 508.1c, 508.5 — a static restriction on whom the selected creature can attack.</summary>
     internal static FrameDef StaticForbidsAttack(Selector affects, AttackedKinds attacked, ObjectFilter when,
-        AttackProtection protects = AttackProtection.Any, (int Power, int Toughness)? bonus = null, string? keyword = null)
+        AttackProtection protects = AttackProtection.Any, (int Power, int Toughness)? bonus = null, AbilityDef.Keyword? keyword = null)
     {
         ValidateStaticSelector(affects);
         return new StaticAttackRule(Definition(affects,
-            AttackProhibition(attacked, when) with { Protects = protects }, DurationDef.WhileAbilityExists), bonus, keyword);
+            AttackProhibition(attacked, when) with { Protects = protects }, DurationDef.WhileAbilityExists), bonus, keyword?.Name);
     }
-
-    internal static FrameDef StaticForbidsAttack(Selector affects, AttackedKinds attacked, ObjectFilter when,
-        AttackProtection protects, (int Power, int Toughness)? bonus, AbilityDef.Keyword keyword) =>
-        StaticForbidsAttack(affects, attacked, when, protects, bonus, keyword.Name);
 
     /// <summary>CR 611.2b–c — a live group or one exact object, with the protected player fixed on resolution.</summary>
     internal static DefinedEffect ForbidsAttackFor(Selector affects, Permanent? target, Player caster,
@@ -362,10 +358,11 @@ public static class RuleEffects
         {
             get
             {
+                if (Bonus is null && GrantedKeywordName is null) return null;
                 List<LayerPart> parts = [];
                 if (Bonus is { } bonus) parts.Add(new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)));
                 if (GrantedKeywordName is { } keyword) parts.Add(new LayerPart.Abilities(AbilityChange.AddKeywords(keyword)));
-                return parts.Count == 0 ? null : ContinuousEffectDef.Of(Definition.Affects, [.. parts]);
+                return ContinuousEffectDef.Of(Definition.Affects, [.. parts]);
             }
         }
 

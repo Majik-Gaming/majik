@@ -25,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(ForbidAttackActivationFamily.FamilyName)]
 [Trait("Category", "Guard")]
-public sealed class ProtectedAttackPairsInAGameTests
+public sealed partial class ProtectedAttackPairsInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
@@ -58,10 +58,15 @@ public sealed class ProtectedAttackPairsInAGameTests
         await game.ResolveAsync();
 
         var walker = (Permanent)game.Place(game.Alice, "Jace Beleren");
+        game.Script(game.Carol).QueueChoice(_ => [game.Alice]);
+        var battle = (Permanent)await game.EnterAsync(game.Carol, "Invasion of Gobakhan // Lightshield Array");
+        Assert.Equal(game.Alice.Id, battle.BattleProtectorId);
+        await game.ResolveAsync();
         var attacker = (Permanent)await game.EnterAsync(game.Bob, "Raging Goblin");
         var request = Request(game.Bob);
         Assert.DoesNotContain(game.Alice, request.DefendersFor(attacker));
         Assert.Contains(walker, request.DefendersFor(attacker));
+        Assert.Contains(battle, request.DefendersFor(attacker));
         Assert.Contains(game.Carol, request.DefendersFor(attacker));
         Assert.Contains("508.1c", request.Check(new CombatPlan([new(attacker, game.Alice)])));
         Assert.Null(request.Check(new CombatPlan([new(attacker, walker)])));

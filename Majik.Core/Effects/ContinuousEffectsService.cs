@@ -2172,13 +2172,15 @@ public sealed partial class ContinuousEffectsService
     }
 
     /// <summary>CR 508.1c, 508.5 — the rule forbidding this attack as it is declared, if any.</summary>
-    internal ContinuousEffect? ForbiddenAttack(Permanent attacker, object defender)
+    internal ContinuousEffect? ForbiddenAttack(Permanent attacker, object defender, bool afterCleanup = false)
     {
         if (_attackPairRules is not { Count: > 0 } rules) return null;
         var answers = new AttackAnswers();
         foreach (var rule in rules)
         {
-            if (AttackRuleApplies(rule, attacker) && ForbiddenAttack(rule, attacker, defender, ref answers, remember: false))
+            if (afterCleanup && rule.Effect.ExpiresAtEndOfTurn) continue;
+            if (AttackRuleApplies(rule, attacker, afterCleanup)
+                && ForbiddenAttack(rule, attacker, defender, ref answers, remember: false))
                 return rule.Effect;
         }
         return null;
@@ -2219,16 +2221,16 @@ public sealed partial class ContinuousEffectsService
         return (IReadOnlyList<object>?)allowed ?? defenders;
     }
 
-    private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker) =>
+    private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker, bool afterCleanup = false) =>
         (!rule.OnItsAnchor || ReferenceEquals(rule.Data.Anchor, attacker))
         && IsInForce(rule.Effect)
         && (rule.Effect is DefinedEffect created && rule.Rule.Protects != AttackProtection.Any
-            ? ResolvedAttackRuleApplies(created, rule.Data.You, attacker)
+            ? ResolvedAttackRuleApplies(created, rule.Data.You, attacker, afterCleanup)
             : DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker));
 
-    private bool ResolvedAttackRuleApplies(DefinedEffect effect, Player? you, Permanent attacker)
+    private bool ResolvedAttackRuleApplies(DefinedEffect effect, Player? you, Permanent attacker, bool afterCleanup)
     {
-        if (effect.Def.Duration == DurationDef.DuringTheirNextTurn && effect.NextTurnDuration is not null) return false;
+        if (!afterCleanup && effect.Def.Duration == DurationDef.DuringTheirNextTurn && effect.NextTurnDuration is not null) return false;
         if (effect.Rule?.AttackerController is { } controller && attacker.Controller?.Ref != controller) return false;
         return effect.Anchor is { } exact ? ReferenceEquals(attacker, exact)
             : LiveDefinition.Picks(effect.Def.Affects, new LiveScope(null, you, this) { AtDeclaration = true }, attacker);

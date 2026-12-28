@@ -1,7 +1,11 @@
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
+using Majik.Core.Layers;
 using Majik.Core.Tests.CardData;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -32,6 +36,24 @@ public sealed class DefinitionPackGuardTests
             var (name, _, original) = declarations[i];
             Assert.True(original.Equals(pack.Find(name)), $"Packed declaration changed '{name}'.");
         }
+    }
+
+
+    [Fact]
+    public void AResolvedAttackRestrictionKeepsTheCounterDurationAndProtectedKindsInAPack()
+    {
+        var ban = new EffectDef.ForbidAttack(new Affected.Target(0), AttackedKinds.Player | AttackedKinds.Planeswalker,
+            new DurationDef.Conditional([new(DurationObject.Affected, DurationState.HasCounter) { Counter = new CounterType("Vow") }]),
+            Exact: true);
+        var definition = CardDefinition.Instant("Pack Attack Shield", "{W}")
+            .Spell(targets => targets.Target(TargetSpec.CreaturePermanent), ban).Build();
+        const string key = "PackAttackShield";
+        var bytes = DefinitionPackWriter.Write([new DefinitionPackWriter.Input(key, definition.Name, DefinitionText.Write(key, definition))]);
+        using var mapping = MemoryMappedFile.CreateNew(null, bytes.Length);
+        using (var writer = mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Write))
+            writer.Write(bytes);
+        var pack = DefinitionPack.Open(() => mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Read));
+        Assert.Equal(definition, pack.Find(definition.Name));
     }
 
     [Fact]

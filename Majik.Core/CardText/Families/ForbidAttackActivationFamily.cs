@@ -19,7 +19,7 @@ public sealed class ForbidAttackActivationFamily : ActivatedLineFamily
     private protected override bool Candidate(string line) => ForbidAttackEffectFamily.Candidate(line);
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
-        grammar.Read<EffectDef.ForbidAttack>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text) });
+        grammar.Read<EffectDef.ForbidAttack>(NodeKind.Effect, phrase);
 
     private protected override bool AcceptsEffect(EffectDef effect) => effect is EffectDef.ForbidAttack;
 
