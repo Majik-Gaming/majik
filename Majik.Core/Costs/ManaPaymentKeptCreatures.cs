@@ -79,7 +79,7 @@ public sealed partial class ManaPaymentResolver
         ManaSpendContext? spend)
     {
         static List<int> Costs(List<IManaAbility> steps) =>
-            steps.Where(a => !IsFree(a)).Select(CostRank).OrderByDescending(rank => rank).ToList();
+            steps.Where(a => !CostsNothing(a)).Select(CostRank).OrderByDescending(rank => rank).ToList();
         var (were, are) = (Costs(first), Costs(other));
         if (are.Count > were.Count || are.Where((rank, i) => rank > were[i]).Any()) return false;
         var givenUp = first.Where(a => a.CostSacrificesOrDiscards).Select(a => ((ICard)a.Source).Name).ToList();

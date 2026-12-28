@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wakandan Tusker	hash	337b0c979145b295	
+Wakandan Tusker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/W} Creature — Elephant 2/3
+Wakandan Tusker	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 1 life and scry 1.)	Whenever this creature becomes tapped, you gain 1 life and scry 1.

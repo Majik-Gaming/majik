@@ -1,0 +1,5 @@
+card	line	proved by	text
+McCoy, Not a Bricklayer	hash	134dd4f9668eccdb	
+McCoy, Not a Bricklayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Legendary Creature — Human Doctor 0/4
+McCoy, Not a Bricklayer	1	family:triggered(watched-event;Whenever ~ or another Doctor you control enters^ put a +1/+1 counter on each creature you control.)	Whenever McCoy or another Doctor you control enters, put a +1/+1 counter on each creature you control.
+McCoy, Not a Bricklayer	2	family:static-bonus(of creatures_you_control_with_counters_on_them lifelink)	Creatures you control with counters on them have lifelink.

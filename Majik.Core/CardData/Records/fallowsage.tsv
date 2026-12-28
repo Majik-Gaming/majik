@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fallowsage	hash	472904d612289fc6	
+Fallowsage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Wizard 2/2
+Fallowsage	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you may draw a card.)	Whenever this creature becomes tapped, you may draw a card.

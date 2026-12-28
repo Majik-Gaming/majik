@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ixalli's Diviner	hash	ee180e424c0c2b5c	
+Ixalli's Diviner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 0/3
+Ixalli's Diviner	1	family:explore(it;1;this enters)	When this creature enters, it explores.

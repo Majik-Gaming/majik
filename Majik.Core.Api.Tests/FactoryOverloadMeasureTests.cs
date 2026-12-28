@@ -39,7 +39,7 @@ public sealed class FactoryOverloadMeasureTests
             .SelectMany(a => BotDeckCatalog.Get(a).Concat(BotDeckCatalog.GetSideboard(a)))
             .ToHashSet(StringComparer.Ordinal);
         var rows = new List<string> { "factory\tcard\tinDeck\tresult\tlost\tparams" };
-        var factories = typeof(NamedCardFactory).Assembly.GetTypes()
+        var factories = GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.GetCustomAttributes<CardNameAttribute>().Any())
             .OrderBy(t => t.Name, StringComparer.Ordinal);
         foreach (var type in factories)

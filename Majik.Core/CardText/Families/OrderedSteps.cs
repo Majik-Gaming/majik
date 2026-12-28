@@ -37,7 +37,8 @@ internal static partial class OrderedSteps
         or EffectDef.UntapChosen
         or EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed }
         or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 }
-        or EffectDef.MayPutFromHand { MaximumCount: null, StampsEntry: false, EntersTappedAndAttacking: false };
+        or EffectDef.MayPutFromHand
+            { MaximumCount: null, StampsEntry: false, EntersTappedAndAttacking: false, AdditionalCounters.Count: 0 };
 
     private static string Words(EffectDef.StepJoin join) => join switch
     {

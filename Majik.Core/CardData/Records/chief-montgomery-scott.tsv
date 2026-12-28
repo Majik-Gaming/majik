@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chief Montgomery Scott	hash	e11e941ed2bc524d	
+Chief Montgomery Scott	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Legendary Creature — Human Artificer 3/3
+Chief Montgomery Scott	1	family:simple-activation(hand-entry;Strange new worlds — {6}%2C {T}: You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a Spacecraft%2C where X is the number of differently named lands you control.)	Strange new worlds — {6}, {T}: You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a Spacecraft, where X is the number of differently named lands you control.

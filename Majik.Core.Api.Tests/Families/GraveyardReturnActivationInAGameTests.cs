@@ -37,10 +37,7 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    private static readonly Lazy<IReadOnlySet<string>> Generated = new(() => typeof(EffectDef).Assembly.GetTypes()
-        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
-    public static bool Selects(CardEntity card) => Generated.Value.Contains(card.Name);
+    public static bool Selects(CardEntity card) => GeneratedCardInventory.Contains(card.Name);
 
     public static TheoryData<string> Cards() => Family.Cards();
 

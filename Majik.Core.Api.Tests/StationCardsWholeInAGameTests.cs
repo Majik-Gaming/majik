@@ -29,7 +29,7 @@ namespace Majik.Core.Api.Tests;
 public sealed class StationCardsWholeInAGameTests
 {
     private static IEnumerable<string> Cards() => 
-        typeof(CardDefinition).Assembly.GetTypes().Select(DefinitionGenerator.CardOfGenerated).OfType<string>()
+        GeneratedCardInventory.Names
             .Where(name => PrintedLines.IsStation(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText))
             .Order(StringComparer.Ordinal);
 

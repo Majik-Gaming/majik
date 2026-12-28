@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wylie Duke, Atiin Hero	hash	101c419847dc2eaa	
+Wylie Duke, Atiin Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Legendary Creature — Human Ranger 4/2
+Wylie Duke, Atiin Hero	1	family:combat-keyword(vigilance)	Vigilance
+Wylie Duke, Atiin Hero	2	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 1 life and draw a card.)	Whenever Wylie Duke becomes tapped, you gain 1 life and draw a card.

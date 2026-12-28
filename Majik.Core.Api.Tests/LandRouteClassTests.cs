@@ -262,7 +262,7 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
     [Fact]
     public void ALandBuiltByItsDefinition_IsBuiltWithTheGameServicesItsDefinitionTakes()
     {
-        var factories = typeof(CardNameAttribute).Assembly.GetTypes()
+        var factories = GeneratedCardInventory.HandWrittenTypes
             .SelectMany(t => t.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>().Select(a => (a.Name, Type: t)))
             .ToLookup(x => x.Name, x => x.Type, StringComparer.Ordinal);
         var unreached = new List<string>();

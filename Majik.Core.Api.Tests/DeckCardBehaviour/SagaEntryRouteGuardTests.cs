@@ -61,6 +61,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Flickerwisp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Ghost of Illyria"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Glimmerpoint Stag"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Mistmeadow Vanisher"] = nameof(BecomesTappedInAGameTests.ADelayedReturnAsksTheSagaOwnerForItsReadAheadChapter),
         ["Temporal Tribulation"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Esika's Chariot"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
         ["Irenicus's Vile Duplication"] = nameof(Families.TokenCopyOriginalsInAGameTests.AnAnimatedSaga_IsCopiedAsASaga_WhichAsksForItsChapter),
@@ -182,7 +183,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
 
     private static IReadOnlyList<string> PlayableSyncMovers(string table)
     {
-        var factories = typeof(EmbeddedCardRepository).Assembly.GetTypes()
+        var factories = GeneratedCardInventory.HandWrittenTypes
             .ToLookup(t => t.Name, t => t.GetCustomAttributes<CardNameAttribute>().Select(a => a.Name).ToArray());
         return Ratchet.Rows(table)
             .Where(r => r[1] is "#5517" or "#5518")

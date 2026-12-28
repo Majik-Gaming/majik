@@ -48,6 +48,18 @@ public sealed class TriggerProductInAGameTests
         Assert.True(mismatches.Count == 0, string.Join(Environment.NewLine, mismatches));
     }
 
+    // CR 603.2. What the test games say "it" names, asked of the engine's own antecedent for every head.
+    [Fact]
+    public void ItNamesTheSourceInTheGamesExactlyWhereTheEngineReadsItSo()
+    {
+        var heads = TriggerProductGame.Candidates().Where(pair => TriggerProductGame.Allowed(pair.Head, pair.Words))
+            .DistinctBy(pair => (pair.Event.Id, pair.Head)).ToArray();
+        Assert.NotEmpty(heads);
+        Assert.All(heads, pair => Assert.True(
+            pair.Event.ItNamesSource == (TriggerProductGame.Frame(pair.Head, pair.Words).When.Referent is Referent.Source or Referent.DepartedSource),
+            $"{pair.Event.GetType().Name}.ItNamesSource differs from the engine's reading of: {pair.Head}"));
+    }
+
     // CR 303.4f: only an Aura has a host as it enters, so no other event of a creature offers one.
     [Theory]
     [InlineData("When this creature enters", "tap enchanted creature", false)]
@@ -63,6 +75,7 @@ public sealed class TriggerProductInAGameTests
     [InlineData("When this creature enters", "create a token that's a copy of this creature", false)]
     [InlineData("Whenever another creature you control enters", "create a token that's a copy of that creature", false)]
     [InlineData("Whenever another nontoken creature you control enters", "create a token that's a copy of that creature", true)]
+    [InlineData("Whenever this creature or another nontoken creature you control enters", "create a token that's a copy of this creature", false)]
     [InlineData("Whenever this creature attacks", "create a token that's a copy of this creature", true)]
     [InlineData("Whenever this creature attacks", "create a token that's a copy of that creature", false)]
     public void ACopyNeedsAnEventItsTokenCannotMakeAgain(string head, string words, bool allowed) =>

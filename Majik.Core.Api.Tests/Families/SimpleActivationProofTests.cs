@@ -10,6 +10,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -576,10 +577,16 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => intent.FromZone == ZoneType.Graveyard,
                     (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
             else if (printed.FromHand is not null)
+            {
                 // CR 614.6: an entry from the hand that goes to exile instead.
+                game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+                {
+                    if (move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Exile) replaced++;
+                });
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                     (intent, _) => intent.FromZone == ZoneType.Hand && intent.ToZone == ZoneType.Battlefield,
-                    (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
+                    (intent, _) => intent with { ToZone = ZoneType.Exile }));
+            }
             else if (!mills && !removes)
                 game.Services.Replacements.Register(new LambdaReplacement<LibraryActionIntent>(
                     (intent, _) => intent.AffectedPlayer == table.You,

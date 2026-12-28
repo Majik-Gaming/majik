@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emperor's Vanguard	hash	dcb8c25a47fc2f5a	
+Emperor's Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Scout 4/3
+Emperor's Vanguard	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ it explores.)	Whenever this creature deals combat damage to a player, it explores.

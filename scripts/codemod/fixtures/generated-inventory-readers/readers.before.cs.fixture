@@ -1,0 +1,12 @@
+class Readers
+{
+    object Names() => typeof(CardDefinition).Assembly.GetTypes()
+        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal);
+
+    object Definitions() => typeof(CardDefinition).Assembly.GetTypes()
+        .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
+        .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
+        .OfType<CardDefinition>();
+
+    object Other() => typeof(OtherType).Assembly.GetTypes().OfType<CardDefinition>();
+}

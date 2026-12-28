@@ -23,8 +23,6 @@ public sealed class ActivatedOpponentExileCastFamily : ActivatedLineFamily
 
     protected override IReadOnlyList<string> RequiredWords { get; } = [Head, Tail];
 
-    private protected override string ProvedAbilityWord => "Strange new worlds";
-
     private protected override bool Candidate(string line) =>
         line.Contains(Head, StringComparison.Ordinal) && line.Contains(Tail, StringComparison.Ordinal);
 

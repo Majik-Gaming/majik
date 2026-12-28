@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pest Mascot	hash	e4b3ef594e2dac1f	
+Pest Mascot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Pest Ape 2/3
+Pest Mascot	1	family:combat-keyword(trample)	Trample
+Pest Mascot	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.

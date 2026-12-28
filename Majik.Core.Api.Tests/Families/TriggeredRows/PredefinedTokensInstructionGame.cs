@@ -16,7 +16,7 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
         (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null);
 
     internal override IReadOnlyList<string> Words =>
-        ["create a Treasure token", "you create a Treasure token", "create two Food tokens", "investigate",
+        ["create a Treasure token", "you create a Treasure token", "create a Food token", "create two Food tokens", "investigate",
             "create that many Treasure tokens", "create that many tapped Treasure tokens", "create that many Blood tokens"];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

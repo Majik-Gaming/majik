@@ -22,12 +22,9 @@ internal static class ConstructedLines
         .SelectMany(family => family.CitationNames.Select(name => (name, family)))
         .ToLookup(entry => entry.name, entry => entry.family, StringComparer.Ordinal);
 
-    private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(CardDefinition).Assembly.GetTypes()
-        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
     internal static string Route(ICard card, CardEntity canonical) =>
         ConstructionAudit.Current?.RouteOf(card) is "definition"
-            ? Generated.Value.Contains(canonical.Name) ? "generated definition" : "hand-authored definition"
+            ? GeneratedCardInventory.Contains(canonical.Name) ? "generated definition" : "hand-authored definition"
             : ConstructionAudit.Current?.RouteOf(card) ?? "unobserved build";
 
     internal static IReadOnlyList<string> Check(CardEntity row, Card card, CardRecord record,

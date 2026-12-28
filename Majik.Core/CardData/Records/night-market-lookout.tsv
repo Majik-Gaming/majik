@@ -1,0 +1,4 @@
+card	line	proved by	text
+Night Market Lookout	hash	b40fed51dab69966	
+Night Market Lookout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Rogue 1/1
+Night Market Lookout	1	family:triggered(watched-event;Whenever ~ becomes tapped^ each opponent loses 1 life and you gain 1 life.)	Whenever this creature becomes tapped, each opponent loses 1 life and you gain 1 life.

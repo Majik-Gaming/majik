@@ -33,7 +33,7 @@ public sealed record ActivatedAbilityDef : FrameDef
 
     public Seq<TargetSpec> Targets { get; }
 
-    public EffectDef Effect { get; }
+    public EffectDef Effect { get; internal init; }
 
     public TimingDef Timing { get; }
 

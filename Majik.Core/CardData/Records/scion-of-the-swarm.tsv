@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scion of the Swarm	hash	9e2a06dea6908495	
+Scion of the Swarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Cleric 3/3
+Scion of the Swarm	1	family:combat-keyword(flying)	Flying
+Scion of the Swarm	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.

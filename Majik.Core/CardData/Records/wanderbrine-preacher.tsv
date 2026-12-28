@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wanderbrine Preacher	hash	b685100d04e63c6a	
+Wanderbrine Preacher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Merfolk Cleric 2/2
+Wanderbrine Preacher	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 2 life.)	Whenever this creature becomes tapped, you gain 2 life.
