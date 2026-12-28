@@ -1,0 +1,69 @@
+# Reader, kind, printed values, reason. New readers take the value as a parameter.
+attached-layer-transformation	color	green	template
+attached-layer-transformation	creature type	Elk	template
+attached-layer-transformation	number	3/3	template
+attacker-count-tokens-and-prevention	color	green	token
+attacker-count-tokens-and-prevention	creature type	Spider	token
+attacker-count-tokens-and-prevention	number	1/2	token
+blessed-subtype-bonus	creature type	Saproling	template
+blessed-subtype-bonus	number	+2/+2	template
+class-section	number	two	section
+commander-identity-life-draw	number	3	cost
+commander-identity-mana	number	one	amount
+conditional-color-mana	number	4, one, two	template
+could-produce-mana	number	one	amount
+counted-size	number	1, 2	offset
+create-tokens-that-fight	color	green	token
+create-tokens-that-fight	creature type	Beast, Phyrexian	token
+create-tokens-that-fight	number	4/4	token
+discard-then-draw-spell	number	two	amount
+dragon-spend-haste	creature type	Dragon	filter
+enchant-creature	color	green, red	filter
+enchant-creature	number	3	filter
+entry-or-attack-library-dragon	creature type	Dragon	template
+entry-or-attack-library-dragon	number	eight	template
+ferocious-mana	number	4	threshold
+greatest-power-end-step-draw	number	two	amount
+land-count-creature-selection	number	4, six	template
+library-top-creature-haste	number	4	threshold
+linked-anchor-trigger	number	1	damage
+linked-creature-type-library	number	1	cost
+modal-triggered	color	green	partition
+modal-triggered	creature type	Beast	partition
+modal-triggered	number	3, 3/3, one, three, two	partition
+ordered-creature-draw-hand-pump	number	4	threshold
+ordered-creature-draw-life-gain	number	4	template
+pay-and-tap-for-mana	number	1, one, two	cost
+qualified-creature-entry-copy	creature type	Dragon	filter
+retain-colored-mana	color	red	filter
+sacrificed-power-draw	number	three	amount
+self-keyword-grant	color	red	protection
+standing-zone-play	number	three	threshold
+static-combat-draw-animation	creature type	Elemental	template
+static-combat-draw-animation	number	4, 4/4	template
+tap-for-mana-and-damage	number	1	damage
+tapped-for-mana	number	one	amount
+targeted-damage	color	blue, white	filter
+triggered/attack-artifact-mana-value	number	0	partition
+triggered/attack-subtype-tokens-then-damage	color	red	partition
+triggered/attack-subtype-tokens-then-damage	number	1/1, three	partition
+triggered/attacking-subtype-double-strike	creature type	Dragon	partition
+triggered/becomes-target-damage	creature type	Dragon	partition
+triggered/becomes-target-damage	number	3	partition
+triggered/dragon-entry-return	creature type	Dragon	partition
+triggered/each-upkeep-saproling	color	green	partition
+triggered/each-upkeep-saproling	creature type	Saproling	partition
+triggered/each-upkeep-saproling	number	1/1	partition
+triggered/enters-take-and-stop	creature type	Human	partition
+triggered/entry-basic-land-search	number	two	partition
+triggered/entry-gold-counter	creature type	Dragon	partition
+triggered/goaded-attacker-controller-damage	number	1	partition
+triggered/grouped-opponent-modal	creature type	Dragon	partition
+triggered/grouped-opponent-modal	number	4	partition
+triggered/intervening-attack-creature-form	creature type	Dragon	partition
+triggered/intervening-attack-creature-form	number	5/5, three	partition
+triggered/monarch-upkeep-dragon	color	red	partition
+triggered/monarch-upkeep-dragon	creature type	Dragon	partition
+triggered/monarch-upkeep-dragon	number	5/5	partition
+triggered/optional-discard-draw	number	two	partition
+vehicle-subtype-count-bonus	number	+1/+1	bonus
