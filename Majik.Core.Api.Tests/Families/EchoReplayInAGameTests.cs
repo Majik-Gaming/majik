@@ -12,8 +12,11 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class EchoReplayInAGameTests
 {
-    [Fact]
-    public async Task AnOpenEchoOfferRestoresWithTheSamePayerAndPrice()
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task AnOpenEchoOfferRestoresWithTheSamePayerAndPrice(int leavingSeat)
     {
         const int seed = 70230;
         static GameFacade Setup() => LiveTable.Create(
@@ -39,16 +42,34 @@ public sealed class EchoReplayInAGameTests
         while (replayPrompts.Reader.TryRead(out var later)) restored = later;
         Assert.Equal(waiting.YesNoView.Question, restored.YesNoView?.Question);
         Assert.Equal(waiting.PlayerId, restored.PlayerId);
+        if (leavingSeat >= 0)
+        {
+            await live.ConcedeAsync(live.Seats[leavingSeat].Id).WaitAsync(HangGuard.Bound);
+            await replay.ConcedeAsync(replay.Seats[leavingSeat].Id).WaitAsync(HangGuard.Bound);
+            Assert.True(replay.Seats[leavingSeat].HasLost);
+            if (leavingSeat == 0)
+            {
+                Assert.False(replay.RemoteAgentOf(restored.PlayerId).HasPending);
+                Assert.Empty(replay.Alice.Zones.Battlefield.CardsView);
+                Assert.Equal(Fingerprint(live), Fingerprint(replay));
+                return;
+            }
+        }
         await live.SubmitAsync(new ChooseYesNoCommand(false) { PlayerId = waiting.PlayerId });
         await replay.SubmitAsync(new ChooseYesNoCommand(false) { PlayerId = restored.PlayerId });
-        await Next(livePrompts);
-        await Next(replayPrompts);
+        await AfterOffer(livePrompts);
+        await AfterOffer(replayPrompts);
         Assert.Contains(replay.Alice.Zones.Graveyard.CardsView, card => card.Name == "Mogg War Marshal");
         Assert.Equal(Fingerprint(live), Fingerprint(replay));
     }
 
     private static Task<PromptDto> Next(Channel<PromptDto> prompts) =>
         prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+    private static async Task AfterOffer(Channel<PromptDto> prompts)
+    {
+        while ((await Next(prompts)).YesNoView is not null) { }
+    }
 
     private static string Fingerprint(GameFacade facade) =>
         StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount, includeStackIdentity: true);

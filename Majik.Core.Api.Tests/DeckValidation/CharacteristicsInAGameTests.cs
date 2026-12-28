@@ -573,10 +573,12 @@ public sealed partial class CharacteristicsInAGameTests
     {
         // #4999 — a land whose own enters ability returns a land returns itself
         // when it is the only one: another land is there for it to return.
-        var returnsALand = (Repo.GetByName(printed.Name)?.OracleText ?? "")
-            .Contains(Majik.Core.CardText.LandEntersReturnALandFamily.Line, StringComparison.Ordinal);
+        var words = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var returnsALand = words.Contains(Majik.Core.CardText.LandEntersReturnALandFamily.Line, StringComparison.Ordinal);
+        var paysToStay = words.Contains("sacrifice it unless you pay {1}", StringComparison.Ordinal);
         var t = LiveTable.Create(
-            new Seat(Hand: new[] { printed.Name, "Wastes" }, Battlefield: returnsALand ? new[] { "Wastes" } : []), new Seat());
+            new Seat(Hand: new[] { printed.Name, "Wastes" }, Battlefield: returnsALand || paysToStay ? new[] { "Wastes" } : []), new Seat());
+        if (paysToStay) t.YesNoAnswer = true;
         if (returnsALand) t.PreferTargets.Add(t.Alice.Zones.Battlefield.GetCards().Single().InstanceId);
         var land = t.In(t.Alice, ZoneType.Hand, printed.Name);
         var second = t.Alice.Zones.Hand.GetCards().First(c => c.Name == "Wastes" && c.InstanceId != land.InstanceId);

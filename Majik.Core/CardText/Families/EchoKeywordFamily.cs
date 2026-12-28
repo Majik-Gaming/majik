@@ -7,9 +7,13 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>Echo with a fixed mana price (CR 702.30a). The printed keyword builds the same upkeep and payment
 /// records as other upkeep offers, with its own intervening condition.</summary>
-public sealed class EchoKeywordFamily() : WholeLineFamily("echo", "CR 702.30a", "CR 603.4"), IAbilitySourceWriter
+public sealed class EchoKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private const string Prefix = "Echo ";
+
+    public EchoKeywordFamily() : base("echo", "CR 702.30a", "CR 603.4") =>
+        Info = Info with { Item = "Majik-Gaming/majik#4277" };
+
     protected override IReadOnlyList<string> RequiredWords { get; } = [Prefix];
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>

@@ -21,7 +21,8 @@ public abstract partial record ConditionDef
             if (firing.EventForTriggerCheck is StepStartedEvent step)
             {
                 var boundary = Math.Max(0, step.Player.UpkeepSerial - 1);
-                if (source.LiveState.ControlAcquiredAtUpkeep < boundary) return false;
+                if (source.LiveState.ControlAcquiredAtUpkeep(you, source.Controller) is not { } atTrigger
+                    || atTrigger < boundary) return false;
                 firing.SetTriggeringAmount(boundary);
                 firing.SetTriggeringPlayer(you);
                 return true;
@@ -30,14 +31,11 @@ public abstract partial record ConditionDef
             var view = firing.SourceView(source);
             var controller = firing.SourceObject is { } named
                 ? ObjectViews.BattlefieldController(source, named) : source.Controller;
-            if (ReferenceEquals(you, firing.TriggeringPlayer) && firing.TriggeringAmount is { } captured)
-            {
-                // An acquisition already observed for this player remains a fact after the
-                // source changes hands. If they still control it, also read its current or last known state.
-                return !ReferenceEquals(controller, you) || view.Status.ControlAcquiredAtUpkeep >= captured;
-            }
-            return ReferenceEquals(controller, you)
-                && view.Status.ControlAcquiredAtUpkeep >= Math.Max(0, you.UpkeepSerial - 1);
+            // A copy controlled by another player uses that player's own last upkeep (CR 109.5, 707.10).
+            var captured = ReferenceEquals(you, firing.TriggeringPlayer) ? firing.TriggeringAmount : null;
+            return view.Status.ControlAcquiredAtUpkeep(you, controller) is { } atResolution
+                ? atResolution >= (captured ?? you.UpkeepSerial)
+                : captured is not null;
         };
     }
 }

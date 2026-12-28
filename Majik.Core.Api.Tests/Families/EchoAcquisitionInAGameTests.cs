@@ -78,4 +78,60 @@ public sealed class EchoAcquisitionInAGameTests
         Assert.Equal(2, offers);
         Assert.Equal(ZoneType.Graveyard, source.Zone);
     }
+
+    [Fact]
+    public async Task ACopyUsesItsControllersOwnUpkeepHistory()
+    {
+        using var game = new TestGame(carol: new());
+        var you = game.Alice;
+        var previous = game.Bob;
+        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Echo fixture", "{1}", 1, 1)
+            .WithAbility(EchoFactory.Frame(new CostDef.Mana("{0}"))).Build(), previous);
+        game.SetTurn(previous);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        game.Enter(previous, source);
+        source.ChangeController(you);
+
+        var copiesAsked = 0;
+        game.Script(previous).OtherDeclarativeYesNoAnswer = _ => { copiesAsked++; return false; };
+        game.Script(you).QueueYesNo(true);
+        game.SetTurn(you);
+        game.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            var stack = game.Services.Stack;
+            Assert.NotNull(OntoTheStack.TryCopyTrigger(stack, Assert.Single(stack.TargetableEntries().OfType<StackEntry>()),
+                previous, game.Services.EventBus));
+            return PriorityAction.Pass;
+        });
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(1, copiesAsked);
+        Assert.True(source.IsPresentOnBattlefield);
+        Assert.Same(you, source.Controller);
+    }
+
+    [Fact]
+    public async Task CounteredEchoDoesNotTriggerDuringAnExtraUpkeep()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var source = game.Place(you, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Echo fixture", "{1}", 1, 1)
+                .WithAbility(EchoFactory.Frame(new CostDef.Mana("{0}"))).Build(), you));
+        var stifle = game.Place(game.Bob, "Stifle", ZoneType.Hand);
+        game.SetTurn(you);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            game.AddMana(game.Bob, "U");
+            game.Script(game.Bob).QueueTargets([Assert.Single(game.Services.Stack.TargetableEntries())]);
+            return new PriorityAction.CastSpell(stifle, []);
+        });
+        var offers = 0;
+        game.Script(you).OtherDeclarativeYesNoAnswer = _ => { offers++; return false; };
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        Assert.Equal(ZoneType.Graveyard, stifle.Zone);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+        Assert.Equal(0, offers);
+        Assert.True(source.IsPresentOnBattlefield);
+    }
 }

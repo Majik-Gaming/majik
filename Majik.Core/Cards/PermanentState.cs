@@ -62,17 +62,19 @@ public sealed class PermanentState
     // Most permanents need neither history. Hideaway uses the array alone. Echo games can add
     // an acquisition serial to the same slot, without growing every object and every snapshot.
     private object? _controlHistory;
-    private sealed record ControlHistory(Players.Player[]? Previous, int UpkeepSerial);
+    private sealed record ControlHistory(Players.Player[]? Previous, ImmutableDictionary<Guid, int> Acquisitions);
 
-    // CR 702.30a. The new object's acquisition (and LKI after it leaves), in its controller's actual upkeeps.
-    internal int ControlAcquiredAtUpkeep
+    // CR 702.30a, 707.10. A copied firing can ask about a former controller. Zero is implicit before a
+    // seat's first upkeep. The current controller and the previous ones tell that apart from no acquisition.
+    internal int? ControlAcquiredAtUpkeep(Players.Player player, Players.Player? currentController)
     {
-        get => (_controlHistory as ControlHistory)?.UpkeepSerial ?? 0;
-        set
-        {
-            if (value != ControlAcquiredAtUpkeep) SetControlHistory(PastControllers, value);
-        }
+        if (_controlHistory is ControlHistory history && history.Acquisitions.TryGetValue(player.Id, out var serial))
+            return serial;
+        return ReferenceEquals(player, currentController) || PastControllers?.Contains(player) == true ? 0 : null;
     }
+
+    internal void RecordControlAcquisition(Players.Player player) =>
+        RecordControlHistory(PastControllers, player);
 
     /// <summary>CR 702.75a. The players who controlled this object and lost control of it, whether or not they have it
     /// back; null when its controller never changed. With its controller, every player who "has controlled" it.
@@ -80,22 +82,29 @@ public sealed class PermanentState
     internal Players.Player[]? PastControllers => _controlHistory is ControlHistory history
         ? history.Previous : _controlHistory as Players.Player[];
 
-    private void SetControlHistory(Players.Player[]? previous, int upkeepSerial) =>
-        _controlHistory = upkeepSerial == 0 ? previous : new ControlHistory(previous, upkeepSerial);
+    private void RecordControlHistory(Players.Player[]? previous, Players.Player? acquiring)
+    {
+        var acquisitions = (_controlHistory as ControlHistory)?.Acquisitions;
+        if (acquiring is { UpkeepSerial: > 0 } player)
+            acquisitions = (acquisitions ?? ImmutableDictionary<Guid, int>.Empty).SetItem(player.Id, player.UpkeepSerial);
+        _controlHistory = acquisitions is null ? previous : new ControlHistory(previous, acquisitions);
+    }
 
-    internal void ControlWasLostBy(Players.Player player, int acquiredAtUpkeep)
+    internal void ControlWasLostBy(Players.Player player, Players.Player? acquiring)
     {
         var previous = PastControllers;
         if (previous is null) previous = [player];
         else if (Array.IndexOf(previous, player) < 0) previous = [.. previous, player];
-        SetControlHistory(previous, acquiredAtUpkeep);
+        RecordControlHistory(previous, acquiring);
     }
 
     /// <summary>The players of a copied game that stand for those of <paramref name="source"/>; a copy without one of
     /// them (a smaller simulation) has no seat that could look.</summary>
-    internal void RelinkPastControllers(PermanentState source, IReadOnlyDictionary<Players.Player, Players.Player> players) =>
-        SetControlHistory(source.PastControllers?.Where(players.ContainsKey).Select(player => players[player]).ToArray(),
-            source.ControlAcquiredAtUpkeep);
+    internal void RelinkPastControllers(PermanentState source, IReadOnlyDictionary<Players.Player, Players.Player> players)
+    {
+        var previous = source.PastControllers?.Where(players.ContainsKey).Select(player => players[player]).ToArray();
+        _controlHistory = source._controlHistory is ControlHistory history ? history with { Previous = previous } : previous;
+    }
 
     /// <summary>CR 708 — face down.</summary>
     public bool IsFaceDown { get; internal set; }
