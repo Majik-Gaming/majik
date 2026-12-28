@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frilled Cave-Wurm	hash	961147d90758e39a	
+Frilled Cave-Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Salamander Wurm 2/5
+Frilled Cave-Wurm	1	family:conditional-self-static(last;+2/+0;;there are four or more permanent cards in your graveyard;)	Descend 4 — This creature gets +2/+0 as long as there are four or more permanent cards in your graveyard.

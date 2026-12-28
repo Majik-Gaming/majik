@@ -26,6 +26,8 @@ internal static class ConditionArrangement
     {
         switch (filter)
         {
+            case ObjectFilter.GraveyardQuantity count:
+                return GraveyardCountArrangement.Enable(game, player, count.Condition);
             case ObjectFilter.YouControlOne { Matching: ObjectFilter.And { A: ObjectFilter.IsCommander, B: ObjectFilter.OwnedByTheController } }:
                 return Commander(game, player);
             case ObjectFilter.NonlandEntriesForYou entries:

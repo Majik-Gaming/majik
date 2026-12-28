@@ -87,6 +87,12 @@ public abstract record Quantity
     /// <summary>The number of card types among the objects <paramref name="selector"/> picks out (Tarmogoyf).</summary>
     public static Quantity CardTypesAmong(Selector selector) => new CardTypesOf(RequireViewSelector(selector));
 
+    /// <summary>The number of different mana values among the selected cards (CR 202.3).</summary>
+    public static Quantity ManaValuesAmong(Selector selector) =>
+        selector is ZoneSelector { Zone: Zones.ZoneType.Graveyard }
+            ? new ManaValuesOf(selector)
+            : throw new ArgumentException("This measure counts mana values among graveyard cards.", nameof(selector));
+
     /// <summary>How many of the selected permanents have different current names (CR 201.2a, 201.2b): "differently named".</summary>
     public static Quantity DistinctNamesAmong(Selector selector) =>
         selector is ZoneSelector { Zone: Zones.ZoneType.Battlefield }
@@ -154,6 +160,13 @@ public abstract record Quantity
                 && scope.View.Board.HiddenZoneCounts?.TryGetValue(hidden.Zone, out var counts) == true)
                 return hidden.Filter is ObjectFilter.OwnedByTheController
                     ? counts.GetValueOrDefault(scope.You) : counts.Values.Sum();
+            if (Selector is ZoneSelector { Zone: Zones.ZoneType.Graveyard } graveyard)
+            {
+                var count = 0;
+                foreach (var index in scope.View.Board.IndexesIn(Zones.ZoneType.Graveyard))
+                    if (graveyard.IncludesGraveyardCard(scope, index)) count++;
+                return count;
+            }
             return Selector.Select(scope).Count;
         }
 
@@ -197,13 +210,51 @@ public abstract record Quantity
         public override int Evaluate(EffectScope scope, ObjectRef affected)
         {
             var seen = 0;
-            foreach (var obj in Selector.Select(scope))
-                foreach (var type in scope.View[obj].Types) seen |= 1 << (int)type;
+            if (Selector is ZoneSelector { Zone: Zones.ZoneType.Graveyard } graveyard)
+            {
+                foreach (var index in scope.View.Board.IndexesIn(Zones.ZoneType.Graveyard))
+                    if (graveyard.IncludesGraveyardCard(scope, index))
+                        foreach (var type in scope.View.Row(index).Types) seen |= 1 << (int)type;
+            }
+            else
+                foreach (var obj in Selector.Select(scope))
+                    foreach (var type in scope.View[obj].Types) seen |= 1 << (int)type;
             return System.Numerics.BitOperations.PopCount((uint)seen);
         }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types;
         internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
+    }
+
+    internal sealed record ManaValuesOf(Selector Selector) : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            var seen = new ManaValueCount();
+            var graveyard = (ZoneSelector)Selector;
+            foreach (var index in scope.View.Board.IndexesIn(Zones.ZoneType.Graveyard))
+                if (graveyard.IncludesGraveyardCard(scope, index))
+                    seen.Include(scope.View.Row(index).ManaValue);
+            return seen.Value;
+        }
+
+        internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.ManaCost;
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
+    }
+
+    // Printed costs fit in the bit set. A larger custom or combined value still counts once.
+    internal struct ManaValueCount
+    {
+        private ulong _seen;
+        private HashSet<int>? _large;
+
+        internal readonly int Value => System.Numerics.BitOperations.PopCount(_seen) + (_large?.Count ?? 0);
+
+        internal void Include(int value)
+        {
+            if ((uint)value < 64) _seen |= 1UL << value;
+            else (_large ??= []).Add(value);
+        }
     }
 
     internal enum DistinctMeasure { Name }

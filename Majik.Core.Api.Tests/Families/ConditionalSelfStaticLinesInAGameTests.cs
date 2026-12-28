@@ -31,6 +31,22 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
         {
             var parts = ConditionalSelfStaticFamily.Parse(line.Parameters)!;
             if (parts.Quote is not { } quote) continue;
+            var entity = EmbeddedCardRepository.Shared.GetByName(name)!;
+            if (ConditionPhrases.Condition(parts.Condition, entity) is ConditionDef.GraveyardCount graveyard
+                && Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(quote, entity, out _) is { } trigger)
+            {
+                foreach (var seats in new[] { 2, 4 })
+                foreach (var enabled in new[] { false, true })
+                {
+                    using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+                    var card = (Permanent)game.Place(game.Alice, name,
+                        trigger.When is TriggerDef.EntersSelf ? ZoneType.Hand : ZoneType.Battlefield);
+                    var takeAway = enabled ? GraveyardCountArrangement.Enable(game, game.Alice, graveyard) : () => { };
+                    (await GraveyardGrantedTriggerGame.Play(game, game.Alice, card, trigger,
+                        trigger.When is TriggerDef.EntersSelf ? takeAway : () => { }, enabled)).Should().BeTrue();
+                }
+                continue;
+            }
             await (name switch
             {
                 _ when quote == "When this creature dies, draw a card." => DrawsOnDeath(name, parts.Condition),
@@ -99,6 +115,8 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 Core.Targeting.ObjectFilter.YouControlOne { Matching: Core.Targeting.ObjectFilter.IsAToken }
                 ? table.Stage(name) : null;
             var card = original is null ? table.Arrive(name) : table.TakeNow(original);
+            if (condition is ConditionDef.GraveyardCount graveyard)
+                GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
             var before = Read(original ?? card);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),

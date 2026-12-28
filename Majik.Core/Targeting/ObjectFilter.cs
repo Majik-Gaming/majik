@@ -58,6 +58,9 @@ public abstract record ObjectFilter
     /// <summary>An artifact, a legendary object or a Saga (CR 700.6).</summary>
     public static ObjectFilter Historic { get; } = new IsHistoricObject();
 
+    /// <summary>A card with at least one permanent type (CR 110.4a).</summary>
+    public static ObjectFilter PermanentCard { get; } = new IsPermanentCard();
+
     public static ObjectFilter Is(CardType type) => new HasCardType(type);
 
     public static ObjectFilter Is(CardSubtype subtype) => new HasCardSubtype(subtype);
@@ -358,6 +361,26 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.Subtypes.Contains(Subtype);
         internal override CharacteristicSet Reads => CharacteristicSet.Subtypes;
+    }
+
+    internal sealed record IsPermanentCard : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
+        {
+            foreach (var type in CurrentCharacteristics.PermanentCardTypes)
+                if (now.Types.Contains(type)) return true;
+            return false;
+        }
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Types;
+    }
+
+    internal sealed record GraveyardQuantity(ConditionDef.GraveyardCount Condition) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            Condition.Matches(Condition.Measure.Evaluate(scope, obj.Ref));
+
+        internal override CharacteristicSet Reads => Condition.Measure.Reads;
     }
 
     internal sealed record IsHistoricObject : ObjectFilter

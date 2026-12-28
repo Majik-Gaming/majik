@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ramunap Hydra	hash	d685ee6322a143eb	
+Ramunap Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Snake Hydra 3/3
+Ramunap Hydra	1	family:combat-keyword(reach;vigilance;trample)	Reach, vigilance, trample
+Ramunap Hydra	2	family:conditional-self-static(last;+1/+1;;you control a Desert;)	This creature gets +1/+1 as long as you control a Desert.
+Ramunap Hydra	3	family:conditional-self-static(last;+1/+1;;there is a Desert card in your graveyard;)	This creature gets +1/+1 as long as there is a Desert card in your graveyard.

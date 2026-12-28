@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pit Keeper	hash	0dbdff3291d04051	
+Pit Keeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Wizard 2/1
+Pit Keeper	1	family:triggered(watched-event;When ~ enters^ if you have four or more creature cards in your graveyard^ you may return target creature card from your graveyard to your hand.)	When this creature enters, if you have four or more creature cards in your graveyard, you may return target creature card from your graveyard to your hand.

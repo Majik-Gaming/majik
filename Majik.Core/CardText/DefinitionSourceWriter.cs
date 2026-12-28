@@ -52,6 +52,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.HasCardType t => $"ObjectFilter.Is(CardType.{t.Type})",
             ObjectFilter.HasCardSubtype t => $"ObjectFilter.Is(CardSubtype.{t.Subtype})",
             ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
+            ObjectFilter.IsPermanentCard => "ObjectFilter.PermanentCard",
             ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
             ObjectFilter.GraveyardArrival g => Using("Majik.Core.Zones", $"new ObjectFilter.GraveyardArrival(ZoneType.{g.Origin})"),
             ObjectFilter.CardManaValue m => $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(m.AtMost)})",
@@ -99,6 +100,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
+            ConditionDef.GraveyardCount count => count.SourceIn(this),
             ConditionDef.PlayerCount count =>
                 $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
                 + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"

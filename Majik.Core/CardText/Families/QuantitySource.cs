@@ -12,6 +12,7 @@ internal static class QuantitySource
         _ when quantity == Quantity.YourLife => "Quantity.YourLife",
         Quantity.CountOf { Selector: ZoneSelector zone } => Of("Count", zone, writer),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => Of("CardTypesAmong", zone, writer),
+        Quantity.ManaValuesOf { Selector: ZoneSelector zone } => Of("ManaValuesAmong", zone, writer),
         Quantity.DistinctOf { Selector: ZoneSelector zone, Measure: Quantity.DistinctMeasure.Name } => Of("DistinctNamesAmong", zone, writer),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => Of("BasicLandTypesAmong", zone, writer),
         Quantity.Constant number => $"Quantity.Of({DefinitionLiterals.Number(number.Value)})",

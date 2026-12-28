@@ -1,0 +1,6 @@
+card	line	proved by	text
+Locked in the Cemetery	hash	abae3ce49509dbfe	
+Locked in the Cemetery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Locked in the Cemetery	1	family:enchant-creature(creature)	Enchant creature
+Locked in the Cemetery	2	family:triggered(watched-event;When ~ enters^ if there are five or more cards in your graveyard^ tap enchanted creature.)	When this Aura enters, if there are five or more cards in your graveyard, tap enchanted creature.
+Locked in the Cemetery	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
