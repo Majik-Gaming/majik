@@ -16,7 +16,7 @@ namespace Majik.Core.Players.Agents;
 /// <summary>
 /// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, or takes life, as it is
 /// cast and as it is exiled and returned. Damage it must deal (CR 603.6a) is held while it could only hit the bot's own side,
-/// or would take the bot's last life (CR 704.5a). Cast, for an entry that must return a permanent to hand (CR 400.3): with
+/// or would take the bot's last life (CR 704.5a), and so is a permanent that takes it at its next step. Cast, for an entry that must return a permanent to hand (CR 400.3): with
 /// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
 /// (CR 115.1) is held too while it could only take the bot's own, as <see cref="TargetedRemovalActivationPolicy"/> holds an
 /// activation. Not a rule of the game: the cast stays legal (CR 601.2), only the bot does not propose it.
@@ -25,12 +25,14 @@ public static class EntryReturnPolicy
 {
     /// <summary>Whether <paramref name="self"/> should cast <paramref name="card"/> now. Cards this policy does not judge
     /// return true.</summary>
-    public static bool WorthCasting(ICard card, Player self, GameContext ctx)
+    public static bool WorthCasting(ICard card, Player self, GameContext ctx) => WorthCasting(card, self, ctx, free: false);
+
+    internal static bool WorthCasting(ICard card, Player self, GameContext ctx, bool free)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(ctx);
-        return WorthEntry(card, self, ctx.AllPlayers);
+        return WorthEntry(card, self, ctx.AllPlayers) && CastJudge.RecurringDrawHasAim(ctx, card, free);
     }
 
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not
@@ -99,6 +101,7 @@ public static class EntryReturnPolicy
         {
             if (card is Permanent entrant && GroupRemovalPolicy.SweepAfterEntry(ability) is { } sweep && Asks(sweep, card, self)
                 && !GroupRemovalPolicy.WorthEntering(sweep, entrant, self, players)) return false;
+            if (TakesTheLastLifeEachTurn(ability, card, self)) return false;
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
@@ -119,6 +122,12 @@ public static class EntryReturnPolicy
         }
         return true;
     }
+
+    // "At the beginning of your end step, you lose 3 life" (CR 603.2b, 704.5a): its next firing would lose the game.
+    private static bool TakesTheLastLifeEachTurn(IAbility ability, ICard card, Player self) =>
+        ability is TriggeredAbility { Definition: { When: TriggerDef.YourStep, Optional: false } frame } && frame.Effect.TakesLife()
+        && Asks(frame, card, self) && LifePayment.IsLethal(self,
+            -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self));
 
     // CR 603.4: an intervening "if" that is false as the permanent enters makes no ability. The board is asked as it stands, so
     // what the entrant itself would add to a count is not seen; a condition of its cast (kicked, a gift) is false before it.

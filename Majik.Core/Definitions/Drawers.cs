@@ -5,9 +5,8 @@ using Majik.Core.Services;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>Who a draw instruction names when it is not "you" alone: a chosen player, or each player of a group
-/// (CR 109.5, 115.1, 121.2c). The players are picked as the instruction resolves, and a player who has left the game is
-/// none of them (CR 800.4a). <see cref="EffectDef.Draw"/> stays the instruction for "you draw".</summary>
+/// <summary>The recipients of a draw: a target, an event's player, or a group (CR 115.1, 121.2c, 603.2).
+/// Resolution reads the named players in turn order and skips players who have left the game (CR 800.4a).</summary>
 public abstract record Drawers : IDefinitionData
 {
     private protected Drawers() { }
@@ -22,6 +21,15 @@ public abstract record Drawers : IDefinitionData
     private protected abstract IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats);
 
     internal abstract string? SourceIn(DefinitionSourceWriter writer);
+
+    /// <summary>"That player": the player supplied by the event (CR 603.2), who does not need to be targeted (CR 115.1).</summary>
+    public sealed record TriggeringPlayer : Drawers
+    {
+        private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats) =>
+            context.Resolution.TriggeringPlayer is { } player ? [player] : [];
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new Drawers.TriggeringPlayer()";
+    }
 
     /// <summary>"Target player", "target opponent": the players chosen for target slot <paramref name="Slot"/> who are
     /// still legal as the instruction resolves (CR 608.2b). The slot's requirement says which players may be chosen.</summary>
