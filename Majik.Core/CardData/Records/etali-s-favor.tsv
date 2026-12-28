@@ -1,0 +1,6 @@
+card	line	proved by	text
+Etali's Favor	hash	72c9bfb4ebfa4e42	
+Etali's Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Etali's Favor	1	family:enchant-creature(creature you control)	Enchant creature you control
+Etali's Favor	2	family:triggered(watched-event;When ~ enters^ discover 3.)	When this Aura enters, discover 3.
+Etali's Favor	3	family:static-bonus(enchanted +1/+1 trample)	Enchanted creature gets +1/+1 and has trample.

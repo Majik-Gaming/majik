@@ -284,12 +284,13 @@ public sealed partial class DiscoverInAGameTests
         StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
 
     private static async Task<PromptDto> StartDiscover(GameFacade game, Channel<PromptDto> flow, string name, int seed,
-        string sourceName = Source)
+        string sourceName = Source, Func<PromptDto, bool>? finished = null)
     {
         var source = game.Alice.Zones.Hand.CardsView.Single(c => c.Name == sourceName);
+        finished ??= prompt => CastOffer(prompt, name);
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
         var prompt = await NextPrompt(flow);
-        for (var i = 0; !CastOffer(prompt, name) && i < 32; i++)
+        for (var i = 0; !finished(prompt) && i < 32; i++)
         {
             var canCast = prompt.PlayerId == game.Alice.Id && game.CurrentPhase == StepStateType.PreCombatMain
                 && source.Zone == ZoneType.Hand && prompt.ExpectedKinds.Contains(nameof(CastSpellCommand));
@@ -299,7 +300,7 @@ public sealed partial class DiscoverInAGameTests
             prompt = await Answer(game, flow, prompt, command);
         }
 
-        Assert.True(CastOffer(prompt, name));
+        Assert.True(finished(prompt));
         return prompt;
     }
 

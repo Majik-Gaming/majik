@@ -159,6 +159,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             return SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
         var you = game.Alice;
+        if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "{1}", 3, 8);
+            if (frame is not null) fixture.WithAbility(frame);
+            return DiscoverEffectGame.PlayCastEntry(game, you, discover,
+                (Card)DefinitionBuild.Build(fixture.Build(), you), doubled, sourceLeaves);
+        }
         if (line == "When ~ enters, " + CounterThenCastInstructionGame.WordsWithCondition + ".")
         {
             var fixture = CardDefinition.Creature("Fixture Source", "{1}", 3, 8).WithKeyword("Flash");
@@ -298,6 +305,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await DiscoverEffectGame.PlayCastEntry(game, at.You, discover,
+                        (Card)game.Game.CreateCard(at.You, card), copy: at.Variant == Variant.Copy,
+                        changeControl: at.Variant == Variant.ControlChange);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading)?.Effect is EffectDef.AttackedPlayerRewards reward)
                 {
                     game.Script(at.You).QueueChoice(_ => [at.You]);
@@ -377,6 +393,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("tapped ", "", StringComparison.Ordinal),
                 Regex.Replace(line, @"you gain (\d+) life", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life"),
                 line.Replace("draw a card", "draw two cards", StringComparison.Ordinal),
+                Regex.Replace(line, @"discover (\d+)", m => $"discover {int.Parse(m.Groups[1].Value) - 1}"),
                 line.Replace("you may destroy ", "destroy ", StringComparison.Ordinal),
                 line.Replace("destroy all artifacts and enchantments", "destroy all artifacts", StringComparison.Ordinal),
                 line.Replace("destroy all artifacts and enchantments", "destroy all enchantments", StringComparison.Ordinal),
