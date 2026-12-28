@@ -1,3 +1,6 @@
+using Majik.Core.Api.Tests.GeneratedDefinitions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Catalog;
@@ -12,6 +15,10 @@ public sealed class CatalogReportExport
             return;
 
         var result = AbilityCatalog.Build();
+        var playable = EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
+            .Where(card => !card.IsAnotherPrinting).ToArray();
+        var reusable = playable.Count(card => DefinitionGenerator.Generate(new RenamedCard(card).Row).Card is not null);
+        result = result with { Summary = [.. result.Summary, ("playable cards whose text generates a new card", reusable, playable.Length)] };
         Directory.CreateDirectory(folder);
         foreach (var (name, text) in new (string Name, string Text)[]
         {

@@ -451,7 +451,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
         var linked = (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName;
         var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self, linked);
-        return Reread(reading) is not null ? reading : null;
+        return Reread(reading, card) is not null ? reading : null;
     }
 
     internal override string? Refusal(CardEntity card, PrintedLine line) =>
@@ -459,17 +459,17 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
     protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
 
-    // A factory with other, hand-built lines uses the very frame that the printed line's games prove.
+    // A factory names its registered card to reuse one printed line alongside its hand-built lines.
     internal static Lazy<TriggeredAbilityDef> PrintedFrame(string name, int number) => new(() =>
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var reading = new TriggeredLineFamily().Read(card, PrintedLines.Of(card).Single(line => line.Number == number));
-        return reading is not null && Frame(reading) is { } frame
+        return reading is not null && Frame(reading, card) is { } frame
             ? frame : throw new InvalidOperationException($"{name}, line {number} has no trigger frame.");
     });
 
     /// <summary>The frame a reading stands for, or null when it is not one this family reads.</summary>
-    internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
+    internal static TriggeredAbilityDef? Frame(LineReading reading, CardEntity? card = null) => Reread(reading, card)?.Frame;
 
     // The words that name the source are the card's, not the citation's: it is read back off the card's own lines.
     protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
@@ -480,10 +480,14 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         return matches.Length == 1 ? matches[0] : null;
     }
 
-    public override Seq<AbilityDef>? Define(LineReading reading) =>
-        Frame(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
+    public override Seq<AbilityDef>? Define(LineReading reading) => DefineFrame(reading, null);
 
-    private static (string Printed, TriggeredAbilityDef Frame)? Reread(LineReading reading)
+    public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => DefineFrame(reading, card);
+
+    private static Seq<AbilityDef>? DefineFrame(LineReading reading, CardEntity? card) =>
+        Frame(reading, card) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
+
+    private static (string Printed, TriggeredAbilityDef Frame)? Reread(LineReading reading, CardEntity? card = null)
     {
         if (reading.Family != FamilyName) return null;
         var at = reading.Parameters.IndexOf(';');
@@ -494,13 +498,23 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 
         var printed = self is null ? line : Named(line, self);
         // The linked kicker lives on another printed line of this card (CR 702.33e).
-        var host = reading.Rest is { } linked ? EmbeddedCardRepository.Shared.GetByName(linked) : Host(self);
-        return host is not null && FrameOf(printed, host) is { } frame
+        var host = reading.Rest is { } linked ? card ?? LinkedKickerHost(linked, self) : Host(self);
+        return FrameOf(printed, host) is { } frame
             && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == printed
             && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
     }
+
+    // Detached readings and frames already carry the link (CR 702.33e). Their round trip only needs
+    // a single printed kicker on the host. The cost lives in the sibling ability.
+    private static CardEntity LinkedKickerHost(string linked, string? self) => new()
+    {
+        Name = linked,
+        TypeLine = self?.StartsWith("this ", StringComparison.OrdinalIgnoreCase) == true
+            ? Host(self).TypeLine : "Legendary Creature",
+        OracleText = "Kicker {1}",
+    };
 
     /// <summary>A card that has no more than the words a line calls it: "this land" is a land's, and any other words are
     /// its name (CR 201.5). What a reading is read back on, whatever card it was read from.</summary>

@@ -1,0 +1,113 @@
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.TestSupport;
+using System.Text;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.GeneratedDefinitions;
+
+[Trait("Category", "Guard")]
+public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output, NewCardDefinitionFixture fixture)
+    : IClassFixture<NewCardDefinitionFixture>
+{
+    private NewCardDefinitionFixture Fixture { get; } = fixture;
+    private ITestOutputHelper Output { get; } = output;
+
+    [Fact]
+    public void LinkedKickerIsReadOnTheSuppliedRow()
+    {
+        var row = new CardEntity
+        {
+            Name = "Zz Fixture Sanctifier",
+            Layout = "normal",
+            TypeLine = "Creature — Kor Cleric",
+            ManaCost = "{2}{W}",
+            Power = "2",
+            Toughness = "3",
+            OracleText = "Kicker {W}\nWhen this creature enters, if it was kicked, destroy target artifact or enchantment.",
+        };
+        Assert.Null(EmbeddedCardRepository.Shared.GetByName(row.Name));
+        Assert.Empty(Differences(row.Name, DefinitionGenerator.Generate(row),
+            source => DefinitionSource.WriteBytes(source), expected: null));
+    }
+
+    [Fact]
+    public void GeneratedDefinitionsAreIndependentOfTheCardName()
+    {
+        var cards = Fixture.Cards;
+        Assert.NotEmpty(cards);
+        var problems = new List<string>();
+        var folder = Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated");
+        foreach (var card in cards)
+        {
+            var path = Path.Combine(folder, card.Entry.ClassKey + ".cs");
+            problems.AddRange(Differences(card.Entry.Name, card.Result, card.Renamed.RestoreSource, File.ReadAllBytes(path)));
+        }
+        Output.WriteLine($"{cards.Count} generated cards checked under fresh names.");
+        Assert.True(problems.Count == 0, string.Join('\n', problems.Take(40)));
+    }
+
+    [Fact]
+    public void ReaderThatRequiresTheOriginalNameFailsTheCheck()
+    {
+        var row = new CardEntity { Name = "Zz Fixture Guardian", Layout = "normal", TypeLine = "Creature — Bird",
+            ManaCost = "{2}{W}", Power = "2", Toughness = "3", OracleText = "Flying" };
+        var renamed = new RenamedCard(row);
+        var reader = new NameBoundReader(row.Name);
+        var original = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(row, [reader]).Card);
+        var problems = Differences(row.Name, DefinitionGenerator.Generate(renamed.Row, [reader]), renamed.RestoreSource,
+            DefinitionSource.WriteBytes(original));
+        Assert.Contains("not read whole by any family", Assert.Single(problems), StringComparison.Ordinal);
+    }
+
+    private static IEnumerable<string> Differences(string name, GenerationResult generated,
+        Func<GeneratedCard, byte[]> write, byte[]? expected)
+    {
+        if (generated.Card is not { } card)
+            return [$"{name}: {string.Join("; ", generated.Refusals)}"];
+
+        try
+        {
+            var bytes = write(card);
+            if (expected is null || bytes.AsSpan().SequenceEqual(expected)) return [];
+            var originalLines = Encoding.UTF8.GetString(expected).Split('\n');
+            var renamedLines = Encoding.UTF8.GetString(bytes).Split('\n');
+            var diff = originalLines.Zip(renamedLines).FirstOrDefault(lines => lines.First != lines.Second);
+            return [$"{name}: the renamed card writes a different definition. Read the supplied card row and its self-references.\n  Original: {diff.First}\n  Renamed:  {diff.Second}"];
+        }
+        catch (Exception error) when (error is InvalidOperationException or NotSupportedException)
+        {
+            return [$"{name}: the renamed definition could not be written: {error.Message}"];
+        }
+    }
+
+    private sealed class NameBoundReader(string name) : WholeLineFamily("fixture-name-bound", "CR 702.9")
+    {
+        protected override LineReading? ReadLine(string text, CardEntity? card) =>
+            card?.Name == name && text == "Flying" ? new(Name, text) : null;
+
+        protected override string? PrintLine(LineReading reading) => reading.Parameters;
+
+        public override Majik.Core.Definitions.Seq<Majik.Core.Layers.AbilityDef>? Define(LineReading reading) =>
+            Majik.Core.Definitions.Seq.Of<Majik.Core.Layers.AbilityDef>(new Majik.Core.Layers.AbilityDef.Keyword("flying"));
+    }
+}
+
+/// <summary>Generate the renamed cards once for both guards.</summary>
+public sealed class NewCardDefinitionFixture
+{
+    private readonly Lazy<IReadOnlyList<RenamedDefinition>> _cards = new(() =>
+    {
+        var pool = EmbeddedCardRepository.Shared;
+        return [.. GeneratedCardInventory.Entries.OrderBy(entry => entry.Name, StringComparer.Ordinal).Select(entry =>
+        {
+            var renamed = new RenamedCard(pool.GetByName(entry.Name)!);
+            return new RenamedDefinition(entry, renamed, DefinitionGenerator.Generate(renamed.Row));
+        })];
+    });
+
+    internal IReadOnlyList<RenamedDefinition> Cards => _cards.Value;
+
+    internal sealed record RenamedDefinition(GeneratedCardInventory.Entry Entry, RenamedCard Renamed, GenerationResult Result);
+}

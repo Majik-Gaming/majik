@@ -956,7 +956,7 @@ jobs:
               echo
               python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
             fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Report the passing bot or server leg
         id: passed
