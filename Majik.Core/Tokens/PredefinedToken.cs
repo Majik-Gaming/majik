@@ -168,7 +168,6 @@ public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPri
         new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>The token of this name.</summary>
-    [DefinitionConstructor]
     public static PredefinedToken Named(string name) => All.Single(t => t.Name == name);
 
     [DefinitionConstructor]

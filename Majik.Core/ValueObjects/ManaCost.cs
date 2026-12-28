@@ -305,8 +305,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// Create a mana cost from a string representation.
     /// Examples: "3", "2RR", "1WU", "X", "3XRR"
     /// </summary>
-    [DefinitionConstructor]
-    public static ManaCost Parse([DefinitionMember(nameof(BraceText))] string manaCost)
+    public static ManaCost Parse(string manaCost)
     {
         if (string.IsNullOrWhiteSpace(manaCost))
         {
