@@ -173,6 +173,27 @@ public static partial class CastJudge
     public static int ReboundValue(GameContext game, ICard card) =>
         card.Zone == ZoneType.Hand && Keywords.Rebound.Has(card) && WouldCast(game, card) ? 1 : 0;
 
+    /// <summary>Credit a permanent's printed damage trigger for the extra opponents it can reach (CR 510.2, 722.2).</summary>
+    public static int ExtraCombatDamageRecipients(GameContext game, ICard card)
+    {
+        if (card is not Permanent { IsFaceDown: false, Definition.Faces: [var face] }) return 0;
+        var extra = 0;
+        for (var index = 0; index < face.Abilities.Count; index++)
+        {
+            var ability = face.Abilities[index];
+            if (ability is StationSymbolDef station)
+            {
+                for (var line = 0; line < station.Abilities.Count; line++)
+                    extra = Math.Max(extra, Extra(station.Abilities[line] as TriggeredAbilityDef));
+            }
+            else extra = Math.Max(extra, Extra(ability as TriggeredAbilityDef));
+        }
+        return extra;
+
+        int Extra(TriggeredAbilityDef? trigger) => CombatHitDamagePolicy.Instruction(trigger) is null
+            ? 0 : Math.Max(0, game.Opponents.Count - 1);
+    }
+
     /// <summary>Extra priority for a permanent whose recurring group grant can improve the current team.</summary>
     internal static int SharedKeywordValue(ICard card, Player controller)
     {

@@ -376,7 +376,8 @@ public sealed class CopyChosenTriggerModeTests
     {
         using var game = NewGame(fourthSeat: true);
         var modes = new EffectDef.Modal(1, 1, Seq.Of(
-            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealThatMuchToEachOtherOpponent()),
+            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealDamage(
+                DamagedPlayers.OpponentsExceptTriggeringPlayer, new QuantityDef.TriggeringCombatDamage())),
             Choice().Modes[1]));
         var frame = new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), modes);
         var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
@@ -456,7 +457,8 @@ public sealed class CopyChosenTriggerModeTests
     {
         using var game = NewGame(fourthSeat: true);
         var modes = new EffectDef.Modal(1, 1, Seq.Of(
-            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealThatMuchToEachOtherOpponent()),
+            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealDamage(
+                DamagedPlayers.OpponentsExceptTriggeringPlayer, new QuantityDef.TriggeringCombatDamage())),
             Choice().Modes[1]));
         var frame = new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), modes);
         var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
