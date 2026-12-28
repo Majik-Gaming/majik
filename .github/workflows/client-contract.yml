@@ -64,14 +64,31 @@ jobs:
       # The engine change, in the folder the client expects (Directory.Build.props,
       # MajikCoreDir = ../majik.core).
       - uses: actions/checkout@v7
-        with:
+        id: checkout-engine
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &engine-checkout
           path: majik.core
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout-engine.outcome == 'failure' }}
+        with: *engine-checkout
 
       - uses: actions/checkout@v7
-        with:
+        id: checkout-client
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &client-checkout
           repository: Majik-Gaming/majik.client
           ref: main
           path: majik.client
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout-client.outcome == 'failure' }}
+        with: *client-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout-engine.outcome == 'failure' || steps.checkout-client.outcome == 'failure'
+        run: python majik.core/tools/clean-checkout-credentials.py majik.core majik.client
 
       - name: Client commit
         run: majik.core/scripts/ci-client-contract.sh commit majik.client
