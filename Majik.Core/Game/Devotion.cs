@@ -15,30 +15,45 @@ public static class Devotion
 {
     /// <summary>Devotion of <paramref name="player"/> to <paramref name="colors"/>;
     /// 0 for no player or for a value that is not a color.</summary>
-    public static int To(Player? player, params ReadOnlySpan<ManaColor> colors)
+    public static int To(Player? player, params ReadOnlySpan<ManaColor> colors) =>
+        player is null ? 0 : Count(new BattlefieldCosts(player), colors);
+
+    internal static int To(EffectScope scope, ReadOnlySpan<ManaColor> colors) =>
+        Count(new BattlefieldCosts(scope), colors);
+
+    private static int Count(BattlefieldCosts battlefield, ReadOnlySpan<ManaColor> colors)
     {
-        if (player == null) return 0;
         var total = 0;
-        var battlefield = player.Zones.Battlefield.CardsView;
         for (var i = 0; i < battlefield.Count; i++)
-        {
-            // CR 707.2: a copy has the copied mana cost. Read before the later layers, which can depend on devotion.
-            if (battlefield[i] is Permanent permanent) total += Symbols(permanent.CopiableManaCost, colors);
-        }
+            if (battlefield.At(i) is { } cost) total += Symbols(cost, colors);
         return total;
     }
 
-    // CR 700.5a, 614.12: the layer view has already applied copy and control changes.
-    internal static int To(EffectScope scope, ReadOnlySpan<ManaColor> colors)
+    // The same count can read the live battlefield or the characteristics view under construction (CR 700.5a).
+    // The latter has already applied copy and control changes for the layer being decided.
+    private readonly ref struct BattlefieldCosts
     {
-        var total = 0;
-        foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+        private readonly IReadOnlyList<ICard>? _live;
+        private readonly EffectScope _scope;
+        private readonly ReadOnlySpan<int> _indexes;
+
+        internal BattlefieldCosts(Player player) => _live = player.Zones.Battlefield.CardsView;
+
+        internal BattlefieldCosts(EffectScope scope)
         {
-            var row = scope.View.Row(index);
-            if (row.Controller == scope.You && !string.IsNullOrEmpty(row.ManaCost))
-                total += Symbols(ManaCost.Parse(row.ManaCost), colors);
+            _scope = scope;
+            _indexes = scope.View.Board.IndexesIn(ZoneType.Battlefield);
         }
-        return total;
+
+        internal int Count => _live?.Count ?? _indexes.Length;
+
+        internal ManaCost? At(int index)
+        {
+            if (_live is { } live) return (live[index] as Permanent)?.CopiableManaCost;
+            var row = _scope.View.Row(_indexes[index]);
+            return row.Controller == _scope.You && !string.IsNullOrEmpty(row.ManaCost)
+                ? ManaCost.Parse(row.ManaCost) : null;
+        }
     }
 
     /// <summary>

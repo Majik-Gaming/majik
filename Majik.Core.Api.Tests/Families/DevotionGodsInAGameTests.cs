@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards;
@@ -6,7 +7,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
-using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -68,38 +68,59 @@ public sealed partial class DevotionGodsInAGameTests
     }
 
     [Theory]
-    [InlineData(2, true, false)]
-    [InlineData(4, true, false)]
-    [InlineData(2, false, false)]
-    [InlineData(4, false, false)]
-    [InlineData(2, true, true)]
-    [InlineData(4, false, true)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
     [SecondEffectCase]
-    public async Task KlothysReadsTheOriginalCardAndChecksThatItsTargetIsLegal(int seats, bool land, bool removeTarget)
+    public async Task KlothysReadsTheOriginalCard(int seats, bool land)
     {
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
         var you = game.Alice;
         var klothys = (Permanent)game.Place(you, Klothys);
-        var victim = game.Place(game.Bob, land ? "Great Furnace" : removeTarget ? "Sol Ring" : "Grizzly Bears", ZoneType.Graveyard);
+        var victim = game.Place(game.Bob, land ? "Great Furnace" : "Grizzly Bears", ZoneType.Graveyard);
         Assert.False(klothys.IsEffectivelyCreature());
         game.SetTurn(you);
         game.Script(you).QueueTargets([victim]);
         game.Script(you).QueueChoice(options => [Assert.Single(options, option => Equals(option, ManaColor.Green))]);
-        if (removeTarget)
-        {
-            var removal = game.Place(game.Bob, "Cling to Dust", ZoneType.Hand);
-            game.AddMana(game.Bob, "{B}");
-            game.Script(game.Bob).QueueTargets([victim]);
-            game.Script(game.Bob).QueuePriorityAt(StepStateType.PreCombatMain,
-                _ => new PriorityAction.CastSpell(removal, [victim]));
-        }
 
         await game.BeginStepAsync(StepStateType.PreCombatMain);
 
         Assert.Equal(ZoneType.Exile, victim.Zone);
-        Assert.Equal(land || removeTarget ? 20 : 22, you.LifeTotal);
-        Assert.All(game.Players.Skip(1), opponent => Assert.Equal(land || removeTarget ? 20 : 18, opponent.LifeTotal));
+        Assert.Equal(land ? 20 : 22, you.LifeTotal);
+        Assert.All(game.Players.Skip(1), opponent => Assert.Equal(land ? 20 : 18, opponent.LifeTotal));
         Assert.Equal(0, you.ManaPool.Red);
-        Assert.Equal(land && !removeTarget ? 1 : 0, you.ManaPool.Green);
+        Assert.Equal(land ? 1 : 0, you.ManaPool.Green);
+    }
+
+    [Theory]
+    [InlineData(2, "Great Furnace")]
+    [InlineData(4, "Sol Ring")]
+    public async Task KlothysDoesNothingWhenHisOnlyTargetLeaves(int seats, string targetName)
+    {
+        var alice = new Seat(Battlefield: [Klothys], Library: ["Forest", "Forest", "Forest"]);
+        var bob = new Seat(Hand: ["Cling to Dust"], Battlefield: ["Swamp"], Graveyard: [targetName]);
+        var table = seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new(), new());
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        var victim = table.In(table.Bob, ZoneType.Graveyard, targetName);
+        table.PreferTargets.Add(victim.InstanceId);
+        var removal = table.In(table.Bob, ZoneType.Hand, "Cling to Dust");
+        var responded = false;
+
+        await table.RunAsync(_ => null, prompt =>
+        {
+            if (responded || facade.LiveStack.Top is not TriggeredAbility { Source: ICard { Name: Klothys } }) return null;
+            if (prompt.LegalActions?.CastableCardIds.Contains(removal.InstanceId) != true) return null;
+            responded = true;
+            return LiveTable.Cast(removal);
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.True(responded);
+        Assert.Equal(ZoneType.Exile, victim.Zone);
+        Assert.Equal(ZoneType.Graveyard, removal.Zone);
+        Assert.All(facade.Seats, seat => Assert.Equal(20, seat.LifeTotal));
+        Assert.Equal(0, table.Alice.ManaPool.Total);
     }
 }

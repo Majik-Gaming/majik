@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -20,6 +21,16 @@ public abstract partial record EffectDef
         internal override string? SelfWords => Otherwise.SelfWords ?? IfType.SelfWords;
         internal override bool ContainsModalChoice => IfType.ContainsModalChoice || Otherwise.ContainsModalChoice;
         public override bool TakesLife() => IfType.TakesLife() || Otherwise.TakesLife();
+        public override bool DrawsAnnouncedX() => IfType.DrawsAnnouncedX() || Otherwise.DrawsAnnouncedX();
+        internal override bool ReadsAnnouncedX => IfType.ReadsAnnouncedX || Otherwise.ReadsAnnouncedX;
+        internal override bool ReadsCastSpellPower => IfType.ReadsCastSpellPower || Otherwise.ReadsCastSpellPower;
+
+        // Without a graveyard-card target in the probe, either branch may apply.
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Math.Max(IfType.CardsTakenFromLibrary(probe, player), Otherwise.CardsTakenFromLibrary(probe, player));
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) =>
+            Math.Min(IfType.LifeChange(probe, player), Otherwise.LifeChange(probe, player));
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             IfType.SourceIn(writer) is { } yes && Otherwise.SourceIn(writer) is { } no

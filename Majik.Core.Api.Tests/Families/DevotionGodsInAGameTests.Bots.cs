@@ -3,6 +3,8 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -21,8 +23,21 @@ public sealed partial class DevotionGodsInAGameTests
         {
             var heliod = Setup(game, client, devoted);
             var attacks = game.Record<CreatureAttacksEvent>();
+            var anthem = game.Alice.Zones.Battlefield.CardsView.First(card => card.Name == "Glorious Anthem");
+            if (devoted)
+            {
+                var removal = game.Place(game.Bob, "Disenchant", ZoneType.Hand);
+                game.Place(game.Bob, "Plains");
+                game.Place(game.Bob, "Plains");
+                game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareAttackers,
+                    _ => new PriorityAction.CastSpell(removal, [anthem]));
+            }
+
             await game.RunTurnAsync(game.Alice);
             Assert.Equal(devoted, attacks.Any(attack => attack.Attacker == heliod));
+            if (devoted) Assert.Equal(ZoneType.Graveyard, anthem.Zone);
+            Assert.False(heliod.IsEffectivelyCreature());
+            Assert.Equal(20, game.Bob.LifeTotal);
         }
         using (var game = Table.New(deck: ScenarioKit.Library, atLeast: 4))
         {

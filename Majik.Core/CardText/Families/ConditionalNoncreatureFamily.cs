@@ -43,7 +43,7 @@ public sealed class ConditionalNoncreatureFamily : WholeLineFamily, IAbilitySour
     protected override string SelfOf(CardEntity? card) => OwnName;
 
     protected override string? PrintLine(LineReading reading) =>
-        reading.Self is { } self && ReadCondition(reading.Parameters) is not null
+        reading is { Family: FamilyName, Self: { } self, Rest: null } && ReadCondition(reading.Parameters) is not null
             ? $"{Head}{reading.Parameters}, {self}{Tail}" : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
