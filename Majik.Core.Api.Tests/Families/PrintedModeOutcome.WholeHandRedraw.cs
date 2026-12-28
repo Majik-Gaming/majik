@@ -23,7 +23,7 @@ internal sealed partial class PrintedModeOutcome
         }
         else if (payout is "cards equal to the number of cards discarded this way" or "a card for each card discarded this way")
             amount = held;
-        else if (CardCount.Read(payout) is { } count) amount = count;
+        else if (CardCount.Read(payout, extended: true) is { } count) amount = count;
         else return false;
 
         Discard(You, held);

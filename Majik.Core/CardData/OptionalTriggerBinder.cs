@@ -87,7 +87,7 @@ public static class OptionalTriggerBinder
         trigger.Program is TriggerProgram.FrameProgram
         {
             Frame.Effect: EffectDef.OptionalDiscardDraw
-                or EffectDef.DiscardThenDrawThatMany { Selection: EffectDef.RedrawDiscard.OptionalWholeHand }
+                or EffectDef.DiscardThenDrawThatMany { AsksToDiscardHand: true }
                 or EffectDef.MayPutFromHand or EffectDef.HandEntryWithEndStep
                 or EffectDef.OptionalBehold or EffectDef.MayPutOwnedCommander
                 or EffectDef.ReselectAttack or EffectDef.MayPay or EffectDef.CastLesserSharedTypeFromHand,

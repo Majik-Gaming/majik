@@ -30,7 +30,7 @@ internal sealed class WholeHandRedrawEffectGame : TriggeredEffectGame
         if (!WholeHandRedrawPhrase.Starts(effect) || !effect.Contains("draw ", StringComparison.Ordinal)) return null;
         var draw = DrawWords(effect);
         return draw is Discarded or Artifacts or Attackers
-            || (draw.StartsWith("draw ", StringComparison.Ordinal) && CardCount.Read(draw.AsSpan(5)) is not null)
+            || (draw.StartsWith("draw ", StringComparison.Ordinal) && CardCount.Read(draw.AsSpan(5), extended: true) is not null)
             ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect }
             : null;
     }
@@ -53,7 +53,7 @@ internal sealed class WholeHandRedrawEffectGame : TriggeredEffectGame
             Discarded => was[mine].Hand.Count,
             Attackers => named.Count,
             Artifacts => you.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => card.HasType(CardType.Artifact)),
-            _ => CardCount.Read(draw.AsSpan(5))!.Value,
+            _ => CardCount.Read(draw.AsSpan(5), extended: true)!.Value,
         };
 
         for (var seat = 0; seat < was.Seats.Count; seat++)

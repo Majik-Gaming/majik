@@ -4,6 +4,8 @@ Majik.Core/Definitions/Effects/DiscardThenDrawThatMany.cs	Majik.Core.Api.Tests	c
 Majik.Core/CardText/Families/WholeHandRedrawPhrase.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawTests	-	common reader and target declaration
 Majik.Core/CardText/Families/TriggeredRows/WholeHandRedrawRow.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawRulesTests	-	the instruction placed beside watched events
 Majik.Core/CardText/Families/ActivatedWholeHandRedrawFamily.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawRulesTests	-	a typed whole-hand redraw as an activation
+Majik.Core/CardText/Families/ActivatedWholeHandRedrawFamily.cs	Majik.Core.Tests	class	CardText.RequiredWordsGuardTests	-	the activation reader currently has a fixture instead of a pool line
+Majik.Core/CardText/Families/SpellInstructionRows/CardCount.cs	Majik.Core.Api.Tests	class	Families.TargetDrawDiscardReadingTests	-	longer redraw counts leave the older spell reader's bounds in place
 Majik.Core/Definitions/Quantities/TargetHandSize.cs	Majik.Core.Tests	class	Multiplayer.WholeHandRedrawThreeSeatTests	-	public hand counts from either legal opponent target
 Majik.Bot/Heuristic/YesNoPolicy.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawRulesTests	-	both agents choose with the typed redraw count
 Majik.Core.Api.Tests/Families/TriggeredRows/WholeHandRedrawInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	the full watched event and redraw product on hosted runners

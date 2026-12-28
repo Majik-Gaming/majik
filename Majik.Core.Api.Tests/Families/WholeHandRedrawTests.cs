@@ -10,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -154,6 +155,50 @@ public sealed class WholeHandRedrawTests
 
         Assert.Equal(1, offers);
         Assert.Equal(accept ? expected : hand, game.Alice.Zones.Hand.Count);
+    }
+
+    [Theory]
+    [InlineData("discard your hand and draw two cards")]
+    [InlineData("discard your hand. Draw three cards")]
+    [InlineData("discard your hand. Then draw four cards")]
+    [InlineData("you may discard your hand and draw five cards")]
+    [InlineData("you may discard your hand, then draw six cards")]
+    [InlineData("discard your hand, then draw eight cards")]
+    public void TheJoinAndChoiceRenderAsPrinted(string words)
+    {
+        var grammar = Grammar.Engine.Start();
+        var effect = Assert.IsType<EffectDef.DiscardThenDrawThatMany>(WholeHandRedrawPhrase.Read(new Phrase(words), grammar));
+        Assert.Equal(words, WholeHandRedrawPhrase.Render(effect, grammar));
+    }
+
+    [Theory]
+    [InlineData("you may discard your hand. If you do, draw two cards", true)]
+    [InlineData("you may discard your hand, then draw two cards", false)]
+    public async Task AProhibitedDrawStopsTheCombinedChoice(string words, bool offers)
+    {
+        using var game = new TestGame();
+        var row = new CardEntity
+        {
+            Name = "Witness", TypeLine = "Creature", OracleText = $"When this creature enters, {words}.",
+        };
+        var frame = Assert.IsType<TriggeredAbilityDef>(
+            Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(row.OracleText, row, out _));
+        var source = DefinitionBuild.Build(CardDefinition.Creature(row.Name, "", 1, 1).WithAbility(frame).Build(), game.Alice);
+        var held = game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        game.Place(game.Bob, "Spirit of the Labyrinth");
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+        game.Place(game.Alice, "Island", ZoneType.Library);
+        using (game.Game.EnterScope()) Assert.Single(Fx.DrawCardsForTests(game.Alice, 1));
+        var next = Assert.Single(game.Alice.Zones.Library.CardsView);
+        var questions = 0;
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = _ => { questions++; return true; };
+
+        game.Enter(game.Alice, source);
+        await game.ResolveAsync();
+
+        Assert.Equal(offers ? 1 : 0, questions);
+        Assert.Equal(offers ? ZoneType.Graveyard : ZoneType.Hand, held.Zone);
+        Assert.Equal(ZoneType.Library, next.Zone);
     }
 
     [Fact]

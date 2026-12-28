@@ -10,6 +10,8 @@ internal sealed class WholeHandRedrawRow : TriggerInstructionRow
 
     internal override bool SaysItsOwnMay => true;
 
+    internal override bool MayBeOptional(EffectDef effect) => false;
+
     internal override bool Records(EffectDef effect) => WholeHandRedrawPhrase.Matches(effect);
 
     internal override bool Matches(EffectDef effect) => Records(effect);

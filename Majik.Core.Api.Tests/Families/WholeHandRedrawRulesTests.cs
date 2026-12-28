@@ -75,42 +75,70 @@ public sealed class WholeHandRedrawRulesTests
     }
 
     [Fact]
-    public async Task ActiveAbilitiesAndSequencesUseTheSameRedraw()
+    public Task AnActivationReadsTheSharedRedraw()
+    {
+        var proof = new WholeHandRedrawActivationProof();
+        return ProofRunner.For(proof).Baseline(proof.Example);
+    }
+
+    [Fact]
+    public async Task ASpellSequenceUsesTheSharedRedraw()
     {
         using var game = new TestGame(carol: new(), dave: new());
-        const string line = "{2}, {T}: Discard your hand, then draw four cards.";
-        var row = new CardEntity { Name = "Witness", TypeLine = "Artifact", OracleText = line };
-        var family = new ActivatedWholeHandRedrawFamily();
-        var read = Assert.IsType<LineReading>(family.Read(row, line));
-        Assert.Equal(line, family.TryRender(read));
-        var activated = Assert.Single(family.Define(read)!.Value);
-        var source = game.Place(game.Alice, DefinitionBuild.Build(
-            CardDefinition.Artifact(row.Name, "").WithAbility(activated).Build(), game.Alice));
         var spellRow = new CardEntity
         {
-            Name = "Other Witness", TypeLine = "Instant", Layout = "normal", ManaCost = "{R}",
+            Name = "Witness", TypeLine = "Instant", Layout = "normal", ManaCost = "{R}",
             OracleText = "Discard your hand, then draw two cards. You gain 3 life.",
         };
         var spell = DefinitionGenerator.Generate(spellRow);
         Assert.True(spell.Card is not null, string.Join("; ", spell.Refusals));
         var held = game.Place(game.Alice, "Mountain", ZoneType.Hand);
         Stock(game, 12);
-        game.AddMana(game.Alice, "CCR");
+        game.AddMana(game.Alice, "R");
         var drew = game.Record<CardDrawnEvent>();
-
-        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
-        await game.ResolveAsync();
-
-        Assert.Equal(ZoneType.Graveyard, held.Zone);
-        Assert.Equal(4, drew.Count);
         var life = game.Alice.LifeTotal;
         var card = game.Place(game.Alice, DefinitionBuild.Build(spell.Card!.Definition, game.Alice), ZoneType.Hand);
         Assert.True(await game.CastAsync(game.Alice, card));
         await game.ResolveAsync();
 
-        Assert.Equal(6, drew.Count);
+        Assert.Equal(ZoneType.Graveyard, held.Zone);
+        Assert.Equal(2, drew.Count);
         Assert.Equal(2, game.Alice.Zones.Hand.Count);
         Assert.Equal(life + 3, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AJoinedTriggerKeepsTheDiscardChoiceOnItsOwnStep(bool accept)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var row = new CardEntity
+        {
+            Name = "Witness", TypeLine = "Creature",
+            OracleText = "When this creature enters, you gain 3 life. You may discard your hand. If you do, draw two cards.",
+        };
+        var frame = Assert.IsType<TriggeredAbilityDef>(
+            Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(row.OracleText, row, out _));
+        var joined = Assert.IsType<EffectDef.Instructions>(frame.Effect);
+        Assert.Collection(joined.Steps, step => Assert.IsType<EffectDef.GainLife>(step),
+            step => Assert.IsType<EffectDef.DiscardThenDrawThatMany>(step));
+        Assert.False(frame.Optional);
+        var source = DefinitionBuild.Build(CardDefinition.Creature(row.Name, "", 1, 1).WithAbility(frame).Build(), game.Alice);
+        var held = game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        Stock(game, 4);
+        var life = game.Alice.LifeTotal;
+        var draws = game.Record<CardDrawnEvent>();
+        var offers = 0;
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = _ => { offers++; return accept; };
+
+        game.Enter(game.Alice, source);
+        await game.ResolveAsync();
+
+        Assert.Equal(1, offers);
+        Assert.Equal(life + 3, game.Alice.LifeTotal);
+        Assert.Equal(accept ? ZoneType.Graveyard : ZoneType.Hand, held.Zone);
+        Assert.Equal(accept ? 2 : 0, draws.Count);
     }
 
     [Fact]
@@ -183,6 +211,74 @@ public sealed class WholeHandRedrawRulesTests
         game.Script(game.Alice).QueueYesNo(false);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Hand, held.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PhasingKeepsThePendingTriggerAndBlinkCreatesAnother(bool blink)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Players[3];
+        var held = game.Place(you, "Mountain", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(you, "Forest", ZoneType.Library);
+        var source = Assert.IsAssignableFrom<Permanent>(game.Enter(you, Enterprise));
+        var before = source.Ref;
+        var asked = new List<ObjectRef>();
+        game.Script(you).OtherDeclarativeYesNoAnswer = _ =>
+        {
+            asked.Add(Assert.IsType<TriggeredAbility>(game.Services.Stack.CurrentlyResolving).SourceObject!.Value);
+            return true;
+        };
+        var draws = game.Record<CardDrawnEvent>();
+
+        if (blink)
+        {
+            game.Leave(source, ZoneType.Exile);
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield, you);
+            Assert.NotEqual(before, source.Ref);
+        }
+        else
+        {
+            source.SetPhasedStatus(new(you.Id));
+            Assert.False(source.IsPresentOnBattlefield);
+            Assert.Equal(before, source.Ref);
+        }
+        await game.ResolveAsync();
+        if (!blink)
+        {
+            source.SetPhasedStatus(null);
+            Assert.True(source.IsPresentOnBattlefield);
+            await game.ResolveAsync();
+        }
+
+        var expected = blink ? new[] { before, source.Ref } : [before];
+        Assert.Equal(expected.OrderBy(reference => reference.Incarnation), asked.OrderBy(reference => reference.Incarnation));
+        Assert.Equal(expected.Length, draws.Count);
+        Assert.Equal(ZoneType.Graveyard, held.Zone);
+    }
+
+    [Fact]
+    public async Task ConcedingBeforeTheTriggerResolvesSkipsTheQuestion()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var you = game.Players[3];
+        game.Place(you, "Mountain", ZoneType.Hand);
+        game.Place(you, "Forest", ZoneType.Library);
+        game.Enter(you, Enterprise);
+        Assert.Equal(1, game.Services.Triggers.PendingCount);
+        var questions = 0;
+        game.Script(you).OtherDeclarativeYesNoAnswer = _ => { questions++; return true; };
+        var draws = game.Record<CardDrawnEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+
+        var left = game.Game.ConcedeWhenNextChecked(you);
+        await game.ResolveAsync();
+        await left;
+
+        Assert.Empty(draws);
+        Assert.Empty(discarded);
+        Assert.Equal(0, questions);
     }
 
     [Theory]

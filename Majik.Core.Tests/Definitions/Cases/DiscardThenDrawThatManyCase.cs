@@ -11,5 +11,7 @@ internal sealed class DiscardThenDrawThatManyCase : RecordCase<EffectDef.Discard
         new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.OptionalWholeHand),
         new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.WholeHand, new QuantityDef.Fixed(3)),
         new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.WholeHand, SaysEqual: true),
+        new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.OptionalWholeHandThen,
+            new QuantityDef.Fixed(2), Join: EffectDef.StepJoin.And),
     ];
 }

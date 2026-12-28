@@ -25,7 +25,7 @@ internal sealed class WholeHandRedrawSpellGame : BoardSpellGame
 
         // The published spell's draw amount is fixed. The dependent wording can reuse this fixture too.
         var draw = CardText.Families.SpellInstructionRows.CardCount.Read(
-            words.AsSpan(words.LastIndexOf("draw ", StringComparison.Ordinal) + "draw ".Length)) ?? 1;
+            words.AsSpan(words.LastIndexOf("draw ", StringComparison.Ordinal) + "draw ".Length), extended: true) ?? 1;
         var drawn = game.Record<CardDrawnEvent>();
         var discarded = game.Record<DiscardedEvent>();
         var totalDiscards = casters.Distinct().Count() + (casters.Count - casters.Distinct().Count()) * draw;
