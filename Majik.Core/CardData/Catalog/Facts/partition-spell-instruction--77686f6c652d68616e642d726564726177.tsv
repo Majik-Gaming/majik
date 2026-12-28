@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	whole-hand-redraw	Baseline	passed	WholeHandRedrawTests.TheSpellRowResolves	-
+spell-instruction	whole-hand-redraw	ControlChange	passed	WholeHandRedrawTests.TheCasterRedrawsEvenIfAnotherPlayerOwnsTheSpell	-
+spell-instruction	whole-hand-redraw	LastKnownInformation	passed	WholeHandRedrawTests.ACounteredSpellDiscardsNothing	-
+spell-instruction	whole-hand-redraw	ThreeSeats	passed	WholeHandRedrawTests.OnlyTheCasterRedrawsAtThreeSeats	-
+spell-instruction	whole-hand-redraw	Replacement	passed	WholeHandRedrawTests.ADiscardReplacementDoesNotChangeAFixedDraw	-
+spell-instruction	whole-hand-redraw	Copy	passed	WholeHandRedrawTests.BothSpellControllersRedraw	-

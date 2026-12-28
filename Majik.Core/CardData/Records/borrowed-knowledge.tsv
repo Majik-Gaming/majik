@@ -1,0 +1,4 @@
+card	line	proved by	text
+Borrowed Knowledge	hash	9a0c9481ca0cad75	
+Borrowed Knowledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Sorcery
+Borrowed Knowledge	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Discard your hand%2C then draw cards equal to the number of cards in target opponent's hand|spell-instruction~Discard your hand%2C then draw cards equal to the number of cards discarded this way)	Choose one — • Discard your hand, then draw cards equal to the number of cards in target opponent's hand. • Discard your hand, then draw cards equal to the number of cards discarded this way.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Battlewing Mystic	hash	dad93f3b821d74b7	
+Battlewing Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird Wizard 2/1
+Battlewing Mystic	1	family:kicker-keyword({R})	Kicker {R}
+Battlewing Mystic	2	family:combat-keyword(flying)	Flying
+Battlewing Mystic	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ discard your hand^ then draw two cards.)	When this creature enters, if it was kicked, discard your hand, then draw two cards.
