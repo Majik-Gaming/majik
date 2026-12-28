@@ -149,7 +149,8 @@ public sealed partial class FrameTriggersInAForkTests
         ["ObjectEnters"] = new(TriggerDef.ObjectEnters.Landfall, Pump(1, 1),
             (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
-        ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),
+        ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealDamage(
+                DamagedPlayers.OpponentsExceptTriggeringPlayer, new QuantityDef.TriggeringCombatDamage()),
             (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
         // CR 301.5f, 510.2, 603.3: a hit by the equipped creature leaves a firing with that damage.
         [nameof(TriggerDef.AttachedCreatureHitsAPlayer)] = new(new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.Equipped),
