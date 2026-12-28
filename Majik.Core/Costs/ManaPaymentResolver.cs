@@ -324,10 +324,10 @@ public sealed partial class ManaPaymentResolver
     /// this names the sources it returns (a bot choosing to spend a Treasure).
     /// </summary>
     internal bool TrySelectSourcesAllowing(Player payer, ManaCost cost, Func<IManaAbility, bool> alsoAllow, out SourceChoice payment,
-        ICard? exclude = null, ManaSpendContext? spend = null)
+        ICard? exclude = null, ManaSpendContext? spend = null, SearchLimitStatus? limit = null)
     {
         ArgumentNullException.ThrowIfNull(alsoAllow);
-        return AutoSelect(payer, cost, out payment, exclude, spend, alsoAllow);
+        return AutoSelect(payer, cost, out payment, exclude, spend, alsoAllow, searchStatus: limit);
     }
 
     private bool AutoSelect(Player payer, ManaCost cost, out SourceChoice payment, ICard? exclude, ManaSpendContext? spend,
@@ -345,14 +345,18 @@ public sealed partial class ManaPaymentResolver
         // is paid too: each plain resolution is tried and the fewest sources win.
         if (cost.PhyrexianPips.Count > 0)
         {
+            var stopped = false;
             foreach (var split in PhyrexianLifeSplits(payer, cost, SourceChoice.Empty))
             {
+                if (searchStatus is not null) searchStatus.Reached = false;
                 if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2, sourcesOnly, keepCreatures, searchStatus))
                 {
                     payment = plainPayment with { PhyrexianLife = split };
                     return true;
                 }
+                stopped |= searchStatus?.Reached == true;
             }
+            if (searchStatus is not null) searchStatus.Reached = stopped;
             return false;
         }
 
@@ -406,7 +410,7 @@ public sealed partial class ManaPaymentResolver
 
         // The selection over `candidates`: the cost tier (#4075), then the riders (#4384).
         List<IManaAbility>? Select(IReadOnlyList<(ICard Card, IReadOnlyList<IManaAbility> Abilities)>? only) =>
-            SelectWithStatus(only, null);
+            SelectWithStatus(only, searchStatus?.Prompt is { } prompt ? new(prompt) : null);
 
         List<IManaAbility>? SelectWithStatus(IReadOnlyList<(ICard Card, IReadOnlyList<IManaAbility> Abilities)>? only,
             SearchLimitStatus? status)
@@ -493,7 +497,7 @@ public sealed partial class ManaPaymentResolver
                     candidates = everyCandidate
                         .Where(c => !ReferenceEquals(c.Card, source.Card) && !committed.Any(a => ReferenceEquals(a.Source, c.Card))).ToList();
                     pool = committedPool.Add(ProjectedManaAbility.UnitsOf(rider));
-                    var (rest, restTier) = SelectByCostTier(null);
+                    var (rest, restTier) = SelectByCostTier(searchStatus?.Prompt is { } prompt ? new(prompt) : null);
                     if (rest is null || restTier > selectionTier || committed.Count + 1 + rest.Count > selection.Count) continue;
                     committed.Add(rider);
                     committedPool = pool;
@@ -635,7 +639,8 @@ public sealed partial class ManaPaymentResolver
     // does not split states. Both are packed (the two slacks beside the index,
     // the score in one number), so a search without costs carries no more.
     internal static int[]? SearchPayment(ManaCounts[][] outputs, ManaCounts pool, ManaCost cost,
-        bool everySource = false, int required = -1, ResourceCost[][]? costs = null, ResourceBudget funds = default)
+        bool everySource = false, int required = -1, ResourceCost[][]? costs = null, ResourceBudget funds = default,
+        SearchLimitStatus? status = null)
     {
         LastSearchStates = 0;
         var remaining = new Remainder(new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless),
@@ -670,11 +675,21 @@ public sealed partial class ManaPaymentResolver
         var path = new int[count];
         var memo = new Dictionary<(int Layer, Remainder Left), long>();
         var budget = EffectiveSearchBudget;
+        var prompt = status?.Prompt;
+        var stateLimit = prompt?.Remaining ?? int.MaxValue;
+        var stopped = false;
         Visit(0, remaining, 0, funds.Life, funds.Energy, 0, 0);
+        prompt?.Spend(LastSearchStates);
+        if (stopped)
+        {
+            prompt!.Record(new("state budget", LastSearchStates, 0));
+            if (best is null) status!.Reached = true;
+        }
         return best;
 
         void Visit(int index, Remainder left, int used, int lifeLeft, int energyLeft, int life, int energy)
         {
+            if (stopped) return;
             // A source that must be used still has its price to pay.
             if (left.Total == 0 && (costs is null || (everySource ? index == count : required < index)))
             {
@@ -697,6 +712,11 @@ public sealed partial class ManaPaymentResolver
             var key = (index + count * slack, left);
             var reached = Score(used, life, energy);
             if (memo.TryGetValue(key, out var earlier) && earlier <= reached) return;
+            if (LastSearchStates == stateLimit)
+            {
+                stopped = true;
+                return;
+            }
             if (memo.Count < budget) memo[key] = reached;
             LastSearchStates++;
             SearchStatesTotal++;

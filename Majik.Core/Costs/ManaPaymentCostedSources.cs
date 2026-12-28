@@ -74,7 +74,7 @@ public sealed partial class ManaPaymentResolver
         List<IManaAbility>? best = null;
         foreach (var plain in cost.HybridResolutions())
         {
-            if (SearchPayment(outputs, counts, plain, everySource, required, prices, budget) is not { } picks) continue;
+            if (SearchPayment(outputs, counts, plain, everySource, required, prices, budget, limitStatus) is not { } picks) continue;
             var selected = new List<IManaAbility>();
             for (var i = 0; i < picks.Length; i++)
                 if (picks[i] >= 0) selected.Add(free[i][picks[i]]);
@@ -139,7 +139,7 @@ public sealed partial class ManaPaymentResolver
                 var optimistic = Outputs(affordable);
                 var (spends, funds) = dynamicDamage ? default : Resources(affordable, opening, life, keepLastLife, fixedDamage);
                 if (!cost.HybridResolutions().Any(plain =>
-                        SearchPayment(optimistic, counts, plain, everySource, required, spends, funds) != null))
+                        SearchPayment(optimistic, counts, plain, everySource, required, spends, funds, status) != null))
                     return null;
             }
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
@@ -381,9 +381,36 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>Whether a search stopped at its limit before it found any payment:
     /// "no payment" is then no answer.</summary>
-    internal sealed class SearchLimitStatus
+    internal sealed class SearchLimitStatus(PromptSearchBudget? prompt = null)
     {
+        internal PromptSearchBudget? Prompt { get; } = prompt;
         internal bool Reached { get; set; }
+    }
+
+    // CR 601.2g. Discovery questions share the allowance for one payment prompt.
+    // The allowance covers several split and source probes on small boards.
+    internal sealed class PromptSearchBudget(int states = 6_000)
+    {
+        private readonly int _allowance = states;
+        internal int Remaining { get; private set; } = states;
+        internal OrderedSearchStop Stop { get; private set; }
+
+        internal int Used => _allowance - Remaining;
+
+        internal void Spend(int count) => Remaining -= count;
+
+        // A share for a question whose stop leaves the prompt's answer open; its use is spent here.
+        internal PromptSearchBudget Part(int most) => new(Math.Min(most, Remaining));
+
+        internal void Record(OrderedSearchStop stop)
+        {
+            if (!Stop.Reached) Stop = stop;
+        }
+
+        internal void Report(Player payer, ManaCost cost, bool hasWitness)
+        {
+            if (Stop.Reached) ReportOrderedLimit(payer, cost, Stop with { States = Used }, hasWitness);
+        }
     }
 
     /// <summary>Tests only: stop each search in order at
@@ -465,6 +492,8 @@ public sealed partial class ManaPaymentResolver
         orderedLimit = availabilityShare.Of(orderedLimit);
         var workLimit = availabilityShare.Of(OrderedWorkLimit);
         stateLimit = availabilityShare.Of(stateLimit);
+        var prompt = limitStatus?.Prompt;
+        if (prompt is not null) stateLimit = Math.Min(stateLimit, availabilityShare.Of(prompt.Remaining));
         var initial = ManaPaymentState.Start(payer, opening);
         var path = new List<IManaAbility>();
         List<IManaAbility>? best = null;
@@ -694,7 +723,7 @@ public sealed partial class ManaPaymentResolver
                 funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife, fixedDamage).Budget,
                 damage: fixedDamage,
                 searchPaysLife: ordered.Any(g => g.Abilities.Any(a => a.ExtraCost is { Life: > 0, DamageToController: 0 })),
-                canContinue: withinBudget);
+                canContinue: withinBudget, stateLimit: prompt is null ? int.MaxValue : stateLimit);
 
             // The plain picks are final. Even spending every unit and ignoring
             // restrictions cannot rescue a start below this limit (CR 601.2g).
@@ -761,15 +790,17 @@ public sealed partial class ManaPaymentResolver
             }
             Visit(start);
         }
+        prompt?.Spend(LastSearchStates);
         if (exhausted is not null || best is null && LastSearchStates >= stateLimit)
         {
             stop = new(exhausted ?? "state budget", orderedStates, work);
+            prompt?.Record(stop);
             // A question cut at its caller's own limit is reported when that caller tells a stop from a "no".
-            if (!availabilityShare.IsAvailability && (exhausted is not null || limitStatus is not null)) ReportOrderedLimit(payer, cost, stop, best is not null);
+            if (prompt is null && !availabilityShare.IsAvailability && (exhausted is not null || limitStatus is not null)) ReportOrderedLimit(payer, cost, stop, best is not null);
             // CR 601.2g-h. A payment found before the limit is legal. Only a
             // cheaper one can have been missed. Without one, ask for any legal
             // payment, as the offer did: that search merges more positions.
-            if (best is null && !firstWitness)
+            if (best is null && !firstWitness && prompt?.Remaining != 0)
                 return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
                     out stop, anyWitness: true, fixedDamage, openingReads, stateLimit, sourcesOnly, limitStatus,
                     namedSources: namedSources);
@@ -783,7 +814,8 @@ public sealed partial class ManaPaymentResolver
         {
             // CR 601.2g. An order whose board can't be projected was left out, so this is no proof either.
             stop = new("board not projected", orderedStates, work);
-            if (!availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, hasWitness: false);
+            prompt?.Record(stop);
+            if (prompt is null && !availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, hasWitness: false);
             if (limitStatus is not null) limitStatus.Reached = true;
             return null;
         }
