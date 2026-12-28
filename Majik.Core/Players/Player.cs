@@ -749,6 +749,10 @@ public class Player
     /// </summary>
     public void GainLife(int amount) => AnnounceLifeChange(ApplyLifeGain(amount));
 
+    /// <summary>What this recipient would actually gain or lose, without changing the board or asking a question.</summary>
+    internal int PreviewLifeGain(int amount) =>
+        HasLost || amount <= 0 ? 0 : Replacements?.PreviewLifeGain(this, amount) ?? amount;
+
     /// <summary>
     /// CR 119.3 — lose life: the last step of the life funnel
     /// (<see cref="Primitives.Fx.LoseLife"/>, <see cref="Primitives.Fx.PayLife"/>
@@ -761,7 +765,9 @@ public class Player
     /// and the change. Null when no life was gained. For damage, whose own event
     /// is published before the life changes it causes
     /// (<see cref="DamageFunnel"/>).</summary>
-    internal LifeChangedEvent? ApplyLifeGain(int amount)
+    internal LifeChangedEvent? ApplyLifeGain(int amount) => CommitLifeChange(PrepareLifeGain(amount));
+
+    private int PrepareLifeGain(int amount)
     {
         if (amount < 0)
         {
@@ -778,18 +784,21 @@ public class Player
         // halt) from crashing a live match.
         if (_hasLost || amount == 0)
         {
-            return null;
+            return 0;
         }
 
-        // CR 614, 119.7 — "can't gain life" and gain replacements.
-        if (Replacements != null)
-        {
-            var replaced = Replacements.Apply(new LifeGainIntent(this, amount));
-            if (replaced == null) return null; // cancelled entirely
-            amount = Math.Max(0, replaced.Amount);
-        }
+        // CR 614.6, 119.7: a substituted loss goes through the life-loss funnel.
+        var delta = Replacements?.ApplyLifeGain(this, amount) ?? amount;
+        return delta < 0 ? -PrepareLifeLoss(-delta) : delta;
+    }
 
-        if (amount == 0) return null;
+    // CR 119.5: a set total describes the size of a gain or loss.
+    internal int PrepareLifeChange(int delta) => delta < 0 ? -PrepareLifeLoss(-delta) : PrepareLifeGain(delta);
+
+    internal LifeChangedEvent? CommitLifeChange(int amount)
+    {
+        if (amount < 0) return CommitLifeLoss(-amount);
+        if (_hasLost || amount == 0) return null;
         var previous = _lifeTotal.Value;
         _lifeTotal = _lifeTotal.Add(amount);
         LifeGainedThisTurn += amount;

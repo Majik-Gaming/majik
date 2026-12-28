@@ -65,6 +65,8 @@ public static class RequiredTargetsPolicy
             return copies > 0;
         // CR 701.14a: what a fight does to each of its two targets depends on the other.
         if (effect is EffectDef.Fight fight) return FightPolicy.HasGoodPair(fight, spec, chooser, ctx);
+        if (effect is EffectDef.ThenForTargetController rider && (uint)rider.Slot < (uint)slots
+            && LifeGainRiderPolicy.HasWinningTarget(effect, rider.Slot, spec(rider.Slot), chooser, ctx)) return true;
         var changes = Changes(effect);
         foreach (var change in changes)
         {
@@ -97,6 +99,7 @@ public static class RequiredTargetsPolicy
             if (PairedDrawPolicy.Pick(game, request, instruction, slot) is { } drawer) return drawer;
             if (GroupTapPolicy.ChooseTarget(game, request, instruction, slot) is { } group) return group;
         }
+        if (LifeGainRiderPolicy.Pick(game, request) is { } life) return life;
         if (request.LegalCandidates is [Permanent, ..] && AttackProtectionPolicy.ChooseTarget(game, request) is { } protectedAim)
             return protectedAim;
         if (request.OpponentSeat is null) return null;

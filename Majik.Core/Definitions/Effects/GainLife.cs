@@ -17,7 +17,12 @@ public abstract partial record EffectDef
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.GainedLife;
 
-        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => Amount.Evaluate(context);
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => Forecast(context);
+
+        internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Amount is QuantityDef.Fixed amount ? $"gain {DefinitionLiterals.Number(amount.Value)} life" : "gain life";
+
+        internal int Forecast(EffectContext context) => context.Controller.PreviewLifeGain(Amount.Evaluate(context));
 
         internal override QuantityDef? PlayerAmount => Amount;
 
@@ -28,12 +33,14 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Amount.SourceIn(writer) is { } amount ? $"new EffectDef.GainLife({amount})" : null;
 
-        // CR 119.7: nothing is counted for a player who can't gain life.
+        // CR 119.7, 614.6: include the resulting gain or loss in the forecast.
+        public override bool TakesLife() => true;
+
         public override int LifeChange(LibraryTakeProbe probe, Player player)
         {
             if (!ReferenceEquals(player, probe.Controller)) return 0;
             var amount = LifeAmount(probe, Amount);
-            return amount > 0 && player.Replacements?.Prohibits(new Effects.LifeGainIntent(player, amount)) != true ? amount : 0;
+            return player.PreviewLifeGain(amount);
         }
 
         internal override ValueTask Resolve(EffectContext context)

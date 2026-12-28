@@ -10,7 +10,7 @@ public abstract partial record EffectDef
 
     /// <summary>The life resolving this would give <paramref name="player"/>, negative for what it takes: loss, damage and
     /// gain (CR 119.3, 120.3a), read as <see cref="Resolve"/> reads its counts (CR 608.2h). A gain that might not happen is
-    /// left out, a loss that might is counted. Replacements and prevention are not applied.</summary>
+    /// left out, a loss that might is counted. Gain instructions include their standing life replacements.</summary>
     public virtual int LifeChange(LibraryTakeProbe probe, Player player) => 0;
 
     /// <summary><paramref name="amount"/> as <see cref="LifeChange"/> reads it: a printed number needs no context.</summary>
