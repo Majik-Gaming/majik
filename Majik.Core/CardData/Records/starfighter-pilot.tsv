@@ -1,0 +1,4 @@
+card	line	proved by	text
+Starfighter Pilot	hash	7b4942d0166605a2	
+Starfighter Pilot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Pilot 2/2
+Starfighter Pilot	1	family:triggered(watched-event;Whenever ~ becomes tapped^ surveil 1.)	Whenever this creature becomes tapped, surveil 1.

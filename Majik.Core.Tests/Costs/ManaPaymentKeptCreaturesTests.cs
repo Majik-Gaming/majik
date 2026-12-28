@@ -251,7 +251,7 @@ public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
     }
 
     private static List<int> Prices(IEnumerable<IManaAbility> steps) =>
-        steps.Where(a => !ManaPaymentResolver.IsFree(a)).Select(ManaPaymentResolver.CostRank).OrderByDescending(rank => rank).ToList();
+        steps.Where(a => !ManaPaymentResolver.CostsNothing(a)).Select(ManaPaymentResolver.CostRank).OrderByDescending(rank => rank).ToList();
 
     private static int Riders(IEnumerable<IManaAbility> steps, ManaSpendContext spend) =>
         spend.Spell is null ? 0 : steps.Count(a => ProjectedManaAbility.UnitsOf(a).Any(u => u.Rider?.AppliesTo(spend.Spell) == true));

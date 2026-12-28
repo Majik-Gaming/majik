@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pestered Wellguard	hash	25c026a5eab37bfd	
+Pestered Wellguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Soldier 3/2
+Pestered Wellguard	1	family:triggered(watched-event;Whenever ~ becomes tapped^ create a 1/1 blue and black Faerie creature token with flying.)	Whenever this creature becomes tapped, create a 1/1 blue and black Faerie creature token with flying.

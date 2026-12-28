@@ -861,7 +861,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             description = $"{card.Name}: {PermanentCardGiftDef.GiftKeyword}";
         else if (effect is EffectDef.ConniveSelf connive)
             description += connive.Amount == 1 ? ", this creature connives" : $", this creature connives {connive.Amount}";
-        else if (effect is EffectDef.ExploreSelf explore)
+        else if (effect is EffectDef.ExploreTriggeringPermanent { Who: Affected.ThisObject } explore)
             description += explore.Count == 1 ? ", it explores" : $", it explores {explore.Count} times";
         else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
             description += $", destroy {Targets[0].Description}";

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Miner's Guidewing	hash	9bc940bb89490015	
+Miner's Guidewing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Bird 1/1
+Miner's Guidewing	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Miner's Guidewing	2	family:triggered(watched-event;When ~ dies^ target creature you control explores.)	When this creature dies, target creature you control explores.

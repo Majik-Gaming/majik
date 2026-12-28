@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emmara, Soul of the Accord	hash	b933a7f62fb7134c	
+Emmara, Soul of the Accord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Legendary Creature — Elf Cleric 2/2
+Emmara, Soul of the Accord	1	family:triggered(watched-event;Whenever ~ becomes tapped^ create a 1/1 white Soldier creature token with lifelink.)	Whenever Emmara becomes tapped, create a 1/1 white Soldier creature token with lifelink.
