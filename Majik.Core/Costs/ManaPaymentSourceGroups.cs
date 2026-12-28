@@ -121,7 +121,8 @@ public sealed partial class ManaPaymentResolver
             var own = projected is null ? default : ManaUnit.SourceOf(ManaPaymentState.BaseAbility(ability));
             key.Append('|').Append(ability.TapsAsCost ? 't' : '-').Append(ability.CostSacrificesOnlyItsSource ? 's' : '-')
                 .Append(price?.Mana?.ToBraceString()).Append(',').Append(price?.Life ?? 0)
-                .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0).Append(':');
+                .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0)
+                .Append(',').Append(ManaAbilityCosts.TapDamage(ability)).Append(':');
             foreach (var unit in ProjectedManaAbility.UnitsOf(ability))
             {
                 key.Append((int)unit.Color).Append(unit.Snow ? 's' : '.').Append((int)unit.Lasts)

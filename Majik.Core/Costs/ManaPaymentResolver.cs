@@ -201,17 +201,23 @@ public sealed partial class ManaPaymentResolver
     internal static bool IsFree(IManaAbility ability) =>
         ability.ExtraCost is null && !ability.HasAdditionalCost && !ability.CostSacrificesOrDiscards;
 
+    /// <summary>Whether <paramref name="ability"/> costs its controller nothing:
+    /// it is free, and tapping its source deals them no damage
+    /// (<see cref="ManaAbilityCosts.TapDamage"/>). What auto-pay prefers;
+    /// <see cref="IsFree"/> is what the payment itself takes.</summary>
+    internal static bool CostsNothing(IManaAbility ability) => IsFree(ability) && ManaAbilityCosts.TapDamage(ability) == 0;
+
     /// <summary>
     /// #4075 — the order in which auto-pay spends costs, cheapest first; the
     /// one place it is stated. 0: free (tapping only). 1: mana from the pool
     /// (a Signet's {1}). Then life (Sunbaked Canyon, Mana Confluence, a
     /// Talisman's coloured mana), less before more; then damage to you (a
-    /// painland, City of Brass), less before more; then any other declared
+    /// painland, or City of Brass by its trigger), less before more; then any other declared
     /// cost. An undeclared additional cost ranks last. Sacrifices and discards
     /// are never auto-paid (the player names them).
     /// </summary>
     internal static int CostRank(IManaAbility ability) =>
-        IsFree(ability) ? 0
+        IsFree(ability) ? ManaAbilityCosts.TapDamage(ability) is > 0 and var dealt ? 200 + dealt : 0
         : ability.ExtraCost switch
         {
             { Mana: not null, Life: 0, Other: null } => 1,
@@ -419,11 +425,12 @@ public sealed partial class ManaPaymentResolver
         (List<IManaAbility>? Chosen, int Tier) SelectByCostTier()
         {
             var everyCandidate = candidates;
-            var costed = everyCandidate.Where(c => c.Abilities.Any(a => !IsFree(a)))
+            var free = everyCandidate.Select(c => (IReadOnlyList<IManaAbility>)c.Abilities.Where(CostsNothing).ToList()).ToArray();
+            var costed = everyCandidate.Where((c, i) => c.Abilities.Count > free[i].Count)
                 // Ranked by its cheapest COSTED ability: a source's free ability ({C}
                 // from a painland or Talisman) is already in every pass, so it says
                 // nothing about what adding the source costs.
-                .OrderBy(c => c.Abilities.Where(a => !IsFree(a)).Min(CostRank)).ToList();
+                .OrderBy(c => c.Abilities.Where(a => !CostsNothing(a)).Min(CostRank)).ToList();
             List<IManaAbility>? best = null;
             var low = 0;
             var high = costed.Count;
@@ -455,8 +462,7 @@ public sealed partial class ManaPaymentResolver
             {
                 var added = costed.Take(k).Select(c => c.Card).ToHashSet(ReferenceEqualityComparer.Instance);
                 candidates = everyCandidate
-                    .Select(c => (c.Card, Abilities: added.Contains(c.Card) ? c.Abilities
-                        : (IReadOnlyList<IManaAbility>)c.Abilities.Where(IsFree).ToList()))
+                    .Select((c, i) => (c.Card, Abilities: added.Contains(c.Card) ? c.Abilities : free[i]))
                     .Where(c => c.Abilities.Count > 0)
                     .OrderBy(c => added.Contains(c.Card) ? 1 : 0).ToList();
                 return FindPayment(pool, candidates.Select(c => c.Abilities).ToList(), cost, spend, everySource: false,
@@ -609,8 +615,9 @@ public sealed partial class ManaPaymentResolver
     internal readonly record struct ResourceCost(int Life, int Damage, int Energy);
 
     /// <summary>The life and energy the activations of one payment may take in
-    /// all; <see cref="CountsDamage"/> when damage counts against the life.</summary>
-    internal readonly record struct ResourceBudget(int Life, int Energy, bool CountsDamage);
+    /// all; <see cref="CountsDamage"/> when damage counts against the life, and
+    /// <see cref="KeepsLastLife"/> when that of a trigger that waits does too.</summary>
+    internal readonly record struct ResourceBudget(int Life, int Energy, bool CountsDamage, bool KeepsLastLife = false);
 
     // Depth-first branch and bound. The remaining sources' total and per-type
     // maxima rule out impossible prefixes. The largest single output bounds

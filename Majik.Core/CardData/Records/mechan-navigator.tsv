@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mechan Navigator	hash	30d2e782339cd047	
+Mechan Navigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Robot Pilot 2/1
+Mechan Navigator	1	family:triggered(watched-event;Whenever ~ becomes tapped^ draw a card^ then discard a card.)	Whenever this creature becomes tapped, draw a card, then discard a card.

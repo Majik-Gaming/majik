@@ -182,10 +182,10 @@ public class Player
     /// </summary>
     public bool NeverPaysLastLifeForMana { get; set; }
 
-    /// <summary>Whether <paramref name="ability"/>'s life or damage cost is
-    /// one this player declines (<see cref="NeverPaysLastLifeForMana"/>).</summary>
+    /// <summary>Whether <paramref name="ability"/>'s life or damage, a trigger
+    /// on its tap included, is one this player declines (<see cref="NeverPaysLastLifeForMana"/>).</summary>
     public bool DeclinesLastLifeFor(Abilities.IManaAbility ability) =>
-        NeverPaysLastLifeForMana && Abilities.ManaAbilityCosts.LifeCost(ability) is var life && life > 0 && life >= LifeTotal;
+        NeverPaysLastLifeForMana && Abilities.ManaAbilityCosts.LifeLost(ability) is var life && life > 0 && life >= LifeTotal;
 
     /// <summary>
     /// CR 601.2g — set for a bot seat: the mana it is offered casts and

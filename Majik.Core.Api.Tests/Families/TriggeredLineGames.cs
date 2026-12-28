@@ -238,12 +238,14 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
+        + @"|" + LifeGainEventGame.Head
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
         + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
+        + @"|When(?:ever)? [^,]+ becomes tapped"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever one or more goaded creatures attack"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
@@ -964,6 +966,9 @@ internal static partial class TriggeredLineGames
                 bearer.AttachTo(host);
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves, host);
                 return;
+            case var tapHead when tapHead.EndsWith(" becomes tapped", StringComparison.Ordinal):
+                await PlayBecomesTapped(game, you, foe, words, bearer, board, sourceLeaves);
+                return;
             case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
                 return;
@@ -982,6 +987,9 @@ internal static partial class TriggeredLineGames
             case var expend when ExpendWords().Match(expend) is { Success: true } threshold:
                 await Expend(game, you, foe, words, bearer, board, int.Parse(threshold.Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture), sourceLeaves);
+                return;
+            case LifeGainEventGame.Head:
+                await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game, you, 5), sourceLeaves);
                 return;
             case var drawn when DrawHeads().Match(drawn) is { Success: true } head:
                 await Draw(game, head.Groups["who"].Value == "you draw" ? you : foe, you, words, bearer, board, sourceLeaves,

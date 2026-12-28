@@ -19,8 +19,8 @@ public abstract partial record Affected : IDefinitionData
     /// resolution is not among them (CR 608.2b).</summary>
     internal abstract IReadOnlyList<object> Resolve(EffectContext context);
 
-    /// <summary>The exact damage source named by this instruction, when it names one (CR 120.7, 608.2h).</summary>
-    internal virtual (Card? Card, ObjectRef? Object) DamageSource(EffectContext context) => default;
+    /// <summary>The exact object named by a single-object instruction, with history for a source or event object (CR 400.7, 608.2h).</summary>
+    internal virtual (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) => default;
 
     /// <summary>What a "you may" question calls these objects (CR 603.5); null when they have no name there.</summary>
     internal virtual string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "those creatures";

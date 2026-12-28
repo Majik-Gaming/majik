@@ -75,6 +75,22 @@ internal static class StationPolicy
         return next;
     }
 
+    internal static int EntryChargeValue(Permanent ship, int charge)
+    {
+        if (charge <= 0 || NextSymbol(ship, 0) is not { } first) return 0;
+        var bestPower = 0;
+        var flight = false;
+        foreach (var ability in ship.Abilities)
+        {
+            if (ability is StationCreatureMarker creature && creature.Counters <= charge)
+                bestPower = Math.Max(bestPower, creature.Power);
+            if (ability is ConditionalSelfGrant { Ability: KeywordAbility { Keyword: "Flying" } } grant
+                && grant.ChargeThreshold <= charge)
+                flight = true;
+        }
+        return Math.Min(charge, first) + 2 * bestPower + (flight ? 2 : 0);
+    }
+
     // Whether tapping the attacker makes the permanent an attacker at least as strong, this turn.
     private static bool AttacksInstead(Permanent ship, int counters, Permanent attacker)
     {

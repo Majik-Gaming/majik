@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Medics	hash	34997b7f1256ea58	
+Goblin Medics	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Shaman 1/1
+Goblin Medics	1	family:triggered(watched-event;Whenever ~ becomes tapped^ it deals 1 damage to any target.)	Whenever this creature becomes tapped, it deals 1 damage to any target.

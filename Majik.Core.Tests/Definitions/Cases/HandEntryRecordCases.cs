@@ -1,4 +1,5 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.Tests.Definitions.Cases;
@@ -22,6 +23,8 @@ internal sealed class EffectDefMayPutFromHandCase : RecordCase<EffectDef.MayPutF
             { StampsEntry = true },
         new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())
             { MaximumCount = QuantityDef.Of(2) },
+        new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())
+            { AdditionalCounters = Seq.Of(new EntryCounterDef(CounterType.PlusOnePlusOne, QuantityDef.Of(1), Type: CardType.Creature)) },
     ];
 }
 

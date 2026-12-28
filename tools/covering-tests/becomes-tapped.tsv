@@ -1,0 +1,10 @@
+Majik.Core/Definitions/Frames/TriggerDef.BecomesTapped.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	A copied game carries the waiting tap
+Majik.Core/Definitions/Frames/TriggerDef.BecomesTapped.cs	Majik.Core.Api.Tests	class	Families.BecomesTappedInAGameTests	-	Real taps, exploration and controller history
+Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Api.Tests	class	Families.BecomesTappedInAGameTests	-	The exact explorer and its legal choices
+Majik.Core.Api.Tests/Families/TriggeredEffects/ExploreEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Whole-card explore reading
+Majik.Core.Api.Tests/Families/TriggeredLineGames.Taps.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Tap events in the watched product
+Majik.Core/CardText/Families/TriggeredRows/BecomesTappedRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Discovered product pairs for the tap event
+Majik.Core/CardText/Families/TriggeredRows/ExploreRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Discovered product pairs for the explore instruction
+Majik.Core/CardText/Families/KeywordActionLineFamily.cs	Majik.Core.Api.Tests	class	Families.KeywordActionLinesInAGameTests	-	The existing entry explore family builds its records
+Majik.Core/Keywords/ExploreAction.cs	Majik.Core.Tests	class	Keywords.ExploreActionTests	-	The public card and counter order
+Majik.Core.Tests/Definitions/Cases/DiesExploreDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	An explore trigger on the source's own departure

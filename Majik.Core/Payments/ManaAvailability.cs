@@ -269,7 +269,8 @@ internal sealed class ManaAvailability
         {
             _unrestrictedTaps ??= Sources.Select(s => s.Outputs(1)
                 .Where(a => a.TapsAsCost && !a.HasAdditionalCost && !a.CostSacrificesOrDiscards
-                    && !ManaPaymentState.NeedsTracking(a) && ProjectedManaAbility.IsUnrestricted(a))
+                    && !ManaPaymentState.NeedsTracking(a) && ProjectedManaAbility.IsUnrestricted(a)
+                    && !(_payer.NeverPaysLastLifeForMana && ManaAbilityCosts.TapDamage(a) > 0))
                 .Select(ProjectedManaAbility.CountsOf).Distinct().ToArray())
                 .Where(group => group.Length != 0).ToArray();
             if (cost.HybridResolutions().Any(plain =>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodthirsty Aerialist	hash	5ef34369ce1da2ad	
+Bloodthirsty Aerialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Vampire Rogue 2/3
+Bloodthirsty Aerialist	1	family:combat-keyword(flying)	Flying
+Bloodthirsty Aerialist	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.

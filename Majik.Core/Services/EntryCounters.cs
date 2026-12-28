@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardData.Sagas;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -49,6 +50,54 @@ namespace Majik.Core.Services;
 /// </summary>
 public static class EntryCounters
 {
+    /// <summary>CR 608.2h: equal amounts are read once for the whole instruction, before any entrant moves.</summary>
+    internal static ConditionalEntryCounters? ForInstruction(Seq<EntryCounterDef> riders, EffectContext context)
+    {
+        if (riders.Count == 0) return null;
+        var amounts = new Dictionary<QuantityDef, int>();
+        var counters = new List<(EntryCounterDef Rider, int Amount)>(riders.Count);
+        foreach (var rider in riders)
+        {
+            if (!amounts.TryGetValue(rider.Amount, out var amount))
+                amounts.Add(rider.Amount, amount = rider.Amount.Evaluate(context));
+            if (amount > 0) counters.Add((rider, amount));
+        }
+        return counters.Count == 0 ? null : new ConditionalEntryCounters(counters);
+    }
+
+    /// <summary>CR 614.12, 616.1c–e. An effect's entry riders are decided together on the proposed object.
+    /// Copy and back-face replacements have precedence. Charge counters added here can turn on station
+    /// (CR 722.2b) for the resulting entry, after this instruction has decided its own riders.</summary>
+    internal sealed class ConditionalEntryCounters(IReadOnlyList<(EntryCounterDef Rider, int Amount)> counters)
+        : IReplacementEffect<ZoneMoveIntent>, IReplacementSource
+    {
+        public object Tag => this;
+        public bool OneShot => false;
+        string IReplacementSource.SourceName => "Additional entry counters";
+
+        public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history)
+        {
+            foreach (var (rider, _) in counters)
+                if (rider.Matches(intent)) return true;
+            return false;
+        }
+
+        public ZoneMoveIntent Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) => AddTo(intent);
+
+        internal ZoneMoveIntent AddTo(ZoneMoveIntent entry)
+        {
+            var result = entry;
+            foreach (var (rider, amount) in counters)
+            {
+                if (!rider.Matches(entry)) continue;
+                result = rider.Counter == CounterType.PlusOnePlusOne
+                    ? result with { PlusOneCountersOnEnter = result.PlusOneCountersOnEnter + amount }
+                    : result.WithExtraCounter(rider.Counter, amount);
+            }
+            return result;
+        }
+    }
+
     /// <summary>
     /// The entry counters of <paramref name="intent"/> after the
     /// counter-placement replacements, in the order their controller chooses
@@ -98,6 +147,18 @@ public static class EntryCounters
             if (bus == null) { placed.Add((type, amount)); continue; }
             Keep(placed, await bus.ApplyAsync(add, ctx).ConfigureAwait(false));
         }
+        return Resolved(intent, placed);
+    }
+
+    /// <summary>The counters <paramref name="intent"/> would place after the counter replacements on the board
+    /// (CR 614.16), for a bot that weighs the entry. Nothing is applied, asked or used up.</summary>
+    internal static ZoneMoveIntent Preview(ZoneMoveIntent intent)
+    {
+        if (!Pending(intent, out var permanent) || EnteringController(intent, permanent) is not { Replacements: { } bus } controller)
+            return intent;
+        var placed = new List<(CounterType Type, int Amount)>();
+        foreach (var (type, amount) in Requested(intent))
+            Keep(placed, bus.Orders(Intent(intent, permanent, type, amount, controller)).MaxBy(order => order.Result?.Amount ?? 0)?.Result);
         return Resolved(intent, placed);
     }
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Samite Herbalist	hash	db2d0dd2e99aee56	
+Samite Herbalist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 2/1
+Samite Herbalist	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 1 life and scry 1.)	Whenever this creature becomes tapped, you gain 1 life and scry 1.
