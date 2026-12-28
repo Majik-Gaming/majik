@@ -15,6 +15,7 @@ using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -238,17 +239,27 @@ public sealed partial class ConditionalStepInAGameTests
     }
 
     [Fact]
-    public async Task DamageUsesTheSourcesLastKnownLifelink()
+    public async Task DamageUsesTheSourcesLastKnownLifelinkInfectAndColor()
     {
         using var game = Board(4);
         var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(Printed,
             new CardEntity { Name = Visions, TypeLine = "Enchantment", OracleText = Printed }, out _);
         Assert.NotNull(frame);
-        var source = game.Place(game.Alice, (Card)DefinitionBuild.Build(
-            CardDefinition.Enchantment("Fixture Source", "{1}").WithKeyword("Lifelink").WithAbility(frame).Build(), game.Alice));
+        var fixture = CardDefinition.Enchantment("Fixture Source", "{1}")
+            .WithKeyword("Lifelink").WithKeyword("Infect").WithAbility(frame);
+        var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(fixture.Build(), game.Alice));
+        game.Services.Effects.Register(ColorEffects.BecomesColors(source, [ManaColor.Red]));
+        DamageIntent? damage = null;
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (intent, _) =>
+            {
+                damage = intent;
+                return false;
+            }, (intent, _) => intent));
         var active = game.Players[^1];
         FillHand(game, active, 3);
-        var before = game.Alice.LifeTotal;
+        var sourceLife = game.Alice.LifeTotal;
+        var recipientLife = active.LifeTotal;
         game.SetTurn(active);
         game.Script(active).QueuePriorityAt(StepStateType.End, _ =>
         {
@@ -256,7 +267,11 @@ public sealed partial class ConditionalStepInAGameTests
             return PriorityAction.Pass;
         });
         await game.BeginStepAsync(StepStateType.End);
-        Assert.Equal(before + 2, game.Alice.LifeTotal);
+        Assert.Equal(sourceLife + 2, game.Alice.LifeTotal);
+        Assert.Equal(recipientLife, active.LifeTotal);
+        Assert.Equal(2, active.PoisonCounters);
+        Assert.NotNull(damage);
+        Assert.Contains(ManaColor.Red, damage.SourceColors);
     }
 
     [Theory]
