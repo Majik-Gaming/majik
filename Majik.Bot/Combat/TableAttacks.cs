@@ -70,11 +70,11 @@ internal static class TableAttacks
                 var opponent = open[i].Opponent;
                 var (plan, score) = CombatSearch.FindBestAttackPlan(
                     self, opponent, free.Where(a => MayAttack(a, opponent)).ToList(), weights, workBudget,
-                    accompanied: declared.Count > 0);
+                    out var damageWorth, accompanied: declared.Count > 0);
                 if (plan.Attackers.Count == 0) continue;
                 var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
-                // Combat pressure is relative to the defender. The token's value is to the attacker.
-                var value = score * open[i].Score / top + reward;
+                // Weight the direct fight by its defender. The hit trigger already prices each extra recipient.
+                var value = (score - damageWorth) * open[i].Score / top + damageWorth + reward;
                 if (best is null || value > best.Value.Value) best = (i, plan, value);
             }
 

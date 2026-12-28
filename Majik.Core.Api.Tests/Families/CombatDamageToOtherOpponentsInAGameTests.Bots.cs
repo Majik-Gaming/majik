@@ -26,6 +26,8 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         game.Carol.LifeTotal = 7;
         game.Place(game.Carol, "Air Elemental");
         game.Place(game.Players[3], "Air Elemental");
+        Assert.True(AttackRewardPolicy.OnOpenHit(source, game.Bob) > 0);
+        Assert.Equal(0, AttackRewardPolicy.OnOpenHit(source, game.Players[3]));
         var combat = game.Record<CombatDamageDealtEvent>();
         var damage = game.Record<DamageDealtEvent>();
         game.SetAgent(game.Alice, Bot(game.Alice, client));

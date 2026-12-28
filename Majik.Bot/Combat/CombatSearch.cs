@@ -57,6 +57,12 @@ internal static class CombatSearch
     public static (CombatPlan plan, double score) FindBestAttackPlan(
         Player self, Player opp, IReadOnlyList<Permanent> eligible,
         ArchetypeWeights weights, int workBudget,
+        IBotDecisionSink? sink = null, bool accompanied = false) =>
+        FindBestAttackPlan(self, opp, eligible, weights, workBudget, out _, sink, accompanied);
+
+    internal static (CombatPlan plan, double score) FindBestAttackPlan(
+        Player self, Player opp, IReadOnlyList<Permanent> eligible,
+        ArchetypeWeights weights, int workBudget, out int damageWorth,
         IBotDecisionSink? sink = null, bool accompanied = false)
     {
         sink ??= NullBotDecisionSink.Instance;
@@ -72,11 +78,11 @@ internal static class CombatSearch
         // protection) are checked via the memo below.
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
-        Dictionary<Permanent, double>? hitRewards = null;
+        Dictionary<Permanent, (double Total, int Damage)>? hitRewards = null;
         foreach (var attacker in usable)
         {
-            var worth = AttackRewardPolicy.OnOpenHit(attacker, opp);
-            if (worth > 0) (hitRewards ??= []).Add(attacker, worth);
+            var worth = AttackRewardPolicy.OnOpenHit(attacker, opp, out var damage);
+            if (worth > 0) (hitRewards ??= []).Add(attacker, (worth, damage));
         }
         var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
 
@@ -120,24 +126,28 @@ internal static class CombatSearch
             usedDeep = true;
         }
 
+        damageWorth = 0;
+        if (hitRewards is not null)
+            foreach (var declaration in best.Attackers)
+                damageWorth += hitRewards.GetValueOrDefault(declaration.Attacker).Damage;
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
     }
 
     private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithHitRewards(
-        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
+        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, (double Total, int Damage)>? rewards,
         GroupedHitAttackValue.Forecast? grouped)
     {
         return rewards is null && grouped is null ? score : AddRewards(score, rewards, grouped);
 
         static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> AddRewards(
-            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
+            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, (double Total, int Damage)>? rewards,
             GroupedHitAttackValue.Forecast? grouped) =>
             (attackers, blockers) =>
             {
                 var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0);
                 if (rewards is not null)
-                    for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]);
+                    for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]).Total;
                 return worth;
             };
     }

@@ -441,6 +441,20 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.NotEmpty(UnexpectedText(source.Replace("Cunning Action", "Unprinted Label", StringComparison.Ordinal)));
     }
 
+    [Fact]
+    public void AStationAbilityTakesItsPrintedFlavorWord()
+    {
+        var row = WriterTestKit.Row("Fixture Craft", "Artifact — Spacecraft",
+            "Station\n4+ | Survey Flight — Whenever this creature attacks, draw a card.");
+        const string source = """
+            CardDefinition.Artifact(CardName, "{2}").WithStation()
+                .WithStationSymbol(4, new StationCreature(2, 2), static s =>
+                    s.WithAbility(new TriggeredAbilityDef(when, effect) { Word = "Survey Flight" }));
+            """;
+        Assert.Empty(UnexpectedText(source, row));
+        Assert.NotEmpty(UnexpectedText(source.Replace("Survey Flight", "Unprinted Label", StringComparison.Ordinal), row));
+    }
+
     private static IEnumerable<string> UnexpectedFile(string source, string path) =>
         UnexpectedText(source, card: null, expectedClass: Path.GetFileNameWithoutExtension(path));
 

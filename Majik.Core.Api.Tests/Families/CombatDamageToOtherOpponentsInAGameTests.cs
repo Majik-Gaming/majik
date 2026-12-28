@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
@@ -58,9 +59,9 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         await game.RunTurnAsync(game.Alice);
 
         Assert.Equal(life[0], game.Alice.LifeTotal);
-        for (var index = 1; index < seats; index++)
+        for (var index = 1; index < game.Players.Count; index++)
             Assert.Equal(life[index] - 3, game.Players[index].LifeTotal);
-        Assert.Equal(seats - 2, damage.Count(hit => hit.DamageType == DamageType.Ability && hit.SourceCard == source));
+        Assert.Equal(game.Players.Count - 2, damage.Count(hit => hit.DamageType == DamageType.Ability && hit.SourceCard == source));
     }
 
     [Fact]
@@ -84,7 +85,8 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [InlineData(Hydra, 2, 8)]
     [InlineData(Hydra, 4, 8)]
     [InlineData(Ruffians, 2, 3)]
@@ -211,6 +213,12 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         Assert.Equal(hand, game.Alice.Zones.Hand.Count);
         Assert.Equal(new[] { 20, hitLife, 18, 18 }, game.Players.Select(seat => seat.LifeTotal));
     }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void TheCompleteCardsPassStrictAdmission(int seats) =>
+        Assert.Empty(CardPlayability.RefusedIn([Hydra, Prometheus, Ruffians], EmbeddedCardRepository.Shared, seats));
 
     private static TestGame Table(int seats)
     {
