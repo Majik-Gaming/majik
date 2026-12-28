@@ -470,17 +470,63 @@ Start-Sleep -Seconds 1
         (& $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>$null) -join "`n"
     }
     $blame = '--blame-hang --blame-hang-timeout {0}s --blame-hang-dump-type mini'
+    $emptySetting = 'RunConfiguration.TreatNoTestsAsError=true'
     $got = Get-Given 'test', 'P.csproj', '--no-build'
-    Assert ($got -ceq "test P.csproj --no-build $($blame -f 600)") "a third of the default limit: $got"
+    Assert ($got -ceq "test P.csproj --no-build $($blame -f 600) -- $emptySetting") "a third of the default limit: $got"
     $got = Get-Given @('test', 'P.csproj') @('-Timeout', '2m')
-    Assert ($got -ceq "test P.csproj $($blame -f 40)") "a third of the limit given: $got"
+    Assert ($got -ceq "test P.csproj $($blame -f 40) -- $emptySetting") "a third of the limit given: $got"
     $got = Get-Given 'test', 'P.csproj', '--', 'A.B=1'
-    Assert ($got -ceq "test P.csproj $($blame -f 600) -- A.B=1") "before the run settings: $got"
+    Assert ($got -ceq "test P.csproj $($blame -f 600) -- A.B=1 $emptySetting") "before the run settings: $got"
     $got = Get-Given 'test', 'P.csproj', '--blame-hang-timeout', '5m'
-    Assert ($got -ceq 'test P.csproj --blame-hang-timeout 5m') "the caller's own hang settings win: $got"
+    Assert ($got -ceq "test P.csproj --blame-hang-timeout 5m -- $emptySetting") "the caller's own hang settings win: $got"
     $got = Get-Given 'build', 'P.csproj'
     Assert ($got -ceq 'build P.csproj') "only for test: $got"
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
+
+    Write-Host 'A VSTest run with nothing selected must fail by default'
+    $emptyDir = Join-Path $work 'empty-stub'
+    [void][IO.Directory]::CreateDirectory($emptyDir)
+    $emptyStub = Join-Path $emptyDir 'dotnet.ps1'
+    Set-Content $emptyStub @'
+$all = [Environment]::GetCommandLineArgs()
+$start = [array]::IndexOf($all, '-File') + 2
+$given = $all[$start..($all.Count - 1)]
+$given | ForEach-Object { "arg<$_>" }
+if ($given -contains 'RunConfiguration.TreatNoTestsAsError=true') { exit 1 }
+if ($given -contains 'FullyQualifiedName~OneMatch') {
+    'Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1'
+}
+if ($given -contains 'FullyQualifiedName~FailedRun') { exit 7 }
+exit 0
+'@
+    $emptyFilter = 'FullyQualifiedName~FamilyProofGuardTests.EveryReading_IsPlayed&DisplayName~line.triggered'
+    foreach ($entry in @('test', 'vstest')) {
+        $inputArgs = if ($entry -eq 'test') { @('P.csproj', '--no-build', '--filter', $emptyFilter) }
+        else { @('P.dll', "--TestCaseFilter:$emptyFilter") }
+        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub $entry @inputArgs
+        Assert ($LASTEXITCODE -eq 1 -and "$got".Contains($emptyFilter) -and $got[-2] -eq 'arg<-->' -and
+            $got[-1] -eq "arg<$emptySetting>") "the $entry call sets the empty-selection default (exit ${LASTEXITCODE}): $got"
+        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub $entry @inputArgs `
+            -- A.B=1 RunConfiguration.TreatNoTestsAsError=false C.D=2
+        Assert ($LASTEXITCODE -eq 0 -and ($got[-4..-1] -join ' ') -eq
+            'arg<--> arg<A.B=1> arg<RunConfiguration.TreatNoTestsAsError=false> arg<C.D=2>') "$entry preserves explicit settings"
+        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub $entry $inputArgs[0] --list-tests
+        Assert ($LASTEXITCODE -eq 0 -and $got -notcontains "arg<$emptySetting>") "$entry leaves discovery alone"
+    }
+    $emptySolution = Join-Path $emptyDir 'Probe.sln'
+    Set-Content $emptySolution 'fixture'
+    foreach ($case in @(@($emptyFilter, 1), @('FullyQualifiedName~OneMatch', 0), @('FullyQualifiedName~FailedRun', 7))) {
+        $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub test $emptySolution `
+            --no-build '-m:1' --filter $case[0] 2>&1
+        Assert ($LASTEXITCODE -eq $case[1] -and $got -notcontains "arg<$emptySetting>" -and
+            ($case[1] -ne 1 -or "$got".Contains("no tests ran in the solution for filter '$emptyFilter'"))) `
+            "solution filter $($case[0]) exits $($case[1]): $LASTEXITCODE"
+    }
+    if (Test-Path $gitBash) {
+        $got = & $gitBash $bashWrapper -- ($emptyStub.Replace('\', '/')) test P.csproj --no-build --filter "$emptyFilter"
+        Assert ($LASTEXITCODE -eq 1 -and "$got".Contains($emptyFilter) -and $got[-1] -eq "arg<$emptySetting>") `
+            'Git Bash passes the filter and the default through the Windows front end'
+    }
 
     Write-Host 'Direct solution tests require one effective MSBuild node'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'capacity-rejected'
@@ -550,6 +596,8 @@ Start-Sleep -Seconds 1
     $env:MAJIK_TEST_SLOTS = '2'
 
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'capacity-accepted'
+    # The solution checks from here on simulate a run with at least one result.
+    Set-Content $stubDotnet '@echo %*', '@if "%1"=="test" echo Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1'
     function Assert-CapacityAccepted([string] $Description, [string[]] $Arguments, [string[]] $Options = @()) {
         $out = Get-Given -Arguments $Arguments -Options $Options
         $code = $LASTEXITCODE
@@ -1043,9 +1091,11 @@ Set-Content (Join-Path $Dir "$Name.host") $child.Id
 </Project>
 '@
     Set-Content (Join-Path $managedDir 'Program.cs') 'System.Threading.Thread.Sleep(int.Parse(args[0]));'
-    $built = & dotnet build $managedProject --nologo 2>&1
+    $built = & $wrapper -- dotnet build $managedProject --nologo 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Could not build the managed stand-in: $built" }
     $managedOutput = Join-Path $managedDir 'bin/Debug/net10.0'
+    # Only the inner wrapper recognizes this name, so the suite's own light
+    # slot can remain independent of the private slots the fixtures take.
     $managedHost = Join-Path $managedOutput 'majik-fake-host.dll'
     Copy-Item (Join-Path $managedOutput 'SlotProbe.dll') $managedHost
     $managedScript = Join-Path $managedDir 'run.ps1'
@@ -1061,6 +1111,9 @@ exit $LASTEXITCODE
     $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 20s -- `
         $managedScript $managedOutput (Join-Path $managedOutput 'SlotProbe.dll') 2500 $managedHost 2>&1
     Assert ($LASTEXITCODE -eq 0) "a managed program with the stand-in as an argument is left alone: $said"
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 30s -- `
+        $shell -NoProfile -File $wrapper -- $managedScript $managedOutput $managedHost 2500 x 2>&1
+    Assert ($LASTEXITCODE -eq 0) "a managed host in a nested normal slot is left alone: $said"
 
     $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -Timeout 60s -- $shell @run 3 2>&1
     Assert ($LASTEXITCODE -eq 0) "and so is one in a normal run: exit $LASTEXITCODE $said"
@@ -1206,7 +1259,7 @@ exit $LASTEXITCODE
     $recordStub = Join-Path $work 'recordstub'
     New-Item -ItemType Directory $recordStub | Out-Null
     $testStub = Join-Path $recordStub 'dotnet.cmd'
-    Set-Content $testStub '@exit /b 0'
+    Set-Content $testStub '@if "%1"=="test" echo Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1', '@exit /b 0'
     function Get-Lines([string] $Folder) {
         $file = Join-Path $Folder 'times.jsonl'
         if (Test-Path -LiteralPath $file) { @(Get-Content -LiteralPath $file | Where-Object { $_ }) } else { @() }
