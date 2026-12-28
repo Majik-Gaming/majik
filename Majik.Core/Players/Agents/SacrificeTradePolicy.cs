@@ -89,7 +89,8 @@ public static class SacrificeTradePolicy
         if (doomed) return 0;
         return CreatureSacrificeActivationPolicy.ReturnsWhenItDies(permanent)
             ? -CreatureSacrificeActivationPolicy.CounterBonus
-            : GiveUpValue(permanent) + SacrificeSituation.CombatWorth(permanent);
+            : GiveUpValue(permanent) + SacrificeSituation.CombatWorth(permanent)
+                - (int)Math.Min(int.MaxValue, TokenTriggerValue.DeathBatchPoints(permanent));
     }
 
     /// <summary>A land, a permanent with a mana ability (CR 605.1a) or a Saga

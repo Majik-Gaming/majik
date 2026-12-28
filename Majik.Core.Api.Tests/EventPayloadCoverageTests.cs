@@ -64,6 +64,7 @@ public class EventPayloadCoverageTests
         "DiscardedEvent",
         "ExtraTurnAddedEvent",
         "LibraryShuffledEvent",
+        nameof(ZonesSearchedEvent),
         "LifePaidEvent",
         "LoopSafetyNetTrippedEvent",
         "ManaAbilityActivatedEvent",

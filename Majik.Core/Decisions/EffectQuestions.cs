@@ -257,6 +257,12 @@ internal static class EffectQuestions
             LibraryCard(DecisionReason.LibrarySearch, searcher, view, library, candidates, label, mayDecline), ct);
     }
 
+    internal static Task<ICard?> SearchZonesAsync(
+        this IDecisions decisions, Player searcher, GameContext? view, IReadOnlyList<ICard> shown,
+        IReadOnlyList<ICard> candidates, string label, bool searchesLibrary, bool mayDecline, CancellationToken ct) =>
+        decisions.Ask(LibraryCard(searchesLibrary ? DecisionReason.LibrarySearch : DecisionReason.LookedAt, searcher,
+            view, shown, candidates, label, mayDecline), ct);
+
     /// <summary>
     /// CR 701.20e — one of <paramref name="candidates"/> among
     /// <paramref name="lookedAt"/>, the cards an effect has the player look at

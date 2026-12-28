@@ -2426,6 +2426,22 @@ public sealed partial class ContinuousEffectsService
         return false;
     }
 
+    /// <summary>CR 101.2, 701.23f. The smallest limit on which library cards this player may search.</summary>
+    internal int? LibrarySearchLimit(Player searcher)
+    {
+        int? topCards = null;
+        foreach (var effect in _effects)
+        {
+            if (DefinedEffects.RuleOf(effect) is not RuleChange.LimitLibrarySearch rule
+                || effect is not DefinedStaticEffect { Anchor.Controller: { } controller }
+                || rule.OpponentsOnly && (controller == searcher || searcher.Game?.AreOpponents(searcher.Id, controller.Id) == false)
+                || !IsInForce(effect)) continue;
+            if (rule.TopCards == 0) return 0;
+            topCards = Math.Min(topCards ?? int.MaxValue, rule.TopCards);
+        }
+        return topCards;
+    }
+
     /// <summary>CR 305.2a. Add all live land-play permissions belonging to this player.</summary>
     internal int AdditionalLandPlays(Player player)
     {

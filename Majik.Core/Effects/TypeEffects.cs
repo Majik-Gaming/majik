@@ -150,7 +150,10 @@ public static class TypeEffects
 
     /// <summary>"As long as [condition], this isn't a creature".</summary>
     public static DefinedStaticEffect NotACreatureWhile(Permanent source, ObjectFilter condition) =>
-        Static(source, Selector.SourceMatching(condition), TypeChange.Remove(types: [CardType.Creature]));
+        new(NoncreatureRule(condition), Layer.Type, Required(source));
+
+    internal static ContinuousEffectDef NoncreatureRule(ObjectFilter condition) =>
+        ContinuousEffectDef.Of(Selector.SourceMatching(condition), new LayerPart.Type(TypeChange.Remove(types: [CardType.Creature])));
 
     // ---- the parts ----
 

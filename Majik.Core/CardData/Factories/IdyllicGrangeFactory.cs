@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   1..1 <see cref="TargetRequest"/> declares the "creature you control"
 ///   target slot. On resolution a single +1/+1 counter is placed on the chosen
 ///   creature via <c>Counters.Add(CounterType.PlusOnePlusOne, 1)</c> (same
-///   primitive as <see cref="HeliodSunCrownedFactory"/>'s lifegain trigger).
+///   primitive as triggered counter effects).
 ///   CR 608.2b illegal-on-resolution rechecks gate out targets no longer on
 ///   the battlefield, no longer controlled by Idyllic Grange's controller, or
 ///   no longer creatures. Registered with the supplied

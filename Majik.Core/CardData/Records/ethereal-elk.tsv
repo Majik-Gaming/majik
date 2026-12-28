@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ethereal Elk	hash	335524ad24a2244a	
+Ethereal Elk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elk Spirit 3/3
+Ethereal Elk	1	family:combat-keyword(trample)	Trample
+Ethereal Elk	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Vivien^ Nature's Avenger^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Vivien, Nature's Avenger, reveal it, and put it into your hand. If you search your library this way, shuffle.

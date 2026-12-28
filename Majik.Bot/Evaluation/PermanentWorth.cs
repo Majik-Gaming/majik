@@ -84,6 +84,9 @@ internal static class PermanentWorth
     public static double Points(Permanent creature, double scale = 1)
         => creature.GetEffectivePower() + creature.GetEffectiveToughness() + scale * PointsPerCard * Of(creature, viewer: null);
 
+    internal static double CombatLoss(Permanent creature, double scale) =>
+        Points(creature, scale) - Majik.Core.Players.Agents.TokenTriggerValue.DeathBatchPoints(creature);
+
     /// <summary>The worth of everything <paramref name="player"/> has on the battlefield, in cards.</summary>
     public static double OnBattlefield(Player player, Player viewer)
     {

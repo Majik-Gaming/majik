@@ -106,9 +106,6 @@ Grumgully, the Generous: line 1
 Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
-Heliod, Sun-Crowned: line 2
-Heliod, Sun-Crowned: line 3
-Heliod, Sun-Crowned: line 4
 Heritage Druid: line 1
 Heritage Reclamation: line 1
 Hired Claw: line 2
@@ -137,8 +134,6 @@ Karn, the Great Creator: line 2
 Karn, the Great Creator: line 3
 Kavu Predator: line 2
 Kessig Wolf Run: line 2
-Klothys, God of Destiny: line 2
-Klothys, God of Destiny: line 3
 Kodama's Reach: line 1
 Krosan Archer: line 2
 Ledger Shredder: line 2

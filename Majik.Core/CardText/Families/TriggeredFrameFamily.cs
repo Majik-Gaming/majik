@@ -24,8 +24,8 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
 {
-    // A line that ends in a quoted ability has its full stop inside the quote (CR 111.3).
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?:(?<body>(?:When|Whenever|At) [^""\n—]+)\.|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*\.'?"")|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) '[^""\n]*\.'))$")]
+    // A final quote has its own full stop. If a count follows the quote, the comma is inside it (CR 111.3, 608.2h).
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?:(?<body>(?:When|Whenever|At) [^""\n—]+)\.|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*\.'?"")|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) '[^""\n]*\.')|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*,"" where X is [^""\n—]+)\.)$")]
     private static partial Regex Printed();
 
     // CR 107.3m and 608.2h: the effect must define X.
@@ -64,11 +64,13 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
                 && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
-                && !MayPayRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)) return null;
+                && !MayPayRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)
+                && !CreatureTokenEffectFamily.MayBindDeathCount(body)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         // The event and the effect are cut at a comma outside the quote.
         var quote = QuotedAbility.OpeningOf(body);
+        if (quote < 0 && hasX) quote = body.IndexOf('"');
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0 && (quote < 0 || cut < quote);
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
@@ -83,6 +85,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node)
                 && !AttackHistoryExileRow.Matches(read.Node)
+                && !CreatureTokensRow.BindsCount(read.Node)
                 && read.Node.Effect is not EffectDef.CreateCreatureTokens { BodySize: QuantityDef.TriggeringCastManaSpent }
                 && !(read.Targets.Any(target => target.MaximumQuantity is not null) && WatchedEventPartition.Matches(read.Node)))
                 continue;

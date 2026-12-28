@@ -14,6 +14,7 @@ internal static class DefinitionTargets
             if (spec.HasConflictingExactCount)
                 throw new ArgumentException("An exact X target cannot have another count.", nameof(targets));
             if (spec.Filter is not (ZoneSelector { Zone: Zones.ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
+                    or ZoneSelector { Zone: Zones.ZoneType.Graveyard, Filter: ObjectFilter.AnyObject }
                     or AnnouncedXSelector { Basis: ZoneSelector { Zone: Zones.ZoneType.Battlefield or Zones.ZoneType.Graveyard } }
                     or CountedSelector or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector
                     or CastManaValuePermanentSelector or SpellSelector or SpellOrPermanentSelector or StackObjectSelector)

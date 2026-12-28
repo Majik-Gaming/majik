@@ -194,7 +194,7 @@ internal static class BlockCombatEval
             int totalBlockerPower = stackedBlockers.Sum(b => b.CombatDamagePower());
             bool attackerDies = totalBlockerPower >= att.GetEffectiveToughness();
             if (attackerDies)
-                attackersKilledPower += PermanentWorth.Points(att, abilities);
+                attackersKilledPower += PermanentWorth.CombatLoss(att, abilities);
 
             // Attacker's power is distributed across blockers (optimal for
             // attacker = maximise kills). Use ascending toughness ordering.
@@ -203,7 +203,7 @@ internal static class BlockCombatEval
             {
                 if (remaining >= blk.GetEffectiveToughness())
                 {
-                    blockersKilledPower += PermanentWorth.Points(blk, abilities);
+                    blockersKilledPower += PermanentWorth.CombatLoss(blk, abilities);
                     remaining -= blk.GetEffectiveToughness();
                 }
             }
@@ -235,7 +235,7 @@ internal static class BlockCombatEval
         return (through, Lost(attackers), Lost(blockers));
 
         double Lost(IEnumerable<Permanent> creatures)
-            => creatures.Where(c => remaining[c] <= 0).Sum(c => PermanentWorth.Points(c, abilities));
+            => creatures.Where(c => remaining[c] <= 0).Sum(c => PermanentWorth.CombatLoss(c, abilities));
 
         void DamageStep(bool first)
         {

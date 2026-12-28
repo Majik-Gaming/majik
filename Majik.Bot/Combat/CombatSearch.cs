@@ -397,8 +397,8 @@ internal static class CombatSearch
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null) { oppLifeLost += damage; continue; }
             avail.Remove(blocker);
-            if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.Points(att, abilities);
-            if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.Points(blocker, abilities);
+            if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
+            if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
         }
         return (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);
     }
@@ -439,7 +439,7 @@ internal static class CombatSearch
             // Sum blocker damage → does it kill attacker?
             var totalBlockerDamage = blockersForThis.Sum(b => b.CombatDamagePower());
             if (totalBlockerDamage >= (boosted?[att].Toughness ?? att.GetEffectiveToughness()))
-                botPowerKilled += PermanentWorth.Points(att, abilities);
+                botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
 
             // Bot allocates the attacker's damage across blockers; pick blockers in
             // ascending toughness order, killing as many as possible.
@@ -448,7 +448,7 @@ internal static class CombatSearch
             {
                 if (remaining >= blk.GetEffectiveToughness())
                 {
-                    oppPowerKilled += PermanentWorth.Points(blk, abilities);
+                    oppPowerKilled += PermanentWorth.CombatLoss(blk, abilities);
                     remaining -= blk.GetEffectiveToughness();
                 }
                 else break;

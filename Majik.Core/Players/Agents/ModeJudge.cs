@@ -25,6 +25,7 @@ public static class ModeJudge
         IReadOnlyList<BotIntent>? intents = null)
     {
         if (player is null) return null;
+        if (options.SequenceEqual(Zones.LibrarySearch.ZoneChoices)) return 0;
         var replacement = ReferenceEquals(options, Zones.LibraryRevealUntil.DrawOrReveal);
         if (!replacement && !options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
         if (replacement && intents is [_, BotIntent.BenefitsOpponent, _]) return 0;
@@ -51,6 +52,30 @@ public static class ModeJudge
         }
         return wanted != ManaTypes.None
             && (wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true))) != 0;
+    }
+
+    /// <summary>Prefer a needed land drop or a spell within reach. Only offered cards and the player's resources matter.</summary>
+    public static ICard? PickQualifiedSearch(Player player, IReadOnlyList<ICard> offered)
+    {
+        if (offered.Count <= 1) return offered.FirstOrDefault();
+        var lands = player.Zones.Battlefield.CardsView.Count(static card =>
+            card is Permanent { IsPresentOnBattlefield: true } && CurrentCharacteristics.HasType(card, CardType.Land));
+        var landInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));
+        var canUse = Math.Max(lands, player.ManaPool.Total);
+        ICard? best = null;
+        var bestScore = int.MinValue;
+        foreach (var card in offered)
+        {
+            var land = CurrentCharacteristics.HasType(card, CardType.Land);
+            var cost = ManaCost.Parse(card.ManaCost ?? "").CheapestTotal;
+            var score = land ? (landInHand ? 0 : 2) : cost <= canUse ? 3 : 1;
+            if (score > bestScore || score == bestScore && string.CompareOrdinal(card.Name, best!.Name) < 0)
+            {
+                best = card;
+                bestScore = score;
+            }
+        }
+        return best;
     }
 
     // Worth less than any effect known to do good.

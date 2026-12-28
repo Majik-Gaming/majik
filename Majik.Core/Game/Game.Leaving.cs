@@ -257,7 +257,7 @@ public sealed partial class Game
         bool IsLeaving(Player? player) => player is not null && leaving.Contains(player);
 
         // 1. Every owned object leaves the game, even a permanent on another
-        // battlefield or phased out (CR 702.26k). Sideboards are already outside (400.11a).
+        // battlefield or phased out (CR 702.26k). Sideboards are already outside (CR 400.11a).
         foreach (var spell in stack.GetAll().OfType<Spell>()
                      .Where(s => !s.IsCopy && IsLeaving(s.Card.Owner)).ToList())
         {

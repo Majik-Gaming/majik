@@ -438,6 +438,13 @@ public static class RuleEffects
     public static DefinedStaticEffect SearchNeedsPayment(Permanent source) =>
         Static(source, new RuleChange.SearchNeedsPayment(), new RuleBinding(static _ => false));
 
+    /// <summary>CR 101.2, 701.23f. Zero prevents a library search. A positive number limits it to the top cards.</summary>
+    public static DefinedStaticEffect LimitLibrarySearch(Permanent source, int topCards, bool opponentsOnly = true)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(topCards);
+        return Static(source, new RuleChange.LimitLibrarySearch(topCards, opponentsOnly), new RuleBinding(static _ => false));
+    }
+
     internal static DefinedStaticEffect AdditionalLandPlay(Permanent source) =>
         Static(source, new RuleChange.AdditionalLandPlay(), new RuleBinding(static _ => false));
 

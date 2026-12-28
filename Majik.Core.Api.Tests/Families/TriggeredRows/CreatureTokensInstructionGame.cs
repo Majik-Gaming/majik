@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
@@ -41,7 +42,9 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         words.StartsWith("create that many ", StringComparison.Ordinal);
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null)
+        (words.StartsWith("create X ", StringComparison.Ordinal) && at is not SelfDeathEventGame
+            ? "CR 603.10a, 608.2h: this count is proved for a creature's own death." : null)
+        ?? (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null)
         ?? (words.Contains(" creature token", StringComparison.Ordinal) && at is WatchedEntryEventGame
             ? WatchedEntryEventGame.TokenEntersAgain(head) : null)
         ?? (words == ExileCreatedTokensEffectGame.VariableWords && at is not YourCastEventGame
@@ -51,11 +54,29 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override IReadOnlyList<string> Words =>
         [.. Wordings.Keys, AttackingTokenBatchInAGameTests.Words,
-            ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords];
+            ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords,
+            DeathTokenBatchInAGameTests.TribbleWords, DeathTokenBatchInAGameTests.BorgWords,
+            DeathTokenBatchInAGameTests.SquirrelWords, DeathTokenBatchInAGameTests.SpiritWords,
+            DeathTokenBatchInAGameTests.SquidWords, DeathTokenBatchReleasedCardsInAGameTests.VampireWords];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        if (words != DeathTokenBatchInAGameTests.SquidWords) return;
+        using var scope = game.Game.EnterScope();
+        source.Counters.Add(CounterType.PlusOnePlusOne, 3);
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
+        if (DeathTokenBatchEffectGame.ReadBatch(words) is { } death)
+        {
+            var beforeDeathTokens = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+            var deathCount = death.Graveyard ? DeathTokenBatchEffectGame.GraveyardCreatures(you)
+                : death.Counters ? 3 : source.PrintedPowerToughness!.Value.Power;
+            return times => death.Compare(you, DeathTokenBatchEffectGame.Tokens(game)
+                .Where(token => !beforeDeathTokens.Contains(token)), times * deathCount);
+        }
         if (!Wordings.TryGetValue(words, out var token))
         {
             var usesPayment = words == ExileCreatedTokensEffectGame.VariableWords;

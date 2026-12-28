@@ -116,6 +116,9 @@
     },
     "turnStarted": {
       "$ref": "#/components/schemas/TurnStartedPayload"
+    },
+    "zonesSearched": {
+      "$ref": "#/components/schemas/ZonesSearchedPayload"
     }
   },
   "required": [
@@ -154,6 +157,7 @@
     "priorityPlayer",
     "combatPhase",
     "libraryShuffled",
+    "zonesSearched",
     "surveil",
     "cardCycled",
     "extraTurnAdded",

@@ -1,0 +1,5 @@
+Majik.Core.Api.Tests/Families/ConditionalNoncreatureLinesInAGameTests.cs	Majik.Core.Api.Tests	class	Families.ConditionalNoncreatureLinesInAGameTests	-	devotion thresholds on the cards that print them
+Majik.Core.Api.Tests/Families/DevotionGodsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.DevotionGodsInAGameTests	-	the gods in real games
+Majik.Core.Tests/Definitions/Cases/ExileTargetThenByTypeCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	the typed exile and branch record
+Majik.Core/Game/Devotion.cs	Majik.Core.Api.Tests	class	Families.DevotionGodsInAGameTests	-	devotion through entry, control, copying and phasing
+Majik.Core.Tests/Multiplayer/PurphorosDevotionThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.PurphorosDevotionThreeSeatTests	-	the Forge God's damage reaches both opponents

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yanling's Harbinger	hash	5addee47ac77cdc8	
+Yanling's Harbinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Bird 2/4
+Yanling's Harbinger	1	family:combat-keyword(flying)	Flying
+Yanling's Harbinger	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Mu Yanling^ Celestial Wind^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Mu Yanling, Celestial Wind, reveal it, and put it into your hand. If you search your library this way, shuffle.
