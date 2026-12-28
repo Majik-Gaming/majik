@@ -11,18 +11,26 @@
       --dry-run prints the same report and exits 0 even when a leg is over budget.
   ci-slow-legs.py --self-test
       the limits read from ci.yml, the table and report outcomes on canned data.
+  ci-slow-legs.py usage --repo OWNER/NAME [--hours N]
+      machine time and wait for runs created in the last N (24) hours.
 
 A passing leg should stay under 70% of its timeout-minutes; a leg near its limit is
 cancelled when runners are busy, with no test failed (#6111, #6058). Pull requests
 are never failed by this: it runs from .github/workflows/ci-slow-legs.yml after a
 green CI run on main, and on request.
 """
+import argparse
 import datetime
 import json
+import math
 import pathlib
 import re
+import statistics
 import subprocess
 import sys
+import time
+from collections import defaultdict
+from urllib.parse import urlencode
 from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -56,8 +64,11 @@ def limit_of(limits, job_name):
     return value
 
 
+def parse(text):
+    return datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
 def seconds_between(started, completed):
-    parse = lambda text: datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
     return (parse(completed) - parse(started)).total_seconds()
 
 
@@ -129,6 +140,146 @@ def read_actions(path):
     return json.loads(done.stdout)
 
 
+class UsageReader:
+    """Pace REST and GraphQL reads together. A failed request ends the report."""
+
+    def __init__(self):
+        self.next_call = 0
+
+    def __call__(self, path, *args):
+        time.sleep(max(0, self.next_call - time.monotonic()))
+        self.next_call = time.monotonic() + 1
+        result = subprocess.run(["gh", "api", path, *args], capture_output=True, encoding="utf-8", timeout=30)
+        if result.returncode:
+            raise ValueError(result.stderr.strip())
+        payload = json.loads(result.stdout)
+        if payload.get("errors"):
+            raise ValueError(str(payload["errors"]))
+        return payload
+
+
+def recent_runs(repo, since, until, read):
+    created = f"{since:%Y-%m-%dT%H:%M:%SZ}..{until:%Y-%m-%dT%H:%M:%SZ}"
+    runs = {}
+    for page in range(1, 11):
+        params = urlencode({"created": created, "per_page": 100, "page": page})
+        listing = read(f"repos/{repo}/actions/runs?{params}")
+        if listing["total_count"] > 1000:
+            # Filtered GitHub listings expose only the first 1,000 results.
+            seconds = int((until - since).total_seconds())
+            if seconds < 1:
+                raise ValueError(f"More than 1,000 runs started at {since}.")
+            middle = since + datetime.timedelta(seconds=seconds // 2)
+            return (recent_runs(repo, since, middle, read)
+                    + recent_runs(repo, middle + datetime.timedelta(seconds=1), until, read))
+        batch = listing["workflow_runs"]
+        for run in batch:
+            if since <= parse(run["created_at"]) <= until:
+                runs[run["id"]] = run
+        if len(batch) < 100 or page * 100 >= listing["total_count"]:
+            break
+    return list(runs.values())
+
+
+def read_pull_history(repo, runs, read):
+    # Closed PRs may be missing from a workflow run's pull_requests field. Look up
+    # head branches together, then match the repository and lifetime of the PR.
+    branches = sorted({r["head_branch"] for r in runs if r["event"] == "pull_request" and r.get("head_branch")})
+    owner, project = map(json.dumps, repo.split("/"))
+    history = {}
+    for offset in range(0, len(branches), 20):
+        batch = branches[offset:offset + 20]
+        fields = "\n".join(f"""p{i}: pullRequests(first: 20, headRefName: {json.dumps(branch)}) {{
+          pageInfo {{ hasNextPage }}
+          nodes {{
+            number isDraft createdAt closedAt headRepository {{ nameWithOwner }}
+            timelineItems(first: 100, itemTypes: [READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT]) {{
+              pageInfo {{ hasNextPage }}
+              nodes {{
+                __typename
+                ... on ReadyForReviewEvent {{ createdAt }}
+                ... on ConvertToDraftEvent {{ createdAt }}
+              }}
+            }}
+          }}
+        }}""" for i, branch in enumerate(batch))
+        data = read("graphql", "-f", f"query={{ repository(owner: {owner}, name: {project}) {{ {fields} }} }}")
+        for i, branch in enumerate(batch):
+            connection = data["data"]["repository"][f"p{i}"]
+            if not connection["pageInfo"]["hasNextPage"]:
+                history[branch] = connection["nodes"]
+    return history
+
+
+def run_kind(run, history):
+    event = run["event"]
+    if event == "pull_request":
+        when = parse(run["created_at"])
+        repo = (run.get("head_repository") or {}).get("full_name")
+        if not repo:
+            return "Pull request (unknown)"
+        numbers = {pr["number"] for pr in run.get("pull_requests", [])}
+        matches = [pr for pr in history.get(run.get("head_branch"), [])
+                   if (not numbers or pr["number"] in numbers)
+                   and (pr.get("headRepository") or {}).get("nameWithOwner") == repo
+                   and parse(pr["createdAt"]) <= when
+                   and (not pr["closedAt"] or when <= parse(pr["closedAt"]))]
+        if len(matches) != 1 or matches[0]["timelineItems"]["pageInfo"]["hasNextPage"]:
+            return "Pull request (unknown)"
+        pr = matches[0]
+        # Walk back from the current state. Each later event identifies the state it left.
+        draft = pr["isDraft"]
+        for change in reversed(pr["timelineItems"]["nodes"]):
+            if when < parse(change["createdAt"]):
+                draft = change["__typename"] == "ReadyForReviewEvent"
+        return "Pull request (draft)" if draft else "Pull request (ready)"
+    if event == "push" and run.get("head_branch") == "main":
+        return "Push to main"
+    return {"merge_group": "Merge queue", "schedule": "Schedule", "workflow_dispatch": "Manual"}.get(event, "Other")
+
+
+def job_usage(job, until):
+    """Seconds on a runner and wait. A retained job from a rerun has its start before creation."""
+    if job.get("conclusion") == "skipped" or not job.get("started_at") or not job.get("created_at"):
+        return None
+    if not job.get("runner_id") and not job.get("steps"):
+        return None
+    started = parse(job["started_at"])
+    created = parse(job["created_at"])
+    completed = min(until, parse(job["completed_at"])) if job.get("completed_at") else until
+    if not created <= started <= completed:
+        return None
+    return (completed - started).total_seconds(), (started - created).total_seconds()
+
+
+def usage_table(repo, hours, until, read):
+    runs = recent_runs(repo, until - datetime.timedelta(hours=hours), until, read)
+    history = read_pull_history(repo, runs, read)
+    counts = defaultdict(int)
+    samples = defaultdict(list)
+    for run in runs:
+        kind = run_kind(run, history)
+        counts[kind] += 1
+        listing = read(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100&filter=all")
+        if listing["total_count"] != len(listing["jobs"]):
+            raise ValueError(f"Run {run['id']} exceeds the 100-job limit of one GitHub request.")
+        samples[kind].extend(usage for job in listing["jobs"] if (usage := job_usage(job, until)) is not None)
+
+    lines = [f"{repo} over {hours} h ending {until:%Y-%m-%d %H:%M:%S} UTC", "",
+             "| Run kind | Runs | Runner jobs | Machine min | Median wait | P90 wait |",
+             "| --- | ---: | ---: | ---: | ---: | ---: |"]
+    for kind in ("Merge queue", "Pull request (draft)", "Pull request (ready)", "Pull request (unknown)",
+                 "Push to main", "Schedule", "Manual", "Other"):
+        if kind in ("Pull request (unknown)", "Other") and not counts[kind]:
+            continue
+        waits = sorted(wait for _, wait in samples[kind])
+        minutes = sum(duration for duration, _ in samples[kind]) / 60
+        median = clock(statistics.median(waits)) if waits else "—"
+        p90 = clock(waits[math.ceil(0.9 * len(waits)) - 1]) if waits else "—"
+        lines.append(f"| {kind} | {counts[kind]} | {len(waits)} | {minutes:.1f} | {median} | {p90} |")
+    return "\n".join(lines)
+
+
 def report(repo, runs_wanted, dry_run):
     limits = leg_limits((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     listing = read_actions(f"repos/{repo}/actions/workflows/ci.yml/runs?event=merge_group&status=success&per_page={runs_wanted}")
@@ -155,8 +306,74 @@ def report(repo, runs_wanted, dry_run):
     return int(bool(over) and not dry_run)
 
 
+def usage_self_test():
+    repo = "o/r"
+    until = parse("2026-12-28T12:00:00Z")
+    created = "2026-12-28T11:00:00Z"
+    started = "2026-12-28T11:01:00Z"
+    completed = "2026-12-28T11:03:00Z"
+    normal = {"created_at": created, "started_at": started, "completed_at": completed, "runner_id": 1}
+    runs = [dict(id=i, event=event, head_branch=branch, created_at=when, head_repository={"full_name": repo})
+            for i, (event, branch, when) in enumerate([
+                ("pull_request", "feature", created), ("pull_request", "feature", completed),
+                ("pull_request", "missing", created), ("merge_group", "gh-readonly-queue/main/pr-1", created),
+                ("push", "main", created), ("schedule", "main", created), ("workflow_dispatch", "main", created),
+                ("push", "feature", created), ("push", "main", "2026-12-27T11:59:59Z")], start=1)]
+    page_info = {"hasNextPage": False}
+    history = {"number": 1, "createdAt": created, "closedAt": None, "isDraft": False,
+               "headRepository": {"nameWithOwner": repo}, "timelineItems": {"pageInfo": page_info, "nodes": [
+                   {"createdAt": started, "__typename": "ReadyForReviewEvent"}]}}
+    listing = {"total_count": 101, "workflow_runs": runs[:4]}
+    # A full first page can include repeated run IDs when results shift between pages.
+    listing["workflow_runs"] *= 25
+    calls = []
+
+    def read(path, *args):
+        calls.append(path)
+        if path.endswith("&page=1"):
+            return listing
+        if path.endswith("&page=2"):
+            return {"total_count": 101, "workflow_runs": runs[4:]}
+        if path == "graphql":
+            return {"data": {"repository": {"p0": {"pageInfo": page_info, "nodes": [history]},
+                                           "p1": {"pageInfo": page_info, "nodes": []}}}}
+        jobs = [normal]
+        if "/runs/4/" in path:
+            jobs += [dict(normal, created_at=completed), dict(normal, conclusion="skipped"),
+                     dict(normal, completed_at=None, runner_id=None, steps=[]),
+                     dict(normal, completed_at=None, started_at="2026-12-28T11:09:00Z")]
+        return {"total_count": len(jobs), "jobs": jobs}
+
+    markdown = usage_table(repo, 24, until, read)
+    expected_rows = ("| Pull request (draft) | 1 | 1 | 2.0 | 1m00s | 1m00s |",
+                     "| Pull request (ready) | 1 | 1 | 2.0 | 1m00s | 1m00s |",
+                     "| Pull request (unknown) | 1 | 1 | 2.0 | 1m00s | 1m00s |",
+                     "| Merge queue | 1 | 2 | 53.0 | 5m00s | 9m00s |",
+                     "| Push to main | 1 | 1 | 2.0 | 1m00s | 1m00s |",
+                     "| Schedule | 1 | 1 | 2.0 | 1m00s | 1m00s |",
+                     "| Manual | 1 | 1 | 2.0 | 1m00s | 1m00s |",
+                     "| Other | 1 | 1 | 2.0 | 1m00s | 1m00s |")
+    errors = [f"missing usage row: {row}" for row in expected_rows if row not in markdown]
+    if calls[2:] != ["graphql"] + [f"repos/{repo}/actions/runs/{i}/jobs?per_page=100&filter=all" for i in range(1, 9)]:
+        errors.append(f"usage made unexpected API calls: {calls}")
+    pages = iter([dict(total_count=1001), dict(total_count=1, workflow_runs=[runs[0]]),
+                  dict(total_count=1, workflow_runs=[runs[1]])])
+    if recent_runs(repo, parse(created), parse(completed), lambda _: next(pages)) != runs[:2]:
+        errors.append("usage did not split a listing that exceeds GitHub's limit")
+    failure = subprocess.CompletedProcess([], 1, "", "API rate limit exceeded")
+    with patch.object(subprocess, "run", return_value=failure) as mock_run, patch.object(time, "sleep"):
+        try:
+            usage_table(repo, 24, until, UsageReader())
+        except ValueError as error:
+            if "rate limit" not in str(error) or mock_run.call_count != 1:
+                errors.append("usage did not stop on the rate limit")
+        else:
+            errors.append("usage accepted a failed GitHub request")
+    return errors
+
+
 def self_test():
-    errors = []
+    errors = usage_self_test()
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     limits = leg_limits(ci)
     for name, wanted in (("core-tests (engine)", None), ("api-tests (rest)", None), ("bot-server-gate (tests)", None),
@@ -240,6 +457,19 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["--self-test"]:
         sys.exit(self_test())
+    if args[:1] == ["usage"]:
+        parser = argparse.ArgumentParser(prog="ci-slow-legs.py usage")
+        parser.add_argument("--repo", required=True)
+        parser.add_argument("--hours", type=int, default=24)
+        opts = parser.parse_args(args[1:])
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", opts.repo) or opts.hours < 1:
+            parser.error("use --repo OWNER/NAME and a positive --hours")
+        try:
+            now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+            print(usage_table(opts.repo, opts.hours, now, UsageReader()))
+        except (KeyError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+            sys.exit(f"Reading Actions usage from GitHub failed: {error}")
+        sys.exit(0)
     if args and args[0] == "report":
         repo, runs_wanted, i = "Majik-Gaming/majik", 5, 1
         while i < len(args) and args[i] in ("--repo", "--runs"):

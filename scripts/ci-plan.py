@@ -212,7 +212,7 @@ def verdict_errors(ci_text):
         "SCRIPTS": "success", "CORE": "success", "API": "success", "BOT": "success", "WINDOWS_SLOTS": "success",
         "SUITE": "run", "WINDOWS": "true", "EVENT": "pull_request", "REF": "refs/pull/1/merge",
         "SCRIPT_RESULTS": legs("a", "b"), "WINDOWS_RESULTS": legs("a", "b"),
-        "CORE_RESULTS": legs(*"abcdef"), "API_RESULTS": legs(*"abcd"), "BOT_SERVER_RESULTS": legs(*"abcdefghij"),
+        "CORE_RESULTS": legs(*"abcde"), "API_RESULTS": legs(*"abcd"), "BOT_SERVER_RESULTS": legs(*"abcdefghij"),
     }
     no_windows = {"WINDOWS": "false", "WINDOWS_SLOTS": "skipped", "WINDOWS_RESULTS": "{}"}
     covered = dict(no_windows, SUITE="covered", EVENT="push", REF="refs/heads/main", MAIN_CACHES="success",
