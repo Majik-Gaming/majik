@@ -254,7 +254,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn|each upkeep|each combat)), (?<effect>.+)(?:\.|(?<=\.""))$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]
@@ -345,6 +345,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, blink.Groups["subject"].Value, 0, 0, [], null, 0, [])
                 { Blinks = (blink.Groups["later"].Success, blink.Groups["under"].Value == "your"), Optional = blink.Groups["may"].Success };
         // CR 608.2c: "destroy target ... and you gain N life" is both.
+        if (effect.Contains(" from a graveyard. If it was ", StringComparison.Ordinal)
+            && TriggeredEffectGame.Reading(trigger, effect) is { } graveyardBranch) return graveyardBranch;
         if (Destroy().Match(effect) is { Success: true } destroy)
         {
             var subject = destroy.Groups["subject"].Value;
@@ -1015,6 +1017,7 @@ internal static partial class TriggeredLineGames
                 {
                     "At the beginning of your upkeep" or EachStepEventGame.Upkeep => StepStateType.Upkeep,
                     "At the beginning of your draw step" => StepStateType.Draw,
+                    ExileGraveyardCardBranchInstructionGame.Head => StepStateType.PreCombatMain,
                     "At the beginning of your end step" => StepStateType.End,
                     "At the beginning of combat on your turn" or EachStepEventGame.Combat => StepStateType.BeginningOfCombat,
                     _ => throw new NotSupportedException($"The games cannot fire '{words.Trigger}'."),

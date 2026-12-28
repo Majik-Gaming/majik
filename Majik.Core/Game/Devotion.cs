@@ -1,6 +1,8 @@
 using Majik.Core.Cards;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Game;
 
@@ -17,10 +19,24 @@ public static class Devotion
     {
         if (player == null) return 0;
         var total = 0;
-        foreach (var perm in player.Zones.Battlefield.GetCards())
+        var battlefield = player.Zones.Battlefield.CardsView;
+        for (var i = 0; i < battlefield.Count; i++)
         {
             // CR 707.2: a copy has the copied mana cost. Read before the later layers, which can depend on devotion.
-            if (perm is Permanent permanent) total += Symbols(permanent.CopiableManaCost, colors);
+            if (battlefield[i] is Permanent permanent) total += Symbols(permanent.CopiableManaCost, colors);
+        }
+        return total;
+    }
+
+    // CR 700.5a, 614.12: the layer view has already applied copy and control changes.
+    internal static int To(EffectScope scope, ReadOnlySpan<ManaColor> colors)
+    {
+        var total = 0;
+        foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+        {
+            var row = scope.View.Row(index);
+            if (row.Controller == scope.You && !string.IsNullOrEmpty(row.ManaCost))
+                total += Symbols(ManaCost.Parse(row.ManaCost), colors);
         }
         return total;
     }

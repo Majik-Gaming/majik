@@ -832,17 +832,8 @@ public abstract record ObjectFilter
 
     internal sealed record DevotionBelow(int Threshold, ImmutableArray<ManaColor> Colors) : ObjectFilter
     {
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
-        {
-            var devotion = 0;
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
-            {
-                var row = scope.View.Row(index);
-                if (row.Controller != scope.You || string.IsNullOrEmpty(row.ManaCost)) continue;
-                devotion += Game.Devotion.Symbols(ManaCost.Parse(row.ManaCost), Colors.AsSpan());
-            }
-            return devotion < Threshold;
-        }
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            Game.Devotion.To(scope, Colors.AsSpan()) < Threshold;
 
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost | CharacteristicSet.Controller;
     }

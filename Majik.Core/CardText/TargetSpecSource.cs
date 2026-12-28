@@ -32,6 +32,7 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.CreatureOrPlaneswalkerYouDontControl) return "TargetSpec.CreatureOrPlaneswalkerYouDontControl";
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
+        if (spec == GraveyardTargetPhrase.AnyGraveyardCard) return "GraveyardTargetPhrase.AnyGraveyardCard";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
         if (spec.EachOpponent)
             return spec.OpponentSeat is null && spec is { Min: 0, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }

@@ -11,6 +11,10 @@ internal sealed class ControlledCreatureCounterRow : TriggerInstructionRow
     private static readonly TargetSpec CreatureYouControl = TargetPhraseFamily.Describe(new TargetSpec(
         Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1, TargetRules.None));
 
+    private static readonly TargetSpec CreatureOrEnchantmentYouControl = TargetPhraseFamily.Describe(new TargetSpec(
+        Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Enchantment))
+            & ObjectFilter.YouControl), 1, 1, TargetRules.None));
+
     internal override string Id => "controlled-creature-counter";
 
     internal override bool Records(EffectDef effect) => Matches(effect);
@@ -23,7 +27,7 @@ internal sealed class ControlledCreatureCounterRow : TriggerInstructionRow
     } && counter == CounterType.PlusOnePlusOne;
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        targets is [var target] && target == CreatureYouControl;
+        targets is [var target] && (target == CreatureYouControl || target == CreatureOrEnchantmentYouControl);
 
     internal override bool Joins(EffectDef effect) => false;
 }
