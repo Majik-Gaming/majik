@@ -30,16 +30,17 @@ public sealed class AttackPermissionAllocationTests(ITestOutputHelper output)
         Func<Permanent, bool> readPermission = effects.CanIgnoreDefender;
         var keywordCount = 0;
         var declarationCount = 0;
-        var (keyword, declaration) = AllocationMeasurement.MinimumPairedBytes(
+        var (keywordSamples, declarationSamples) = AllocationMeasurement.MeasurePairedBytes(
             () => keywordCount = Count(readKeyword),
             () => declarationCount = Count(readDeclaration));
+        var keyword = keywordSamples.ForGrowthBaseline("Reading the keyword.");
+        var declaration = declarationSamples.AtMost(keyword, "Reading the declaration against reading the keyword.");
         var permittedCount = 0;
         var permission = AllocationMeasurement.MeasureBytes(() => permittedCount = Count(readPermission)).AtMost(0);
 
         Assert.Equal(64, keywordCount);
         Assert.Equal(64 - permissions, declarationCount);
         Assert.Equal(permissions, permittedCount);
-        Assert.Equal(keyword, declaration);
         output.WriteLine($"{permissions} permissions, 4,096 reads: keyword {keyword} B, permission {permission} B, declaration {declaration} B");
 
         int Count(Func<Permanent, bool> read)

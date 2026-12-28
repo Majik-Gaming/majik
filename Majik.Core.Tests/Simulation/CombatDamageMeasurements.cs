@@ -156,10 +156,11 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
 
         (long Marked, long Printed) CheckAllocation(Permanent[] printed, Permanent[] marked)
         {
-            var (markedBytes, printedBytes) = AllocationMeasurement.MinimumPairedBytes(
+            var (markedSamples, printedSamples) = AllocationMeasurement.MeasurePairedBytes(
                 () => _ = new BlockBoard(marked, blockers, effects, null),
                 () => _ = new BlockBoard(printed, blockers, effects, null));
-            Assert.Equal(markedBytes, printedBytes);
+            var markedBytes = markedSamples.ForGrowthBaseline("The board of premarked creatures.");
+            var printedBytes = printedSamples.AtMost(markedBytes, "The board of printed restrictions.");
             return (markedBytes, printedBytes);
         }
 

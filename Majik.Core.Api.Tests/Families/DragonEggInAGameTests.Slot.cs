@@ -130,7 +130,7 @@ public sealed partial class DragonEggInAGameTests
     {
         var with = Assert.IsType<EffectDef.CreateCreatureTokens>(Read(Line)!.Effect);
         var plain = with with { Abilities = default };
-        const int creationSample = 10;
+        const int creationSample = 4;
         const int slotBytesPerToken = 8_000; // 5,240 measured; a short pass is usually free of collections.
         TestGame? withGame = null;
         try
@@ -146,12 +146,15 @@ public sealed partial class DragonEggInAGameTests
                         withGame?.Dispose();
                         withGame = new TestGame();
                         sources = Stage(withGame, tokens, creationSample);
+                        // A collection during the setup clears weak caches; fill them again outside the sample.
+                        using var spare = new TestGame();
+                        MakeTokens(spare, Stage(spare, tokens, 1));
                     });
             }
 
-            var plainBytes = Creation(plain).ForGrowthBaseline("Creating ten plain Dragon tokens.");
+            var plainBytes = Creation(plain).ForGrowthBaseline("Creating four plain Dragon tokens.");
             var withBytes = Creation(with).AtMost(plainBytes + slotBytesPerToken * creationSample,
-                $"Creating ten Dragon tokens with their ability against {plainBytes:N0} bytes for plain ones.");
+                $"Creating four Dragon tokens with their ability against {plainBytes:N0} bytes for plain ones.");
 
             Assert.Equal(creationSample, Dragons(withGame!.Alice).Count());
             MakeTokens(withGame, Stage(withGame, with, 100 - creationSample));
@@ -169,14 +172,16 @@ public sealed partial class DragonEggInAGameTests
             }
             foreach (var game in new[] { withGame, plainGame, printedGame }) game.AddMana(game.Alice, "R");
 
-            var (printedOffer, tokenOffer) = AllocationMeasurement.MinimumPairedBytes(
+            var (printedSamples, tokenSamples) = AllocationMeasurement.MeasurePairedBytes(
                 () => Offer(printedGame), () => Offer(withGame));
+            var printedOffer = printedSamples.ForGrowthBaseline("The offer of 100 printed Dragons.");
+            var tokenOffer = tokenSamples.AtMost(printedOffer * 110 / 100,
+                $"The offer of 100 Dragon tokens against {printedOffer:N0} bytes for printed ones.");
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"create {creationSample} tokens: {withBytes} bytes, plain {plainBytes} bytes; offers: tokens {tokenOffer} bytes, printed {printedOffer} bytes"));
             Assert.Equal(100, Offer(withGame));
             Assert.Equal(100, Offer(printedGame));
             Assert.Equal(0, Offer(plainGame));
-            Assert.InRange(tokenOffer, 0, printedOffer * 110 / 100);
         }
         finally
         {

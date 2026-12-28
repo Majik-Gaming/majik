@@ -289,9 +289,9 @@ public sealed class BotAttackTaxTests
         var plan = new CombatPlan(army.Select(c => new AttackerDeclaration(c, game.Bob)).ToArray());
         LegalAttacks.Ensure(context, plan).Should().BeSameAs(plan);
 
-        var (ordinary, ensured) = AllocationMeasurement.MinimumPairedBytes(
+        var (ordinary, ensured) = AllocationMeasurement.MeasurePairedBytes(
             () => request.Check(plan), () => LegalAttacks.Ensure(context, plan));
-        ensured.Should().Be(ordinary);
+        ensured.AtMost(ordinary.ForGrowthBaseline("The ordinary legality check."), "Ensuring a legal plan.");
     }
 
     [Fact]

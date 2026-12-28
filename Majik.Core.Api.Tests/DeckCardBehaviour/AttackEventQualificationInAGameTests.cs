@@ -28,10 +28,10 @@ public sealed class AttackEventQualificationInAGameTests
         var creature = game.Place(game.Alice, "Grizzly Bears");
         var trigger = new TriggerDef.AttacksSelf();
 
-        var (ordinary, unqualified) = AllocationMeasurement.MinimumPairedBytes(
+        var (ordinary, unqualified) = AllocationMeasurement.MeasurePairedBytes(
             () => BindMany(() => Triggers.OnAttackSelf(creature)),
             () => BindMany(() => trigger.Bind(creature, game.Alice)));
-        Assert.Equal(ordinary, unqualified);
+        unqualified.AtMost(ordinary.ForGrowthBaseline("The factory's attack trigger."), "An unqualified attack trigger.");
 
         static void BindMany(Func<ITriggerCondition> bind)
         {

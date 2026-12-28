@@ -351,7 +351,7 @@ public sealed class UtvaraHellkiteInAGameTests
             new EffectDef.Draw(new QuantityDef.Fixed(1)));
         var ability = frame.Build(source, game.Alice);
 
-        var (without, with) = AllocationMeasurement.MinimumPairedBytes(Publish, Publish,
+        var (without, with) = AllocationMeasurement.MeasurePairedBytes(Publish, Publish,
             beforeEachPass: () =>
             {
                 triggers.UnregisterTriggeredAbility(ability);
@@ -362,7 +362,7 @@ public sealed class UtvaraHellkiteInAGameTests
                 triggers.RegisterTriggeredAbility(ability);
                 bus.Publish(attack);
             });
-        with.Should().BeLessThanOrEqualTo(without);
+        with.AtMost(without.ForGrowthBaseline("Publishing before the ability is registered."), "Publishing with it registered.");
         triggers.PendingCount.Should().Be(0);
 
         void Publish()

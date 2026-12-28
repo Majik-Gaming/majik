@@ -236,8 +236,12 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
 
     private static (long With, long Without) BytesPerPair(Func<bool> withRule, Func<bool> plain)
     {
-        var (without, with) = AllocationMeasurement.MinimumPairedBytes(() => Repeat(plain), () => Repeat(withRule));
-        return (with / Checks, without / Checks);
+        var (plainSamples, ruleSamples) = AllocationMeasurement.MeasurePairedBytes(() => Repeat(plain), () => Repeat(withRule));
+        var without = plainSamples.ForGrowthBaseline($"{Checks} checks without the rule.") / Checks;
+        // Bytes per check, rounded down: the rule may not add a whole byte to each.
+        var with = ruleSamples.AtMost((without + 1) * Checks - 1,
+            $"{Checks} checks with the rule against {without} bytes a check without it.") / Checks;
+        return (with, without);
     }
 
     [Theory]
@@ -332,14 +336,16 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         var blockers = Enumerable.Range(0, 16)
             .Select(i => (Permanent)game.Place(game.Bob, i % 2 == 0 ? "Hill Giant" : "Grizzly Bears")).ToArray();
         Assert.All(new BlockBoard(ruled, blockers, effects, null).Options, option => Assert.Equal(16, option.Attackers.Count));
-        var (withoutRules, withRules) = AllocationMeasurement.MinimumPairedBytes(
+        var (plainOffer, ruledOffer) = AllocationMeasurement.MeasurePairedBytes(
             () => _ = new BlockBoard(plain, blockers, effects, null).Options.Count,
             () => _ = new BlockBoard(ruled, blockers, effects, null).Options.Count);
-        output.WriteLine($"{shape}: offer of 16 attackers against 16 blockers: {withRules} B with a rule on each, {withoutRules} B without");
+        var withoutRules = plainOffer.ForGrowthBaseline("The offer of an army with no rule.");
         // Run alone the two are equal (426232 B each); in a run of the whole suite the ruled army has shown 41 and 88 B more over a
         // whole offer of 256 pairs, with other tests keeping the compiler busy. The bound is 0.1 % of the offer, 1.7 B a pair: a
         // cost of 40 B a pair, as the one this item removed, would be 2.4 %.
-        Assert.True(withRules <= withoutRules + withoutRules / 1000, $"{shape}: {withRules} B with a rule on each attacker against {withoutRules} B without");
+        var withRules = ruledOffer.AtMost(withoutRules + withoutRules / 1000,
+            $"{shape}: an offer with a rule on each attacker against {withoutRules} B with none.");
+        output.WriteLine($"{shape}: offer of 16 attackers against 16 blockers: {withRules} B with a rule on each, {withoutRules} B without");
     }
 
     // ---- conditional restrictions (Majik-Gaming/majik#6269): each condition node, true and false ----
@@ -517,10 +523,12 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         Assert.All(new BlockBoard(with.Attackers, with.Blockers, fx, null).Options, option => Assert.Equal(32, option.Attackers.Count));
         Assert.Equal(reads, fx.RuleSelectorReads - before);
 
-        var (free, costly) = AllocationMeasurement.MinimumPairedBytes(
+        var (plainOffer, ruledOffer) = AllocationMeasurement.MeasurePairedBytes(
             () => _ = new BlockBoard(without.Attackers, without.Blockers, plainFx, null).Options.Count,
             () => _ = new BlockBoard(with.Attackers, with.Blockers, fx, null).Options.Count);
+        var free = plainOffer.ForGrowthBaseline("The offer of armies with no rule.");
+        var costly = ruledOffer.AtMost(free + free / 1000,
+            $"{shape}: an offer with a condition on every creature against {free} B with no rule.");
         output.WriteLine($"{shape}: offer of 32 against 32: {costly} B with a rule on each; {free} B without");
-        Assert.True(costly <= free + free / 1000, $"{shape}: {costly} B against {free} B");
     }
 }

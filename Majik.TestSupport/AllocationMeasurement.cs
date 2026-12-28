@@ -116,9 +116,11 @@ public static class AllocationMeasurement
         return new Samples(clean, disturbed, attempts, agrees);
     }
 
-    /// <summary>Measure a change and its baseline within the same collection-free pass.
-    /// Keep the pair with the smallest combined allocation.</summary>
-    public static (long Baseline, long Candidate) MinimumPairedBytes(
+    /// <summary>Measure a change and its baseline within the same collection-free pass, and keep the pair with the
+    /// smallest combined allocation. A pair that never runs without a collection is measured one side at a time under
+    /// the rule every other measurement follows: assert with <c>ForGrowthBaseline</c> on the baseline and
+    /// <c>AtMost</c> on the candidate.</summary>
+    public static (Samples Baseline, Samples Candidate) MeasurePairedBytes(
         Action baseline, Action candidate, Action? beforeEachPass = null, Action? beforeCandidate = null)
     {
         RequireSynchronous(baseline);
@@ -126,13 +128,20 @@ public static class AllocationMeasurement
         if (beforeCandidate is not null)
             RequireSynchronous(beforeCandidate);
 
-        var (clean, disturbed, attempts, _) = Minimum(() =>
+        var (clean, _, attempts, _) = Minimum(() =>
         {
             var control = Read(baseline);
             beforeCandidate?.Invoke();
             return (control, Read(candidate));
         }, static pair => pair.Item1 + pair.Item2, beforeEachPass, baseline.Method.Name);
-        return clean ?? throw NotMeasured(attempts, disturbed?.Item1 + disturbed?.Item2, "Paired baseline and candidate.");
+        if (clean is var (without, with))
+            return (new Samples(without, null, attempts), new Samples(with, null, attempts));
+
+        return (MeasureBytes(baseline, beforeEachPass), MeasureBytes(candidate, () =>
+        {
+            beforeEachPass?.Invoke();
+            beforeCandidate?.Invoke();
+        }));
     }
 
     private static long Read(Action action)

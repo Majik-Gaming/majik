@@ -24,7 +24,7 @@ public sealed class AllCreatureTypesAllocationTests(ITestOutputHelper output)
         var allTypesAnimation = everyType.Abilities.OfType<ActivatedAbility>().First();
         var oneTypeAnimation = oneType.Abilities.OfType<ActivatedAbility>().First();
 
-        var (one, every) = AllocationMeasurement.MinimumPairedBytes(
+        var (single, all) = AllocationMeasurement.MeasurePairedBytes(
             () => Resolve(plain), () => Resolve(full),
             beforeEachPass: () =>
             {
@@ -32,10 +32,12 @@ public sealed class AllCreatureTypesAllocationTests(ITestOutputHelper output)
                 Prepare(full, allTypesAnimation);
             });
 
+        var one = single.ForGrowthBaseline("An animation with one creature type.");
+        var every = all.AtMost(one + 135_000, $"An animation with every creature type against {one:N0} bytes with one.");
         Assert.True(everyType.IsEffectivelyCreature());
         Assert.True(oneType.IsEffectivelyCreature());
         output.WriteLine($"every creature type {every:N0}, one creature type {one:N0}");
-        Assert.InRange(every - one, 1, 135_000);
+        Assert.True(every > one);
 
         static void Prepare(TestGame game, ActivatedAbility animation)
         {

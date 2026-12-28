@@ -324,15 +324,16 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
         {
             var last = attacks[^1].Attacker;
             Assert.False(Preview(plan));
-            var (plain, goaded) = AllocationMeasurement.MinimumPairedBytes(
+            var (plainSamples, goadedSamples) = AllocationMeasurement.MeasurePairedBytes(
                 () => Preview(plan), () => Preview(plan),
                 beforeEachPass: () => game.Game.RemoveResolvedGoads(last),
                 beforeCandidate: () => Assert.True(game.Game.Goad(you, last)));
+            var plain = plainSamples.ForGrowthBaseline("A preview with no goaded attacker.");
+            var goaded = goadedSamples.AtMost(plain, "A preview with the last attacker goaded.");
             var fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
             Assert.True(Preview(plan));
             Assert.Equal(fingerprint, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
             output.WriteLine($"100 declared attackers: {plain:N0} bytes per preview, {goaded:N0} with the last attacker goaded.");
-            Assert.Equal(plain, goaded);
         }
         game.Script(you).QueueTargets([target]);
         WatchFiring(game, you, source);

@@ -25,19 +25,21 @@ public sealed class CommanderToHandSelectionScaleTests(ITestOutputHelper output)
             for (var i = 1; i < count; i++) game.Place(you, "Grizzly Bears", ZoneType.Command);
         }
 
-        var input = new CountedCards(you.Zones.Command.CardsView);
-        _ = EffectDef.PutOwnedCommander.OfferedCommanders(you, input);
-        var fingerprint = Fingerprint();
-        var before = GC.GetAllocatedBytesForCurrentThread();
+        var cards = you.Zones.Command.CardsView;
+        var input = new CountedCards(cards);
         var answer = EffectDef.PutOwnedCommander.OfferedCommanders(you, input);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var fingerprint = Fingerprint();
+        var samples = AllocationMeasurement.MeasureBytes(
+            () => answer = EffectDef.PutOwnedCommander.OfferedCommanders(you, input),
+            beforeEachPass: () => input = new CountedCards(cards));
+        // An empty command zone allocates nothing; with a commander the bytes are only reported.
+        var bytes = commander is null ? samples.AtMost(0) : samples.ObservedBytes;
 
         Assert.Equal(fingerprint, Fingerprint());
-        Assert.Equal(2 * count, input.Reads);
+        Assert.Equal(count, input.Reads);
         if (commander is null)
         {
             Assert.Null(answer);
-            Assert.Equal(0L, bytes);
         }
         else Assert.Equal(commander.Ref, Assert.Single(answer!).Value);
         output.WriteLine($"{count} object reads, {answer?.Count ?? 0} choices, {bytes} bytes at equal fingerprints. CPU not measured.");

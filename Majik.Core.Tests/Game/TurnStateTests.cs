@@ -175,10 +175,11 @@ public class TurnStateTests
         var many = new TurnState();
         for (var i = 0; i < 100; i++) many.RecordSpellCast(_game.Bob, Red, spell: Spell());
 
-        var (baseline, withCasts) = AllocationMeasurement.MinimumPairedBytes(
+        var (copy, copyWithCasts) = AllocationMeasurement.MeasurePairedBytes(
             () => GameStateCloner.Clone(_game.Players, liveTurnState: none),
             () => GameStateCloner.Clone(_game.Players, liveTurnState: many));
-        withCasts.Should().BeLessThan(baseline * 11 / 10);
+        var baseline = copy.ForGrowthBaseline("A copy of a game with no casts.");
+        copyWithCasts.AtMost(baseline * 11 / 10 - 1, $"A copy with a hundred casts against {baseline:N0} bytes without.");
     }
 
     // -----------------------------------------------------------------------

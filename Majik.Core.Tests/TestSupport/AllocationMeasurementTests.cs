@@ -54,12 +54,29 @@ public sealed class AllocationMeasurementTests(ITestOutputHelper output)
     public void PairedMeasurementsKeepBothValuesFromTheSamePass()
     {
         var pass = 0;
-        var (baseline, candidate) = AllocationMeasurement.MinimumPairedBytes(
+        var (baselineSamples, candidateSamples) = AllocationMeasurement.MeasurePairedBytes(
             () => GC.KeepAlive(new byte[++pass % 2 == 0 ? 32 : 2_048]),
             () => GC.KeepAlive(new byte[pass % 2 == 0 ? 2_048 : 32]));
+        var (baseline, candidate) = (baselineSamples.RequireClean(), candidateSamples.RequireClean());
 
         Assert.True(Math.Max(baseline, candidate) >= 2_048);
         Assert.InRange(Math.Min(baseline, candidate), 32, 256);
+    }
+
+    [Fact]
+    public void APairThatIsNeverCleanTogetherIsMeasuredOneSideAtATime()
+    {
+        var (baseline, candidate) = AllocationMeasurement.MeasurePairedBytes(
+            () => GC.KeepAlive(new byte[32]),
+            () =>
+            {
+                GC.KeepAlive(new byte[32]);
+                GC.Collect(0);
+            });
+
+        var bytes = baseline.RequireClean();
+        Assert.Equal(bytes, candidate.AtMost(bytes));
+        Assert.Throws<InvalidOperationException>(() => candidate.AtMost(bytes - 1));
     }
 
     [Theory]

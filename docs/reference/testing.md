@@ -285,8 +285,13 @@ A `DepartureCase.LineRule` contributes the firings of each matching printed line
 
 Use `AllocationMeasurement.MeasureBytes(...).AtMost(limit)` for fixed allocation budgets, including zero. Move setup into
 `beforeEachPass` so its allocations are outside the sample. Use `MinimumWarmBytes` when a
-collection during warm-up invalidates the sample, as with weak caches. Use `MinimumPairedBytes`
-when a change has a baseline that must be sampled in the same pass.
+collection during warm-up invalidates the sample, as with weak caches. Use `MeasurePairedBytes`
+when a change has a baseline to be sampled in the same pass: a pair that never runs without a
+collection is measured one side at a time, so assert it with `ForGrowthBaseline` and `AtMost`.
+
+A growth check cannot see a constant cost for each object. Keep the comparison with the baseline
+of the change, or a bound for each object, beside it, and give the larger input at least four
+times the smaller when the growth is of the cost for each object.
 
 The sampler prefers clean passes. A collection can add work by clearing warmed caches.
 If no pass is clean, a disturbed
