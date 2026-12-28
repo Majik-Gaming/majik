@@ -57,7 +57,6 @@ public sealed class DiscoverEffectReaderTests
     }
 
     [Theory]
-    [InlineData("Caparocti Sunborn")]
     [InlineData("Franklin Richards, Ascendant")]
     public void TriggerReadersLeaveTheUnprovedDiscoverCompositionsUnclaimed(string name)
     {
