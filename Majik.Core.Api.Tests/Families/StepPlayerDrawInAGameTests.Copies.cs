@@ -16,6 +16,36 @@ public sealed partial class StepPlayerDrawInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task TheTurnDrawPrecedesBothAbilitiesWhenAnotherIsAboveTheMine(int seats)
+    {
+        using var game = Stocked(seats);
+        var active = game.Players[^1];
+        var mine = game.Place(active, Mine);
+        var font = game.Place(game.Alice, "Font of Mythos");
+        var drawn = game.Record<CardDrawnEvent>();
+        game.Script(active).QueuePriorityAt(StepStateType.Draw, _ =>
+        {
+            Assert.Equal(2, game.Services.Stack.Count);
+            Assert.Same(active, Assert.Single(drawn).Player);
+            Assert.Same(font, Assert.IsType<TriggeredAbility>(game.Services.Stack.Top).Source);
+            return PriorityAction.Pass;
+        });
+        game.Script(active).QueuePriorityAt(StepStateType.Draw, _ =>
+        {
+            Assert.Equal(3, drawn.Count);
+            Assert.Same(mine, Assert.IsType<TriggeredAbility>(game.Services.Stack.Top).Source);
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(active);
+
+        Assert.Equal(4, drawn.Count);
+        Assert.All(drawn, draw => Assert.Same(active, draw.Player));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task ACopyOfTheSourceAndOfItsAnnouncedAbilityKeepTheStepPlayer(int seats)
     {
         using var game = Stocked(seats);

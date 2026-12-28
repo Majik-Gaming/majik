@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
@@ -34,21 +35,20 @@ public static partial class CastJudge
         var self = game.Self;
         var ours = ExpectedDraws(self, draws);
         if (ours >= self.Zones.Library.Count && self.Replacements?.SavesFromEmptyLibrary(self) != true) return false;
-        if (hurtsSelf > 0 && self.LifeTotal <= (1 + ours) * hurtsSelf) return false;
+        if (LifePayment.IsLethal(self, (1 + ours) * hurtsSelf)) return false;
 
         var hand = self.Zones.Hand.Count - (card.Zone == Zones.ZoneType.Hand ? 1 : 0);
         var value = ours * DrawValue(hand);
         var opponents = 0;
-        foreach (var opponent in game.AllPlayers)
+        foreach (var opponent in ContextOpponents.Of(game.AllPlayers, self))
         {
-            if (opponent == self || opponent.HasLost || !ContextOpponents.AreOpposed(self, opponent)) continue;
             opponents++;
             var theirs = ExpectedDraws(opponent, draws);
             if (theirs > 0 && opponent.Zones.Library.Count <= theirs
                 && opponent.Replacements?.SavesFromEmptyLibrary(opponent) != true) return true;
             value -= theirs * DrawValue(opponent.Zones.Hand.Count);
             // Damage to a player near zero can outweigh the cards that player draws.
-            if (hurtsOpponents > 0 && opponent.LifeTotal <= (1 + theirs) * hurtsOpponents) return true;
+            if (LifePayment.IsLethal(opponent, (1 + theirs) * hurtsOpponents)) return true;
             value += theirs * hurtsOpponents / 8.0;
         }
         value -= ours * hurtsSelf / 8.0;
@@ -91,7 +91,7 @@ public static partial class CastJudge
             if (ability is TriggeredAbility { Definition: { If: ConditionDef.SourceTapState { Tapped: false } } frame }
                 && StepDraw(frame) > 0)
             {
-                if (game.ActivePlayer == game.Self && game.CurrentPhase == StepStateType.Upkeep) return 1;
+                if (game.ActivePlayer == game.Self && game.CurrentPhase is StepStateType.Upkeep or StepStateType.Draw) return 1;
                 return game.CurrentPhase == StepStateType.End && NextTurnIsOurs(game) ? 0 : -1;
             }
         return 0;

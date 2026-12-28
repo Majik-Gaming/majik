@@ -82,6 +82,8 @@ public sealed partial class StepPlayerDrawInAGameTests
         Assert.Same(mine, Assert.Single(await bot.ChooseAsync(game.Context(game.Alice), request)));
         game.SetTurn(game.Alice, StepStateType.Upkeep);
         Assert.Same(relic, Assert.Single(await bot.ChooseAsync(game.Context(game.Alice), request)));
+        game.SetTurn(game.Alice, StepStateType.Draw);
+        Assert.Same(relic, Assert.Single(await bot.ChooseAsync(game.Context(game.Alice), request)));
     }
 
     private static IPlayerAgent StepBot(TestGame game, bool desktop) => desktop

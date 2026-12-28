@@ -15,44 +15,19 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class StepPlayerDrawInAGameTests
 {
+    private const int ReplaySeed = 352462426;
+    private const string Imp = "Stinkweed Imp";
+    private const string DredgeQuestion = "Dredge 5? (mill 5 and return " + Imp + " from graveyard to hand)";
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
     public async Task TheDrawersReplacementChoiceCanBeReplayedAndAnsweredIndependently(int seats)
     {
-        const int seed = 352462426;
-        const string imp = "Stinkweed Imp";
-        GameFacade Position()
-        {
-            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-            var positions = Enumerable.Repeat(new Seat(), seats).ToArray();
-            positions[0] = new Seat(Battlefield: [Mine]);
-            positions[1] = new Seat(Graveyard: [imp]);
-            return LiveTable.CreateWithRepository(EmbeddedCardRepository.Shared, positions).Facade;
-        }
-
-        using var live = Position();
+        using var live = ReplayPosition(seats);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var watching = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
-        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(seed));
-        var prompt = await Next(prompts);
-        var dredge = $"Dredge 5? (mill 5 and return {imp} from graveyard to hand)";
-        for (var n = 0; prompt.YesNoView?.Question != dredge; n++)
-        {
-            Assert.True(n < 160, "Bob's draw step should offer dredge");
-            prompt = await Answer(live, prompts, prompt, SnapshotReplayTests.NextCommand(live, prompt));
-        }
-        Assert.Equal(live.Bob.Id, prompt.PlayerId);
-        Assert.Equal(0, live.Bob.CardsDrawnThisTurn);
-        prompt = await Answer(live, prompts, prompt, new ChooseYesNoCommand(false));
-        for (var n = 0; prompt.YesNoView?.Question != dredge; n++)
-        {
-            Assert.True(n < 30, "the Mine draw should offer its own dredge");
-            prompt = await Answer(live, prompts, prompt, SnapshotReplayTests.NextCommand(live, prompt));
-        }
-        Assert.Equal(StepStateType.Draw, live.CurrentPhase);
-        Assert.Equal(live.Bob.Id, prompt.PlayerId);
-        Assert.Equal(1, live.Bob.CardsDrawnThisTurn);
+        var prompt = await OpenMineDraw(live, prompts);
 
         var pending = Fingerprint(live);
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
@@ -70,7 +45,7 @@ public sealed partial class StepPlayerDrawInAGameTests
         var replayDrawn = Drawn(replay);
         await Answer(fork, forkPrompts, forkChoice, new ChooseYesNoCommand(true));
         Assert.Equal(1, fork.Bob.CardsDrawnThisTurn);
-        Assert.Contains(fork.Bob.Zones.Hand.CardsView, card => card.Name == imp);
+        Assert.Contains(fork.Bob.Zones.Hand.CardsView, card => card.Name == Imp);
         Assert.Equal(pending, Fingerprint(live));
 
         await Answer(live, prompts, prompt, new ChooseYesNoCommand(false));
@@ -80,8 +55,58 @@ public sealed partial class StepPlayerDrawInAGameTests
         Assert.Equal(liveDrawn, replayDrawn);
         Assert.Equal(Fingerprint(live), Fingerprint(replay));
 
-        Task<GameFacade> Restore(Channel<PromptDto> channel) => GameFacade.FromSnapshot(snapshot, Position,
+        Task<GameFacade> Restore(Channel<PromptDto> channel) => GameFacade.FromSnapshot(snapshot, () => ReplayPosition(seats),
             facade => facade.SubscribePrompts(next => channel.Writer.TryWrite(next))).WaitAsync(HangGuard.Bound);
+    }
+
+    [Fact]
+    public async Task ConcedingDuringTheMinesDrawDiscardsTheDrawersChoice()
+    {
+        using var game = ReplayPosition(4);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var watching = game.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await OpenMineDraw(game, prompts);
+        var drawn = Drawn(game);
+
+        await game.ConcedeAsync(game.Bob.Id).WaitAsync(HangGuard.Bound);
+
+        Assert.True(game.Bob.HasLost);
+        Assert.DoesNotContain(drawn, draw => draw.Player == game.Bob.Id);
+        var next = await Next(prompts);
+        Assert.NotEqual(game.Bob.Id, next.PlayerId);
+        Assert.NotEqual(DredgeQuestion, next.YesNoView?.Question);
+    }
+
+    private static GameFacade ReplayPosition(int seats)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
+        var positions = Enumerable.Repeat(new Seat(), seats).ToArray();
+        positions[0] = new Seat(Battlefield: [Mine]);
+        positions[1] = new Seat(Graveyard: [Imp]);
+        return LiveTable.CreateWithRepository(EmbeddedCardRepository.Shared, positions).Facade;
+    }
+
+    private static async Task<PromptDto> OpenMineDraw(GameFacade game, Channel<PromptDto> prompts)
+    {
+        await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(ReplaySeed));
+        var turnDraw = await UntilDredge(await Next(prompts), limit: 160);
+        Assert.Equal(game.Bob.Id, turnDraw.PlayerId);
+        Assert.Equal(0, game.Bob.CardsDrawnThisTurn);
+        var additionalDraw = await UntilDredge(await Answer(game, prompts, turnDraw, new ChooseYesNoCommand(false)), limit: 30);
+        Assert.Equal(StepStateType.Draw, game.CurrentPhase);
+        Assert.Equal(game.Bob.Id, additionalDraw.PlayerId);
+        Assert.Equal(1, game.Bob.CardsDrawnThisTurn);
+        return additionalDraw;
+
+        async Task<PromptDto> UntilDredge(PromptDto prompt, int limit)
+        {
+            for (var n = 0; prompt.YesNoView?.Question != DredgeQuestion; n++)
+            {
+                Assert.True(n < limit, "the draw should offer dredge");
+                prompt = await Answer(game, prompts, prompt, SnapshotReplayTests.NextCommand(game, prompt));
+            }
+            return prompt;
+        }
     }
 
     private static async Task<PromptDto> Next(Channel<PromptDto> prompts)

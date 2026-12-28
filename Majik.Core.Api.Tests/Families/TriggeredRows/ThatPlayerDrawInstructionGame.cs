@@ -38,8 +38,9 @@ internal sealed class ThatPlayerDrawInstructionGame : TriggerInstructionGame
         {
             var seats = _firings.GetValue(game, _ => []).Select(firing => firing.Ability).OfType<TriggeredAbility>()
                 .Where(firing => firing.Source == source).Select(firing => firing.TriggeringPlayer).ToArray();
-            Assert.All(drawn, draw => Assert.Contains(draw.Player, seats));
             Assert.Equal(times * cards, drawn.Count);
+            foreach (var player in game.Players)
+                Assert.Equal(seats.Count(seat => seat == player) * cards, drawn.Count(draw => draw.Player == player));
         };
     }
 }
