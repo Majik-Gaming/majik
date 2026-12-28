@@ -1,6 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using Majik.TestSupport;
+using Majik.Core.Definitions.Storage;
 using System.Text;
 using Xunit;
 using Xunit.Abstractions;
@@ -29,7 +29,7 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
         };
         Assert.Null(EmbeddedCardRepository.Shared.GetByName(row.Name));
         Assert.Empty(Differences(row.Name, DefinitionGenerator.Generate(row),
-            source => DefinitionSource.WriteBytes(source), expected: null));
+            source => DefinitionText.Write(source.ClassName, source.Definition), expected: null));
     }
 
     [Fact]
@@ -38,11 +38,11 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
         var cards = Fixture.Cards;
         Assert.NotEmpty(cards);
         var problems = new List<string>();
-        var folder = Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated");
         foreach (var card in cards)
         {
-            var path = Path.Combine(folder, card.Entry.ClassKey + ".cs");
-            problems.AddRange(Differences(card.Entry.Name, card.Result, card.Renamed.RestoreSource, File.ReadAllBytes(path)));
+            var entry = card.Entry;
+            problems.AddRange(Differences(entry.Name, card.Result, generated => card.Renamed.RestoreData(generated, entry.ClassKey),
+                DefinitionText.Write(entry.ClassKey, entry.Declaration)));
         }
         Output.WriteLine($"{cards.Count} generated cards checked under fresh names.");
         Assert.True(problems.Count == 0, "A new card with the text of one of these cards must get the same definition. Each was read again under "
@@ -89,8 +89,8 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
         var renamed = new RenamedCard(row);
         var reader = new NameBoundReader(row.Name);
         var original = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(row, [reader]).Card);
-        var problems = Differences(row.Name, DefinitionGenerator.Generate(renamed.Row, [reader]), renamed.RestoreSource,
-            DefinitionSource.WriteBytes(original));
+        var problems = Differences(row.Name, DefinitionGenerator.Generate(renamed.Row, [reader]), card => renamed.RestoreData(card, original.ClassName),
+            DefinitionText.Write(original.ClassName, original.Definition));
         Assert.Contains("not read whole by any family", Assert.Single(problems), StringComparison.Ordinal);
     }
 
@@ -108,7 +108,7 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
             var originalLines = Encoding.UTF8.GetString(expected).Split('\n');
             var renamedLines = Encoding.UTF8.GetString(bytes).Split('\n');
             return [$"{name}: the renamed card writes a different definition. Read the supplied card row and its self-references.\n"
-                + $"  Committed file: {FirstOnlyIn(originalLines, renamedLines)}\n  Renamed card:   {FirstOnlyIn(renamedLines, originalLines)}"];
+                + $"  Declared definition: {FirstOnlyIn(originalLines, renamedLines)}\n  Renamed card:   {FirstOnlyIn(renamedLines, originalLines)}"];
         }
         catch (Exception error) when (error is InvalidOperationException or NotSupportedException)
         {
@@ -116,9 +116,8 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
         }
     }
 
-    // The namespaces only follow from the lines below them.
     private static string FirstOnlyIn(string[] lines, string[] others) =>
-        lines.Except(others).FirstOrDefault(line => !line.StartsWith("using ", StringComparison.Ordinal))?.Trim() ?? "(no line of its own)";
+        lines.Except(others).FirstOrDefault(line => !string.IsNullOrWhiteSpace(line))?.Trim() ?? "(no line of its own)";
 
     private sealed class NameBoundReader(string name) : WholeLineFamily("fixture-name-bound", "CR 702.9")
     {

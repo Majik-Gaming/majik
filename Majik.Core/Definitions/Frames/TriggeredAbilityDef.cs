@@ -630,6 +630,7 @@ public abstract partial record TriggerDef : IDefinitionData
         private static readonly ITriggerCondition Condition =
             new EventTriggerCondition<StepStartedEvent>(static (e, ability) => Begins(e, ability, StepStateType.BeginningOfCombat));
 
+        internal override Referent Referent => Referent.TriggeringPlayer;
         internal override string Words => "beginning of each combat";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
@@ -640,6 +641,7 @@ public abstract partial record TriggerDef : IDefinitionData
         private static readonly ITriggerCondition Condition =
             new EventTriggerCondition<StepStartedEvent>(static (e, ability) => Begins(e, ability, StepStateType.Upkeep));
 
+        internal override Referent Referent => Referent.TriggeringPlayer;
         internal override string Words => "beginning of each upkeep";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }

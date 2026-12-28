@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nim Abomination	hash	64c90ad76246a04d	
+Nim Abomination	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 3/4
+Nim Abomination	1	family:triggered(watched-event;At the beginning of your end step^ if ~ is untapped^ you lose 3 life.)	At the beginning of your end step, if this creature is untapped, you lose 3 life.

@@ -1,6 +1,12 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
+using Majik.Core.Layers;
+using Majik.Core.Tests.CardText;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -24,6 +30,60 @@ public sealed class ChosenProtectionGuardTests
     public void ChosenProtectionHasNoDefaultOrCastMode() =>
         Offenders(Ratchet.Working).Should().BeEmpty(
             "a chosen protection is asked as the instruction resolves, through ChosenProtection (CR 608.2d)");
+
+    [Fact]
+    public void GeneratedDefinitionsDoNotSubstituteFixedProtectionForAChoice()
+    {
+        var entries = GeneratedCardInventory.Entries;
+        entries.Should().NotBeEmpty();
+        var problems = entries.SelectMany(entry =>
+            EmbeddedCardRepository.Shared.GetByName(entry.Name) is { } row && ChosenLine.IsMatch(row.OracleText ?? "")
+                ? FixedProtection(row, entry.Declaration).Select(quality => $"{entry.Name}: {quality}")
+                : []);
+        problems.Should().BeEmpty("a chosen protection is asked on resolution (CR 608.2d)");
+    }
+
+    [Fact]
+    public void DecodedProtectionFromAFixedColorDoesNotSatisfyThePrintedChoice()
+    {
+        var row = new CardEntity
+        {
+            Name = "Zz Fixture Chosen Protection",
+            OracleText = "Protection from black\nWhen this creature enters, it gains protection from the color of your choice until end of turn.",
+        };
+        var key = DefinitionGenerator.ClassName(row.Name);
+        var authored = CardDefinition.Creature(row.Name, "{W}", 1, 1)
+            .WithAbility(new ColorProtectionDef(ManaColor.Black))
+            .WithAbility(new ColorProtectionDef(ManaColor.White))
+            .Build();
+        var decoded = DefinitionText.Read(DefinitionText.Write(key, authored), key, row.Name);
+
+        FixedProtection(row, decoded).Should().Equal("White");
+    }
+
+    private static IEnumerable<string> FixedProtection(CardEntity row, CardDefinition definition)
+    {
+        var lines = (row.OracleText ?? "").Split('\n');
+        if (!lines.Any(ChosenLine.IsMatch)) yield break;
+
+        var fixedLines = lines.Where(line => !ChosenLine.IsMatch(line)
+            && line.Contains("protection from ", StringComparison.OrdinalIgnoreCase)).ToArray();
+        foreach (var ability in StoredDefinitionRecords.OfType<AbilityDef>(definition))
+        {
+            var quality = ability switch
+            {
+                ColorProtectionDef protection => protection.Color.ToString(),
+                ProtectionGrantDef protection => protection.Text,
+                AbilityDef.Keyword { Name: var name } when name.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase) =>
+                    name["Protection from ".Length..],
+                AbilityDef.Keyword { Name: var name } when name.Equals("Protection", StringComparison.OrdinalIgnoreCase) => "",
+                _ => null,
+            };
+            if (quality == "" || quality is not null && !fixedLines.Any(line =>
+                    Regex.IsMatch(line, $@"\bfrom {Regex.Escape(quality)}\b", RegexOptions.IgnoreCase)))
+                yield return quality.Length == 0 ? "bare protection keyword" : quality;
+        }
+    }
 
     [Theory]
     [InlineData("Resolve(target, ColorlessPicker);")]

@@ -2,9 +2,13 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Keywords;
+using Majik.Core.Layers;
 using Majik.Core.Simulation;
+using Majik.Core.Tests.CardText;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -72,8 +76,11 @@ public sealed class ResolutionPaymentRoutingGuardTests
         var notRouted = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var name in names)
         {
-            if (sources.TryGetValue(name, out var code) && Routed.IsMatch(code)) continue;
-            if (!BuildsPrintedManaWard(name, game)) notRouted.Add(name);
+            var routed = GeneratedCardInventory.Contains(name)
+                ? DeclaresPrintedPayment(Repo.GetByName(name)!, NamedCardFactory.RequireDefinition(name))
+                    && (!PrintedManaWards(name).Any() || BuildsPrintedManaWard(name, game))
+                : sources.TryGetValue(name, out var code) && Routed.IsMatch(code) || BuildsPrintedManaWard(name, game);
+            if (!routed) notRouted.Add(name);
         }
 
         notRouted.Should().BeSubsetOf(NotRouted.Keys,
@@ -81,12 +88,63 @@ public sealed class ResolutionPaymentRoutingGuardTests
         NotRouted.Keys.Should().BeSubsetOf(notRouted, "a listed card that now uses the shared path must be removed from the list");
     }
 
+    // The keyword binder builds a ward from the printed text as well, so a definition that lost its own would still play
+    // right. The definition itself has to carry each printed ward (CR 702.21a), with its cost.
+    private static bool DeclaresPrintedPayment(CardEntity row, CardDefinition definition) =>
+        PrintedManaWards(row).ToArray() is { Length: > 0 } wards
+            ? StoredDefinitionRecords.OfType<PrintedManaWardDef>(definition).SequenceEqual(wards)
+            : DeclaresResolutionPayment(definition);
+
+    private static IEnumerable<PrintedManaWardDef> PrintedManaWards(string name) =>
+        Repo.GetByName(name) is { } row ? PrintedManaWards(row) : [];
+
+    private static IEnumerable<PrintedManaWardDef> PrintedManaWards(CardEntity row) =>
+        KeywordBinder.PrintedKeywords(row).Select(PrintedManaWardDef.Read).OfType<PrintedManaWardDef>();
+
+    private static bool DeclaresResolutionPayment(CardDefinition definition) =>
+        StoredDefinitionRecords.OfType<EffectDef>(definition).Any(effect => effect is
+            EffectDef.MayPay or EffectDef.OptionalDiscardDraw or EffectDef.PayToReturnSelfFromGraveyard
+            or EffectDef.PayForAdditionalCombat or EffectDef.PayAnyColoredManaForReflexiveDamage);
+
+    [Fact]
+    public void ADecodedActivatedCostIsNotAResolutionPayment()
+    {
+        var row = Repo.GetByName("Hellkite Charger")!;
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var wrong = CardDefinition.Creature(row.Name, row.ManaCost!, 5, 5)
+            .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{5}{R}{R}")),
+                default, new EffectDef.Draw(new QuantityDef.Fixed(1)), TimingDef.AnyTime))
+            .Build();
+
+        CardDefinition Decode(CardDefinition definition) => DefinitionText.Read(
+            DefinitionText.Write(generated.ClassName, definition), generated.ClassName, definition.Name);
+
+        DeclaresResolutionPayment(Decode(generated.Definition)).Should().BeTrue();
+        DeclaresResolutionPayment(Decode(wrong)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("{2}", true)]
+    [InlineData("{1}", false)]
+    [InlineData(null, false)]
+    public void ADecodedDefinitionCarriesItsPrintedWard(string? cost, bool declared)
+    {
+        var row = Repo.GetByName("Waterfall Aerialist")!;
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var face = generated.Definition.Faces[0];
+        var abilities = face.Abilities.Where(ability => ability is not PrintedManaWardDef)
+            .Concat(cost is null ? [] : new AbilityDef[] { new PrintedManaWardDef(new CostDef.Mana(cost)) });
+        var written = new CardDefinition(row.Name, generated.Definition.Layout,
+            Seq.Of(new FaceDef(face.Printed, Seq.Of(abilities.ToArray()))));
+        var decoded = DefinitionText.Read(DefinitionText.Write(generated.ClassName, written), generated.ClassName, row.Name);
+
+        DeclaresPrintedPayment(row, decoded).Should().Be(declared);
+    }
+
     // A shared frame or the keyword binder installs the same resolution program without a factory call.
     private static bool BuildsPrintedManaWard(string name, TestGame game)
     {
-        if (Repo.GetByName(name) is not { } row || !KeywordBinder.PrintedKeywords(row).Any(keyword =>
-            PrintedManaWardDef.Read(keyword) is not null))
-            return false;
+        if (!PrintedManaWards(name).Any()) return false;
 
         return game.Place(game.Alice, name, ZoneType.Hand).Abilities.OfType<TriggeredAbility>()
             .Any(trigger => !trigger.IsGranted && trigger.Program is TriggerProgram.WardProgram
@@ -173,10 +231,13 @@ public sealed class ResolutionPaymentRoutingGuardTests
     {
         // A card's code: its factory ([CardName]) and any card-data file that
         // names it in a string (a bespoke spell template such as Dazzling Denial's).
-        var dir = Path.Combine(RepoRoot(), "Majik.Core", "CardData");
+        var root = RepoRoot();
+        var dir = Path.Combine(root, "Majik.Core", "CardData");
+        var generated = Path.GetFullPath(Path.Combine(root, DefinitionOutput.DirectoryPath)) + Path.DirectorySeparatorChar;
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var file in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
         {
+            if (file.StartsWith(generated, StringComparison.OrdinalIgnoreCase)) continue;
             var code = StripComments(File.ReadAllText(file));
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (Match m in Regex.Matches(code, @"\[CardName\(""([^""]+)""\)\]|""([^""\r\n]{3,60})"""))

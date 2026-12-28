@@ -164,7 +164,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.PlainKeyword => IsPlainKeyword(value),
             Rule.KeywordFamily => EffectDef.ShareKeywords.SupportedFamily(value),
             Rule.FilterKeyword => Keywords.Contains(value),
-            Rule.PrintedSearchName => IsPrintedSearchName(literal, value),
+            Rule.PrintedSearchName => IsPrintedSearchName(CardAt(literal), value),
             Rule.TargetCreature => value == "target creature",
             Rule.CardMana => value.Length == 0 || IsManaCost(value),
             // CR 208.2a: the starred numbers as the card prints them.
@@ -172,9 +172,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.PrintedToughness => CardAt(literal)?.Toughness == value,
             Rule.ManaCost => IsManaCost(value),
             Rule.FixedManaCost => IsManaCost(value) && ManaCostFamily.IsFixedCost(value),
-            Rule.ManaOutput => ProducedMana().IsMatch(value),
-            Rule.PrintedTokenName => IsPrintedTokenName(literal, value),
-            Rule.VoteWord => IsPrintedVoteWord(literal, value),
+            Rule.ManaOutput => IsProducedMana(value),
+            Rule.PrintedTokenName => IsPrintedTokenName(CardAt(literal), value),
+            Rule.VoteWord => IsPrintedVoteWord(CardAt(literal), value),
             _ => false,
         };
     }
@@ -367,18 +367,18 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return _isLastReference;
     }
 
-    private bool IsPrintedTokenName(SyntaxNode location, string value)
+    internal static bool IsPrintedTokenName(CardEntity? card, string value)
     {
-        if (CardAt(location) is not { } card || !CreatureTokenEffectFamily.IsStatedName(value)) return false;
+        if (card is null || !CreatureTokenEffectFamily.IsStatedName(value)) return false;
         var creation = $"{value}, a legendary ";
         return PrintedLines.Of(card).Any(line => line.RecordText.Contains(" create " + creation, StringComparison.Ordinal)
             || line.RecordText.Contains("Create " + creation, StringComparison.Ordinal));
     }
 
     // A search operand comes from the same active reader as the definition. Only the exact printed name is data.
-    private bool IsPrintedSearchName(SyntaxNode location, string value)
+    internal static bool IsPrintedSearchName(CardEntity? card, string value)
     {
-        if (CardAt(location) is not { } card) return false;
+        if (card is null) return false;
         var reader = new TriggeredLineFamily();
         return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
             && TriggeredLineFamily.Frame(reading) is { Effect: EffectDef.SearchForLands { Finds: var finds } }
@@ -393,9 +393,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     }
 
     /// <summary>A choice of a printed vote, as the vote reader takes it from the card.</summary>
-    private bool IsPrintedVoteWord(SyntaxNode location, string value)
+    internal static bool IsPrintedVoteWord(CardEntity? card, string value)
     {
-        if (CardAt(location) is not { } card) return false;
+        if (card is null) return false;
         var reader = new VoteSpellFamily();
         return PrintedLines.Of(card).Any(line => reader.Read(card, line)?.Parameters.Split('/').Contains(value) == true);
     }
@@ -439,15 +439,15 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return result;
     }
 
-    private static bool IsManaCost(string value) => value.EndsWith('}') && ManaCostFamily.IsCost(value);
+    internal static bool IsManaCost(string value) => value.EndsWith('}') && ManaCostFamily.IsCost(value);
 
-    private static bool IsPlainKeyword(string value) => Keywords.TryGetValue(value, out var printed) && value == printed;
+    internal static bool IsPlainKeyword(string value) => Keywords.TryGetValue(value, out var printed) && value == printed;
 
-    private static bool IsProtection(string value) => value.StartsWith(KeywordNames.ProtectionPrefix, StringComparison.Ordinal)
+    internal static bool IsProtection(string value) => value.StartsWith(KeywordNames.ProtectionPrefix, StringComparison.Ordinal)
         && ProtectionQuality.Parse(value) is { Count: > 0 } qualities && qualities.All(quality => quality.IsKnown);
 
     // A noun the cost grammar reads back into the same cost ("another creature or artifact"), never a sentence.
-    private static bool IsSacrificeNoun(string value)
+    internal static bool IsSacrificeNoun(string value)
     {
         var fixture = WriterTestKit.Row("Zz Fixture");
         return Grammar.Engine.Start(fixture).Read<CostDef>(NodeKind.Cost, new Phrase($"Sacrifice {value}", fixture))
@@ -459,6 +459,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
 
     [GeneratedRegex(@"^(?:\{[WUBRGC]\})+\z")]
     private static partial Regex ProducedMana();
+
+    internal static bool IsProducedMana(string value) => ProducedMana().IsMatch(value);
 
     private static (Type Owner, Call[] Calls) Constructor(Type owner, string parameter, Rule rule) =>
         Constructor(owner, (parameter, rule));

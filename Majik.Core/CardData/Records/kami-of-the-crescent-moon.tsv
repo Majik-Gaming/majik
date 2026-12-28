@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kami of the Crescent Moon	hash	6129b2175928b095	
+Kami of the Crescent Moon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Legendary Creature — Spirit 1/3
+Kami of the Crescent Moon	1	family:triggered(watched-event;At the beginning of each player's draw step^ that player draws an additional card.)	At the beginning of each player's draw step, that player draws an additional card.

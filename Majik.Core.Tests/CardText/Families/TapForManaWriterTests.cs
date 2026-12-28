@@ -235,10 +235,11 @@ public sealed class TapForManaWriterTests
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.Run("--card", name);
+        var run = folder.RunData("--card", name);
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
-        folder.Read(DefinitionGenerator.ClassName(name) + ".cs").Should().Contain(calls);
+        folder.ReadDefinition(name).Should().Be(Written(Pool(name)).Definition);
+        FileOf(Pool(name)).Should().Contain(calls);
     }
 }

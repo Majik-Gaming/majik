@@ -12,11 +12,11 @@ internal sealed class PlayersDrawRow : TriggerInstructionRow
 
     internal override string Id => "players-draw";
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw;
+    internal override bool Records(EffectDef effect) => effect is EffectDef.PlayersDraw { Who: not Drawers.TriggeringPlayer };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.PlayersDraw
     {
-        Who: Drawers.Each each, Count: QuantityDef.Fixed { Value: var cards }, CountedByDrawer: false,
+        Who: Drawers.Each each, Count: QuantityDef.Fixed { Value: var cards }, CountedByDrawer: false, Additional: false,
     } && (each.Group == DamagedPlayers.Each ? cards is 1 or 2 : cards == 1);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)

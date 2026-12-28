@@ -1,0 +1,117 @@
+name: Packed definition suites
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/packed-definition-suites.yml'
+      - 'Majik.Console/Commands/DefinitionFiles.cs'
+      - 'Majik.Console/Commands/GenerateDefinitionsCommand.cs'
+      - 'Majik.Console/Commands/ReplaceFactoriesCommand.cs'
+      - 'Majik.Core/CardData/DefinitionCatalog.cs'
+      - 'Majik.Core/CardData/GeneratedCardInventory.cs'
+      - 'Majik.Core/CardText/DefinitionOutput.cs'
+      - 'Majik.Core/CardText/DefinitionSource.cs'
+      - 'Majik.Core/CardData/NamedCardFactory.cs'
+      - 'Majik.Core/Definitions/Metadata/**'
+      - 'Majik.Core/Definitions/Storage/**'
+      - 'Majik.Core/Majik.Core.csproj'
+      - 'Majik.DefinitionPack*/**'
+      - 'Majik.TestSupport/PackedDefinitionTestSetup.cs'
+      - 'Majik.*Tests/PackedDefinitionsInitializer.cs'
+      - 'Majik.TestSupport/GeneratedDefinitionTestFiles.cs'
+      - 'Majik.Core.Tests/Definitions/DefinitionPackGuardTests.cs'
+      - 'Majik.Core.Tests/CardText/GeneratedDataReview.cs'
+      - 'Majik.Core.Tests/CardText/StoredDefinitionRecords.cs'
+
+concurrency:
+  group: packed-definition-suites-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
+jobs:
+  definition-text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build the definition proof
+        run: dotnet build Majik.Core.Tests --configuration Release
+      - name: Export and compare two fresh sets of definition texts
+        shell: bash
+        run: |
+          for set in first second; do
+            MAJIK_EXPORT_DEFINITION_TEXTS="$RUNNER_TEMP/$set" \
+              dotnet test Majik.Core.Tests --no-build --configuration Release \
+                --filter FullyQualifiedName~DefinitionPackGuardTests.EveryGeneratedDeclarationRoundTripsThroughOnePack \
+                --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true | tee "$RUNNER_TEMP/$set.log"
+            grep -m1 'definition texts:' "$RUNNER_TEMP/$set.log" >> "$GITHUB_STEP_SUMMARY"
+          done
+          diff -qr "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: definition-texts
+          path: ${{ runner.temp }}/first
+          if-no-files-found: error
+          retention-days: 3
+
+  packed-suites:
+    needs: definition-text
+    permissions:
+      contents: read
+      issues: read
+    name: Packed definitions (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Majik.Core.Tests, Majik.Core.Api.Tests, Majik.Bot.Tests]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build test project
+        run: dotnet build ${{ matrix.project }} --configuration Release
+      - uses: actions/download-artifact@v8
+        with:
+          name: definition-texts
+          path: ${{ runner.temp }}/definition-texts
+      - name: Test with generated cards from definition text
+        env:
+          MAJIK_TEST_PACKED_DEFINITIONS: '1'
+          MAJIK_TEST_DEFINITION_TEXTS: ${{ runner.temp }}/definition-texts
+          GITHUB_TOKEN: ${{ github.token }}
+          # A pull request is checked out merged into main, as in ci.yml: HEAD^1 is that main.
+          MAJIK_RATCHET_BASE: HEAD^1
+        run: |
+          mv Majik.Core/CardData/Defined/Generated "$RUNNER_TEMP/compiled-definitions"
+          test=(dotnet test "${{ matrix.project }}" --no-build --configuration Release --verbosity quiet
+            --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none)
+          if [[ "${{ matrix.project }}" == Majik.Bot.Tests ]]; then
+            # The gate reads process-wide probes. Run it in its own testhost, as in CI.
+            status=0
+            "${test[@]}" --filter "Category!=FullGameGate" --logger trx \
+              --results-directory "$RUNNER_TEMP/packed-trx" -- RunConfiguration.TreatNoTestsAsError=true || status=1
+            MAJIK_GATE_ITEM_STATE=warn "${test[@]}" --filter "Category=FullGameGate" --logger trx \
+              --results-directory "$RUNNER_TEMP/packed-trx" -- RunConfiguration.TreatNoTestsAsError=true || status=1
+            exit "$status"
+          fi
+          "${test[@]}" --logger trx --results-directory "$RUNNER_TEMP/packed-trx" -- RunConfiguration.TreatNoTestsAsError=true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: packed-trx-${{ matrix.project }}
+          path: ${{ runner.temp }}/packed-trx

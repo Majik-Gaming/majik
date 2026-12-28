@@ -87,10 +87,13 @@ public static class TapCostPolicy
             return true;
         }
 
-        return TryChoose(request, out answer);
+        return TryChoose(request, game, out answer);
     }
 
-    public static bool TryChoose(ChoiceRequest request, out IReadOnlyList<object> answer)
+    public static bool TryChoose(ChoiceRequest request, out IReadOnlyList<object> answer) =>
+        TryChoose(request, game: null, out answer);
+
+    private static bool TryChoose(ChoiceRequest request, GameContext? game, out IReadOnlyList<object> answer)
     {
         ArgumentNullException.ThrowIfNull(request);
         answer = Array.Empty<object>();
@@ -110,6 +113,7 @@ public static class TapCostPolicy
             && SpareForResolution(payer, candidates) is { } spare && spare.Count >= requirement.Count)
             candidates = spare;
         var cheapest = candidates.OrderBy(Keeps)
+            .ThenBy(p => game is null ? 0 : CastJudge.RecurringDrawTapCost(game, p))
             .ThenBy(p => p.GetEffectivePower() + p.GetEffectiveToughness())
             .ToList();
         if (requirement.TotalPower is not { } needed)

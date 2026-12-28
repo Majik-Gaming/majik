@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -78,13 +79,11 @@ public sealed class ArtifactSacrificeDrawWriterTests
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.Run("--card", "Courier's Capsule");
+        var run = folder.RunData("--card", "Courier's Capsule");
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
-        folder.Read("CouriersCapsule.cs").Should().Contain(
-                "ArtifactSacrificeDraw.Definition(new CostDef.Mana(\"{1}{U}\"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact, 2)")
-            .And.NotContain("Sacrifice this artifact: Draw");
+        folder.ReadDefinition("Courier's Capsule").Should().Be(RequiredCard.Definition("Courier's Capsule"));
     }
 
     // A card with a second line no family reads is refused whole, never written without it.
