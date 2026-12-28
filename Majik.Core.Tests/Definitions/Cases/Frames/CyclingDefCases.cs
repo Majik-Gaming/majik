@@ -59,7 +59,7 @@ internal sealed class LifePriceCase : RecordCase<CostDef.Life>
 {
     protected override CostDef.Life Make() => new(2);
     internal override IEnumerable<object> Different() => [new CostDef.Life(3)];
-    internal override IEnumerable<Action> Refused() => [() => _ = new CostDef.Life(-1)];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new CostDef.Life(-1))];
 }
 
 internal sealed class LifeForCommanderIdentityCase : RecordCase<CostDef.LifeForCommanderIdentity>

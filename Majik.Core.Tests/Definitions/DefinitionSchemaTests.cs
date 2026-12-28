@@ -1,0 +1,109 @@
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
+using Xunit;
+
+namespace Majik.Core.Tests.Definitions;
+
+/// <summary>Plants definition types in a separate type universe and checks how schema binding fails.</summary>
+
+[Trait("Category", "Guard")]
+public sealed class DefinitionSchemaTests
+{
+    [Theory]
+    [InlineData(typeof(NoConstructor), "construction")]
+    [InlineData(typeof(Ambiguous), "construction")]
+    [InlineData(typeof(Uncovered), "Extra")]
+    [InlineData(typeof(WithDelegate), "Operation")]
+    [InlineData(typeof(WithOutsider), "State")]
+    public void InvalidShapesAreRefusedByName(Type type, string problem)
+    {
+        var schema = new DefinitionSchema([type]);
+        var error = Assert.Throws<InvalidOperationException>(() => schema.Get(type));
+        Assert.Contains(type.Name, error.Message, StringComparison.Ordinal);
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OnlyTypesInTheClosedSetCanBeResolved()
+    {
+        var schema = new DefinitionSchema([typeof(Ordinary)]);
+        Assert.Throws<InvalidOperationException>(() => schema.Get(typeof(Outsider)));
+        Assert.Throws<InvalidOperationException>(() => schema.Resolve(typeof(IDefinitionData), typeof(Ordinary).FullName!));
+        Assert.Throws<InvalidOperationException>(() => schema.Resolve(typeof(object), nameof(Ordinary)));
+    }
+
+    [Fact]
+    public void ATagMustBeUniqueWithinItsSlot()
+    {
+        var schema = new DefinitionSchema([typeof(SchemaTagFixture.Same), typeof(SchemaFixtureB.SchemaTagFixture.Same)]);
+        var error = Assert.Throws<InvalidOperationException>(() => schema.Resolve(typeof(IDefinitionData), "SchemaTagFixture.Same"));
+        Assert.Contains(typeof(SchemaTagFixture.Same).FullName!, error.Message, StringComparison.Ordinal);
+        Assert.Contains(typeof(SchemaFixtureB.SchemaTagFixture.Same).FullName!, error.Message, StringComparison.Ordinal);
+        Assert.Equal(typeof(SchemaTagFixture.Same), schema.Resolve(typeof(SchemaTagFixture.Same), "SchemaTagFixture.Same"));
+    }
+
+    [Fact]
+    public async Task APrivatePositionalRecordGetsOnePlanEvenWhenFirstUsedConcurrently()
+    {
+        var schema = new DefinitionSchema([typeof(Ordinary)]);
+        Assert.True(schema.Types.Contains(typeof(Ordinary)));
+        var plans = await Task.WhenAll(Task.Run(() => schema.Get(typeof(Ordinary))), Task.Run(() => schema.Get(typeof(Ordinary))));
+        Assert.Same(plans[0], plans[1]);
+        var value = new Ordinary(2);
+        Assert.Equal(value, plans[0].Construct(plans[0].TakeApart(value)));
+    }
+
+    [Fact]
+    public void AnExplicitSingletonKeepsItsIdentity()
+    {
+        var shape = new DefinitionSchema([typeof(Singleton)]).Get(typeof(Singleton));
+        Assert.Same(Singleton.Only, shape.Construct(shape.TakeApart(Singleton.Only)));
+    }
+
+    [Fact]
+    public void DefaultsComeFromTheConstructorAndItsInitializers()
+    {
+        var schema = new DefinitionSchema([typeof(Defaulted)]);
+        var shape = schema.Get(typeof(Defaulted));
+        var value = new Defaulted(8) { Label = "edited", Required = true };
+        var defaults = shape.Defaults(shape.TakeApart(value));
+
+        Assert.Equal(3, defaults[nameof(Defaulted.Number)]);
+        Assert.Equal("8", defaults[nameof(Defaulted.Label)]);
+        Assert.False(defaults.ContainsKey(nameof(Defaulted.Required)));
+
+        var supplied = new Dictionary<string, object?> { [nameof(Defaulted.Required)] = true };
+        Assert.Equal(new Defaulted { Required = true }, shape.Construct(supplied));
+        supplied.Clear();
+        Assert.Throws<InvalidOperationException>(() => shape.Construct(supplied));
+    }
+
+    private sealed record Defaulted(int Number = 3) : IDefinitionData
+    {
+        public string Label { get; init; } = Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        public required bool Required { get; init; }
+    }
+
+    private sealed record Ordinary(int Value) : IDefinitionData;
+    private sealed record NoConstructor : IDefinitionData { private NoConstructor() { } }
+    private sealed record Ambiguous(int Value, int Count) : IDefinitionData
+    {
+        public Ambiguous(int value) : this(value, 0) { }
+        public int Count { get; init; } = Count;
+    }
+    private sealed record Uncovered(int Value) : IDefinitionData { public int Extra { get; } = Value + 1; }
+    private sealed record WithDelegate(Action Operation) : IDefinitionData;
+    private sealed record WithOutsider(Outsider State) : IDefinitionData;
+    private sealed class Outsider;
+    private sealed class Singleton : IDefinitionData
+    {
+        private Singleton() { }
+        [DefinitionConstructor]
+        public static Singleton Only { get; } = new();
+    }
+}
+
+internal static class SchemaTagFixture
+{
+    internal sealed record Same : IDefinitionData;
+}

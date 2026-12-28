@@ -16,13 +16,13 @@ internal sealed class CostDefTapPermanentsCase : RecordCase<CostDef.TapPermanent
     ];
 
     // A count the card cannot print in words, a number the noun does not agree with, and a word that names nothing.
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new CostDef.TapPermanents(0, "creatures"),
-        () => _ = new CostDef.TapPermanents(11, "creatures"),
-        () => _ = new CostDef.TapPermanents(1, "creatures"),
-        () => _ = new CostDef.TapPermanents(2, "creature"),
-        () => _ = new CostDef.TapPermanents(1, "thing"),
-        () => _ = new CostDef.TapPermanents(1, " "),
+        Refuse(() => new CostDef.TapPermanents(0, "creatures")),
+        Refuse(() => new CostDef.TapPermanents(11, "creatures")),
+        Refuse(() => new CostDef.TapPermanents(1, "creatures")),
+        Refuse(() => new CostDef.TapPermanents(2, "creature")),
+        Refuse(() => new CostDef.TapPermanents(1, "thing")),
+        Refuse(() => new CostDef.TapPermanents(1, " ")),
     ];
 }

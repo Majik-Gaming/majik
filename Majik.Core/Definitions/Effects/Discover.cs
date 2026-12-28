@@ -3,6 +3,7 @@ using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Keywords;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Definitions;
 
@@ -10,18 +11,22 @@ public abstract partial record EffectDef
 {
     /// <summary>CR 701.57, 608.2c. The controller discovers the given amount, then the
     /// follow-up instruction can read that discovery's result.</summary>
+    [method: DefinitionConstructor]
     public sealed record Discover(QuantityDef Amount) : EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
         public QuantityDef Amount { get; } = CheckAmount(Amount);
 
-        internal EffectDef? Then { get; }
+        private readonly EffectDef? _then;
 
-        internal Discover(QuantityDef amount, EffectDef then) : this(amount)
+        internal EffectDef? Then
         {
-            Then = then ?? throw new ArgumentNullException(nameof(then));
+            get => _then;
+            init => _then = value ?? throw new ArgumentNullException("then");
         }
+
+        internal Discover(QuantityDef amount, EffectDef then) : this(amount) => Then = then;
 
         private static QuantityDef CheckAmount(QuantityDef amount)
         {

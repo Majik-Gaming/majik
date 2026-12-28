@@ -9,7 +9,7 @@ internal sealed class CostDefTapTotalPowerCase : RecordCase<CostDef.TapTotalPowe
 
     internal override IEnumerable<object> Different() => [new CostDef.TapTotalPower(2, crews: true), new CostDef.TapTotalPower(3)];
 
-    internal override IEnumerable<Action> Refused() => [() => _ = new CostDef.TapTotalPower(0, crews: true)];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new CostDef.TapTotalPower(0, crews: true))];
 }
 
 /// <summary>The example of <see cref="EffectDef.BecomeCrewed"/> (#6450).</summary>

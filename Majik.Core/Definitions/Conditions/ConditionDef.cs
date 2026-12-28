@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Definitions;
 
@@ -244,6 +245,7 @@ public abstract partial record ConditionDef : IDefinitionData
         public GreatestMeasure By { get; } = By == GreatestMeasure.ManaValue || Of == CardType.Creature
             ? By : throw new ArgumentException($"A permanent is compared by {By} only among creatures.", nameof(By));
 
+        [DefinitionDerived("The initializer builds the filter from Of and By.")]
         private readonly ObjectFilter _filter = ObjectFilter.YouControlTheGreatest(Of, By);
 
         internal override ObjectFilter AsFilter() => _filter;

@@ -12,5 +12,5 @@ internal sealed class EffectDefTogetherCase : RecordCase<EffectDef.Together>
 
     internal override IEnumerable<object> Different() => [new EffectDef.Together(Seq.Of(Pump, Control))];
 
-    internal override IEnumerable<Action> Refused() => [() => _ = new EffectDef.Together(Seq.Of(Control))];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new EffectDef.Together(Seq.Of(Control)))];
 }

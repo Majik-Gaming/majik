@@ -1,0 +1,26 @@
+namespace Majik.Core.Definitions.Storage;
+
+/// <summary>Chooses a validated constructor, static factory or static singleton property.</summary>
+[AttributeUsage(AttributeTargets.Constructor | AttributeTargets.Method | AttributeTargets.Property)]
+internal sealed class DefinitionConstructorAttribute : Attribute;
+
+/// <summary>Maps a field or parameter to its semantic property, or includes a projected property.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.Property)]
+internal sealed class DefinitionMemberAttribute(string? name = null) : Attribute
+{
+    public string? Name { get; } = name;
+}
+
+/// <summary>Documents stored state that construction recovers from the semantic members.</summary>
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+internal sealed class DefinitionDerivedAttribute(string reason) : Attribute
+{
+    public string Reason { get; } = reason;
+}
+
+/// <summary>Identifies a runtime-only variant of a type shared with definition data.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
+internal sealed class DefinitionRuntimeOnlyAttribute(string reason) : Attribute
+{
+    public string Reason { get; } = reason;
+}

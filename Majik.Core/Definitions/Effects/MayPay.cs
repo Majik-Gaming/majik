@@ -8,6 +8,7 @@ using Majik.Core.Primitives;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Definitions;
 
@@ -30,6 +31,7 @@ public abstract partial record EffectDef
             Then = then;
         }
 
+        [DefinitionDerived("The constructor parses the resolution price.")]
         private readonly ManaCost? _mana;
 
         public CostDef Price { get; }

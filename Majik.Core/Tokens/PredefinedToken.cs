@@ -1,5 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.ValueObjects;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Tokens;
 
@@ -36,13 +37,16 @@ public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPri
     public string Name { get; }
 
     /// <summary>The rule that defines it.</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public string Rule { get; }
 
     /// <summary>Its card type. No predefined token has a mana cost or a
     /// supertype.</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public CardType Type { get; }
 
     /// <summary>Its subtypes, as the rule lists them ("Aura Role").</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public IReadOnlyList<CardSubtype> Subtypes { get; }
 
     /// <summary>The subtype that tells it from the others: Treasure, Role,
@@ -51,6 +55,7 @@ public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPri
 
     /// <summary>The name its rule gives it ("named Walker", "named Cursed");
     /// null when the rule gives none.</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public string? StatedName { get; }
 
     /// <summary>The name of the token object: the one its rule states, else
@@ -58,16 +63,20 @@ public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPri
     public string TokenName => StatedName ?? TokenFactory.UnstatedName(Subtypes);
 
     /// <summary>Its power and toughness, when it is a creature.</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public (int Power, int Toughness)? Size { get; }
 
     /// <summary>Its colors. Every predefined token but the Walker is colorless.</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public IReadOnlyList<ManaColor> Colors { get; }
 
     /// <summary>Its rules text, as the rule quotes it; a token with two
     /// quoted abilities has a line for each. Empty for a token with none.</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public string AbilityText { get; }
 
     /// <summary>The other face of a double-faced token (CR 111.10i); else null.</summary>
+    [DefinitionDerived("The canonical token registry supplies this characteristic by name.")]
     public PredefinedTokenFace? BackFace { get; }
 
     /// <summary>Whether it is an Aura, created attached to a permanent
@@ -158,6 +167,7 @@ public sealed class PredefinedToken : Definitions.IDefinitionData, CardData.IPri
         new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>The token of this name.</summary>
+    [DefinitionConstructor]
     public static PredefinedToken Named(string name) => All.Single(t => t.Name == name);
 
     /// <summary>The token of this name, or null.</summary>

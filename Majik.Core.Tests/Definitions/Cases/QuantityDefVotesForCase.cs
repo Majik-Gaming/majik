@@ -8,9 +8,9 @@ internal sealed class QuantityDefVotesForCase : RecordCase<QuantityDef.VotesFor>
 
     internal override IEnumerable<object> Different() => [new QuantityDef.VotesFor("free")];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new QuantityDef.VotesFor(" "),
-        () => _ = new QuantityDef.VotesFor(null!),
+        Refuse(() => new QuantityDef.VotesFor(" ")),
+        Refuse(() => new QuantityDef.VotesFor(null!)),
     ];
 }

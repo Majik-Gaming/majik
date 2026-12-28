@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Layers;
 
@@ -72,6 +73,7 @@ public abstract record LayerPart
     internal virtual CharacteristicSet Reads => CharacteristicSet.All;
 
     /// <summary>Layer 1a (CR 613.2a) — the object becomes a copy.</summary>
+    [DefinitionRuntimeOnly("A copy snapshot made from a particular object in a game.")]
     public sealed record Copy(CopySpec Spec) : LayerPart
     {
         internal override Sublayer Sublayer => Sublayer.Copy;
@@ -242,6 +244,7 @@ public abstract record LayerPart
     /// legacy adapter (<see cref="Legacy.LegacyBoard"/>); each port (structural
     /// steps 6.6 to 6.9) removes one, and step 6.15 removes the type.
     /// </summary>
+    [DefinitionRuntimeOnly("An executable characteristics callback.")]
     public sealed record Opaque : LayerPart
     {
         private readonly Sublayer _sublayer;
@@ -355,6 +358,7 @@ public abstract record TextChange
     public static TextChange Custom(Func<ObjectCharacteristics, EffectScope, ObjectCharacteristics> rewrite) =>
         new CustomText(StaticFunction.Require(rewrite, nameof(rewrite)));
 
+    [DefinitionRuntimeOnly("An executable text change callback.")]
     private sealed record CustomText(Func<ObjectCharacteristics, EffectScope, ObjectCharacteristics> Rewrite) : TextChange
     {
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context) =>

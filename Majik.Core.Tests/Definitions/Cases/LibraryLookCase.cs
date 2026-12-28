@@ -13,9 +13,9 @@ internal sealed class LibraryLookCase : RecordCase<EffectDef.LibraryLook>
         new EffectDef.LibraryLook(LibraryOperation.Scry, QuantityDef.Of(3)),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.LibraryLook(LibraryOperation.Draw, QuantityDef.Of(1)),
-        () => _ = new EffectDef.LibraryLook(LibraryOperation.Scry, null!),
+        Refuse(() => new EffectDef.LibraryLook(LibraryOperation.Draw, QuantityDef.Of(1))),
+        Refuse(() => new EffectDef.LibraryLook(LibraryOperation.Scry, null!)),
     ];
 }

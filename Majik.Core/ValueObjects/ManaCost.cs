@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.ValueObjects;
 
@@ -11,31 +12,37 @@ public class ManaCost : IEquatable<ManaCost>
     /// <summary>
     /// Generic mana count (colorless).
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int Generic { get; }
 
     /// <summary>
     /// White mana count.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int White { get; }
 
     /// <summary>
     /// Blue mana count.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int Blue { get; }
 
     /// <summary>
     /// Black mana count.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int Black { get; }
 
     /// <summary>
     /// Red mana count.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int Red { get; }
 
     /// <summary>
     /// Green mana count.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int Green { get; }
 
     /// <summary>
@@ -53,6 +60,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// (CR 107.4b). As a produced-mana descriptor this marks the unit colorless
     /// (Eye of Ugin, Wastes, Karn's Bastion).</para>
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int Colorless { get; }
 
     /// <summary>
@@ -63,6 +71,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// that reduces or replaces generic mana touches it. Code that asks how
     /// much generic mana a cost has reads <see cref="PlainGeneric"/>.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int Snow { get; }
 
     /// <summary>CR 107.4b — the generic mana any mana pays: <see cref="Generic"/>
@@ -74,6 +83,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// symbol is paid with the announced value of X (CR 107.3, 601.2f), so
     /// {X}{X} with X = 2 is four generic mana.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public int XSymbols { get; }
 
     /// <summary>
@@ -86,6 +96,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// to <see cref="TotalValue"/> except {2/W}-style where the higher
     /// generic alternative is used (CR 202.3f).
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public IReadOnlyList<HybridPip> HybridPips { get; } = Array.Empty<HybridPip>();
 
     /// <summary>
@@ -95,11 +106,13 @@ public class ManaCost : IEquatable<ManaCost>
     /// by its first colour, with its other colour in
     /// <see cref="PhyrexianPartners"/>: mana of either colour or 2 life pays it.
     /// </summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public IReadOnlyList<ManaColor> PhyrexianPips { get; } = Array.Empty<ManaColor>();
 
     /// <summary>CR 107.4f — for each of <see cref="PhyrexianPips"/>, the other
     /// colour of a hybrid Phyrexian pip, or <see cref="ManaColor.Generic"/> for
     /// a pip of one colour. Empty when no pip is hybrid.</summary>
+    [DefinitionDerived("Parsing the brace mana symbols rebuilds this part of the cost.")]
     public IReadOnlyList<ManaColor> PhyrexianPartners { get; } = Array.Empty<ManaColor>();
 
     private ManaColor PartnerOf(int pip) => pip < PhyrexianPartners.Count ? PhyrexianPartners[pip] : ManaColor.Generic;
@@ -117,6 +130,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// <see cref="PayPhyrexian"/> raises the mana it leaves back to this
     /// minimum, since a pip paid with life is not mana. 0 when none applies.
     /// </summary>
+    [DefinitionDerived("A parsed cost has no payment minimum; BraceText refuses adjusted costs.")]
     public int MinimumTotal { get; private init; }
 
     /// <summary>This cost, with the minimum its total was raised to kept for
@@ -141,6 +155,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// </summary>
     public bool IsZero => TotalValue == 0 && !HasX;
 
+    [DefinitionDerived("Resolved payment choices are computed lazily from the mana symbols.")]
     private IReadOnlyList<ManaCost>? _hybridResolutions;
 
     /// <summary>
@@ -163,6 +178,7 @@ public class ManaCost : IEquatable<ManaCost>
     internal int MaximumManaPayment => Math.Max(MinimumTotal, TotalValue);
 
     internal bool HasSpendColors => SpendColors.Length != 0;
+    [DefinitionDerived("Spend colors belong to a live payment; BraceText refuses adjusted costs.")]
     private ImmutableArray<ManaColor> SpendColors { get; init; } = [];
 
     internal ManaCost ForPaymentBy(Players.Player player)
@@ -288,7 +304,8 @@ public class ManaCost : IEquatable<ManaCost>
     /// Create a mana cost from a string representation.
     /// Examples: "3", "2RR", "1WU", "X", "3XRR"
     /// </summary>
-    public static ManaCost Parse(string manaCost)
+    [DefinitionConstructor]
+    public static ManaCost Parse([DefinitionMember(nameof(BraceText))] string manaCost)
     {
         if (string.IsNullOrWhiteSpace(manaCost))
         {
@@ -774,6 +791,10 @@ public class ManaCost : IEquatable<ManaCost>
 
         return string.Join("", parts);
     }
+
+    [DefinitionMember]
+    private string BraceText => MinimumTotal == 0 && !HasSpendColors ? ToBraceString()
+        : throw new InvalidOperationException("A definition holds a printed mana cost, before payment adjustments.");
 
     /// <summary>
     /// CR 107.4 — the cost in mana-symbol (brace) form, the one shape mana costs

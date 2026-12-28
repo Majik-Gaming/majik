@@ -11,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using LiveGame = Majik.Core.Game.Game;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Layers.Legacy;
 
@@ -972,6 +973,7 @@ internal static class LegacyBoard
     }
 
     /// <summary>The objects a legacy effect says it applies to, asked of the effect itself.</summary>
+    [DefinitionRuntimeOnly("A legacy effect and its captured candidates are bound to a game.")]
     private sealed record AffectedByLegacyEffect(ContinuousEffect Effect, IReadOnlyList<Captured> Candidates) : ViewSelector
     {
         /// <summary>It asks the live game, never the view.</summary>
@@ -990,6 +992,7 @@ internal static class LegacyBoard
     }
 
     /// <summary>A number a legacy closure computes from the live game.</summary>
+    [DefinitionRuntimeOnly("A legacy ability calculation bound to a live permanent.")]
     private sealed record LegacyQuantity(
         Func<CharacteristicContext, int> Value, Permanent Bearer, ContinuousEffectsService? Layers) : Quantity
     {

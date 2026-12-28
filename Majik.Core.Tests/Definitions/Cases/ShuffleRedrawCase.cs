@@ -14,6 +14,6 @@ internal sealed class ShuffleRedrawCase : RecordCase<EffectDef.ShuffleRedraw>
         new EffectDef.ShuffleRedraw(new Drawers.Each(DamagedPlayers.Each), ShuffleSources.HandAndGraveyard, null),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
-        [() => _ = new EffectDef.ShuffleRedraw(null, ShuffleSources.Hand, -1)];
+    internal override IEnumerable<RefusedDefinition> Refused() =>
+        [Refuse(() => new EffectDef.ShuffleRedraw(null, ShuffleSources.Hand, -1))];
 }

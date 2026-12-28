@@ -16,8 +16,8 @@ internal sealed class ActivationCostReductionCase : RecordCase<ActivationCostRed
         yield return new ActivationCostReduction(1, Quantity.Count(Selector.Permanents(ObjectFilter.YouControl)));
     }
 
-    internal override IEnumerable<Action> Refused()
+    internal override IEnumerable<RefusedDefinition> Refused()
     {
-        yield return () => new ActivationCostReduction(0, Make().Count);
+        yield return Refuse(() => new ActivationCostReduction(0, Make().Count));
     }
 }

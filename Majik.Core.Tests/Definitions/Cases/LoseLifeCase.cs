@@ -14,11 +14,11 @@ internal sealed class LoseLifeCase : RecordCase<EffectDef.LoseLife>
         new EffectDef.LoseLife(LifeLosers.Target, QuantityDef.Of(2), 1),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.LoseLife((LifeLosers)9, QuantityDef.Of(1)),
-        () => _ = new EffectDef.LoseLife(LifeLosers.You, null!),
-        () => _ = new EffectDef.LoseLife(LifeLosers.You, QuantityDef.Of(1), 1),
-        () => _ = new EffectDef.LoseLife(LifeLosers.Target, QuantityDef.Of(1), -1),
+        Refuse(() => new EffectDef.LoseLife((LifeLosers)9, QuantityDef.Of(1))),
+        Refuse(() => new EffectDef.LoseLife(LifeLosers.You, null!)),
+        Refuse(() => new EffectDef.LoseLife(LifeLosers.You, QuantityDef.Of(1), 1)),
+        Refuse(() => new EffectDef.LoseLife(LifeLosers.Target, QuantityDef.Of(1), -1)),
     ];
 }

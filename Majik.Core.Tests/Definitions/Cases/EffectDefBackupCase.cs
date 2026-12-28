@@ -17,12 +17,12 @@ internal sealed class EffectDefBackupCase : RecordCase<EffectDef.Backup>
         new EffectDef.Backup(1, Granted("Lifelink", "Flying")),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.Backup(0, Granted("Flying")),
-        () => _ = new EffectDef.Backup(1, Granted()),
-        () => _ = new EffectDef.Backup(1, Granted("Backup")),
-        () => _ = new EffectDef.Backup(1, Granted("Ward")),
-        () => _ = new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Toxic") { Value = 1 })),
+        Refuse(() => new EffectDef.Backup(0, Granted("Flying"))),
+        Refuse(() => new EffectDef.Backup(1, Granted())),
+        Refuse(() => new EffectDef.Backup(1, Granted("Backup"))),
+        Refuse(() => new EffectDef.Backup(1, Granted("Ward"))),
+        Refuse(() => new EffectDef.Backup(1, Seq.Of<AbilityDef>(new AbilityDef.Keyword("Toxic") { Value = 1 }))),
     ];
 }

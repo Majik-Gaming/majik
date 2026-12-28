@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Definitions;
 
@@ -16,6 +17,7 @@ public sealed record FixedMonstrosityDef : FrameDef
     public string Mana { get; }
     public int Count { get; }
 
+    [DefinitionDerived("The constructor builds the activation from Mana and Count.")]
     internal ActivatedAbilityDef Activation { get; }
 
     internal override void Materialize(FrameBuildContext context) =>

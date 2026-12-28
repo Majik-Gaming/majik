@@ -18,5 +18,5 @@ internal sealed class KickedEntryCountersDefCase : FrameCase<KickedEntryCounters
         [new KickedEntryCountersDef(3, "Trample", "Cast Fixture"), new KickedEntryCountersDef(2, null, "Cast Fixture"),
             new KickedEntryCountersDef(2, "Trample", "Another Fixture")];
 
-    internal override IEnumerable<Action> Refused() => [() => _ = new KickedEntryCountersDef(0, null, "Cast Fixture")];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new KickedEntryCountersDef(0, null, "Cast Fixture"))];
 }

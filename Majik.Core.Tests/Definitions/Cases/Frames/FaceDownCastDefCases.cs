@@ -15,11 +15,11 @@ internal sealed class FaceDownCastDefCase : NoGeneratedCardYetFrameCase<FaceDown
         new FaceDownCastDef(FaceDownKind.Morph, new("{0}")),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new FaceDownCastDef(FaceDownKind.Morph, new("{X}{B}{B}")),
-        () => _ = new FaceDownCastDef(FaceDownKind.Morph, new("{1}{1}")),
-        () => _ = new FaceDownCastDef(FaceDownKind.Morph, new("2W")),
-        () => _ = new FaceDownCastDef((FaceDownKind)99, new("{2}")),
+        Refuse(() => new FaceDownCastDef(FaceDownKind.Morph, new("{X}{B}{B}"))),
+        Refuse(() => new FaceDownCastDef(FaceDownKind.Morph, new("{1}{1}"))),
+        Refuse(() => new FaceDownCastDef(FaceDownKind.Morph, new("2W"))),
+        Refuse(() => new FaceDownCastDef((FaceDownKind)99, new("{2}"))),
     ];
 }

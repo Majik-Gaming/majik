@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Definitions;
 
@@ -55,6 +56,16 @@ public abstract partial record EffectDef
             Players = players;
             Amount = amount;
         }
+        [DefinitionConstructor]
+        private static DealDamage FromDefinition(QuantityDef amount, Affected? recipient = null, Affected? dealer = null,
+            DamagedPlayers players = DamagedPlayers.None)
+        {
+            if (recipient is null && players != DamagedPlayers.None)
+                return dealer is null ? new(players, amount)
+                    : throw new ArgumentException("Player-only damage cannot name an explicit dealer.", nameof(dealer));
+            return new DealDamage(recipient!, amount, dealer) { Players = players };
+        }
+
         // Every creature and each opponent.
         internal override bool HasChapterGame => Players == DamagedPlayers.Opponents && Amount is QuantityDef.Fixed
             && Recipient == new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), distributive: true);

@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Targeting;
+using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Layers;
 
@@ -341,6 +342,7 @@ public abstract record Quantity
         public override int GetHashCode() => HashCode.Combine(Kind, Bands.Length);
     }
 
+    [DefinitionRuntimeOnly("An executable quantity callback.")]
     internal sealed record CustomQuantity(Func<EffectScope, ObjectRef, int> Value) : Quantity
     {
         public override int Evaluate(EffectScope scope, ObjectRef affected) => Value(scope, affected);

@@ -25,6 +25,7 @@ public static class Registry
         new RenameCastPrice(),
         new CardsWithRules(),
         new DefinitionRecordCases(),
+        new DefinitionRefusals(),
         new AttachActivationFixtures(),
         new PlaceManaSourceFixtures(),
         new DepartureCases(),
