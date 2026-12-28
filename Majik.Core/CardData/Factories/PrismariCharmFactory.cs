@@ -239,7 +239,7 @@ public static class PrismariCharmFactory
 
             // CR 608.2b — target must still be a permanent on the battlefield.
             if (resolved is not Permanent target) return;
-            if (target.Zone != ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
 
             // Nonland gate (Disperse-style). Lands are NOT legal targets.
             if (CurrentCharacteristics.HasType(target, CardType.Land)) return;

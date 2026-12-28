@@ -27,6 +27,7 @@ internal sealed class AttackingHandEntryRow : TriggerOwnEventRow
         Effect: EffectDef.MayPutFromHand
         {
             What: CostSpellFilter.Both, MaximumManaValue: null, StampsEntry: false, EntersTappedAndAttacking: true,
+            AdditionalCounters.Count: 0,
         } put,
         Targets.Count: 0, Optional: false, FunctionsIn: ZoneType.Battlefield, RequiredAnchor: null,
     } && put.What.CreatureSubtype is { } type && CreatureTypes.IsCreatureType(type)

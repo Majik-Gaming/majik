@@ -77,7 +77,7 @@ public static class Unearth
 
         zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Battlefield, controller);
         // A replacement may have sent it elsewhere (CR 614.6).
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         // "It gains haste."
         ResolvingGame.Effects(ctx, card.ActiveEffects)?.Register(AbilityEffects.Grant(card, "Haste"));
@@ -94,7 +94,7 @@ public static class Unearth
             $"{Keyword}: exile {card.Name}",
             async rc =>
             {
-                if (unearthed?.Current is not Permanent { Zone: ZoneType.Battlefield } still) return;
+                if (unearthed?.Current is not Permanent { IsPresentOnBattlefield: true } still) return;
                 var holder = still.Controller ?? still.Owner;
                 await (ResolvingGame.Zones(rc, ZoneServiceRegistry.Get(holder))
                     ?.MoveCardAsync(still, ZoneType.Battlefield, ZoneType.Exile, rc, holder) ?? ValueTask.CompletedTask).ConfigureAwait(false);

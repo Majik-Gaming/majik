@@ -94,7 +94,13 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
         {
             if (ability is TriggeredAbility trigger) trigger.CopyEffect = since;
             if (ability is ActivatedAbility activated) activated.CopyEffect = since;
-            if (ability is ConditionalSelfGrant grant) grant.GainedAt = since;
+            if (ability is ConditionalSelfGrant grant)
+            {
+                // CR 707.7, 722.2: an ability under a copied station symbol belongs to that copy's linked set.
+                grant.GainedAt = since;
+                if (grant.Ability is TriggeredAbility grantedTrigger) grantedTrigger.CopyEffect = since;
+                if (grant.Ability is ActivatedAbility grantedActivation) grantedActivation.CopyEffect = since;
+            }
             if (ability is ChosenColorManaAbility mana) mana.StampCopy(since);
             if (ability is Costs.CostModifierAbility modifier) modifier.CopyEffect = since;
         }

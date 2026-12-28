@@ -181,7 +181,7 @@ public static class DrownInTheLochFactory
         Fx.Inline("Drown in the Loch — destroy target creature", async rc =>
         {
             if (Target(p, ModeDestroy, resolver) is not ICard creature) return;
-            if (creature.Zone != ZoneType.Battlefield || !CurrentCharacteristics.HasType(creature, CardType.Creature)) return;
+            if (!creature.IsPresentOnBattlefield || !CurrentCharacteristics.HasType(creature, CardType.Creature)) return;
             // CR 608.2b — the limit is checked again on resolution.
             if (!WithinItsControllersGraveyard(creature)) return;
             await OracleSpellBinder.MoveToGraveyardAsync(creature, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);

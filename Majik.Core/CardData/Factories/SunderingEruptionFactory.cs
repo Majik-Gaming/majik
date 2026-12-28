@@ -169,7 +169,7 @@ public static class SunderingEruptionFactory
         // for a basic land card, put it onto the battlefield tapped, then
         // shuffle (CR 701.23).
         if (resolved is Permanent target
-            && target.Zone == ZoneType.Battlefield
+            && target.IsPresentOnBattlefield
             && CurrentCharacteristics.HasType(target, CardType.Land))
         {
             await (LandSearchRider.BasicLandCard with { EntersTapped = true })

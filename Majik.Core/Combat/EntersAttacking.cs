@@ -179,7 +179,7 @@ public static class EntersAttacking
         var attacker = combat.AttackingPlayer;
         if (DefendingPlayerOf(choice) is not { } defender || !combat.Game.AreOpponents(attacker.Id, defender.Id)
             || !validator.CanAttackPlayer(defender, attacker)) return null;
-        if (choice is Permanent permanent && (permanent.Zone != ZoneType.Battlefield
+        if (choice is Permanent permanent && (!permanent.IsPresentOnBattlefield
             || !permanent.IsBattle && !validator.CanAttackPlaneswalker(permanent, attacker))) return null;
         return AttackTarget.From(choice) is { } target ? new(choice, target) : null;
     }
@@ -254,7 +254,7 @@ public static class EntersAttacking
 
         if (tapped) ZoneService.MoveEnteringTapped(permanent, move);
         else move();
-        if (permanent.Zone != ZoneType.Battlefield) return;
+        if (!permanent.IsPresentOnBattlefield) return;
         await JoinAsync(ctx, permanent, against: null, defender).ConfigureAwait(false);
     }
 
@@ -270,7 +270,7 @@ public static class EntersAttacking
         // still attacking its controller, a planeswalker they control or a
         // battle they protect.
         if (CombatStatus.Of(blocker) is not { } combat
-            || blocker.Zone != ZoneType.Battlefield
+            || !blocker.IsPresentOnBattlefield
             || blocker.IsBattle || !blocker.IsEffectivelyCreature()
             || !combat.IsAttacking(attacker)
             || !ReferenceEquals(combat.DefendingPlayerOf(attacker), blocker.Controller))
@@ -329,7 +329,7 @@ public static class EntersAttacking
     }
 
     private static bool CanJoin(Permanent permanent, CombatState combat) =>
-        permanent.Zone == ZoneType.Battlefield && !permanent.IsBattle && permanent.IsEffectivelyCreature()
+        permanent.IsPresentOnBattlefield && !permanent.IsBattle && permanent.IsEffectivelyCreature()
         && permanent.Controller?.Id == combat.AttackingPlayerId;
 
     private static Player? DefendingPlayerOf(object defender) =>

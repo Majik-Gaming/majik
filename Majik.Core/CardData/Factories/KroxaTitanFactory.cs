@@ -163,7 +163,7 @@ public static class KroxaTitanFactory
             {
                 var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // CR 400.7 — "sacrifice it": not a Kroxa that came back.
-                if (abilitySource.Zone != ZoneType.Battlefield || rc.SourceHasLeft(abilitySource)) return;
+                if (!abilitySource.IsPresentOnBattlefield || rc.SourceHasLeft(abilitySource)) return;
                 if (rc.SourceView(abilitySource).Cast.WasCastForEscape) return; // CR 702.138b — escaped gate.
                 // CR 701.16 — sacrifice bypasses Indestructible / regeneration.
                 // In a game (the prod effects-aware build) route

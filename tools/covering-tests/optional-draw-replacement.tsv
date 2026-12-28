@@ -1,0 +1,7 @@
+Majik.Core/Definitions/Frames/DrawReplacementDef.cs	Majik.Core.Api.Tests	class	Families.DrawReplacementInAGameTests	-	CR 121.6, 616.1: draw offers, substituted instructions, source copies, and replay
+Majik.Core.Tests/Definitions/Cases/Frames/DrawReplacementDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the replacement frame is discoverable as definition data
+Majik.Core.Tests/Definitions/Cases/Frames/DrawReplacementDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the replacement frame supplies its frame case
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Api.Tests	class	Families.FixedDrawReplacementInAGameTests	-	CR 702.52: existing draw replacements still use the same judge
+Majik.Core/Effects/ReplacementBus.cs	Majik.Bot.Tests	class	BotUpkeepDrawTests	-	forecasts an empty-library replacement before an upkeep draw
+Majik.Core/Effects/ReplacementBus.cs	Majik.Bot.Tests	class	Search.BotKeepsItsLibraryInAGameTests	-	forecasts the draw budget with an empty-library replacement
+Majik.Core/Definitions/Frames/DrawReplacementDef.cs	Majik.Core.Tests	class	Primitives.TransformingGuardTests	-	CR 712.6c-e: a draw replacement belongs to its printed face

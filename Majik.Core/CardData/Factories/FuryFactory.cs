@@ -113,7 +113,7 @@ public static class FuryFactory
                     foreach (var raw in slots[0])
                     {
                         if (raw is Permanent p
-                            && p.Zone == ZoneType.Battlefield
+                            && p.IsPresentOnBattlefield
                             && (p is Creature || p.IsEffectivePlaneswalker()))
                         {
                             targets.Add(p);
@@ -125,7 +125,7 @@ public static class FuryFactory
                 var allocation = distribute(targets, DividedDamage)
                     ?? new Dictionary<Permanent, int>();
                 await DamageFunnel.DealTogetherAsync(
-                    [.. allocation.Where(static a => a.Key.Zone == ZoneType.Battlefield).Select(static a => new DamageToDeal(a.Key, a.Value))],
+                    [.. allocation.Where(static a => a.Key.IsPresentOnBattlefield).Select(static a => new DamageToDeal(a.Key, a.Value))],
                     rc).ConfigureAwait(false);
             });
 

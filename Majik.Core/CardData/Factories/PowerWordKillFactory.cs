@@ -113,7 +113,7 @@ public static class PowerWordKillFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Creature target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             // CR 205.3m — reject the four excluded subtypes.
                             if (!IsLegalTarget(target)) return;
 

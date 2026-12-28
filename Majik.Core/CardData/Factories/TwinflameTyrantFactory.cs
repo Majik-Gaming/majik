@@ -109,7 +109,7 @@ public static class TwinflameTyrantFactory
         {
             replacements.Register<DamageIntent>(new DamageDoubleReplacement(
                 intent =>
-                    abilitySource.Zone == ZoneType.Battlefield
+                    abilitySource.IsPresentOnBattlefield
                     && AngrathsMaraudersFactory.SourceControlledBy(intent, abilitySource.Controller)
                     && AngrathsMaraudersFactory.TargetIsOpponentOrTheirPermanent(intent, abilitySource.Controller), source: card));
         }

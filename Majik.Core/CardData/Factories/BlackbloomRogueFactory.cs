@@ -219,7 +219,7 @@ public static class BlackbloomRogueFactory
         public override Layer Layer => Layer.PT_Modify;
 
         /// <summary>Active while Blackbloom Rogue is on the battlefield.</summary>
-        public override bool IsActive() => _source.Zone == ZoneType.Battlefield;
+        public override bool IsActive() => _source.IsPresentOnBattlefield;
 
         /// <summary>Applies only to Blackbloom Rogue itself.</summary>
         public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);

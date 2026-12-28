@@ -251,7 +251,7 @@ public static class PlazaOfHeroesFactory
     /// </summary>
     private static async ValueTask ExileSelfAsync(Permanent land, Player owner, ResolutionContext rc)
     {
-        if (land.Zone != ZoneType.Battlefield) return;
+        if (!land.IsPresentOnBattlefield) return;
 
         var holder = rc.You(land);
         var ownerOfLand = land.Owner ?? owner;
@@ -275,7 +275,7 @@ public static class PlazaOfHeroesFactory
         }
 
         if (ability.ChosenTargets[0][0] is not Creature creature) return null;
-        if (creature.Zone != ZoneType.Battlefield) return null;
+        if (!creature.IsPresentOnBattlefield) return null;
         if (!CurrentCharacteristics.HasSupertype(creature, CardSupertype.Legendary)) return null;
         return creature;
     }

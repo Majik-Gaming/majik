@@ -259,7 +259,7 @@ public static class AnimationModuleFactory
                 if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
                 // CR 608.2b — resolution recheck: target still on
                 // battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 CountersService.Add(
                     target,

@@ -80,7 +80,7 @@ public class ManaAbility : IManaAbility
     /// player the ability was built for.
     /// </summary>
     public Player Controller =>
-        Source is Cards.Permanent { Zone: Zones.ZoneType.Battlefield, Controller: { } now } ? now : _controller;
+        Source is Cards.Permanent { IsPresentOnBattlefield: true, Controller: { } now } ? now : _controller;
 
     /// <summary>True when the amount is computed by a generator at activation
     /// (CR 605.1a "Add … for each …") rather than printed.</summary>
@@ -241,7 +241,7 @@ public class ManaAbility : IManaAbility
 
     private static Func<ManaCost> FixedTapPreview(Cards.Permanent source, Player owner, Func<Player, ManaCost> read) =>
         ManaRead.FixedChoice(() => read(
-            source is { Zone: Zones.ZoneType.Battlefield, Controller: { } controller } ? controller : owner));
+            source is { IsPresentOnBattlefield: true, Controller: { } controller } ? controller : owner));
 
     internal ManaAbility(PostCostManaOutput output, Player controller)
         : this(output.Source, controller, output.Single)
@@ -584,7 +584,7 @@ public class ManaAbility : IManaAbility
         }
 
         // CR 502.3 — the source is held in the next untap step of the player who activated it ("your").
-        if (ExtraCost is { HoldsSource: true } && Source is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } held)
+        if (ExtraCost is { HoldsSource: true } && Source is Cards.Permanent { IsPresentOnBattlefield: true } held)
             Majik.Core.Effects.UntapStepRestrictions.SkipNextUntapStepOf(held, controller);
 
         if (detached && DrawsAfterCosts > 0)

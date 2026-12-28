@@ -180,7 +180,7 @@ public static class EchoingTruthFactory
         // entire spell does nothing (no same-name sweep without a legal
         // target).
         if (resolved is not Permanent target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
 
         // CR 201.2 / 707.2 — same-name matching reads the EFFECTIVE name so a

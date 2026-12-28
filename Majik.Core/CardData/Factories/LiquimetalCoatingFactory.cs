@@ -101,7 +101,7 @@ public static class LiquimetalCoatingFactory
 
                 if (typeAddAbility.ChosenTargets[0][0] is not Permanent target)
                     return; // CR 608.2b — illegal target → no-op
-                if (target.Zone != ZoneType.Battlefield)
+                if (!target.IsPresentOnBattlefield)
                     return; // target left battlefield in response
 
                 effectsInPlay.Register(TypeEffects.AddType(target, CardType.Artifact, untilEndOfTurn: true));

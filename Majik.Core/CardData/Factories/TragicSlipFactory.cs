@@ -100,7 +100,7 @@ public static class TragicSlipFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // CR 700.6 — Morbid: "a creature died this turn."
                             var amount = IsMorbidActive(turnStateResolver)

@@ -300,7 +300,7 @@ public static class KaitoBaneOfNightmaresFactory
                     // creature is illegal; the ability does nothing to it (the
                     // loyalty cost was already paid, CR 606.3).
                     if (target == null) return default;
-                    if (target.Zone != ZoneType.Battlefield) return default;
+                    if (!target.IsPresentOnBattlefield) return default;
                     if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return default;
 
                     // CR 701.20a (tap) + CR 122.1c (stun counters).
@@ -330,7 +330,7 @@ public static class KaitoBaneOfNightmaresFactory
             bool ControllersTurn() => isControllersTurn?.Invoke()
                 ?? (effects.ActivePlayer is { } active && ReferenceEquals(active, source.Controller ?? owner));
 
-            bool Gate() => source.Zone == ZoneType.Battlefield
+            bool Gate() => source.IsPresentOnBattlefield
                            && (source.GetEffectiveLoyalty() ?? 0) > 0
                            && ControllersTurn();
 

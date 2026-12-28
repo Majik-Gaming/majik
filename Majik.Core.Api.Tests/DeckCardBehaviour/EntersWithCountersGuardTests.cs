@@ -32,7 +32,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// Other cards whose count depends on something else are listed in
 /// <see cref="Conditional"/> (and must enter with none here), and cards whose
 /// clause is about another permanent in <see cref="OtherPermanents"/>, each
-/// with the reason; both lists are exact.</para>
+/// with the reason; both lists are exact. Group entry replacements and
+/// entry instructions with counters are identified from their definitions.</para>
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -120,21 +121,54 @@ public sealed class EntersWithCountersGuardTests
             var card = Repo.GetByName(name);
             var text = card?.OracleText;
             if (string.IsNullOrEmpty(text)) continue;
-            var hasGroupEntry = NamedCardFactory.DefinitionOf(name)?.Faces
+            var clauses = Clause.Matches(text);
+            if (clauses.Count == 0) continue;
+            var definition = NamedCardFactory.DefinitionOf(name);
+            var hasGroupEntry = definition?.Faces
                 .Any(face => face.Abilities.OfType<StaticAdditionalEntryCountersDef>().Any()) == true;
-            foreach (Match clause in Clause.Matches(text))
+            var handEntries = definition?.Faces.SelectMany(face => face.Abilities.Select(ability => ability switch
+                {
+                    ActivatedAbilityDef activated => activated.Effect,
+                    ChapterDef chapter => chapter.Effect,
+                    TriggeredAbilityDef triggered => triggered.Effect,
+                    _ => null,
+                }).Append(face.Spell?.Effect))
+                .SelectMany(HandEntryInstructions).ToArray() ?? [];
+            foreach (Match clause in clauses)
             {
-                if (hasGroupEntry)
+                if (hasGroupEntry || handEntries.Length != 0)
                 {
                     var start = text.LastIndexOf('\n', clause.Index) + 1;
                     var end = text.IndexOf('\n', clause.Index);
-                    if (groupCounters.Read(card, text[start..(end < 0 ? text.Length : end)]) is not null) continue;
+                    var line = text[start..(end < 0 ? text.Length : end)];
+                    if (hasGroupEntry && groupCounters.Read(card, line) is not null) continue;
+                    if (handEntries.Any(words => IsHandEntryClause(line, clause.Index - start, words))) continue;
                 }
                 found[name] = clause;
                 break;
             }
         }
         return found;
+    }
+
+    private static IEnumerable<string> HandEntryInstructions(EffectDef? effect) => effect switch
+    {
+        EffectDef.MayPutFromHand { AdditionalCounters.Count: > 0 } entry
+            when HandEntryEffectFamily.Words(entry) is { } words => [words],
+        EffectDef.Sequence sequence => sequence.Steps.SelectMany(HandEntryInstructions),
+        _ => [],
+    };
+
+    // The counter clause must occur inside the instruction this definition prints on the current line.
+    private static bool IsHandEntryClause(string line, int clauseStart, string instruction)
+    {
+        foreach (Match clause in Clause.Matches(instruction))
+        {
+            var start = clauseStart - clause.Index;
+            if (start >= 0 && line.AsSpan(start).StartsWith(instruction, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
     }
 
     private static Expected ExpectedFor(string name, Match m)

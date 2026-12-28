@@ -216,14 +216,14 @@ public sealed class SliverLegionAnthemEffect : StaticAbilityEffect
     /// <summary>CR 613.1g — the lord permanent generating this effect.</summary>
     public override Permanent? Source => _source;
 
-    public override bool IsActive() => _source.Zone == ZoneType.Battlefield;
+    public override bool IsActive() => _source.IsPresentOnBattlefield;
 
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
 
     // #4056: a crewed Vehicle is a creature without being the Creature class.
     public override bool AppliesTo(Permanent creature)
     {
-        if (creature.Zone != ZoneType.Battlefield) return false;
+        if (!creature.IsPresentOnBattlefield) return false;
         if (!IsCreatureForLaterLayer(creature)) return false;
         // CR 109.5 — "All Sliver creatures": no controller filter; every
         // player's Slivers (including Sliver Legion itself) are buffed.

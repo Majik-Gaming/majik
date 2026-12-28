@@ -141,7 +141,7 @@ public static class EldraziDisplacerFactory
                 // (CR 601.2c).
                 if (ReferenceEquals(target, abilitySource)) return;
                 // CR 608.2b — resolution-time legality re-check.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 await ExileAndReturnTappedAsync(target, owner, ResolvingGame.Zones(rc, zones), rc).ConfigureAwait(false);
             });

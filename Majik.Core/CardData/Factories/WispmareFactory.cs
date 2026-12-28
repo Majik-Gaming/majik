@@ -123,7 +123,7 @@ public static class WispmareFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — resolution-time legality check.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Enchantment)) return;
 
                 // CR 701.7 — destroy. Indestructible (CR 702.12) cancels;

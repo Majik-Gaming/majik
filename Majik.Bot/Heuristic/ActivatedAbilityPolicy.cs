@@ -115,11 +115,17 @@ public static class ActivatedAbilityPolicy
         if (DrawThenHandEntryActivationPolicy.Worth(ability, ctx) is { } drawThenLand)
             return drawThenLand ? weights.HandSize + weights.Tempo : 0;
 
+        if (ExiledCastActivationPolicy.Worth(ability, ctx) is { } freeCast)
+            return freeCast ? weights.HandSize + weights.Tempo : 0;
+
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
         // (CR 513), when that mana untaps next; elsewhere passing wins.
         if (!AtOpponentsEndStep(ctx, self) && IsCardSelectionManaSink(ability, self))
             return 0;
+
+        if (LinkedGraveyardExilePolicy.Worth(ability, ctx) is { } linkedExile)
+            return linkedExile ? weights.Tempo : 0;
 
         if (TreasureExileActivationPolicy.Worth(ability, ctx) is { } exile)
             return exile ? weights.Tempo : 0;

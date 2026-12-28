@@ -200,7 +200,7 @@ public static class YorionSkyNomadFactory
             if (CurrentCharacteristics.HasType(p, CardType.Land)) continue;            // "nonland"
             if (!ReferenceEquals(p.Owner, owner)) continue;    // "you own"
             if (!ReferenceEquals(p.Controller, owner)) continue; // "you control"
-            if (p.Zone != ZoneType.Battlefield) continue;
+            if (!p.IsPresentOnBattlefield) continue;
 
             exiled.Add(p);
         }

@@ -165,7 +165,7 @@ public static class MaelstromPulseFactory
         // entire spell does nothing (no same-name sweep without a legal
         // target).
         if (resolved is not Permanent target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
 
         // CR 201.2 / 707.2 — same-name matching reads the EFFECTIVE name so a
@@ -186,7 +186,7 @@ public static class MaelstromPulseFactory
         {
             // CR 608.2b — guard against a same-step move having already
             // pulled this permanent off the battlefield.
-            if (perm.Zone != ZoneType.Battlefield) continue;
+            if (!perm.IsPresentOnBattlefield) continue;
 
             // CR 701.7 — Destroy. Indestructible (CR 702.12) and
             // regeneration (CR 701.15) are honoured per-permanent via the

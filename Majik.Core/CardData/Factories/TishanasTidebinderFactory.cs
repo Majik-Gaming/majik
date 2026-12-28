@@ -175,7 +175,7 @@ public static class TishanasTidebinderFactory
     private static void StripItsPermanent(ResolutionContext rc, Permanent tidebinder, object? source, ObjectRef? itsObject)
     {
         if (source is not Permanent permanent || !ResolutionContext.IsStillThatPermanent(permanent, itsObject)
-            || tidebinder.Zone != ZoneType.Battlefield || !rc.SourceIsStillThatPermanent(tidebinder)
+            || !tidebinder.IsPresentOnBattlefield || !rc.SourceIsStillThatPermanent(tidebinder)
             || !(CurrentCharacteristics.HasType(permanent, CardType.Artifact) || CurrentCharacteristics.HasType(permanent, CardType.Creature)
                 || CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))) return;
         permanent.ActiveEffects?.Register(AbilityEffects.LoseAllWhileRemains(permanent, tidebinder));

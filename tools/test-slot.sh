@@ -10,6 +10,7 @@
 # A Core or Api test run without --filter is refused unless the whole run is
 # deliberate: tools/test-slot.sh --full "<reason>" -- dotnet test ...
 # The same flag allows a filtered run above the measured case limit.
+# On Windows the PowerShell wrapper also rejects an empty test run by default.
 #
 #   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [--project <Name>]... [--shard <name>] [dotnet args, e.g. -c Release]
 # CI runs it on every pull request head and merge queue entry (ci.yml, the

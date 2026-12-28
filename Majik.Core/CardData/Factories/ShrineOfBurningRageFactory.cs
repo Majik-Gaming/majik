@@ -140,7 +140,7 @@ public static class ShrineOfBurningRageFactory
         // ----------------------------------------------------------------
         void AddChargeCounter()
         {
-            if (abilitySource.Zone != ZoneType.Battlefield) return;
+            if (!abilitySource.IsPresentOnBattlefield) return;
             CountersService.Add(abilitySource, CounterType.Charge, 1);
         }
 
@@ -213,7 +213,7 @@ public static class ShrineOfBurningRageFactory
                 // (CR 701.16). Route through Fx.Sacrifice in a game so
                 // the resolve-only path publishes PermanentSacrificedEvent
                 // (CR 701.16a); otherwise do the raw zone move.
-                if (abilitySource.Zone == ZoneType.Battlefield && !rc.SourceHasLeft(abilitySource))
+                if (abilitySource.IsPresentOnBattlefield && !rc.SourceHasLeft(abilitySource))
                 {
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }

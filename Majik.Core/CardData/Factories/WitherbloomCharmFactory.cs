@@ -204,7 +204,7 @@ public static class WitherbloomCharmFactory
             // a live game the supplied candidates decide (first one, or none).
             Func<Permanent?>? offline = rc.Game is not null || sacrificeCandidates is null
                 ? null
-                : () => sacrificeCandidates().FirstOrDefault(c => c.Zone == ZoneType.Battlefield
+                : () => sacrificeCandidates().FirstOrDefault(c => c.IsPresentOnBattlefield
                     && ReferenceEquals(c.Controller, caster));
             var pick = await SacrificeChoice.ChooseAsync(rc, caster, _ => true,
                     "Choose a permanent to sacrifice (you may sacrifice a permanent; if you do, draw two cards)",
@@ -244,7 +244,7 @@ public static class WitherbloomCharmFactory
 
             // CR 608.2b — resolution-time legality check; CR 202.3 — mana
             // value is checked at resolution.
-            if (target.Zone != ZoneType.Battlefield || !IsDestroyable(target)) return;
+            if (!target.IsPresentOnBattlefield || !IsDestroyable(target)) return;
 
             // CR 701.7 — Destroy. Indestructible (CR 702.12) and
             // regeneration (CR 701.15) are honoured via the Destroy reason;

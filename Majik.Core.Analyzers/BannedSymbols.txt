@@ -67,3 +67,5 @@ P:Majik.Core.Random.GameRandomRegistry.Default;Use GameRandomRegistry.ForLibrary
 
 // --- Live draws (CR 121.6) ---------------------------------------------------
 M:Majik.Core.Primitives.Fx.DrawCardsForTests(Majik.Core.Players.Player,System.Int32);Await Fx.DrawCardsAsync with the draw's resolution context
+M:Majik.Core.Events.CardDrawnEvent.#ctor(Majik.Core.Cards.ICard,Majik.Core.Players.Player,System.Int32);Await Fx.DrawCardsAsync: only a draw that no effect replaced happened (CR 614.6)
+M:Majik.Core.Players.Player.RecordCardDrawn;Await Fx.DrawCardsAsync: only a draw that no effect replaced is counted (CR 614.6)

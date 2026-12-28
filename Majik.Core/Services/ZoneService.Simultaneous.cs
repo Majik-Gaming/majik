@@ -6,6 +6,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Random;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Services;
@@ -217,6 +218,11 @@ public partial class ZoneService
     internal ValueTask MoveInLibraryOrderAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
         MoveTogetherAsync(Plan(moves), ctx, chooseLibraryOrder: true);
 
+    /// <summary>CR 401.4. Keep the random bottom order private, separate from the public move sequence.</summary>
+    internal ValueTask MoveToRandomLibraryBottomAsync(IReadOnlyList<ZoneMove> moves, Player owner,
+        ResolutionContext ctx) =>
+        MoveTogetherAsync(Plan(moves), ctx, randomLibraryOrderFor: owner);
+
     /// <summary>Commit a batch and report the moves of its original proposals, including destination redirects.
     /// A replacement's contributed instructions have their own outcomes, even when they move an original object.</summary>
     internal ValueTask<IReadOnlyList<CommittedZoneMove>> MoveCardsReportingAsync(IReadOnlyList<ZoneMove> moves,
@@ -245,7 +251,7 @@ public partial class ZoneService
     internal ValueTask CommitReturnsAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
         MoveTogetherAsync(Plan(moves), ctx, returning: true);
 
-    private List<PlannedMove> Plan(IReadOnlyList<ZoneMove> moves)
+    private List<PlannedMove> Plan(IReadOnlyList<ZoneMove> moves, EntryCounters.ConditionalEntryCounters? counters = null)
     {
         ArgumentNullException.ThrowIfNull(moves);
         var planned = new List<PlannedMove>(moves.Count);
@@ -255,6 +261,7 @@ public partial class ZoneService
             var move = named with { Card = Revealed(named.Card) };
             if (move.ExpectedObject is { } expected && (MoveIdentity(move.Card) as Card)?.Ref != expected) continue;
             if (!seen.Add(move.Card) || IntentFor(move, move.Card.Zone) is not { } intent) continue;
+            if (counters is not null) intent = new ZoneMoveIntent.WithConditionalCounters(intent, counters);
             planned.Add(move is { To: ZoneType.Library, LibraryIndex: not null, Card.Owner.Zones.Library: Zone library }
                 ? new(intent, (library, move.LibraryIndex)) : new(intent));
         }
@@ -286,13 +293,14 @@ public partial class ZoneService
     /// </summary>
     private async ValueTask MoveTogetherAsync(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx,
         bool returning = false, Action? beforeCommit = null, MoveReports? reports = null, ObjectRef? singleOrigin = null,
-        bool chooseLibraryOrder = false, Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null)
+        bool chooseLibraryOrder = false, Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null,
+        Player? randomLibraryOrderFor = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (_simultaneous is { Batch: not null } preparing)
         {
-            if (chooseEntry is not null)
-                throw new InvalidOperationException("A batch with entry choices needs its own awaited move.");
+            if (chooseEntry is not null || randomLibraryOrderFor is not null)
+                throw new InvalidOperationException("A batch that orders its entries needs its own awaited move.");
             preparing.Include(moves, ctx, beforeCommit, singleOrigin: singleOrigin);
             return;
         }
@@ -315,6 +323,7 @@ public partial class ZoneService
         {
             var batch = new EntryBatch(answers);
             var together = new SimultaneousScope(this, beforeCommit, batch, ctx, reports);
+            if (randomLibraryOrderFor is not null) together.OrderLibraryArrivalsRandomlyFor(randomLibraryOrderFor);
             // CR 614.6. A replacement can contribute further moves to this very event.
             // Collect them before asking for the first replacement, just as Simultaneously does.
             _simultaneous = together;
@@ -694,7 +703,8 @@ public partial class ZoneService
         }
         private Entry? _first;
         private List<Entry>? _moves;
-        private IReadOnlyList<ICard>? _libraryOrder;
+        // The one placement order: cards in their owner's chosen order, or the seat whose arrivals are randomized.
+        private object? _libraryOrder;
         private HashSet<ICard>? _moving;
         public int InstructionIndex { get; set; }
 
@@ -1151,6 +1161,8 @@ public partial class ZoneService
                 CopyGifts.AbandonEntry(permanent, retrying);
         }
 
+        public void OrderLibraryArrivalsRandomlyFor(Player owner) => _libraryOrder = owner;
+
         // CR 400.6, 401.4, 614.6. A replacement can divert a card, e.g. a commander
         // (CR 903.9b). Keep the private answer separate from the public event order.
         public async ValueTask ChooseLibraryOrderAsync(ResolutionContext resolution, bool top)
@@ -1292,6 +1304,7 @@ public partial class ZoneService
             // Only the original incarnations surviving that event can be matched.
             RunPreparedCallback();
             var entering = false;
+            var randomLibraryOrderFor = _libraryOrder as Player;
             var notifyAfterPlacement = _libraryOrder is not null || commitWrites is not null || ReportsAfterPlacement;
             foreach (var entry in moves)
             {
@@ -1325,6 +1338,7 @@ public partial class ZoneService
             {
                 // CR 603.10a, 608.2h. Freeze the body and copiable values only once
                 // every replacement and choice has settled, on the same board as the matches.
+                List<ICard>? randomArrivals = randomLibraryOrderFor is null ? null : [];
                 List<PendingMove>? notifications = null;
                 Dictionary<ICard, (Card Card, ZoneType From)>? revealed = null;
                 try
@@ -1353,6 +1367,10 @@ public partial class ZoneService
                         }
                         made[index] = zones.Commit(ready, made[index], deferNotification: defer);
                         ReportCommitted(entry, made[index]);
+                        if (randomArrivals is not null && entry.Order == 0
+                            && made[index].Moved is { ToZone: ZoneType.Library, ArrivedCard: var arrival }
+                            && ReferenceEquals(arrival.Owner, randomLibraryOrderFor))
+                            randomArrivals.Add(arrival);
                         index++;
                     }
                 }
@@ -1363,8 +1381,13 @@ public partial class ZoneService
                             permanent.ReleaseAsItLeaves();
                     throw;
                 }
-                if (_libraryOrder is { } chosen && chosen[0].Owner?.Zones.Library is Zone library)
+                if (_libraryOrder is IReadOnlyList<ICard> chosen && chosen[0].Owner?.Zones.Library is Zone library)
                     library.OrderArrivals(chosen.Where(prepared.ContainsKey).ToList());
+                if (randomArrivals is { Count: > 1 } && randomLibraryOrderFor is { Zones.Library: Zone bottom })
+                {
+                    GameRandomRegistry.ForOrder(randomLibraryOrderFor).Shuffle(randomArrivals);
+                    bottom.OrderArrivals(randomArrivals);
+                }
                 commitWrites?.Invoke(made.Exists(static move => move.Moved.FromZone != move.Moved.ToZone));
                 if (notifications is not null)
                     foreach (var entry in notifications)

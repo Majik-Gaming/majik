@@ -107,7 +107,7 @@ public sealed partial class ManaPaymentResolver
                     && FixedSelection(selected, source))
                     proof._outputs.Add(output);
                 if (!stableDeposits || ability.PostCostOutput is not { HasFixedInputs: true } postCost
-                    || source.Zone != Zones.ZoneType.Battlefield || proof._postCostAmounts.ContainsKey(postCost)
+                    || !source.IsPresentOnBattlefield || proof._postCostAmounts.ContainsKey(postCost)
                     || proof._boundedPostCostOutputs.Contains(postCost))
                     continue;
 

@@ -106,7 +106,7 @@ public static class MirrodinsCoreFactory
             source: land,
             controller: owner,
             manaGenerated: ManaCost.Parse("C"),
-            canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield
+            canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield
                                     && !abilitySource.IsTapped)));
 
         // ----------------------------------------------------------------
@@ -119,7 +119,7 @@ public static class MirrodinsCoreFactory
             $"{CardName}: put a charge counter ({{T}})",
             () =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 CountersService.Add(abilitySource, CounterType.Charge, 1);
             });
 
@@ -150,7 +150,7 @@ public static class MirrodinsCoreFactory
                 source: land,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield
+                canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield
                                         && !abilitySource.IsTapped
                                         && abilitySource.Counters.Count(CounterType.Charge) > 0),
                 additionalCostPayer: ManaAbilityCosts.RemovesCounter(CounterType.Charge, "Removes a charge counter", _ => RemoveOneChargeCounter(abilitySource))));

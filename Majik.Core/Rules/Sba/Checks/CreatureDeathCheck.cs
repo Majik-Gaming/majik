@@ -22,7 +22,7 @@ public sealed class CreatureDeathCheck : IStateBasedActionCheck
 
     private static void FindDeath(Permanent creature, SbaContext ctx)
     {
-        if (creature.Zone != ZoneType.Battlefield || !creature.IsEffectivelyCreature()) return;
+        if (!creature.IsPresentOnBattlefield || !creature.IsEffectivelyCreature()) return;
         // CR 704.5f: a direct move applies even to indestructible creatures.
         if (creature.GetEffectiveToughness() <= 0)
         {

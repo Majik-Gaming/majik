@@ -116,7 +116,7 @@ public static class MishrasBaubleFactory
                 // the visible state matches the rules. When the engine's
                 // sacrifice plumbing is real, remove this block.
                 // ----------------------------------------------------------
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }

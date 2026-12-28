@@ -35,5 +35,6 @@ public static class Registry
         new GeneratedInventoryReaders(),
         new TokenNames(),
         new CurrentTypeReads(),
+        new PresentOnBattlefield(),
     ];
 }

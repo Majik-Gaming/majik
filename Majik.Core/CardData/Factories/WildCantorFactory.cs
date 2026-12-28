@@ -90,7 +90,7 @@ public static class WildCantorFactory
                 source: cantor,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield),
+                canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield),
                 additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(abilitySource),
                 tapsAsCost: false) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
         }

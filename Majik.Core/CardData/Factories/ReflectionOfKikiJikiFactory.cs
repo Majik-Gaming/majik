@@ -222,7 +222,7 @@ public static class ReflectionOfKikiJikiFactory
         // / you-control / still on the battlefield), measured against the live
         // source + controller so the re-homed copy means "another than the
         // BEARER, that the BEARER's controller controls".
-        if (original.Zone != ZoneType.Battlefield) return null;
+        if (!original.IsPresentOnBattlefield) return null;
         if (ReferenceEquals(original, self)) return null;                   // "another"
         if (CurrentCharacteristics.HasSupertype(original, CardSupertype.Legendary)) return null;    // "nonlegendary"
         if (!ReferenceEquals(original.Controller, controller)) return null; // "you control"

@@ -139,7 +139,7 @@ public static class NurturingPixieFactory
                 // battlefield that the Pixie's controller controls.
                 var pixieController = rc.You(abilitySource);
                 var legal =
-                    target.Zone == ZoneType.Battlefield
+                    target.IsPresentOnBattlefield
                     && ReferenceEquals(target.Controller, pixieController)
                     && !CurrentCharacteristics.HasSubtype(target, CardSubtype.Faerie)
                     && !CurrentCharacteristics.HasType(target, CardType.Land);
@@ -168,7 +168,7 @@ public static class NurturingPixieFactory
                 // when a legal permanent was actually moved to hand. Guard on
                 // the Pixie still being on the battlefield (CR 608.2 — an
                 // effect acts on the object as it exists at resolution).
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     CountersService.Add(abilitySource, CounterType.PlusOnePlusOne);
                 }

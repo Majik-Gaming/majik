@@ -119,7 +119,7 @@ public static class ReckonerBankbusterFactory
             $"{CardName}: put a charge counter on itself",
             () =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 CountersService.Add(abilitySource, CounterType.Charge, 1);
             });
 

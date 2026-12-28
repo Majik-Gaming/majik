@@ -163,7 +163,7 @@ public static class VastwoodFortificationFactory
         var live = targetResolver(rawTarget);
 
         // CR 608.2b — the target must still be a creature on the battlefield.
-        if (live is Permanent creature && creature.IsEffectivelyCreature() && creature.Zone == ZoneType.Battlefield)
+        if (live is Permanent creature && creature.IsEffectivelyCreature() && creature.IsPresentOnBattlefield)
         {
             CountersService.Add(creature, CounterType.PlusOnePlusOne, 1);
         }

@@ -12,7 +12,7 @@ namespace Majik.Core.Definitions;
 public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? AbilitiesOf = null);
 
 /// <summary>CR 106.1b, 605.3b, 608.2h. Add the counted amount of one printed type, or of one chosen color
-/// when <paramref name="Type"/> is null. The amount must be stable during payment.</summary>
+/// when <paramref name="Type"/> is null. The amount must be stable or projectable during payment.</summary>
 public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = null, ManaDuration Lasts = ManaDuration.Step) : IDefinitionData;
 
 /// <summary>

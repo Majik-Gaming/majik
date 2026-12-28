@@ -30,16 +30,21 @@ public static class ReportWriter
         }
 
         var skipped = report.Sites.Where(s => s.Outcome == SiteOutcome.Skipped).ToList();
+        if (report.Rewrite == "present-on-battlefield")
+        {
+            var unknown = skipped.Where(s => s.Note.StartsWith(Rewrites.PresentOnBattlefield.Unknown, StringComparison.Ordinal)).ToList();
+            skipped = skipped.Where(s => !s.Note.StartsWith(Rewrites.PresentOnBattlefield.Unknown, StringComparison.Ordinal)).ToList();
+            output.WriteLine($"moved {report.Rewritten}, left with a reason {skipped.Count}, not understood {unknown.Count}");
+            WriteSites("moved sites (file:line  reason):", report.Sites.Where(s => s.Outcome == SiteOutcome.Rewritten));
+            WriteSites("not understood (file:line  reason):", unknown);
+        }
         if (skipped.Count > 0)
         {
             output.WriteLine();
             output.WriteLine("skipped, by reason:");
             foreach (var group in skipped.GroupBy(s => s.Note).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal))
                 output.WriteLine($"  {group.Count(),5}  {group.Key}");
-            output.WriteLine();
-            output.WriteLine("skipped sites (file:line  reason):");
-            foreach (var s in skipped.OrderBy(s => s.File, StringComparer.Ordinal).ThenBy(s => s.Line))
-                output.WriteLine($"  {s.File}:{s.Line}  {s.Note}");
+            WriteSites("skipped sites (file:line  reason):", skipped);
         }
 
         if (showSites || report.Unrecognized > 0)
@@ -51,6 +56,14 @@ public static class ReportWriter
         }
 
         foreach (var error in report.Errors) output.WriteLine($"ERROR {error}");
+
+        void WriteSites(string heading, IEnumerable<SiteRecord> sites)
+        {
+            output.WriteLine();
+            output.WriteLine(heading);
+            foreach (var site in sites.OrderBy(s => s.File, StringComparer.Ordinal).ThenBy(s => s.Line))
+                output.WriteLine($"  {site.File}:{site.Line}  {site.Note}");
+        }
     }
 }
 

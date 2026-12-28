@@ -14,7 +14,9 @@ namespace Majik.Core.CardText;
 /// one mana of fixed colours, one mana of any color, or two to nine mana of any one color. The parameters are the mana as
 /// the citation names it: "G", "B or G or U", "CC", "any color", "3 of any one color". A line with another cost
 /// ("{1}, {T}: Add {U}{B}."), a damage rider, or an activation condition is another shape.
-/// A chosen color can also add a stable counted amount (CR 508.6, 605.3b, 608.2h).
+/// A chosen color can also add a counted amount supported during payment (CR 508.6, 605.3b, 608.2h, 903.3d).
+/// "Add X mana of any one color, where X is ..." binds to the counted frame, in one color for the whole amount (CR 106.1a).
+/// Each other printed mana ability of the card is its own frame with its own {T} (CR 602.1).
 /// One mana of any color may carry a restriction to casting a creature spell of a fixed named type (CR 106.4).
 /// </summary>
 public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
@@ -36,6 +38,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     public const string CountedColorMana = "counted mana of one color";
 
     private const string CountedHead = "{T}: Choose a color. Add an amount of mana of that color equal to ";
+    private const string VariableHead = "{T}: Add X mana of any one color, where X is ";
     private const string BattlefrontSuffix = ";" + LineText.Battlefront;
 
     /// <summary>One mana of any color restricted to casting a creature spell of a named creature type.</summary>
@@ -115,6 +118,11 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
                 ? new LineReading(Name, words + (battlefront ? BattlefrontSuffix : "")) : null;
         }
         if (battlefront) return null;
+        if (text.StartsWith(VariableHead, StringComparison.Ordinal) && text.EndsWith('.'))
+        {
+            var words = text[VariableHead.Length..^1];
+            return words == CountQuantityFamily.GreatestControlledCommanderWords ? new LineReading(Name, words) : null;
+        }
         if (text.StartsWith(RestrictedHead, StringComparison.Ordinal))
         {
             return text.EndsWith('.') && PrintedSpendRestriction.ReadFixedCreatureSpell(text[RestrictedHead.Length..^1]) is { } subtype
@@ -132,6 +140,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string? PrintLine(LineReading reading)
     {
         var p = reading.Parameters;
+        if (p == CountQuantityFamily.GreatestControlledCommanderWords) return VariableHead + p + ".";
         if (ReadCount(p) is { } count)
             return (p.EndsWith(BattlefrontSuffix, StringComparison.Ordinal) ? LineText.BattlefrontPrefix : "")
                 + CountedHead + CountQuantityFamily.CountedWords(count) + ".";
@@ -156,8 +165,10 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
                     SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype
                         ? new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(subtype)) : null));
 
-    private static QuantityDef.OpponentsAttackedThisTurn? ReadCount(string parameters)
+    private static QuantityDef? ReadCount(string parameters)
     {
+        if (parameters == CountQuantityFamily.GreatestControlledCommanderWords)
+            return CountQuantityFamily.ControlledCommanderMaximum;
         if (!parameters.StartsWith("the number of ", StringComparison.Ordinal)) return null;
         var words = parameters.EndsWith(BattlefrontSuffix, StringComparison.Ordinal)
             ? parameters[..^BattlefrontSuffix.Length] : parameters;
@@ -183,10 +194,15 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not TapManaDef { Price: null, DamageToController: 0, HoldsSource: false } tap) return null;
-        if (tap.Counted is { Amount: QuantityDef.OpponentsAttackedThisTurn count })
-            return tap == CountedFrame(count)
-                ? new AbilitySourceCall($"WithAbility(new TapManaDef(default, Counted: new({count.SourceIn(new DefinitionSourceWriter(cardName))})))")
+        if (tap.Counted is { Amount: var count })
+        {
+            if (tap != CountedFrame(count) || CountQuantityFamily.CountedWords(count) is not { } words || ReadCount(words) != count)
+                return null;
+            var writer = new DefinitionSourceWriter(cardName);
+            return count.SourceIn(writer) is { } source
+                ? AbilitySourceCall.Needing($"WithAbility(new TapManaDef(default, Counted: new({source})))", [.. writer.Namespaces])
                 : null;
+        }
         var options = tap.Outputs.Select(LineText.Letters).ToList();
         var creatureSubtype = tap.SpendOnly?.Spells.CreatureSubtype;
         var parameters = options.SequenceEqual(AnyColor) ? creatureSubtype is { } subtype

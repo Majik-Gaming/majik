@@ -281,3 +281,20 @@ decisions, run the built tool against a checkout of the pre-migration revision w
 * Keep dated records and archives unchanged. Regenerate derived data at its source,
   including the [number list](../../Majik.Core.Api.Tests/RulesMap/README.md). The
   map guard checks current citations independently of the migration stamp.
+
+### Battlefield presence
+
+Build `Majik.Core` before running this rewrite so the API and bot can bind its card symbols. Run from the engine root.
+
+```bash
+tools/test-slot.sh -- dotnet build Majik.Core -c Release
+tools/test-slot.sh -- dotnet build scripts/codemod
+dotnet run --no-build --project scripts/codemod -- --rewrite present-on-battlefield \
+    --path Majik.Core --path Majik.Core.Api --path Majik.Bot --exclude 'Majik.Bot/Frozen/**' \
+    --reference Majik.Core/bin/Release/net10.0/Majik.Core.dll
+```
+
+The report lists each moved or retained comparison and each site that needs classification. A retained comparison
+reads physical membership, identity, entry or departure, a registration or effect lifetime, a stored zone, or a
+multi-zone decision that needs its branches reviewed together. Read the retained list for the source-controller,
+last-known and combat questions in slice 2b and the public snapshots in slice 5. Run with `--dry-run` to audit first.

@@ -201,7 +201,7 @@ public static class HellsparkElementalFactory
     private static async ValueTask SacrificeSelfAsync(
         Permanent card, Player owner, ZoneService? zoneService, ResolutionContext rc, IEventBus? eventBus = null)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
         await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }
 }

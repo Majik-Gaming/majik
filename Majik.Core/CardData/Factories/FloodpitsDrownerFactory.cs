@@ -134,7 +134,7 @@ public static class FloodpitsDrownerFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — illegal target at resolution = no effect.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.20 — tap. CR 122.1c — put one stun counter on it.
@@ -193,7 +193,7 @@ public static class FloodpitsDrownerFactory
 
                 // CR 608.2b — re-check legality: target must still be a creature
                 // on the battlefield with a stun counter on it.
-                var targetLegal = target.Zone == ZoneType.Battlefield
+                var targetLegal = target.IsPresentOnBattlefield
                                   && CurrentCharacteristics.HasType(target, CardType.Creature)
                                   && target.Counters.Count(CounterType.Stun) > 0;
                 if (!targetLegal) return;
@@ -202,7 +202,7 @@ public static class FloodpitsDrownerFactory
                 // those libraries are shuffled. (The self permanent may already
                 // be gone if something removed it after the cost was paid — guard
                 // it. Don't double-shuffle if self IS the chosen target.)
-                if (self.Zone == ZoneType.Battlefield && !ReferenceEquals(self, target))
+                if (self.IsPresentOnBattlefield && !ReferenceEquals(self, target))
                 {
                     // One instruction: both are shuffled in at the same time.
                     await ShuffleIntoOwnersLibrariesAsync([self, target], ctx).ConfigureAwait(false);

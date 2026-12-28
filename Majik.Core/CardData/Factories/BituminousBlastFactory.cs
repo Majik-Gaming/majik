@@ -178,7 +178,7 @@ public static class BituminousBlastFactory
                     // must still be a creature on the battlefield (same posture
                     // as Abrade's damage mode).
                     if (resolved is not Permanent creature || !creature.IsEffectivelyCreature()) return;
-                    if (creature.Zone != ZoneType.Battlefield) return;
+                    if (!creature.IsPresentOnBattlefield) return;
 
                     // CR 120.3 — deal 4 damage to the chosen creature.
                     OracleSpellBinder.DealDamage(creature, Damage);

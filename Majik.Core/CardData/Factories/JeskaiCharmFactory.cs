@@ -222,7 +222,7 @@ public static class JeskaiCharmFactory
 
             // CR 608.2b — resolution-time legality re-check.
             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-            if (target.Zone != ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
 
             // CR 109.5 — "its owner's library" (NOT the controller's). The
             // creature leaves the battlefield and is placed on TOP of its

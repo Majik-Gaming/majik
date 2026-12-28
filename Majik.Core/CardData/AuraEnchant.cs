@@ -131,7 +131,7 @@ public static class AuraEnchant
         if (Protection.IsProtectedFrom(host, source)) return false;
         if (host is Player seat)
             return seat.IsInGame && TargetCandidateService.MatchesPhrase(seat, phrase, you);
-        if (host is not Permanent { Zone: ZoneType.Battlefield } permanent) return false;
+        if (host is not Permanent { IsPresentOnBattlefield: true } permanent) return false;
         if (permanent.ActiveEffects?.ForbidsEnchanting(permanent, entering) == true) return false;
         if (phrase.Contains("with another Aura attached to it", StringComparison.OrdinalIgnoreCase)
             && !permanent.Attachments.Any(other => other != aura && CurrentCharacteristics.HasSubtype(other, CardSubtype.Aura))) return false;

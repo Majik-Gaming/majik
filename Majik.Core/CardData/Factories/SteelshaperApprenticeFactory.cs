@@ -175,7 +175,7 @@ public sealed class ReturnSelfToHandCost : ICost
     {
         if (player == null) return false;
         return ReferenceEquals(_self.Controller, player)
-               && _self.Zone == ZoneType.Battlefield
+               && _self.IsPresentOnBattlefield
                && player.Zones.Battlefield.ContainsCard(_self);
     }
 

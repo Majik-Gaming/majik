@@ -192,7 +192,7 @@ public static class HeritageReclamationFactory
             // CR 608.2b — illegal-target re-check at resolution: the chosen
             // permanent must still be a battlefield permanent of the mode's
             // required type. (Mode 0 → artifact, mode 1 → enchantment.)
-            if (card.Zone != ZoneType.Battlefield) return;
+            if (!card.IsPresentOnBattlefield) return;
             if (!CurrentCharacteristics.HasType(card, requiredType)) return;
 
             // CR 701.7 — Destroy through the indestructible/regeneration gate.

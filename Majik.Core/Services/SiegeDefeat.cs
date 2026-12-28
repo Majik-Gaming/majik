@@ -27,7 +27,7 @@ internal static class SiegeDefeat
     {
         var siege = removed.Target;
         return removed.CounterType == CounterType.Defense && removed.Remaining == 0
-            && siege.Zone == ZoneType.Battlefield && siege.Controller is { } controller
+            && siege.IsPresentOnBattlefield && siege.Controller is { } controller
             && CurrentCharacteristics.HasSubtype(siege, CardSubtype.Siege)
             && !siege.HasLostTheAbilitiesItsTypesGive
                 ? Ability(siege, controller)

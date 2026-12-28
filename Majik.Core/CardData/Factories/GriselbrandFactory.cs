@@ -144,7 +144,7 @@ public static class GriselbrandFactory
                         // CR 113.6 — activated abilities only function while
                         // the source is on the battlefield (or where specified
                         // by the ability; Griselbrand specifies no zone override).
-                        if (subject.Zone != ZoneType.Battlefield)
+                        if (!subject.IsPresentOnBattlefield)
                             return;
 
                         var controller = ctx.You(abilitySource);

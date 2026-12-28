@@ -188,7 +188,7 @@ public static class PatchworkAutomatonFactory
             $"{CardName}: +1/+1 counter (whenever you cast an artifact spell)",
             rc =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 // CR 122.1c — counter placement; routed through
                 // CountersService so Hardened Scales / Doubling Season
                 // replacements observe the intent (CR 614).

@@ -190,7 +190,7 @@ public static class TeferiHeroOfDominariaFactory
                                 {
                                     foreach (var land in chosenLands)
                                     {
-                                        if (land.Zone != ZoneType.Battlefield) continue;
+                                        if (!land.IsPresentOnBattlefield) continue;
                                         Majik.Core.Primitives.Fx.Untap(land);
                                     }
                                 }
@@ -251,7 +251,7 @@ public static class TeferiHeroOfDominariaFactory
                             : null);
                         if (target == null) return;
                         if (CurrentCharacteristics.HasType(target, CardType.Land)) return; // "nonland permanent"
-                        if (target.Zone != ZoneType.Battlefield) return;
+                        if (!target.IsPresentOnBattlefield) return;
 
                         // "its owner's library" (CR 401). Insert third from the top.
                         await Fx.MoveToLibraryAsync(target, rc, Minus3LibraryIndex).ConfigureAwait(false);
@@ -284,7 +284,7 @@ public static class TeferiHeroOfDominariaFactory
                     async rc =>
                     {
                         if (rc.ChosenTargets.Count > 0 && rc.ChosenTargets[0].Count > 0
-                            && rc.ChosenTargets[0][0] is Permanent { Zone: ZoneType.Battlefield } target)
+                            && rc.ChosenTargets[0][0] is Permanent { IsPresentOnBattlefield: true } target)
                         {
                             await Fx.MoveToExileAsync(target, rc).ConfigureAwait(false);
                         }

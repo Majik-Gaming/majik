@@ -61,8 +61,18 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         // game holds nothing, and its snapshot says no seat changed.
         foreach (var option in options)
         {
-            using var game = IsCounted(original.Parameters) ? new TestGame(carol: new()) : new TestGame();
-            if (IsCounted(original.Parameters))
+            var maximum = original.Parameters == CommanderCountedTapManaInAGameTests.CountWords;
+            using var game = new TestGame(carol: IsCounted(original.Parameters) && !maximum ? new TestSeat() : null);
+            if (maximum)
+            {
+                var commander = (Card)game.Place(game.Alice, "Grizzly Bears");
+                game.Game.Commanders.Designate(commander, game.Alice, cards: null);
+                // CR 903.3d. A greater permanent that is no commander, and a greater commander of another player, do not count.
+                game.Place(game.Alice, "Hill Giant");
+                var rival = (Card)game.Place(game.Bob, "Serra Angel");
+                game.Game.Commanders.Designate(rival, game.Bob, cards: null);
+            }
+            else if (IsCounted(original.Parameters))
             {
                 // The named card plays the declarations. Seed the same history here so that this game
                 // can also measure the original reading against a mutant with no counted frame.
@@ -157,6 +167,11 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         {
             yield return node with { Parameters = "any color" };
             yield return node with { Parameters = "WW" };
+            yield return node with
+            {
+                Parameters = node.Parameters == CommanderCountedTapManaInAGameTests.CountWords
+                    ? "the number of opponents you attacked this turn" : CommanderCountedTapManaInAGameTests.CountWords,
+            };
             yield break;
         }
         if (Restricted(node.Parameters) is { } subtype)
@@ -224,7 +239,7 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         parameters.EndsWith(" of any one color", StringComparison.Ordinal) ? int.Parse(parameters[..parameters.IndexOf(' ')]) : null;
 
     private static bool IsCounted(string parameters) => parameters is "the number of opponents you attacked this turn"
-        or "the number of opponents you attacked this turn;Battlefront";
+        or "the number of opponents you attacked this turn;Battlefront" or CommanderCountedTapManaInAGameTests.CountWords;
 
     private static string Of(IEnumerable<string> options) => string.Join(" or ", options);
 

@@ -181,7 +181,7 @@ public static class StockpilingCelebrantFactory
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return false;
 
         // CR 608.2b — target must still be on the battlefield.
-        if (target.Zone != ZoneType.Battlefield) return false;
+        if (!target.IsPresentOnBattlefield) return false;
 
         var targetOwner = target.Owner;
         if (targetOwner == null) return false;

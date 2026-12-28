@@ -179,7 +179,7 @@ public static class ModularFactory
 
     private static bool IsArtifactCreatureOnTheBattlefield(Permanent c, ICard? self) =>
         !ReferenceEquals(c, self)
-        && c.Zone == ZoneType.Battlefield
+        && c.IsPresentOnBattlefield
         && c.IsEffectivelyCreature()
         && CurrentCharacteristics.HasType(c, CardType.Artifact);
 }

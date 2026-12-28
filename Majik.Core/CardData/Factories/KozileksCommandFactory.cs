@@ -238,7 +238,7 @@ public static class KozileksCommandFactory
                 if (resolver(slot[0]) is not Permanent creature || !creature.IsEffectivelyCreature()) return;
 
                 // CR 608.2b — resolution-time legality check.
-                if (creature.Zone != ZoneType.Battlefield) return;
+                if (!creature.IsPresentOnBattlefield) return;
                 // CR 202.3 — mana value is checked at resolution.
                 if (creature.ManaCostValue.TotalValue > x) return;
 

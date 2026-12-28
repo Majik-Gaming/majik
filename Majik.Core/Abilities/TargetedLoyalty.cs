@@ -35,7 +35,7 @@ public sealed record LoyaltyTarget(
         ctx.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()).Cast<object>();
 
     private static bool OnBattlefield(object o, Func<Permanent, bool> filter) =>
-        o is Permanent p && p.Zone == ZoneType.Battlefield && filter(p);
+        o is Permanent p && p.IsPresentOnBattlefield && filter(p);
 
     private static bool IsCreature(Permanent p) => CurrentCharacteristics.HasType(p, CardType.Creature);
 
@@ -64,7 +64,7 @@ public sealed record LoyaltyTarget(
 
     /// <summary>"target permanent" narrowed by <paramref name="filter"/>.</summary>
     public static LoyaltyTarget Permanent(string description, BotIntent intent, Func<Permanent, Player, bool> filter, bool upToOne = false) =>
-        new(description, upToOne ? 0 : 1, 1, intent, (o, you) => o is Permanent p && p.Zone == ZoneType.Battlefield && filter(p, you));
+        new(description, upToOne ? 0 : 1, 1, intent, (o, you) => o is Permanent p && p.IsPresentOnBattlefield && filter(p, you));
 
     /// <summary>"target player".</summary>
     public static LoyaltyTarget Player(string description, BotIntent intent) =>

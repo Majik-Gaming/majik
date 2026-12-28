@@ -123,7 +123,7 @@ public static class IceFactory
                         // still a permanent on the battlefield.
                         var live = resolver(raw);
                         var controller = rc.YouOf(caster);
-                        if (live is Permanent perm && perm.Zone == ZoneType.Battlefield)
+                        if (live is Permanent perm && perm.IsPresentOnBattlefield)
                         {
                             Fx.Tap(perm, controller);
                         }

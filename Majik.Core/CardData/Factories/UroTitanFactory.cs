@@ -141,7 +141,7 @@ public static class UroTitanFactory
             async rc =>
             {
                 // CR 400.7 — "sacrifice it": not an Uro that came back.
-                if (abilitySource.Zone != ZoneType.Battlefield || rc.SourceHasLeft(abilitySource)) return;
+                if (!abilitySource.IsPresentOnBattlefield || rc.SourceHasLeft(abilitySource)) return;
                 // CR 702.138b — "escaped" gate. Hardcast Uro is sacrificed;
                 // escaped Uro stays.
                 if (rc.SourceView(abilitySource).Cast.WasCastForEscape) return;

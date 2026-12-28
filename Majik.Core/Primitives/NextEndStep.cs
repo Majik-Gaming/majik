@@ -41,7 +41,7 @@ internal static class NextEndStep
     // CR 400.7, 603.7c. The move uses the owner's zone and the ordinary replacement pipeline.
     internal static async ValueTask ReturnTrackedToCommand(About about, ResolutionContext ctx)
     {
-        if (about.StillThere.SingleOrDefault() is not { Zone: ZoneType.Battlefield } card) return;
+        if (about.StillThere.SingleOrDefault() is not { IsPresentOnBattlefield: true } card) return;
         var zones = ResolvingGame.Zones(ctx, null)
             ?? throw new InvalidOperationException("Resolving a delayed return requires a resolving game.");
         await zones.MoveCardAsync(card, ZoneType.Battlefield, ZoneType.Command, ctx).ConfigureAwait(false);

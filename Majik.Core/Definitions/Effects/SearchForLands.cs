@@ -74,7 +74,7 @@ public abstract partial record EffectDef
             if (UntapFoundIf is not { } condition) return;
             using (Fx.ChangeTogether(searcher))
                 foreach (var card in found)
-                    if (card is Permanent { Zone: ZoneType.Battlefield, IsTapped: true } land && condition.Holds(land, searcher))
+                    if (card is Permanent { IsPresentOnBattlefield: true, IsTapped: true } land && condition.Holds(land, searcher))
                         Fx.Untap(land);
         }
     }

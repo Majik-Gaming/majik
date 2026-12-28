@@ -146,7 +146,7 @@ public static class AdaptFactory
             // own counters.
             WouldChangeSourceSomething = (_, src) =>
                 src is not Permanent p
-                || (p.Zone == Majik.Core.Zones.ZoneType.Battlefield && p.Counters.Count(CounterType.PlusOnePlusOne) == 0),
+                || (p.IsPresentOnBattlefield && p.Counters.Count(CounterType.PlusOnePlusOne) == 0),
         };
     }
 }

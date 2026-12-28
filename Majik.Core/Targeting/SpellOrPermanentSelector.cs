@@ -29,7 +29,7 @@ internal sealed record SpellOrPermanentSelector : Selector
         [.. TargetEvaluator.SelectFrom(_spells, view), .. TargetEvaluator.SelectFrom(_permanents, view)];
 
     internal bool Matches(object candidate, TargetChooser chooser) =>
-        candidate is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent
+        candidate is Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } permanent
             ? LiveDefinition.Matches(Permanent, new LiveScope(chooser.Source as Permanent, chooser.Controller,
                 chooser.Controller.Game?.Services.Effects) { TargetSource = chooser.SourceObject }, permanent)
             : _spells.Matches(candidate, chooser.Controller, chooser.X);

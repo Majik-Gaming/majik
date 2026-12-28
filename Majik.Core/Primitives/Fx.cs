@@ -440,21 +440,28 @@ public static class Fx
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(ctx);
         if (count <= 0 || player.HasLost) return Array.Empty<ICard>();
-        if (player.Replacements is { } quantityBus)
+        if (player.Replacements is { } quantityBus && quantityBus.Has<DrawCountIntent>())
         {
             var settled = await quantityBus.ApplyAsync(new DrawCountIntent(player, count), ctx).ConfigureAwait(false);
-            count = settled?.Count ?? 0;
+            if (settled is null) return Array.Empty<ICard>();
+            count = settled.Count;
+            if (!settled.ReplacementHistory.IsDefaultOrEmpty)
+                ctx = ctx.WithDrawReplacementHistory(settled.ReplacementHistory);
         }
 
         List<ICard>? drawn = null;
         for (var i = 0; i < count && !player.HasLost; i++)
         {
-            if (player.Replacements is { } bus &&
-                await bus.ApplyAsync(new DrawCardIntent(player), ctx).ConfigureAwait(false) is null)
-                continue;
+            var drawer = player;
+            if (player.Replacements is { } bus && bus.Has<DrawCardIntent>())
+            {
+                var settled = await bus.ApplyAsync(new DrawCardIntent(player), ctx).ConfigureAwait(false);
+                if (settled is null) continue;
+                drawer = settled.Player;
+            }
             // CR 800.4a — a player who left while the draw was being replaced makes no more draws.
             if (player.HasLost) break;
-            if (!CompleteDrawAttempt(player, ref drawn)) break;
+            if (!drawer.HasLost && !CompleteDrawAttempt(drawer, ref drawn) && ReferenceEquals(drawer, player)) break;
         }
         return drawn is null ? Array.Empty<ICard>() : drawn;
     }
@@ -909,7 +916,7 @@ public static class Fx
         ArgumentNullException.ThrowIfNull(permanent);
         // CR 701.21a — only a permanent is sacrificed: a card that has left the
         // battlefield stays where it is.
-        if (permanent.Zone != ZoneType.Battlefield) return;
+        if (!permanent.IsPresentOnBattlefield) return;
         OracleSpellBinder.MoveToGraveyard(permanent, ZoneMoveReason.Sacrifice);
     }
 

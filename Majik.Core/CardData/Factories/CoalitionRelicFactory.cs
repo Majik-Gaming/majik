@@ -126,7 +126,7 @@ public static class CoalitionRelicFactory
                 source: relic,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield
+                canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield
                                         && !abilitySource.IsTapped)));
         }
 
@@ -140,7 +140,7 @@ public static class CoalitionRelicFactory
             $"{CardName}: put a charge counter",
             () =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 CountersService.Add(abilitySource, CounterType.Charge, 1);
             });
 
@@ -161,7 +161,7 @@ public static class CoalitionRelicFactory
             $"{CardName}: remove all charge counters; add that much mana of a chosen color",
             rc =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 // CR 603.3a (#4225): "you" is the ability's controller at resolution.
                 var controller = rc.You(abilitySource);
 

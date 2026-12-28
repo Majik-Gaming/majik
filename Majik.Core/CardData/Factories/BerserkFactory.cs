@@ -161,7 +161,7 @@ public static class BerserkFactory
     {
         // CR 608.2b — illegal target / non-Creature → no-op.
         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (target.ActiveEffects == null) return;
 
         // CR 613.4d — Berserk samples X (the creature's power) at the
@@ -211,7 +211,7 @@ public static class BerserkFactory
                 ResolvingGame.EventBus(rc, bus).Unsubscribe(onAttack);
 
                 if (!attacked[0]) return;
-                if (!berserked.Names(target) || target.Zone != ZoneType.Battlefield) return;
+                if (!berserked.Names(target) || !target.IsPresentOnBattlefield) return;
                 // CR 701.7 — destroy. Indestructible (CR 702.12) +
                 // regeneration (CR 701.15) honoured by the
                 // Destroy-reason gate in MoveToGraveyard.

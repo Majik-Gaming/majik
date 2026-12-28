@@ -157,7 +157,7 @@ public static class NecrodominanceFactory
             source: card,
             controller: owner,
             description: "Skip your draw step.",
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield,
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield,
             applyEffect: null));
 
         // -----------------------------------------------------------------
@@ -177,7 +177,7 @@ public static class NecrodominanceFactory
             description:
                 "If you would draw a card except for the first card you draw in each "
                 + "of your draw steps, skip that draw.",
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield,
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield,
             applyEffect: null));
 
         // -----------------------------------------------------------------

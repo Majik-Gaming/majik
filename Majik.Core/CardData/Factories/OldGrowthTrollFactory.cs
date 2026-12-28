@@ -227,7 +227,7 @@ public static class OldGrowthTrollFactory
     {
         var ownerOf = host.Owner ?? host.Controller;
         if (ownerOf == null) return;
-        if (host.Zone != ZoneType.Battlefield) return;
+        if (!host.IsPresentOnBattlefield) return;
 
         await Majik.Core.Primitives.Fx.SacrificeAsync(host, rc).ConfigureAwait(false);
     }

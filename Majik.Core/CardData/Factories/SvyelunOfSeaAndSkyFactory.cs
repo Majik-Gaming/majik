@@ -142,7 +142,7 @@ public static class SvyelunOfSeaAndSkyFactory
             source: card,
             eventBus: eventBus,
             predicate: c => ReferenceEquals(c, abilitySource)
-                && abilitySource.Zone == ZoneType.Battlefield
+                && abilitySource.IsPresentOnBattlefield
                 && CountOtherControllerMerfolk(abilitySource)
                     >= IndestructibleMerfolkThreshold);
         indestructible.Attach();
@@ -235,6 +235,6 @@ public static class SvyelunOfSeaAndSkyFactory
         if (controller == null) return Array.Empty<Permanent>();
         return controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield);
+            .Where(p => p.IsPresentOnBattlefield);
     }
 }

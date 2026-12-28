@@ -160,7 +160,7 @@ public static class ForceOfRageFactory
                 var leaving = new List<ICard>();
                 foreach (var tok in spawned)
                 {
-                    if (!tokens.Names(tok) || tok.Zone != ZoneType.Battlefield) continue;
+                    if (!tokens.Names(tok) || !tok.IsPresentOnBattlefield) continue;
                     var battlefield = tok.Controller?.Zones.Battlefield;
                     if (battlefield == null) continue;
                     if (!battlefield.GetCards().Contains(tok)) continue;

@@ -307,7 +307,7 @@ public static partial class TargetCandidateService
 
     private static bool HasCardType(ICard c, CardType t) => t switch
     {
-        CardType.Planeswalker when c is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield } p => p.IsEffectivePlaneswalker(),
+        CardType.Planeswalker when c is Permanent { IsPresentOnBattlefield: true } p => p.IsEffectivePlaneswalker(),
         // CR 613.1d — the types it has now, not the printed ones.
         _ => Majik.Core.Cards.CurrentCharacteristics.HasType(c, t),
     };

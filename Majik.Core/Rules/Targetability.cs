@@ -83,7 +83,7 @@ public static class Targetability
                     return new Refusal("702.16b", $"{player.Name} has protection from the source");
                 return null;
             }
-            case Permanent { Zone: ZoneType.Battlefield } permanent:
+            case Permanent { IsPresentOnBattlefield: true } permanent:
             {
                 var keywords = KeywordsOf(permanent);
                 if (keywords.Contains(Shroud))

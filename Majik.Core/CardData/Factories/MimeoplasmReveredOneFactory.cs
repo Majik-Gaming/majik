@@ -235,7 +235,7 @@ public static class MimeoplasmReveredOneFactory
         Permanent card,
         ReplacementBus? replacements, IEventBus? eventBus, ResolutionContext ctx)
     {
-        if (card.Zone != ZoneType.Battlefield || ctx.SourceHasLeft(card)) return;
+        if (!card.IsPresentOnBattlefield || ctx.SourceHasLeft(card)) return;
 
         var controller = ctx.You(card);
 

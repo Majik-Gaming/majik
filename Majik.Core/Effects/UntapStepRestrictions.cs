@@ -323,7 +323,7 @@ public static class UntapStepRestrictions
                 // CR 613.1f — a source that lost the ability adds no untap.
                 if (StandingSource.IsLost(entry.Source)) continue;
                 var p = entry.Target;
-                if (p.Zone != Zones.ZoneType.Battlefield) continue;
+                if (!p.IsPresentOnBattlefield) continue;
                 if (!p.IsTapped) continue;
                 // The permanent's OWN controller untap is the normal pass —
                 // only the "each OTHER player" steps add the extra untap.
@@ -494,7 +494,7 @@ public static class UntapStepRestrictions
     public static void TapAndSkipNextUntapStep(Permanent victim, Player? causedBy = null)
     {
         ArgumentNullException.ThrowIfNull(victim);
-        if (victim.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
+        if (!victim.IsPresentOnBattlefield) return;
 
         Majik.Core.Primitives.Fx.Tap(victim, causedBy);
         SkipItsControllersNextUntapStep(victim);

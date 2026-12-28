@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/TriggeredRows/BoundXSteps.cs	Majik.Core.Api.Tests	class	Families.CountedDrawThenHandEntryInAGameTests	-	CR 608.2h: both instructions use the same resolution-local X
+Majik.Core/CardText/Families/TriggeredRows/SelfAttackWithAnotherBearerRow.cs	Majik.Core.Api.Tests	class	Families.CountedDrawThenHandEntryInAGameTests	-	CR 508.3a: the other bearer qualifies the attack at declaration
+Majik.Core.Api.Tests/Families/TriggeredRows/SelfAttackWithAnotherBearerEventGame.cs	Majik.Core.Api.Tests	class	Families.CountedDrawThenHandEntryInAGameTests	-	The qualified attack pair is read and played
+Majik.Core.Api.Tests/Families/TriggeredRows/WhereXInstructionGame.cs	Majik.Core.Api.Tests	class	Families.CountedDrawThenHandEntryInAGameTests	-	The bound draw and entry pair is read and played

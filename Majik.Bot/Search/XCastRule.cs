@@ -79,7 +79,7 @@ internal static class XCastRule
     /// <summary>The X for <paramref name="source"/>, a spell being cast or a permanent whose ability is being
     /// activated: the one call an agent makes for <c>ChooseXAsync</c>.</summary>
     public static int ChooseXFor(GameContext ctx, Player self, ICard source, Func<int>? otherwise = null) =>
-        source is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield } permanent
+        source is Permanent { IsPresentOnBattlefield: true } permanent
             && ReferenceEquals(permanent.Controller, self)
             ? ForActivation(ctx, self, permanent, otherwise)
             : ForSpell(ctx, self, source);

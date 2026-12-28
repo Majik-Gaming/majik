@@ -170,7 +170,7 @@ public static class SwordOfHearthAndHomeFactory
                     && slots[0][0] is Creature target
                     && !ReferenceEquals(target, abilitySource.AttachedTo)
                     && target.Controller == controller
-                    && target.Zone == ZoneType.Battlefield)
+                    && target.IsPresentOnBattlefield)
                 {
                     await ExileThenReturnAsync(target, ctx).ConfigureAwait(false);
                 }

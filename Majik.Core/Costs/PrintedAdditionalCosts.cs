@@ -109,7 +109,7 @@ public sealed class ReturnPermanentYouControlAdditionalCost : IAdditionalCost, I
 
     private List<Permanent> Eligible(Player caster) =>
         Majik.Core.Primitives.SacrificeChoice.Controlled(caster).OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield && ReferenceEquals(p.Controller ?? caster, caster) && _eligible(p))
+            .Where(p => p.IsPresentOnBattlefield && ReferenceEquals(p.Controller ?? caster, caster) && _eligible(p))
             .ToList();
 
     public bool CanPay(Player caster) => caster != null && Eligible(caster).Count > 0;
@@ -145,7 +145,7 @@ public sealed class TapUntappedPermanentsAdditionalCost : IAdditionalCost, ITapC
 
     private List<Permanent> Eligible(Player caster) =>
         Majik.Core.Primitives.SacrificeChoice.Controlled(caster).OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield && !p.IsTapped
+            .Where(p => p.IsPresentOnBattlefield && !p.IsTapped
                         && ReferenceEquals(p.Controller ?? caster, caster) && _eligible(p))
             .ToList();
 
@@ -180,7 +180,7 @@ public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost
 
     private static Permanent? Candidate(Player caster) =>
         Majik.Core.Primitives.SacrificeChoice.Controlled(caster).Creatures()
-            .FirstOrDefault(c => c.Zone == ZoneType.Battlefield && ReferenceEquals(c.Controller ?? caster, caster)
+            .FirstOrDefault(c => c.IsPresentOnBattlefield && ReferenceEquals(c.Controller ?? caster, caster)
                 // "That cost can't be paid" on a creature that can't get one.
                 && Majik.Core.Services.CountersService.CanPut(c, CounterType.MinusOneMinusOne));
 

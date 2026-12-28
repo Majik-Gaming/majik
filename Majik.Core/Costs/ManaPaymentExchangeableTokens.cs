@@ -116,7 +116,7 @@ public sealed partial class ManaPaymentResolver
             return _kinds.Count - 1;
         }
 
-        private bool IsUnmarked(Permanent token) => token.Zone == ZoneType.Battlefield && token.HasUnmarkedObject
+        private bool IsUnmarked(Permanent token) => token.IsPresentOnBattlefield && token.HasUnmarkedObject
             && token is { PowerToughnessModifier: null, CharacteristicPowerToughness: null, ClassState: null }
             && !CombatStatus.IsAttackingOrBlocking(token) && !token.IsBlocked()
             && !_game.Commanders.IsCommander(token) && token.CardsExiledWithThis.Count == 0

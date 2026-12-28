@@ -182,7 +182,7 @@ public static class NikoLightOfHopeFactory
                 if (exileAbility.ChosenTargets.Count == 0) return;
                 if (exileAbility.ChosenTargets[0].Count == 0) return;
                 if (exileAbility.ChosenTargets[0][0] is not Creature target) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!ReferenceEquals(target.Controller, controller)) return;
                 if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Legendary)) return;
 

@@ -120,7 +120,7 @@ public static class DeadGoneFactory
                         // is a legal target; otherwise the spell fizzles.
                         var live = resolver(raw);
                         if (live is Permanent creature && creature.IsEffectivelyCreature()
-                            && creature.Zone == ZoneType.Battlefield)
+                            && creature.IsPresentOnBattlefield)
                         {
                             Fx.DealDamage(creature, DeadDamage);
                         }
@@ -185,7 +185,7 @@ public static class DeadGoneFactory
     private static async ValueTask ResolveBounceAsync(object live, Player caster, ResolutionContext rc)
     {
         if (live is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         var controller = target.Controller;
         // CR 109.5 — must NOT be controlled by the caster at resolution.

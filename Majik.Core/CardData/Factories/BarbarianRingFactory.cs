@@ -175,7 +175,7 @@ public static class BarbarianRingFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent land, Player owner, ResolutionContext rc)
     {
-        if (land.Zone != ZoneType.Battlefield) return;
+        if (!land.IsPresentOnBattlefield) return;
         await Fx.SacrificeAsync(land, rc).ConfigureAwait(false);
     }
 }

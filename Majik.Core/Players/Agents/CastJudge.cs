@@ -541,7 +541,9 @@ public static partial class CastJudge
                 // The question is a cast whatever zone it shows (a look says Tutor, a reveal nothing).
                 said = effect.TokenFallback is { } token
                     ? CastOverToken(game, pick.Options, effect, token, wouldCast)
-                    : HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, BotIntent.CardAdvantage,
+                    : pick.Context.Reason == DecisionReason.CastOffer
+                        ? BestResolvingCast(game, pick.Options, effect, wouldCast, double.NegativeInfinity)
+                        : HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, BotIntent.CardAdvantage,
                         (_, card) => WouldCastSomeWay(game, card, effect, wouldCast));
                 break;
             case YesNo { Context.CastCard: { } card }:
@@ -591,7 +593,14 @@ public static partial class CastJudge
         var self = game.Self;
         var hasLegend = token.Legendary && self.Zones.Battlefield.CardsView.Any(card => card.Name == token.Named
             && CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary));
-        var bestWorth = hasLegend ? 0 : token.ModeWorth(new ModeJudge.View(game, self, default, [], false));
+        var tokenWorth = hasLegend ? 0 : token.ModeWorth(new ModeJudge.View(game, self, default, [], false));
+        return BestResolvingCast(game, cards, effect, wouldCast, tokenWorth);
+    }
+
+    private static ICard? BestResolvingCast(GameContext game, IReadOnlyList<ICard> cards, EffectCast effect,
+        Func<GameContext, ICard, bool> wouldCast, double bestWorth)
+    {
+        var self = game.Self;
         ICard? best = null;
         foreach (var card in cards)
             foreach (var way in ResolvingCasts.Ways(card, self, effect, game, self.Game?.Services.Effects, out _))

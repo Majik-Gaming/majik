@@ -7,6 +7,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.Zones;
@@ -57,6 +58,47 @@ public sealed partial class OptionalTargetedFightInAGameTests
             StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ReplayingTheFightChoiceRecreatesBothDeathFirings(int seats)
+    {
+        using var live = FightPosition(seats, watchDeaths: true);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscribe = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var offer = await FightOffer(live, prompts, watchDeaths: true);
+        var refs = FightTargets(live);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, () => FightPosition(seats, watchDeaths: true),
+            facade => facade.SubscribePrompts(prompt => replayPrompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var replayOffer = await Current(replayPrompts);
+        Assert.Equal(offer.YesNoView, replayOffer.YesNoView);
+        Assert.Equal(refs, FightTargets(replay));
+
+        var liveDraws = await AcceptAndDraw(live, prompts, offer);
+        var replayDraws = await AcceptAndDraw(replay, replayPrompts, replayOffer);
+        Assert.Equal(2, liveDraws.Count);
+        Assert.Equal(liveDraws, replayDraws);
+        Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
+            StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount));
+    }
+
+    private static async Task<List<ObjectRef>> AcceptAndDraw(GameFacade facade, Channel<PromptDto> prompts, PromptDto offer)
+    {
+        List<ObjectRef> draws = [];
+        facade.EventBus.Subscribe<CardDrawnEvent>(draw =>
+        {
+            if (draw.Player == facade.Alice && draw.Card is Card card) draws.Add(card.Ref);
+        });
+        var prompt = await Answer(facade, prompts, offer, new ChooseYesNoCommand(true));
+        while (facade.LiveStack.Count > 0 || facade.Triggers.PendingCount > 0
+            || prompt.ExpectedKinds.Contains(nameof(OrderTriggersCommand)))
+            prompt = await Answer(facade, prompts, prompt, SnapshotReplayTests.NextCommand(facade, prompt));
+        return draws;
+    }
+
     [Fact]
     public async Task OpponentConcedingDuringTheResolutionChoiceCancelsTheFight()
     {
@@ -92,21 +134,23 @@ public sealed partial class OptionalTargetedFightInAGameTests
         Assert.Contains(live.Alice.Zones.Graveyard.CardsView, card => card.Name == OpposingFighter);
     }
 
-    private static GameFacade FightPosition(int seats, bool borrowed = false)
+    private static GameFacade FightPosition(int seats, bool borrowed = false, bool watchDeaths = false)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
-        var mine = new Seat(Battlefield: borrowed ? ["Forest", Fighter, OpposingFighter] : ["Forest", Fighter]);
+        var mine = new Seat(Battlefield: borrowed ? ["Forest", Fighter, OpposingFighter]
+            : ["Forest", watchDeaths ? OpposingFighter : Fighter]);
         var theirs = borrowed ? new Seat() : new Seat(Battlefield: [OpposingFighter]);
         var table = (seats == 2 ? LiveTable.Create(mine, theirs) : LiveTable.Create(mine, new Seat(), new Seat(), theirs)).Facade;
         if (borrowed)
             table.Game.Services.Effects.Register(ControlEffects.Gain(
                 (Permanent)table.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == OpposingFighter), table.Seats[^1]));
-        var source = DefinitionBuild.Build(CardDefinition.Creature(Fixture, "{G}", 1, 4).WithAbility(Frame()).Build(), table.Alice);
+        var frame = watchDeaths ? Frame(TargetedFightInstructionGame.FightAndWatch) : Frame();
+        var source = DefinitionBuild.Build(CardDefinition.Creature(Fixture, "{G}", 1, 4).WithAbility(frame).Build(), table.Alice);
         StartingPosition.Put(table, table.Alice, source, ZoneType.Hand);
         return table;
     }
 
-    private static async Task<PromptDto> FightOffer(GameFacade game, Channel<PromptDto> prompts)
+    private static async Task<PromptDto> FightOffer(GameFacade game, Channel<PromptDto> prompts, bool watchDeaths = false)
     {
         var source = game.Alice.Zones.Hand.CardsView.Single(card => card.Name == Fixture);
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(ReplaySeed));
@@ -120,7 +164,7 @@ public sealed partial class OptionalTargetedFightInAGameTests
             prompt = await Answer(game, prompts, prompt, command);
         }
 
-        Assert.Equal($"Have {Fighter} fight {OpposingFighter}?", prompt.YesNoView.Question);
+        Assert.Equal($"Have {(watchDeaths ? OpposingFighter : Fighter)} fight {OpposingFighter}?", prompt.YesNoView.Question);
         return prompt;
     }
 

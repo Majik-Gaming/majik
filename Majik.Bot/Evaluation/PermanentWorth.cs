@@ -51,7 +51,7 @@ internal static class PermanentWorth
         var more = false;
         var sharing = 0.0;
         var controller = card.Controller ?? card.Owner;
-        var entered = card.Zone == ZoneType.Battlefield;
+        var entered = card.IsPresentOnBattlefield;
         foreach (var ability in card.Abilities)
         {
             if (entered && ability is ITriggeredAbility { Condition.FiresOnlyOnOwnEntry: true }) continue;

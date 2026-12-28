@@ -200,7 +200,7 @@ public static class KnightOfTheEbonLegionFactory
             "if a player lost 4 or more life this turn",
             ctx =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
+                if (!abilitySource.IsPresentOnBattlefield) return ValueTask.CompletedTask;
                 if (!AnyPlayerLostFourOrMoreLifeThisTurn(ctx.Game?.AllPlayers))
                     return ValueTask.CompletedTask;
 

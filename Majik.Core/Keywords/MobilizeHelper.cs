@@ -93,7 +93,7 @@ public static class MobilizeHelper
             {
                 // CR 701.21a — a player sacrifices only what they control.
                 if (!created.Names(token)) continue;
-                if (token.Zone != ZoneType.Battlefield || !ReferenceEquals(token.Controller, you)) continue;
+                if (!token.IsPresentOnBattlefield || !ReferenceEquals(token.Controller, you)) continue;
                 leaving.Add(token);
             }
             await Fx.SacrificeAsync(leaving, rc).ConfigureAwait(false);
@@ -110,7 +110,7 @@ public static class MobilizeHelper
         TriggerManager triggers) =>
         AtNextEndStep(source, controller, tokens, triggers, "exile", async (created, rc) =>
         {
-            var leaving = tokens.Where(token => created.Names(token) && token.Zone == ZoneType.Battlefield)
+            var leaving = tokens.Where(token => created.Names(token) && token.IsPresentOnBattlefield)
                 .Cast<ICard>().ToList();
             await Fx.MoveToExileAsync(leaving, rc).ConfigureAwait(false);
         });

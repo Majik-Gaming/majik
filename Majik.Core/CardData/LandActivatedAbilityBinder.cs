@@ -701,7 +701,7 @@ public static class LandActivatedAbilityBinder
                 {
                     // CR 608.2b — still on the battlefield, still such a
                     // permanent, still an opponent's; else nothing happens.
-                    if (FirstChosen(ability) is not Permanent target || target.Zone != ZoneType.Battlefield) return;
+                    if (FirstChosen(ability) is not Permanent target || !target.IsPresentOnBattlefield) return;
                     if (!IsBoseijuTarget(target)) return;
                     if (ReferenceEquals(target.Controller, ctx.You(land))) return;
 
@@ -728,7 +728,7 @@ public static class LandActivatedAbilityBinder
                 async rc =>
                 {
                     if (FirstChosen(ability) is not ICard target) return;
-                    if (target.Zone != ZoneType.Battlefield) return;
+                    if (!target.IsPresentOnBattlefield) return;
                     await Fx.BounceToHandAsync(target, rc, ZoneServiceRegistry.Get(rc.You(land))).ConfigureAwait(false);
                 });
             targets = new[]
@@ -749,7 +749,7 @@ public static class LandActivatedAbilityBinder
                 () =>
                 {
                     if (FirstChosen(ability) is not Permanent target) return;
-                    if (target.Zone != ZoneType.Battlefield) return;
+                    if (!target.IsPresentOnBattlefield) return;
                     if (!target.IsEffectivelyCreature()) return;
                     // CR 608.2b — re-check legality at resolution: the chosen
                     // creature must STILL be attacking or blocking (it may have
@@ -1178,7 +1178,7 @@ public static class LandActivatedAbilityBinder
             () =>
             {
                 if (FirstChosen(ability) is not Permanent target) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 CountersService.Add(target, CounterType.PlusOnePlusOne, n);
             });
@@ -1241,7 +1241,7 @@ public static class LandActivatedAbilityBinder
                 // CR 608.2b — resolve-time legality recheck: the chosen land must
                 // still be on the battlefield and still controlled by the
                 // activator ("target land you control").
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 var you = rc.You(land);
                 if (!ReferenceEquals(target.Controller, you)) return;
@@ -1426,7 +1426,7 @@ public static class LandActivatedAbilityBinder
             () =>
             {
                 if (FirstChosen(ability) is not { } target) return;
-                if (target is Permanent p && p.Zone != ZoneType.Battlefield) return;
+                if (target is Permanent p && !p.IsPresentOnBattlefield) return;
                 Fx.DealDamageAny(target, n);
             });
 
@@ -1511,7 +1511,7 @@ public static class LandActivatedAbilityBinder
             async rc =>
             {
                 if (FirstChosen(ability) is not Permanent perm) return;
-                if (perm.Zone != ZoneType.Battlefield) return;
+                if (!perm.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasSubtype(perm, subtype)) return;
                 var you = rc.You(land);
                 if (!ReferenceEquals(perm.Controller, you)) return;
@@ -1852,7 +1852,7 @@ public static class LandActivatedAbilityBinder
             {
                 var you = ctx.You(land); // CR 113.8: who activated it, not who the ability was built for
                 if (FirstChosen(ability) is not Permanent target
-                    || target.Zone != ZoneType.Battlefield
+                    || !target.IsPresentOnBattlefield
                     || !CurrentCharacteristics.HasType(target, CardType.Land)
                     || (nonbasicOnly && CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic))
                     || (opponentOnly && !ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, target.Controller)))
@@ -1950,7 +1950,7 @@ public static class LandActivatedAbilityBinder
     {
         var owner = self.Owner;
         if (owner == null) return;
-        if (self.Zone != ZoneType.Battlefield) return;
+        if (!self.IsPresentOnBattlefield) return;
         var holder = rc.You(self);
         await Fx.SacrificeAsync(self, rc).ConfigureAwait(false);
     }

@@ -396,7 +396,7 @@ public static class OracleSpellBinder
         if (GameZones(cards, ctx) is { } zones)
         {
             await zones.MoveCardsToAsync(
-                cards.Where(card => card.Zone == ZoneType.Battlefield && !SurvivesDestruction(card, reason))
+                cards.Where(card => card.IsPresentOnBattlefield && !SurvivesDestruction(card, reason))
                     .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard))
                     .ToArray(), ctx).ConfigureAwait(false);
             return;
@@ -436,13 +436,13 @@ public static class OracleSpellBinder
 
     private static IReadOnlyList<Services.ZoneMove> NamedDestructionMoves(IReadOnlyList<ICard> cards)
     {
-        var named = cards.Where(card => card.Zone == ZoneType.Battlefield)
+        var named = cards.Where(card => card.IsPresentOnBattlefield)
             .Distinct<ICard>(ReferenceEqualityComparer.Instance)
             .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard) { ExpectedObject = (card as Card)?.Ref })
             .ToArray();
         var moves = new List<Services.ZoneMove>(named.Length);
         foreach (var move in named)
-            if (move.Card.Zone == ZoneType.Battlefield && (move.Card as Card)?.Ref == move.ExpectedObject
+            if (move.Card.IsPresentOnBattlefield && (move.Card as Card)?.Ref == move.ExpectedObject
                 && !SurvivesDestruction(move.Card, ZoneMoveReason.Destroy)) moves.Add(move);
         return moves;
     }

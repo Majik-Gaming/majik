@@ -90,8 +90,13 @@ public sealed class TapForManaLinesInAGameTests
         foreach (var line in lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) == TapForManaFamily.CreatureSpellMana))
             await RestrictedTapManaInAGameTests.PlayPrintedLine(name, variant, line.Parameters);
 
-        if (lines.Any(l => TapForManaFamily.PartitionOf(l.Reading) == TapForManaFamily.CountedColorMana))
-            await BeaconManaInAGameTests.PlaysCountedLine(name, variant);
+        foreach (var line in lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) == TapForManaFamily.CountedColorMana))
+        {
+            if (line.Parameters == CommanderCountedTapManaInAGameTests.CountWords)
+                await CommanderCountedTapManaInAGameTests.PlaysCountedLine(name, variant);
+            else
+                await BeaconManaInAGameTests.PlaysCountedLine(name, variant);
+        }
 
         var printed = lines.Where(l => TapForManaFamily.PartitionOf(l.Reading) != TapForManaFamily.CreatureSpellMana)
             .SelectMany(Options).ToList();

@@ -64,7 +64,7 @@ public abstract partial record EffectDef
 
             foreach (var permanent in group.OfType<Permanent>())
             {
-                if (permanent.Zone != Zones.ZoneType.Battlefield) continue;
+                if (!permanent.IsPresentOnBattlefield) continue;
                 if (Yours) UntapStepRestrictions.SkipNextUntapStepOf(permanent, context.Controller);
                 else UntapStepRestrictions.SkipItsControllersNextUntapStep(permanent);
             }

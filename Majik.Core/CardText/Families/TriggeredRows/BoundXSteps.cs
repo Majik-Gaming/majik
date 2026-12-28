@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -30,10 +31,23 @@ internal sealed class BoundXSteps : IStepReader
         effect is EffectDef.Instructions { Steps: [var pump, var damage], Joins: [EffectDef.StepJoin.And], Subjects.Count: 0 }
         && pump == Pump && damage == AttackDamage;
 
-    private string? Words(EffectDef step) => _steps.FirstOrDefault(known => known.Step == step).Words;
+    internal static bool IsBoundLandEntry(EffectDef? step) => step is EffectDef.MayPutFromHand
+    {
+        What: CostSpellFilter.Type(CardType.Land), MaximumCount: QuantityDef.X, MaximumManaValue: null,
+        EntersTapped: true, StampsEntry: false, EntersTappedAndAttacking: false,
+    };
 
-    public EffectDef? Read(Phrase words, IGrammar grammar) =>
-        _steps.FirstOrDefault(known => known.Words == words.Text).Step;
+    private string? Words(EffectDef step) => this == Counted && IsBoundLandEntry(step)
+        ? HandEntryEffectFamily.Words((EffectDef.MayPutFromHand)step)
+        : _steps.FirstOrDefault(known => known.Step == step).Words;
+
+    public EffectDef? Read(Phrase words, IGrammar grammar)
+    {
+        if (this == Counted && words.Text.StartsWith("you may put up to X ", StringComparison.Ordinal)
+            && HandEntryEffectFamily.Read(words.Text, bindsX: true) is { } put && IsBoundLandEntry(put))
+            return put;
+        return _steps.FirstOrDefault(known => known.Words == words.Text).Step;
+    }
 
     public string? Render(EffectDef step, IRenderer renderer) => Words(step);
 

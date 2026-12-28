@@ -112,7 +112,7 @@ public static class EzuriRenegadeLeaderFactory
                 //   * still on the battlefield,
                 //   * still an Elf,
                 //   * NOT Ezuri itself ("another").
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasSubtype(target, CardSubtype.Elf)) return;
                 if (ReferenceEquals(target, card)) return; // "another"
 

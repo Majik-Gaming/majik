@@ -223,7 +223,7 @@ public static class WeddingAnnouncementFactory
             $"{FrontName}: invitation counter; draw-or-token; transform at 3+",
             async rc =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 if (abilitySource.MdfcState == null || abilitySource.MdfcState.IsBackFace) return;
 
                 // CR 603.3a (#4225) — "you" is the resolving ability's controller.
@@ -308,7 +308,7 @@ public static class WeddingAnnouncementFactory
         // Active only while on the battlefield AND showing the Wedding
         // Festivity (back) face. Front-face up = no anthem.
         public override bool IsActive() =>
-            _src.Zone == ZoneType.Battlefield
+            _src.IsPresentOnBattlefield
             && _src.MdfcState is { IsBackFace: true };
 
         public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
@@ -316,7 +316,7 @@ public static class WeddingAnnouncementFactory
         // #4056: a crewed Vehicle is a creature without being the Creature class.
         public override bool AppliesTo(Permanent creature)
         {
-            if (creature.Zone != ZoneType.Battlefield) return false;
+            if (!creature.IsPresentOnBattlefield) return false;
             if (!IsCreatureForLaterLayer(creature)) return false;
             // "Creatures you control" — the source's controller, all colours.
             return ReferenceEquals(creature.Controller, _src.Controller);

@@ -100,7 +100,7 @@ public static class WallOfFrostFactory
                     rc =>
                     {
                         if (rc.TriggeringObject is { } named
-                            && TrackedObject.Of(named).Current is Permanent { Zone: ZoneType.Battlefield } blocked)
+                            && TrackedObject.Of(named).Current is Permanent { IsPresentOnBattlefield: true } blocked)
                             UntapStepRestrictions.SkipItsControllersNextUntapStep(blocked);
                     }),
             },
