@@ -2051,7 +2051,6 @@ public static partial class PartialTemplateBinds
         [@"Open the Armory"] = new(4230, @"Aura or Equipment"),
         [@"Path of Peril"] = new(4237, @"Cleave {4}{W}{B} … [with mana value 2 or less]."),
         [@"Play with Fire"] = new(4232, @"If a player is dealt damage this way, scry 1."),
-        [@"Rabbit Response"] = new(4232, @"If you control a Rabbit, scry 2."),
         [@"Reckless Rage"] = new(4230, @"you don't control and 2 damage to target creature you control."),
         [@"Recommission"] = new(4237, @"If a creature enters this way, it enters with an additional +1/+1 counter on it."),
         [@"Searing Blood"] = new(4237, @"When that creature dies this turn, ~ deals 3 damage to the creature's controller."),

@@ -65,7 +65,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Maw of the Mire", "Memory Drain", "Merciful Mandate", "Moment of Craving", "Moment of Triumph", "Morbid Hunger",
             "Narrow Escape", "Natural End", "Night's Whisper", "On the Job", "Pharika's Cure",
             "Peppersmoke", "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
-            "Poison Arrow", "Pore Over the Pages", "Preordain", "Ray of Dissolution", "Read the Bones",
+            "Poison Arrow", "Pore Over the Pages", "Preordain", "Rabbit Response", "Ray of Dissolution", "Read the Bones",
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",

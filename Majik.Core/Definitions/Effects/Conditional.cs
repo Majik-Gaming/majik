@@ -7,7 +7,9 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Follow the instruction if its condition holds when reached (CR 608.2c, 608.2h).</summary>
+    /// <summary>A later "If ..." or "Then if ..." of the ordered steps: follow the instruction if its condition holds when it is
+    /// reached (CR 608.2c, 608.2h). The steps before it, with the choices of their replacements, are finished by then, and nobody
+    /// has had priority. It never decides whether the ability triggers or resolves: that is the frame's own "if" (CR 603.4).</summary>
     internal sealed record Conditional(ConditionDef Condition, EffectDef Then) : EffectDef
     {
         internal override BotIntent Intent => Then.Intent;

@@ -56,7 +56,7 @@ public sealed class NoFullPassInsideAPassGuardTests
                     ObjectFilter.Is(CardSupertype.Snow) & ObjectFilter.Is(CardType.Land) & ObjectFilter.Other)),
                 ("an opponent controls", new ObjectFilter.ControlledByAnOpponent()),
                 ("controls the greatest power", ObjectFilter.YouControlAGreatestPowerCreature),
-                ("each hand is empty", ObjectFilter.EachPlayerHasNoCardsInHand),
+                ("each hand is empty", ConditionDef.PlayerCount.EveryHandEmpty.AsFilter()),
                 ("you have 10 or less life", new ConditionDef.PlayerCount(ConditionDef.CountSubject.You,
                     ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtMost, 10).AsFilter()),
                 ("a library is small", ObjectFilter.ALibraryHasAtMost(3)),

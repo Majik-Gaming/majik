@@ -339,11 +339,11 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             {
                 Dealt = (0, power.Groups["to"].Value), DealsSourcePower = true,
             };
-        if (trigger is WatchedCombatDamageEventGame.HitsYou or WatchedEntersOrAttacksEventGame.Head
-            && TriggeredEffectGame.Reading(trigger, effect) is { } incoming) return incoming;
         if ((effect.Contains(". Then if ", StringComparison.Ordinal) || effect.Contains(". If ", StringComparison.Ordinal))
             && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<ConditionalStepEffectGame>())
                 is { } conditional) return conditional;
+        if (trigger is WatchedCombatDamageEventGame.HitsYou or WatchedEntersOrAttacksEventGame.Head
+            && TriggeredEffectGame.Reading(trigger, effect) is { } incoming) return incoming;
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])

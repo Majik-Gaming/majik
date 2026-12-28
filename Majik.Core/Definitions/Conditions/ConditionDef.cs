@@ -251,14 +251,6 @@ public abstract partial record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => _filter;
     }
 
-    /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand.</summary>
-    public sealed record EachPlayerHasNoCardsInHand : ConditionDef
-    {
-        internal override bool AsksOnlyPlayers => true;
-
-        internal override ObjectFilter AsFilter() => ObjectFilter.EachPlayerHasNoCardsInHand;
-    }
-
     /// <summary>"A library has twenty or fewer cards in it" (CR 401.1): the library of some player still in the game, yours or not, holds
     /// <paramref name="AtMost"/> cards or fewer.</summary>
     public sealed record ALibraryHasAtMost(int AtMost) : ConditionDef

@@ -15,7 +15,7 @@ public sealed partial class PlayerCountConditionFamily : INodeFamily<PlayerCount
     private const string Cards = " cards";
     private const string SingleCard = " card";
 
-    [GeneratedRegex(@"^(?<who>You have |An opponent has |That player has |The player has |The player is your opponent and has )(?<amount>.+)$")]
+    [GeneratedRegex(@"^(?<who>You have |An opponent has |That player has |The player has |The player is your opponent and has |Each player has )(?<amount>.+)$")]
     private static partial Regex Words();
 
     public string Id => "condition.player-count";
@@ -37,6 +37,7 @@ public sealed partial class PlayerCountConditionFamily : INodeFamily<PlayerCount
             "An opponent has " => CountSubject.AnOpponent,
             "That player has " => CountSubject.ThatPlayer,
             "The player has " => CountSubject.ThePlayer,
+            "Each player has " => CountSubject.EachPlayer,
             _ => CountSubject.TheOpposingPlayer,
         };
         var text = match.Groups["amount"].Value;

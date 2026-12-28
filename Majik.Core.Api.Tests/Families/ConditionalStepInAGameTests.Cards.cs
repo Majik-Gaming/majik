@@ -170,6 +170,7 @@ public sealed partial class ConditionalStepInAGameTests
                 "Failed Fording" => ("Desert", (object?)targetArtifact),
                 "Giant's Ire" => ("Giant", (object)foe),
                 "Peppersmoke" => ("Faerie", targetCreature),
+                "Rabbit Response" => ("Rabbit", null),
                 "Rootgrapple" => ("Treefolk", targetArtifact),
                 "Strength of Arms" => ("Equipment", targetCreature),
                 "Surge of Thoughtweft" => ("Kithkin", null),
@@ -188,6 +189,7 @@ public sealed partial class ConditionalStepInAGameTests
                 "Giant" => "Hill Giant",
                 "Faerie" => "Faerie Seer",
                 "Kithkin" => "Goldmeadow Stalwart",
+                "Rabbit" => "Vizzerdrix",
                 "Treefolk" => "Treefolk Harbinger",
                 "Equipment" => "Bonesplitter",
                 _ => "Sol Ring",
@@ -197,7 +199,7 @@ public sealed partial class ConditionalStepInAGameTests
             game.SetTurn(you);
             game.AddMana(you, "WWUUBBRRGGGCCCC");
             if (met && name == "Failed Fording") game.Script(you).QueueSurveilDecision(new([top[0]], []));
-            if (met && name == "Taken by Nightmares") game.Script(you).QueueScryDecision(new(top, []));
+            if (met && name is "Taken by Nightmares" or "Rabbit Response") game.Script(you).QueueScryDecision(new(top, []));
             var spell = game.Place(you, name, ZoneType.Hand);
             Assert.True(await game.CastAsync(you, spell, target is null ? [] : [target]));
             await game.ResolveAsync();
@@ -218,6 +220,11 @@ public sealed partial class ConditionalStepInAGameTests
                     break;
                 case "Giant's Ire": Assert.Equal(before - 4, foe.LifeTotal); break;
                 case "Peppersmoke": Assert.Equal(1, targetCreature.GetEffectivePower()); break;
+                case "Rabbit Response":
+                    Assert.Equal((4, 3), (((Permanent)ownCreature).GetEffectivePower(), ((Permanent)ownCreature).GetEffectiveToughness()));
+                    Assert.Equal(2, targetCreature.GetEffectivePower());
+                    Assert.Equal(!met, you.Zones.Library.CardsView[0] == top[0]);
+                    break;
                 case "Rootgrapple": Assert.Equal(ZoneType.Graveyard, targetArtifact.Zone); break;
                 case "Strength of Arms": Assert.Equal(4, targetCreature.GetEffectivePower()); break;
                 case "Surge of Thoughtweft": Assert.Equal(3, ((Permanent)ownCreature).GetEffectivePower()); break;

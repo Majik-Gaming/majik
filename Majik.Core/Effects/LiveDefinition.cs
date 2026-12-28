@@ -195,8 +195,7 @@ internal static class LiveDefinition
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
         ObjectFilter.YouHoldTheBlessing => scope.You is { HasCitysBlessing: true },
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
-        // CR 402.1, 401.1: the hands and the libraries of the players still in the game.
-        ObjectFilter.EachHandIsEmpty => ConditionDef.PlayerCount.EveryHandEmpty.Meets(scope.You, null, scope.Players),
+        // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
         ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
         // CR 120.3: what the turn's record says; an opponent who has left the game still counts for what they were dealt (CR 800.4i).
