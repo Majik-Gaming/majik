@@ -65,10 +65,8 @@ internal sealed class TokenCopySpellGame : BoardSpellGame
         {
             "target player" => recipient == foe,
             "target opponent" => recipient == foe && caster != foe,
-            "its controller" => recipient == chosen.Controller,
             "each player" => true,
             "each opponent" or "each other player" => recipient != caster,
-            "each player other than its controller" => recipient != chosen.Controller,
             _ => recipient == caster,
         };
         string Token(Player recipient) => string.Join(",", resolving.Where(caster => GivesTo(caster, recipient))

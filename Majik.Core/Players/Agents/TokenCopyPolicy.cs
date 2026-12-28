@@ -137,6 +137,8 @@ public static class TokenCopyPolicy
             var removal = exiles && controller is not null ? -Side(controller) * ModeJudge.BoardWorth(original) : 0;
             var copies = CopyEffects.CopiableValuesOf(original, copy.Except?.ToExceptions(), reference).Spec.Values;
             var value = 1 + 0.2 * (copies.ManaValue + Math.Max(0, copies.Power.GetValueOrDefault()));
+            // CR 704.5j: of several legendary copies a player keeps one.
+            var kept = copies.Supertypes.Contains(CardSupertype.Legendary) ? 1 : count;
             var total = removal;
             foreach (var player in game.AllPlayers)
             {
@@ -144,7 +146,7 @@ public static class TokenCopyPolicy
                 // The original itself still wins the legend rule on its controller's battlefield.
                 if (!exiles && original.IsPresentOnBattlefield && controller == player
                     && copies.Supertypes.Contains(CardSupertype.Legendary) && copies.Name == original.Name) continue;
-                total += Side(player) * value * count;
+                total += Side(player) * value * kept;
             }
             return total;
         }

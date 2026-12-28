@@ -38,6 +38,29 @@ public sealed class BrambleSovereignCopiesInAGameTests
         Assert.Empty(game.Alice.ManaPool.Units);
     }
 
+    /// <summary>CR 608.2h, 702.26b, 707.3: a Clone that phases out in response is copied as what it was a copy of.</summary>
+    [Fact]
+    public async Task AnEntrantThatPhasedOutAsACopyIsCopiedAsWhatItCopied()
+    {
+        using var game = Table(4);
+        game.Place(game.Alice, Name);
+        var angel = game.Place(game.Bob, "Serra Angel");
+        var agent = new ScriptedAgent { PlainAnswers = true };
+        game.SetAgent(game.Alice, agent);
+        agent.QueueYesNo(true);
+        agent.QueueFromPile(options => Assert.Single(options, option => option == angel));
+        var clone = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+        game.AddMana(game.Alice, "1G");
+        await ScenarioKit.Cast(game, game.Bob, "Reality Ripple", "1U", clone);
+        agent.QueueYesNo(true);
+        await game.ResolveAsync();
+
+        Assert.True(clone.IsPhasedOut);
+        var copy = Assert.Single(Copies(game.Alice));
+        Assert.Equal("Serra Angel", copy.Name);
+        Assert.True(copy.HasEffectiveKeyword("Flying"));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

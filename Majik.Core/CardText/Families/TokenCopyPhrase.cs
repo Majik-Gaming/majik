@@ -94,7 +94,8 @@ internal static class TokenCopyPhrase
             copied = new CopiedObject.ThisObject(rest);
         else return null;
 
-        if (kind == CopyCreatorKind.NamedOriginalController && subject != rest + "'s controller") return null;
+        if (kind == CopyCreatorKind.NamedOriginalController && subject != rest + "'s controller"
+            || !ItsIsTheOriginal(kind, copied, exiledSlot is not null)) return null;
         // In the printed order, so target-player and target-permanent slots work even when they are different targets.
         var creatorSlot = playerTarget is null ? (int?)null : grammar.DeclareTarget(playerTarget);
         return new EffectDef.CreateTokenCopies(copied ?? new CopiedObject.Target(grammar.DeclareTarget(originalTarget!)),
@@ -126,6 +127,12 @@ internal static class TokenCopyPhrase
         return original is not { } source || (uint)source < (uint)targets.Count && OnePermanent(targets[source]);
     }
 
+    // CR 608.2h: "its controller" is the original's only where "its" names the original: what was just exiled, "it", or what the
+    // event named. Beside a target or the source it is another object, whose controller this instruction doesn't hold.
+    private static bool ItsIsTheOriginal(CopyCreatorKind? creator, CopiedObject? copied, bool exiled) =>
+        creator is not (CopyCreatorKind.OriginalController or CopyCreatorKind.EachExceptOriginalController)
+        || exiled || copied is CopiedObject.TriggeringPermanent or CopiedObject.ThisObject { PrintedReference: It };
+
     private static bool IsPlayerTarget(TargetSpec spec) => spec == TargetSpec.Player() || spec == TargetSpec.Opponent();
 
     private static string? Write(EffectDef.CreateTokenCopies copy, Func<int, TargetSpec> target, bool exiled)
@@ -139,7 +146,7 @@ internal static class TokenCopyPhrase
             CopiedObject.TriggeringPermanent named => named.Words,
             _ => null,
         };
-        if (copied is null) return null;
+        if (copied is null || !ItsIsTheOriginal(copy.Creator?.Kind, copy.Of, exiled)) return null;
         var start = copy.Creator switch
         {
             null => "create ",
