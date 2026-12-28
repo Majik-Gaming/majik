@@ -22,26 +22,37 @@ public sealed class DefinitionTextTests
         """;
 
     [Theory]
-    [InlineData("Cathar Commando", 10_000)]
-    [InlineData("Expansion // Explosion", 15_000)]
-    public void WarmReadsHaveAnAllocationBudget(string name, int budget)
+    [InlineData("Cathar Commando", 10_000, 4_128)]
+    [InlineData("Expansion // Explosion", 15_000, 7_656)]
+    public void WarmReadsHaveAnAllocationBudget(string name, int budget, int baseline)
     {
         var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
-        var first = DefinitionText.Read(bytes, "Fixture", name);
-        var second = first;
-        var allocated = long.MaxValue;
-        // The least of several reads: a collection in between makes one read build its calls again.
-        for (var i = 0; i < 12; i++)
+        const int maxAttempts = 128;
+        for (var attempt = 0; attempt < maxAttempts; attempt++)
         {
+            // The reader holds its constructor and setter calls weakly. A collection can clear
+            // calls already warmed during a read, so include both warm-up reads in the check.
+            var collections = GC.CollectionCount(0);
+            _ = DefinitionText.Read(bytes, "Fixture", name);
+            // Reflection invokers can allocate their invocation stubs on the second call.
+            var first = DefinitionText.Read(bytes, "Fixture", name);
             var before = GC.GetAllocatedBytesForCurrentThread();
-            second = DefinitionText.Read(bytes, "Fixture", name);
-            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
+            var second = DefinitionText.Read(bytes, "Fixture", name);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (GC.CollectionCount(0) != collections)
+                continue;
+
+            Assert.InRange(allocated, 1, budget);
+            // The absolute budget alone leaves enough headroom to miss a 30% warm-read regression.
+            Assert.True(allocated <= baseline * 5 / 4,
+                $"{name} allocated {allocated} bytes against a warm baseline of {baseline} bytes plus 25%.");
+            Assert.Equal(first, second);
+            Assert.NotSame(first, second);
+            Assert.NotSame(first.Faces[0], second.Faces[0]);
+            return;
         }
 
-        Assert.InRange(allocated, 1, budget);
-        Assert.Equal(first, second);
-        Assert.NotSame(first, second);
-        Assert.NotSame(first.Faces[0], second.Faces[0]);
+        Assert.Fail($"Could not measure a warm read of {name}: a garbage collection occurred in all {maxAttempts} attempts.");
     }
 
     [Theory]
