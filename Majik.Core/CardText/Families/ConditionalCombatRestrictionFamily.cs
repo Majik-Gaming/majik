@@ -218,6 +218,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     {
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => $"ObjectFilter.Is(CardSubtype.{subtype})",
+        ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
         ObjectFilter.NotTheSource => "ObjectFilter.Other",
         ObjectFilter.IsAToken => "ObjectFilter.Token",
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",

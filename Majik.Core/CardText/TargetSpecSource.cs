@@ -133,6 +133,7 @@ internal static class TargetSpecSource
     internal static string? WriteFilter(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
+        ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
         ObjectFilter.HasCardSupertype { Supertype: var supertype } => $"ObjectFilter.Is(CardSupertype.{supertype})",
         ObjectFilter.IsAToken => "ObjectFilter.Token",
         ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
@@ -176,6 +177,7 @@ internal static class TargetSpecSource
         ObjectFilter.ColorsCounted { Several: var several } => several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
         ObjectFilter.Not { A: ObjectFilter.HasCardType type } => $"!{WriteFilter(type)}",
         ObjectFilter.Not { A: ObjectFilter.HasCardSupertype supertype } => $"!{WriteFilter(supertype)}",
+        ObjectFilter.Not { A: ObjectFilter.IsHistoricObject historic } => $"!{WriteFilter(historic)}",
         ObjectFilter.Not { A: ObjectFilter.HasColor color } => $"!{WriteFilter(color)}",
         // "Colorless": none of the five colors (CR 105.2c).
         ObjectFilter.Not { A: var colors } when filter.Equals(Families.TargetPhraseFamily.Colorless) => WriteFilter(colors) is { } any ? $"!{any}" : null,

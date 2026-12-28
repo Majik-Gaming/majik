@@ -112,7 +112,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     {
         "multicolored" => new CostSpellFilter.Multicolored(),
         "monocolored" => new CostSpellFilter.Monocolored(),
-        "historic" => new CostSpellFilter.Historic(),
+        HistoricNoun.Word => new CostSpellFilter.Historic(),
         "legendary" => new CostSpellFilter.Supertype(CardSupertype.Legendary),
         "nonlegendary" => new CostSpellFilter.Except(new CostSpellFilter.Supertype(CardSupertype.Legendary)),
         "permanent" => new CostSpellFilter.PermanentCard(),

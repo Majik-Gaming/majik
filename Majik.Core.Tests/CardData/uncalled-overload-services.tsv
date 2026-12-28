@@ -497,8 +497,6 @@ Overlord of the Mistmoors	TriggerManager	Factory:owner/name/args	-	-
 Painful Quandary	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	ZoneService	Factory:owner/name/args	-	-
-Patchwork Automaton	ReplacementBus	Factory:owner/name/args	-	-
-Patchwork Automaton	TriggerManager	Factory:owner/name/args	-	-
 Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
 Pawpatch Recruit	TriggerManager	Factory:owner/name/args	-	-
 Pelt Collector	ContinuousEffectsService	Factory:owner/name/args	-	effect:PeltCollectorTrampleEffect
@@ -574,8 +572,6 @@ Saffi Eriksdotter	ZoneService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ContinuousEffectsService	Factory:owner/name/args	-	-
 Saheeli, Sublime Artificer	ZoneService	Factory:owner/name/args	-	-
 Sai of the Shinobi	TriggerManager	Factory:owner/name/args	-	-
-Samwise Gamgee	TriggerManager	Factory:owner/name/args	-	-
-Samwise Gamgee	ZoneService	Factory:owner/name/args	-	-
 Sanctifier en-Vec	ReplacementBus	Factory:owner/name/args	BorosEnergy	-
 Sanctifier en-Vec	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Sanctifier en-Vec	ZoneService	Factory:owner/name/args	BorosEnergy	-

@@ -93,6 +93,10 @@ internal static class GraveyardTargetPhrase
     {
         if (noun == "") return ObjectFilter.Any;
         if (noun == "permanent") return PermanentTypes();
+        if (HistoricNoun.Read(noun) is { } historic) return historic;
+        const string Permanent = " permanent";
+        if (noun.EndsWith(Permanent, StringComparison.Ordinal) && HistoricNoun.Read(noun[..^Permanent.Length]) is { } quality)
+            return quality & PermanentTypes();
         if (noun == "nonland permanent") return PermanentTypes() & !ObjectFilter.Is(CardType.Land);
         if (noun == "multicolored") return ObjectFilter.Multicolored;
         var words = noun.Split(' ', 2);
@@ -128,8 +132,11 @@ internal static class GraveyardTargetPhrase
         if (filter.Equals(PermanentTypes())) return "permanent";
         if (filter.Equals(PermanentTypes() & !ObjectFilter.Is(CardType.Land))) return "nonland permanent";
         if (filter.Equals(ObjectFilter.Multicolored)) return "multicolored";
+        if (filter is ObjectFilter.And(ObjectFilter.IsHistoricObject, var permanent) && permanent == PermanentTypes())
+            return HistoricNoun.Word + " permanent";
         switch (filter)
         {
+            case ObjectFilter.IsHistoricObject: return HistoricNoun.Word;
             case ObjectFilter.HasColor { Color: var color }: return color.ToString().ToLowerInvariant();
             case ObjectFilter.And { A: ObjectFilter.HasColor color, B: var rest }:
                 return PrintNoun(rest) is { Length: > 0 } tail ? $"{PrintNoun(color)} {tail}" : null;

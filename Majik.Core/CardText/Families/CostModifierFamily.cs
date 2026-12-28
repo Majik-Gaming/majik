@@ -240,7 +240,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
             var atom = word switch
             {
                 "permanent" => new CostSpellFilter.PermanentCard(),
-                "historic" => new CostSpellFilter.Historic(),
+                HistoricNoun.Word => new CostSpellFilter.Historic(),
                 "multicolored" => new CostSpellFilter.Multicolored(),
                 "monocolored" => new CostSpellFilter.Monocolored(),
                 "basic" => new CostSpellFilter.Supertype(CardSupertype.Basic),
@@ -269,7 +269,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
         CostSpellFilter.Supertype supertype => supertype.Value.ToString().ToLowerInvariant(),
         CostSpellFilter.Multicolored => "multicolored",
         CostSpellFilter.Monocolored => "monocolored",
-        CostSpellFilter.Historic => "historic",
+        CostSpellFilter.Historic => HistoricNoun.Word,
         CostSpellFilter.PermanentCard => "permanent",
         CostSpellFilter.Except exception => "non" + Print(exception.Filter),
         CostSpellFilter.Both both => $"{Print(both.Left)} {Print(both.Right)}",

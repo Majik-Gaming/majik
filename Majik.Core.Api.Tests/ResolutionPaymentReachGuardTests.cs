@@ -2,6 +2,9 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
 using Xunit;
@@ -31,8 +34,6 @@ public sealed class ResolutionPaymentReachGuardTests
     private static readonly Dictionary<string, string> NotReached = new(StringComparer.Ordinal)
     {
         ["Amalia Benavides Aguirre"] = "ward is printed but no ward trigger is built (#3967)",
-        ["Cackling Prowler"] = "ward is printed but no ward trigger is built (#3967)",
-        ["Spinewoods Armadillo"] = "ward is printed but no ward trigger is built (#3967)",
         ["Conspiracy Theorist"] = "its attack trigger (pay {1} and discard, draw) is not built (#3968)",
         ["Asmoranomardicadaistinaculdacar"] = "the wording is an alternative cost of casting it, not a payment during resolution",
         ["Necrodominance"] = "pays any amount of life (the player chooses the amount), not a fixed cost (#3992)",
@@ -53,13 +54,21 @@ public sealed class ResolutionPaymentReachGuardTests
     private static readonly System.Text.RegularExpressions.Regex SharedMayPay =
         new(@"you may (?:pay (?:\{[^}]+\})+|tap (?:an|another|[a-z]+(?: other)?) untapped [^.]+ you control)\. If you do,");
 
-    /// <summary>A card whose only payment is the shared "you may [cost]. If you do, ..." instruction (CR 118.12), with
-    /// every line read by a family: <see cref="WholeCards.WholeCards"/> plays the payment and its result.</summary>
-    private static bool PlayedWhole(string card, List<string> kinds) =>
-        kinds is ["may-pay"] && SharedMayPay.IsMatch(Printed.GetByName(card)?.OracleText ?? "")
-        && Majik.Core.CardData.CardRecords.All.TryGetValue(card, out var record)
-        && record.Lines.Where(line => line.Line > 0).All(line => line.ProvedBy.Any(proof =>
-            proof.StartsWith(Majik.Core.CardData.CardRecords.FamilyProofPrefix, StringComparison.Ordinal)));
+    /// <summary>The whole-card games play the shared payment and its result (CR 118.12, 702.21a).</summary>
+    private static bool PlayedWhole(string card, List<string> kinds)
+    {
+        if (!CardRecords.All.TryGetValue(card, out var record)) return false;
+        var lines = record.Lines.Where(line => line.Line > 0).ToArray();
+        return kinds switch
+        {
+            ["may-pay"] => SharedMayPay.IsMatch(Printed.GetByName(card)?.OracleText ?? "")
+                && lines.All(line => line.ProvedBy.Any(proof => proof.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal))),
+            ["ward"] => Printed.GetByName(card) is { } row && PrintedManaWardLineGames.Selects(row)
+                && lines.SelectMany(line => line.ProvedBy).Any(proof =>
+                    proof.StartsWith(CardRecords.FamilyProofPrefix + PrintedManaWardFamily.FamilyName + "(", StringComparison.Ordinal)),
+            _ => false,
+        };
+    }
 
     private static readonly string[] AliceLands =
         ["Mountain", "Forest", "Forest", "Plains", "Swamp", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"];
@@ -99,8 +108,8 @@ public sealed class ResolutionPaymentReachGuardTests
         // Ward: Alice targets Bob's creature.
         foreach (var c in new[]
                  {
-                     "Hulking Raptor", "Kappa Cannoneer", "Patchwork Automaton",
-                     "Sedgemoor Witch", "Sire of Seven Deaths", "Tolarian Terror", "Valgavoth, Terror Eater",
+                     "Cackling Prowler", "Hulking Raptor", "Kappa Cannoneer", "Patchwork Automaton",
+                     "Sedgemoor Witch", "Sire of Seven Deaths", "Spinewoods Armadillo", "Tolarian Terror", "Valgavoth, Terror Eater",
                  })
             s[c] = () => AliceShocks(new Seat(Battlefield: [c]), t => t.In(t.Bob, ZoneType.Battlefield, c).InstanceId,
                 alice: new Seat(Hand: ["Shock", "Grizzly Bears"],
