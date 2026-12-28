@@ -177,6 +177,13 @@ completions_need_git() (
 check "a completed card is named, and a failed git is no pass" completions_need_git
 check "the list, .gitattributes and the row merge agree" python3_or_python "$repo/scripts/merge-rows.py" --self-test
 check "every generator names tests, a switch and files that exist" generators_exist
+definition_forms_listed() (
+    source "$here/pr-refresh.sh"
+    load_tables "$repo/scripts" || exit 1
+    local base='Majik.Core/CardData/Defined/Generated/Card'
+    [[ $(kind_of "$base.cs") == definitions && $(kind_of "$base.def.json") == definitions ]]
+)
+check "both generated definition forms belong to the definitions writer" definition_forms_listed
 
 # -- a fetch of main that another fetch of the same clone crosses (355281653) -----
 # The hook runs on the remote's side, after the fetch has read the local ref and
