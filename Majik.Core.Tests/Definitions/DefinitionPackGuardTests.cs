@@ -21,7 +21,7 @@ public sealed class DefinitionPackGuardTests
         var pack = DefinitionPack.Open(bytes);
         Assert.Equal(declarations.Length, pack.Count);
         var order = Enumerable.Range(0, declarations.Length).ToArray();
-        new Random(1729).Shuffle(order);
+        new System.Random(1729).Shuffle(order);
         foreach (var i in order)
         {
             var (name, _, original) = declarations[i];
