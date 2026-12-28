@@ -182,6 +182,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return ExpendArtifactControlPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition)
                 ?? DeathGainControlPartition.Read(trigger, effect, word, condition)
                 ?? WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
+        // CR 603.3a, 608.2d. This instruction only needs the resolving controller, like any
+        // sequence it is a step of. Give the product the pair before the older cast-only readers.
+        if (effect.Contains(PutOwnedCommanderEffectFamily.CommandZone, StringComparison.Ordinal)
+            && WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition) is { } commanderMove)
+            return commanderMove;
         if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
         {
             if (word is not null || condition is not null
@@ -194,10 +199,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // A group's hit has one instruction, its own row's.
         if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
             return WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition);
-        if (effect == OwnedCommanderEntryPartition.Instruction)
+        if (effect.EndsWith(PutOwnedCommanderEffectFamily.HasteAndReturn, StringComparison.Ordinal)
+            && session.Read<EffectDef.PutOwnedCommander>(NodeKind.Effect, new Phrase(effect, phrase.Card)) is { HasteAndReturn: true } entry)
         {
             if (word is not null || condition is not null || phrase.Card is { } card && !LineText.IsA(card, "Creature")) return null;
-            var frame = new TriggeredAbilityDef(trigger, new EffectDef.MayPutOwnedCommander());
+            var frame = new TriggeredAbilityDef(trigger, entry);
             return OwnedCommanderEntryPartition.Matches(frame) ? (frame, []) : null;
         }
         if (effect.StartsWith(OptionalDiscard, StringComparison.Ordinal))
@@ -321,7 +327,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? EntersTakeAndStopPartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? TriggerProduct.OwnEventRowOf(node)?.Render(node)
-            ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
+            ?? (OwnedCommanderEntryPartition.Matches(node) ? renderer.Render(NodeKind.Effect, node.Effect) : null)
             ?? EntryBecomeCopyPartition.Render(node)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)

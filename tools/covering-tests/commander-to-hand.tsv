@@ -1,0 +1,7 @@
+Majik.Core/Definitions/Effects/PutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.CommanderToHandInAGameTests	-	CR 608.2d and 903.3: choose the owned commander as the ability resolves
+Majik.Core/Definitions/Effects/PutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	CR 400.7 and 603.7: keep the exact commander through entry and return
+Majik.Core/CardText/Families/PutOwnedCommanderEffectFamily.cs	Majik.Core.Api.Tests	class	Families.CommanderToHandTriggerProductTests	-	Combine the commander move with the trigger product
+Majik.Core.Api.Tests/Families/CommanderToHandReplayTests.cs	Majik.Core.Api.Tests	class	Families.CommanderToHandReplayTests	-	Replay the suspended choice, public hand move and replacement
+Majik.Core/Players/Agents/CommanderToHandPolicy.cs	Majik.Core.Api.Tests	class	Families.CommanderToHandInAGameTests	-	Both bot seats at two and four players
+Majik.Core/Stack/Stack.cs	Majik.Core.Api.Tests	class	Families.CommanderToHandInAGameTests	-	CR 113.7a and 602.2b: a paid command-zone activation survives a fork
+Majik.Core/Definitions/Effects/PutOwnedCommander.cs	Majik.Core.Tests	class	Definitions.DefinitionPackGuardTests	-	Store the command-zone destination and optionality in the definition pack

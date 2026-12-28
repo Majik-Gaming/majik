@@ -576,6 +576,13 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                     (intent, _) => intent.FromZone == ZoneType.Graveyard,
                     (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
+            else if (printed.CommanderDestination is { } destination)
+            {
+                game.Script(table.You).QueueYesNo(false);
+                game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                    (intent, _) => intent.FromZone == ZoneType.Command && intent.ToZone == destination,
+                    (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
+            }
             else if (printed.FromHand is not null)
             {
                 // CR 614.6: an entry from the hand that goes to exile instead.
@@ -619,9 +626,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 run.Check(tokens: 2);
                 continue;
             }
-            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand ? 1 : 0);
+            replaced.Should().Be(printed.Graveyard is not null ? run.PickCount : printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns || fromHand || printed.CommanderDestination is not null ? 1 : 0);
             run.Check(draws: 0, life: 2 * run.LifeGained, seen: looked > 0 ? looked + 1 : null, exiled: mills,
-                redirected: removes || fromHand || printed.Graveyard is not null,
+                redirected: removes || fromHand || printed.Graveyard is not null || printed.CommanderDestination is not null,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);
         }
     }

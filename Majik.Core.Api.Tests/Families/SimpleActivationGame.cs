@@ -115,6 +115,7 @@ internal sealed partial record PrintedActivation(
     internal ChosenCost? Chosen { get; init; }
 
     internal bool CopiesNextCast { get; init; }
+    internal ZoneType? CommanderDestination { get; init; }
 
     /// <summary>"Remove a charge counter from ...", as printed.</summary>
     internal string? Removes { get; init; }
@@ -171,9 +172,17 @@ internal sealed partial record PrintedActivation(
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success
             ? (putting.Groups["noun"].Value + putting.Groups["size"].Value, putting.Groups["tapped"].Success) : null;
+        var commanderDestination = instruction switch
+        {
+            "Put your commander into your hand from the command zone"
+                or "You may put your commander into your hand from the command zone" => ZoneType.Hand,
+            "Put a commander you own from the command zone onto the battlefield"
+                or "You may put a commander you own from the command zone onto the battlefield" => ZoneType.Battlefield,
+            _ => (ZoneType?)null,
+        };
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
-            && TokenWords.Of(instruction) is null && !copiesNextCast && !fights)
+            && TokenWords.Of(instruction) is null && !copiesNextCast && !fights && commanderDestination is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -208,6 +217,7 @@ internal sealed partial record PrintedActivation(
             Removal = removal,
             Chosen = chosen,
             CopiesNextCast = copiesNextCast,
+            CommanderDestination = commanderDestination,
             Fights = fights,
             Removes = removes,
             Places = places,
@@ -243,6 +253,7 @@ internal sealed partial class SimpleActivationGame
     private readonly List<(Player Seat, Permanent Permanent, bool Leaves)> _victims = [];
     private bool _sourceLeaves;
     private Card? _held;
+    private Card? _commander;
     private IReadOnlyList<Card> _eligible = [];
     private List<Card> _picked = [];
     private List<Card> _others = [];
@@ -298,6 +309,11 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Removes is { } remove) ActivationCostGame.Stock(_source, [remove]);
         if (_printed.Removal is { } removal) ArrangeGroup(removal);
         _printed.Counted?.Arrange(_game);
+        if (_printed.CommanderDestination is not null)
+        {
+            _commander = CommanderToHandInAGameTests.Designate(_game, _you);
+            _game.Script(_you).QueueFromPile(_commander);
+        }
         if (_printed.FromHand is { } put)
         {
             // A card of the kind and one that is not in your hand, and one of the kind in every other hand.
@@ -619,6 +635,7 @@ internal sealed partial class SimpleActivationGame
             after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             after.Hand.Should().Be(before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
+                    + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
                     - (yours && _held is not null ? 1 : 0),
                 $"the hand of {seat.Name}");
         }
@@ -626,6 +643,7 @@ internal sealed partial class SimpleActivationGame
         CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
         CheckFromHand(redirected);
+        CheckCommanderMove(redirected);
         CheckCopy(sourceLeft: false);
         CheckTokens(tokens);
         CheckNextCastRegistration();
@@ -736,6 +754,7 @@ internal sealed partial class SimpleActivationGame
         CheckReturned(ZoneType.Hand, sourceLeft);
         CheckCopy(sourceLeft);
         CheckFromHand(redirected: false);
+        CheckCommanderMove(redirected: false);
         CheckTokens();
         CheckNextCastRegistration();
         CheckFighters();
@@ -748,6 +767,12 @@ internal sealed partial class SimpleActivationGame
         // A source moved by the test itself is not the words' doing.
         _sourceLeaves = false;
         CheckGroup(redirected: false);
+    }
+
+    private void CheckCommanderMove(bool redirected)
+    {
+        if (_commander is not null && _printed.CommanderDestination is { } destination)
+            _commander.Zone.Should().Be(redirected ? ZoneType.Exile : destination, _line);
     }
 
     private void CheckNextCastRegistration()
