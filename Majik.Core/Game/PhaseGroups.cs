@@ -138,6 +138,8 @@ internal static class PhaseGroups
         if (incoming is not null)
             foreach (var card in incoming) card.CommitPhasedStatus(null, null, null);
 
+        var arrival = incoming is not null && services is not null
+            ? new PermanentPhasedInEvent(incoming.AsReadOnly()) : null;
         var effects = services?.Effects ?? first.ActiveEffects;
         using (effects?.ChangeTogether())
         {
@@ -158,6 +160,6 @@ internal static class PhaseGroups
         }
 
         if (departure is not null) services?.EventBus.Publish(departure);
-        if (incoming is not null) services?.EventBus.Publish(new PermanentPhasedInEvent(incoming.AsReadOnly()));
+        if (arrival is not null) services?.EventBus.Publish(arrival);
     }
 }

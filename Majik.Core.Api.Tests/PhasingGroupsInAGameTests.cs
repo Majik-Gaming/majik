@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -8,7 +9,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
-using Majik.Core.ValueObjects;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -108,6 +109,42 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
         Assert.True(host.IsTapped);
         Assert.Same(host, blade.AttachedTo);
         Assert.Same(blade, aura.AttachedTo);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AnIncomingGroupAndAnOutgoingGroupShareOneTransition(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var returning = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var returningGear = (Permanent)game.Place(game.Alice, "Bonesplitter");
+        returningGear.AttachTo(returning);
+        var departing = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var departingGear = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        departingGear.AttachTo(departing);
+        PhaseGroups.Apply([returning], []);
+
+        var matched = new TriggeredAbility(departing, game.Bob,
+            new EventTriggerCondition<PermanentPhasedOutEvent>((e, _) =>
+                e.Objects.Contains(departing.Ref) && e.Objects.Contains(departingGear.Ref)
+                && returning.IsPhasedOut && returningGear.IsPhasedOut
+                && departing.IsPresentOnBattlefield && departingGear.IsPresentOnBattlefield),
+            effects: [Fx.Inline("gain 2", () => Fx.GainLife(game.Bob, 2))]);
+        game.Services.Triggers.RegisterTriggeredAbility(matched);
+        game.Services.EventBus.Subscribe<PermanentPhasedInEvent>(e =>
+        {
+            Assert.Contains(returning.Ref, e.Objects);
+            Assert.Same(returning, returningGear.AttachedTo);
+            Assert.True(departing.IsPhasedOut);
+            Assert.True(departingGear.IsPhasedOut);
+        });
+
+        PhaseGroups.Apply([departing], [returning]);
+        await game.ResolveAsync();
+
+        Assert.Equal(22, game.Bob.LifeTotal);
     }
 
     [Theory]
@@ -277,17 +314,63 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task PhasedBanishingLightReturnsTheHeldCardSilentlyWhenItsOwnerLeaves()
+    public void ADirectlyPhasedAuraReturnsAttachedToAPlayerStillInTheGame()
+    {
+        using var game = new TestGame();
+        var curse = (Permanent)game.Place(game.Alice, "Curse of Opulence");
+        curse.AttachAura(game.Bob);
+
+        PhaseGroups.Apply([curse], []);
+        Assert.Null(curse.Enchanted);
+        PhaseGroups.Apply([], [curse]);
+
+        game.CheckStateBasedActions();
+        Assert.Same(game.Bob, curse.Enchanted);
+    }
+
+    [Fact]
+    public void AClosedCycleOfAttachmentsHasNoDirectRoot()
+    {
+        using var game = new TestGame();
+        var first = (Permanent)game.Place(game.Alice, "Faith's Fetters");
+        var second = (Permanent)game.Place(game.Bob, "Faith's Fetters");
+        first.AttachTo(second);
+        second.AttachTo(first);
+        var phasedOut = game.Record<PermanentPhasedOutEvent>();
+
+        PhaseGroups.Apply([first], []);
+        Assert.Equal(2, Assert.Single(phasedOut).Permanents.Count);
+        Assert.True(first.Phasing?.IndirectRoot.HasValue);
+        Assert.True(second.Phasing?.IndirectRoot.HasValue);
+
+        PhaseGroups.Apply([], [first, second]);
+        Assert.True(first.IsPhasedOut);
+        Assert.True(second.IsPhasedOut);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PhasedBanishingLightReturnsTheHeldCardSilentlyWhenItsOwnerLeaves(bool withVisibleSource)
     {
         using var size = TestGame.AtLeastSeats(4);
         using var game = new TestGame();
         var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         game.Script(game.Bob).QueueTargets([host]);
         var exile = (Permanent)game.Enter(game.Bob, "Banishing Light");
+        PhaseGroups.Apply([exile], []);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Exile, host.Zone);
-        PhaseGroups.Apply([exile], []);
-        Assert.Equal(ZoneType.Exile, host.Zone);
+
+        Permanent? other = null;
+        if (withVisibleSource)
+        {
+            other = (Permanent)game.Place(game.Alice, "Hill Giant");
+            game.Script(game.Bob).QueueTargets([other]);
+            game.Enter(game.Bob, "Banishing Light");
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Exile, other.Zone);
+        }
         var moves = game.Record<CardMovedEvent>();
 
         var conceded = game.Game.ConcedeWhenNextChecked(game.Bob);
@@ -297,5 +380,91 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
         Assert.True(exile.HasLeftTheGame);
         Assert.True(host.IsPresentOnBattlefield);
         Assert.DoesNotContain(moves, move => ReferenceEquals(move.Card, exile));
+        if (other is not null)
+        {
+            Assert.True(other.IsPresentOnBattlefield);
+            var first = Assert.Single(moves, move => ReferenceEquals(move.Card, host));
+            var second = Assert.Single(moves, move => ReferenceEquals(move.Card, other));
+            Assert.NotNull(first.Simultaneous);
+            Assert.Same(first.Simultaneous, second.Simultaneous);
+        }
+    }
+
+    [Fact]
+    public async Task APhasedSourceExiledWhenControlWouldRevertToALeaverReleasesItsHold()
+    {
+        using var size = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var target = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        game.Script(game.Bob).QueueTargets([target]);
+        var light = (Permanent)game.Game.CreateCard(game.Carol, "Banishing Light");
+        game.Enter(game.Bob, light);
+        game.Services.Effects.Register(ControlEffects.GainUntilEndOfTurn(light, game.Alice));
+        PhaseGroups.Apply([light], []);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, target.Zone);
+
+        var conceded = game.Game.ConcedeWhenNextChecked(game.Bob);
+        await game.ResolveAsync();
+        await conceded;
+        Assert.Same(game.Alice, light.Controller);
+        Assert.True(light.IsPhasedOut);
+
+        game.Services.Effects.ExpireEndOfTurn();
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, light.Zone);
+        Assert.True(target.IsPresentOnBattlefield);
+    }
+
+    [Fact]
+    public async Task TheRootBringsBackItsSurvivingDescendantAfterTheMiddleAttachmentLeaves()
+    {
+        using var size = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blade = (Permanent)game.Place(game.Bob, "Bonesplitter");
+        var aura = (Permanent)game.Place(game.Carol, "Faith's Fetters");
+        blade.AttachTo(host);
+        aura.AttachTo(blade);
+        PhaseGroups.Apply([host], []);
+
+        var conceded = game.Game.ConcedeWhenNextChecked(game.Bob);
+        await game.ResolveAsync();
+        await conceded;
+
+        Assert.True(blade.HasLeftTheGame);
+        Assert.True(aura.IsPhasedOut);
+        PhaseGroups.Apply([], [host]);
+        Assert.True(aura.IsPresentOnBattlefield);
+        Assert.Null(aura.Enchanted);
+        game.CheckStateBasedActions();
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AControlEffectEndingWhileAwayKeepsThePendingAttackAbilitysDefender(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]));
+        var spitter = (Permanent)game.Place(game.Bob, "Scorch Spitter");
+        game.Services.Effects.Register(ControlEffects.GainUntilEndOfTurn(spitter, game.Alice));
+        spitter.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(spitter, game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Assert.Single(game.Services.Stack.GetAll());
+            PhaseGroups.Apply([spitter], []);
+            game.Services.Effects.ExpireEndOfTurn();
+            Assert.Same(game.Bob, spitter.Controller);
+            Assert.False(spitter.IsAttacking());
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(19, game.Bob.LifeTotal);
     }
 }

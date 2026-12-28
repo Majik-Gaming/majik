@@ -184,11 +184,11 @@ public sealed class PhasedActionsInAGameTests
         var moves = game.Record<CardMovedEvent>();
         var outTrigger = new TriggeredAbility(bear, game.Alice,
             new EventTriggerCondition<PermanentPhasedOutEvent>((e, _) =>
-                e.Permanents.Contains(bear) && bear.Ref == original && bear.IsPresentOnBattlefield),
+                e.Objects.Contains(original) && bear.IsPresentOnBattlefield),
             effects: [Fx.Inline("gain 2", () => Fx.GainLife(game.Alice, 2))]);
         var inTrigger = new TriggeredAbility(bear, game.Alice,
             new EventTriggerCondition<PermanentPhasedInEvent>((e, _) =>
-                e.Permanents.Contains(bear) && bear.Ref == original && bear.IsPresentOnBattlefield),
+                e.Objects.Contains(original) && bear.IsPresentOnBattlefield),
             effects: [Fx.Inline("gain 3", () => Fx.GainLife(game.Alice, 3))]);
         game.Services.Triggers.RegisterTriggeredAbility(outTrigger);
         game.Services.Triggers.RegisterTriggeredAbility(inTrigger);

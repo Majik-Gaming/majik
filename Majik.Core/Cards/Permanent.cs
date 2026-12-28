@@ -503,12 +503,15 @@ public class Permanent : Card
     public Permanent? AttachedTo => State.AttachedTo;
     public object? Enchanted => State.Enchanted;
 
-    internal Permanent? RetainedAttachedTo => ExistingPermanentState?.RetainedEnchanted as Permanent;
+    internal Permanent? RetainedAttachedTo => State.RetainedEnchanted as Permanent;
 
     // CR 702.26i, 400.7. Returning without the old host does not announce an unattachment.
     internal void ForgetMissingAttachmentHost()
     {
-        if (ExistingPermanentState is { Host.IsGone: true } or { PlayerHost.HasLost: true }) Unattach();
+        if (ExistingPermanentState is not { } state
+            || state is not ({ Host.IsGone: true } or { PlayerHost.HasLost: true })) return;
+        state.Host = null;
+        state.PlayerHost = null;
     }
 
     internal void AttachAura(object host)
@@ -751,7 +754,7 @@ public class Permanent : Card
         // CR 302.6 — its new controller has not controlled it continuously
         // since their most recent turn began.
         HasSummoningSickness = true;
-        // CR 506.4 — a permanent whose controller changes is removed from combat.
+        // CR 506.4, 608.2h. An absent permanent keeps its old combat record until it returns.
         if (!IsPhasedOut) Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
     }
 
@@ -1397,7 +1400,7 @@ public class Permanent : Card
         // combat: it stops being an attacking or blocking creature (and a
         // legal "attacking or blocking creature" target) without ending the
         // rest of the combat.
-        if (!IsPhasedOut) Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
+        Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
         return true;
     }
 
@@ -1412,7 +1415,7 @@ public class Permanent : Card
             notify.Add(() => AnnounceTapped(controller));
         }
         ClearMarkedDamage();
-        if (!IsPhasedOut) Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
+        Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
     }
 
     /// <summary>

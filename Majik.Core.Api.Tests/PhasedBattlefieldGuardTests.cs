@@ -55,13 +55,13 @@ public sealed class PhasedBattlefieldGuardTests
                 ("Majik.Core/Abilities/TriggerManager.cs", 1),
                 ("Majik.Core/Effects/AbilityGrant.cs", 1),
             ]),
-        ["changes of the phased status"] = (@"\b(?:SetPhasedStatus|CommitPhasedStatus|SetPhasing)\b", """
+        ["changes of the phased status"] = (@"\b(?:SetPhasedStatus|SetFixtureStatus|CommitPhasedStatus|SetPhasing)\b", """
             PhaseGroups is the only rules caller (CR 502.1, 702.26). SetPhasedStatus arranges a single status for fixtures.
             """,
             [
-                ("Majik.Core/Cards/Permanent.cs", 3),
+                ("Majik.Core/Cards/Permanent.cs", 4),
                 ("Majik.Core/Cards/PermanentState.cs", 1),
-                ("Majik.Core/Game/PhaseGroups.cs", 3),
+                ("Majik.Core/Game/PhaseGroups.cs", 4),
             ]),
     };
 

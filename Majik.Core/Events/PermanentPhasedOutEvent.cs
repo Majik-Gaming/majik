@@ -7,5 +7,6 @@ namespace Majik.Core.Events;
 internal sealed class PermanentPhasedOutEvent(IReadOnlyList<Permanent> permanents) : GameEvent
 {
     public IReadOnlyList<Permanent> Permanents { get; } = permanents;
+    public IReadOnlyList<ObjectRef> Objects { get; } = permanents.Select(card => card.Ref).ToArray();
     internal List<TriggerMatch>? Matches { get; set; }
 }
