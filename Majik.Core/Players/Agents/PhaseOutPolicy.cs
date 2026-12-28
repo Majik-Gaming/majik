@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -29,7 +30,41 @@ public static class PhaseOutPolicy
     }
 
     internal static bool ProtectsInCombat(GameContext game, ICard card) =>
-        ProtectiveEntry(card) is { } target && HasCreatureToSave(game, card, target);
+        ProtectiveEntry(card) is { } target ? HasCreatureToSave(game, card, target)
+            : (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))
+                && game.SpellDefinitions?.Invoke(card, game.Self) is { Effect: { } effect } definition
+                && Aims(effect) is { } phasing && BestScore(game, definition, phasing, card) > 0;
+
+    /// <summary>The target slot a phase-out of <paramref name="effect"/> aims at, alone or as a step, or null.</summary>
+    internal static Affected.Target? Aims(EffectDef effect)
+    {
+        if (effect is EffectDef.PhaseOut { Who: Affected.Target alone }) return alone;
+        if (effect is not EffectDef.Sequence sequence) return null;
+        foreach (var step in sequence.Steps)
+            if (step is EffectDef.PhaseOut { Who: Affected.Target aimed }) return aimed;
+        return null;
+    }
+
+    /// <summary>Whether a spell that phases out <paramref name="aimed"/> waits: nothing it may choose is threatened or fights
+    /// a losing or winning combat, and the spell does nothing else worth a card, or could only take the bot's own.</summary>
+    internal static bool HoldsSpell(SpellDefinition definition, Affected.Target aimed, ICard card, GameContext game)
+    {
+        var best = BestScore(game, definition, aimed, card);
+        if (best > 0) return false;
+        var other = definition.Effect is EffectDef.Sequence steps
+            && steps.Steps.Any(static step => step is not (EffectDef.PhaseOut or EffectDef.PutCounters));
+        return !other || best < 0 && definition.TargetRequests[aimed.Slot].MinTargets > 0;
+    }
+
+    private static int BestScore(GameContext game, SpellDefinition definition, Affected.Target aimed, ICard card)
+    {
+        var best = int.MinValue;
+        if (aimed.Slot >= definition.TargetRequests.Count) return best;
+        foreach (var candidate in TargetEvaluator.Candidates(definition.TargetRequests[aimed.Slot].Spec, game,
+            new TargetChooser(game.Self, card, SourceIsSpell: true)))
+            if (candidate is Permanent permanent) best = Math.Max(best, Score(game, permanent));
+        return best;
+    }
 
     private static TargetSpec? ProtectiveEntry(ICard card)
     {
@@ -86,14 +121,7 @@ public static class PhaseOutPolicy
         return choices;
     }
 
-    private static bool PhasesSlot(EffectDef? effect, int slot)
-    {
-        if (effect is EffectDef.PhaseOut { Who: Affected.Target target }) return target.Slot == slot;
-        if (effect is not EffectDef.Sequence sequence) return false;
-        foreach (var step in sequence.Steps)
-            if (step is EffectDef.PhaseOut { Who: Affected.Target aimed } && aimed.Slot == slot) return true;
-        return false;
-    }
+    private static bool PhasesSlot(EffectDef? effect, int slot) => effect is not null && Aims(effect)?.Slot == slot;
 
     public static bool WorthActivating(ActivatedAbility ability, GameContext game)
     {

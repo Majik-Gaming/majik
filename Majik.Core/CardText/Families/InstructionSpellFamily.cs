@@ -20,7 +20,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352971581",
         Form = ProofForm.Scenarios,
         Partitions = [.. SpellInstructionRow.All.Select(row => row.Id)],
-        Exclusions = [new(Scenario.Replacement, "CR 614.1, 702.26: no phasing replacement is implemented", "phase-out")],
+        Exclusions = [new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, "phase-out")],
     };
 
     // "Draw a card for each creature you control" beside its ferocious gain is that family's, with its own count record. The

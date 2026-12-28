@@ -12,6 +12,10 @@ public sealed class PhaseOutEffectFamily : INodeFamily<EffectDef.PhaseOut>
     private const string Plural = " phase out";
     private const string Join = " and ";
 
+    /// <summary>Why no game replaces the instruction.</summary>
+    internal const string NoReplacement = "CR 614.1: no card replaces phasing out; \"can't phase out\" (CR 614.17: Spatial Binding, "
+        + "Ertai's Familiar) is not read (project 352985565)";
+
     public string Id => "effect.phase-out";
     public NodeKind Kind => NodeKind.Effect;
     public Type NodeType => typeof(EffectDef.PhaseOut);

@@ -30,6 +30,7 @@ public sealed class PhasedBattlefieldGuardTests
             Assert.True(spell is not null && PhaseOutSpellRow.Phases(spell.Effect) is not null
                 || reader.DefineOn(card, reading!)?.Any(ability => ability is
                     TriggeredAbilityDef { Effect: EffectDef.PhaseOut }
+                    or TriggeredAbilityDef { Effect: EffectDef.Instructions { Steps: [.., EffectDef.PhaseOut] } }
                     or ActivatedAbilityDef { Effect: EffectDef.PhaseOut }) == true,
                 $"{card.Name}, line {line.Number}: {reader.Id}");
         }

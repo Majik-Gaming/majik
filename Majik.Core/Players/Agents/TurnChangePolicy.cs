@@ -82,6 +82,7 @@ public static class TurnChangePolicy
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0) return false;
         // A card cast from exile may not be there later.
         if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game);
+        if (PhaseOutPolicy.Aims(effect) is { } phasing) return PhaseOutPolicy.HoldsSpell(definition, phasing, card, game);
         if (TurnChangeRows.Of(effect) is not { } change) return false;
         // CR 702.40a, 702.85a: storm and cascade have an effect of their own.
         if (card.Abilities.Any(ability => ability is ITriggeredAbility { Condition.EventType: var type }

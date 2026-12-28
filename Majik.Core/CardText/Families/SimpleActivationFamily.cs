@@ -30,7 +30,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         Partitions = [.. SimpleInstructionRows.All.Select(row => row.Partition)],
         // Untapping is replaced by a stun counter (CR 122.1d); nothing replaces tapping.
         Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget),
-            new(Scenario.Replacement, "CR 614.1, 702.26: no phasing replacement is implemented", SimpleInstructionRows.PhaseOut),
+            new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, SimpleInstructionRows.PhaseOut),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming a copy", SimpleInstructionRows.BecomeCopy),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces a restriction on an untap step",
                 SimpleInstructionRows.HoldTarget)],
