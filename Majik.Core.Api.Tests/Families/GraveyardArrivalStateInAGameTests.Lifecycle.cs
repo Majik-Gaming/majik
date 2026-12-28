@@ -1,0 +1,85 @@
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class GraveyardArrivalStateInAGameTests
+{
+    // CR 514.3a: state-based actions give players priority during this cleanup.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ADeathInCleanupCanBeReturnedDuringThatCleanup(int seats)
+    {
+        using var game = Table(seats);
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var reward = game.Place(game.Alice, "Faith's Reward", ZoneType.Hand);
+        game.Services.Effects.Register(PtEffects.BecomesPt(creature, 0, 0));
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(creature, 1, 1));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.Cleanup, _ =>
+        {
+            Assert.Equal(ZoneType.Graveyard, creature.Zone);
+            game.AddMana(game.Alice, "3W");
+            return new PriorityAction.CastSpell(reward, []);
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Equal(ZoneType.Graveyard, reward.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AnExtraTurnCountsOnlyItsOwnGraveyardArrivals(int seats)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        var earlier = game.Place(game.Alice, "Grizzly Bears");
+        var recent = game.Place(game.Alice, "Hill Giant");
+        var reward = game.Place(game.Alice, "Faith's Reward", ZoneType.Hand);
+        ScenarioKit.Leave(game, earlier);
+        using (game.Game.EnterScope()) game.Services.ExtraTurns.EnqueueExtraTurn(game.Alice);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            ScenarioKit.Leave(game, recent);
+            game.AddMana(game.Alice, "3W");
+            return new PriorityAction.CastSpell(reward, []);
+        });
+
+        await game.PlayOnAsync(game.Alice, 1, 2);
+
+        Assert.Equal(ZoneType.Graveyard, earlier.Zone);
+        Assert.Equal(ZoneType.Battlefield, recent.Zone);
+    }
+
+    // CR 800.4a: cards belonging to a departing player leave the game before the spell resolves.
+    [Theory]
+    [InlineData("Second Sunrise", "1WW")]
+    [InlineData("Thrilling Encore", "4B")]
+    public async Task AConcedingPlayersCardCannotReturn(string spell, string mana)
+    {
+        using var game = Table(4);
+        var staying = game.Place(game.Alice, "Grizzly Bears");
+        var leaving = game.Place(game.Carol, "Hill Giant");
+        ScenarioKit.Leave(game, staying);
+        ScenarioKit.Leave(game, leaving);
+        var moves = game.Record<CardMovedEvent>();
+        await ScenarioKit.Cast(game, game.Alice, spell, mana);
+        var concession = game.Game.ConcedeWhenNextChecked(game.Carol);
+
+        await game.ResolveAsync();
+        await concession.WaitAsync(HangGuard.Bound);
+
+        Assert.Same(game.Carol, Assert.Single(game.Game.Departures).Player);
+        Assert.Equal(ZoneType.Battlefield, staying.Zone);
+        Assert.DoesNotContain(moves, move => move.ArrivedCard == leaving && move.ToZone == ZoneType.Battlefield);
+    }
+}
