@@ -28,7 +28,7 @@ public sealed class PermanentState
     /// class is asked about here or is listed in ExchangeableTokenStateTests.
     /// </summary>
     internal bool IsUnmarked => Counters.All.Count == 0 && ReturnsOnDeparture is null or { Count: 0 }
-        && UntapCount == 0 && ControlChangeCount == 0 && PastControllers is null
+        && UntapCount == 0 && ControlChangeCount == 0 && PastControllers is null && ControlAcquiredAtUpkeep == 0
         && !IsFaceDown && !IsManifested && !IsFlipped && UnlockedDoorBits == 0 && BattleProtectorId is null && !IsSolved && _rareStatus is null
         && FaceDownId is null && Host is null && EnchantOnly is null && PlayerHost is null
         && AttachmentList.Count == 0 && _asItEnded is null
@@ -58,6 +58,9 @@ public sealed class PermanentState
     // Simulation and rollback copy both counters with the object's status.
     internal int UntapCount { get; set; }
     internal int ControlChangeCount { get; set; }
+
+    // CR 702.30a. The new object's acquisition (and LKI after it leaves), in its controller's actual upkeeps.
+    internal int ControlAcquiredAtUpkeep { get; set; }
 
     /// <summary>CR 702.75a. The players who controlled this object and lost control of it, whether or not they have it
     /// back; null when its controller never changed. With its controller, every player who "has controlled" it.

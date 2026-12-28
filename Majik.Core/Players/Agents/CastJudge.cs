@@ -335,7 +335,7 @@ public static partial class CastJudge
         if (effect is not EffectDef.MayPay
             {
                 Price: CostDef.Sacrifice price,
-                Then: EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards, To: ReturnTo.Battlefield } returns,
+                Paid: EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards, To: ReturnTo.Battlefield } returns,
             }) return true;
         var context = new EffectContext(ResolutionContext.For(game.Self, null, game, chosenTargets: null), card);
         var cost = (SacrificeFilteredCost)price.Bind(new CostContext(card, game.Self) { Resolving = true });

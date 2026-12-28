@@ -32,7 +32,8 @@ internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerD
         || effect is EffectDef.WhereX bound && Draws(bound.Then, watched)
         || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually, watched) || Draws(choice.Instead, watched))
         || effect is EffectDef.Conditional conditional && Draws(conditional.Then, watched)
-        || effect is EffectDef.MayPay paid && Draws(paid.Then, watched);
+        || effect is EffectDef.MayPay paid && (paid.Paid is { } benefit && Draws(benefit, watched)
+            || paid.Otherwise is { } consequence && Draws(consequence, watched));
 }
 
 /// <summary>"Whenever [you|an opponent|a player] draws a card" and "Whenever [you draw your|an opponent draws their|a player

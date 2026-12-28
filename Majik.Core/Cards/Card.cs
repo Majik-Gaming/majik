@@ -832,6 +832,8 @@ public partial class Card : ICard
             && previousZone != ZoneType.Battlefield
             && value == ZoneType.Battlefield)
         {
+            if (Controller is { Game.TracksUpkeepControl: true } controller)
+                entering.LiveState.ControlAcquiredAtUpkeep = controller.UpkeepSerial;
             if (entersFlipped) entering.LiveState.IsFlipped = true;
             entering.ClearMarkedDamage();
             // Put there outside a zone-service move (a board built by

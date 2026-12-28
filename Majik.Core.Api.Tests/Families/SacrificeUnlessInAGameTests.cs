@@ -1,0 +1,64 @@
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Zones;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed class SacrificeUnlessInAGameTests
+{
+    [Theory]
+    [InlineData("Rupture Spire", 2)]
+    [InlineData("Albino Troll", 1)]
+    public void ReadsWholePrintedLine(string name, int number)
+    {
+        var card = Assert.Single(AbilityCatalog.Pool(), card => card.Name == name);
+        var line = Assert.Single(PrintedLines.Of(card), line => line.Number == number);
+        Assert.Single(DefinitionGenerator.Readers, reader => reader.Read(card, line) is not null);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task PaidEchoAsksTheNewController(int seats)
+    {
+        var owner = new Seat(Hand: ["Mogg War Marshal"], Battlefield: ["Mountain", "Mountain"]);
+        var thief = new Seat(Hand: ["Sower of Temptation"], Battlefield: ["Island", "Island", "Island", "Island", "Mountain"]);
+        var table = seats == 2 ? LiveTable.Create(owner, thief) : LiveTable.Create(owner, thief, new Seat(), new Seat());
+        var marshal = table.In(table.Alice, ZoneType.Hand, "Mogg War Marshal");
+        var sower = table.In(table.Bob, ZoneType.Hand, "Sower of Temptation");
+        var paid = false;
+        var stole = false;
+        GameCommand? Bob(PromptDto prompt)
+        {
+            if (!paid || stole || table.Facade.ActivePlayerId != table.Bob.Id || !table.IsMain
+                || table.StackCount > 0 || !prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) return null;
+            stole = true;
+            table.PreferTargets.Add(marshal.InstanceId);
+            return LiveTable.Cast(sower);
+        }
+
+        table.Observe = prompt =>
+        {
+            if (prompt.YesNoView?.Question.Contains("sacrifice Mogg War Marshal", StringComparison.Ordinal) != true) return;
+            table.YesNoAnswer = prompt.PlayerId == table.Alice.Id;
+            paid |= table.YesNoAnswer;
+        };
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(marshal)), Bob, maxTurns: 2 * seats + 2);
+
+        Assert.Empty(table.Problems);
+        Assert.True(stole);
+        Assert.Equal([table.Alice.Id, table.Bob.Id], table.Prompts
+            .Where(p => p.YesNoView?.Question.Contains("sacrifice Mogg War Marshal", StringComparison.Ordinal) == true)
+            .Select(p => p.PlayerId));
+        Assert.Contains(marshal, table.Alice.Zones.Graveyard.GetCards());
+        Assert.Single(table.Bob.Zones.Battlefield.GetCards().OfType<Permanent>(),
+            card => card.IsToken && card.HasSubtype(CardSubtype.Goblin));
+    }
+}

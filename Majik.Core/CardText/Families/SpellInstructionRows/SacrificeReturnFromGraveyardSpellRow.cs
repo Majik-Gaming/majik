@@ -29,7 +29,7 @@ internal sealed class SacrificeReturnFromGraveyardSpellRow : SpellInstructionRow
         spell is { Targets.Count: 0, Effect: EffectDef.MayPay
         {
             Price: CostDef.Sacrifice price,
-            Then: EffectDef.ReturnFromGraveyard
+            Paid: EffectDef.ReturnFromGraveyard
             {
                 Who: Affected.YourGraveyardCards group,
                 To: ReturnTo.Battlefield { Tapped: false },

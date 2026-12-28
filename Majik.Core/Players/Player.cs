@@ -669,6 +669,7 @@ public class Player
     public bool HasMaxSpeed => Speed == 4;
 
     internal int? LastSpeedTriggerTurn { get; set; }
+    internal int UpkeepSerial { get; set; }
 
     [NotCopied(CopyRule.Transient, "Only used before the player is seated in a game (#4576).")]
     private Cards.LastKnownStore? _detachedMemory;
@@ -1104,6 +1105,7 @@ public class Player
         clone.EnergyCounters = EnergyCounters;
         clone.Speed = Speed;
         clone.LastSpeedTriggerTurn = LastSpeedTriggerTurn;
+        clone.UpkeepSerial = UpkeepSerial;
         // _otherCounters: copy all generic player-counter entries (Experience, etc.)
         foreach (var (type, count) in _otherCounters)
             clone._otherCounters[type] = count;

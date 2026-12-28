@@ -20,12 +20,11 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     internal override bool SaysItsOwnMay => true;
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.MayPay;
+    internal override bool Records(EffectDef effect) => effect is EffectDef.MayPay
+        { Form: EffectDef.PaymentForm.IfPaid, Who: null, Paid: not null, Otherwise: null };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPay paid
-        && (paid.Price is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost)
-            || paid.Price is CostDef.TapPermanents { PowerCounts: false }
-            || paid.Price is CostDef.Sacrifice sacrifice && ReadsSacrifice(sacrifice))
+        && Records(paid) && ResolutionCostWords.Matches(paid.Price)
         && (paid.ChoosesX ? BoundXSteps.IsAttackPayment(paid.Then) : Inner(paid.Then) is not null);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
@@ -66,7 +65,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
             return null;
         var cost = text[Offer.Length..at];
         var words = text[(at + IfYouDo.Length)..];
-        if (words.StartsWith(Offer, StringComparison.Ordinal) || ReadCost(cost, phrase, grammar) is not { } price)
+        if (words.StartsWith(Offer, StringComparison.Ordinal) || ResolutionCostWords.Read(cost, phrase, grammar) is not { } price)
             return null;
         return (price, phrase with { Text = words });
     }
@@ -76,26 +75,8 @@ internal sealed class MayPayRow : TriggerInstructionRow
             || text.AsSpan(Offer.Length).StartsWith(Tap, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Sacrifice, StringComparison.Ordinal));
 
-    private static CostDef? ReadCost(string cost, Phrase phrase, IGrammar grammar)
-    {
-        if (cost.StartsWith(Pay, StringComparison.Ordinal))
-        {
-            var mana = cost[Pay.Length..];
-            return ManaCostFamily.IsFixedCost(mana) ? new CostDef.Mana(mana) : null;
-        }
-
-        var words = phrase with { Text = SliceInfo.Sentence(cost) };
-        if (cost.StartsWith(Sacrifice, StringComparison.Ordinal))
-            return grammar.Read<CostDef.Sacrifice>(NodeKind.Cost, words) is { } sacrifice && ReadsSacrifice(sacrifice)
-                ? sacrifice : null;
-        return TapPermanentsCostFamily.Read(words, resolving: true);
-    }
-
-    // This slice proves "another creature" and the choice between two simple nouns.
     internal static bool ReadsSacrifice(CostDef.Sacrifice cost) =>
-        cost is { Count: 1, Group: null }
-        && (cost.Noun == "another creature" || cost is { Filter: ObjectFilter.Or }
-            && cost.Noun.Split(' ') is ["a" or "an", _, "or", _]);
+        ResolutionCostWords.ReadsSacrifice(cost);
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {

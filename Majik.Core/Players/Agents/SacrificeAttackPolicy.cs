@@ -149,7 +149,7 @@ public static class SacrificeAttackPolicy
         {
             var trigger = candidates[i];
             if (trigger.Definition is not { If: null, When: var when,
-                    Effect: EffectDef.MayPay { Price: CostDef.Sacrifice { Count: 1 } } paid }
+                    Effect: EffectDef.MayPay { Price: CostDef.Sacrifice { Count: 1 }, Paid: not null } paid }
                 || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || !ReferenceEquals(source.Controller, context.Self)) continue;
 
@@ -167,9 +167,9 @@ public static class SacrificeAttackPolicy
     private static CombatPlan? WinningAttack(AttackRequest request, Permanent source, EffectDef.MayPay paid, bool selfAttack)
     {
         var you = request.Attacker;
-        var (effect, draws) = paid.Then is EffectDef.Sequence
+        var (effect, draws) = paid.Paid is EffectDef.Sequence
             { Steps: [EffectDef.Draw { Count: QuantityDef.Fixed cards }, var next] }
-            ? (next, cards.Value) : (paid.Then, 0);
+            ? (next, cards.Value) : (paid.Paid!, 0);
         if (draws > you.Zones.Library.Count && Fx.MayChooseToDraw(you, 1)
             || ChangeOf(effect) is not { } change
             || change.Who is not (Affected.ThisObject or Affected.Each)) return null;
