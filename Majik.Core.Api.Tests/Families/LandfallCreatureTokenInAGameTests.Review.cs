@@ -192,8 +192,9 @@ public sealed partial class LandfallCreatureTokenInAGameTests
             }
         }
 
-        var few = (await Cost(50)).ForGrowthBaseline("50 Eggs dying together.") / 50;
-        (await Cost(100)).AtMost(few * 2 * 100 + 99, $"100 Eggs dying together against {few:N0} bytes per Egg for 50.");
+        // Four times the Eggs: a cost per Egg that grows with their number at least doubles it.
+        var few = (await Cost(25)).ForGrowthBaseline("25 Eggs dying together.") / 25;
+        (await Cost(100)).AtMost(few * 2 * 100 + 99, $"100 Eggs dying together against {few:N0} bytes per Egg for 25.");
     }
 
     // A mutant that is the line it came from, or that no longer reads, would prove nothing.

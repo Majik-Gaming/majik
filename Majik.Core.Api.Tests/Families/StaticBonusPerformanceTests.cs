@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Services;
 using Majik.TestSupport;
@@ -12,8 +13,8 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Recomputing the layers for a board of creatures scales with the number of
-/// sources of a bonus (#5940).</summary>
+/// <summary>The performance bound of #5940 (#3842 plan): the definition card that gives power, toughness and keywords
+/// allocates within 5% of the data route, and recomputing the layers scales with the number of sources.</summary>
 [Trait("Category", "Guard")]
 public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
 {
@@ -30,9 +31,10 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
 
     private static readonly Majik.Core.Targeting.Selector Selector_AttachedTo = Majik.Core.Targeting.Selector.AttachedTo;
 
+    private enum Route { Data, Definition }
     public enum Bonus { Attached, Attacking, Subtype }
 
-    private AllocationMeasurement.Samples Measure(int statics, Bonus bonus)
+    private AllocationMeasurement.Samples Measure(Route route, int statics, Bonus bonus)
     {
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
         var creatures = Enumerable.Range(0, Creatures).Select(i => (Permanent)game.Place(game.Alice,
@@ -43,12 +45,34 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
         {
             using var scope = game.Game.EnterScope();
             if (bonus == Bonus.Subtype)
-                game.Place(game.Alice, "Crucible of Fire");
+            {
+                if (route == Route.Definition) game.Place(game.Alice, "Crucible of Fire");
+                else
+                {
+                    var source = game.Place(game.Alice, new Enchantment("Fixture Anthem", "{3}{R}"));
+                    game.Services.Effects.Register(PtEffects.Lord(source, CardSubtype.Dragon, power: 3, toughness: 3, includeSelf: true));
+                }
+            }
             else if (bonus == Bonus.Attacking)
             {
-                var definition = CardDefinition.Enchantment("Fixture Anthem", "{2}")
-                    .WithAbility(StaticBonusFamily.GroupKeyword(keyword, attacking: true)).Build();
-                game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+                if (route == Route.Data)
+                {
+                    var source = game.Place(game.Alice, new Enchantment("Fixture Anthem", "{2}"));
+                    game.Services.Effects.Register(AbilityEffects.AttackingCreaturesYouControlHave(source, keyword));
+                }
+                else
+                {
+                    var definition = CardDefinition.Enchantment("Fixture Anthem", "{2}")
+                        .WithAbility(StaticBonusFamily.GroupKeyword(keyword, attacking: true)).Build();
+                    game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+                }
+            }
+            else if (route == Route.Data)
+            {
+                var source = (Permanent)game.Place(game.Alice, "Sol Ring");
+                game.Services.Effects.Register(PtEffects.AttachedBoost(source, 1, 1));
+                game.Services.Effects.Register(PtEffects.AttachedBoost(source, grantedKeywords: ["Trample"], layer: Layer.Abilities));
+                source.AttachTo(creatures[i]);
             }
             else
             {
@@ -95,9 +119,17 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
     [InlineData(Bonus.Subtype)]
     public void DefinitionBonusesScaleWhenSourcesDouble(Bonus bonus)
     {
-        var none = Measure(0, bonus).ForGrowthBaseline("Board with no bonus sources.");
-        var half = Measure(20, bonus).ForGrowthBaseline("Board with 20 bonus sources.");
-        var full = Measure(40, bonus).AtMost(none + 2 * (half - none) + none / 10,
+        foreach (var statics in new[] { 1, 10, 40 })
+        {
+            var data = Measure(Route.Data, statics, bonus).ForGrowthBaseline($"{statics} sources on the data route.");
+            var definition = Measure(Route.Definition, statics, bonus).AtMost(data * 105 / 100,
+                $"{statics} sources of the definition card against {data:N0} bytes on the data route.");
+            output.WriteLine($"{statics} sources: data route {data:N0} bytes, definition card {definition:N0} bytes");
+        }
+
+        var none = Measure(Route.Definition, 0, bonus).ForGrowthBaseline("Board with no bonus sources.");
+        var half = Measure(Route.Definition, 20, bonus).ForGrowthBaseline("Board with 20 bonus sources.");
+        var full = Measure(Route.Definition, 40, bonus).AtMost(none + 2 * (half - none) + none / 10,
             $"Board with 40 bonus sources against {none:N0} bytes for zero and {half:N0} for 20.");
         output.WriteLine($"0 / 20 / 40 sources: {none:N0} / {half:N0} / {full:N0} bytes");
     }

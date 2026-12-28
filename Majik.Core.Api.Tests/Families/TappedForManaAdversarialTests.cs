@@ -468,15 +468,16 @@ public sealed class TappedForManaAdversarialTests
         taken.Should().BeLessThan(10);
     }
 
-    // Doubling the equally useful sources with a Monument must leave the search near linear.
+    // Twelve equal lands: the Monument may at most double the bytes of a warm search, and doubling the sources with a
+    // Monument leaves the search near linear.
     [Fact]
     public void TheBonusSearchScalesWhenItsSourcesDouble()
     {
-        AllocationMeasurement.Samples Measure(int lands)
+        AllocationMeasurement.Samples Measure(int lands, bool withMonument = true)
         {
             using var game = new TestGame();
             game.SetTurn(game.Alice);
-            Put(game, game.Alice, Monument);
+            if (withMonument) Put(game, game.Alice, Monument);
             for (var i = 0; i < lands; i++) Put(game, game.Alice, "Wastes");
             var context = new PaymentContext(game.Alice, game.Services.Effects, game.Services.EventBus);
             var cost = TotalCost.Of([new ManaCostCost($"{{{lands}}}")], game.Alice, ManaSpendContext.None);
@@ -485,7 +486,10 @@ public sealed class TappedForManaAdversarialTests
         }
 
         var half = Measure(6).ForGrowthBaseline("Payment with 6 sources.");
-        Measure(12).AtMost(half * 2, $"Payment with 12 sources against {half:N0} bytes for 6.");
+        var full = Measure(12);
+        full.AtMost(half * 2, $"Payment with 12 sources against {half:N0} bytes for 6.");
+        var plain = Measure(12, withMonument: false).ForGrowthBaseline("Payment with 12 sources and no Monument.");
+        full.AtMost(plain * 2, $"Payment with the Monument against {plain:N0} bytes without it.");
     }
 
     [Theory]

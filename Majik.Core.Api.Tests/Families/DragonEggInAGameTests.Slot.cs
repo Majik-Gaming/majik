@@ -123,31 +123,37 @@ public sealed partial class DragonEggInAGameTests
         Assert.Equal(waiting ? 0 : 1, Eggs(live.Alice).Count());
     }
 
-    // A token with a new ability slot has a per-token creation budget. The 100-token
-    // offer is compared with an offer for an equally large board with the printed ability.
+    // A board is walked after every resolution whatever the tokens are, so the bound is on what the ability adds: little
+    // to a plain token's creation, and to an offer no more than a printed creature with the same ability costs.
     [Fact]
-    public void TokensWithAnAbilityKeepTheCreationAndOfferBudgets()
+    public void TokensWithAnAbilityCostWhatPlainTokensAndPrintedAbilitiesDo()
     {
         var with = Assert.IsType<EffectDef.CreateCreatureTokens>(Read(Line)!.Effect);
         var plain = with with { Abilities = default };
         const int creationSample = 10;
-        const int bytesPerToken = 142_000; // 1,354,888 bytes for ten tokens with the ability.
+        const int slotBytesPerToken = 8_000; // 5,240 measured; a short pass is usually free of collections.
         TestGame? withGame = null;
-        Permanent[] withSources = [];
         try
         {
             // A larger creation batch can require a collection even without contention.
-            var withBytes = AllocationMeasurement.MeasureBytes(
-                () => MakeTokens(withGame!, withSources),
-                beforeEachPass: () =>
-                {
-                    withGame?.Dispose();
-                    withGame = new TestGame();
-                    withSources = Stage(withGame, with, creationSample);
-                }).AtMost(bytesPerToken * creationSample, "Creating ten Dragon tokens with their ability.");
+            AllocationMeasurement.Samples Creation(EffectDef.CreateCreatureTokens tokens)
+            {
+                Permanent[] sources = [];
+                return AllocationMeasurement.MeasureBytes(
+                    () => MakeTokens(withGame!, sources),
+                    beforeEachPass: () =>
+                    {
+                        withGame?.Dispose();
+                        withGame = new TestGame();
+                        sources = Stage(withGame, tokens, creationSample);
+                    });
+            }
+
+            var plainBytes = Creation(plain).ForGrowthBaseline("Creating ten plain Dragon tokens.");
+            var withBytes = Creation(with).AtMost(plainBytes + slotBytesPerToken * creationSample,
+                $"Creating ten Dragon tokens with their ability against {plainBytes:N0} bytes for plain ones.");
 
             Assert.Equal(creationSample, Dragons(withGame!.Alice).Count());
-            Assert.True(withBytes > 0);
             MakeTokens(withGame, Stage(withGame, with, 100 - creationSample));
             Assert.Equal(100, Dragons(withGame.Alice).Count());
             using var plainGame = new TestGame();
@@ -166,7 +172,7 @@ public sealed partial class DragonEggInAGameTests
             var (printedOffer, tokenOffer) = AllocationMeasurement.MinimumPairedBytes(
                 () => Offer(printedGame), () => Offer(withGame));
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"create {creationSample} tokens: {withBytes} bytes; offers: tokens {tokenOffer} bytes, printed {printedOffer} bytes"));
+                $"create {creationSample} tokens: {withBytes} bytes, plain {plainBytes} bytes; offers: tokens {tokenOffer} bytes, printed {printedOffer} bytes"));
             Assert.Equal(100, Offer(withGame));
             Assert.Equal(100, Offer(printedGame));
             Assert.Equal(0, Offer(plainGame));

@@ -347,11 +347,11 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
     [Fact]
     public void ManyDoubledTokensCostTheSameEach()
     {
-        var few = MeasureTokens(50).ForGrowthBaseline("Creating 200 doubled tokens.") / 200;
+        var few = MeasureTokens(25).ForGrowthBaseline("Creating 100 doubled tokens.") / 100;
         var many = MeasureTokens(100).AtMost(few * 3 / 2 * 400 - 1,
-            $"Creating 400 doubled tokens against {few:N0} bytes per token for 200.") / 400;
+            $"Creating 400 doubled tokens against {few:N0} bytes per token for 100.") / 400;
 
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"bytes per token: {few} at 200, {many} at 400"));
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"bytes per token: {few} at 100, {many} at 400"));
     }
 
     private static AllocationMeasurement.Samples MeasureTokens(int count)

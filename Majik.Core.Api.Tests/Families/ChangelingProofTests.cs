@@ -112,15 +112,16 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
         lines.Should().ContainSingle(line => line.ProvedBy.Contains("family:changeling(every-type)"));
     }
 
-    // Doubling the changelings must leave recomputing their layers linear in the board size.
+    // Recomputing the layers costs a changeling whose types are its printed subtypes what it costs the factory changeling
+    // that was already built so, and doubling the changelings leaves it linear: nothing is walked or copied on its account.
     [Fact]
     public void RecomputingScalesWhenChangelingsDouble()
     {
-        static AllocationMeasurement.Samples Bytes(int count)
+        static AllocationMeasurement.Samples Bytes(int count, string name = Woodland)
         {
             using var game = new TestGame();
             var alice = game.Alice;
-            var bodies = Enumerable.Range(0, count).Select(_ => (Creature)game.Place(alice, Woodland)).ToList();
+            var bodies = Enumerable.Range(0, count).Select(_ => (Creature)game.Place(alice, name)).ToList();
             game.Place(alice, "Elvish Archdruid");
             game.Place(alice, "Goblin King");
             using var scope = game.Game.EnterScope();
@@ -131,7 +132,10 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
             });
         }
 
-        var half = Bytes(20).ForGrowthBaseline("20 changelings.");
+        var factory = Bytes(20, "Mutable Explorer").ForGrowthBaseline("20 factory changelings.");
+        var shells = Bytes(20);
+        shells.AtMost(factory + factory / 50, $"20 changelings against {factory:N0} bytes for the factory changeling.");
+        var half = shells.ForGrowthBaseline("20 changelings.");
         var full = Bytes(40).AtMost(half * 204 / 100, $"40 changelings against {half:N0} bytes for 20.");
         output.WriteLine($"20 changelings: {half:N0} bytes, 40 changelings: {full:N0} bytes");
     }

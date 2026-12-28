@@ -16,15 +16,18 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
     [Fact]
     public void SettingBaseSizeAndTypeScalesWhenCreaturesDouble()
     {
+        var anthem = Measure(40, "Glorious Anthem").ForGrowthBaseline("An anthem over 40 creatures.");
+        var group = Measure(40);
+        group.AtMost(anthem * 12 / 10, $"Base type and size for 40 creatures against {anthem:N0} bytes for an anthem.");
         var half = Measure(20).ForGrowthBaseline("Base type and size for 20 creatures.");
-        Measure(40).AtMost(half * 23 / 10, $"Base type and size for 40 creatures against {half:N0} bytes for 20.");
+        group.AtMost(half * 23 / 10, $"Base type and size for 40 creatures against {half:N0} bytes for 20.");
     }
 
-    private AllocationMeasurement.Samples Measure(int count)
+    private AllocationMeasurement.Samples Measure(int count, string name = "Kudo, King Among Bears")
     {
         using var game = new TestGame();
         var creatures = Enumerable.Range(0, count).Select(_ => (Permanent)game.Place(game.Alice, "Llanowar Elves")).ToArray();
-        game.Place(game.Alice, "Kudo, King Among Bears");
+        game.Place(game.Alice, name);
 
         int Pass()
         {
@@ -43,7 +46,7 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
             for (var i = 0; i < 50; i++) Pass();
         }, time => output.WriteLine($"{count} creatures: {time.TotalMilliseconds:F2} ms for 50 passes"));
         creatures[1].GetEffectivePower().Should().Be(2);
-        CurrentCharacteristics.HasSubtype(creatures[1], CardSubtype.Bear).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(creatures[1], CardSubtype.Bear).Should().Be(name != "Glorious Anthem");
         return bytes;
     }
 }

@@ -8,8 +8,9 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Item 355933058: bound the work to create each firing of a conditional
-/// upkeep trigger on a wide board (CR 603.4).</summary>
+/// <summary>Item 355933058: a condition is asked once for each firing that already matched, so conditional triggers on a
+/// wide board cost as unconditional ones do, from the upkeep to the last resolution, and each firing has a budget
+/// (CR 603.4).</summary>
 [Trait("Category", "Guard")]
 public sealed class TriggerConditionAllocationTests(ITestOutputHelper output)
 {
@@ -31,13 +32,45 @@ public sealed class TriggerConditionAllocationTests(ITestOutputHelper output)
         Assert.True(bytes > 0);
     }
 
-    private static void Stage(TestGame game, string words)
+    // Both sides of the comparison pay for the same firings and resolutions; the board is small enough that one upkeep,
+    // resolutions included, is usually free of collections.
+    [Fact]
+    public void FourConditionsOnAWideBoardAllocateAsFourTriggersDo()
+    {
+        var plain = Upkeeps("you gain 1 life").ForGrowthBaseline("4 upkeep triggers without a condition.");
+        var asked = Upkeeps("if you control an artifact, you gain 1 life")
+            .AtMost(plain + plain / 100, $"4 upkeep triggers with a condition against {plain:N0} bytes without one.");
+        output.WriteLine($"with the condition {asked:N0}, without {plain:N0}");
+    }
+
+    private static AllocationMeasurement.Samples Upkeeps(string words)
+    {
+        const int triggers = 4;
+        using var game = new TestGame();
+        Stage(game, words, triggers, forests: 39);
+        var you = game.Alice;
+        var upkeep = new StepStartedEvent(StepStateType.Upkeep, you);
+        var life = you.LifeTotal;
+        var passes = 0;
+        var samples = AllocationMeasurement.MeasureBytes(() =>
+        {
+            Publish(game, upkeep);
+            var resolution = game.ResolveAsync();
+            if (!resolution.IsCompleted) throw new InvalidOperationException("The upkeep suspended during an allocation sample.");
+            resolution.Sync();
+            passes++;
+        });
+        Assert.Equal(life + triggers * passes, you.LifeTotal);
+        return samples;
+    }
+
+    private static void Stage(TestGame game, string words, int triggers = 40, int forests = 159)
     {
         var you = game.Alice;
         game.SetTurn(you, StepStateType.Upkeep);
         game.Place(you, "Darksteel Relic");
-        for (var i = 0; i < 159; i++) game.Place(you, "Forest");
-        for (var i = 0; i < 40; i++)
+        for (var i = 0; i < forests; i++) game.Place(you, "Forest");
+        for (var i = 0; i < triggers; i++)
         {
             var card = CardDefinition.Creature($"Fixture Source {i}", "", 2, 8)
                 .WithAbility(TriggerProductGame.Frame("At the beginning of your upkeep", words));
