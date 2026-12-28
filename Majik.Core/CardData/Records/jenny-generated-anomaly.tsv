@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jenny, Generated Anomaly	hash	3e9379ac7c539e06	
+Jenny, Generated Anomaly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Creature — Time Lord Soldier 2/3
+Jenny, Generated Anomaly	1	family:combat-keyword(double strike)	Double strike
+Jenny, Generated Anomaly	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ it explores.)	Whenever Jenny deals combat damage to a player, it explores.

@@ -165,7 +165,7 @@ public abstract partial record EffectDef
         internal async ValueTask Resolve(EffectContext context, int amount)
         {
             if (amount <= 0) return;
-            var dealer = Dealer?.DamageSource(context) ?? default;
+            var dealer = Dealer?.NamedObject(context) ?? default;
             if (Dealer is not null && dealer.Card is null) return;
             // CR 120.4 — every recipient is dealt its damage at once, in one call.
             var damage = new List<DamageToDeal>();

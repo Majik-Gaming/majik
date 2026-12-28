@@ -158,7 +158,7 @@ public static class SelfReference
     /// "Akroma, Angel of Fury"), or, for a legendary creature or planeswalker with no comma, the part before its title ("Crovax"
     /// for "Crovax the Cursed", "Veldrane" for "Veldrane of Sengir"). A name that is also a subtype is read according to its role
     /// (CR 205.3). A first name with no title after it ("Zurgo Helmsmasher") is not read:
-    /// nothing in the name tells it from a rank or a type.
+    /// nothing in the name tells it from a rank or a type. A rank and surname can omit the intervening given name.
     /// </summary>
     private static IEnumerable<(string Name, bool Shortened)> ShortForms(string name, string typeLine)
     {
@@ -174,7 +174,14 @@ public static class SelfReference
         if (!types.Contains("Legendary", StringComparison.Ordinal)
             || !types.Contains("Creature", StringComparison.Ordinal) && !types.Contains("Planeswalker", StringComparison.Ordinal)) yield break;
         var title = Titles.Select(t => name.IndexOf(t, StringComparison.Ordinal)).Where(i => i > 0).DefaultIfEmpty(-1).Min();
-        if (title < 0) yield break;
+        if (title < 0)
+        {
+            // CR 201.5c. Some cards use their rank and surname together, omitting their given name.
+            var parts = name.Split(' ');
+            if (parts.Length >= 3 && parts.All(part => part.Length > 0 && char.IsUpper(part[0])))
+                yield return ($"{parts[0]} {parts[^1]}", true);
+            yield break;
+        }
         var given = name[..title];
         // "Shang-Chi and the Ten Rings": what stands before "the" is not a name that ends there.
         if (given is "The" or "A" or "An" || given.EndsWith(" and", StringComparison.Ordinal)) yield break;

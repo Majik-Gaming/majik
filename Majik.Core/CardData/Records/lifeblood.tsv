@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lifeblood	hash	f95598707912a328	
+Lifeblood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Lifeblood	1	family:triggered(watched-event;Whenever a Mountain an opponent controls becomes tapped^ you gain 1 life.)	Whenever a Mountain an opponent controls becomes tapped, you gain 1 life.

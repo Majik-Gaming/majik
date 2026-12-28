@@ -1,5 +1,5 @@
 card	line	proved by	text
 Sunrise Seeker	hash	288e113601b648fe	
-Sunrise Seeker	0	-	{4}{W} Creature — Human Scout 3/3
+Sunrise Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Scout 3/3
 Sunrise Seeker	1	family:combat-keyword(vigilance)	Vigilance
-Sunrise Seeker	2	-	When this creature enters, it explores.
+Sunrise Seeker	2	family:explore(it;1;this enters)	When this creature enters, it explores.

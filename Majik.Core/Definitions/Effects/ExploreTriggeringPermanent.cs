@@ -5,14 +5,29 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 701.44. The exact permanent named by this firing explores, using its history if it left.</summary>
-    internal sealed record ExploreTriggeringPermanent : EffectDef
+    /// <summary>
+    /// CR 701.44. The source, a permanent named by the firing, or a legal target (CR 608.2b) explores. Every
+    /// repetition names the exact same object: it and its last controller stay the explorer after it leaves
+    /// (CR 400.7, 701.44c).
+    /// </summary>
+    internal sealed record ExploreTriggeringPermanent(Affected? Who = null, int Count = 1) : EffectDef
     {
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.ExploreTriggeringPermanent()";
+        private static readonly Affected EventObject = new Affected.TriggeringPermanent();
 
-        internal override ValueTask Resolve(EffectContext context) =>
-            context.Resolution.TriggeringObject is { } subject
-                ? ExploreAction.ExploreAsync(subject.Card, subject.Object, context.Resolution)
-                : ValueTask.CompletedTask;
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            var who = Who?.SourceIn(writer) ?? (Who is null && Count != 1 ? "null" : null);
+            if (Who is not null && who is null) return null;
+            return $"new EffectDef.ExploreTriggeringPermanent({who}{(Count == 1 ? "" : $", Count: {Count}")})";
+        }
+
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            var (card, subject) = (Who ?? EventObject).NamedObject(context);
+            if (card is null || subject is not { } exact) return;
+
+            for (var i = 0; i < Count; i++)
+                await ExploreAction.ExploreAsync(card, exact, context.Resolution).ConfigureAwait(false);
+        }
     }
 }

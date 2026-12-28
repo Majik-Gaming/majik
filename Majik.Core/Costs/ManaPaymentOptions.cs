@@ -149,7 +149,7 @@ public sealed partial class ManaPaymentResolver
     }
 
     /// <summary>#4075 — what auto-pay will pay beyond tapping, one line per
-    /// source that has such a cost; empty when it pays with free sources.</summary>
+    /// source that has such a cost or damages you when tapped; empty when it pays with free sources.</summary>
     public IReadOnlyList<string> AutoPayCosts(Player payer, ManaCost cost, ManaSpendContext? spend, ICard? exclude)
     {
         ArgumentNullException.ThrowIfNull(payer);
@@ -157,12 +157,13 @@ public sealed partial class ManaPaymentResolver
         if (!TryAutoSelectSources(payer, cost, SourceChoice.Empty, out var auto, exclude, spend)) return Array.Empty<string>();
         if (auto.Steps is not { } abilities) return Array.Empty<string>();
         var notes = new List<string>();
-        foreach (var ability in abilities.Where(a => !IsFree(a)))
+        foreach (var ability in abilities.Where(a => !CostsNothing(a)))
         {
             var name = (ability.Source as ICard)?.Name ?? "a source";
             var extra = ability.ExtraCost;
             notes.Add(extra is { Life: > 0, Other: null, Mana: null } ? $"Auto-pay will pay {extra.Life} life for {name}"
                 : extra is { Note.Length: > 0 } ? $"Auto-pay will use {name}: {extra.Note}"
+                : ManaAbilityCosts.TapDamage(ability) is > 0 and var damage ? $"Auto-pay will use {name}: tapping it deals {damage} damage to you"
                 : $"Auto-pay will use {name}, which has a cost beyond tapping it");
         }
         return notes;
