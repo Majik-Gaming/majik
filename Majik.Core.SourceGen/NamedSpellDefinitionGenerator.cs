@@ -41,7 +41,11 @@ public sealed class NamedSpellDefinitionGenerator : IIncrementalGenerator
             .Select(static (e, _) => e!)
             .Collect();
 
-        context.RegisterSourceOutput(entries, static (spc, list) => Emit(spc, list));
+        context.RegisterSourceOutput(entries, static (spc, list) =>
+        {
+            if (!list.IsEmpty)
+                Emit(spc, list);
+        });
     }
 
     private static Entry? Transform(GeneratorAttributeSyntaxContext ctx)

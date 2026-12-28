@@ -137,7 +137,11 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
 
         context.RegisterSourceOutput(
             combined,
-            static (spc, pair) => Emit(spc, pair.Left, pair.Right));
+            static (spc, pair) =>
+            {
+                if (!pair.Left.IsEmpty || !pair.Right.IsEmpty)
+                    Emit(spc, pair.Left, pair.Right);
+            });
     }
 
     /// <summary>
