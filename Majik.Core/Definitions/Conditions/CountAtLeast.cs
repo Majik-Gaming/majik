@@ -12,12 +12,7 @@ public abstract partial record ConditionDef
     {
         internal override bool Holds(EffectContext context) => Count.Evaluate(context) >= Minimum;
 
-        internal override bool Holds(Permanent source, Player you) => Count switch
-        {
-            QuantityDef.TurnCount turn => turn.Count(you, source.Ref) >= Minimum,
-            QuantityDef.CastCount cast => cast.Count(source.CastOfThisObject, source, you) >= Minimum,
-            _ => Count.For(you) >= Minimum,
-        };
+        internal override bool Holds(Permanent source, Player you) => Count.OnSource(source, you) >= Minimum;
 
         internal override bool HoldsOnEntry(ZoneMoveIntent entry, Permanent source, Player you) =>
             Count.OnEntry(entry, source, you) >= Minimum;

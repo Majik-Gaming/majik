@@ -8,6 +8,7 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context) => context.X;
         internal override int OnEntry(Effects.ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
             entry.CastX ?? 0; // CR 107.3m, 707.10
+        internal override bool NeedsCastValues => true;
         internal override bool AboveZero(Game.SpellEmptinessProbe probe) => probe.X is not 0;
         internal override string? SourceIn(CardText.DefinitionSourceWriter writer) => "QuantityDef.AnnouncedX";
     }

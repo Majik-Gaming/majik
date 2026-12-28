@@ -20,7 +20,7 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
 
     protected override IReadOnlyList<string> RequiredWords { get; } = [" enters ", " with ", " counter"];
 
-    [GeneratedRegex(@"\A(?:(?<label>[\p{L} ]+) — )?(?:(?<before>If|Unless) (?<lead>[^.]+?), )?(?<self>[^.]+?) enters(?<form>(?: the battlefield)?(?: tapped and)?) with (?<count>a number of|[a-z0-9]+|X) (?<kind>[+-][0-9]/[+-]?[0-9]|[a-z]+(?: [a-z]+)?) (?<noun>counters?) on (?<pronoun>it|him|her)(?<tail>[ ,][^.]+)?\.\z",
+    [GeneratedRegex(@"\A(?:(?<label>[\p{L} ]+) — )?(?:(?<before>If|Unless) (?<lead>[^.]+?), )?(?<self>[^.]+?) enters(?<form> the battlefield)? with (?<count>a number of|[a-z0-9]+|X) (?<kind>[+-][0-9]/[+-]?[0-9]|[a-z]+(?: [a-z]+)?) (?<noun>counters?) on (?<pronoun>it|him|her)(?<tail>[ ,][^.]+)?\.\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -174,10 +174,7 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => Abilities(reading, card);
 
     private static Seq<AbilityDef>? Abilities(LineReading reading, CardEntity? card) =>
-        Parse(reading, card) is not { } frame ? null
-        : reading.Parameters.Split(';')[3].EndsWith(" tapped and", StringComparison.Ordinal)
-            ? Seq.Of<AbilityDef>(new EntersTappedDef(), frame)
-            : Seq.Of<AbilityDef>(frame);
+        Parse(reading, card) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {

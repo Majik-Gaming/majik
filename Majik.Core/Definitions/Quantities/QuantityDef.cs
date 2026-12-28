@@ -43,7 +43,11 @@ public abstract partial record QuantityDef : IDefinitionData
 
     /// <summary>CR 614.12. Read this number from the position before the entry move commits.</summary>
     internal virtual int OnEntry(Effects.ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
-        Printed ?? For(you);
+        OnSource(source, you);
+
+    internal virtual int OnSource(Cards.Permanent source, Players.Player you) => Printed ?? For(you);
+
+    internal virtual bool NeedsCastValues => false;
 
     /// <summary>A division sets its total at announcement (CR 601.2d). Null for quantities available only at resolution.</summary>
     internal virtual DamageDivisionSpec? DivideAtAnnouncement(int targetSlot) => null;

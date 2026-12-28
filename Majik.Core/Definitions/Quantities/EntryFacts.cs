@@ -17,7 +17,7 @@ public abstract partial record QuantityDef
     {
         internal override int Evaluate(EffectContext context) => Count(context.Controller, context.SourceCard?.Ref);
         internal override int For(Player you) => Count(you, null);
-        internal override int OnEntry(ZoneMoveIntent entry, Permanent source, Player you) => Count(you, source.Ref);
+        internal override int OnSource(Permanent source, Player you) => Count(you, source.Ref);
 
         internal int Count(Player you, ObjectRef? source)
         {
@@ -63,7 +63,11 @@ public abstract partial record QuantityDef
             ? Count(context.SourceView.Cast, source, context.Controller) : 0;
 
         internal override int OnEntry(ZoneMoveIntent entry, Permanent source, Player you) =>
-            entry.FromZone == ZoneType.Stack ? Count(source.CastOfThisObject, source, you) : 0;
+            entry.FromZone == ZoneType.Stack ? OnSource(source, you) : 0;
+
+        internal override int OnSource(Permanent source, Player you) => Count(source.CastOfThisObject, source, you);
+
+        internal override bool NeedsCastValues => true;
 
         internal int Count(CastStamps cast, Card source, Player you) => Fact switch
         {

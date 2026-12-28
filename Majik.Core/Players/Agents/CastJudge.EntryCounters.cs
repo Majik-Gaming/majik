@@ -16,7 +16,7 @@ public static partial class CastJudge
     /// leave the final decision to payment and X selection (CR 601.2h, 614.12).</summary>
     internal static bool OwnEntryCountersAreWorthCasting(GameContext game, ICard card, bool free)
     {
-        if (card is not Creature { Definition.Faces: [var face] } creature) return true;
+        if (card is not Permanent { Definition.Faces: [var face] } creature || !creature.IsEffectivelyCreature()) return true;
         var hasOwnEntryCounters = false;
         for (var i = 0; i < face.Abilities.Count; i++)
         {
@@ -30,8 +30,8 @@ public static partial class CastJudge
                 && !check.Holds(creature, game.Self)
                 && AttackMayQualify(game, fact == QuantityDef.TurnFact.CreatureDeaths))
                 return false;
-            if (!free && (NeedsPayment(frame.Amount) || frame.Condition is ConditionDef.CountAtLeast
-                { Count: QuantityDef.CastCount })) return true;
+            if (!free && (frame.Amount.NeedsCastValues || frame.Condition is ConditionDef.CountAtLeast
+                { Count.NeedsCastValues: true })) return true;
         }
 
         return !hasOwnEntryCounters
@@ -42,7 +42,8 @@ public static partial class CastJudge
     /// <summary>The change in a creature's size from its definition's entry counters in the current position.
     /// Payment-specific values are available after payment. Returns null for a card without the frame.</summary>
     public static int? EntryCounterGrowth(ICard card, Player controller, int x) =>
-        card is Creature creature ? PreviewOwnEntryGrowth(creature, controller, ZoneType.Stack, x) : null;
+        card is Permanent creature && creature.IsEffectivelyCreature()
+            ? PreviewOwnEntryGrowth(creature, controller, ZoneType.Stack, x) : null;
 
     internal static int? PreviewOwnEntryGrowth(Permanent card, Player controller, ZoneType from, int x)
     {
@@ -61,18 +62,11 @@ public static partial class CastJudge
             - placed.CountersOnEnter.GetValueOrDefault(CounterType.MinusOneMinusOne);
     }
 
-    private static bool NeedsPayment(QuantityDef amount) => amount switch
-    {
-        QuantityDef.X or QuantityDef.CastCount => true,
-        QuantityDef.Scaled scaled => NeedsPayment(scaled.Inner),
-        _ => false,
-    };
-
     private static bool AttackMayQualify(GameContext game, bool needsDeath)
     {
         var opponents = game.Opponents;
-        if (needsDeath && !opponents.Any(opponent => opponent.Zones.Battlefield.CardsView.OfType<Creature>()
-            .Any(blocker => blocker.IsPresentOnBattlefield && !blocker.IsTapped))) return false;
+        if (needsDeath && !opponents.Any(opponent => opponent.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Any(blocker => blocker.IsPresentOnBattlefield && blocker.IsEffectivelyCreature() && !blocker.IsTapped))) return false;
         var effects = game.Self.Game?.Services.Effects;
         return game.Self.Zones.Battlefield.CardsView.OfType<Permanent>().Any(attacker =>
             CombatDeclarationRules.AttackerReason(attacker, game.Self, effects) is null
