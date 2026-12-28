@@ -14,6 +14,7 @@ internal sealed class PhaseOutSpellGame : BoardSpellGame
     internal const string AfterCounters = "put a +1/+1 counter on target creature. It phases out";
 
     internal override string Row => Partition;
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => Example;
     internal override IEnumerable<string> OtherWords =>
         ["target creature phases out until your next turn", "all creatures phase out", "target creature phases in"];

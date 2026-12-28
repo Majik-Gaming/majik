@@ -1,0 +1,5 @@
+card	line	proved by	text
+Horn of Gondor	hash	e36e73acfcf1cfb3	
+Horn of Gondor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+Horn of Gondor	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Human Soldier creature token.)	When Horn of Gondor enters, create a 1/1 white Human Soldier creature token.
+Horn of Gondor	2	family:simple-activation(creature-token;{3}%2C {T}: Create X 1/1 white Human Soldier creature tokens%2C where X is the number of Humans you control.)	{3}, {T}: Create X 1/1 white Human Soldier creature tokens, where X is the number of Humans you control.

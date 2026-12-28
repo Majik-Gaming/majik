@@ -136,6 +136,8 @@ internal sealed partial record PrintedActivation(
 
     /// <summary>The creature tokens the line creates.</summary>
     internal TokenWords? Tokens { get; init; }
+    internal CountedWords? TokenCount { get; init; }
+    internal string? PredefinedBatch { get; init; }
 
     internal bool PhasesOut { get; init; }
 
@@ -180,6 +182,7 @@ internal sealed partial record PrintedActivation(
         if (holds) taps = TapWordsRead.Of("Tap t" + instruction[1..^Held.Length]);
         var fights = IsFight(instruction);
         var amount = CountedWords.Of(instruction);
+        var (tokens, tokenCount, predefined) = ReadTokenBatch(instruction);
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success
             ? (putting.Groups["noun"].Value + putting.Groups["size"].Value, putting.Groups["tapped"].Success) : null;
@@ -193,7 +196,7 @@ internal sealed partial record PrintedActivation(
         };
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
-            && TokenWords.Of(instruction) is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut)
+            && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -241,7 +244,9 @@ internal sealed partial record PrintedActivation(
             FromHand = fromHand,
             Graveyard = graveyard.Success ? (graveyard.Groups["what"].Value, graveyard.Groups["to"].Value) : null,
             Copies = CopyWords.Of(instruction),
-            Tokens = TokenWords.Of(instruction),
+            Tokens = tokens,
+            TokenCount = tokenCount,
+            PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
         };
     }
@@ -324,6 +329,7 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Removes is { } remove) ActivationCostGame.Stock(_source, [remove]);
         if (_printed.Removal is { } removal) ArrangeGroup(removal);
         _printed.Counted?.Arrange(_game);
+        _printed.TokenCount?.Arrange(_game);
         if (_printed.CommanderDestination is not null)
         {
             _commander = CommanderToHandInAGameTests.Designate(_game, _you);
@@ -343,7 +349,7 @@ internal sealed partial class SimpleActivationGame
                 _game.Place(_you, "Island");
             }
         }
-        var payableMana = ArrangeReducedPrice();
+        var payableMana = ArrangeReducedPrice().Replace("{X}", "{3}", StringComparison.Ordinal);
         if (withMana && payableMana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(payableMana, 0, 0).Units);
         _source.ClearSummoningSickness();
         // A source whose size is the cards in hand (CR 704.5f) needs one.
@@ -494,7 +500,10 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.CreateCreatureTokens or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
+                or EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens { Creator: null, Count: not QuantityDef.Fixed }
+                or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap
+                or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
+                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -562,9 +571,11 @@ internal sealed partial class SimpleActivationGame
         RememberPermanents();
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
         QueueAnswers();
+        if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _activated = await _game.ActivateAsync(_you, ability);
+        ReadBatchSize();
         if (_printed.Places is { } placement)
             _source.Counters.Count(placement.Type).Should().Be(before + (_activated ? placement.Count : 0), _line);
         if (_picked.Count > 0 && _activated)

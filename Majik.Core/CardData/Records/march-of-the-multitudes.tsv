@@ -1,0 +1,5 @@
+card	line	proved by	text
+March of the Multitudes	hash	a97300dce1af8754	
+March of the Multitudes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{W}{W} Instant
+March of the Multitudes	1	family:convoke(convoke)	Convoke
+March of the Multitudes	2	family:spell-instruction(variable-token-batch;create X 1/1 white Soldier creature tokens with lifelink)	Create X 1/1 white Soldier creature tokens with lifelink.

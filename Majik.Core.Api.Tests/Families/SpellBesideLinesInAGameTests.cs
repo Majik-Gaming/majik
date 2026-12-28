@@ -197,6 +197,12 @@ public sealed partial class SpellBesideLinesInAGameTests
         var board = arrange(game, [you], game.Players[^1]);
         game.Place(you, card, ZoneType.Hand);
         var mana = SpellLines.Mana(row.ManaCost);
+        var xPips = mana.Count(symbol => symbol == 'X');
+        if (xPips > 0)
+        {
+            mana = new string('C', xPips * BoardSpellGame.X) + mana.Replace("X", "", StringComparison.Ordinal);
+            game.Script(you).QueueX(BoardSpellGame.X);
+        }
         var (pip, helper) = mana.Contains('W') ? ('W', "Soul Warden") : mana.Contains('U') ? ('U', "Merfolk of the Pearl Trident")
             : mana.Contains('B') ? ('B', "Walking Corpse") : mana.Contains('R') ? ('R', "Goblin Piker") : ('G', "Grizzly Bears");
         var creature = (Permanent)game.Place(you, helper);

@@ -76,6 +76,16 @@ public abstract partial record EffectDef
         /// <summary>Null: <see cref="Max"/> can always be chosen.</summary>
         public ModeLimit? Limit { get; }
 
+        internal override bool MakesAnnouncedTokens
+        {
+            get
+            {
+                for (var index = 0; index < Modes.Count; index++)
+                    if (Modes[index].Effect.MakesAnnouncedTokens) return true;
+                return false;
+            }
+        }
+
         // CR 700.2c. A generated mode derives its prompt from the typed effect and its own targets.
         internal static Modal ChooseOne(params EffectDef[] effects) => new(1, 1, Seq.Of(
             effects.Select(effect => CreateMode(default, effect)).ToArray()));

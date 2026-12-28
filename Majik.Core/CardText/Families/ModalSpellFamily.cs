@@ -56,6 +56,8 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         {
             if (WordsOf(mode) is not { } words
                 || OneLineSpell.ReadWithFamily(words, FaceOf(words, card.Name)) is not { } read) return null;
+            if (read.Spell.Effect.ReadsAnnouncedX && TokenBatchCount.IsVariableCreation(read.Spell.Effect)
+                && card.ManaCost?.Contains("{X}", StringComparison.Ordinal) != true) return null;
             if (read.Reading.Self is { } named && self is not null && named != self) return null;
             // A mode whose reading keeps no word for the card still says its name (CR 201.5).
             self ??= read.Reading.Self ?? (words.Contains(card.Name, StringComparison.Ordinal) ? card.Name : null);

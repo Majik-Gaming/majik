@@ -1574,6 +1574,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return name.Length == 0 ? offered
                 : offered with { Question = $"Have {CardNames.Current(copier).Display} become a copy of {name}?" };
         }
+        if (frame.Effect is Definitions.EffectDef.DoubleCounters doubling)
+        {
+            var view = new Definitions.EffectContext(context, Source as ICard);
+            var worth = 0.0;
+            foreach (var target in doubling.Who.Resolve(view))
+                worth += Players.Agents.DoubleCountersPolicy.Value(target, controller, doubling.Counter);
+            return offered with { Intent = worth > 0 ? BotIntent.Buff : BotIntent.BenefitsOpponent };
+        }
         // CR 603.5, 611.2a: power or a keyword lent to a creature attacking the controller only hurts them, and
         // nothing but their own permanents made smaller does too: the answer a bot reads.
         if (TurnChangeHurtsTheController(context, controller, frame.Effect))
