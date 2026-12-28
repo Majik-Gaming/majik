@@ -109,8 +109,6 @@ public class FilelessJsonDispatchTests
         return null;
     }
 
-
-
     private const string ResourcePrefix = "Majik.Core.CardData.Cards.";
     private const string ResourceSuffix = ".json";
 

@@ -17,7 +17,7 @@ internal static class GeneratedCardInventory
     private sealed record CompiledCards(Type[] Types, ImmutableArray<(Type Type, string Name)> Registrations);
 
     private static readonly Lazy<CompiledCards> Compiled = new(DiscoverCompiled);
-    private static readonly Lazy<FrozenDictionary<string, Entry>> Generated = new(DiscoverGenerated);
+    private static readonly Lazy<FrozenDictionary<string, Entry>> Generated = new(() => Index(Source()));
     private static readonly Lazy<ImmutableArray<Type>> OtherTypes = new(() =>
         [.. Compiled.Value.Types.Where(type => !IsGenerated(type))]);
 
@@ -30,19 +30,19 @@ internal static class GeneratedCardInventory
     internal static ImmutableArray<Type> HandWrittenTypes => OtherTypes.Value;
 
     internal static IEnumerable<string> RegisteredNames() =>
-        Compiled.Value.Registrations.Select(registration => registration.Name);
+        Compiled.Value.Registrations.Where(registration => !IsGenerated(registration.Type)).Select(registration => registration.Name)
+            .Concat(Source().Select(card => card.Name));
 
-    private static FrozenDictionary<string, Entry> DiscoverGenerated()
-    {
-        var generated = new Dictionary<string, Entry>(StringComparer.Ordinal);
-        foreach (var (type, name) in Compiled.Value.Registrations)
-        {
-            if (!IsGenerated(type)) continue;
-            // The generated dispatch routes declarations through DefinitionBuild with the game's context.
-            generated.Add(name, new(name, type.Name, UsesContext: true));
-        }
-        return generated.ToFrozenDictionary(StringComparer.Ordinal);
-    }
+    // Everything above that says which cards are generated reads this list. Its source is the compiled classes.
+    private static IEnumerable<(string Name, string ClassKey)> Source() =>
+        Compiled.Value.Registrations.Where(registration => IsGenerated(registration.Type))
+            .Select(registration => (registration.Name, registration.Type.Name));
+
+    /// <summary>The index over a list of generated cards. A name listed twice is an error.</summary>
+    internal static FrozenDictionary<string, Entry> Index(IEnumerable<(string Name, string ClassKey)> source) =>
+        // The generated dispatch routes declarations through DefinitionBuild with the game's context.
+        source.ToDictionary(card => card.Name, card => new Entry(card.Name, card.ClassKey, UsesContext: true), StringComparer.Ordinal)
+            .ToFrozenDictionary(StringComparer.Ordinal);
 
     private static bool IsGenerated(Type type) => type.Namespace == DefinitionGenerator.GeneratedNamespace;
 

@@ -83,7 +83,7 @@ public static partial class ReplaceFactoriesCommand
 
     /// <summary>Every name a factory class of the engine registers, by its compiled <c>[CardName]</c>.</summary>
     internal static IReadOnlyList<HandWrittenCard> HandWritten() =>
-        [.. typeof(CardNameAttribute).Assembly.GetTypes()
+        [.. GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.Namespace == "Majik.Core.CardData.Factories")
             .SelectMany(t => t.GetCustomAttributes<CardNameAttribute>(false)
                 .Select(a => new HandWrittenCard(a.Name, t.Name, null, t)))
