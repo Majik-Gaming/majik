@@ -29,7 +29,8 @@ public static class TargetPolicy
         if (ShuffleTargetPolicy.Pick(ctx, self, request) is { } shuffler) return shuffler;
         if (request.CopyRetarget is { } copy)
             return SpellCopyPolicy.Choose(ctx, request) ?? PickNewTargets(ctx, self, request, copy, sink);
-        if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return optionalOther;
+        var delayed = request.Effect is Majik.Core.Definitions.EffectDef.ExileThenReturn;
+        if (!delayed && OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return optionalOther;
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
         if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
         if (GoadTargetPolicy.Pick(ctx, self, request) is { } goaded) return goaded;
@@ -109,6 +110,8 @@ public static class TargetPolicy
                 || s.score > 0)
             .Select(s => s.candidate)
             .ToList();
+        // Nothing under threat and no entry to use again: one that is locked down is still worth returning (CR 400.7).
+        if (delayed && chosen.Count == 0 && OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } locked) chosen.AddRange(locked);
 
         EmitDecision(ctx, self, request, chosen, scored, sink);
         return chosen;

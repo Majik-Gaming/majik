@@ -3,3 +3,4 @@ Majik.Core/CardText/Families/ChapterLineFamily.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core.Api.Tests/Families/BalanceOfTerrorInAGameTests.cs	Majik.Core.Api.Tests	class	Families.BalanceOfTerrorInAGameTests	-	Project item 348736817: printed Saga at two and four seats
 Majik.Core.Api.Tests/Families/OptionalChapterTargetReplayTests.cs	Majik.Core.Api.Tests	class	Families.OptionalChapterTargetReplayTests	-	Project item 348736817: chapter target fork and replay
 Majik.Core/CardData/Defined/Generated/BalanceOfTerror.cs	Majik.Core.Api.Tests	class	Families.BalanceOfTerrorInAGameTests	-	Project item 348736817: generated Saga
+Majik.Core/Players/Agents/OptionalOtherPermanentTargetPolicy.cs	Majik.Core.Api.Tests	class	Families.BalanceOfTerrorInAGameTests	-	Project item 348736817: both bots choose the optional target

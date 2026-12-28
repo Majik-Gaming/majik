@@ -280,6 +280,99 @@ public sealed class BalanceOfTerrorInAGameTests
         bear.IsPresentOnBattlefield.Should().BeTrue();
     }
 
+    // The one shared choice also serves the entry and landfall lines that exile until the end step.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 4)]
+    public async Task BothBotsReturnTheMostValuableEntryOfTwo(bool clientBot, int seats)
+    {
+        using var game = NewGame(seats);
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        var small = game.Place(game.Alice, "Elvish Visionary");
+        var large = game.Place(game.Alice, "Mulldrifter");
+        await game.ResolveAsync();
+        game.SetAgent(game.Alice, clientBot ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+
+        game.Enter(game.Alice, "Skyskipper Duo");
+        await game.ResolveAsync();
+
+        large.Zone.Should().Be(ZoneType.Exile);
+        small.IsPresentOnBattlefield.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheClientBotStillSavesACreatureUnderThreat(int seats)
+    {
+        using var game = NewGame(seats);
+        game.Place(game.Alice, "Chief Kyle, Transporter Tech");
+        var bear = game.Place(game.Alice, "Grizzly Bears");
+        await ScenarioKit.Cast(game, game.Bob, "Lightning Bolt", "R", bear);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Midrange", seed: 1));
+
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+
+        bear.Zone.Should().Be(ZoneType.Exile);
+        await game.BeginStepAsync(StepStateType.End);
+        bear.IsPresentOnBattlefield.Should().BeTrue();
+    }
+
+    // CR 715.4: a countered final chapter has left the stack too.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACounteredFinalChapterExilesNothingAndEndsTheSaga(int seats)
+    {
+        using var game = NewGame(seats);
+        var forest = game.Place(game.Alice, "Forest");
+        var saga = await Cast(game);
+        game.Script(game.Alice).QueueTargets([]);
+        ChapterSagaGame.Change(game, saga, 1);
+        await game.ResolveAsync();
+        game.Script(game.Alice).QueueTargets([forest]);
+        ChapterSagaGame.Change(game, saga, 1);
+        await CounterAbilityGame.PutPending(game, game.Alice);
+        await ScenarioKit.Cast(game, game.Bob, "Stifle", "U", (object)game.Services.Stack.TargetableOnStack()[^1]);
+        saga.IsPresentOnBattlefield.Should().BeTrue();
+
+        await game.ResolveAsync();
+
+        saga.Zone.Should().Be(ZoneType.Graveyard);
+        forest.IsPresentOnBattlefield.Should().BeTrue();
+    }
+
+    // CR 715.3a: another Saga of the same name returns as a new object, whose first chapter triggers again.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASecondCopyReturnsWithOneLoreCounterBesideAnotherReturn(int seats)
+    {
+        using var game = NewGame(seats);
+        var forest = game.Place(game.Alice, "Forest");
+        var first = await Cast(game);
+        game.Script(game.Alice).QueueTargets([]);
+        ChapterSagaGame.Change(game, first, 1);
+        await game.ResolveAsync();
+        var second = await Cast(game);
+        var ring = game.Place(game.Bob, "Sol Ring");
+        game.Script(game.Alice).QueueTargets([first]);
+        game.Script(game.Alice).QueueTargets([forest]);
+        ChapterSagaGame.Change(game, second, 2);
+        await game.ResolveAsync();
+        first.Zone.Should().Be(ZoneType.Exile);
+        forest.Zone.Should().Be(ZoneType.Exile);
+        second.Zone.Should().Be(ZoneType.Graveyard);
+
+        game.Script(game.Alice).QueueTargets([ring]);
+        await game.BeginStepAsync(StepStateType.End);
+
+        forest.IsPresentOnBattlefield.Should().BeTrue();
+        ChapterSagaGame.Lore(first).Should().Be(1);
+        ring.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
     private static TestGame NewGame(int seats)
     {
         var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);

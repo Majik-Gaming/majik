@@ -6,7 +6,8 @@ using Majik.Core.Game;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Shared bot choice when a single other permanent is optional (CR 115.1d, 603.3d). A delayed return
-/// needs a permanent worth resetting, and a destruction needs an opposing permanent worth removing.</summary>
+/// needs a permanent worth resetting, and a destruction needs an opposing permanent worth removing. The client's bot
+/// scores a delayed return itself, which also saves a permanent under threat, and asks here only when that names none.</summary>
 public static class OptionalOtherPermanentTargetPolicy
 {
     public static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
@@ -27,10 +28,17 @@ public static class OptionalOtherPermanentTargetPolicy
         // The prompt carries the legal candidates. Mixed-controller pools still use the ordinary return scoring.
         foreach (var candidate in request.LegalCandidates)
             if (candidate is not Permanent permanent || permanent.Controller != self) return null;
+        Permanent? best = null;
+        var bestValue = -1;
         foreach (var candidate in request.LegalCandidates)
-            if (candidate is Permanent permanent && blink.ComesBackUnder(permanent, self) && WorthResetting(game, permanent))
-                return [permanent];
-        return [];
+        {
+            if (candidate is not Permanent permanent || !blink.ComesBackUnder(permanent, self)) continue;
+            var value = SacrificeTradePolicy.GiveUpValue(permanent);
+            if (value <= bestValue || !WorthResetting(game, permanent)) continue;
+            best = permanent;
+            bestValue = value;
+        }
+        return best is not null ? [best] : [];
     }
 
     private static bool WorthResetting(GameContext game, Permanent permanent)

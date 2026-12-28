@@ -10,7 +10,10 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A whole chapter line (<see cref="ChapterFrameFamily"/>) of a one-face Saga that is no creature, whose effect has a game
 /// in a chapter: one or two fixed creature tokens, plain or flying (CR 111.2), or damage from the Saga to each creature
-/// and each opponent (CR 120.1), or the life-loss rider of a graveyard exile (CR 119.3, 701.13a).
+/// and each opponent (CR 120.1), or the life-loss rider of a graveyard exile (CR 119.3, 701.13a),
+/// or the removal of one required target, or of "up to one other target artifact or enchantment" (CR 115.1d, 603.3d), or
+/// the exile of "up to one other target permanent you control" until the next end step (CR 603.7). An optional chapter
+/// without a target still goes on the stack, and the Saga itself is never the "other" target.
 /// Another effect joins <see cref="IsProved"/> only with such a game. A card the
 /// hand-written chapter bodies drive is not read (<see cref="SagaBinder.LegacyBodyNames"/>): its chapters are not what
 /// this reading says. The parameters are the chapter numbers joined by "+" and the effect, with "; " for each ", "
