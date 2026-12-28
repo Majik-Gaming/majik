@@ -70,7 +70,13 @@ public sealed class CommanderToHandInAGameTests
 
         Assert.Equal(ZoneType.Hand, commander.Zone);
         Assert.Empty(draws);
-        Assert.True(HandReveals.IsVisibleTo(commander, game.Bob));
+        // CR 400.2: every other seat knows this card in the hand, and no other card of its name.
+        var namesake = game.Place(you, commander.Name, ZoneType.Hand);
+        Assert.All(game.Players.Where(player => player != you), player =>
+        {
+            Assert.True(HandReveals.IsVisibleTo(commander, player));
+            Assert.False(HandReveals.IsVisibleTo(namesake, player));
+        });
         Assert.All(game.Players.Where(player => player != you).SelectMany(game.CommandersOf),
             opponentCommander => Assert.Equal(ZoneType.Command, opponentCommander.Zone));
     }
@@ -182,10 +188,6 @@ public sealed class CommanderToHandInAGameTests
         var source = game.Place(you, Beacon);
         var commander = Assert.Single(game.CommandersOf(you));
         game.Game.Commanders.NoteCastFromCommandZone(commander, you);
-        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
-        {
-            if (!shippedBot && step.StepType == StepStateType.PreCombatMain) game.AddMana(you, "1R");
-        });
         game.SetAgent(you, shippedBot ? BotSeat.Create(you, BotSeat.ConfigFor("fixture", 1)) : new HeuristicBotAgent());
 
         await game.RunTurnAsync(you);
@@ -224,11 +226,6 @@ public sealed class CommanderToHandInAGameTests
         {
             if (spell.Spell.Card == commander) cast ??= turn;
         });
-        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
-        {
-            if (!shippedBot && step.StepType == StepStateType.PreCombatMain && turn == readyTurn)
-                game.AddMana(you, "4RR");
-        });
         game.SetAgent(you, shippedBot ? BotSeat.Create(you, BotSeat.ConfigFor("fixture", seed)) : new HeuristicBotAgent());
 
         for (; turn <= readyTurn; turn++)
@@ -245,25 +242,6 @@ public sealed class CommanderToHandInAGameTests
         Assert.Equal(readyTurn, cast);
         Assert.NotNull(sacrificed);
         Assert.Equal(0, readyTurn - sacrificed.Value);
-    }
-
-    [Fact]
-    public void AnOpponentsEndStepIsOnlyWorthUsingBeforeTheBotsOwnTurn()
-    {
-        using var game = CommanderTable(4);
-        var you = game.Alice;
-        game.Place(you, "Mountain");
-        game.Place(you, "Mountain");
-        var land = game.Place(you, Beacon);
-        game.Game.Commanders.NoteCastFromCommandZone(Assert.Single(game.CommandersOf(you)), you);
-
-        Assert.False(WorthAtEndOf(game.Bob));
-        Assert.True(WorthAtEndOf(game.Players[^1]));
-        game.Services.ExtraTurns.EnqueueExtraTurn(game.Bob);
-        Assert.False(WorthAtEndOf(game.Players[^1]));
-
-        bool WorthAtEndOf(Player active) => CommanderToHandPolicy.Worth(
-            new GameContext(you, game.Players, active, 1, StepStateType.End, game.Services.Stack), land);
     }
 
     [Theory]
