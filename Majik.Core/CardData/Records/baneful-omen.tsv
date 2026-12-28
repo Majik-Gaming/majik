@@ -1,0 +1,4 @@
+card	line	proved by	text
+Baneful Omen	hash	ef7ae91276bf2e8e	
+Baneful Omen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B}{B} Enchantment
+Baneful Omen	1	family:triggered(watched-event;At the beginning of your end step^ you may reveal the top card of your library. If you do^ each opponent loses life equal to that card's mana value.)	At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.

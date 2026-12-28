@@ -4,6 +4,8 @@ using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -16,7 +18,7 @@ internal static class LibraryKeywordAction
     private sealed record Look(LibraryActionIntent Intent, IReadOnlyList<ICard> Seen);
 
     internal static async ValueTask RunAsync(IReadOnlyList<Player> participants, LibraryOperation operation, int count,
-        ResolutionContext ctx, bool keepUnasked = false, IEventBus? eventBus = null)
+        ResolutionContext ctx, bool keepUnasked = false, IEventBus? eventBus = null, ObjectFilter? revealMatch = null)
     {
         // CR 701.22b, 701.25c. Zero never becomes a replaceable event.
         if (count <= 0 || participants.Count == 0) return;
@@ -40,7 +42,10 @@ internal static class LibraryKeywordAction
         {
             if (!looks.TryGetValue(player, out var look) || look.Seen.Count == 0 || !decisions.IsSeated(player)) return null;
             var reason = look.Intent.Operation == LibraryOperation.Scry ? DecisionReason.Scry : DecisionReason.Surveil;
-            return new Separate(player, new DecisionContext(reason) { View = ctx.Game }, look.Seen);
+            var question = revealMatch is null
+                ? new DecisionContext(reason) { View = ctx.Game }
+                : new OptionalTopRevealPolicy.LookOffer(reason, revealMatch) { View = ctx.Game };
+            return new Separate(player, question, look.Seen);
         }
         var answers = await decisions.AskInApnapOrder<Separation>(participants, ctx.Game?.ActivePlayer,
             (player, _) => Partition(player), ctx.Ct).ConfigureAwait(false);
@@ -58,6 +63,11 @@ internal static class LibraryKeywordAction
             var partition = partitions.GetValueOrDefault(player) ??
                 (keepUnasked ? new Separation(seen, []) : new Separation([], seen));
             await CommitAsync(intent, partition, ctx).ConfigureAwait(false);
+            // A following instruction can use the chooser's knowledge of a card they just arranged (CR 401.2,
+            // 701.22, 701.25). The reorder ended the old look's grants; it did not show the newly exposed card.
+            if (revealMatch is not null && !player.HasLost
+                && player.Zones.Library.CardsView is [var top, ..] && seen.Contains(top))
+                HiddenZoneReveals.DuringInstruction(top, ZoneType.Library, player, [player]);
         }
 
         // CR 701.22d / 701.25d: all moves are visible to the first completion observer.

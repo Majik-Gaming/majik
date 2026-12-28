@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	scry-then-optional-reveal	Baseline	passed	OptionalTopRevealSpellProofTests.ReadingAndRemovingTheInstruction	-
+spell-instruction	scry-then-optional-reveal	ControlChange	passed	OptionalTopRevealSpellProofTests.UsesTheCastersLibrary	-
+spell-instruction	scry-then-optional-reveal	LastKnownInformation	passed	OptionalTopRevealSpellProofTests.CounteredThenCastAgain	-
+spell-instruction	scry-then-optional-reveal	ThreeSeats	passed	OptionalTopRevealSpellProofTests.AtThreeSeats	-
+spell-instruction	scry-then-optional-reveal	Replacement	passed	OptionalTopRevealSpellProofTests.ReplacingScryWithDrawLeavesTheRevealPointingAtTheNewTop	-
+spell-instruction	scry-then-optional-reveal	Copy	passed	OptionalTopRevealSpellProofTests.CopyUsesItsControllersLibrary	-

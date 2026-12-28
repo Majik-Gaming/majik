@@ -1,0 +1,10 @@
+Majik.Core/Definitions/Effects/RevealTopIf.cs	Majik.Core.Api.Tests	class	Families.OptionalTopRevealInAGameTests	-	Optional reveal after a look, visibility and follow-up
+Majik.Core/Definitions/Effects/RevealTopIf.cs	Majik.Core.Tests	class	Definitions.FaceFrameGameTests	-	Delver-style private look and qualified reveal
+Majik.Core/Definitions/Effects/DrawThen.cs	Majik.Core.Api.Tests	class	Families.OptionalTopRevealInAGameTests	-	Draw replacement attribution
+Majik.Core/Definitions/Effects/DrawThen.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Draw result definition round-trip
+Majik.Core/CardText/Families/OptionalTopRevealWords.cs	Majik.Core.Api.Tests	class	Families.OptionalTopRevealInAGameTests	-	Ordered look, reveal and draw
+Majik.Core/Players/Agents/OptionalTopRevealPolicy.cs	Majik.Core.Api.Tests	class	Families.OptionalTopRevealInAGameTests	-	Visible card choices in both bots
+Majik.Core/CardText/Families/TriggeredRows/OptionalTopRevealLifeLossRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Independent proof of the optional reveal life loss
+Majik.Core.Api.Tests/Families/SecondEffects/Games/OptionalTopRevealLifeLossSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Mana value of the revealed card
+Majik.Core/CardText/Families/TriggeredRows/OptionalTopRevealLifeLossRow.cs	Majik.Core.Tests	class	Multiplayer.OptionalTopRevealThreeSeatTests	-	Both opponents of the third seat lose life
+Majik.Core/CardText/Families/SpellInstructionRows/ScryThenOptionalRevealSpellRow.cs	Majik.Core.Api.Tests	class	Families.OptionalTopRevealSpellProofTests	-	Scry and reveal in the spell scenarios
