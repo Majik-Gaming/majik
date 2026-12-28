@@ -94,6 +94,15 @@ public sealed class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
+    /// <summary>Whether an effect replaces <paramref name="intent"/> as the game stands (CR 614.1). Allocates
+    /// nothing when none does.</summary>
+    internal bool AppliesTo<TIntent>(TIntent intent) where TIntent : class => ApplicableNow(intent, []) is not null;
+
+    internal IEnumerable<IReplacementEffect<ZoneMoveIntent>>? StateCheckOneShots(
+        ZoneMoveIntent intent, Services.EntryBatch batch) =>
+        _effects.Exists(static effect => effect is IReplacementEffect<ZoneMoveIntent> { OneShot: true })
+            ? ApplicableNow(intent, [], batch)?.Where(static effect => effect.OneShot) : null;
+
     /// <summary>Forecast whether a later draw from an empty library can save <paramref name="player"/>
     /// (CR 614.11, 704.5b). Sources and draw prohibitions are checked in the current position (CR 614.17).</summary>
     public bool SavesFromEmptyLibrary(Player player)
@@ -402,10 +411,11 @@ public sealed class ReplacementBus
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var batch = ctx.EntryBatch;
+        var stateCheck = batch?.StateCheck is not null ? batch : null;
         var completed = batch?.Resume(intent);
         if (completed is { Prohibited: true }) return (TIntent?)completed.Event;
         var inherited = intent is DrawCardIntent or DrawCountIntent ? ctx.DrawReplacementHistory : [];
-        var application = new Application<TIntent>(this, intent, completed, inherited);
+        var application = new Application<TIntent>(this, intent, completed, inherited, stateCheck);
         var group = (intent as DamageIntent)?.Group;
         Services.EntryBatch.ReplacementChain? chain = null;
         try
@@ -433,7 +443,8 @@ public sealed class ReplacementBus
                                 Context = question.Context with { Origin = ChoiceOrigin.Rule },
                                 RebuildAfterDeparture = static _ => null,
                             };
-                        var answer = await decisions.Ask(question, ctx.Ct).ConfigureAwait(false);
+                        var answer = await (stateCheck is null ? decisions.Ask(question, ctx.Ct)
+                            : Services.EntryBatch.Ask(decisions, question, step.OfferedEffects, ctx.Ct)).ConfigureAwait(false);
                         if (group is { PreparationInvalidated: true }) return null;
                         if (answer is null)
                         {
@@ -445,7 +456,7 @@ public sealed class ReplacementBus
                         }
                         step.Choose(answer[0]);
                     }
-                    else step.Choose(OrderChooser?.Invoke(asked!, step.Labels) ?? 0);
+                    else step.Choose(stateCheck is null ? OrderChooser?.Invoke(asked!, step.Labels) ?? 0 : 0);
                 }
                 ctx.Ct.ThrowIfCancellationRequested();
                 // Stop before spending a shield on an object that has gone.
@@ -459,7 +470,12 @@ public sealed class ReplacementBus
                     Enter(step.Effect);
                     try
                     {
-                        if (group is { HasValidity: true } && step.Effect.OneShot)
+                        if (stateCheck is not null && step.Effect.OneShot)
+                        {
+                            var effect = step.Effect;
+                            stateCheck.ReserveReplacement(effect, () => TakeOneShot(effect));
+                        }
+                        else if (group is { HasValidity: true } && step.Effect.OneShot)
                         {
                             var effect = step.Effect;
                             group.ReserveUse(effect, () => TakeOneShot(effect));
@@ -607,7 +623,8 @@ public sealed class ReplacementBus
     // CR 614.5, 616.1a-f. Yield one eligible decision at a time. The caller supplies its
     // answer and replacement result before eligibility is calculated again.
     private sealed class Application<TIntent>(ReplacementBus bus, TIntent intent,
-        Services.EntryBatch.ReplacementResult? completed = null, ImmutableArray<object> inherited = default) where TIntent : class
+        Services.EntryBatch.ReplacementResult? completed = null, ImmutableArray<object> inherited = default,
+        Services.EntryBatch? stateCheck = null) where TIntent : class
     {
         private IReadOnlyList<object>? _applied = completed is not null ? new List<object>(completed.Applied)
             : inherited.IsDefaultOrEmpty ? null : inherited;
@@ -619,6 +636,8 @@ public sealed class ReplacementBus
         public Players.Player? Player => Affected(Event);
         public bool NeedsOrder => _choices.Count > 1 && Player is not null;
         public IReadOnlyList<string> Labels => ReplacementBus.Labels(_choices);
+        public object[] OfferedEffects => _choices.Select(choice => choice.Effects[0] is RegenerationShieldEffect { IsStored: true }
+            ? typeof(RegenerationShieldEffect) : (object)choice.Effects[0]).ToArray();
         public IReadOnlyList<object> History => _applied ?? (IReadOnlyList<object>)Array.Empty<object>();
         public void Choose(int pick) => Effect = Pick(_choices, pick);
         public void AskAgain() => _askAgain = true;
@@ -650,7 +669,7 @@ public sealed class ReplacementBus
             var steps = 0;
             var appliedEntryKeywords = 0;
             object? entryKeywords = null;
-            while (Current is { } current && bus.ApplicableNow(current, History, ref entryKeywords) is { } eligible)
+            while (Current is { } current && bus.ApplicableNow(current, History, ref entryKeywords, stateCheck) is { } eligible)
             {
                 var allowance = cap + appliedEntryKeywords + RemainingEntryKeywords(entryKeywords);
                 if (++steps > allowance) throw Endless<TIntent>(allowance, History);
@@ -659,7 +678,7 @@ public sealed class ReplacementBus
                 if (eligible.Count > 1)
                 {
                     if (plan is not null) Effect = PlannedEffect(plan, eligible);
-                    else _choices = bus.ChoicesAt(current, History, eligible);
+                    else _choices = bus.ChoicesAt(current, History, eligible, stateCheck);
                 }
                 var prohibited = Effect.IsProhibition;
                 var before = current as ZoneMoveIntent;
@@ -753,15 +772,16 @@ public sealed class ReplacementBus
         _ => 0,
     };
 
-    private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history)
+    private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history,
+        Services.EntryBatch? stateCheck = null)
         where TIntent : class
     {
         object? entryKeywords = null;
-        return ApplicableNow(intent, history, ref entryKeywords);
+        return ApplicableNow(intent, history, ref entryKeywords, stateCheck);
     }
 
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history,
-        ref object? entryKeywords) where TIntent : class
+        ref object? entryKeywords, Services.EntryBatch? stateCheck = null) where TIntent : class
     {
         var damage = intent as DamageIntent;
         var unpreventable = damage is not null && CantBePrevented(damage);
@@ -776,6 +796,7 @@ public sealed class ReplacementBus
         void Consider(object raw, int registration = -1)
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
+                || stateCheck?.HasReservedReplacement(effect) == true
                 || damage?.Group?.IsReserved(effect) == true
                 || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
@@ -805,6 +826,7 @@ public sealed class ReplacementBus
         }
 
         if (typeof(TIntent) == typeof(DamageIntent)) Consider(ProtectionDamagePrevention.Instance);
+        if (intent is DestroyIntent { StoredShield: { } shield }) Consider(shield);
         if (entering is { MdfcState: not null }) Consider(Keywords.DayboundEntry.Instance);
         if (intent is Keywords.Rebound.Move { ToZone: Zones.ZoneType.Graveyard } resolving)
         {
@@ -870,7 +892,8 @@ public sealed class ReplacementBus
     }
 
     private IReadOnlyList<ReplacementChoice<TIntent>> ChoicesAt<TIntent>(
-        TIntent intent, IReadOnlyList<object> history, List<IReplacementEffect<TIntent>> eligible) where TIntent : class
+        TIntent intent, IReadOnlyList<object> history, List<IReplacementEffect<TIntent>> eligible,
+        Services.EntryBatch? stateCheck = null) where TIntent : class
     {
         // CR 616.1: the drawer chooses the next single-draw replacement. A substitute can contain
         // arbitrary instructions and fresh questions, so there is no outcome tree to preview.
@@ -881,7 +904,7 @@ public sealed class ReplacementBus
         if (eligible[^1] is UnleashReplacement or RiotReplacement)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
 
-        var (orders, complete) = PreviewOrders(intent, history, maxOrders: 120);
+        var (orders, complete) = PreviewOrders(intent, history, maxOrders: 120, stateCheck: stateCheck);
         if (intent is not IReplaceableEvent happening)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
 
@@ -969,7 +992,7 @@ public sealed class ReplacementBus
 
     // A replacement with no card to name (a spell's shield) reads as its
     // class name in words.
-    private static string SourceName(object effect) =>
+    internal static string SourceName(object effect) =>
         (effect as IReplacementSource)?.SourceName
         ?? System.Text.RegularExpressions.Regex.Replace(
             effect.GetType().Name.Split('`')[0], "(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
@@ -1153,7 +1176,8 @@ public sealed class ReplacementBus
     }
 
     private (IReadOnlyList<ReplacementOrder<TIntent>> Orders, bool Complete) PreviewOrders<TIntent>(
-        TIntent intent, IReadOnlyList<object> prior, int? maxOrders, bool preserveUseOrder = false) where TIntent : class
+        TIntent intent, IReadOnlyList<object> prior, int? maxOrders, bool preserveUseOrder = false,
+        Services.EntryBatch? stateCheck = null) where TIntent : class
     {
         var orders = new List<ReplacementOrder<TIntent>>();
         var path = new List<IReplacementEffect<TIntent>>();
@@ -1186,7 +1210,7 @@ public sealed class ReplacementBus
             var hasBloodthirst = bloodthirst is not null;
             if (!hasBloodthirst && !reached.Add((first, UsedKey(), last, current))) return;
             object? entryKeywords = bloodthirst;
-            var applicable = ApplicableNow(current, history, ref entryKeywords);
+            var applicable = ApplicableNow(current, history, ref entryKeywords, stateCheck);
             bloodthirst = BloodthirstEntry(entryKeywords);
             if (hasBloodthirst && applicable is not [BloodthirstReplacement]
                 && !reached.Add((first, UsedKey(), last, current))) return;

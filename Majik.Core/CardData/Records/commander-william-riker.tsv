@@ -1,0 +1,5 @@
+card	line	proved by	text
+Commander William Riker	hash	8f71fe15680685e6	
+Commander William Riker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Human Officer 3/3
+Commander William Riker	1	PairedDrawInAGameTests.RikerCanAttackOnArrivalAndStillPayHisTapCost, family:combat-keyword(vigilance;haste)	Vigilance, haste
+Commander William Riker	2	PairedDrawInAGameTests.RikerDrawsForHisControllerAndOneOpponentInTurnOrder, family:activated-paired-draw(;{1}%2C {T}: You and target opponent each draw two cards.)	{1}, {T}: You and target opponent each draw two cards.

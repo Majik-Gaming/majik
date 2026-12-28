@@ -49,17 +49,19 @@ public static class CommandZoneReturn
     /// commander goes, or stays, where it would without this rule.
     /// </summary>
     internal static async ValueTask<bool> AskOwnerAsync(
-        Player owner, ICard commander, string question, CancellationToken ct = default)
+        Player owner, ICard commander, string question, CancellationToken ct = default,
+        Abilities.ResolutionContext? context = null, object? occurrence = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(commander);
-        var decisions = PlayerDecisions.Of(owner);
+        var decisions = context?.Decisions ?? PlayerDecisions.Of(owner);
         if (!decisions.IsSeated(owner)) return false;
         // The one yes/no call site. A bot answers a neutral optional choice
         // with yes: the command zone.
-        return await decisions.Ask(new YesNo(
-            owner, new DecisionContext(DecisionReason.May, question) { SourceName = NameOf(commander) }), ct)
-            .ConfigureAwait(false);
+        var decision = new YesNo(owner, new DecisionContext(DecisionReason.May, question)
+            { SourceName = NameOf(commander), View = context?.Game?.AsSeenBy(owner) });
+        return await (occurrence is null ? decisions.Ask(decision, ct)
+            : Services.EntryBatch.Ask(decisions, decision, occurrence, ct)).ConfigureAwait(false);
     }
 
     /// <summary>CR 903.3 — the commander card's own name: a face-down object
