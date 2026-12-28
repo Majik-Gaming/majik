@@ -363,8 +363,11 @@ public sealed partial class EachPlayerExileInAGameTests
     private static TestGame Table(int seats) => new(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
 
     private static ActivatedAbility Activation(Permanent source) => Assert.Single(source.Abilities.OfType<ActivatedAbility>(),
-        candidate => candidate.Definition is ActivatedAbilityDef { Effect: EffectDef.Sequence
-            { Steps: [EffectDef.EachPlayerExiles, EffectDef.EachPlayerExiles] } });
+        candidate => candidate.Definition is ActivatedAbilityDef
+        {
+            Effect: EffectDef.EachPlayerExiles or EffectDef.Sequence
+                { Steps: [EffectDef.EachPlayerExiles, EffectDef.EachPlayerExiles] },
+        });
 
     internal static Permanent Install(TestGame game, Player owner, ActivatedAbilityDef frame) =>
         (Permanent)game.Place(owner, BuildFixture(owner, frame));
