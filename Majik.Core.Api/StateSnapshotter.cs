@@ -103,8 +103,12 @@ public static class StateSnapshotter
                 if ((groupIds ??= PhasedIds(players, viewer)).TryGetValue(root, out var id)) rootId = id;
                 else if (viewer is null) rootId = root.CardId;
             }
-            (phased ??= []).Add(new(IdFor(card, viewer), DisplayName(card, viewer), card.IsFaceDown,
-                status.ReturnControllerId, status.IndirectRoot is not null, rootId));
+            // CR 702.26b, 707.2: a copy effect isn't read for an absent object. The players know it by the
+            // name it had as it phased out.
+            var name = card is { IsFaceDown: false, PhaseOutSnapshot: { } asItLeft }
+                ? asItLeft.Names.Display : DisplayName(card, viewer);
+            (phased ??= []).Add(new(IdFor(card, viewer), name, card.IsFaceDown,
+                status.ReturnControllerId, status.IndirectRoot is not null, rootId) { IsToken = IsVisibleToken(card, viewer) });
         }
         return phased;
     }

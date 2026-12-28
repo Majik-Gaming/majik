@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -29,6 +30,23 @@ public sealed class PhasingDeterminizationTests
         Assert.Equal("Forest", Assert.Single(game.Bob.Zones.Hand.CardsView).Name);
         Assert.Empty(game.Bob.Zones.Library.CardsView);
         Assert.Same(bear, game.Game.TryGetRetained(bear.Ref));
+    }
+
+    [Fact]
+    public void ATokenCopyOfADeckCardIsNoCardOfTheDeck()
+    {
+        using var game = new TestGame();
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var token = TokenFactory.CreateCopies(bear, game.Bob).Single();
+        game.Place(game.Bob, "Forest", ZoneType.Hand);
+
+        // CR 111.1: nothing of the list has been seen, whether the token is there or away.
+        Assert.Empty(SeatLibrary.VisibleDeckNames(game.Alice, game.Bob));
+        PhaseGroups.Apply(phaseOut: [token], phaseIn: []);
+        Assert.Empty(SeatLibrary.VisibleDeckNames(game.Alice, game.Bob));
+        DeterminizationSampler.Resample(game.Players, game.Alice.Id, ["Grizzly Bears"], worldSeed: 1234);
+
+        Assert.Equal("Grizzly Bears", Assert.Single(game.Bob.Zones.Hand.CardsView).Name);
     }
 
     [Fact]
