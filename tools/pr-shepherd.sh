@@ -70,6 +70,17 @@
 # When only client-contract is red the session is woken to read its log. Every open
 # draft is read; none has to be named. The shepherd never marks one ready.
 #
+# A builder at work. A builder opens its draft early with "<!-- builder:working -->"
+# in the first line of its text and takes the line out when it is done (the test of
+# tools/orchestrator/start-review.sh in the umbrella). A draft with the line gets
+# no READY, RED or DRAFT-RED line (the quiet wake of a red draft included) and
+# nothing is recorded as said: the first pass without it reports the head as above,
+# also the one that was held back, and only then does a red draft's quiet time
+# start. HUNG, the refresh of a conflicted draft and its lines, "needs-agent" and
+# "hold" are as for any draft. A builder that died leaves the line in: three hours
+# after the head commit one WAKE says so, once for each head. Out of draft the line
+# means nothing.
+#
 # Reviewers (majik.project#204). The shepherd writes no label and no comment of its
 # own: holding a pull request is the session's and the reviewer's act. The session
 # labels "hold" when it marks a pull request ready and starts a reviewer; the
@@ -257,8 +268,9 @@
 #                            draft refresh failed or could not be pushed three
 #                            times, a held head changed that no live review or
 #                            approval covers (live: a review start with no later
-#                            comment, for at most the review quiet time), or
-#                            a draft has a red client contract with other checks green
+#                            comment, for at most the review quiet time),
+#                            a draft has a red client contract with other checks green,
+#                            or its text still says that the builder is at work
 #   RED <number> <failed jobs> (<short head>); built by <provider>[; time limit, no test failed: <legs>]
 #                            a required check failed; once for each head. A leg a
 #                            time limit ended (GitHub's annotation on it, no failed
@@ -396,7 +408,7 @@
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
 # again), ready:<pr>:<sha>, contract:<pr>:<sha>, draft-red:<pr>:<sha> and draft-conflict:<pr>:<sha>
-# (reported), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
+# (reported), still-working:<pr>:<sha> (a builder's line left in, said once), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
 # began, when the next read is allowed, when reads worked again), review-started:<pr>
 # (the review comment's creation time), reviewed:<pr> (legacy observation time), enqueued:<pr>:<sha>
 # and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be),
@@ -739,7 +751,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hung|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve|carried):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|still-working|dpend|hung|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|dropped|requeued|approval-note|try:approve|carried):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -1073,6 +1085,7 @@ def route_for(pr):
 APPROVAL = re.compile(r'<!-- review:approved ([0-9a-fA-F]{40}) -->(?=\r?\n|\Z)')
 APPROVERS = ('OWNER', 'MEMBER', 'COLLABORATOR')
 HOLDS_READ = 20   # the label events the poll reads: all newer than the approval is unknown
+WORKING_AFTER = 3 * 3600   # a draft whose builder is still at work, this long after its commit
 
 def approval_of(pr):
     start = approval = None
@@ -1503,6 +1516,8 @@ for pr in (node for page in prs for node in page['nodes']):
     auto = pr['autoMergeRequest'] is not None
     queue = pr['mergeQueueEntry']
     sha = pr['headRefOid']
+    # The same test as tools/orchestrator/start-review.sh in the umbrella.
+    working = pr['isDraft'] and '<!-- builder:working -->' in (pr.get('body') or '').split('\n')[0]
     mergeability = pr['mergeable']
     conflicting = mergeability == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY'
     mergeable = mergeability == 'MERGEABLE' and not conflicting
@@ -1597,7 +1612,13 @@ for pr in (node for page in prs for node in page['nodes']):
     # Said below, unless the watch's own red triage or NOT-ENQUEUED names the failure.
     red_why, red_legs, red_only_if_limit = '', '', ''
     red_noted = any(k.startswith('approval-note:red') and k.endswith(':%d:%s' % (num, sha)) for k in state)
-    if needs_label not in labels and not red_noted and 'draft-red:%d:%s' % (num, sha) not in state:
+    # A builder that died leaves its line in; nothing else would say so.
+    if working and commit and 'still-working:%d:%s' % (num, sha) not in state:
+        silent = now - epoch(commit['committedDate'])
+        if silent >= WORKING_AFTER:
+            why = 'its text still says that the builder is at work, last commit %d min ago' % (silent // 60)
+            out('PR', num, 'WAITING', why, 'wake:still-working', sha, why, '0')
+    if not working and needs_label not in labels and not red_noted and 'draft-red:%d:%s' % (num, sha) not in state:
         red = red_checks(nodes, checks_complete)
         if not red and cancelled_red(nodes, checks_complete):
             red, red_only_if_limit = 'build-test', '1'
@@ -1856,7 +1877,8 @@ for pr in (node for page in prs for node in page['nodes']):
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
-    red_draft = complete_labels and agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in nodes))
+    red_draft = (complete_labels and agent_label is None and pr['isDraft'] and not working
+                 and (conflicting or any(judge(n)[2] for n in nodes)))
     verdict = check_verdict if pr['isDraft'] and agent_label is None and mergeable else ''
     if red_draft and verdict != 'contract':
         agent_label = 'red draft'
@@ -1917,7 +1939,7 @@ for pr in (node for page in prs for node in page['nodes']):
     if held:
         continue
 
-    if verdict in ('ready', 'contract') and '%s:%d:%s' % (verdict, num, sha) not in state:
+    if not working and verdict in ('ready', 'contract') and '%s:%d:%s' % (verdict, num, sha) not in state:
         if verdict == 'ready':
             if not reviewed:
                 why = 'draft is green: ready for review (%s)' % short(sha)
