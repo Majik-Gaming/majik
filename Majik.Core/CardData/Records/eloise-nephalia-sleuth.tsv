@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eloise, Nephalia Sleuth	hash	9f97448198071224	
+Eloise, Nephalia Sleuth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Legendary Creature — Human Rogue 4/4
+Eloise, Nephalia Sleuth	1	family:triggered(watched-event;Whenever another creature you control dies^ investigate.)	Whenever another creature you control dies, investigate.
+Eloise, Nephalia Sleuth	2	family:triggered(watched-event;Whenever you sacrifice a token^ surveil 1.)	Whenever you sacrifice a token, surveil 1.

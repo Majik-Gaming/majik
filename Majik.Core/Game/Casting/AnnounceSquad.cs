@@ -25,20 +25,29 @@ internal static class AnnounceSquad
 
         for (var index = 0; index < instances.Length; index++)
         {
+            if (mana.StoppedAtSearchLimit)
+            {
+                mana = new ManaAvailability(payment, bot ? BotManaPolicy.MayTapOrSpend : null);
+                dry = dry with { Mana = mana };
+            }
             var instance = instances[index];
             var basis = proposal;
-            var maximum = Maximum(CanPay, int.MaxValue / instance.Price.CheapestTotal);
-            if (maximum == 0) continue;
+            var limit = int.MaxValue / instance.Price.CheapestTotal;
+            var maximum = Maximum(count => !mana.StoppedAtSearchLimit && CanPay(count)
+                && (!mana.StoppedAtSearchLimit || !mana.PaysByHand), limit);
+            var manual = mana.StoppedAtSearchLimit && mana.PaysByHand;
+            if (maximum == 0 && !manual) continue;
 
             var label = instances.Length == 1 ? "Squad" : $"Squad {index + 1} of {instances.Length}";
             var subtotal = DetermineTotalCost.Cheapest(basis, dry).Mana;
             var question = new ChooseNumber(proposal.Caster, new DecisionContext(DecisionReason.X,
                 $"{label}: how many times will you pay {instance.Price.ToBraceString()}? "
                 + $"Current total {subtotal.ToBraceString()}, including any earlier payments.")
-                { View = dry.Game, Source = card }, Max: maximum)
+                { View = dry.Game, Source = card }, Max: manual ? null : maximum)
             {
                 UseGivenBounds = true,
                 Suggested = maximum,
+                CanPayAmount = manual ? count => count <= maximum || count <= limit && CanPay(count) : null,
             };
 
             var times = await AgentDecisions.Of(context.Agent).Ask(question, ct).ConfigureAwait(false);
@@ -52,12 +61,7 @@ internal static class AnnounceSquad
                 // An unrestricted mana payment for both spells is a conservative witness for the bot.
                 if (reserve is not null)
                     return CastJudge.CanFundBoth(payment.Search, basis.Caster, DetermineTotalCost.Cheapest(with, dry).Match, reserve);
-                if (!mana.StoppedAtSearchLimit)
-                {
-                    var payable = ActivateManaAbilities.CanPayOption(with, dry);
-                    if (!mana.StoppedAtSearchLimit || payable && !mana.PaysByHand) return payable;
-                }
-                return mana.PaysByHand && WithinReach(with, dry);
+                return ActivateManaAbilities.CanPayOption(with, dry);
             }
 
             CastProposal With(int count) => basis with
@@ -67,13 +71,6 @@ internal static class AnnounceSquad
         }
         return proposal;
     }
-
-    // One search that stops at its limit ends the searching: each further one would take as long. A bot keeps the
-    // largest number proved. A person pays by hand (CR 601.2g), so theirs is judged by the most the board could give.
-    private static bool WithinReach(CastProposal proposal, CastDryContext dry) =>
-        DetermineTotalCost.Cheapest(proposal, dry).Mana.CheapestTotal <= (long)dry.Mana.Potential
-            + TotalCostPayments.KindsOn(proposal.Card, proposal.Caster)
-                .Sum(kind => (long)kind.Candidates(proposal.Card, proposal.Caster).Count);
 
     // Each extra payment adds the same fixed symbols before reductions and minimums (CR 601.2f).
     // The affordable counts form a prefix. Bracket it, then halve the interval without retesting a count.

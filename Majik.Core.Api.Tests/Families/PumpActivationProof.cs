@@ -130,6 +130,7 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
 
     internal async Task ActivateAsync(ActivatedAbility ability)
     {
+        OtherLines.SilenceSacrificeSiblings(game, this, source, frame.Costs);
         _ability = ability;
         _sorcery = ability.IsSorcerySpeed;
         _expectedUses = Allowed;

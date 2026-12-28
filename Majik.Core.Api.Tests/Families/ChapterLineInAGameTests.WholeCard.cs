@@ -33,6 +33,7 @@ public sealed partial class ChapterLineInAGameTests
                 await game.ResolveAsync();
                 effect.Done().Should().Be(before + effect.EachTime(frame.Effect!),
                     "chapter {0} does what its printed line says", number);
+                await effect.FinishChapter();
                 effect.Check(frame.Effect!, turns: 0);
             }
         }

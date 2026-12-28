@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gixian Infiltrator	hash	189a46205343ff09	
+Gixian Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Human 2/1
+Gixian Infiltrator	1	family:triggered(watched-event;Whenever you sacrifice another permanent^ put a +1/+1 counter on ~.)	Whenever you sacrifice another permanent, put a +1/+1 counter on this creature.

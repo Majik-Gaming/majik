@@ -1,7 +1,7 @@
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
-using Majik.Core.Zones;
+using Majik.Core.Abilities;
 
 namespace Majik.Core.Definitions;
 
@@ -35,7 +35,7 @@ public abstract partial record EffectDef
                 || !resolution.SourceIsStillThatPermanent(source)) return;
             await Act.Resolve(context).ConfigureAwait(false);
             // It could not be exiled and is still there: nothing was done.
-            if (source.Zone == ZoneType.Battlefield && resolution.SourceIsStillThatPermanent(source)) return;
+            if (ResolutionContext.IsRetainedPermanent(source, resolution.SourceObject)) return;
             await Then.Resolve(context).ConfigureAwait(false);
         }
     }

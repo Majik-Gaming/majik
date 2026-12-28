@@ -34,7 +34,7 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
     bool basicLandTypesOnly = false, bool isNever = false, ObjectFilter? controlledPermanent = null,
     PaymentReadInputs inputs = PaymentReadInputs.None,
     ViewSelector? boardSelection = null, CharacteristicSet characteristics = CharacteristicSet.None,
-    int controlledMinimum = 1, TapGrant? tapGrant = null)
+    int controlledMinimum = 1, TapGrant? tapGrant = null, Func<ManaPaymentState, bool?>? decide = null)
 {
     /// <summary>The grant a <see cref="ManaReadFrom.GrantedTap"/> read checks; null for every other read.</summary>
     internal TapGrant? Grant => tapGrant;
@@ -49,6 +49,10 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
     internal CharacteristicSet Characteristics => characteristics;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
+
+    /// <summary>A condition's answer in <paramref name="state"/>, or null when the board can't be projected that far.
+    /// <see cref="In"/> then says false.</summary>
+    internal bool? Decide(ManaPaymentState state) => decide is null ? evaluate(state) is true : decide(state);
 }
 
 /// <summary>Which grant gave a tap mana ability: the permanent with the static ability, and the definition
@@ -149,37 +153,46 @@ internal static class ManaRead
 
     /// <summary>CR 605.3a, 613.1f. A preceding mana activation can take away the source of a grant
     /// or change whether its bearer receives it. The live permission check already sees the bearer's actual ability.</summary>
-    internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted, ObjectFilter affected) =>
-        new ManaRead<bool>(ManaReadFrom.GrantedTap, state =>
+    internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted, ObjectFilter affected)
+    {
+        return new ManaRead<bool>(ManaReadFrom.GrantedTap, state => Read(state) == true,
+            Sublayer.Abilities, inputs: InputsOf(affected),
+            characteristics: affected.Reads | CharacteristicSet.Controller | CharacteristicSet.Types,
+            tapGrant: new TapGrant(granter, granted), decide: Read).Live;
+
+        bool? Read(ManaPaymentState? state)
         {
             if (!granter.IsPresentOnBattlefield) return false;
             if (state is null) return true;
             if (state.IsUnavailable(granter)) return false;
             if (state.CharacteristicView(Sublayer.Abilities, needsBoardFacts: true) is not { } projected) return true;
-            return projected.IsKnown(bearer.Ref, CharacteristicSet.Controller | CharacteristicSet.Types)
-                && projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.NonKeyword)
-                && projected.View.TryGet(bearer.Ref, out var row) && row.Controller == state.Payer.Ref
-                && row.Abilities.Any(instance => instance.IsGranted && ReferenceEquals(instance.Def, granted))
-                && SummoningSicknessTapGate.CanTapForAbility(bearer, row,
-                    projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.Haste));
-        }, Sublayer.Abilities, inputs: InputsOf(affected),
-            characteristics: affected.Reads | CharacteristicSet.Controller | CharacteristicSet.Types,
-            tapGrant: new TapGrant(granter, granted)).Live;
+            if (!projected.View.TryGet(bearer.Ref, out var row)) return false;
+            if (!projected.IsKnown(bearer.Ref, CharacteristicSet.Controller | CharacteristicSet.Types)
+                || !projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.NonKeyword)) return null;
+            if (row.Controller != state.Payer.Ref
+                || !row.Abilities.Any(instance => instance.IsGranted && ReferenceEquals(instance.Def, granted))) return false;
+            var hasteKnown = projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.Haste);
+            return SummoningSicknessTapGate.CanTapForAbility(bearer, row, hasteKnown) ? true : hasteKnown ? false : null;
+        }
+    }
 
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false, int minimum = 1)
     {
         if (!LiveDefinition.SupportsActivationCondition(filter)) return NeverMatches();
 
-        return new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
+        return new ManaRead<bool>(ManaReadFrom.Battlefield, state => Read(state) == true,
+            through, basicLandTypesOnly, controlledPermanent: filter, inputs: InputsOf(filter),
+            boardSelection: ControlledSelection(filter), characteristics: filter.Reads | CharacteristicSet.Controller,
+            controlledMinimum: minimum, decide: Read).Live;
+
+        bool? Read(ManaPaymentState? state)
         {
             var controller = source.Controller ?? (source.IsPresentOnBattlefield ? null : source.Owner);
-            return controller is not null
-                && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
-                    beforeActivation: true, basicLandTypesOnly, minimum) == true;
-        }, through, basicLandTypesOnly, controlledPermanent: filter, inputs: InputsOf(filter),
-            boardSelection: ControlledSelection(filter), characteristics: filter.Reads | CharacteristicSet.Controller,
-            controlledMinimum: minimum).Live;
+            return controller is null ? false
+                : ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
+                    beforeActivation: true, basicLandTypesOnly, minimum);
+        }
     }
 
     internal static bool? ReadControlledPermanents(Permanent source, ObjectFilter filter, Player controller,

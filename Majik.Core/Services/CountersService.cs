@@ -112,6 +112,8 @@ public static class CountersService
 
     private static CounterAddIntent? Prepare(CounterAddIntent intent, ReplacementBus? replacements)
     {
+        // CR 702.26b. Nothing affects a phased-out permanent, whoever still holds it.
+        if (intent.Target.IsPhasedOut) return null;
         var placement = replacements is null ? intent : replacements.Apply(intent);
         return placement is { Amount: > 0 } ? placement : null;
     }

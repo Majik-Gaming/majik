@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graf Mole	hash	1588c09beac66303	
+Graf Mole	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Mole Beast 2/4
+Graf Mole	1	family:triggered(watched-event;Whenever you sacrifice a Clue^ you gain 3 life.)	Whenever you sacrifice a Clue, you gain 3 life.

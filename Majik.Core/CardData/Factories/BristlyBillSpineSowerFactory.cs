@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///    {3}{G}{G}: Double the number of +1/+1 counters on each creature you
 ///    control."
 ///
-/// The green landfall sibling of <see cref="TirelessTrackerFactory"/> (the
+/// The green landfall sibling of <c>Tireless Tracker</c> (the
 /// landfall trigger) crossed with <see cref="DoublingSeasonFactory"/>'s
 /// counter math (the activated "double the counters" ability). Base shape
 /// (name, Legendary Creature, Plant + Druid subtypes, {1}{G}, 2/2) is

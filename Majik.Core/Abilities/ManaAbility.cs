@@ -455,6 +455,7 @@ public class ManaAbility : IManaAbility
 
     public bool CanActivate()
     {
+        if (Source is Cards.Permanent { IsPhasedOut: true }) return false;
         // CR 302.6 / 605.3a — central summoning-sickness gate. When the
         // activation cost includes {T} (the standard mana-ability shape;
         // _tapsAsCost == true) and the source is a summoning-sick creature

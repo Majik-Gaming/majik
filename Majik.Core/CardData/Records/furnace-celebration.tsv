@@ -1,0 +1,4 @@
+card	line	proved by	text
+Furnace Celebration	hash	0f0a6b2df9cde98e	
+Furnace Celebration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Enchantment
+Furnace Celebration	1	family:triggered(watched-event;Whenever you sacrifice another permanent^ you may pay {2}. If you do^ ~ deals 2 damage to any target.)	Whenever you sacrifice another permanent, you may pay {2}. If you do, this enchantment deals 2 damage to any target.
