@@ -834,6 +834,16 @@ public class TriggerManager
             return;
         }
 
+        if (gameEvent is PermanentPhasedOutEvent phased)
+        {
+            if (phased.Matches is { } matches)
+            {
+                phased.Matches = null;
+                foreach (var match in matches) PublishMatch(match);
+            }
+            return;
+        }
+
         // A move already carries its before/after matches from ZoneService.
         var move = gameEvent is PermanentSacrificedEvent sacrifice ? sacrifice.Move : gameEvent as CardMovedEvent;
         if (move is not null && ReferenceEquals(move.MatchedBy, this))
@@ -889,6 +899,23 @@ public class TriggerManager
         }
     }
 
+    // CR 603.10b. Match against the board before phasing changes presence or combat.
+    internal void MatchPhaseOut(PermanentPhasedOutEvent occurrence)
+    {
+        foreach (var ability in AbilitiesSnapshot())
+        {
+            if (!ability.Condition.EventType.IsInstanceOfType(occurrence)) continue;
+            TriggerSourceAtMove? before = null;
+            if (ability is not DelayedTriggeredAbility && ability.Source is ICard card)
+            {
+                if (!TriggeredAbility.ActiveInSourceZone(ability, card)
+                    || ability is TriggeredAbility trigger && !trigger.IsActiveFace()) continue;
+                before = new((card as Card)?.Ref, card.Controller ?? card.Owner, Majik.Core.Layers.DurationHistory.Of(card));
+            }
+            if (Match(ability, occurrence, before) is { } match) (occurrence.Matches ??= []).Add(match);
+        }
+    }
+
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.
     internal void MatchDepartures(ReadOnlySpan<CardMovedEvent> moves)
     {
@@ -896,7 +923,7 @@ public class TriggerManager
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
             if (ability is not DelayedTriggeredAbility && ability.Source is ICard card
-                && !ability.ActiveZones.Contains(card.Zone)) continue;
+                && !TriggeredAbility.ActiveInSourceZone(ability, card)) continue;
             if (ability is TriggeredAbility trigger && ability is not DelayedTriggeredAbility && !trigger.IsActiveFace()) continue;
             var source = ability.Source as ICard;
             var controller = ability is DelayedTriggeredAbility ? ability.Controller : source?.Controller ?? source?.Owner;
@@ -1694,6 +1721,7 @@ public class TriggerManager
         {
             if (abilities[i] is not ITriggeredAbility ability) continue;
             hasTrigger = true;
+            // Physical zone controls the registration lifetime. Matching checks rules presence.
             if (ability.ActiveZones.Contains(card.Zone)) AddAbility(ability);
             else RemoveAbility(ability);
         }

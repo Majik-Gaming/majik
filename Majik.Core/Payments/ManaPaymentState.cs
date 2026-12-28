@@ -45,7 +45,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public ImmutableHashSet<ICard> ReservedByOpaqueCost { get; private init; } = ImmutableHashSet<ICard>.Empty;
     // A tap cost also checks Tapped. A tapped permanent can still be sacrificed
     // or used by an ability with no tap cost (CR 601.2g, 701.21a, 701.43a).
-    internal bool IsUnavailable(ICard source) => Unavailable.Contains(source) || ReservedByOpaqueCost.Contains(source);
+    internal bool IsUnavailable(ICard source) =>
+        source is Permanent { IsPhasedOut: true } || Unavailable.Contains(source) || ReservedByOpaqueCost.Contains(source);
     public ImmutableDictionary<(ICard, CounterType), int> CounterChanges { get; private init; } =
         ImmutableDictionary<(ICard, CounterType), int>.Empty;
     public ImmutableHashSet<(ICard, string)> UsedThisTurn { get; private init; } =

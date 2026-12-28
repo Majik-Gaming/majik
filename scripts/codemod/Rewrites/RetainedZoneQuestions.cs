@@ -89,10 +89,8 @@ internal static class RetainedZoneQuestions
             ("Majik.Core.Definitions.ConditionDef.SourceWasKicked", "WasKicked") =>
                 "conditional read needs the last known object",
             ("Majik.Core.Stack.Stack", "NameSourceObject") => "stack entry records source identity",
-            ("Majik.Core.Abilities.TriggeredAbility", "SourceController") or
-                ("Majik.Core.Abilities.TriggeringObject", "Defender") or
-                ("Majik.Core.Abilities.ResolutionContext", "IsStillThatPermanent" or "SnapshotSharedSlotControllers") =>
-                "slice 2b must choose live presence or last known identity",
+            ("Majik.Core.Abilities.ResolutionContext", "IsRetainedPermanent") =>
+                "records whether a duration's departure event occurred or an action physically moved its operand",
             ("Majik.Core.Api.StateSnapshotter", _) => "slice 5 must choose retained public state and last known characteristics",
             ("Majik.Core.Api.RemoteAgent", _) => "slice 2b and slice 5 must choose action eligibility or retained public state",
             _ => null,

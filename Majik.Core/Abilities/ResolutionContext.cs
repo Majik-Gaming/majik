@@ -407,13 +407,13 @@ public sealed record ResolutionContext(
     private static bool IsStillThatCard(ICard card, ObjectRef? named, ZoneType zone)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (card.Zone != zone) return false;
+        if (zone == ZoneType.Battlefield ? !card.IsPresentOnBattlefield : card.Zone != zone) return false;
         if (named is not { } meant || card is not Card current || meant.CardId != current.Ref.CardId) return true;
         return current.Ref.Incarnation - meant.Incarnation is 0 or 1;
     }
 
     /// <summary>
-    /// CR 400.7 / 610.3c — whether <paramref name="source"/> is still the
+    /// CR 400.7, 702.26b — whether <paramref name="source"/> is still the
     /// permanent the resolving ability is about (<see cref="SourceObject"/>:
     /// the object that triggered, or whose ability was activated): on the
     /// battlefield, and not moved since (a permanent flickered in response is
@@ -432,8 +432,12 @@ public sealed record ResolutionContext(
     internal static bool IsStillThatPermanent(ICard source, ObjectRef? sourceObject)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return source.Zone == ZoneType.Battlefield && !(source is Card card && HasLeft(card, sourceObject));
+        return source.IsPresentOnBattlefield && !(source is Card card && HasLeft(card, sourceObject));
     }
+
+    // CR 400.7, 702.26d. Ask whether a physical departure occurred, including while phased out.
+    internal static bool IsRetainedPermanent(ICard source, ObjectRef? sourceObject) =>
+        source.Zone == ZoneType.Battlefield && !(source is Card card && HasLeft(card, sourceObject));
 
     /// <summary>
     /// STAGE 1 (re-sourceable abilities) — the battlefield permanent that is
@@ -590,7 +594,7 @@ public sealed record ResolutionContext(
             var slot = targets[i];
             if (slot.Count == 0) continue;
             if (slot[0] is Permanent permanent
-                && permanent.Zone == ZoneType.Battlefield
+                && permanent.IsPresentOnBattlefield
                 && permanent.Controller is { } controller)
             {
                 (snapshot ??= new Dictionary<int, Player>())[i] = controller;

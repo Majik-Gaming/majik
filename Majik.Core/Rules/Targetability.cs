@@ -83,6 +83,8 @@ public static class Targetability
                     return new Refusal("702.16b", $"{player.Name} has protection from the source");
                 return null;
             }
+            case Permanent { IsPhasedOut: true } phased:
+                return new Refusal("702.26b", $"{phased.Name} is phased out");
             case Permanent { IsPresentOnBattlefield: true } permanent:
             {
                 var keywords = KeywordsOf(permanent);

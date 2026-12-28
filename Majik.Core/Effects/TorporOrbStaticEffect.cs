@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Events;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
@@ -22,13 +21,13 @@ namespace Majik.Core.Effects;
 ///
 /// Lifecycle:
 ///   - Call <see cref="Attach"/> once after creating the effect to subscribe
-///     to <see cref="CardMovedEvent"/> and sync initial state.
+///     to battlefield moves and phasing and sync initial state.
 ///   - Call <see cref="Detach"/> when the source Orb is permanently removed
 ///     from the game (e.g. game teardown) to unsubscribe.
 ///
 /// The design intentionally avoids a full <see cref="IStaticAbility"/> /
 /// <see cref="StaticAbilityManager"/> registration because the suppression
-/// must toggle exactly when the Orb crosses zone boundaries — an event-driven
+/// must follow the Orb's battlefield presence — an event-driven
 /// model is cleaner than polling <c>ApplyStaticAbilities()</c>.
 /// </summary>
 public sealed class TorporOrbStaticEffect
@@ -37,6 +36,8 @@ public sealed class TorporOrbStaticEffect
     private readonly TriggerManager _triggerManager;
     private readonly IEventBus? _eventBus;
     private readonly Action<CardMovedEvent> _handler;
+    private readonly Action<PermanentPhasedInEvent> _phasedIn;
+    private readonly Action<PermanentPhasedOutEvent> _phasedOut;
     private bool _attached;
     private bool _currentlyActive; // tracks whether we've incremented the counter
 
@@ -46,17 +47,20 @@ public sealed class TorporOrbStaticEffect
         _triggerManager = triggerManager ?? throw new ArgumentNullException(nameof(triggerManager));
         _eventBus = eventBus;
         _handler = OnEvent;
+        _phasedIn = e => SyncSuppressionOf(e.Permanent);
+        _phasedOut = e => SyncSuppressionOf(e.Permanent);
     }
 
     /// <summary>
-    /// Subscribe to zone-move events and apply the suppression if the Orb is
-    /// already on the battlefield at attach time.
+    /// Watch battlefield moves and phasing, and apply suppression immediately if the Orb is present.
     /// </summary>
     public void Attach()
     {
         if (_attached) return;
         _attached = true;
         _eventBus?.Subscribe(_handler);
+        _eventBus?.Subscribe(_phasedIn);
+        _eventBus?.Subscribe(_phasedOut);
         SyncSuppression();
     }
 
@@ -68,6 +72,8 @@ public sealed class TorporOrbStaticEffect
         if (!_attached) return;
         _attached = false;
         _eventBus?.Unsubscribe(_handler);
+        _eventBus?.Unsubscribe(_phasedIn);
+        _eventBus?.Unsubscribe(_phasedOut);
         if (_currentlyActive)
         {
             _triggerManager.CreatureEtbTriggerSuppressionCount--;
@@ -78,16 +84,17 @@ public sealed class TorporOrbStaticEffect
     /// <summary>Whether the suppression is currently applied.</summary>
     public bool IsActive => _currentlyActive;
 
-    private void OnEvent(CardMovedEvent e)
+    private void OnEvent(CardMovedEvent e) => SyncSuppressionOf(e.Card);
+
+    private void SyncSuppressionOf(ICard card)
     {
-        var moved = e;
-        if (!ReferenceEquals(moved.Card, _orb)) return;
-        SyncSuppression();
+        if (ReferenceEquals(card, _orb)) SyncSuppression();
     }
 
     private void SyncSuppression()
     {
-        var shouldBeActive = _orb.Zone == ZoneType.Battlefield;
+        // CR 702.26b. The suppression pauses when its source phases out.
+        var shouldBeActive = _orb.IsPresentOnBattlefield;
 
         if (shouldBeActive && !_currentlyActive)
         {

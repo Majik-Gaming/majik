@@ -46,7 +46,7 @@ public static class LunarConvocationFactory
         var card = (Enchantment)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = card;
 
-        bool GainedLife(TriggeredAbility fired) => (fired.SourceController() ?? owner).LifeGainedThisTurn > 0;
+        bool GainedLife(TriggeredAbility fired) => fired.Controller.LifeGainedThisTurn > 0;
 
         var drainEffect = new Effect(
             $"{CardName}: each opponent loses {DrainAmount} life if you gained life this turn",
@@ -94,7 +94,7 @@ public static class LunarConvocationFactory
             condition: Triggers.OnStepBegin(owner, StepStateType.End),
             effects: new IEffect[] { batEffect },
             activeZones: new[] { ZoneType.Battlefield },
-            interveningIfFor: fired => GainedLife(fired) && (fired.SourceController() ?? owner).LifeLostThisTurn > 0);
+            interveningIfFor: fired => GainedLife(fired) && fired.Controller.LifeLostThisTurn > 0);
         card.AddAbility(batTrigger);
 
         // ----------------------------------------------------------------
