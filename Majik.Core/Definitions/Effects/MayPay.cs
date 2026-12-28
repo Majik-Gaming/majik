@@ -116,8 +116,13 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             // CR 109.5, 603.3a: the resolving ability keeps its controller when the source changes hands.
-            var payer = Who is null ? context.Controller : Who.Resolve(context).OfType<Player>().SingleOrDefault();
-            if (payer is null || payer.HasLost) return;
+            var payer = context.Controller;
+            if (Who is not null)
+            {
+                if (Who.Resolve(context) is not [Player chosen]) return;
+                payer = chosen;
+            }
+            if (payer.HasLost) return;
             var source = context.SourceCard;
             IReadOnlyList<ICost>? other = null;
             if (_mana is null)
