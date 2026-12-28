@@ -451,11 +451,16 @@ public sealed partial class Game
 
     /// <summary>
     /// CR 903.3, 903.3e — the objects the commanders <paramref name="player"/> began the game with are now, in the
-    /// order the player's commanders are listed. One in a hidden zone or under another player's control is found too.
+    /// order the player's commanders are listed. Hidden, stolen and phased-out commanders are included.
     /// A face-down permanent or a back face is the commander it stands for (<see cref="CommanderState.Of(ICard)"/>,
     /// CR 708.2, 712.6a), with the characteristics it has as that object.
     /// </summary>
-    public IReadOnlyList<Card> CommanderCardsOf(Player player)
+    public IReadOnlyList<Card> CommanderCardsOf(Player player) => FindCommanderCards(player, includePhased: true);
+
+    // CR 903.3e, 702.26b. Effects can see a commander's characteristics in any zone while it exists under the rules.
+    internal IReadOnlyList<Card> CommanderCardsForEffects(Player player) => FindCommanderCards(player, includePhased: false);
+
+    private IReadOnlyList<Card> FindCommanderCards(Player player, bool includePhased)
     {
         ArgumentNullException.ThrowIfNull(player);
         var infos = Commanders.Of(player);
@@ -480,7 +485,7 @@ public sealed partial class Game
                 // CR 903.3. A library cast probe hides its proposed card from library rules.
                 // Commander identity still includes that card during the price calculation.
                 var cards = zone == ZoneType.Library && holderZone is Zone library
-                    ? library.ActualCardsView : holderZone.RetainedCardsView;
+                    ? library.ActualCardsView : includePhased ? holderZone.RetainedCardsView : holderZone.CardsView;
                 for (var i = 0; i < cards.Count; i++)
                     if (cards[i] is Card card && Commanders.Of(card) == info) return card;
             }

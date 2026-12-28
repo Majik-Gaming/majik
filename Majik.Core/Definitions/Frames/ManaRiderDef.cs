@@ -69,7 +69,7 @@ public abstract record ManaRiderDef : IDefinitionData
         {
             if (!CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return false;
             if (spell.Controller.Game is not { } game) return false;
-            foreach (var commander in game.CommanderCardsOf(spell.Controller))
+            foreach (var commander in game.CommanderCardsForEffects(spell.Controller))
                 if (CreatureTypes.Share(commander, spell.Card)) return true;
             // The commander itself, before it is cast: a payment asks of the face it would be (CR 712.6a), which is
             // in no zone yet.

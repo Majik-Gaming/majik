@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
@@ -148,10 +149,14 @@ public sealed class PhasingViewsTests
         using var facade = LiveTable.CreateCommander(new Seat(), name, new Seat(), name).Facade;
         var commander = Assert.IsAssignableFrom<Permanent>(Assert.Single(facade.Game.CommanderCardsOf(facade.Alice)));
         facade.Game.Place(facade.Bob, commander, ZoneType.Battlefield);
+        var source = Assert.IsAssignableFrom<Permanent>(facade.Game.CreateCard(facade.Alice, "Grizzly Bears"));
+        facade.Game.Place(facade.Alice, source, ZoneType.Battlefield);
+        Assert.Equal(1, Quantity.YourGreatestCommanderManaValue.In(source));
         PhaseGroups.Apply([commander], []);
 
         Assert.Same(commander, Assert.Single(facade.Game.CommanderCardsOf(facade.Alice)));
         Assert.Empty(facade.Bob.Zones.Battlefield.CardsView);
+        Assert.Equal(0, Quantity.YourGreatestCommanderManaValue.In(source));
     }
 
     [Theory]
