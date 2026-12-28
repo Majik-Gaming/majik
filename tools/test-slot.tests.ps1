@@ -5,12 +5,12 @@ Tests of test-slot.ps1, with trivial child commands and a private slot folder
   tools/test-slot.sh --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
 
 Takes about nine minutes, or half that for one part ("-Part 1" or "-Part 2",
-the two CI legs). "-Part compiler" runs only the compiler checks. Windows only. It
+the two CI legs). "-CompilerOnly" runs only the compiler checks. Windows only. It
 starts no testhost: run it with "tools/test-slot.sh --light". Keep this file
 ASCII.
 #>
 
-param([ValidateSet('all', '1', '2', 'compiler')][string] $Part = 'all')
+param([ValidateSet('all', '1', '2')][string] $Part = 'all', [switch] $CompilerOnly)
 
 $ErrorActionPreference = 'Stop'
 
@@ -156,7 +156,7 @@ function Lock-Slot([int] $Number, [hashtable] $Record) {
 }
 
 try {
-if ($Part -in 'all', '1') {   # part 1: CI leg windows-slots-1
+if (-not $CompilerOnly -and $Part -ne '2') {   # part 1: CI leg windows-slots-1
     $env:MAJIK_TEST_SLOTS = '2'   # the cases below are written for two slots, whatever the default
     Write-Host 'Three runs, two slots'
     $a = Start-Holder 'a'
@@ -1034,7 +1034,7 @@ shift
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 }   # end of part 1
 
-if ($Part -in 'all', '2') {   # part 2: CI leg windows-slots-2
+if (-not $CompilerOnly -and $Part -ne '1') {   # part 2: CI leg windows-slots-2
     # Part 1 leaves this set ("Missing command"); these sections run under it.
     $ErrorActionPreference = 'Continue'
 
@@ -1769,7 +1769,7 @@ param($Verb, $Stub, $Hold, $Dir)
     }
 }   # end of part 2
 
-if ($Part -in 'all', '2', 'compiler') {
+if ($CompilerOnly -or $Part -ne '1') {
     Write-Host 'Compiler heap limit'
     . (Join-Path $PSScriptRoot 'test-slot-compiler.ps1')
     $source = Join-Path $work 'SDK Roslyn'
