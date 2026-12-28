@@ -1,0 +1,2 @@
+Majik.Core/Definitions/Storage/**	Majik.Core.Tests	class	Definitions.DefinitionTextTests	-	UTF-8 input, diagnostics, allocation and independent cold reads
+Majik.Core.Tests/Definitions/DefinitionTextTests.cs	Majik.Core.Tests	class	Definitions.DefinitionTextTests	-	UTF-8 input, diagnostics, allocation and independent cold reads
