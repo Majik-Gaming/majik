@@ -75,11 +75,15 @@ public static class WardPricePolicy
         IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost)
     {
         if (withoutPayingManaCost || Owed(game) is not { IsZero: false } owed) return true;
-        var self = game.Self;
-        var search = PaymentContext.For(self).Search;
-        return !search.CanAutoPay(self, owed, spend: Mana.ManaSpendContext.None)
-            || search.CanAutoPay(self, owed.Combine(PriceOf(game, card, alternative, additional)), spend: Mana.ManaSpendContext.None);
+        var mana = ManaOf(game.Self);
+        return !CanPay(mana, owed) || CanPay(mana, owed.Combine(PriceOf(game, card, alternative, additional)));
     }
+
+    // CR 605.3a: a ward is paid with any source the bot would activate, a Treasure among them, so auto-pay's answer is too narrow.
+    private static ManaAvailability ManaOf(Player self) => new(PaymentContext.For(self), BotManaPolicy.MayTapOrSpend);
+
+    private static bool CanPay(ManaAvailability mana, ManaCost cost) =>
+        mana.CanPayWithAnySource(cost, Mana.ManaSpendContext.None) == ManaAffordability.Payable;
 
     // The mana of the ward triggers on the stack that name something of the bot's worth keeping.
     private static ManaCost Owed(GameContext game)
@@ -111,6 +115,7 @@ public static class WardPricePolicy
         private readonly ICard? _spell;
         private readonly ManaCost _reserved;
         private readonly bool _uncounterable;
+        private ManaAvailability? _mana;
 
         private Toll(Player self, ICard? spell, ManaCost reserved, bool uncounterable) =>
             (_self, _spell, _reserved, _uncounterable) = (self, spell, reserved, uncounterable);
@@ -136,7 +141,7 @@ public static class WardPricePolicy
                 needed = needed.Combine(price);
                 warded = true;
             }
-            return warded && !PaymentContext.For(_self).Search.CanAutoPay(_self, needed, spend: Mana.ManaSpendContext.None);
+            return warded && !CanPay(_mana ??= ManaOf(_self), needed);
         }
     }
 }

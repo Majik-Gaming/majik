@@ -82,6 +82,45 @@ public sealed class BotWardPriceTests
         (await Casts(game, client, murder)).Should().BeTrue("three for Murder and two for the ward");
     }
 
+    // CR 605.3a: the ward is paid with any source the bot would activate, also one that auto-pay leaves to the player.
+    [Theory]
+    [InlineData(false, "Lotus Petal")]
+    [InlineData(true, "Lotus Petal")]
+    [InlineData(false, "Springleaf Drum")]
+    [InlineData(true, "Springleaf Drum")]
+    [InlineData(false, "Sunken Ruins")]
+    [InlineData(true, "Sunken Ruins")]
+    public async Task TheBotCountsTheManaItMakesByHand(bool client, string source)
+    {
+        using var game = Table(swamps: 4);
+        var dragon = game.Place(game.Bob, "Archive Dragon");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, source);
+        game.Alice.PaysManaAsABot = true;
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeTrue("three for Murder and two for the ward");
+
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        dragon.Zone.Should().Be(ZoneType.Graveyard, "the ward was paid");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotDoesNotCountACreatureItWouldNotSacrificeForMana(bool client)
+    {
+        using var game = Table(swamps: 4);
+        game.Place(game.Bob, "Archive Dragon");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Phyrexian Altar");
+        game.Alice.PaysManaAsABot = true;
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeFalse("the ward would counter it");
+    }
+
     [Theory]
     [InlineData(false, 5)]
     [InlineData(true, 5)]
