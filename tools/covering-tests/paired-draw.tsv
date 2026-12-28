@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/ActivatedPairedDrawFamily.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Project 348967017: paired draw activations
+Majik.Core/CardText/Families/PairedDrawPhrase.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Project 348967017: shared targeted draw phrase
+Majik.Core/CardText/Families/SpellInstructionRows/YouAndOpponentDrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawRowProofTests	-	Project 348967017: spell adapter and draw count round trip
+Majik.Core.Api.Tests/Families/PairedDrawInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Project 348967017: paired draws in games
+Majik.Core.Tests/Multiplayer/PairedDrawThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.PairedDrawThreeSeatTests	-	Project 348967017: two legal opponent targets at three seats

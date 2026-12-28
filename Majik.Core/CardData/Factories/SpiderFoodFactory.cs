@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="WildfireHowlFactory"/>'s safe 0..1 target indexing, and (b) the
 /// target filter is widened to "artifact, enchantment, or creature WITH FLYING"
 /// — a flier-only creature clause borrowed from
-/// <see cref="LoranOfTheThirdPathFactory"/>'s artifact-or-enchantment destroy
+/// Loran of the Third Path's artifact-or-enchantment destroy
 /// plus the <see cref="CombatAbilities.HasFlying"/> predicate.
 ///
 /// ## Implemented (v1)
