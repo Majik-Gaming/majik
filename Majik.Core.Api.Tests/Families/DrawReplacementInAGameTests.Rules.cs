@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
@@ -6,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Tokens;
@@ -291,6 +293,49 @@ public sealed partial class DrawReplacementInAGameTests
         await live.ResolveAsync();
         Assert.Equal(20, live.Alice.LifeTotal);
         Assert.Equal(1, live.Alice.CardsDrawnThisTurn);
+    }
+
+    [Fact]
+    public async Task TransformingTurnsTheFrontFaceDrawReplacementOffAndOn()
+    {
+        using var game = NewGame(2);
+        var front = CardDefinition.Creature("Draw Fixture Front", "{1}", 1, 1)
+            .WithAbility(new DrawReplacementDef(TriggerPlayer.You, GainLife(4), Question)).Build().Faces[0];
+        var back = CardDefinition.Creature("Draw Fixture Back", "", 2, 2).Build().Faces[0];
+        var definition = new CardDefinition("Draw Fixture Front // Draw Fixture Back", Layout.Transform, Seq.Of(front, back));
+        var source = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice)));
+        var reference = source.Ref;
+        var draw = new EffectDef.Draw(QuantityDef.Of(1));
+        var offers = Watch(game);
+        var drawn = game.Record<CardDrawnEvent>();
+
+        Assert.True(game.Services.Replacements.SavesFromEmptyLibrary(game.Alice));
+        game.Script(game.Alice).QueueYesNo(true);
+        await CastDraw(game, game.Alice, draw);
+        Assert.Empty(drawn);
+
+        Turn();
+        Assert.True(source.MdfcState!.IsBackFace);
+        Assert.False(game.Services.Replacements.SavesFromEmptyLibrary(game.Alice));
+        await CastDraw(game, game.Alice, draw);
+        Assert.Single(drawn);
+        Assert.Single(Offers(offers));
+
+        Turn();
+        Assert.False(source.MdfcState.IsBackFace);
+        Assert.Equal(reference, source.Ref);
+        Assert.True(game.Services.Replacements.SavesFromEmptyLibrary(game.Alice));
+        game.Script(game.Alice).QueueYesNo(true);
+        await CastDraw(game, game.Alice, draw);
+        Assert.Single(drawn);
+        Assert.Equal(2, Offers(offers).Count());
+        Assert.Equal(28, game.Alice.LifeTotal);
+
+        void Turn()
+        {
+            using var scope = game.Game.EnterScope();
+            Assert.True(Transforming.Transform(ResolutionContext.For(game.Alice, null, game.Context(), null), source));
+        }
     }
 
     private static EffectDef GainLife(int amount) => new EffectDef.GainLife(QuantityDef.Of(amount));

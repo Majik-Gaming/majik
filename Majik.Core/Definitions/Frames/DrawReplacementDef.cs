@@ -31,25 +31,19 @@ public sealed record DrawReplacementDef(TriggerPlayer Whose, EffectDef Instead, 
         return $"new DrawReplacementDef(TriggerPlayer.{Whose}, {instruction}{args})";
     }
 
-    internal override void Materialize(FrameBuildContext context) =>
-        context.WhileOnBattlefield(this, new FrameBuildContext.StaticAbility(), (source, ability) =>
-        {
-            var builtFor = context.Build.Services.Replacements;
-            return () =>
-            {
-                var bus = source.Controller?.Replacements ?? builtFor;
-                var replacement = new Replacement(source, ability, this);
-                bus.RegisterFor(source, replacement);
-                return () => bus.Unregister(replacement);
-            };
-        });
+    internal override void Materialize(FrameBuildContext context)
+    {
+        var ability = context.Add(new FrameBuildContext.StaticAbility());
+        context.Replace(new Replacement((Permanent)context.Card, ability, this));
+    }
 
     private sealed class Replacement(Permanent source, IAbility ability, DrawReplacementDef definition)
         : IReplacementEffect<DrawCardIntent>, IReplacementSource, ISavesFromEmptyLibrary
     {
         public ICard Source => source;
         public bool OneShot => false;
-        public object Tag => this;
+        // CR 400.7, 614.5: a source that leaves and comes back supplies a new instance of the effect.
+        public object Tag => (this, source.Ref);
         public bool RequiresChoice => definition.May is not null;
 
         public bool Applies(DrawCardIntent intent, IReadOnlyList<object> history) => AppliesTo(intent.Player);
