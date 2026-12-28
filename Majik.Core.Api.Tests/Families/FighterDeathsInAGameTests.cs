@@ -27,7 +27,6 @@ public sealed class FighterDeathsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(CardName, 0)]
     [Validates(CardName, 1)]
     public async Task BothFightersDyingTogetherGiveSeparateDraws(int seats)
     {
