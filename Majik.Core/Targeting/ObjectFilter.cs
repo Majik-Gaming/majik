@@ -832,6 +832,11 @@ public abstract record ObjectFilter
 
     internal sealed record DevotionBelow(int Threshold, ImmutableArray<ManaColor> Colors) : ObjectFilter
     {
+        public bool Equals(DevotionBelow? other) => other is not null && Threshold == other.Threshold
+            && Colors.IsDefault == other.Colors.IsDefault && (Colors.IsDefault || Colors.SequenceEqual(other.Colors));
+
+        public override int GetHashCode() => HashCode.Combine(Threshold, Colors.IsDefault ? -1 : Colors.Length);
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             Game.Devotion.To(scope, Colors.AsSpan()) < Threshold;
 

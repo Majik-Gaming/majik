@@ -1,0 +1,5 @@
+class Cases
+{
+    internal override IEnumerable<Action> Refused() =>
+        [() => _ = new Pay(0), () => Time.Of(9)];
+}

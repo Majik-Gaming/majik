@@ -9,6 +9,6 @@ internal sealed class EffectDefAttackChosenPlayerThisCombatCase : RecordCase<Eff
     internal override IEnumerable<object> Different() =>
         [new EffectDef.AttackChosenPlayerThisCombat(new Affected.Target(0))];
 
-    internal override IEnumerable<Action> Refused() =>
-        [() => _ = new EffectDef.AttackChosenPlayerThisCombat(null!)];
+    internal override IEnumerable<RefusedDefinition> Refused() =>
+        [Refuse(() => new EffectDef.AttackChosenPlayerThisCombat(null!))];
 }

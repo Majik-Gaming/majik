@@ -9,9 +9,9 @@ internal sealed class ConditionDefALibraryHasAtMostCase : RecordCase<ConditionDe
 
     internal override IEnumerable<object> Different() => [new ConditionDef.ALibraryHasAtMost(10)];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new ConditionDef.ALibraryHasAtMost(0),
-        () => _ = new ConditionDef.ALibraryHasAtMost(-1),
+        Refuse(() => new ConditionDef.ALibraryHasAtMost(0)),
+        Refuse(() => new ConditionDef.ALibraryHasAtMost(-1)),
     ];
 }

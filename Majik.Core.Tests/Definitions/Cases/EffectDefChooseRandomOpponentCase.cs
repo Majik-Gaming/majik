@@ -14,5 +14,5 @@ internal sealed class EffectDefChooseRandomOpponentCase : RecordCase<EffectDef.C
         new EffectDef.ChooseRandomOpponent(Attack) { Otherwise = Attack },
     ];
 
-    internal override IEnumerable<Action> Refused() => [() => _ = new EffectDef.ChooseRandomOpponent(null!)];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new EffectDef.ChooseRandomOpponent(null!))];
 }

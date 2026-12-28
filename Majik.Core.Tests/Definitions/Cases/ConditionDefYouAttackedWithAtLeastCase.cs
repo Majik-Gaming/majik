@@ -9,9 +9,9 @@ internal sealed class ConditionDefYouAttackedWithAtLeastCase : RecordCase<Condit
 
     internal override IEnumerable<object> Different() => [new ConditionDef.YouAttackedWithAtLeast(2)];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new ConditionDef.YouAttackedWithAtLeast(0),
-        () => _ = new ConditionDef.YouAttackedWithAtLeast(-1),
+        Refuse(() => new ConditionDef.YouAttackedWithAtLeast(0)),
+        Refuse(() => new ConditionDef.YouAttackedWithAtLeast(-1)),
     ];
 }

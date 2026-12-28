@@ -1,6 +1,7 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -16,6 +17,8 @@ namespace Majik.Core.Definitions;
 /// </summary>
 public sealed record AsEntersChoiceDef : FrameDef
 {
+    private const string CreatureTypePrompt = "Choose a creature type.";
+
     public AsEntersChoiceDef(ChoiceSlot slot, ObjectFilter among, string prompt)
     {
         ArgumentNullException.ThrowIfNull(among);
@@ -38,7 +41,7 @@ public sealed record AsEntersChoiceDef : FrameDef
     internal AsEntersChoiceDef()
     {
         Slot = ChoiceSlot.CreatureType;
-        Prompt = "Choose a creature type.";
+        Prompt = CreatureTypePrompt;
     }
 
     internal AsEntersChoiceDef(Seq<EntryAnchor> anchorWords, string prompt)
@@ -48,6 +51,18 @@ public sealed record AsEntersChoiceDef : FrameDef
         AnchorWords = anchorWords;
         Prompt = prompt;
     }
+
+    [DefinitionConstructor]
+    private static AsEntersChoiceDef FromDefinition(ChoiceSlot slot, string? prompt = null, ObjectFilter? among = null,
+        Seq<CardType> cardTypes = default, Seq<EntryAnchor> anchorWords = default) => slot switch
+        {
+            ChoiceSlot.CreatureType when among is null && cardTypes.Count == 0 && anchorWords.Count == 0
+                && (prompt is null || prompt == CreatureTypePrompt) => new(),
+            ChoiceSlot.CardType when among is null && anchorWords.Count == 0 => new(cardTypes, prompt!),
+            ChoiceSlot.AnchorWord when among is null && cardTypes.Count == 0 => new(anchorWords, prompt!),
+            _ when among is not null && cardTypes.Count == 0 && anchorWords.Count == 0 => new(slot, among, prompt!),
+            _ => throw new ArgumentException("The choices and prompt must match the choice slot.", nameof(slot)),
+        };
 
     public ChoiceSlot Slot { get; }
 

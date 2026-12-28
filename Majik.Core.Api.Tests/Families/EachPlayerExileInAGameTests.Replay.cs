@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
@@ -144,7 +145,7 @@ public sealed partial class EachPlayerExileInAGameTests
     {
         var facade = LiveTable.Create(new Seat(Graveyard: ["Grizzly Bears"]), new Seat(Graveyard: ["Forest"]),
             new Seat(Graveyard: ["Island", "Hill Giant"]), new Seat(Graveyard: ["Mountain"])).Facade;
-        StartingPosition.Put(facade, facade.Alice, BuildFixture(facade.Alice, LinkedFrame()), ZoneType.Battlefield);
+        StartingPosition.Put(facade, facade.Alice, NamedCardFactory.Create(CardName, facade.Alice), ZoneType.Battlefield);
         return facade;
     }
 

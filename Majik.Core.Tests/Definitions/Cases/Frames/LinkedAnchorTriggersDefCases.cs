@@ -14,10 +14,10 @@ internal sealed class LinkedAnchorTriggersDefCase : FrameCase<LinkedAnchorTrigge
             new TriggerDef.ObjectLeaves(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), DepartureEvent.Leaves),
             new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(1)), Seq.Of(TargetSpec.AnyTarget())));
 
-    internal override IEnumerable<Action> Refused()
+    internal override IEnumerable<RefusedDefinition> Refused()
     {
         var example = Make();
-        return [() => new LinkedAnchorTriggersDef(example.First, example.FirstTrigger, example.First, example.SecondTrigger)];
+        return [Refuse(() => new LinkedAnchorTriggersDef(example.First, example.FirstTrigger, example.First, example.SecondTrigger))];
     }
 
     private static object[] Expected(LinkedAnchorTriggersDef frame) =>

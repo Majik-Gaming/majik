@@ -13,10 +13,10 @@ internal sealed class EffectDefPlayersDiscardCase : RecordCase<EffectDef.Players
         new EffectDef.PlayersDiscard(new Drawers.Target(0), 2, ObjectFilter.Is(CardType.Land)),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.PlayersDiscard(new Drawers.Target(0), 0),
-        () => _ = new EffectDef.PlayersDiscard(new Drawers.Target(0), 1, ObjectFilter.Is(CardType.Land)),
+        Refuse(() => new EffectDef.PlayersDiscard(new Drawers.Target(0), 0)),
+        Refuse(() => new EffectDef.PlayersDiscard(new Drawers.Target(0), 1, ObjectFilter.Is(CardType.Land))),
     ];
 
     protected override EffectDef.PlayersDiscard Make() => new(new Drawers.Target(0), 2);

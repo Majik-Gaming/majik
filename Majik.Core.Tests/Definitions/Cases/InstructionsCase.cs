@@ -17,10 +17,13 @@ internal sealed class InstructionsCase : RecordCase<EffectDef.Instructions>
         Make() with { Subjects = Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Shared) },
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = Make() with { Joins = Seq.Of(EffectDef.StepJoin.And, EffectDef.StepJoin.And) },
-        () => _ = Make() with { Subjects = Seq.Of(EffectDef.StepSubject.Shared) },
-        () => _ = Make() with { Subjects = Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Usual) },
+        Refuse(() => new EffectDef.Instructions(Make().Steps) { Joins = Seq.Of(EffectDef.StepJoin.And, EffectDef.StepJoin.And) }),
+        RefuseSubjects(Seq.Of(EffectDef.StepSubject.Shared)),
+        RefuseSubjects(Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Usual)),
     ];
+
+    private RefusedDefinition RefuseSubjects(Seq<EffectDef.StepSubject> subjects) =>
+        Refuse(() => new EffectDef.Instructions(Make().Steps) { Joins = Make().Joins, Subjects = subjects });
 }

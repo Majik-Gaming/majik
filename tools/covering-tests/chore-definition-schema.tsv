@@ -1,0 +1,6 @@
+Majik.Core/Definitions/**	Majik.Core.Tests	class	Definitions.DefinitionSchemaTests	-	Schema discovery, defaults and planted failures
+Majik.Core.Tests/Definitions/DefinitionSchemaTests.cs	Majik.Core.Tests	class	Definitions.DefinitionSchemaTests	-	Schema discovery, defaults and planted failures
+Majik.Core/Definitions/**	Majik.Core.Tests	class	Definitions.DefinitionSchemaRosterTests	-	One construction path per definition shape
+Majik.Core.Tests/Definitions/DefinitionSchemaRosterTests.cs	Majik.Core.Tests	class	Definitions.DefinitionSchemaRosterTests	-	One construction path per definition shape
+Majik.Core/Definitions/**	Majik.Core.Tests	class	Definitions.DefinitionSchemaRoundTripTests	-	Rebuild the definition cases and compiled declarations
+Majik.Core.Tests/Definitions/DefinitionSchemaRoundTripTests.cs	Majik.Core.Tests	class	Definitions.DefinitionSchemaRoundTripTests	-	Rebuild the definition cases and compiled declarations

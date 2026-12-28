@@ -253,6 +253,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever one or more [^,]+ you control attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|" + WatchedCombatDamageEventGame.HitsYou
+        + @"|" + WatchedEntersOrAttacksEventGame.Head
         + @"|Whenever one or more creatures attack"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
@@ -332,7 +333,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             {
                 Dealt = (0, power.Groups["to"].Value), DealsSourcePower = true,
             };
-        if (trigger == WatchedCombatDamageEventGame.HitsYou
+        if (trigger is WatchedCombatDamageEventGame.HitsYou or WatchedEntersOrAttacksEventGame.Head
             && TriggeredEffectGame.Reading(trigger, effect) is { } incoming) return incoming;
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
@@ -882,6 +883,11 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false, Func<Task<Permanent>>? castEntry = null)
     {
+        if (words.Own is CounterThenRevealFirstLandEffectGame counterThenReveal)
+        {
+            await counterThenReveal.Play(game, you, source!, words, sourceLeaves);
+            return;
+        }
         // CR 400.7, 608.2d: "you may return this creature" offers nothing once it has left.
         if (sourceLeaves && words is { Returns: true, Subject: "~" }) words = words with { NothingToAsk = true };
         if (words is { Counter: var counter, Counters: 1, Subject: "~", ChangesAPlayer: false }

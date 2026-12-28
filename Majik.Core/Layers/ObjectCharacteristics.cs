@@ -266,6 +266,13 @@ public abstract record AbilityDef
         /// ability.</summary>
         public ImmutableHashSet<Zones.ZoneType>? FunctionsIn { get; init; }
 
+        public bool Equals(Static? other) => other is not null && Effect.Equals(other.Effect)
+            && CharacteristicDefining == other.CharacteristicDefining
+            && (FunctionsIn is null ? other.FunctionsIn is null
+                : other.FunctionsIn is { } zones && FunctionsIn.SetEquals(zones));
+
+        public override int GetHashCode() => HashCode.Combine(Effect, CharacteristicDefining, FunctionsIn?.Count);
+
         /// <summary>Whether the ability functions while its object is in <paramref name="zone"/>.</summary>
         public bool FunctionsWhileIn(Zones.ZoneType zone) =>
             FunctionsIn?.Contains(zone) ?? (CharacteristicDefining || zone == Zones.ZoneType.Battlefield);
