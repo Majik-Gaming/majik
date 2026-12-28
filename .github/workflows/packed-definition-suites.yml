@@ -10,16 +10,20 @@ on:
       - 'Majik.Console/Commands/ReplaceFactoriesCommand.cs'
       - 'Majik.Core/CardData/DefinitionCatalog.cs'
       - 'Majik.Core/CardData/GeneratedCardInventory.cs'
-      - 'Majik.Core/CardData/NamedCardFactory.cs'
       - 'Majik.Core/CardText/DefinitionOutput.cs'
       - 'Majik.Core/CardText/DefinitionSource.cs'
       - 'Majik.Core/Definitions/Storage/**'
+      - 'Majik.Core/Majik.Core.csproj'
       - 'Majik.DefinitionPack*/**'
       - 'Majik.TestSupport/PackedDefinitionTestSetup.cs'
       - 'Majik.Bot.Tests/PackedDefinitionsInitializer.cs'
       - 'Majik.TestSupport/GeneratedDefinitionTestFiles.cs'
       - 'Majik.Core.Tests/Definitions/DefinitionPackGuardTests.cs'
       - 'Majik.Core.Tests/CardText/GeneratedDataReview.cs'
+
+concurrency:
+  group: packed-definition-suites-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

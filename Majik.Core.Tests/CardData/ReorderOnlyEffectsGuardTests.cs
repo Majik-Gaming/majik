@@ -1,7 +1,10 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
+using Majik.Core.Effects;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -33,11 +36,29 @@ public sealed class ReorderOnlyEffectsGuardTests
 
         names.Where(name => NamedCardFactory.DeclaredDefinitionOf(name) is null).Should().Equal(Legacy);
         foreach (var name in names.Except(Legacy))
-        {
-            var effect = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0].Spell?.Effect;
-            IEnumerable<EffectDef> steps = effect is EffectDef.Sequence sequence ? sequence.Steps : effect is null ? [] : [effect];
-            steps.OfType<EffectDef.ReorderLibraryTop>().Should().ContainSingle(name);
-        }
+            Reorders(NamedCardFactory.RequireDefinition(name)).Should().ContainSingle(name);
+    }
+
+    private static IEnumerable<EffectDef.ReorderLibraryTop> Reorders(CardDefinition definition)
+    {
+        var effect = definition.Faces[0].Spell?.Effect;
+        IEnumerable<EffectDef> steps = effect is EffectDef.Sequence sequence ? sequence.Steps : effect is null ? [] : [effect];
+        return steps.OfType<EffectDef.ReorderLibraryTop>();
+    }
+
+    [Fact]
+    public void ADecodedScryCannotSatisfyAReorder()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Index")!;
+        var card = DefinitionGenerator.Generate(row).Card!;
+        var wrong = CardDefinition.Sorcery(row.Name, row.ManaCost!)
+            .Spell(static _ => { }, new EffectDef.LibraryLook(LibraryOperation.Scry, new QuantityDef.Fixed(5)))
+            .Build();
+        CardDefinition Decode(CardDefinition declaration) => DefinitionText.Read(
+            DefinitionText.Write(card.ClassName, declaration), card.ClassName, row.Name);
+
+        Reorders(Decode(card.Definition)).Should().ContainSingle();
+        Reorders(Decode(wrong)).Should().BeEmpty();
     }
 
     [Fact]

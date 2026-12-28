@@ -1,8 +1,11 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
+using Majik.Core.Layers;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -105,9 +108,30 @@ public sealed class PutAttackingGuardTests
     }
 
     private static bool HasProvedAttackingBatch(string card) =>
-        NamedCardFactory.DefinitionOf(card)?.Faces.Any(face => face.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+        NamedCardFactory.DefinitionOf(card) is { } definition && HasProvedAttackingBatch(definition);
+
+    private static bool HasProvedAttackingBatch(CardDefinition definition) =>
+        definition.Faces.Any(face => face.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
             frame.Effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true }
-            && TriggeredLineFamily.ProofOf(frame) is not null)) == true;
+            && TriggeredLineFamily.ProofOf(frame) is not null));
+
+    [Fact]
+    public void ADecodedBatchThatEntersWithoutAttackingLosesItsAttackingProof()
+    {
+        var row = Repo.GetByName("Rite of Ascension")!;
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var face = generated.Definition.Faces[0];
+        var frame = (TriggeredAbilityDef)face.Abilities.Single();
+        var tokens = (EffectDef.CreateCreatureTokens)frame.Effect;
+        var wrong = new CardDefinition(row.Name, generated.Definition.Layout,
+            Seq.Of(new FaceDef(face.Printed, Seq.Of<AbilityDef>(frame with { Effect = tokens with { TappedAndAttacking = false } }))));
+
+        CardDefinition Decode(CardDefinition declaration) => DefinitionText.Read(
+            DefinitionText.Write(generated.ClassName, declaration), generated.ClassName, row.Name);
+
+        HasProvedAttackingBatch(Decode(generated.Definition)).Should().BeTrue();
+        HasProvedAttackingBatch(Decode(wrong)).Should().BeFalse();
+    }
 
     /// <summary>The source side: a factory or binder for a card of the class
     /// calls the shared mechanism, and no card code splices into a combat any

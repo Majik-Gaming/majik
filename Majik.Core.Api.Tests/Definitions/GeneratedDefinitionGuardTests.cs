@@ -9,6 +9,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.TestSupport;
@@ -106,6 +107,11 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     [Fact]
     public async Task EveryGeneratedClass_HasItsFile_AndEveryFileItsClass()
     {
+        var root = Ratchet.RepoRoot();
+        var folder = GeneratedDefinitionTestFiles.Folder;
+        MisplacedDataFiles(root, folder).Should().BeEmpty(
+            $"definition data belongs directly in {DefinitionOutput.DirectoryPath} and must end in {DefinitionOutput.DataSuffix}");
+
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_DEFINITIONS") == "1")
         {
             // The command may remove a card. Check compiled classes on the fresh build after regeneration.
@@ -117,11 +123,57 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         var classes = GeneratedCardInventory.Entries;
         classes.Should().NotBeEmpty("a guard over no card proves nothing");
 
-        Directory.EnumerateFiles(GeneratedDefinitionTestFiles.Folder).Select(Path.GetFileName)
+        Directory.EnumerateFiles(folder).Select(Path.GetFileName)
             .Where(file => file!.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
                 || file.EndsWith(DefinitionOutput.DataSuffix, StringComparison.OrdinalIgnoreCase))
             .Order(StringComparer.Ordinal).Should()
             .Equal(classes.Select(c => GeneratedDefinitionTestFiles.FileName(c.ClassKey)).Order(StringComparer.Ordinal), Command);
+    }
+
+    private static IEnumerable<string> MisplacedDataFiles(string root, string folder)
+    {
+        folder = Path.GetFullPath(folder);
+        var committed = Path.Combine(root, DefinitionOutput.DirectoryPath);
+        var defined = Path.GetDirectoryName(committed)!;
+        var cardData = Path.GetDirectoryName(defined)!;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        if (Directory.Exists(cardData))
+            foreach (var path in Directory.EnumerateFiles(cardData, "*", options))
+                if ((path.EndsWith(DefinitionOutput.DataSuffix, StringComparison.OrdinalIgnoreCase)
+                        && (!IsDefinitionText(path) || Path.GetDirectoryName(path) != committed))
+                    || (path.StartsWith(defined + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                        && IsJson(path) && !IsDefinitionText(path)))
+                    yield return Path.GetRelativePath(root, path);
+
+        if (folder != committed)
+            foreach (var path in Directory.EnumerateFiles(folder, "*", options))
+                if (IsJson(path) && (!IsDefinitionText(path) || Path.GetDirectoryName(path) != folder))
+                    yield return path;
+
+        static bool IsDefinitionText(string path) => path.EndsWith(DefinitionOutput.DataSuffix, StringComparison.Ordinal);
+        static bool IsJson(string path) => path.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("Defined/Generated/Nested/Fixture.def.json")]
+    [InlineData("Defined/Fixture.def.json")]
+    [InlineData("Defined/Fixture.json")]
+    [InlineData("Defined/Generated/Fixture.json")]
+    public void ADefinitionInTheWrongPlaceOrFormNamesTheFile(string relative)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var cardData = Path.Combine(root.FullName, "Majik.Core", "CardData");
+            var folder = Path.Combine(root.FullName, DefinitionOutput.DirectoryPath);
+            var misplaced = Path.Combine(cardData, relative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(Path.GetDirectoryName(misplaced)!);
+            File.WriteAllText(Path.Combine(folder, "Legal.def.json"), "{}");
+            File.WriteAllText(misplaced, "{}");
+            MisplacedDataFiles(root.FullName, folder).Should().Equal(Path.GetRelativePath(root.FullName, misplaced));
+        }
+        finally { root.Delete(recursive: true); }
     }
 
     [Fact]
@@ -313,6 +365,20 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
             .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
         Check(printed, wrong.Definition, DefinitionSource.Write(card), 1)
             .Should().Contain(p => p.StartsWith("check 5", StringComparison.Ordinal) && p.Contains("line 1"));
+    }
+
+    [Fact]
+    public void ADecodedWrongSacrificeNounAndFilterFailsThePrintedLineCheck()
+    {
+        const string printed = "{R}, Sacrifice an artifact: Target creature can't block this turn.";
+        var card = Generated(printed);
+        var wrong = Generated(printed.Replace("an artifact", "a creature", StringComparison.Ordinal));
+        var file = DefinitionOutput.Bytes(wrong, DefinitionForm.Data);
+        var decoded = DefinitionText.Read(file, card.ClassName, card.Card);
+
+        Problems(Row(printed), decoded, file, _ => true, DefinitionForm.Data)
+            .Should().Contain(problem => problem.StartsWith("check 5", StringComparison.Ordinal)
+                && problem.Contains("line 1", StringComparison.Ordinal));
     }
 
     [Fact]

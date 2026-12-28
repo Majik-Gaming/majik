@@ -2,8 +2,13 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
+using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
+using Majik.Core.Tests.CardText;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -19,7 +24,8 @@ namespace Majik.Core.Tests.CardData;
 /// activated ability's cost before the colon, "As an additional cost", an
 /// alternative or flashback cost) and outside a trigger condition ("Whenever
 /// you sacrifice …").</item>
-/// <item>The code that implements each card (its factory, and for a spell
+/// <item>A generated definition carries an instruction whose effect uses
+/// the shared choice. For other cards the code (its factory, and for a spell
 /// bound from its text the template that binds it) calls
 /// the shared sacrifice choice directly or through the helper it delegates to,
 /// including an optional payment through <c>ResolutionPayment</c>; or the card is on the shrink-only
@@ -105,6 +111,15 @@ public sealed class SacrificeChoiceEffectGuardTests
     [MemberData(nameof(Inventory))]
     public void EveryCardThatSaysSacrifice_ChoosesThroughTheSharedChoice_OrIsListed(string name)
     {
+        if (GeneratedCardInventory.Contains(name))
+        {
+            var definition = NamedCardFactory.RequireDefinition(name);
+            MissingChoice(definition).Should().BeNull(
+                $"{name}: '{Instruction(Repo.GetByName(name)!.OracleText)}' requires a shared sacrifice choice (CR 701.21a)");
+            NotThroughTheChoice.Should().NotContainKey(name);
+            return;
+        }
+
         var files = ImplementingFiles(name);
         var silent = files.Where(f => !GoesThroughTheChoice(f, new HashSet<string>(StringComparer.OrdinalIgnoreCase))).ToList();
 
@@ -119,12 +134,43 @@ public sealed class SacrificeChoiceEffectGuardTests
             $"{name}: '{Instruction(Repo.GetByName(name)!.OracleText)}' is a choice of the sacrificing player made through the shared sacrifice choice or resolution payment picker (CR 701.21a), or is listed with its item");
     }
 
+    [Fact]
+    public void ADecodedActivationCostCannotStandInForThePrintedSacrificeEffect()
+    {
+        var generated = DefinitionGenerator.Generate(Repo.GetByName("Dire Fleet Warmonger")!).Card!;
+        var wrong = CardDefinition.Creature(generated.Card, "1BR", 3, 3)
+            .WithAbility(new ActivatedAbilityDef(
+                Seq.Of<CostDef>(new CostDef.Sacrifice(ObjectFilter.Is(CardType.Creature), 1, "a creature")),
+                default, new EffectDef.Draw(new QuantityDef.Fixed(1)), TimingDef.AnyTime))
+            .Build();
+
+        CardDefinition Decode(CardDefinition definition) => DefinitionText.Read(
+            DefinitionText.Write(generated.ClassName, definition), generated.ClassName, definition.Name);
+
+        MissingChoice(Decode(generated.Definition)).Should().BeNull();
+        MissingChoice(Decode(wrong)).Should().Contain("no sacrifice instruction");
+    }
+
+    private static string? MissingChoice(CardDefinition definition)
+    {
+        var routes = StoredDefinitionRecords.OfType<EffectDef>(definition).Where(effect =>
+            effect is EffectDef.MayPay { Price: CostDef.Sacrifice } or EffectDef.OpponentsSacrifice)
+            .Select(effect => effect.GetType().Name).Distinct(StringComparer.Ordinal).ToArray();
+        if (routes.Length == 0) return "no sacrifice instruction in the definition";
+        foreach (var route in routes)
+            if (FileDeclaring(route) is not { } path || !GoesThroughTheChoice(path, new(StringComparer.OrdinalIgnoreCase)))
+                return $"{route} does not use the shared sacrifice choice or resolution payment picker";
+        return null;
+    }
+
     // ----- Where a card is implemented -----
 
     private static readonly Lazy<IReadOnlyList<string>> CoreFiles = new(() =>
         Directory.GetFiles(Path.Combine(RepoRoot(), "Majik.Core"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !f.StartsWith(Path.Combine(RepoRoot(), DefinitionOutput.DirectoryPath) + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase))
             .ToList());
 
     private static readonly Dictionary<string, string> Code = new(StringComparer.OrdinalIgnoreCase);
