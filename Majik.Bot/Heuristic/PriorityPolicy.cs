@@ -414,7 +414,8 @@ public class PriorityPolicy
         // A draw that wins now is taken before anything else.
         if (Majik.Bot.Search.DrawRule.CastFinishes(ctx, self, card)) return current + 1_000_000;
         var futureValue = _weights.HandSize * (CastJudge.ReboundValue(ctx, card)
-            + CastJudge.ExtraLandfallFirings(ctx, card) * 0.5);
+            + CastJudge.ExtraLandfallFirings(ctx, card) * 0.5
+            + CastJudge.ExtraCombatDamageRecipients(ctx, card));
         if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self) + futureValue;
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.

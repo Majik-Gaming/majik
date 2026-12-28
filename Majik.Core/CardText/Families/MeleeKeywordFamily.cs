@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -29,4 +31,7 @@ public sealed class MeleeKeywordFamily : WholeLineFamily
     }
 
     protected override string? PrintLine(LineReading reading) => reading.Parameters == "this" ? "Melee" : null;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is { } keyword ? Seq.Of<AbilityDef>(new AbilityDef.Keyword(keyword)) : null;
 }
