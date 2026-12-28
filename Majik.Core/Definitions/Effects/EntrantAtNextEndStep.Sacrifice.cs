@@ -1,3 +1,5 @@
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 
 namespace Majik.Core.Definitions;
@@ -19,6 +21,7 @@ public abstract partial record EntrantAtNextEndStep
         internal const string CreatureAfterTiming = ". At the beginning of the next end step, sacrifice that creature";
 
         internal override bool RemovesEntrant => true;
+        internal override int LeavingValue(ICard card) => -SacrificeTradePolicy.CardValue(card);
         internal override string Rider => Subject switch
         {
             SacrificeSubject.It => It,

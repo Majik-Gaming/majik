@@ -62,7 +62,8 @@ public static class HandEntryPolicy
         ManaTypes? missing = null;
         bool? attack = null;
         ICard? best = null, bestFixingLand = null;
-        var bestValue = int.MinValue;
+        // One that leaves again and gives less than it costs stays in the hand.
+        var bestValue = temporary && optional ? -1 : int.MinValue;
         var bestFixingValue = int.MinValue;
         foreach (var card in candidates)
         {
@@ -70,12 +71,12 @@ public static class HandEntryPolicy
             if ((untappedHaste || temporary) && card is Permanent permanent && card.Owner is { } owner)
             {
                 // A temporary entrant is valued for its entry and what it can do before it leaves.
-                value = temporary ? 0 : value - SacrificeTradePolicy.CardValue(permanent);
+                value = temporary ? delayed!.LeavingValue(permanent) : value - SacrificeTradePolicy.CardValue(permanent);
                 value += EntryReturnPolicy.ImmediateEntryValue(permanent, owner, includeDraws: temporary);
                 if (sacrificed && owner.Game is { } game && game.CurrentStep?.IsMain() == true
                     && ReferenceEquals(game.Services.Effects.ActivePlayer, owner) && permanent.PrintedLoyalty is { } loyalty
                     && permanent.Abilities.OfType<LoyaltyAbility>().Any(ability => ability.LoyaltyChange >= -loyalty))
-                    value += 3;
+                    value += 2 * loyalty;
                 if (untappedHaste || sacrificed && permanent.HasEffectiveKeyword("Haste"))
                 {
                     attack ??= HasAnOpenAttack(owner);
@@ -85,8 +86,6 @@ public static class HandEntryPolicy
                         value += 2;
                 }
             }
-            // A sacrificed card with no benefit before the end step is better kept in hand.
-            if (sacrificed && value <= 0) continue;
             if (value > bestValue) (best, bestValue) = (card, value);
             if (card is not { Zone: ZoneType.Hand, Owner: { } chooser }
                 || !CurrentCharacteristics.HasType(card, CardType.Land)) continue;
