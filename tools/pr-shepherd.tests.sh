@@ -5212,7 +5212,7 @@ HOSTED='The job has exceeded the maximum execution time of 12m0s'
 GUARDS_NOTE='guards-core exceeded the build and test deadline. This is a timeout, not a test failure.'
 served() { mkdir -p "$FAKE_GH/get"; printf '%s\n' "$2" >"$FAKE_GH/get/$1-annotations"; printf '%b\n' "${3-}" >"$FAKE_GH/get/$1-logs"; }
 leg() { echo '["'"$1"'","COMPLETED","'"$2"'",0,"'"$3"'"]'; } # leg <name> <conclusion> <job id>
-CUT=$(leg "core-tests (engine-mechanics)" CANCELLED 901)
+CUT=$(leg "core-tests (card-data)" CANCELLED 901)
 PASSED_LOG='2026-12-15T09:00:00.0Z   Passed Engine.Tests.Works [1 ms]'
 cut_pass() { # cut_pass <number> <annotation> <log> <spec>
     fresh
@@ -5223,21 +5223,21 @@ ONLY_CUT=$(red_checks SUCCESS SUCCESS SUCCESS FAILURE "$CUT")
 TAIL='(0000000); built by unknown'
 cut_pass 520 "$HOSTED" "$PASSED_LOG" "$(draft 520 "$ONLY_CUT")"
 check "a leg cancelled at its limit after its tests passed is a time limit" events_are \
-    "RED 520 build-test $TAIL; time limit, no test failed: core-tests (engine-mechanics)"
+    "RED 520 build-test $TAIL; time limit, no test failed: core-tests (card-data)"
 check "from its annotation and its log" called "GET repos/Majik-Gaming/majik/actions/jobs/901/logs"
 loop 1
 check "read once for the head" test "$(count_calls check-runs/901/annotations)" == 1
 cut_pass 521 "$HOSTED" '2026-12-15T09:00:00.0Z \033[31m  Failed Engine.Tests.Activates [3 s]\033[0m\r' "$(draft 521 "$ONLY_CUT")"
 check "a failed test before the limit is said as a test failure" events_are \
-    "RED 521 build-test $TAIL; a test failed before the time limit: core-tests (engine-mechanics)"
+    "RED 521 build-test $TAIL; a test failed before the time limit: core-tests (card-data)"
 cut_pass 522 "$HOSTED" "$PASSED_LOG" "$(draft 522 "$(red_checks FAILURE SUCCESS SUCCESS FAILURE "$CUT")")"
 check "beside a failed leg, the cancelled one is named too" events_are \
-    "RED 522 build-test, core-tests (engine) $TAIL; time limit, no test failed: core-tests (engine-mechanics)"
+    "RED 522 build-test, core-tests (engine) $TAIL; time limit, no test failed: core-tests (card-data)"
 # GitHub may give the whole run as cancelled when a job hit its limit.
 limit_run_cancelled='[{"n":523,"draft":true,"ci_runs":[[1,"CANCELLED",0,[["build-test","COMPLETED","FAILURE",0],'"$CUT"']]],"contexts":[["dco","COMPLETED","SUCCESS",0]]}]'
 cut_pass 523 "$HOSTED" "$PASSED_LOG" "$limit_run_cancelled"
 check "a run GitHub calls cancelled, with a leg at its limit, is said" events_are \
-    "RED 523 build-test $TAIL; time limit, no test failed: core-tests (engine-mechanics)"
+    "RED 523 build-test $TAIL; time limit, no test failed: core-tests (card-data)"
 cut_pass 524 'The run was canceled by @someone.' "$PASSED_LOG" "${limit_run_cancelled//523/524}"
 check "a run cancelled by hand is not red" events_are ""
 loop 1
@@ -5260,7 +5260,7 @@ served 901 "$HOSTED"
 rm "$FAKE_GH/get/901-logs"
 red_pass 0 "${limit_run_cancelled//523/527}"
 check "a leg at its limit whose log cannot be read says so" events_are \
-    "RED 527 build-test $TAIL; time limit, log not read: core-tests (engine-mechanics)"
+    "RED 527 build-test $TAIL; time limit, log not read: core-tests (card-data)"
 
 # ---- current checks on pull requests out of draft (majik#6405) ---------------------
 
@@ -6241,7 +6241,7 @@ check "a shorter matrix job has its own limit" test "$(event_count 'HUNG 130 bot
 fresh
 world '[
   {"n":131,"draft":true,"contexts":['"$DONE,$(running dco 299 903)"']},
-  {"n":132,"draft":true,"contexts":['"$DONE,$(running 'bot-server-gate (guards-core)' 1199 904)"']},
+  {"n":132,"draft":true,"contexts":['"$DONE,$(running 'bot-server-gate (guards-core)' 1499 904)"']},
   {"n":133,"draft":true,"contexts":['"$DONE"',["dco","QUEUED","",0,3600]]},
   {"n":134,"draft":true,"contexts":['"$DONE"',["dco","COMPLETED","CANCELLED",0,3600]]},
   {"n":135,"draft":true,"more_checks":true,"contexts":['"$DONE,$(running dco 3600 905)"']},
@@ -6254,12 +6254,12 @@ check "no hang within budget, for queued or finished jobs, partial lists, the qu
     events_are ""
 
 fresh
-world '[{"n":139,"labels":["hold"],"contexts":['"$DONE,$(running dco 600 912),$(running 'bot-server-gate (guards-core)' 1260 913),$(running 'client-contract' 60 914)"']}]'
+world '[{"n":139,"labels":["hold"],"contexts":['"$DONE,$(running dco 600 912),$(running 'bot-server-gate (guards-core)' 1560 913),$(running 'client-contract' 60 914)"']}]'
 loop 2
 check "of three remaining checks on a held head, only the two overdue ones are said, each once" \
     test "$(event_count HUNG)" == 2
 check "the short job is named" test "$(event_count 'HUNG 139 dco running 10 min')" == 1
-check "the long suite gets its full time" test "$(event_count 'HUNG 139 bot-server-gate (guards-core) running 21 min')" == 1
+check "the long suite gets its full time" test "$(event_count 'HUNG 139 bot-server-gate (guards-core) running 26 min')" == 1
 
 fresh
 hung_world "$(running dco 3600 915)"

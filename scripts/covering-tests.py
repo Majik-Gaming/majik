@@ -24,6 +24,7 @@ quotes around characters from [A-Za-z0-9_.~|].
 A green selection never certifies a head: CI runs the full suite.
 """
 import collections
+import filecmp
 import glob
 import gzip
 import json
@@ -35,6 +36,9 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree
+
+import card_definitions as definitions
+from card_definitions import DEFINED_PATH, IDENT, code_names
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLE = "tools/covering-tests.tsv"
@@ -61,10 +65,8 @@ CARDS = "@cards"
 MAX_CARD_CASES = 2000
 # What a card is made of: a changed file here changes the cards it names.
 RECORDS_PATH = re.compile(r"Majik\.Core/CardData/Records/[^/]+\.tsv")
-DEFINED_PATH = re.compile(r"Majik\.Core/CardData/Defined/(?:[^/]+/)*[^/]+\.cs")
 JSON_PATH = re.compile(r"Majik\.Core/CardData/Cards/[^/]+\.json")
 FACTORY_PATH = re.compile(r"Majik\.Core/CardData/Factories/(?:[^/]+/)*[^/]+\.cs")
-CARD_NAME_RE = re.compile(r'(?:\bconst\s+string\s+CardName\s*=\s*|\[CardName\(\s*)"((?:[^"\\\n]|\\.)*)"')
 POOL = "Majik.Core/CardData/Embedded/modern-cards.json.gz"
 CARDS_VARIABLE = "MAJIK_GUARD_CARDS"
 CARDS_COMMAND = "tools/card-guards.sh"
@@ -74,10 +76,6 @@ NAMING_PROJECTS = ("Majik.Core.Tests", "Majik.Core.Api.Tests")
 # Family tests that judge the families' readers, not cards: each takes minutes.
 READER_LANES = ("Families.FamilyMutationLane", "Families.FamilyMutantCountTests", "Families.Fixtures.")
 GUARD_TRAIT = re.compile(r'\[\s*Trait\(\s*"Category"\s*,\s*"Guard"\s*\)')
-IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
-# [CardName(Ident)] names the card of a const of the same file.
-NAMED_BY_RE = re.compile(rf"\[CardName\(\s*({IDENT})\s*[,)]")
-CONST_RE = re.compile(rf'\bconst\s+string\s+({IDENT})\s*=\s*"((?:[^"\\\n]|\\.)*)"')
 # A factory that takes its name from the definition class: const string CardName = X.CardName.
 BORROWED_NAME_RE = re.compile(rf"\bconst\s+string\s+CardName\s*=\s*({IDENT})\.CardName\b")
 TARGET_RE = re.compile(rf"^{IDENT}(?:\.{IDENT})*$")
@@ -412,20 +410,31 @@ def select(paths, rows):
     """
     picks = collections.defaultdict(lambda: collections.defaultdict(list))
     touched, unmatched = [], []
-    compiled = [(row, glob_regex(row.path)) for row in rows if row.path not in (ALWAYS, CARDS)]
+    exact = collections.defaultdict(list)
+    patterns = []
+    for row in rows:
+        if row.path in (ALWAYS, CARDS):
+            continue
+        if "*" in row.path or "?" in row.path:
+            patterns.append((row, glob_regex(row.path)))
+        else:
+            exact[row.path].append(row)
     if paths:
         for row in rows:
             if row.path == ALWAYS:
                 picks[row.project][(row.kind, row.target)].append(row)
     for path in sorted(set(paths)):
         hit = False
-        for row, regex in compiled:
-            if regex.fullmatch(path):
-                hit = True
-                if row.kind == "touched":
-                    touched.append((row.project, path))
-                else:
-                    picks[row.project][(row.kind, row.target)].append(row)
+        alias = definitions.compiled_path(path)
+        candidates = exact.get(path, []) + (exact.get(alias, []) if alias != path else [])
+        candidates.extend(row for row, regex in patterns
+                          if regex.fullmatch(path) or (alias != path and regex.fullmatch(alias)))
+        for row in candidates:
+            hit = True
+            if row.kind == "touched":
+                touched.append((row.project, path))
+            else:
+                picks[row.project][(row.kind, row.target)].append(row)
         if not hit:
             unmatched.append(path)
     return picks, touched, unmatched
@@ -577,7 +586,12 @@ def changed_paths(root, base):
         raise Problem(f"base '{show(base)}' and HEAD have no common ancestor here{hint}", 2)
     changed = git(root, "diff", "--name-only", "-z", "--no-renames", mb, "--").stdout
     new = git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout
-    return sorted({p.decode("utf-8", "surrogateescape") for p in (changed + b"\0" + new).split(b"\0") if p}), mb
+    paths = sorted({p.decode("utf-8", "surrogateescape") for p in (changed + b"\0" + new).split(b"\0") if p})
+    for path in paths:
+        if definitions.misplaced(path) and os.path.lexists(pathlib.Path(root) / path):
+            raise Problem(f"{show(path)}: the definition pack takes only {definitions.GENERATED}<Class>"
+                          f"{definitions.DATA_SUFFIX}, so this file is in no build; move or rename it")
+    return paths, mb
 
 
 def tracked_test_files(root, projects):
@@ -605,6 +619,9 @@ def text_at(root, commit, path):
 
 def texts_at(root, commit, paths):
     """{path: its text at a commit, or None}, from one git process: a diff may change hundreds of card files."""
+    for path in paths:
+        if "\n" in path:
+            raise Problem(f"{show(path)}: cannot read a card blob with a newline in its path")
     request = "".join(f"{commit}:{path}\n" for path in paths).encode("utf-8", "surrogateescape")
     process = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], input=request, capture_output=True,
                              env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
@@ -618,7 +635,8 @@ def texts_at(root, commit, paths):
             texts[path] = None
             continue
         size = int(header[2])
-        texts[path] = out[at:at + size].decode("utf-8-sig", errors="replace")
+        blob = out[at:at + size]
+        texts[path] = blob if definitions.DATA_PATH.fullmatch(path) else blob.decode("utf-8-sig", errors="replace")
         at += size + 1
     return texts
 
@@ -757,6 +775,9 @@ def run(root, base, out, err):
             return 0
         notes = []
         selection = selection_of(lambda p: read_text(pathlib.Path(root) / p), paths, rows, projects, notes)
+        card_command = prints_card_command(root, mb, paths)
+        if not selection and not card_command:
+            raise Problem("the diff selected no tests")
         index = selected_index(root, selection)
         stale = table_source_errors(
             [r for r in rows if (r.kind != "touched") and (r.kind, r.target) in selection.get(r.project, ())], index)
@@ -775,7 +796,7 @@ def run(root, base, out, err):
               + (f", {unknown} selector(s) unmeasured" if unknown else ""), file=out)
         for line in lines:
             print(line, file=out)
-        if prints_card_command(root, mb, paths):
+        if card_command:
             print(CARDS_COMMAND if base == DEFAULT_BASE else f"{CARDS_COMMAND} {mb[:12]}", file=out)
         print(f"# {LAST_LINE}", file=out)
         return 0
@@ -795,14 +816,6 @@ def card_files(paths):
     return [p for p in paths if is_card_file(p)]
 
 
-def code_names(text):
-    """The card names a definition or factory file states: a literal, or a const of the file that a
-    [CardName(...)] points at."""
-    consts = dict(CONST_RE.findall(text))
-    names = CARD_NAME_RE.findall(text) + [consts[i] for i in NAMED_BY_RE.findall(text) if i in consts]
-    return {re.sub(r"\\(.)", r"\1", name) for name in names}
-
-
 def record_rows(path, text):
     """The data rows of a record file, without its header. A row that does not name a card is an error."""
     rows = [line for line in data_lines(text) if not line.startswith("card\tline\t")]
@@ -813,16 +826,36 @@ def record_rows(path, text):
     return rows
 
 
-def names_of(path, old, new):
+def definition_of(path, text, *, examples=False):
+    try:
+        return definitions.parse(path, text, examples=examples)
+    except ValueError as error:
+        raise Problem(str(error)) from None
+
+
+def card_source(root, path):
+    if definitions.DATA_PATH.fullmatch(path):
+        try:
+            return definitions.read_source(root, path)
+        except ValueError as error:
+            raise Problem(str(error)) from None
+    return read_text(pathlib.Path(root) / path)
+
+
+def names_of(path, old, new, identities=None):
     """The card names a changed card file is about; old or new is None when the file is not there."""
     if RECORDS_PATH.fullmatch(path):
         before, after = (collections.Counter(record_rows(path, text or "")) for text in (old, new))
         return {line.split("\t")[0] for line in (before - after) + (after - before)}
+    if DEFINED_PATH.fullmatch(path) and identities is not None:
+        return {name for identity in identities if identity is not None for name in identity.names}
     names = set()
     for text in (old, new):
         if text is None:
             continue
-        if DEFINED_PATH.fullmatch(path) or FACTORY_PATH.fullmatch(path):
+        if DEFINED_PATH.fullmatch(path):
+            names.update(definition_of(path, text).names)
+        elif FACTORY_PATH.fullmatch(path):
             names.update(code_names(text))
         else:
             try:
@@ -837,6 +870,10 @@ def borrowed_names(root, texts):
     wanted = {name for text in texts if text is not None for name in BORROWED_NAME_RE.findall(text)}
     names = set()
     for cls in sorted(wanted):
+        packed = f"{definitions.GENERATED}{cls}{definitions.DATA_SUFFIX}"
+        source = card_source(root, packed)
+        if source is not None:
+            names.update(definition_of(packed, source).names)
         for path in grep_files(root, ["-E", "-e", rf"class[[:space:]]+{cls}([^A-Za-z0-9_]|$)"], ["Majik.Core/CardData/"]):
             names.update(code_names(read_text(pathlib.Path(root) / path) or ""))
     return names
@@ -866,7 +903,7 @@ def naming_tests(root, cards, paths, projects):
     # A test may name one face of a card (CR 712, 709).
     for name in dict.fromkeys(name for card in cards for name in (card, *card.split(" // "))):
         literals += ["-e", '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"']
-    stems = sorted({pathlib.PurePosixPath(p).stem for p in paths
+    stems = sorted({definitions.class_key(p) for p in paths
                     if FACTORY_PATH.fullmatch(p) or DEFINED_PATH.fullmatch(p)})
     found = set()
     for how, patterns in ((["-F"], literals), (["-F", "-w"], [a for stem in stems for a in ("-e", stem)])):
@@ -901,17 +938,59 @@ def pool_names(root):
     return {row.get("name", row.get("Name")) for row in rows}
 
 
-def changed_cards(root, mb, paths, notes):
+def definition_identities(root, changed, before, after):
+    """Check the two inventories independently. Unchanged files are common to both."""
+    old, new = ({p: definition_of(p, texts[p]) for p in sorted(changed) if texts[p] is not None}
+                for texts in (before, after))
+    if not changed:
+        return old, new
+    raw = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", definitions.DEFINED).stdout
+    paths = {p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p}
+    common = sorted(p for p in paths - changed if DEFINED_PATH.fullmatch(p))
+    if not any(definitions.DATA_PATH.fullmatch(p) for paths in (old, new, common) for p in paths):
+        return old, new
+
+    def add(by_name, by_key, path, identity):
+        for index, keys in ((by_key, (identity.class_key,)), (by_name, sorted(identity.names))):
+            for key in keys:
+                other = index.setdefault(key.casefold(), path)
+                if other != path and (definitions.DATA_PATH.fullmatch(path) or definitions.DATA_PATH.fullmatch(other)):
+                    raise Problem(f"{show(path)} and {show(other)} both define {show(key)}")
+
+    names, keys = {}, {}
+    for path in common:
+        text = card_source(root, path)
+        if text is not None:
+            add(names, keys, path, definition_of(path, text))
+    for tree in (old, new):
+        tree_names, tree_keys = names.copy(), keys.copy()
+        for path, identity in tree.items():
+            add(tree_names, tree_keys, path, identity)
+    return old, new
+
+
+def changed_cards(root, mb, paths, notes, faces=None):
     """The cards the card files of a diff change, by their pool names, sorted. A card JSON or definition
     may name one face of a card (CR 712, 709): it is that card. A card JSON whose name is no card at all
-    (a token, a fixture) is left out with a note. Any other unknown name is kept: the filter refuses it."""
+    (a token, a fixture) is left out with a note. Unknown packed names are errors. The test filter
+    rejects other unknown names."""
+    root = pathlib.Path(root)
     found, from_json = set(), set()
     files = card_files(paths)
     before = texts_at(root, mb, files)
+    after = {p: card_source(root, p) for p in files}
+    changed = {p for p in files if DEFINED_PATH.fullmatch(p)}
+    old_defs, new_defs = definition_identities(root, changed, before, after)
+    packed_names = {name: path for tree in (old_defs, new_defs) for path, identity in tree.items()
+                    if definitions.DATA_PATH.fullmatch(path) for name in identity.names}
     for path in files:
-        old = before[path]
-        new = read_text(pathlib.Path(root) / path)
-        names = names_of(path, old, new)
+        old, new = before[path], after[path]
+        identities = (old_defs.get(path), new_defs.get(path))
+        names = names_of(path, old, new, identities)
+        if faces is not None:
+            for identity in identities:
+                if identity is not None:
+                    faces.update(identity.faces)
         if FACTORY_PATH.fullmatch(path) and not names:
             names = borrowed_names(root, (old, new))
         if FACTORY_PATH.fullmatch(path) and not names:
@@ -921,15 +1000,24 @@ def changed_cards(root, mb, paths, notes):
             from_json.update(names)
         else:
             found.update(names)
+    if changed and not (old_defs or new_defs):
+        raise Problem(f"{show(min(changed))}: could not read the changed definition")
     pool = pool_names(root)
+    by_face = collections.defaultdict(set)
+    if pool is not None and (found | from_json) - pool:
+        for full in pool:
+            if " // " in full:
+                for face in full.split(" // "):
+                    by_face[face].add(full)
     cards = set()
     for name in found | from_json:
         if pool is None or name in pool:
             cards.add(name)
             continue
-        whole = [full for full in pool if " // " in full and name in full.split(" // ")]
-        if whole:
-            cards.update(whole)
+        if name in packed_names:
+            raise Problem(f"{show(packed_names[name])}: '{show(name)}' is not a card of the pool")
+        if name in by_face:
+            cards.update(by_face[name])
         elif name in found:
             cards.add(name)
         else:
@@ -944,6 +1032,8 @@ def prints_card_command(root, mb, paths):
     try:
         return bool(changed_cards(root, mb, paths, []))
     except Problem:
+        if any(DEFINED_PATH.fullmatch(p) for p in paths):
+            raise
         return True
 
 
@@ -1019,12 +1109,16 @@ def stale_builds(root, projects):
         listing = max(lists, key=lambda f: f.stat().st_mtime_ns)
         built = listing.stat().st_mtime_ns
         listed = set()
+        pack = listing.with_name("Majik.DefinitionPack.dll")
+        pack_reference = None
         for number, line in enumerate(listing.read_text(encoding="utf-8-sig").splitlines()):
             timestamp = None
             if line.startswith("mtime|"):
                 _, timestamp, line = line.split("|", 2)
             path = os.path.normpath(line.strip())
             listed.add(os.path.normcase(path))
+            if os.path.basename(path) == pack.name and pathlib.Path(path) != pack:
+                pack_reference = path
             if not os.path.normcase(path).startswith(inside):
                 continue  # a package or the SDK: restore and build see to those
             try:
@@ -1040,6 +1134,11 @@ def stale_builds(root, projects):
                 continue
             if changed:
                 reasons[f"changed: {shown(path)}"] = None
+        if pack_reference and pack.is_file() and os.path.isfile(pack_reference):
+            # --no-dependencies can write a fresh manifest over a stale output.
+            # Compare the copied bytes even when both paths predate that manifest.
+            if not filecmp.cmp(pack, pack_reference, shallow=False):
+                reasons[f"outdated pack copy: {shown(pack)}"] = None
         found = list(sources(csproj.parent))
         for pattern in globs:
             found.extend(glob.glob(os.path.join(glob.escape(str(csproj.parent)), pattern), recursive=True))
@@ -1200,7 +1299,8 @@ def card_preflight(root, project, clauses, folder, env, runner, out, limit):
     total = sum(counts.values())
     print(f"# {project}: {total} discovered cases (limit {limit}); largest classes: {heaviest}", file=out, flush=True)
     if total > limit:
-        raise Problem(f"{project}: selection exceeds the {limit}-case limit; use --max-cases N to override")
+        raise Problem(f"{project}: selection exceeds the {limit}-case limit; commit and push, and GitHub runs "
+                      "every card (or use --max-cases N to override)")
     if not expected:
         raise Problem(f"{project}: the requested filter matches no test")
     scoped_missing = {name for name, exact in clauses.items() if exact and name not in expected}
@@ -1254,7 +1354,8 @@ def execute(root, command, env):
         shell = env.get("MAJIK_BASH")
         if not shell:
             raise Problem(f"run this through {CARDS_COMMAND}", 2)
-        command = [shell, SLOT, "--full", "card-guards.sh selected checks", "--", *command]
+        mode = ["--full", "card-guards.sh selected checks"] if command[1] == "test" else []
+        command = [shell, SLOT, *mode, "--", *command]
     return subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL).returncode
 
 
@@ -1271,18 +1372,23 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, li
         if not card_files(paths):
             raise Problem(f"no card file changed since {mb[:12]}: there is no card to run")
         notes = []
-        cards = changed_cards(root, mb, paths, notes)
+        faces = set()
+        cards = changed_cards(root, mb, paths, notes, faces)
         for note in notes:
             print(f"card-guards: {note}", file=err)
         if not cards:
             raise Problem(f"card files changed since {mb[:12]}, but no card name was found in the change")
+        if len(cards) > max(limit, MAX_CARD_CASES):
+            # Before any build or discovery: a change of the whole folder is not a card run for this PC.
+            raise Problem(f"{len(cards)} cards changed, which exceeds the {max(limit, MAX_CARD_CASES)}-case limit; "
+                          "commit and push, and GitHub runs every card (or use --max-cases N to override)")
         card_rows = [r for r in rows if r.path == CARDS]
         if not card_rows:
             raise Problem(f"the tables have no {CARDS} row")
         selection = collections.defaultdict(set)
         for row in card_rows:
             selection[row.project].add((row.kind, row.target))
-        named = naming_tests(root, cards, paths, projects)
+        named = naming_tests(root, sorted(set(cards) | faces), paths, projects)
         for found in (named, checked_families(root, projects)):
             for project, targets in found.items():
                 selection[project].update(targets)
@@ -1291,6 +1397,14 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, li
         if errors:
             raise Problem("\n".join(errors))
         stale = stale_builds(root, sorted(selection))
+        if stale and all(definitions.DATA_PATH.fullmatch(path) for path in paths):
+            # An ordinary incremental build updates the pack and its consumer copy.
+            # The pack's reference assembly is unchanged by resource edits.
+            for project in sorted(selection):
+                print(f"# refreshing {project} for changed definition data", file=out, flush=True)
+                if runner(root, ["dotnet", "build", project, "--nologo", "-v", "quiet"], env):
+                    raise Problem(f"{project} did not build")
+            stale = stale_builds(root, sorted(selection))
         if stale:
             more = [f"... and {len(stale) - 10} more"] if len(stale) > 10 else []
             raise Problem("the test builds are out of date and the runs use --no-build: build first "

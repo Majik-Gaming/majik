@@ -759,7 +759,8 @@ def repo_checks(real_rows):
 
 def launcher_checks(repo):
     root = repo.root
-    shutil.copy(HERE / "covering-tests.py", write(root, "scripts/covering-tests.py"))
+    for script in ("covering-tests.py", "card_definitions.py"):
+        shutil.copy(HERE / script, write(root, f"scripts/{script}"))
     shutil.copy(HERE / "covering-tests-selftest.py", write(root, "scripts/covering-tests-selftest.py"))
     shutil.copy(ROOT / "tools" / "covering-tests.sh", write(root, "tools/covering-tests.sh"))
     calls = root.parent / (root.name + "-calls.txt")
@@ -959,6 +960,84 @@ def card_name_cases():
     note = ct.uncovered_note([factory, "Majik.Core/Zones/Zone.cs", "docs/a.md"])
     check(note and "NOT COVERED: 1 " in note and "Zone.cs" in note, "cards: shared code is reported as not covered")
     check(ct.uncovered_note([factory, "docs/a.md"]) is None, "cards: no note for a diff of card files")
+
+
+def definition_data_cases():
+    folder = "Majik.Core/CardData/Defined/Generated"
+    cs = f"{folder}/Split.cs"
+    data = f"{folder}/Split.def.json"
+    name = 'Front, "Quoted" // Béa'
+    document = {"version": 1, "classKey": "Split", "name": name,
+                "definition": {"faces": [{"printed": {"name": 'Front, "Quoted"'}},
+                                         {"printed": {"name": "Béa"}}]}}
+    valid = json.dumps(document)
+    check(ct.card_files([data]) == [data], "definition data is a card file")
+    rows = rows_of(tsv(cs, "Majik.Core.Tests", "class", "Zones.ZoneTests", "1", "e"))
+    check(ct.select([cs], rows) == ct.select([data], rows), "definition data selects the C# coverage rows")
+    for defect in (b'\xff', "{", valid.replace('"version": 1', '"version": 2'),
+                   valid.replace('"version": 1', '"version": 1, "version": 1'),
+                   valid.replace('"classKey": "Split"', '"classKey": "Wrong"'),
+                   json.dumps({k: v for k, v in document.items() if k != "name"}),
+                   valid.replace('"printed": {', '"printed": {"name": "", ')):
+        try:
+            ct.names_of(data, None, defect)
+            check(False, f"definition data accepts {defect}")
+        except ct.Problem as error:
+            check(data in str(error), f"invalid definition data names its path: {error}")
+    check(ct.names_of(data, None, valid) == {name}, "definition data reads its canonical name")
+    check(ct.definition_of(data, valid).faces == ('Front, "Quoted"', "B\u00e9a"),
+          "definition data reads the printed names of both faces")
+    check(ct.names_of(data, valid, None) == {name}, "definition data reads deleted names")
+
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        repo = make_repo(tmp)
+        root = repo.root
+        source = write(root, cs, '[CardName("Front, \\"Quoted\\" // B\u00e9a")] class Split {}')
+        repo.commit("compiled")
+        base = repo.git("rev-parse", "HEAD").strip()
+
+        def changed():
+            paths, mb = ct.changed_paths(root, base)
+            return ct.changed_cards(root, mb, paths, [])
+
+        packed = write(root, data, valid)
+        try:
+            changed()
+            check(False, "mixed compiled and packed definitions are refused")
+        except ct.Problem as error:
+            check(cs in str(error) and data in str(error), f"mixed definitions name both paths: {error}")
+        source.unlink()
+        check(changed() == [name], "a C# to data conversion names the same card once")
+        collision_path = f"{folder}/Other.def.json"
+        collision = write(root, collision_path, valid.replace('"Split"', '"Other"'))
+        try:
+            changed()
+            check(False, "two packed registrations for one name are refused")
+        except ct.Problem as error:
+            check(data in str(error) and collision_path in str(error), f"duplicate names name both files: {error}")
+        collision.unlink()
+        borrowed = 'class F { public const string CardName = Split.CardName; }'
+        check(ct.borrowed_names(root, (None, borrowed)) == {name}, "a factory can borrow its name from data")
+        repo.commit("packed")
+        base = repo.git("rev-parse", "HEAD").strip()
+        packed.write_text(valid.replace('"faces"', '"layout": "Split", "faces"'), encoding="utf-8")
+        check(changed() == [name], "an edited definition data file names its card")
+        moved = write(root, f"{folder}/Moved.def.json", valid.replace('"Split"', '"Moved"'))
+        packed.unlink()
+        check(changed() == [name], "a renamed definition data file names its card once")
+        moved.unlink()
+        check(changed() == [name], "a deleted definition data file reads its git blob")
+        packed.write_bytes(b"{}")
+        status, out, err = repo.run(base)
+        check(status != 0 and not out and data in err, "the normal selector fails closed on malformed data")
+        packed.unlink()
+        # The pack takes Generated/<Class>.def.json only: a data file anywhere else is in no build.
+        for stray in (f"{folder}/Deeper/Split.def.json", "Majik.Core/CardData/Defined/Split.def.json",
+                      "Majik.Core/CardData/Split.def.json", f"{folder}/Split.json", f"{folder}/Other.DEF.json"):
+            file = write(root, stray, valid)
+            status, out, err = repo.run(base)
+            check(status != 0 and not out and stray in err, f"a data file the pack does not take is refused: {stray}")
+            file.unlink()
 
 
 def card_filter_of(project, targets):
@@ -1167,6 +1246,16 @@ def stale_cases():
         set_time(listing, time.time_ns())
         outside.unlink()
         check(stale() == "", f"stale: a file outside the checkout is not looked at ({stale()})")
+        pack = write(root, "Pack/bin/Debug/net10.0/Majik.DefinitionPack.dll", "new pack")
+        copy = write(root, "Majik.Core.Tests/bin/Debug/net10.0/Majik.DefinitionPack.dll", "old pack")
+        with listing.open("a", encoding="utf-8") as stream:
+            stream.write(f"{pack}\n{copy}\n")
+        set_time(listing, time.time_ns())
+        check("outdated pack copy:" in stale(), "stale: a fresh manifest cannot hide the old pack copy")
+        copy.write_bytes(pack.read_bytes())
+        set_time(listing, time.time_ns())
+        check(not stale(), "stale: refreshing the pack copy satisfies the manifest")
+
 
 
 def build_target_cases():
@@ -1290,6 +1379,9 @@ def card_run_cases():
                 return [name for name in names if any(name == t if op == "=" else t in name for op, t in terms)]
 
             def runner(_, command, environment):
+                if command[1] == "build":
+                    fake_build(root)
+                    return 0
                 listing = pathlib.Path(environment[ct.CARDS_VARIABLE])
                 cards = listing.read_text(encoding="utf-8").splitlines()
                 check(pathlib.Path(f"{listing}.card-guards").is_file(), "card run: the list carries the script's mark")
@@ -1334,6 +1426,20 @@ def card_run_cases():
             status = ct.run_card_guards(root, ct.DEFAULT_BASE, out, err, env={} if env is None else env, runner=runner,
                                         wsl=wsl, limit=limit)
             return status, calls, out.getvalue(), err.getvalue()
+
+        packed = write(root, "Majik.Core/CardData/Defined/Generated/Bea.def.json",
+                       '{"version":1,"classKey":"Bea","name":"Bea","definition":{"faces":[{"printed":{}}]}}')
+        fake_build(root)
+        later(packed)
+        status, calls, out, err = card_run(build=False)
+        check(status == 0 and calls and all(c[1] == ["Bea"] for c in calls)
+              and "# refreshing Majik.Core.Tests" in out,
+              f"card run: packed data refreshes stale outputs and runs its card ({status}, {err})")
+        packed.write_text(packed.read_text(encoding="utf-8").replace('"name":"Bea"', '"name":"Fire"'), encoding="utf-8")
+        status, calls, _, err = card_run()
+        check(status != 0 and not calls and "Bea.def.json" in err and "not a card of the pool" in err,
+              f"card run: a packed header must name a whole card, even if it names a known face ({err})")
+        packed.unlink()
 
         write(root, "Majik.Core/Zones/Zone.cs", "class Z2 {}\n")
         status, calls, _, err = card_run()
@@ -1384,6 +1490,10 @@ def card_run_cases():
         status, calls, out, err = card_run(limit=1)
         check(status != 0 and not calls and "2 discovered cases" in out and "--max-cases" in err,
               f"card run: growth gets a count and fails before either project runs ({err})")
+        with patch.object(ct, "MAX_CARD_CASES", 1):
+            status, calls, out, err = card_run(limit=1, build=False)
+        check(status != 0 and not calls and "cases" not in out and "GitHub runs every card" in err,
+              f"card run: more cards than the limit stop before any build or discovery ({err})")
         status, _, _, err = card_run(unlisted=True)
         check(status != 0 and "could not list the tests" in err, f"card run: no list of the tests fails ({err})")
         status, calls, _, err = card_run(env={"GITHUB_ACTIONS": "true"})
@@ -1436,6 +1546,7 @@ def self_test():
     repo_checks(rows)
     row_file_checks()
     card_name_cases()
+    definition_data_cases()
     card_row_cases(rows)
     card_selection_cases()
     stale_cases()
