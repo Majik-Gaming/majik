@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ultimecia, Temporal Threat	hash	0a9257be89ee905d	
+Ultimecia, Temporal Threat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Legendary Creature — Human Warlock 4/4
+Ultimecia, Temporal Threat	1	family:triggered(watched-event;When ~ enters^ tap all creatures your opponents control.)	When Ultimecia enters, tap all creatures your opponents control.
+Ultimecia, Temporal Threat	2	family:triggered(watched-event;Whenever a creature you control deals combat damage to a player^ draw a card.)	Whenever a creature you control deals combat damage to a player, draw a card.

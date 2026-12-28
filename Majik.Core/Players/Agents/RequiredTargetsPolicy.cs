@@ -88,8 +88,12 @@ public static class RequiredTargetsPolicy
     /// (CR 601.2c). These choices use the visible, legal pool.</summary>
     public static IReadOnlyList<object>? ChooseForOpponent(GameContext game, TargetRequest request)
     {
-        if (PairedDrawPolicy.Pick(game, request) is { } drawer) return drawer;
-        if (GroupTapPolicy.ChooseTarget(game, request) is { } group) return group;
+        if (request.LegalCandidates is [Player, ..])
+        {
+            var (instruction, slot) = TargetEffect.PlayerInstruction(game, request);
+            if (PairedDrawPolicy.Pick(game, request, instruction, slot) is { } drawer) return drawer;
+            if (GroupTapPolicy.ChooseTarget(game, request, instruction, slot) is { } group) return group;
+        }
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
         return BestOpposingPermanent(game, request, change);

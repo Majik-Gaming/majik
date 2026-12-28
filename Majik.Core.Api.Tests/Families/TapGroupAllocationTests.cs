@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
@@ -38,8 +39,8 @@ public sealed class TapGroupAllocationTests(ITestOutputHelper output)
         else
         {
             // The former mass tap's per-permanent commit and event path.
-            using var change = Fx.ChangeTogether(game.Alice);
-            foreach (var permanent in group) Fx.Tap(permanent, game.Alice);
+            using var change = Affecting.ChangeTogether(group);
+            foreach (var permanent in group.OfType<Permanent>()) Fx.Tap(permanent, game.Alice);
         }
         var bytes = GC.GetAllocatedBytesForCurrentThread() - start;
         return (StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount), bytes);

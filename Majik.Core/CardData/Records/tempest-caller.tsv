@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tempest Caller	hash	ab21ea64341f0172	
+Tempest Caller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Merfolk Wizard 2/3
+Tempest Caller	1	family:triggered(watched-event;When ~ enters^ tap all creatures target opponent controls.)	When this creature enters, tap all creatures target opponent controls.

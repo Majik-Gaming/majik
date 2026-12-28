@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -7,7 +8,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class TapGroupEffectGame : TriggeredEffectGame
 {
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, Permanent[]> _boards = [];
+    private sealed record Board(Permanent[] Cards, Func<Permanent?> Source);
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, Board> _boards = [];
     internal override string Id => TapGroupSpellGame.Partition;
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "tap all creatures your opponents control");
 
@@ -17,7 +19,11 @@ internal sealed class TapGroupEffectGame : TriggeredEffectGame
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
-        _boards.Add(game, TapGroupBoard.Place(game));
+        // The trigger fixture already supplies legendary creatures on both boards.
+        var extras = TapGroupBoard.Place(game, includeLegend: false);
+        var legends = game.Players.SelectMany(player => player.Zones.Battlefield.CardsView)
+            .OfType<Permanent>().Where(card => CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary));
+        _boards.Add(game, new([.. extras, .. legends], source));
         if (TapGroupBoard.Aims(words.OwnWords!))
             for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([game.Players.First(p => p != you)]);
     }
@@ -27,8 +33,13 @@ internal sealed class TapGroupEffectGame : TriggeredEffectGame
     {
         SameSeats(was, now);
         var target = game.Players.First(p => p != you);
-        foreach (var permanent in _boards.GetValue(game, _ => throw new InvalidOperationException("Tap board was not arranged.")))
-            if (permanent.IsPresentOnBattlefield && TapGroupBoard.Picks(words.OwnWords!, permanent, null, you, target))
-                Assert.Equal(firings > 0, permanent.IsTapped);
+        var board = _boards.GetValue(game, _ => throw new InvalidOperationException("Tap board was not arranged."));
+        foreach (var permanent in board.Cards)
+            if (permanent.IsPresentOnBattlefield)
+                Assert.Equal(firings > 0 && TapGroupBoard.Picks(words.OwnWords!, permanent, board.Source(), you, target), permanent.IsTapped);
+        // The entrant is the permanent that “other” leaves out (CR 109.5, 608.2h).
+        if (words.OwnWords == "tap all other creatures" && words.Trigger == "When ~ enters"
+            && board.Source() is { IsPresentOnBattlefield: true } source)
+            Assert.False(source.IsTapped);
     }
 }

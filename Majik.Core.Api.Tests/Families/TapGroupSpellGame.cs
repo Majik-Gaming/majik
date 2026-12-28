@@ -27,12 +27,13 @@ internal sealed class TapGroupSpellGame : BoardSpellGame
 /// <summary>Independent board expectations for the tap instructions in the pool.</summary>
 internal static class TapGroupBoard
 {
-    internal static Permanent[] Place(TestGame game) =>
+    internal static Permanent[] Place(TestGame game, bool includeLegend = true) =>
         [.. game.Players.SelectMany(player => new[]
         {
             "Grizzly Bears", "Silvercoat Lion", "Wind Drake", "Hill Giant", "Cloud Spirit",
             "Isamaru, Hound of Konda", "Forest", "Island", "Sol Ring",
-        }.Select(name => (Permanent)game.Place(player, name)))];
+        }.Where(name => includeLegend || name != "Isamaru, Hound of Konda")
+            .Select(name => (Permanent)game.Place(player, name)))];
 
     internal static bool OpponentOnly(string words) => words.Contains(" target opponent controls", StringComparison.Ordinal);
     internal static bool Aims(string words) => OpponentOnly(words) || words.Contains(" target player controls", StringComparison.Ordinal);

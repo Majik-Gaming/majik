@@ -54,12 +54,11 @@ public sealed class TapGroupBotInAGameTests
         var bears = Enumerable.Range(0, 6).Select(_ => (Permanent)game.Place(game.Bob, "Grizzly Bears")).ToArray();
         foreach (var bear in bears) bear.ClearSummoningSickness();
         var command = game.Place(game.Alice, "Cryptic Command", ZoneType.Hand);
-        var threat = game.Place(game.Bob, "Divination", ZoneType.Hand);
+        var threat = game.Place(game.Bob, "Inspiration", ZoneType.Hand);
         game.Place(game.Alice, "Island", ZoneType.Library);
-        game.AddMana(game.Bob, "2U");
-        game.SetTurn(game.Bob);
-        Assert.True(await game.CastAsync(game.Bob, threat));
         game.SetTurn(game.Bob, StepStateType.BeginningOfCombat);
+        game.AddMana(game.Bob, "3U");
+        Assert.True(await game.CastAsync(game.Bob, threat, game.Bob));
         game.AddMana(game.Alice, "1UUU");
         game.SetAgent(game.Alice, Bot(game, clientBot));
         var countered = game.Record<SpellCounteredEvent>();

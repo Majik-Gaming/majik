@@ -216,8 +216,9 @@ public static class ModeJudge
             || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)) return new(index, Never);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
-        var view = new View(ctx, self, mode.Targets, pools, pricedSweep, CurrentCharacteristics.HasType(card, CardType.Sorcery),
-            mode.Effect is EffectDef.CounterSpell && modal.Modes.Any(static option => GroupTapPolicy.IsGroup(option.Effect)));
+        var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
+            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery),
+            mode.Effect is EffectDef.CounterSpell && GroupTapPolicy.HasGroup(modal));
         if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
             return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.

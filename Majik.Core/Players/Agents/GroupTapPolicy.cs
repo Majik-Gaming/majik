@@ -15,6 +15,13 @@ internal static class GroupTapPolicy
     internal static bool IsGroup(EffectDef? effect) =>
         effect is EffectDef.Tap { Who: Affected.Each or Affected.ControlledByTarget };
 
+    internal static bool HasGroup(EffectDef.Modal modal)
+    {
+        for (var i = 0; i < modal.Modes.Count; i++)
+            if (IsGroup(modal.Modes[i].Effect)) return true;
+        return false;
+    }
+
     internal static bool MayActBeforeAttackers(GameContext game)
     {
         var hand = game.Self.Zones.Hand.CardsView;
@@ -22,18 +29,15 @@ internal static class GroupTapPolicy
         {
             if (hand[i] is not Card { Definition.Faces: [var face] }) continue;
             var effect = face.Spell?.Effect;
-            if (IsGroup(effect)) return true;
-            if (effect is not EffectDef.Modal modes) continue;
-            foreach (var mode in modes.Modes)
-                if (IsGroup(mode.Effect)) return true;
+            if (IsGroup(effect) || effect is EffectDef.Modal modes && HasGroup(modes)) return true;
         }
 
         var board = game.Self.Zones.Battlefield.CardsView;
         for (var i = 0; i < board.Count; i++)
         {
             if (board[i] is not Permanent { IsPresentOnBattlefield: true, Definition.Faces: [var face] }) continue;
-            foreach (var ability in face.Abilities)
-                if (ability is ActivatedAbilityDef activation && IsGroup(activation.Effect)) return true;
+            for (var j = 0; j < face.Abilities.Count; j++)
+                if (face.Abilities[j] is ActivatedAbilityDef activation && IsGroup(activation.Effect)) return true;
         }
         return false;
     }
@@ -66,15 +70,10 @@ internal static class GroupTapPolicy
         return tap.Who is Affected.Each each ? Board(game, each, game.Self, attacking) : 0;
     }
 
-    internal static IReadOnlyList<object>? ChooseTarget(GameContext game, TargetRequest request)
+    internal static IReadOnlyList<object>? ChooseTarget(GameContext game, TargetRequest request, EffectDef? effect, int slot)
     {
-        if (request.LegalCandidates is not [Player, ..] || request.CopyRetarget is not null) return null;
-        var casting = request.Effect is null
-            ? game.Stack.BeingCast.LastOrDefault(cast => cast.Caster == game.Self) : null;
-        var (effect, slot) = TargetEffect.InstructionOf(
-            request.Effect ?? (casting is null ? null : game.SpellDefinitions?.Invoke(casting.Card, game.Self)?.Effect),
-            request, request.PrintedSlot ?? request.RequirementIndex);
-        if (effect is not EffectDef.Tap { Who: Affected.ControlledByTarget held } || held.Slot != slot) return null;
+        if (request.CopyRetarget is not null
+            || effect is not EffectDef.Tap { Who: Affected.ControlledByTarget held } || held.Slot != slot) return null;
         Player? best = null;
         var bestWorth = double.NegativeInfinity;
         foreach (var candidate in request.LegalCandidates.OfType<Player>())

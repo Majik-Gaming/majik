@@ -236,8 +236,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => sorceryWindow || IsInstantSpeed(c))
-            .Where(c => !groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c)) && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c)))
             .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || TurnChangePolicy.IsForCombat(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
@@ -572,11 +571,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var self = ctx.Self;
         var candidates = self.Zones.Battlefield.GetCards()
             .SelectMany(c => c.Abilities.OfType<IActivatedAbility>())
-            .Where(a => !groupTapOnly || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
-                && GroupTapPolicy.IsGroup(frame.Effect))
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
-            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a))
+            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a)
+                && (!groupTapOnly || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
+                    && GroupTapPolicy.IsGroup(frame.Effect)))
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
