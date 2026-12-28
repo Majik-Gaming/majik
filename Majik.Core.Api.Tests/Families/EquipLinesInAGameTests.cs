@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using System.Text.RegularExpressions;
@@ -72,7 +73,7 @@ public sealed class EquipLinesInAGameTests
         var mana = KeywordLines.Mana(line.Parameters);
 
         // Paid for in its controller's main phase, it attaches; activated again, it moves.
-        using (var game = new TestGame())
+        using (var game = Table.New())
         {
             var (card, first, second, _) = Arrange(game, name);
             var equip = Equip(card, line.Parameters);
