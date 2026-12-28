@@ -2,7 +2,10 @@ using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -45,8 +48,11 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         using var game = new TestGame();
         var owner = game.Alice;
         var card = game.Game.CreateCard(owner, name);
-        return PrintedAbilities.IncludingStationSymbols(card).OfType<TriggeredAbility>().Count(AsksOnResolution);
+        return Prompts(card);
     }
+
+    private static int Prompts(ICard card) =>
+        PrintedAbilities.IncludingStationSymbols(card).OfType<TriggeredAbility>().Count(AsksOnResolution);
 
     private static bool AsksOnResolution(TriggeredAbility trigger) => trigger.OptionalPrompt is not null
         || OptionalTriggerBinder.OffersItsOwnResolutionChoice(trigger) || OffersLinkedCardChoice(trigger);
@@ -70,6 +76,27 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         notAsked.Except(Known.Keys).Should().BeEmpty(
             "a \"you may\" trigger asks its controller as it resolves (CR 603.5); list a card in Known with its item only if it cannot yet");
         Known.Keys.Except(notAsked).Should().BeEmpty("a Known card that now asks leaves the list (shrink-only)");
+    }
+
+    [Fact]
+    public void ADecodedMandatoryTriggerDoesNotSatisfyAPrintedYouMay()
+    {
+        const string name = "Zz Fixture Optional Trigger";
+        var key = DefinitionGenerator.ClassName(name);
+        using var game = new TestGame();
+
+        int BuiltPrompts(bool optional)
+        {
+            var declaration = CardDefinition.Creature(name, "{1}{U}", 2, 2)
+                .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)))
+                    { Optional = optional })
+                .Build();
+            var decoded = DefinitionText.Read(DefinitionText.Write(key, declaration), key, name);
+            return Prompts(DefinitionBuild.Build(decoded, game.Alice));
+        }
+
+        BuiltPrompts(true).Should().Be(1);
+        BuiltPrompts(false).Should().Be(0);
     }
 
     private static IReadOnlyList<TriggeredAbility> Triggers(string name)

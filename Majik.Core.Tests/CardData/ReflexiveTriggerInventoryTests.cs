@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -62,13 +64,32 @@ public sealed class ReflexiveTriggerInventoryTests
     });
 
     private static bool UsesHelper(string name) =>
-        NamedCardFactory.DeclaredDefinitionOf(name)?.Faces.Any(face => face.Abilities.Any(ability => ability is
+        (NamedCardFactory.DeclaredDefinitionOf(name) is { } definition && DeclaresReflexiveEffect(definition))
+        || FactorySources.Value.TryGetValue(name, out var source) && CallsHelper(source);
+
+    private static bool DeclaresReflexiveEffect(CardDefinition definition) =>
+        definition.Faces.Any(face => face.Abilities.Any(ability => ability is
             TriggeredAbilityDef
             {
                 Effect: EffectDef.PayAnyColoredManaForReflexiveDamage
                     or EffectDef.HandEntryWithEndStep { Delayed: EntrantAtNextEndStep.BottomThenDraw }
-            })) == true
-        || FactorySources.Value.TryGetValue(name, out var source) && CallsHelper(source);
+            }));
+
+    [Fact]
+    public void ADecodedOrdinaryPaymentDoesNotSatisfyTheReflexiveGuard()
+    {
+        var row = Repo.GetByName("Leyline Tyrant")!;
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var wrong = CardDefinition.Creature(row.Name, row.ManaCost!, 4, 4)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.MayPay(
+                new CostDef.Mana("{R}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))))
+            .Build();
+        CardDefinition Decode(CardDefinition declaration) => DefinitionText.Read(
+            DefinitionText.Write(generated.ClassName, declaration), generated.ClassName, row.Name);
+
+        DeclaresReflexiveEffect(Decode(generated.Definition)).Should().BeTrue();
+        DeclaresReflexiveEffect(Decode(wrong)).Should().BeFalse();
+    }
 
     /// <summary>Comments (line, block and XML doc) and string literals, removed
     /// before looking for a call.</summary>

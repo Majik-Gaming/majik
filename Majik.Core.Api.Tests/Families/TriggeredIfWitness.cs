@@ -43,7 +43,7 @@ internal static partial class TriggeredIfWitness
     public static bool Knows(string condition) =>
         condition is Kicked or EntrantNamesConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
-        || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal)
+        || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null;
 
@@ -99,7 +99,7 @@ internal static partial class TriggeredIfWitness
     /// <summary>Makes the words true for <paramref name="you"/> on the line games' board, which already has an artifact
     /// creature of every creature type, an enchantment, green creatures and power to spare. Only permanents that are no
     /// creature are added, so no line's "creatures you control" counts a new one.</summary>
-    public static void Arrange(TestGame game, Player you, TriggeredWords words)
+    public static void Arrange(TestGame game, Player you, TriggeredWords words, Permanent? source = null)
     {
         var condition = words.If!;
         // The attack's game runs a whole turn, which begins with no entries: they happen on the way to the attack.
@@ -113,7 +113,12 @@ internal static partial class TriggeredIfWitness
             return;
         }
 
-        if (condition == Entries) Enter(game, you, 2);
+        if (TapStatus(condition) is { } tapped)
+        {
+            if (tapped && !source!.IsTapped) source.Tap();
+            if (!tapped && source!.IsTapped) source.Untap();
+        }
+        else if (condition == Entries) Enter(game, you, 2);
         else if (condition == "you're the monarch") Crown(game, you);
         else if (condition == "you control your commander") Commander(game, you, Fixture(you, new(CardType.Enchantment, []), 0));
         else if (condition == "you have max speed") you.Speed = 4;
@@ -126,6 +131,11 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (TapStatus(condition) is { } tapped)
+        {
+            Assert.Equal(tapped, Assert.IsType<ConditionDef.SourceTapState>(frame.If).Tapped);
+            return;
+        }
         if (DeclaredAttackersAgainstYouConditionGame.Minimum(condition) is > 0 and var minimum)
         {
             Assert.Equal(new ConditionDef.DeclaredAttackersAgainstYou(minimum), frame.If);
@@ -177,6 +187,13 @@ internal static partial class TriggeredIfWitness
             Assert.True(frame.If!.Holds(source, you) == met, $"'{condition}' is {(met ? "true" : "false")} here");
         }
     }
+
+    private static bool? TapStatus(string condition) => condition switch
+    {
+        "~ is tapped" => true,
+        "~ is untapped" => false,
+        _ => null,
+    };
 
     private static bool Is(Permanent source, Thing thing) =>
         thing is { Type: CardType.Creature, Subtypes.Length: 0 } && source.GetEffectivePower() >= thing.Power;

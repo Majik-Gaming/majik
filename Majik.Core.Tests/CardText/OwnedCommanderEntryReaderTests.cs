@@ -20,7 +20,7 @@ public sealed class OwnedCommanderEntryReaderTests
         var reading = Assert.IsType<LineReading>(family.Read(row, line));
         Assert.Equal(line, family.TryRender(reading));
         var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
-        Assert.IsType<EffectDef.MayPutOwnedCommander>(frame.Effect);
+        Assert.IsType<EffectDef.PutOwnedCommander>(frame.Effect);
         Assert.False(frame.Optional);
         Assert.Equal(OwnedCommanderEntryPartition.Name, TriggeredLinePartition.OwnerOf(frame)?.Id);
         Assert.NotNull(((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name));

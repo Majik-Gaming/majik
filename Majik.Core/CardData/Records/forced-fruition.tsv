@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forced Fruition	hash	3ad498a3a20efaeb	
+Forced Fruition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Enchantment
+Forced Fruition	1	family:triggered(watched-event;Whenever an opponent casts a spell^ that player draws seven cards.)	Whenever an opponent casts a spell, that player draws seven cards.

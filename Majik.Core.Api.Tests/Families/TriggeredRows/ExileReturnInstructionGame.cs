@@ -14,6 +14,7 @@ internal sealed class ExileReturnInstructionGame : TriggerInstructionGame
 {
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
     private readonly Dictionary<TestGame, Action> _due = [];
+    private readonly Dictionary<TestGame, Permanent> _nextEndSource = [];
 
     internal override string Id => "exile-return";
 
@@ -27,8 +28,12 @@ internal sealed class ExileReturnInstructionGame : TriggerInstructionGame
         "exile up to one other target artifact. Return it to the battlefield under its owner's control at the beginning of the next end step",
     ];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
         _victims[game] = DestroyTargetInstructionGame.Victims(game, you, head, words);
+        if (head == EachPlayerStepEventGame.End && words.Contains("next end step", StringComparison.Ordinal))
+            _nextEndSource[game] = source;
+    }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
@@ -64,6 +69,9 @@ internal sealed class ExileReturnInstructionGame : TriggerInstructionGame
     internal override async Task Finish(TestGame game, Player you)
     {
         if (!_due.Remove(game, out var returned)) return;
+        // The same watched end step can exile a victim again. The delayed return is independent of the source (CR 603.7a).
+        if (_nextEndSource.Remove(game, out var source) && source.IsPresentOnBattlefield)
+            game.Leave(source, ZoneType.Exile);
         if (_victims[game].Any(victim => victim.Zone == ZoneType.Exile))
         {
             // Another player's end step is the next one, which no "your end step" ability of the source sees.

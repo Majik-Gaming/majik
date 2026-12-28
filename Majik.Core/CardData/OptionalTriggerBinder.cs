@@ -89,7 +89,7 @@ public static class OptionalTriggerBinder
             Frame.Effect: EffectDef.OptionalDiscardDraw
                 or EffectDef.DiscardThenDrawThatMany { AsksToDiscardHand: true }
                 or EffectDef.MayPutFromHand or EffectDef.HandEntryWithEndStep
-                or EffectDef.OptionalBehold or EffectDef.MayPutOwnedCommander
+                or EffectDef.OptionalBehold or EffectDef.PutOwnedCommander { Optional: true }
                 or EffectDef.ReselectAttack or EffectDef.MayPay or EffectDef.CastLesserSharedTypeFromHand,
         };
 

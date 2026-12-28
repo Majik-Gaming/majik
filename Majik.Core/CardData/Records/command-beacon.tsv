@@ -1,0 +1,5 @@
+card	line	proved by	text
+Command Beacon	hash	bdc5290825ffef1e	
+Command Beacon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Command Beacon	1	family:tap-for-mana(C)	{T}: Add {C}.
+Command Beacon	2	family:simple-activation(put-owned-commander;{T}%2C Sacrifice this land: Put your commander into your hand from the command zone.)	{T}, Sacrifice this land: Put your commander into your hand from the command zone.

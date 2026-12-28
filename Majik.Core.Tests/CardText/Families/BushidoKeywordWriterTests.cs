@@ -17,9 +17,7 @@ public sealed class BushidoKeywordWriterTests : IDisposable
 
     public void Dispose() => _generated.Dispose();
 
-    private (int Exit, string Output) Run(params string[] args) => _generated.Run(args);
-
-    private string Read(string file) => _generated.Read(file);
+    private (int Exit, string Output) Run(params string[] args) => _generated.RunData(args);
 
     [Theory]
     [InlineData("Bushido", 2)]
@@ -47,16 +45,16 @@ public sealed class BushidoKeywordWriterTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Devoted Retainer", "DevotedRetainer.cs", 1)]
-    [InlineData("Jade Avenger", "JadeAvenger.cs", 2)]
-    public void ABushidoCard_WritesItsNumberAndTheSameBytesOnASecondRun(string card, string file, int value)
+    [InlineData("Devoted Retainer", 1)]
+    [InlineData("Jade Avenger", 2)]
+    public void ABushidoCard_WritesItsNumberAndTheSameBytesOnASecondRun(string card, int value)
     {
         var first = Run("--card", card);
         first.Exit.Should().Be(0, first.Output);
         first.Output.Should().Contain("1 written");
-        var path = Path.Combine(_generated.Path, file);
+        var path = Path.Combine(_generated.Path, GeneratedFolder.DataFile(card));
         var bytes = File.ReadAllBytes(path);
-        Read(file).Should().Contain($".WithKeyword(\"Bushido\", {value})").And.NotContain($"Bushido {value}");
+        _generated.ReadDefinition(card).Faces[0].Abilities.Should().Contain(new AbilityDef.Keyword("Bushido") { Value = value });
 
         var again = Run("--card", card);
         again.Exit.Should().Be(0, again.Output);
