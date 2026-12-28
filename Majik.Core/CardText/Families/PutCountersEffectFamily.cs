@@ -90,7 +90,10 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     internal static EffectDef.PutCounters? ReadActivation(Phrase phrase, IGrammar grammar) =>
         Read(phrase, grammar, namedTargets: true);
 
-    private static EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar, bool namedTargets)
+    internal static EffectDef.PutCounters? ReadReflexive(Phrase phrase, IGrammar grammar) =>
+        Read(phrase, grammar, namedTargets: true, optionalNamedTarget: true);
+
+    private static EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar, bool namedTargets, bool optionalNamedTarget = false)
     {
         var text = phrase.Text;
         if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
@@ -119,7 +122,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         var target = distributive ? subject[EachOf.Length..] : subject;
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = target }) is not { } spec
-            || marker && !IsNamedCounterTarget(spec)
+            || marker && !IsNamedCounterTarget(optionalNamedTarget ? spec with { Min = 1 } : spec)
             || distributive != (spec.Max > 1) || TargetPhraseFamily.Print(spec) != target) return null;
         return new EffectDef.PutCounters(new Affected.Target(grammar.DeclareTarget(spec), distributive), counter, count);
     }

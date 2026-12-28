@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+activated-loot	reflexive	Baseline	passed	ActivatedLootProofTests.Baseline_EveryReadCostAndCountResolvesInOrder	-
+activated-loot	reflexive	ControlChange	passed	ActivatedLootProofTests.ControlChange_TheControllerAndNotTheOwnerPaysAndLoots	-
+activated-loot	reflexive	LastKnownInformation	passed	ActivatedLootProofTests.LastKnownInformation_TheAbilityRemainsAfterTheSourceLeaves	-
+activated-loot	reflexive	ThreeSeats	passed	ActivatedLootProofTests.ThreeSeats_OnlyTheThirdSeatPaysAndLoots	-
+activated-loot	reflexive	Replacement	passed	ActivatedLootProofTests.Replacement_AnExiledDiscardStillFires	-
+activated-loot	reflexive	Copy	passed	ActivatedLootProofTests.Copy_AControllerPaysAndLootsWithTheirOwnToken	-
