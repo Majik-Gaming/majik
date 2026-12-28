@@ -9,7 +9,8 @@ namespace Majik.Core.CardData;
 /// <list type="number">
 /// <item>a class in <c>Majik.Core</c> carries a <see cref="CardNameAttribute"/>
 /// for it (the bulk of the dispatch table — these are wired in by
-/// <c>Majik.Core.SourceGen.NamedCardFactoryGenerator</c>), or</item>
+/// <c>Majik.Core.SourceGen.NamedCardFactoryGenerator</c>),</item>
+/// <item>the definition pack supplies it, or</item>
 /// <item>it is one of the inline fallbacks hand-listed in
 /// <see cref="NamedCardFactory.Create"/> (basic lands + a few vanilla
 /// test creatures that build a runtime card directly rather than through
@@ -61,7 +62,7 @@ public static class ImplementedCardNames
     public static ImmutableHashSet<string> FactoryBackedNames => _factoryBacked.Value;
 
     /// <summary>True when <paramref name="name"/> is backed by a
-    /// <c>[CardName]</c> factory or an inline fallback.</summary>
+    /// <c>[CardName]</c> factory, a data definition or an inline fallback.</summary>
     public static bool Contains(string name) =>
         !string.IsNullOrEmpty(name) && _all.Value.Contains(name);
 

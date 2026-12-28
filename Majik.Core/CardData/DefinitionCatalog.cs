@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 
@@ -20,18 +21,17 @@ internal sealed class DefinitionCatalog
 
         if (pack.Count == 0 && (moved is null || moved.Count == 0))
         {
-            Generated = [];
             DefinitionNames = definitions;
             ContextNames = context;
             return;
         }
 
-        Generated = pack.Entries().ToArray();
+        var entries = pack.Entries().ToArray();
         var packedNames = new Dictionary<string, int>(pack.Count, StringComparer.Ordinal);
         var packedKeys = new Dictionary<string, string>(pack.Count, StringComparer.OrdinalIgnoreCase);
-        for (var slot = 0; slot < Generated.Length; slot++)
+        for (var slot = 0; slot < entries.Length; slot++)
         {
-            var (name, key) = Generated[slot];
+            var (name, key) = entries[slot];
             packedNames.Add(name, slot);
             if (!packedKeys.TryAdd(key, name))
                 throw new InvalidOperationException(
@@ -46,23 +46,26 @@ internal sealed class DefinitionCatalog
         foreach (var (name, key, origin) in registrations)
         {
             if (packedNames.TryGetValue(name, out var slot))
-                throw Overlap($"Card '{name}'", origin, name, Generated[slot].ClassKey);
+                throw Overlap($"Card '{name}'", origin, name, entries[slot].ClassKey);
             if (packedKeys.TryGetValue(key, out var otherName))
                 throw Overlap($"Class key '{key}' for '{name}'", origin, otherName, key);
         }
 
         _packedSlots = packedNames.ToFrozenDictionary(StringComparer.Ordinal);
+        var sortedNames = packedNames.Keys.ToArray();
+        Array.Sort(sortedNames, StringComparer.Ordinal);
         DefinitionNames = WithPackedNames(definitions);
         ContextNames = WithPackedNames(context);
 
-        string[] WithPackedNames(string[] names) =>
-            names.Concat(packedNames.Keys).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        string[] WithPackedNames(string[] names) => names.Length == 0 ? sortedNames
+            : names.Union(sortedNames, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
         InvalidOperationException Overlap(string identity, string origin, string name, string key) =>
             new($"{identity} is registered in {origin} and in {pack.Origin} as '{name}' ({key}).");
     }
 
-    internal (string Name, string ClassKey)[] Generated { get; }
+    internal ImmutableArray<string> PackedNames => _packedSlots?.Keys ?? [];
+    internal IEnumerable<(string Name, string ClassKey)> PackedEntries => _pack.Entries();
     internal string[] DefinitionNames { get; }
     internal string[] ContextNames { get; }
 

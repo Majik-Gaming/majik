@@ -1,4 +1,6 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
+using System.Globalization;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -44,8 +46,36 @@ public static partial class NamedCardFactory
     }
 
     internal static DefinitionCatalog WithPack(DefinitionPack pack, FrozenSet<string>? moved = null) =>
-        new(pack, CompiledDefinitionOf, GeneratedCardInventory.CompiledRegistrations(moved),
+        new(pack, CompiledDefinitionOf, pack.Count == 0 ? [] : CompiledRegistrations(moved),
             CompiledDefinitionNames, GeneratedContextCardNames, moved);
+
+    private static IEnumerable<(string Name, string Key, string Origin)> CompiledRegistrations(FrozenSet<string>? moved)
+    {
+        foreach (var name in CardNameAliases.Names)
+            yield return (name, "", $"alias for '{CardNameAliases.Resolve(name)}'");
+        // Each row is a length-prefixed name followed by a key, origin and namespace
+        // terminated by NUL.
+        for (var offset = 0; offset < CompiledReservations.Length;)
+        {
+            var colon = CompiledReservations.IndexOf(':', offset);
+            var nameStart = colon + 1;
+            var nameLength = int.Parse(CompiledReservations.AsSpan(offset, colon - offset), CultureInfo.InvariantCulture);
+            var keyStart = nameStart + nameLength;
+            var endOfKey = CompiledReservations.IndexOf('\0', keyStart);
+            var endOfOrigin = CompiledReservations.IndexOf('\0', endOfKey + 1);
+            var namespaceStart = endOfOrigin + 1;
+            var endOfNamespace = CompiledReservations.IndexOf('\0', namespaceStart);
+            offset = endOfNamespace + 1;
+            var name = CompiledReservations.Substring(nameStart, nameLength);
+            if (moved?.Contains(name) != true || !GeneratedCardInventory.IsGeneratedNamespace(
+                    CompiledReservations.AsSpan(namespaceStart, endOfNamespace - namespaceStart)))
+                yield return (name, CompiledReservations[keyStart..endOfKey], CompiledReservations[(endOfKey + 1)..endOfOrigin]);
+        }
+        foreach (var name in ImplementedCardNames.InlineFallbackNames)
+            yield return (name, "", $"inline fallback for '{name}'");
+        foreach (var name in GeneratedJsonCardNames)
+            yield return (name, "", $"legacy JSON registration for '{name}'");
+    }
 
     // Test setup can read compiled values without starting the process catalog.
     internal static CardDefinition? CompiledDeclaration(string name) => CompiledDefinitionOf(name);
@@ -56,7 +86,8 @@ public static partial class NamedCardFactory
             throw new InvalidOperationException("The process definition catalog has already been set.");
     }
 
-    internal static (string Name, string ClassKey)[] PackedNames => Catalog.Generated;
+    internal static ImmutableArray<string> PackedNames => Catalog.PackedNames;
+    internal static IEnumerable<(string Name, string ClassKey)> PackedEntries => Catalog.PackedEntries;
 
     static partial void ResolveDefinition(string name, ref CardDefinition? result, ref bool handled)
     {

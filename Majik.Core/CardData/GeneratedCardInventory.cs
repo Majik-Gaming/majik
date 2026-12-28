@@ -29,35 +29,24 @@ internal static class GeneratedCardInventory
     // left after removing the generated definitions.
     internal static ImmutableArray<Type> HandWrittenTypes => OtherTypes.Value;
 
-    internal static IEnumerable<string> RegisteredNames() =>
-        Compiled.Value.Registrations.Where(registration => !IsGenerated(registration.Type)).Select(registration => registration.Name)
-            .Concat(Source().Select(card => card.Name));
+    internal static IEnumerable<string> RegisteredNames()
+    {
+        var packed = NamedCardFactory.PackedNames;
+        var compiled = Compiled.Value.Registrations.Select(registration => registration.Name);
+        return packed.IsEmpty ? compiled : compiled.Except(packed, StringComparer.Ordinal).Concat(packed);
+    }
 
     private static IEnumerable<(string Name, string ClassKey)> Source()
     {
         var packed = NamedCardFactory.PackedNames;
-        return packed.Length == 0 ? CompiledGenerated()
-            : CompiledGenerated().ExceptBy(packed.Select(card => card.Name), card => card.Name, StringComparer.Ordinal)
-                .Concat(packed);
+        return packed.IsEmpty ? CompiledGenerated()
+            : CompiledGenerated().ExceptBy(packed, card => card.Name, StringComparer.Ordinal)
+                .Concat(NamedCardFactory.PackedEntries);
     }
 
     internal static IEnumerable<(string Name, string ClassKey)> CompiledGenerated() =>
         Compiled.Value.Registrations.Where(registration => IsGenerated(registration.Type))
             .Select(registration => (registration.Name, registration.Type.Name));
-
-    // Catalog validation uses only registrations, so it can run before the seed or any declaration is read.
-    internal static IEnumerable<(string Name, string Key, string Origin)> CompiledRegistrations(IReadOnlySet<string>? moved)
-    {
-        foreach (var name in CardNameAliases.Names)
-            yield return (name, "", $"alias for '{CardNameAliases.Resolve(name)}'");
-        foreach (var (type, name) in Compiled.Value.Registrations)
-            if (moved?.Contains(name) != true || !IsGenerated(type))
-                yield return (name, type.Name, $"compiled class {type.FullName}");
-        foreach (var name in ImplementedCardNames.InlineFallbackNames)
-            yield return (name, "", $"inline fallback for '{name}'");
-        foreach (var name in NamedCardFactory.GeneratedJsonCardNames)
-            yield return (name, "", $"legacy JSON registration for '{name}'");
-    }
 
     /// <summary>The index over a list of generated cards. A name listed twice is an error.</summary>
     internal static FrozenDictionary<string, Entry> Index(IEnumerable<(string Name, string ClassKey)> source) =>
@@ -65,7 +54,10 @@ internal static class GeneratedCardInventory
         source.ToDictionary(card => card.Name, card => new Entry(card.Name, card.ClassKey, UsesContext: true), StringComparer.Ordinal)
             .ToFrozenDictionary(StringComparer.Ordinal);
 
-    private static bool IsGenerated(Type type) => type.Namespace == DefinitionGenerator.GeneratedNamespace;
+    internal static bool IsGeneratedNamespace(ReadOnlySpan<char> ns) =>
+        ns.SequenceEqual(DefinitionGenerator.GeneratedNamespace);
+
+    private static bool IsGenerated(Type type) => IsGeneratedNamespace(type.Namespace);
 
     private static CompiledCards DiscoverCompiled()
     {

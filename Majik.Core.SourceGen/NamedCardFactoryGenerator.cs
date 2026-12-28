@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -693,6 +694,19 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
         sb.AppendLine("        _ => null,");
         sb.AppendLine("    };");
 
+        // A literal lets the catalog inspect reservations without initializing card types.
+        // Length-prefix printed names, since unlike class keys they can contain punctuation.
+        var reservations = new StringBuilder();
+        foreach (var row in map)
+        {
+            var (name, entry) = (row.Key, row.Value.Entry);
+            reservations.Append(name.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(name)
+                .Append(entry.ClassName).Append('\0')
+                .Append("compiled class ").Append(entry.FullyQualifiedName.Substring("global::".Length)).Append('\0')
+                .Append(entry.Namespace).Append('\0');
+        }
+        sb.AppendLine($"    private const string CompiledReservations = {SymbolDisplay.FormatLiteral(reservations.ToString(), true)};");
+        sb.AppendLine();
         var definitionNames = map.Where(kvp => kvp.Value.Entry.HasDefinition).Select(kvp => kvp.Key).ToList();
         sb.AppendLine($"    /// <summary>Names whose card is a <c>CardDefinition</c>.</summary>");
         sb.AppendLine($"    private static readonly string[] CompiledDefinitionNames =");
