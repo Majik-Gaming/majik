@@ -1,3 +1,5 @@
+using Majik.Core.Definitions.Metadata;
+
 namespace Majik.Core.Definitions;
 
 /// <summary>
@@ -14,6 +16,7 @@ public sealed record FaceDef : IDefinitionData
         Printed = printed;
         Abilities = abilities;
         Spell = spell;
+        EntryStatics = EntryStaticAbilities.Of(abilities);
 
         var setters = abilities.OfType<FrameDef>().Select(frame => frame.Sets).OfType<ChoiceSlot>().ToList();
         var readers = abilities.OfType<FrameDef>().SelectMany(frame => frame.Reads)
@@ -33,6 +36,15 @@ public sealed record FaceDef : IDefinitionData
     public Seq<Layers.AbilityDef> Abilities { get; }
 
     public SpellDef? Spell { get; }
+
+    [DefinitionDerived("The constructor compiles the battlefield statics from Abilities.")]
+    internal EntryStaticAbilities EntryStatics { get; }
+
+    // The derived layer data is cached on the face and adds nothing to its identity.
+    public bool Equals(FaceDef? other) =>
+        other is not null && Printed == other.Printed && Abilities.Equals(other.Abilities) && Spell == other.Spell;
+
+    public override int GetHashCode() => HashCode.Combine(Printed, Abilities, Spell);
 
     /// <summary>The spell of an inset face with no card at hand (<see cref="CardData.Adventures.AdventureSpec.Of"/>):
     /// a cast binds it to its card instead.

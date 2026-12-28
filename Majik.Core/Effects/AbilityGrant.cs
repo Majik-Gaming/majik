@@ -297,7 +297,8 @@ internal sealed class AbilityGrant
             if (ability is TriggeredAbility given) given.IsGranted = true;
             // CR 603.2 — a granted triggered ability triggers like any other: the
             // bearer changes no zone as it gains it, so the trigger manager's
-            // binding by zone never sees it (#4942).
+            // binding by zone never sees it (#4942). Keep registrations on phased-out
+            // bearers so the same ability can resume when the bearer phases in.
             if (ability is ITriggeredAbility triggered
                 && triggered.ActiveZones.Contains(bearer.Zone)
                 && (manager ?? (bearer.Controller ?? bearer.Owner)?.Game?.Services.Triggers ?? TriggerManagerRegistry.Get())

@@ -338,7 +338,10 @@ public readonly record struct TargetEffect(
     private static TargetEffect OfAura(ICard card, TargetRequest request) =>
         request.Description is "target player" or "target opponent" ? new(PlayerAuraPolarity(card))
         : request.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase) ? Unknown
-        : new(AuraCache.GetOrAdd((card.Name, false), static (key, card) =>
+        : new(PermanentAuraPolarity(card));
+
+    internal static TargetPolarity PermanentAuraPolarity(ICard aura) =>
+        AuraCache.GetOrAdd((aura.Name, false), static (key, card) =>
         {
             if (card is Card { Definition.Faces: [var face, ..] } && OfStatics(face) is { } defined) return defined;
             var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText ?? "", "");
@@ -350,7 +353,7 @@ public readonly record struct TargetEffect(
                     harm |= Weakens(Signed(m.Groups[1].Value, m.Groups[2].Value), Signed(m.Groups[3].Value, m.Groups[4].Value));
             }
             return harm ? TargetPolarity.Harmful : TargetPolarity.Beneficial;
-        }, card));
+        }, aura);
 
     // -N/-N, or toughness given up for no more power than that (+2/-2 is a removal).
     private static bool Weakens(int power, int toughness) =>

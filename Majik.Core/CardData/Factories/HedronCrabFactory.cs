@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// One of Modern Mill's pillar one-drops — every fetch / shockland trigger
 /// nets a free mill 3. Same landfall trigger predicate as
 /// <see cref="TirelessProvisionerFactory"/> /
-/// <see cref="TirelessTrackerFactory"/>; the resolve body mills via
+/// <c>Tireless Tracker</c>; the resolve body mills via
 /// <see cref="MillAction.Apply"/> (CR 701.13) with a 1..1 target-player
 /// TargetRequest in the Bojuka-Bog shape.
 ///

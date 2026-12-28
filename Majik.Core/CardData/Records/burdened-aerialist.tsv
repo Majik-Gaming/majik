@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burdened Aerialist	hash	6181e0318a485d27	
+Burdened Aerialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Pirate 3/1
+Burdened Aerialist	1	family:treasure(you;1;this enters)	When this creature enters, create a Treasure token.
+Burdened Aerialist	2	family:triggered(watched-event;Whenever you sacrifice a token^ ~ gains flying until end of turn.)	Whenever you sacrifice a token, this creature gains flying until end of turn.

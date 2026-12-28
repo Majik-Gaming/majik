@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodbriar	hash	c926d0577afc6861	
+Bloodbriar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Plant Elemental 2/3
+Bloodbriar	1	family:triggered(watched-event;Whenever you sacrifice another permanent^ put a +1/+1 counter on ~.)	Whenever you sacrifice another permanent, put a +1/+1 counter on this creature.

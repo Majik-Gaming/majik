@@ -636,7 +636,8 @@ public partial class ZoneService
     /// Called only by the one procedure for leaving the game
     /// (<see cref="Majik.Core.Game.Game.Leave(Player, Majik.Core.Game.LeaveReason)"/>).
     /// </summary>
-    internal void RemoveFromGame(IReadOnlyList<Card> objects, IReadOnlyList<Majik.Core.Stack.CastInProgress> proposals)
+    internal void RemoveFromGame(IReadOnlyList<Card> objects, IReadOnlyList<Majik.Core.Stack.CastInProgress> proposals,
+        Action removeOtherOwnedObjects)
     {
         var announcements = new List<Announcement>();
         // CR 702.26k. Remove a phased-out object with its owner without
@@ -649,7 +650,11 @@ public partial class ZoneService
                     && !proposals.Any(p => ReferenceEquals(p.Card, card))))
                 announcements.Add(Occurrence(card, card.Zone, ZoneType.None));
         MatchDepartures(announcements);
-        using (Triggers?.Layers?.ChangeTogether()) CommitDepartures(objects, announcements);
+        using (Triggers?.Layers?.ChangeTogether())
+        {
+            CommitDepartures(objects, announcements);
+            removeOtherOwnedObjects();
+        }
 
         // CR 603.10a — one event: they left together (CR 800.4a).
         AnnounceTogether(announcements);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pirate Peddlers	hash	da7ab46ebb98ccad	
+Pirate Peddlers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Pirate 2/2
+Pirate Peddlers	1	family:combat-keyword(deathtouch)	Deathtouch
+Pirate Peddlers	2	family:triggered(watched-event;Whenever you sacrifice another permanent^ put a +1/+1 counter on ~.)	Whenever you sacrifice another permanent, put a +1/+1 counter on this creature.

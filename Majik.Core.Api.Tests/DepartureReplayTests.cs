@@ -8,7 +8,10 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -35,6 +38,61 @@ public sealed class DepartureReplayTests
 
     private static async Task Keep(GameFacade table, int seat) =>
         await table.SubmitAsync(new MulliganCommand(true) { PlayerId = table.Seats[seat].Id }).WaitAsync(HangGuard.Bound);
+
+    [Fact]
+    public async Task LossesFromTheSameResolutionKeepTheirOrderInAForkAndReplay()
+    {
+        static LiveTable Build()
+        {
+            var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears"]),
+                new Seat(Hand: ["Earthquake"], Battlefield: ["Mountain", "Mountain", "Mountain", "Hill Giant"]),
+                new Seat(Battlefield: ["Centaur Courser"]), new Seat());
+            using var scope = table.Facade.Game.EnterScope();
+            ((Card)table.In(table.Bob, ZoneType.Battlefield, "Hill Giant")).ChangeController(table.Carol);
+            ((Card)table.In(table.Carol, ZoneType.Battlefield, "Centaur Courser")).ChangeController(table.Bob);
+            Fx.LoseLife(table.Bob, 18);
+            Fx.LoseLife(table.Carol, 18);
+            table.KeepOpeningHands = true;
+            return table;
+        }
+
+        var table = Build();
+        using var live = table.Facade;
+        var quake = table.In(table.Bob, ZoneType.Hand, "Earthquake");
+        GameSnapshot? before = null;
+        SandboxGame? fork = null;
+        table.Observe = prompt =>
+        {
+            if (before is not null || live.LiveStack.Count != 1 || quake.Zone != ZoneType.Stack
+                || !prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) return;
+            before = Save(live);
+            fork = SandboxGame.From(live.Seats, new GameRandom(Seed), _ => new ScriptedAgent { PlainAnswers = true },
+                liveStack: live.LiveStack, liveTurnState: live.Game.Services.TurnState);
+        };
+        await table.RunAsync(_ => null, p => p.LegalActions?.CastableCardIds.Contains(quake.InstanceId) == true
+            ? LiveTable.Cast(quake, 2) : null, firstPlayerSlot: 1);
+        Assert.Empty(table.Problems);
+        Assert.NotNull(fork);
+        Assert.NotNull(before);
+        fork.Driver.SetPosition(fork.Game.Players[1], 1, StepStateType.PreCombatMain);
+        using (fork.Driver.Open())
+            await fork.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
+        Assert.Equal(new[] { 1, 1 }, fork.Game.Departures.Select(d => d.Order));
+        Assert.Equal(new[] { 1, 1 }, live.Game.Departures.Select(d => d.Order));
+        Assert.Equal(new[] { 1, 1, 3, 3 }, live.Standing.Rows.Select(row => row.Place));
+        Assert.Equal(live.Standing.Rows.Select(row => row.Place),
+            live.GetStateFor(live.Alice.Id)!.Standing!.Rows.Select(row => row.Place));
+
+        using var replay = await GameFacade.FromSnapshot(before, () => Build().Facade).WaitAsync(HangGuard.Bound);
+        Assert.Empty(replay.Game.Departures);
+        Assert.Equal(1, replay.LiveStack.Count);
+        while (replay.Game.Departures.Count == 0)
+        {
+            var holder = Assert.Single(replay.Seats, p => replay.RemoteAgentOf(p.Id).HasPending);
+            await replay.SubmitAsync(new PassPriorityCommand { PlayerId = holder.Id }).WaitAsync(HangGuard.Bound);
+        }
+        Assert.Equal(Position(live), Position(replay));
+    }
 
     [Theory]
     [InlineData(false)]

@@ -148,10 +148,11 @@ words the line calls its Saga by, along with any target slots. Its chapter
 abilities carry a program (`TriggerProgram.OfChapter`), so a fork carries
 the announced chapter and its targets. The trigger chooses its targets on
 announcement and rechecks them on resolution (CR 603.3d, 608.2b).
-`ChapterLineFamily` admits the proved graveyard exile with one player target
-and the proved destroy and exile instructions with one required battlefield
-target. A Saga's controller sacrifices it only after its last pending or
-stacked chapter leaves (CR 704.5s, 715.4).
+A chapter with an optional target still goes on the stack when its controller
+chooses none. Grouped numerals yield separate abilities, each with its own
+choice of target (CR 603.3d, 715.2c). A Saga's controller sacrifices it only
+after its last pending or stacked chapter leaves (CR 704.5s, 715.4). A delayed
+return already created by a chapter can resolve after that sacrifice (CR 603.7).
 
 Class and Case faces are read the same way, by the sections the line splitter
 gives (`PrintedClassAndCaseFaces`). A `ClassLevelDef` is one level bar: its

@@ -25,6 +25,9 @@ public abstract record FrameDef : AbilityDef, IDefinitionData
     /// <summary>Make the runtime ability on the card being built.</summary>
     internal abstract void Materialize(FrameBuildContext context);
 
+    /// <summary>The static effects of this frame that can apply to its prospective battlefield object.</summary>
+    internal virtual IEnumerable<AbilityDef.Static> EntryStatics => [];
+
     /// <summary>The links this ability reads (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Reads => [];
 

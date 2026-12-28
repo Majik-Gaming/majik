@@ -75,7 +75,8 @@ internal static class RetainedZoneQuestions
             ("Majik.Core.Effects.CopyGifts", "AwaitsEntry") => "copy waits for physical entry",
             ("Majik.Core.Effects.ControlGrant", "Settle") => "control handback may occur while phased out",
             ("Majik.Core.Effects.DefinedEffect", "StillUnderControl") => "duration expiration on the retained object",
-            ("Majik.Core.Effects.StaticAbilityEffect", "HasEnded" or "NoteRegistered") =>
+            ("Majik.Core.Effects.StaticAbilityEffect", "HasEnded" or "NoteRegistered") or
+                ("Majik.Core.Effects.TorporOrbStaticEffect", "SyncSuppression") =>
                 "registration lifetime survives phasing",
             ("Majik.Core.CardData.Factories.EldraziMimicFactory", _) when receiverSymbol is ILocalSymbol { Name: "src" } =>
                 "named entrant's characteristics need a last known read",
@@ -89,10 +90,8 @@ internal static class RetainedZoneQuestions
             ("Majik.Core.Definitions.ConditionDef.SourceWasKicked", "WasKicked") =>
                 "conditional read needs the last known object",
             ("Majik.Core.Stack.Stack", "NameSourceObject") => "stack entry records source identity",
-            ("Majik.Core.Abilities.TriggeredAbility", "SourceController") or
-                ("Majik.Core.Abilities.TriggeringObject", "Defender") or
-                ("Majik.Core.Abilities.ResolutionContext", "IsStillThatPermanent" or "SnapshotSharedSlotControllers") =>
-                "slice 2b must choose live presence or last known identity",
+            ("Majik.Core.Abilities.ResolutionContext", "IsRetainedPermanent") =>
+                "records whether a duration's departure event occurred or an action physically moved its operand",
             ("Majik.Core.Api.StateSnapshotter", _) => "slice 5 must choose retained public state and last known characteristics",
             ("Majik.Core.Api.RemoteAgent", _) => "slice 2b and slice 5 must choose action eligibility or retained public state",
             _ => null,

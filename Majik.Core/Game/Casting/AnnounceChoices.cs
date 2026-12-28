@@ -429,23 +429,15 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             var most = largestTargetCount;
             var mana = new ManaAvailability(PaymentContext.For(caster));
             var spend = CastSpend.For(card, caster, alternativeCost, mergedAdditional);
-            var stopped = false;
-            var suggested = CostReduction.LargestAffordableX(card, caster, ctx.AllPlayers, Probe, upTo: most,
-                alternativeCost, mergedAdditional, ctx.ActivePlayer, maximum: most);
+            var suggested = CostReduction.LargestAffordableX(card, caster, ctx.AllPlayers,
+                total => mana.CanPayWithAnySource(total, spend, card), upTo: most,
+                alternativeCost, mergedAdditional, ctx.ActivePlayer, out var stopped, maximum: most);
             number = number with
             {
                 Max = most,
                 CanPayAmount = x => x <= most,
                 Suggested = stopped ? null : suggested ?? 0,
             };
-
-            bool Probe(ManaCost total)
-            {
-                if (stopped) return false; // This suggestion will be discarded.
-                var result = mana.CanPayWithAnySource(total, spend, card);
-                stopped = result == ManaAffordability.Stopped;
-                return result == ManaAffordability.Payable;
-            }
         }
         return await AgentDecisions.Of(agent).Ask(number, ct);
     }

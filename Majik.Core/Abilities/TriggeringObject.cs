@@ -64,7 +64,7 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
     /// one stays in the event and the turn's record.</summary>
     internal TriggeringAttack Now(Combat.CombatState? combat)
     {
-        if (Attacker is not { } attacker || combat?.ReselectedBy(attacker) is not { } now) return this;
+        if (Attacker is not { } attacker || combat?.ChangedTargetOf(attacker) is not { } now) return this;
         return this with
         {
             DefendingPlayer = now.DefendingPlayer,
