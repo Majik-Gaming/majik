@@ -20,7 +20,7 @@ internal sealed class SelfTriggerCreatureTokenRow : TriggerOwnEventRow
         {
             When: TriggerDef.EntersSelf or TriggerDef.DiesSelf or TriggerDef.AttacksSelf { While: null }
                 or TriggerDef.EntersOrAttacksSelf or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer },
-            Effect: EffectDef.CreateCreatureTokens { EachPlayer: false, Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens,
+            Effect: EffectDef.CreateCreatureTokens { EachPlayer: false, Fate: null, Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens,
         }
         // The Spider of its own partition, whatever its trigger.
         && !CreatureTokenEffectFamily.IsFixedReachSpider(tokens)

@@ -30,12 +30,12 @@ public sealed partial class VariableBodyTokensInAGameTests
         var made = Assert.IsType<EffectDef.CreateCreatureTokens>(frame.Effect);
         Assert.IsType<QuantityDef.TriggeringCastManaSpent>(made.BodySize);
         Assert.Equal((name, name is not null), (made.Named, made.Legendary));
-        Assert.NotNull(made.HasteUntilEndOfTurn);
-        Assert.NotNull(made.ExileAtNextEndStep);
+        Assert.NotNull(made.GrantedHaste);
+        Assert.NotNull(made.Fate);
         Assert.DoesNotContain("Haste", made.Keywords);
         Assert.Equal($"create {token}", Grammar.Engine.Start().Render(NodeKind.Effect, made));
         var source = Assert.IsType<string>(made.SourceIn(new DefinitionSourceWriter("Token Witness")));
-        foreach (var property in new[] { "BodySize = ", "HasteUntilEndOfTurn = ", "ExileAtNextEndStep = " }) Assert.Contains(property, source);
+        foreach (var property in new[] { "BodySize = ", "GrantedHaste = ", "Fate = " }) Assert.Contains(property, source);
         Assert.Equal(name is not null, source.Contains("Legendary = true", StringComparison.Ordinal));
 
         using var game = CastWithTargetsInAGameTests.Table(4);

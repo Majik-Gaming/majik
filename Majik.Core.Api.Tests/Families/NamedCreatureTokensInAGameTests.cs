@@ -233,7 +233,7 @@ public sealed partial class NamedCreatureTokensInAGameTests
         var tokens = Read(words);
         Assert.Equal(name, tokens.Named);
         Assert.Equal(name is not null, tokens.Legendary);
-        Assert.Equal(haste, tokens.HasteUntilEndOfTurn);
+        Assert.Equal(haste is { } reference ? new CreatedTokenHaste(reference, UntilEndOfTurn: true) : null, tokens.GrantedHaste);
         Assert.DoesNotContain("Haste", tokens.Keywords);
         Assert.Equal(words, Grammar.Engine.Start().Render(NodeKind.Effect, tokens));
         var source = Assert.IsType<string>(tokens.SourceIn(new DefinitionSourceWriter("Token Witness")));
@@ -243,7 +243,7 @@ public sealed partial class NamedCreatureTokensInAGameTests
             Assert.Contains("Legendary = true", source, StringComparison.Ordinal);
         }
         if (haste is not null)
-            Assert.Contains($"HasteUntilEndOfTurn = CreatedTokenHasteReference.{haste}", source, StringComparison.Ordinal);
+            Assert.Contains($"GrantedHaste = new CreatedTokenHaste(CreatedTokenHasteReference.{haste}, true)", source, StringComparison.Ordinal);
     }
 
     [Theory]

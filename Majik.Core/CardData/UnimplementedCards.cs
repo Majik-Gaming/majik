@@ -96,7 +96,6 @@ public static class UnimplementedCards
         ["Bone-Cairn Butcher"] = new(4446, "Attacking tokens you control have deathtouch."),
         ["Calamity, Galloping Inferno"] = new(4446, "Whenever Calamity attacks while saddled, choose a nonlegendary creature that saddled it this turn and create a tapped and attacking token that's a copy of it. Sacrifice that token at the beginning of the next end step. Repeat this process once."),
         ["Captain's Claws"] = new(4446, "Whenever equipped creature attacks, create a 1/1 white Kor Ally creature token that's tapped and attacking."),
-        ["Fire Navy Trebuchet"] = new(4446, "Whenever you attack, create a 2/1 colorless Construct artifact creature token with flying named Ballistic Boulder that's tapped and attacking. Sacrifice that token at the beginning of the next end step."),
         ["Flamerush Rider"] = new(4446, "Whenever this creature attacks, create a token that's a copy of another target attacking creature and that's tapped and attacking. Exile the token at end of combat."),
         ["Ghalta and Mavren"] = new(4446, "Create a tapped and attacking X/X green Dinosaur creature token with trample, where X is the greatest power among other attacking creatures."),
         ["Hanweir, the Writhing Township"] = new(4446, "Whenever Hanweir attacks, create two 3/2 colorless Eldrazi Horror creature tokens that are tapped and attacking."),

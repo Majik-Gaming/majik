@@ -15,5 +15,5 @@ public static partial class DaringPiracy
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{R}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.BeginningOfCombat),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Red, Seq.Of(CardSubtype.Pirate), Seq.Of("Menace", "Haste"))
-            { ExileAtNextEndStep = TokenExileReference.It }));
+            { Fate = new TokenFate(TokenFateAction.Exile, TokenFateTiming.NextEndStep, TokenFateReference.It) }));
 }

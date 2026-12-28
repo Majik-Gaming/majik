@@ -35,6 +35,8 @@ public static class SacrificeSituation
         CombatDeath = 16,
         /// <summary>Control of it ends this turn, and it has done its attacking.</summary>
         GoesBack = 32,
+        /// <summary>A delayed ability takes this token at the end of the combat or turn, and it has done its fighting.</summary>
+        BriefToken = 64,
     }
 
     private static Regex Rx(string pattern) =>
@@ -42,7 +44,8 @@ public static class SacrificeSituation
 
     /// <summary>Whether <paramref name="permanent"/> will leave its controller if nobody answers: an
     /// opponent's object on the stack destroys, exiles, bounces, shrinks or deals lethal damage to it, it dies in this
-    /// combat for nothing, or it was borrowed for the turn and has attacked. Whatever is not read (a condition, a
+    /// combat for nothing, it was borrowed for the turn and has attacked, or it is a token made for this combat or turn that
+    /// has done its fighting. Whatever is not read (a condition, a
     /// choice of modes) dooms nothing.</summary>
     public static bool IsDoomed(Permanent permanent) => WhatTakes(permanent) != Leaving.No;
 
@@ -52,7 +55,7 @@ public static class SacrificeSituation
         var taking = WhatTakes(permanent);
         return taking != Leaving.No && keyword.ToLowerInvariant() switch
         {
-            "indestructible" => (taking & (Leaving.TargetedRemoval | Leaving.SweptIntoExile | Leaving.GoesBack)) == 0,
+            "indestructible" => (taking & (Leaving.TargetedRemoval | Leaving.SweptIntoExile | Leaving.GoesBack | Leaving.BriefToken)) == 0,
             // CR 608.2b — the target is illegal when it would resolve.
             "hexproof" or "shroud" => (taking & ~(Leaving.TargetedDestruction | Leaving.TargetedRemoval)) == 0,
             _ => false,
@@ -79,7 +82,12 @@ public static class SacrificeSituation
         var taking = Leaving.No;
         if (!game.Services.Stack.IsEmpty)
             foreach (var entry in game.Services.Stack.GetAll())
+            {
+                if (entry is DelayedTriggeredAbility delayed && BriefTokenPolicy.Takes(delayed, permanent))
+                    taking |= Leaving.BriefToken;
                 if (!ReferenceEquals(entry.Controller, controller)) taking |= TakenBy(entry, permanent);
+            }
+        if (BriefTokenPolicy.HasServed(permanent)) taking |= Leaving.BriefToken;
         if (DiesInCombatForNothing(permanent, game.Combat)) taking |= Leaving.CombatDeath;
         if (permanent.IsTapped && !ReferenceEquals(permanent.Owner, controller)
             && game.Combat is not { CombatDamageDealt: false }

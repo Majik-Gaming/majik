@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Stargazer, Here and There	hash	f765b9e6687e205f	
+U.S.S. Stargazer, Here and There	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact — Spacecraft 4/3
+U.S.S. Stargazer, Here and There	1	family:station()	Station
+U.S.S. Stargazer, Here and There	2	family:station-symbol(6|4/3|1|family:combat-keyword(flying))	6+ | Flying
+U.S.S. Stargazer, Here and There	3	CreatedTokenFateInAGameTests.StargazerAttacksWithItsTokenOnlyWhenStationed, family:station-symbol(6|-|0|family:triggered(watched-event;Picard Maneuver — Whenever ~ attacks^ create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat.))	Picard Maneuver — Whenever U.S.S. Stargazer attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat.
