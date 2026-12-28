@@ -48,6 +48,7 @@ internal static class EmptySpellRule
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
+        if (canWaitForOwnMain && CastJudge.WaitsForPhasingEntry(ctx, card)) return true;
         if (canWaitForOwnMain && announced is { } definition && CastJudge.WaitsForOwnMainBonus(ctx, card, definition))
             return true;
         var fixedX = freeX ?? (free && alternative is null ? 0 : null);

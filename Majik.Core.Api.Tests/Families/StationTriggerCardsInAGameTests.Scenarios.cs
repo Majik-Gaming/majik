@@ -33,6 +33,7 @@ public sealed partial class StationTriggerCardsInAGameTests
         Dreadnought => new StationTriggerCardsInAGameTests().DawnsireOnlyTriggersAtTen(seats, "creature"),
         Seedship => new StationTriggerCardsInAGameTests().SeedshipOffersACreatureOnlyWhenStationed(seats, true),
         Vessel => new StationTriggerCardsInAGameTests().VesselPaysForArtifactsAndTriggersOnlyOnCasts(seats),
+        ResearchCraft => new StationTriggerCardsInAGameTests().ResearchCraftDrawsThenChargesAndCountsItsArtifacts(seats),
         _ => throw new InvalidOperationException($"No station trigger game for {name}."),
     };
 

@@ -54,9 +54,10 @@ internal sealed class JoinedRow : TriggerInstructionRow
     private static bool MayJoinIndependently(EffectDef step) => step is not EffectDef.Instructions
         && (TriggerProduct.InstructionOf(step) is { } row ? row.Joins(step) : JoinsWithoutARow(step));
 
-    // Discard and mill have no row of one instruction: a lone line of one is another reader's.
-    private static bool JoinsWithoutARow(EffectDef step) => step is EffectDef.Discard or EffectDef.Mill
-        && OrderedSteps.Independent(step);
+    // Discard, mill and source markers have other readers for their standalone lines.
+    private static bool JoinsWithoutARow(EffectDef step) =>
+        step is EffectDef.Discard or EffectDef.Mill && OrderedSteps.Independent(step)
+        || SourceCountersRow.IsMarkerPlacement(step);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets)
     {
@@ -83,7 +84,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
         var it = Referent.None;
         foreach (var step in joined.Steps)
         {
-            var asks = TriggerProduct.InstructionOf(step)?.Needs(step) ?? TriggerOffer.None;
+            var asks = TriggerProduct.InstructionOf(step)?.Needs(step)
+                ?? (SourceCountersRow.IsMarkerPlacement(step) ? TriggerOffer.SourcePermanent : TriggerOffer.None);
             // An earlier step said what "it" is, not the event. The source still has to be a permanent (CR 400.7).
             if (it == Referent.Source) asks &= ~TriggerOffer.It;
             needs |= asks;
@@ -122,6 +124,6 @@ internal sealed class JoinedRow : TriggerInstructionRow
             TriggerProduct.RenderOwnWords(step, renderer) ?? renderer.Render(NodeKind.Effect, step);
 
         public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets) => MayJoinIndependently(step)
-            || IsGroupPump(step) || SourceCountersRow.IsMarkerPlacement(step) || CreatureTokensRow.CountsSourceCounters(step);
+            || IsGroupPump(step) || CreatureTokensRow.CountsSourceCounters(step);
     }
 }

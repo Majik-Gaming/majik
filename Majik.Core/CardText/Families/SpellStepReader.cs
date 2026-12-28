@@ -97,7 +97,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         || words.StartsWith("destroy ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("exile ", StringComparison.OrdinalIgnoreCase)
         || words.StartsWith("return ", StringComparison.OrdinalIgnoreCase)
-        || words.Contains(" deals ", StringComparison.Ordinal);
+        || words.Contains(" deals ", StringComparison.Ordinal)
+        || PhaseOutEffectFamily.HasWords(words);
 
     // Pumps, with or without a grant, counters and tapping a target.
     private static bool ChangesACreature(string words) =>
@@ -117,6 +118,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         or EffectDef.PutCounters
         or EffectDef.Tap
         or EffectDef.CounterSpell
+        or EffectDef.PhaseOut
         // A pump and a grant of one sentence about one subject.
         || effect is EffectDef.Sequence { Steps: var steps } && steps.All(HasJoinedGames);
 
