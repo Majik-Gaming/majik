@@ -346,10 +346,7 @@ damage, with the ability's source dealing it through the damage funnel
 
 A draw instruction settles count replacements before processing its individual draws. The drawing player orders
 the applicable single-draw replacements and answers any optional offer before the library card is seen.
-A substitute instruction finishes before the next draw. Its own draws inherit the replacements already
-considered for that event, and the next original draw starts with only the count replacement history.
-Only an actual draw updates the turn count, publishes its event and returns a card to the original instruction
-(CR 121.2, 121.6, 614.5–6, 616.1).
+The selected replacement finishes before the next draw (CR 121.2, 121.6, 614.5–6, 616.1).
 
 ### Draw triggers
 

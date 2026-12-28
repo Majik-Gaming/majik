@@ -94,15 +94,26 @@ public sealed class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
-    /// <summary>Whether a draw by <paramref name="player"/> from an empty library would be replaced by something that
-    /// keeps them in the game (CR 614.11, 704.5b).</summary>
+    /// <summary>Forecast whether a later draw from an empty library can save <paramref name="player"/>
+    /// (CR 614.11, 704.5b). Sources and draw prohibitions are checked in the current position (CR 614.17).</summary>
     public bool SavesFromEmptyLibrary(Player player)
     {
-        if (!Has<DrawCardIntent>()) return false;
-        var draw = new DrawCardIntent(player);
-        var eligible = ApplicableNow(draw, Array.Empty<object>());
-        return eligible is { Count: > 0 } && !eligible[0].IsProhibition
-            && eligible.Exists(effect => SavesFromEmptyLibrary(effect, player));
+        DrawCardIntent? draw = null;
+        var saves = false;
+        foreach (var raw in _effects)
+        {
+            if (raw is not IReplacementEffect<DrawCardIntent> effect || ItsAbilityIsLost(raw)) continue;
+            if (effect.IsProhibition)
+            {
+                if (effect.Applies(draw ??= new DrawCardIntent(player), [])) return false;
+            }
+            else if (!saves && (effect is not Definitions.FaceReplacement<DrawCardIntent> face
+                || face.IsAvailableFor(draw ??= new DrawCardIntent(player))))
+            {
+                saves = SavesFromEmptyLibrary(effect, player);
+            }
+        }
+        return saves;
     }
 
     private static bool SavesFromEmptyLibrary(IReplacementEffect<DrawCardIntent> effect, Player player) =>

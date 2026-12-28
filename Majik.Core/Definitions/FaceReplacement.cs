@@ -31,6 +31,10 @@ internal sealed class FaceReplacement<TIntent>(
     public string? SourceName => card.Name;
 
     public bool Applies(TIntent intent, IReadOnlyList<object> history) =>
+        IsAvailableFor(intent) && effect.Applies(intent, history);
+
+    // The face and attached ability can be checked without judging the effect's event condition.
+    internal bool IsAvailableFor(TIntent intent) =>
         card is not Permanent { IsFaceDown: true } and not Permanent { IsPhasedOut: true } && (requirement is null || card.HasAttachedAbility(requirement))
         && FaceOrdinal == (intent switch
         {
@@ -39,7 +43,7 @@ internal sealed class FaceReplacement<TIntent>(
                 && move.FromZone != ZoneType.Battlefield => move.EnteringFaceOrdinal,
             FaceTurnIntent turn when ReferenceEquals(turn.Permanent, card) => turn.ToBackFace ? 1 : 0,
             _ => card.UpFaceOrdinal,
-        }) && effect.Applies(intent, history);
+        });
 
     public bool OneShot => effect.OneShot;
     public ReplacementStep Step => effect.Step;

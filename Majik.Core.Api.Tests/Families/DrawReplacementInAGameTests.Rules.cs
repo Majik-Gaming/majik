@@ -112,6 +112,7 @@ public sealed partial class DrawReplacementInAGameTests
 
         Assert.Empty(Offers(decisions));
         Assert.Single(drawn);
+        Assert.False(game.Services.Replacements.SavesFromEmptyLibrary(game.Alice));
         Assert.Equal(20, game.Alice.LifeTotal);
     }
 

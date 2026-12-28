@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Bot.Search;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -43,6 +44,23 @@ public sealed class BotKeepsItsLibraryInAGameTests
     }
 
     private static int Library(Player player) => player.Zones.Library.CardsView.Count;
+
+    [Fact]
+    public void AnOptionalDrawReplacementLiftsTheLibraryBoundWhileItsConditionHolds()
+    {
+        var (game, _) = NewGame(library: 1);
+        using var open = game;
+        var frame = new DrawReplacementDef(TriggerPlayer.You, new EffectDef.GainLife(QuantityDef.Of(4)),
+            May: "Gain life instead of drawing?", While: new ConditionDef.EachPlayerHasNoCardsInHand());
+        var rule = CardDefinition.Enchantment("Draw replacement fixture", "{0}").WithAbility(frame).Build();
+        game.Place(game.Alice, DefinitionBuild.Build(rule, game.Alice));
+
+        DrawRule.Spare(game.Context(game.Alice), game.Alice).Should().Be(int.MaxValue);
+
+        game.Place(game.Bob, "Island", ZoneType.Hand);
+        DrawRule.Spare(game.Context(game.Alice), game.Alice).Should().Be(0);
+        Library(game.Alice).Should().Be(1);
+    }
 
     [Theory]
     [InlineData("heuristic", 1, 1)]
