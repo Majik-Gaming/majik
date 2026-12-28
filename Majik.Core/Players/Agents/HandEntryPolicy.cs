@@ -22,13 +22,13 @@ public static class HandEntryPolicy
     /// <summary>Whether a pick of one card of a hand is for putting it in.</summary>
     public static bool Asks(BotIntent intent) => intent.HasAny(BotIntent.CheatIntoPlay);
 
-    internal static IReadOnlyList<ICard> WithCounters(IReadOnlyList<ICard> cards, EntryCounters.Conditional? counters) =>
+    internal static IReadOnlyList<ICard> WithCounters(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters) =>
         counters is null ? cards : new CounterChoices(cards, counters);
 
     // Only this private choice carries the proposed placements. Plain hand prompts keep their ordinary options.
-    internal sealed class CounterChoices(IReadOnlyList<ICard> cards, EntryCounters.Conditional counters) : IReadOnlyList<ICard>
+    internal sealed class CounterChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters counters) : IReadOnlyList<ICard>
     {
-        internal EntryCounters.Conditional Counters { get; } = counters;
+        internal EntryCounters.ConditionalEntryCounters Counters { get; } = counters;
         public int Count => cards.Count;
         public ICard this[int index] => cards[index];
         public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
@@ -40,7 +40,7 @@ public static class HandEntryPolicy
     public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true) =>
         Best(candidates, optional, counters: null);
 
-    internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.Conditional? counters)
+    internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.ConditionalEntryCounters? counters)
     {
         ManaTypes? missing = null;
         ICard? best = null, bestFixingLand = null;
@@ -74,11 +74,11 @@ public static class HandEntryPolicy
         candidates.Where(Worth).OrderByDescending(card => SacrificeTradePolicy.Value(card));
 
     internal static IReadOnlyList<ICard> BestWithCounters(IReadOnlyList<ICard> candidates, int max,
-        EntryCounters.Conditional counters) => candidates.Select(card => (Card: card, Value: Score(card, counters)))
+        EntryCounters.ConditionalEntryCounters counters) => candidates.Select(card => (Card: card, Value: Score(card, counters)))
         .Where(candidate => candidate.Value is not null).OrderByDescending(candidate => candidate.Value)
         .Take(max).Select(candidate => candidate.Card).ToList();
 
-    private static int? Score(ICard card, EntryCounters.Conditional? counters)
+    private static int? Score(ICard card, EntryCounters.ConditionalEntryCounters? counters)
     {
         if (counters is null || card is not Permanent permanent || card.Owner is not { } owner)
             return Worth(card) ? SacrificeTradePolicy.Value(card) : null;

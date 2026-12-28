@@ -55,10 +55,10 @@ public record ZoneMoveIntent(
     // Keep effect-specific state off ordinary moves. Record copies preserve it through replacements.
     internal sealed record WithConditionalCounters : ZoneMoveIntent
     {
-        internal WithConditionalCounters(ZoneMoveIntent original, Services.EntryCounters.Conditional counters) : base(original) =>
+        internal WithConditionalCounters(ZoneMoveIntent original, Services.EntryCounters.ConditionalEntryCounters counters) : base(original) =>
             ConditionalCounters = counters;
 
-        internal Services.EntryCounters.Conditional ConditionalCounters { get; }
+        internal Services.EntryCounters.ConditionalEntryCounters ConditionalCounters { get; }
     }
     /// <summary>The Aura's entry instruction, including any specified host.
     /// During replacements the attachment is still pending (CR 608.3c, 614.12).</summary>

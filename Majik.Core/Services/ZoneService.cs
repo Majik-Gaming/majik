@@ -1001,7 +1001,7 @@ public partial class ZoneService
         PutOntoBattlefieldAsync(entries, ctx, counters: null, zones);
 
     internal static ValueTask PutOntoBattlefieldAsync(
-        IReadOnlyList<ZoneMove> entries, ResolutionContext ctx, EntryCounters.Conditional? counters, ZoneService? zones = null)
+        IReadOnlyList<ZoneMove> entries, ResolutionContext ctx, EntryCounters.ConditionalEntryCounters? counters, ZoneService? zones = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         if (entries.Count == 0) return ValueTask.CompletedTask;

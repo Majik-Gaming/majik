@@ -151,7 +151,7 @@ public abstract partial record EffectDef
         // The one entry of every card but an attacking one: several enter at the same time (CR 101.4, 603.6a, 613.7m), and
         // a replacement or a choice is asked for each (CR 614.12).
         private ValueTask Enter(ResolutionContext resolution, Player you, IEnumerable<Card> cards, PutWithAbility? putWith,
-            EntryCounters.Conditional? counters) =>
+            EntryCounters.ConditionalEntryCounters? counters) =>
             ZoneService.PutOntoBattlefieldAsync(cards
                 .Select(card => new ZoneMove(card, ZoneType.Battlefield, you, EntersTapped)
                 {

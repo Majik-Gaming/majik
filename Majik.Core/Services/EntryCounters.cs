@@ -51,7 +51,7 @@ namespace Majik.Core.Services;
 public static class EntryCounters
 {
     /// <summary>CR 608.2h: equal amounts are read once for the whole instruction, before any entrant moves.</summary>
-    internal static Conditional? ForInstruction(Seq<EntryCounterDef> riders, EffectContext context)
+    internal static ConditionalEntryCounters? ForInstruction(Seq<EntryCounterDef> riders, EffectContext context)
     {
         if (riders.Count == 0) return null;
         var amounts = new Dictionary<QuantityDef, int>();
@@ -62,13 +62,13 @@ public static class EntryCounters
                 amounts.Add(rider.Amount, amount = rider.Amount.Evaluate(context));
             if (amount > 0) counters.Add((rider, amount));
         }
-        return counters.Count == 0 ? null : new Conditional(counters);
+        return counters.Count == 0 ? null : new ConditionalEntryCounters(counters);
     }
 
     /// <summary>CR 614.12, 616.1c–e. An effect's entry riders are decided together on the proposed object.
     /// Copy and back-face replacements have precedence. Charge counters added here can turn on station
     /// (CR 722.2b) for the resulting entry, after this instruction has decided its own riders.</summary>
-    internal sealed class Conditional(IReadOnlyList<(EntryCounterDef Rider, int Amount)> counters)
+    internal sealed class ConditionalEntryCounters(IReadOnlyList<(EntryCounterDef Rider, int Amount)> counters)
         : IReplacementEffect<ZoneMoveIntent>, IReplacementSource
     {
         public object Tag => this;

@@ -245,7 +245,7 @@ public partial class ZoneService
     internal ValueTask CommitReturnsAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
         MoveTogetherAsync(Plan(moves), ctx, returning: true);
 
-    private List<PlannedMove> Plan(IReadOnlyList<ZoneMove> moves, EntryCounters.Conditional? counters = null)
+    private List<PlannedMove> Plan(IReadOnlyList<ZoneMove> moves, EntryCounters.ConditionalEntryCounters? counters = null)
     {
         ArgumentNullException.ThrowIfNull(moves);
         var planned = new List<PlannedMove>(moves.Count);
