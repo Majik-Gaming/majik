@@ -408,14 +408,17 @@ public partial class TriggerManager
     /// <summary>Add to the registered set, marking the snapshot dirty if membership changed.</summary>
     private void AddAbility(ITriggeredAbility ability)
     {
-        var timing = ability.Condition.ZoneTiming;
         if (!_abilities.Add(ability)) return;
+        if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
+        {
+            IndexWatchedDeaths(watch);
+            return;
+        }
+
         if (ability is TriggeredAbility trigger && ForCombatForecast(trigger))
             (_combatForecastTriggers ??= []).Add(trigger);
         _abilitiesDirty = true;
-        if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
-            IndexWatchedDeaths(watch);
-        else if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
+        if (ability.Condition.ZoneTiming == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
         if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
@@ -427,11 +430,15 @@ public partial class TriggerManager
     {
         if (_abilities.Remove(ability))
         {
+            if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
+            {
+                RemoveWatchedDeaths(watch);
+                return true;
+            }
+
             _abilitiesDirty = true;
             if (ability is TriggeredAbility trigger && ForCombatForecast(trigger)) _combatForecastTriggers?.Remove(trigger);
-            if (ability is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.WatchedDeathsProgram } watch)
-                RemoveWatchedDeaths(watch);
-            else if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
+            if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
             if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen--;

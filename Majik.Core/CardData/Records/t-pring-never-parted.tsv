@@ -1,0 +1,4 @@
+card	line	proved by	text
+T'Pring, Never Parted	hash	5d63687c11e271c5	
+T'Pring, Never Parted	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, FighterDeathsInAGameTests.BothFightersDyingTogetherGiveSeparateDraws	{3}{G}{U} Legendary Creature — Vulcan Citizen 3/3
+T'Pring, Never Parted	1	FighterDeathsInAGameTests.BothFightersDyingTogetherGiveSeparateDraws, family:triggered(watched-event;Kal-if-fee — When ~ enters^ choose another target creature you control and target creature an opponent controls. You may have the chosen creatures fight each other. Whenever a creature that fought this way dies this turn^ you draw a card.)	Kal-if-fee — When T'Pring enters, choose another target creature you control and target creature an opponent controls. You may have the chosen creatures fight each other. Whenever a creature that fought this way dies this turn, you draw a card.

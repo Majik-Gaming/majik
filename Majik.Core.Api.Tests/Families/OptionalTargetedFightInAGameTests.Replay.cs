@@ -93,7 +93,8 @@ public sealed partial class OptionalTargetedFightInAGameTests
             if (draw.Player == facade.Alice && draw.Card is Card card) draws.Add(card.Ref);
         });
         var prompt = await Answer(facade, prompts, offer, new ChooseYesNoCommand(true));
-        while (facade.LiveStack.Count > 0 || facade.Triggers.PendingCount > 0)
+        while (facade.LiveStack.Count > 0 || facade.Triggers.PendingCount > 0
+            || prompt.ExpectedKinds.Contains(nameof(OrderTriggersCommand)))
             prompt = await Answer(facade, prompts, prompt, SnapshotReplayTests.NextCommand(facade, prompt));
         return draws;
     }

@@ -9,7 +9,7 @@ namespace Majik.Core.Definitions;
 public sealed record WatchDeathsThisTurn(EffectDef Instruction, bool SaysWhenever = true) : IDefinitionData
 {
     public EffectDef Instruction { get; } = Instruction is { EventAmountNeeds: TriggerOffer.None, ContainsModalChoice: false }
-        ? Instruction : throw new ArgumentException("The death firing supplies its departed object.", nameof(Instruction));
+        ? Instruction : throw new ArgumentException("A death watch takes an instruction without modes or an event amount.", nameof(Instruction));
 
     internal void Register(EffectContext context, About watched)
     {

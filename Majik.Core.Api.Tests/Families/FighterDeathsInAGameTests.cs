@@ -32,8 +32,9 @@ public sealed class FighterDeathsInAGameTests
     public async Task BothFightersDyingTogetherGiveSeparateDraws(int seats)
     {
         using var game = Table(seats, playersGame: true);
+        game.SetTurn(game.Alice);
         var mine = game.Place(game.Alice, "Grizzly Bears");
-        var theirs = game.Place(game.Players[^1], "Grizzly Bears");
+        var theirs = game.Place(game.Players.Last(seat => seat != game.Alice), "Grizzly Bears");
         var draws = game.Record<CardDrawnEvent>();
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
         QueueFight(game, mine, theirs);
@@ -119,19 +120,30 @@ public sealed class FighterDeathsInAGameTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task ACopyMakesItsOwnWatchAndTheForkKeepsIt(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ACopyMakesItsOwnWatchAndTheForkKeepsIt(int seats, bool anotherController)
     {
         using var game = Table(seats);
         var mine = game.Place(game.Alice, new Creature("Fighter", "", 0, 3));
         var theirs = game.Place(game.Bob, new Creature("Other fighter", "", 0, 3));
         await Announce(game, mine, theirs);
         var original = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
+        var copier = anotherController ? game.Bob : game.Alice;
+        Majik.Core.Decisions.IDecisions? retarget = null;
+        if (anotherController)
+        {
+            var choices = new ScriptedAgent();
+            choices.QueueTargets([theirs]);
+            choices.QueueTargets([mine]);
+            retarget = Majik.Core.Decisions.AgentDecisions.Of(choices);
+            game.Place(game.Bob, "Forest", ZoneType.Library);
+        }
         using (game.Game.EnterScope())
-            Assert.NotNull(await OntoTheStack.TryCopyTriggerAsync(game.Services.Stack, original, game.Alice,
-                game.Services.EventBus, game.Context(), retarget: null));
-        game.Script(game.Alice).QueueYesNo(true);
+            Assert.NotNull(await OntoTheStack.TryCopyTriggerAsync(game.Services.Stack, original, copier,
+                game.Services.EventBus, game.Context(copier), retarget));
+        game.Script(copier).QueueYesNo(true);
         await game.ResolveAsync();
 
         var fork = SandboxGame.From(game.Players, new GameRandom(7), _ => new ScriptedAgent { PlainAnswers = true },
@@ -144,14 +156,16 @@ public sealed class FighterDeathsInAGameTests
             await bob.Game!.Services.Zones.MoveCardAsync(forked, ZoneType.Battlefield, ZoneType.Graveyard,
                 ResolutionContext.For(bob, null, null, chosenTargets: null));
             await fork.Driver.PriorityRoundAsync();
-            Assert.Equal(2, alice.Zones.Hand.Count);
+            Assert.Equal(anotherController ? 1 : 2, alice.Zones.Hand.Count);
+            Assert.Equal(anotherController ? 1 : 0, bob.Zones.Hand.Count);
         }
         Assert.True(theirs.IsPresentOnBattlefield);
         Assert.Empty(game.Alice.Zones.Hand.GetCards());
 
         game.Leave(theirs, ZoneType.Graveyard);
         await game.ResolveAsync();
-        Assert.Equal(2, game.Alice.Zones.Hand.Count);
+        Assert.Equal(anotherController ? 1 : 2, game.Alice.Zones.Hand.Count);
+        Assert.Equal(anotherController ? 1 : 0, game.Bob.Zones.Hand.Count);
     }
 
     [Theory]
@@ -222,14 +236,15 @@ public sealed class FighterDeathsInAGameTests
     {
         using var game = Table(seats);
         var mine = game.Place(game.Alice, "Grizzly Bears");
-        var theirs = game.Place(game.Players[^1], "Grizzly Bears");
+        var theirs = game.Place(game.Players.Last(seat => seat != game.Alice), "Grizzly Bears");
+        var draws = game.Record<CardDrawnEvent>();
         game.Enter(game.Alice, CardName);
         IPlayerAgent bot = clientBot ? BotSeat.Create(game.Alice, "Midrange", seed: 3) : new HeuristicBotAgent();
         game.SetAgent(game.Alice, bot);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Graveyard, mine.Zone);
         Assert.Equal(ZoneType.Graveyard, theirs.Zone);
-        Assert.Equal(2, game.Alice.Zones.Hand.Count);
+        Assert.Equal(2, draws.Count(draw => draw.Player == game.Alice));
     }
 
     [Theory]
