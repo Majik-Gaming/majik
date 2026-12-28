@@ -1,3 +1,4 @@
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -9,58 +10,8 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
-/// <summary>
-/// Named-card factory for Sulfuric Vortex (Scourge, {1}{R}{R}).
-///
-/// Enchantment. Oracle text:
-///   "At the beginning of each player's upkeep, Sulfuric Vortex deals 2
-///    damage to that player.
-///    If a player would gain life, that player gains no life instead."
-///
-/// ## Implemented (v1)
-///
-/// - Enchantment {1}{R}{R}, owner/controller wired.
-/// - <b>Upkeep ping triggered ability (CR 603.1 / CR 500.4)</b>: fires
-///   on <see cref="StepStartedEvent"/> matching <see cref="StepStateType.Upkeep"/>
-///   for ANY player (the printed text reads "each player's upkeep", not
-///   "your upkeep" — different from Roiling Vortex's controller-only
-///   upkeep). The damage routes to the active player whose upkeep is
-///   firing (read from <see cref="StepStartedEvent.Player"/>). The
-///   damage is delivered via <see cref="Player.LoseLife"/> — same
-///   non-combat-damage shape Roiling Vortex / Manabarbs ships with;
-///   damage prevention / replacement subscribers don't observe the
-///   ping. See "Deferred" below.
-/// - <b>"Players can't gain life" static (CR 614 / CR 119.6)</b>: when a
-///   <see cref="ReplacementBus"/> is supplied, register a
-///   <see cref="LifeGainIntent"/> replacement that rewrites every gain
-///   to a zero-amount intent (CR 614.1). The intent dispatcher in
-///   <see cref="Player.GainLife"/> passes the request through the
-///   player's attached bus before mutating the life total. Identical
-///   wiring shape to <see cref="RoilingVortexFactory"/>'s "Players can't
-///   gain life" static. Without a bus the static silently no-ops
-///   (matches Roiling Vortex / Valakut's single-arg posture).
-///
-/// ## Wiring overloads
-///
-/// - <see cref="Create(Player)"/> — shape only. Upkeep trigger attached
-///   for shape observability; no <see cref="TriggerManager"/> +
-///   <see cref="ReplacementBus"/> registrations. Suitable for
-///   dispatcher / shape tests.
-/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/> —
-///   fully wired. <paramref name="triggers"/> picks the upkeep ping off
-///   the bus; <paramref name="replacements"/> registers the life-gain
-///   blocker.
-///
-/// ## Deferred (v1 gaps)
-///
-/// - <b>Full <see cref="Majik.Core.Events.DamageDealtEvent"/> route</b>:
-///   the upkeep ping mutates state through <see cref="Player.LoseLife"/>
-///   directly, bypassing damage-prevention / replacement subscribers
-///   (Aegis of the Heavens, Story Circle, etc.). Same gap as Roiling
-///   Vortex / Manabarbs / Dark Confidant — a future engine pass that
-///   unifies non-combat damage through the bus picks Sulfuric Vortex up
-///   for free.
-/// </summary>
+/// <summary>CR 503.1, 603.1, 119.10, 614.1a: damage to the player whose upkeep begins,
+/// and a standing replacement that sets any gain to zero.</summary>
 [CardName("Sulfuric Vortex")]
 public static class SulfuricVortexFactory
 {
@@ -76,6 +27,10 @@ public static class SulfuricVortexFactory
     public static Enchantment Create(Player owner) =>
         Create(owner, triggers: null, replacements: null);
 
+    /// <summary>Wire the standing replacement to the game that creates the card.</summary>
+    public static Enchantment Create(CardBuildContext context) =>
+        Create(context.Owner, triggers: null, replacements: context.Services.Replacements);
+
     /// <summary>
     /// Construct Sulfuric Vortex with optional runtime services.
     /// </summary>
@@ -84,11 +39,11 @@ public static class SulfuricVortexFactory
     /// each-player's-upkeep ping registers so the bus drives it
     /// automatically.</param>
     /// <param name="replacements">Replacement bus — when supplied, the
-    /// "players can't gain life" static registers as a
-    /// <see cref="LifeGainIntent"/> replacement (CR 614 / 119.6) that
+    /// "a player gains no life instead" static registers as a
+    /// <see cref="LifeGainIntent"/> replacement (CR 614.1a, 119.10) that
     /// rewrites every gain to zero. Without a bus the static silently
     /// no-ops.</param>
-    public static Enchantment Create(
+    internal static Enchantment Create(
         Player owner,
         TriggerManager? triggers,
         ReplacementBus? replacements)
@@ -107,9 +62,7 @@ public static class SulfuricVortexFactory
         // Unlike Roiling Vortex this is symmetric AND fires on every
         // player's upkeep (active player whose upkeep is starting). We
         // capture the active player on the StepStartedEvent and the
-        // resolved effect drains 2 life from them. Damage routes through
-        // Player.LoseLife — same v1 non-combat-damage shape as Roiling
-        // Vortex / Manabarbs.
+        // resolved ability deals damage to that player.
         // ----------------------------------------------------------------
         Player? upkeepPlayer = null;
 
@@ -142,16 +95,9 @@ public static class SulfuricVortexFactory
         card.AddAbility(upkeepTrigger);
         triggers?.RegisterTriggeredAbility(upkeepTrigger);
 
-        // ----------------------------------------------------------------
-        // "Players can't gain life" static — CR 614 / CR 119.6.
-        //   Register a LifeGainIntent replacement that rewrites every
-        //   gain to a zero-amount intent. Same shape as Roiling Vortex.
-        // ----------------------------------------------------------------
-        if (replacements != null)
-        {
-            // CR 611.3a — only while it is on the battlefield.
-            CantGainLife.WhileOnBattlefield(replacements, card);
-        }
+        var standing = new FrameBuildContext.StaticAbility();
+        card.AddAbility(standing);
+        replacements?.Register(new LifeGainReplacement(card, new(TriggerPlayer.APlayer, LifeGainChange.GainNone), standing));
 
         return card;
     }

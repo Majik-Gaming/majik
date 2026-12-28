@@ -1458,7 +1458,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var ourTwoTurnDamage = unblockedDamage * 2;
         var oppTwoTurnDamage = oppThreat * 2;
         var raceWonLookahead = ourTwoTurnDamage >= defender.LifeTotal
-            && oppTwoTurnDamage < ctx.Self.LifeTotal;
+            && CombatRace.Survives(ctx.Self, eligibleAttackers, animatedLandAttackers, oppTwoTurnDamage);
 
         // 3) Compute the set of attackers to hold back as blockers when
         //    threatened. Greedy: pick the smallest set whose collective

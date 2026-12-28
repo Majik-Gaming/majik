@@ -1545,6 +1545,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource
+            && gain.Forecast(new Definitions.EffectContext(context, gainSource)) < 0)
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         if (frame.OptionalFight is { } fight)
         {
             // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.

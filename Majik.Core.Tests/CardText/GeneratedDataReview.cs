@@ -111,6 +111,8 @@ internal static class GeneratedDataReview
         (TargetSpec target, nameof(TargetSpec.Description)) => IsTargetLabel(target, text),
         (ModeDef mode, nameof(ModeDef.Text)) => IsModeLabel(row, mode, text),
         (DrawReplacementDef, nameof(DrawReplacementDef.May)) => text == DrawReplacementDef.RevealOrDrawQuestion,
+        (LifeGainReplacementDef, nameof(LifeGainReplacementDef.AbilityWord)) =>
+            PrintedLines.Of(row).Any(line => line.RecordText.StartsWith(text + " — ", StringComparison.Ordinal)),
         (AsEntersChoiceDef, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt,
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>
             ActivatedFrameFamily.IsAbilityWord(text)

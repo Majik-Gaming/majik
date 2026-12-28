@@ -1,0 +1,6 @@
+card	line	proved by	text
+Knight of Dusk's Shadow	hash	84bcde91540c0eb5	
+Knight of Dusk's Shadow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Knight 2/2
+Knight of Dusk's Shadow	1	family:combat-keyword(menace)	Menace
+Knight of Dusk's Shadow	2	family:cant-gain-life(opponents)	Your opponents can't gain life.
+Knight of Dusk's Shadow	3	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{1}{B})	{1}{B}: This creature gets +1/+1 until end of turn.

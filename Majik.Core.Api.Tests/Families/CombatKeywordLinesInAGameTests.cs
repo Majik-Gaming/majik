@@ -520,7 +520,9 @@ public sealed class CombatKeywordLinesInAGameTests
         {
             var dealt = fought.DealtBy(card, Foe(g));
             dealt.Should().BePositive($"{name} attacks unblocked and deals combat damage");
-            You(g).LifeTotal.Should().Be(20 + dealt, $"{name} has lifelink: its controller gains as much life as it deals damage (CR 702.15b)");
+            var expected = fought.Damage.Where(hit => ReferenceEquals(hit.Source, card) && ReferenceEquals(hit.TargetPlayer, Foe(g)))
+                .Sum(hit => You(g).PreviewLifeGain(hit.Amount));
+            You(g).LifeTotal.Should().Be(20 + expected, $"{name} has lifelink: each hit causes one gain, subject to replacements (CR 702.15b, 614.6)");
             gained.Should().NotBeEmpty();
             fought.Refused.Should().BeEmpty();
         });
