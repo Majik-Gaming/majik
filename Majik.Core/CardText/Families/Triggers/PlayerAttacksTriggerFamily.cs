@@ -1,4 +1,6 @@
 using Majik.Core.Definitions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -16,6 +18,7 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
     private const string With = "Whenever you attack with ";
     private const string OneOrMore = "Whenever one or more ";
     private const string OrMore = " or more ";
+    private const string YouControlWith = OneOrMore + "creatures you control with ";
     private const string YouControlAttack = " you control attack";
     private const string Attack = " attack";
     private const string All = "all ";
@@ -39,6 +42,14 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
             if (cut <= 0 || LineText.NumberOf(rest[..cut]) is not (> 0 and var atLeast)) return null;
             return Attackers(rest[(cut + OrMore.Length)..]) is { } counted ? new(counted, atLeast) : null;
         }
+        if (text.StartsWith(YouControlWith, StringComparison.Ordinal) && text.EndsWith(Attack, StringComparison.Ordinal)
+            && text.Length > YouControlWith.Length + Attack.Length)
+        {
+            var keyword = text[YouControlWith.Length..^Attack.Length];
+            return KeywordNames.TryCanonical(keyword, out var canonical) && SliceInfo.Lower(canonical) == keyword
+                ? new(ObjectFilter.Is(CardType.Creature) & ObjectFilter.HasKeyword(canonical), ByCreatures: true)
+                : null;
+        }
         if (text.StartsWith(OneOrMore, StringComparison.Ordinal) && text.EndsWith(Attack, StringComparison.Ordinal)
             && !text.EndsWith(YouControlAttack, StringComparison.Ordinal) && text.Length > OneOrMore.Length + Attack.Length)
             return Attackers(text[OneOrMore.Length..^Attack.Length]) is { } anyones
@@ -58,6 +69,12 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
         if (node.AgainstEnchantedPlayer) throw new InvalidOperationException($"{Id} does not write {node}.");
         if (node.ByOpponent) return OpponentAttacks;
         if (node is { With: null, AtLeast: 1, ByCreatures: false }) return YouAttack;
+        if (node is
+            {
+                ByCreatures: true, ByAnyPlayer: false, AtLeast: 1,
+                With: ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.WithKeyword keyword),
+            })
+            return YouControlWith + SliceInfo.Lower(keyword.Keyword) + Attack;
         if (node.With is { } filter && Noun(filter) is { } noun)
         {
             if (node is { ByCreatures: true, AtLeast: 1 }) return OneOrMore + noun + (node.ByAnyPlayer ? Attack : YouControlAttack);

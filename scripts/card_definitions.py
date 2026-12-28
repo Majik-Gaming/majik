@@ -1,11 +1,15 @@
 """Identity and example lookup for compiled and packed card definitions."""
 import json
 import re
+import subprocess
+import sys
 from typing import NamedTuple
 
 DEFINED = "Majik.Core/CardData/Defined/"
 GENERATED = DEFINED + "Generated/"
 DATA_SUFFIX = ".def.json"
+FORM_PATH = "Majik.Core/CardText/DefinitionOutput.cs"
+FORM_PATTERN = rb"ActiveForm = DefinitionForm\.(CSharp|Data)"
 DATA_PATH = re.compile(re.escape(GENERATED) + r"[^/]+\.def\.json")
 DEFINED_PATH = re.compile(rf"(?:{re.escape(DEFINED)}(?:[^/]+/)*[^/]+\.cs|{DATA_PATH.pattern})")
 IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
@@ -32,10 +36,12 @@ class Definition(NamedTuple):
         return any(".".join(parts[i:]) in self.tags for i in range(len(parts)))
 
 
-def code_names(text):
+def code_names(text, *, attributed=False):
     """C# declarations use a literal name or a const referenced by [CardName(...)]."""
     consts = dict(CONST_RE.findall(text))
-    names = CARD_NAME_RE.findall(text) + [consts[i] for i in NAMED_BY_RE.findall(text) if i in consts]
+    literals = CARD_NAME_RE.finditer(text)
+    names = [match[1] for match in literals if not attributed or match[0].startswith("[CardName")]
+    names += [consts[i] for i in NAMED_BY_RE.findall(text) if i in consts]
     return {re.sub(r"\\(.)", r"\1", name) for name in names}
 
 
@@ -129,3 +135,85 @@ def read_source(root, path):
         return None
     except OSError as error:
         raise ValueError(f"{path}: could not read definition data ({error.strerror})") from None
+
+
+def tree_blobs(repo, tree, paths):
+    """Read known paths in a revision with one Git process, including a tree written from the index."""
+    if not paths:
+        return
+    requests = b"".join(tree.encode("ascii") + b":" + path.encode("utf-8") + b"\0" for path in paths)
+    raw = subprocess.run(["git", "-C", repo, "cat-file", "-Z", "--batch"], input=requests,
+                         stdout=subprocess.PIPE, check=True).stdout
+    offset = 0
+    for path in paths:
+        end = raw.index(b"\0", offset)
+        header = raw[offset:end].split()
+        if len(header) != 3 or header[1] != b"blob":
+            raise ValueError(f"{path}: could not read definition blob in {tree}")
+        size = int(header[2])
+        offset = end + 1 + size + 1
+        yield path, raw[end + 1:offset - 1]
+
+
+def active_form(repo, tree):
+    paths = subprocess.check_output(["git", "-C", repo, "ls-tree", "--name-only", tree, "--", FORM_PATH])
+    if not paths:
+        return "CSharp"  # Branches predating the alternate writer.
+    _, source = next(tree_blobs(repo, tree, [FORM_PATH]))
+    forms = re.findall(FORM_PATTERN, source)
+    if len(forms) != 1:
+        raise ValueError(f"{FORM_PATH}: could not identify the active definition form in {tree}")
+    return forms[0].decode("ascii")
+
+
+def outside_data_form(repo, tree):
+    files = subprocess.check_output(["git", "-C", repo, "ls-tree", "-r", "-z", "--name-only", tree, "--", GENERATED])
+    return [path for path in files.decode("utf-8").split("\0") if path and not DATA_PATH.fullmatch(path)]
+
+
+def require_data_paths(repo, tree):
+    for path in outside_data_form(repo, tree):
+        raise ValueError(f"{path}: the data revision {tree} still has a file outside the active definition form")
+
+
+def has_definition(repo, tree, name):
+    names = {name, name.split(" // ", 1)[0]}
+    needles = names | {json.dumps(n, ensure_ascii=False)[1:-1] for n in names}
+    args = [part for needle in sorted(needles) for part in ("-e", needle)]
+    grep = subprocess.run(["git", "-C", repo, "grep", "-l", "-z", "-F", *args, tree, "--",
+                           "Majik.Core/*.cs", f"{GENERATED}*{DATA_SUFFIX}"], stdout=subprocess.PIPE)
+    if grep.returncode not in (0, 1):
+        raise ValueError(f"could not search definitions in {tree}")
+    paths = [entry.decode("utf-8").split(":", 1)[1] for entry in grep.stdout.split(b"\0") if entry]
+    for path, source in tree_blobs(repo, tree, paths):
+        if misplaced(path):
+            raise ValueError(f"{path}: data definitions must be directly under {GENERATED}")
+        if DATA_PATH.fullmatch(path):
+            card = parse(path, source)
+            if names.intersection((*card.names, *card.faces[:1])):
+                return True
+        else:
+            declared = code_names(source.decode("utf-8"), attributed=True)
+            if names.intersection(declared | {n.split(" // ", 1)[0] for n in declared}):
+                return True
+    return False
+
+
+if __name__ == "__main__":
+    try:
+        command, repo, tree, value = sys.argv[1:]
+        if command == "has-definition":
+            sys.exit(not has_definition(repo, tree, value))
+        if command == "same-form":
+            actual = active_form(repo, tree)
+            if actual != active_form(repo, value):
+                sys.exit(1)
+            if actual == "Data":
+                require_data_paths(repo, value)
+                # Merged with the switch by hand: the branch still has definitions to carry over.
+                sys.exit(1 if outside_data_form(repo, tree) else 0)
+            sys.exit(0)
+        raise ValueError(f"unknown definition query {command}")
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"card_definitions: {error}", file=sys.stderr)
+        sys.exit(2)

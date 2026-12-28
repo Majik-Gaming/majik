@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aerie Auxiliary	hash	a14d34bb0a36bf73	
+Aerie Auxiliary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Soldier 3/3
+Aerie Auxiliary	1	family:combat-keyword(flying)	Flying
+Aerie Auxiliary	2	family:triggered(watched-event;When ~ enters^ support 2.)	When this creature enters, support 2.

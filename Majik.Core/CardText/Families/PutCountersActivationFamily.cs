@@ -29,12 +29,13 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         "CR 400.7", "CR 115.1c", "CR 122.1", "CR 122.1a", "CR 122.6", "CR 608.2b", "CR 608.2c", "CR 614.16", "CR 616.1") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350972447" };
 
-    protected override IReadOnlyList<string> RequiredWords { get; } = [Verb, " counter"];
+    protected override IReadOnlyList<string> RequiredWords { get; } = [": "];
 
     // Keep the common binder and catalog misses out of the grammar.
-    private static bool Candidate(string text) => text.Contains(Verb, StringComparison.Ordinal)
-        && (text.Contains(Counter, StringComparison.Ordinal)
-            || text.Contains(" counter", StringComparison.Ordinal) && text.Contains("target ", StringComparison.Ordinal));
+    private static bool Candidate(string text) => text.Contains(": Support ", StringComparison.Ordinal)
+        || text.Contains(Verb, StringComparison.Ordinal)
+            && (text.Contains(Counter, StringComparison.Ordinal)
+                || text.Contains(" counter", StringComparison.Ordinal) && text.Contains("target ", StringComparison.Ordinal));
 
     protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
@@ -112,8 +113,10 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         }
         else
         {
-            put = PutCountersEffectFamily.PrintCounter(counter, count, onSource: true) is { } counters
-                ? PutCountersEffectFamily.ReadActivation(new Phrase($"put {counters}{On}{parts[2]}"), session) : null;
+            put = parts[2].StartsWith(SupportCounters.Prefix, StringComparison.Ordinal)
+                ? SupportCounters.Read(new Phrase(parts[2], host), session)
+                : PutCountersEffectFamily.PrintCounter(counter, count, onSource: true) is { } counters
+                    ? PutCountersEffectFamily.ReadActivation(new Phrase($"put {counters}{On}{parts[2]}"), session) : null;
             targets.AddRange(session.Targets);
         }
 
@@ -177,7 +180,8 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         renderer.UseTargets([.. frame.Targets]);
         if (PutCountersEffectFamily.PrintCounter(put.Counter, put.Count, onSource: self is not null || marker is not null) is null) return null;
         var effect = PutCountersEffectFamily.RenderActivation(put, renderer);
-        var recipient = self is null ? effect[(effect.IndexOf(On, StringComparison.Ordinal) + On.Length)..] : Self;
+        var recipient = put.IsSupport ? effect
+            : self is null ? effect[(effect.IndexOf(On, StringComparison.Ordinal) + On.Length)..] : Self;
         var costs = string.Join(", ", frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)));
         var rider = ActivationRestrictionText.Print(frame.Timing, renderer);
         var amount = DefinitionLiterals.Number(put.Count) + (marker is null ? "" : " " + marker.Word);

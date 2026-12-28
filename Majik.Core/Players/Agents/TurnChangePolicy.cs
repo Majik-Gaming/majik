@@ -162,10 +162,21 @@ public static class TurnChangePolicy
             effect = spell.Effect is EffectDef.Modal modal
                 ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
                 : spell.Effect;
+        // A mode's request doesn't say which of the mode's targets it asks for.
+        if (request.ModeIndex is null && effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true)
+            return CountersServeNow(permanent, game);
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
             && (EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change)
                 || Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game));
     }
+
+    // Counters that help each of several chosen creatures stay, so every one of the bot's own gains: first those the
+    // coming damage counts for, which fight now or are ready to attack.
+    private static bool CountersServeNow(Permanent permanent, GameContext game) =>
+        CombatStatus.Of(game.Self) is { CombatDamageDealt: false } combat && combat.IsAttackingOrBlocking(permanent)
+        || game.Self == game.ActivePlayer && game.CanPrepareForCombat && permanent.IsEffectivelyCreature()
+            && permanent.CombatDamagePower() > 0
+            && CombatDeclarationRules.AttackerReason(permanent, game.Self, game.Self.Game?.Services.Effects) is null;
 
     private static bool Serves(Permanent permanent, TurnChange change, bool sorcery, Player self, GameContext game) =>
         permanent.Controller == self
