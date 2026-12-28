@@ -21,7 +21,8 @@ internal enum CounterWordKind
     Rule,
 }
 
-/// <summary>One printed counter word, the counter it names and what the counter means.</summary>
+/// <summary>One printed counter word, the counter it names and what the counter means. <paramref name="HolderValue"/> is what
+/// one more is worth to the permanent's controller: 1, -1, or 0 when more of them change nothing or cost as much as they give.</summary>
 internal sealed record CounterWord(string Word, CounterType Counter, CounterWordKind Kind, int HolderValue = 1);
 
 /// <summary>
@@ -51,22 +52,22 @@ internal static class CounterWords
         new("stun", CounterType.Stun, CounterWordKind.Rule, -1),
 
         Marker(CounterType.Acorn), Marker(CounterType.Blaze), Marker(CounterType.Blessing), Marker(CounterType.Blood),
-        Marker(CounterType.Book), Marker(CounterType.Brick), Marker(CounterType.Burden), Marker(CounterType.Carrion),
+        Marker(CounterType.Book), Marker(CounterType.Brick), Marker(CounterType.Burden, 0), Marker(CounterType.Carrion),
         Marker(CounterType.Charge), Marker(CounterType.Component), Marker(CounterType.Corpse),
         Marker(CounterType.Credit), Marker(CounterType.Currency), Marker(CounterType.Depletion),
         Marker(CounterType.Devotion), Marker(CounterType.Doom, -1), Marker(CounterType.Dream),
         Marker(CounterType.Eyeball), Marker(CounterType.Fate), Marker(CounterType.Feather),
         Marker(CounterType.Feeding), Marker(CounterType.Fellowship), Marker(CounterType.Foreshadow),
         Marker(CounterType.Fuse, -1), Marker(CounterType.Gold), Marker(CounterType.Growth), Marker(CounterType.Hour),
-        Marker(CounterType.Hourglass), Marker(CounterType.Infection, -1), Marker(CounterType.Ingenuity),
+        Marker(CounterType.Hourglass, 0), Marker(CounterType.Infection, -1), Marker(CounterType.Ingenuity),
         Marker(CounterType.Ki), Marker(CounterType.Luck), Marker(CounterType.Mining), Marker(CounterType.Muster), Marker(CounterType.Nest),
-        Marker(CounterType.Oil), Marker(CounterType.Page), Marker(CounterType.Pain), Marker(CounterType.Palliation),
-        Marker(CounterType.Pin), Marker(CounterType.Plague, -1), Marker(CounterType.Point),
+        Marker(CounterType.Oil), Marker(CounterType.Page), Marker(CounterType.Pain, 0), Marker(CounterType.Palliation),
+        Marker(CounterType.Pin, 0), Marker(CounterType.Plague, -1), Marker(CounterType.Point),
         Marker(CounterType.Possession), Marker(CounterType.Pressure), Marker(CounterType.Quest), Marker(CounterType.Rally),
         Marker(CounterType.Soul), Marker(CounterType.Spore), Marker(CounterType.Stash), Marker(CounterType.Stasis),
         Marker(CounterType.Storage), Marker(CounterType.Story), Marker(CounterType.Strife), Marker(CounterType.Study),
-        Marker(CounterType.Supply), Marker(CounterType.Tide), Marker(CounterType.Unity), Marker(CounterType.Verse),
-        Marker(CounterType.Void), Marker(CounterType.Wind),
+        Marker(CounterType.Supply), Marker(CounterType.Tide, 0), Marker(CounterType.Unity), Marker(CounterType.Verse),
+        Marker(CounterType.Void), Marker(CounterType.Wind, 0),
     ];
 
     private static readonly CounterWord[] OtherRules =
@@ -76,6 +77,7 @@ internal static class CounterWords
         // CR 310.11. Removing the last defense counter advances a Siege for its controller.
         new("defense", CounterType.Defense, CounterWordKind.Rule, -1),
         new("fade", new CounterType("Fade"), CounterWordKind.Rule),
+        new("finality", CounterType.Finality, CounterWordKind.Rule, 0),
         new("level", CounterType.Level, CounterWordKind.Rule),
         new("lore", CounterType.Lore, CounterWordKind.Rule, 0),
         new("loyalty", CounterType.Loyalty, CounterWordKind.Rule),
@@ -104,7 +106,8 @@ internal static class CounterWords
 
     internal static CounterWord? ForDoubling(CounterType counter) => DoublingCounters.GetValueOrDefault(counter);
 
-    /// <summary>Added counters extend vanishing. Depletion counters are resources on lands that spend them for mana.</summary>
+    /// <summary>Added counters extend vanishing. Depletion counters are resources on lands that spend them for mana. A second
+    /// counter of one keyword adds nothing (CR 122.1b).</summary>
     internal static int HolderValue(Permanent permanent, CounterType counter)
     {
         if (counter == CounterType.Time && permanent.EffectiveAbilities.OfType<KeywordAbility>()
@@ -112,7 +115,7 @@ internal static class CounterWords
         if (counter == CounterType.Depletion)
             return permanent.EffectiveAbilities.OfType<ManaAbility>()
                 .Any(ability => ability.ExtraCost?.RemovedCounter == counter) ? 1 : -1;
-        return ForDoubling(counter)?.HolderValue ?? 1;
+        return ForDoubling(counter) is { } word ? word.Kind == CounterWordKind.Keyword ? 0 : word.HolderValue : 1;
     }
 
     /// <summary>The article a counter word is printed with. It follows the sound: "an hour counter", "a unity counter".</summary>

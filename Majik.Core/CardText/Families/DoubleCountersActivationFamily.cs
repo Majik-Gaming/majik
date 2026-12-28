@@ -28,8 +28,9 @@ public sealed class DoubleCountersActivationFamily : ActivatedLineFamily
 
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
-        if (frame.Effect is EffectDef.DoubleCounters { Who: not Affected.TriggeringPermanent } effect)
-            return DoubleCountersEffectFamily.Takes(effect, frame.Targets);
+        // An activation has no event, so no permanent of one.
+        if (frame.Effect is EffectDef.DoubleCounters effect)
+            return effect.Who is not Affected.TriggeringPermanent && DoubleCountersEffectFamily.Takes(effect, frame.Targets);
         return AcceptsEffect(frame.Effect) && frame.Targets.All(DoubleCountersEffectFamily.IsPermanentTarget);
     }
 

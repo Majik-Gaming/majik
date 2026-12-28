@@ -162,7 +162,9 @@ internal static class DoubleCountersPolicy
                 return 0;
             var magnitude = type == CounterType.Charge && StationPolicy.NextSymbol(permanent, count) is { } threshold
                 && count * 2L >= threshold ? count + 3.0 : count;
-            return CounterWords.HolderValue(permanent, type) * (sameSide ? magnitude : -magnitude);
+            var worth = CounterWords.HolderValue(permanent, type) * (sameSide ? magnitude : -magnitude);
+            // What a marker does is its own card's business: more of an opponent's is never a gain (a bomb they are fusing).
+            return !sameSide && worth > 0 && CounterWords.ForDoubling(type) is { Kind: CounterWordKind.Marker } ? 0 : worth;
         }
     }
 }
