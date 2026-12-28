@@ -43,9 +43,9 @@ try {
         # A developer's Windows PC gives builds slots; a CI runner builds directly.
         $slot = Join-Path $PSScriptRoot 'test-slot.ps1'
         if ($IsWindows -and $env:GITHUB_ACTIONS -ne 'true' -and (Test-Path -LiteralPath $slot)) {
-            & $slot -- dotnet build $consoleProject --no-incremental --nologo
+            & $slot -- dotnet build $consoleProject --no-incremental --nologo -p:MajikStampCommit=true
         } else {
-            & dotnet build $consoleProject --no-incremental --nologo
+            & dotnet build $consoleProject --no-incremental --nologo -p:MajikStampCommit=true
         }
         if ($LASTEXITCODE -ne 0) { exit 2 }
         Assert-CommanderAuditCheckout $snapshot.Source $ExpectedRevision

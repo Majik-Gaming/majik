@@ -52,6 +52,12 @@ def snapshot(path):
     return path.stat().st_mtime_ns, path.read_bytes()
 
 
+def git(root, *args):
+    subprocess.run(["git", "-c", "user.name=Build Test", "-c", "user.email=build@example.invalid",
+                    "-c", "commit.gpgsign=false", *args], cwd=root, check=True,
+                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
 def compile_counts(log):
     counts = collections.Counter()
     for line in log.splitlines():
@@ -80,6 +86,8 @@ def fixture(root):
     """, '<Import Project="DefinitionPack.targets" />')
     project(root, "Library", f'<ProjectReference Include="../{LEAF}/{LEAF}.csproj" />')
     write(root / "Library/Reader.cs", f"""using Majik.Core.CardData;
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 public static class Reader
 {{
     public static void Read()
@@ -91,9 +99,17 @@ public static class Reader
             if (name == "{PACK}")
             {{
                 using var reader = new BinaryReader(resource);
-                reader.ReadBytes(8);
-                Console.WriteLine(reader.ReadInt32());
-                Console.WriteLine(Convert.ToBase64String(reader.ReadBytes((int)resource.Length - 12)));
+                var prefix = reader.ReadBytes(20);
+                var checksum = reader.ReadBytes(32);
+                var indexEnd = BinaryPrimitives.ReadInt32LittleEndian(prefix.AsSpan(16));
+                var body = reader.ReadBytes((int)resource.Length - 52);
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                hash.AppendData(prefix);
+                hash.AppendData(body.AsSpan(0, indexEnd - 52));
+                if (!hash.GetHashAndReset().AsSpan().SequenceEqual(checksum))
+                    throw new FormatException("Invalid definition pack index checksum.");
+                Console.WriteLine(BinaryPrimitives.ReadInt32LittleEndian(prefix.AsSpan(8)));
+                Console.WriteLine(Convert.ToBase64String(body));
             }}
             else
             {{
@@ -116,7 +132,22 @@ public static class Reader
 
 
 def verify(root):
+    # The production pack must use the same stamp policy as the fixture.
+    pack_project = f"{LEAF}/{LEAF}.csproj"
+    stamp_property = "-getProperty:IncludeSourceRevisionInInformationalVersion"
+    for options, expected in (
+        (("-p:GITHUB_ACTIONS=false", "-p:ContinuousIntegrationBuild=false", "-p:MajikStampCommit=false"), "false"),
+        (("-p:MajikStampCommit=true",), "true"),
+        (("-p:GITHUB_ACTIONS=true",), "true"),
+        (("-p:ContinuousIntegrationBuild=true",), "true"),
+    ):
+        assert run(REPO, "msbuild", pack_project, stamp_property, *options).strip() == expected, options
+
     definitions, record = fixture(root)
+    git(root, "init", "-q", "-b", "base")
+    git(root, "remote", "add", "origin", "https://github.com/example/definition-pack.git")
+    git(root, "add", ".")
+    git(root, "commit", "-qm", "Fixture")
     out = root / "Host/bin/Debug/net10.0"
     obj = root / LEAF / "obj/Debug/net10.0"
     stable = (obj / "ref" / (LEAF + ".dll"), out / "Library.dll", out / "Host.dll")
@@ -130,7 +161,8 @@ def verify(root):
 
     def build(label, expected, *, count=2, proof="proof.tsv=r0", succeeds=True, pack_runs=False):
         nonlocal state
-        log = run(root, "build", "Host", "-m:1", "-v:diag", "--nologo", succeeds=succeeds)
+        log = run(root, "build", "Host", "-m:1", "-v:diag", "--nologo",
+                  "-p:GITHUB_ACTIONS=false", "-p:ContinuousIntegrationBuild=false", succeeds=succeeds)
         counts = compile_counts(log)
         assert counts == expected, (label, counts, expected)
         print(f"{label}: {' / '.join(map(str, counts))}", flush=True)
@@ -158,6 +190,17 @@ def verify(root):
     original = [snapshot(path) for path in outputs]
     assert host == build("no-op", noop)
     assert [snapshot(path) for path in outputs] == original
+
+    git(root, "commit", "-qm", "Empty", "--allow-empty")
+    assert host == build("empty commit", noop)
+    git(root, "switch", "-qc", "records")
+    write(record, "merged")
+    git(root, "commit", "-qm", "Record change", "--", str(record))
+    git(root, "switch", "-q", "base")
+    git(root, "merge", "-q", "--no-ff", "records")
+    build("record-only merge", leaf, proof="proof.tsv=merged")
+    write(record, "r0")
+    host = build("restore fixture record", leaf)
 
     definition(definitions, "First", "d2")
     changed = build("one definition", leaf, pack_runs=True)
@@ -220,6 +263,10 @@ def verify(root):
     assert not any(path.exists() for path in outputs), outputs
     state = None
     assert host == build("after clean", (1, 1, 1, 1), proof="renamed.tsv=r1", pack_runs=True)
+    stamped = ("build", "Host", "-m:1", "-v:diag", "--nologo", "-p:MajikStampCommit=true")
+    assert compile_counts(run(root, *stamped)) == (1, 1, 1, 1)
+    git(root, "commit", "-qm", "Stamped empty commit", "--allow-empty")
+    assert compile_counts(run(root, *stamped)) == (1, 1, 1, 1)
     published = root / "published"
     debug = [snapshot(path) for path in outputs]
     run(root, "publish", "Host", "-c", "Release", "-o", str(published), "-m:1", "-v:q")

@@ -29,12 +29,22 @@ internal static class GeneratedCardInventory
     // left after removing the generated definitions.
     internal static ImmutableArray<Type> HandWrittenTypes => OtherTypes.Value;
 
-    internal static IEnumerable<string> RegisteredNames() =>
-        Compiled.Value.Registrations.Where(registration => !IsGenerated(registration.Type)).Select(registration => registration.Name)
-            .Concat(Source().Select(card => card.Name));
+    internal static IEnumerable<string> RegisteredNames()
+    {
+        var packed = NamedCardFactory.PackedNames;
+        var compiled = Compiled.Value.Registrations.Select(registration => registration.Name);
+        return packed.IsEmpty ? compiled : compiled.Except(packed, StringComparer.Ordinal).Concat(packed);
+    }
 
-    // Everything above that says which cards are generated reads this list. Its source is the compiled classes.
-    private static IEnumerable<(string Name, string ClassKey)> Source() =>
+    private static IEnumerable<(string Name, string ClassKey)> Source()
+    {
+        var packed = NamedCardFactory.PackedNames;
+        return packed.IsEmpty ? CompiledGenerated()
+            : CompiledGenerated().ExceptBy(packed, card => card.Name, StringComparer.Ordinal)
+                .Concat(NamedCardFactory.PackedEntries);
+    }
+
+    internal static IEnumerable<(string Name, string ClassKey)> CompiledGenerated() =>
         Compiled.Value.Registrations.Where(registration => IsGenerated(registration.Type))
             .Select(registration => (registration.Name, registration.Type.Name));
 
@@ -44,7 +54,10 @@ internal static class GeneratedCardInventory
         source.ToDictionary(card => card.Name, card => new Entry(card.Name, card.ClassKey, UsesContext: true), StringComparer.Ordinal)
             .ToFrozenDictionary(StringComparer.Ordinal);
 
-    private static bool IsGenerated(Type type) => type.Namespace == DefinitionGenerator.GeneratedNamespace;
+    internal static bool IsGeneratedNamespace(ReadOnlySpan<char> ns) =>
+        ns.SequenceEqual(DefinitionGenerator.GeneratedNamespace);
+
+    private static bool IsGenerated(Type type) => IsGeneratedNamespace(type.Namespace);
 
     private static CompiledCards DiscoverCompiled()
     {

@@ -139,6 +139,13 @@ The smallest build for each purpose (a project builds everything it references):
 
 `Majik.sln` is for what reads every project: `--guards` without `--project`, `tools/lower-ratchets.sh` and `banned-api-baseline.py` (with `--no-incremental`, so the analyzers report every use) and `tools/full-check.sh` when analyzers, a props file or the solution changed. Those keep it.
 
+Ordinary local builds omit the Git revision from assembly versions and Source Link, including
+full-check, focus builds and release cohorts. GitHub Actions and `ContinuousIntegrationBuild` keep
+it. For a local build that must identify its revision, pass `-p:MajikStampCommit=true` to the build.
+The Commander audit and acceptance launchers and the status refresh build set this property.
+Use it when running `CommanderAuditCommandTests` to exercise the stamped console, or when keeping
+commit-tagged evidence from `CommanderFullGameGateTests` or `BotPlayTests`.
+
 ### Focused test builds
 
 While you build a change, this is the default: build and run only the test

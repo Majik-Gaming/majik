@@ -1,18 +1,23 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 namespace Majik.Core.Definitions.Storage;
 
 /// <summary>
-/// Version 1 starts with MJDP, then four little-endian Int32s: version, count, total length, index end.
-/// Each row holds the absolute name offset, name and class key lengths, absolute text offset and text length.
+/// Version 2 starts with MJDP, four little-endian Int32s (version, count, length, index end)
+/// and a SHA-256 checksum of the header and index, excluding the checksum field.
+/// Each row holds the absolute name offset, name and class key lengths, absolute text offset, text length
+/// and the first eight bytes of the text's SHA-256, so that the index vouches for every text as well.
 /// The rows are followed by adjoining UTF-8 name/class key pairs and then adjoining minified JSON texts.
 /// </summary>
 internal static class DefinitionPackWriter
 {
     internal static ReadOnlySpan<byte> Magic => "MJDP"u8;
-    internal const int FormatVersion = 1, HeaderSize = 20, RowSize = 20;
+    internal const int FormatVersion = 2, ChecksumOffset = 20, ChecksumSize = 32,
+        HeaderSize = ChecksumOffset + ChecksumSize, TextChecksumOffset = 20, TextChecksumSize = 8,
+        RowSize = TextChecksumOffset + TextChecksumSize;
     internal sealed record Input(string ClassKey, string Name, byte[] Text);
 
     private sealed record Entry(byte[] Name, byte[] Key, byte[] Text, int Length);
@@ -59,6 +64,7 @@ internal static class DefinitionPackWriter
             Put(row + 8, entry.Key.Length);
             Put(row + 12, payload);
             Put(row + 16, entry.Length);
+            ComputeTextChecksum(entry.Text.AsSpan(0, entry.Length), result.AsSpan(row + TextChecksumOffset, TextChecksumSize));
             entry.Name.CopyTo(result, identity);
             identity += entry.Name.Length;
             entry.Key.CopyTo(result, identity);
@@ -67,9 +73,31 @@ internal static class DefinitionPackWriter
             payload += entry.Length;
             row += RowSize;
         }
+        ComputeIndexChecksum(result.AsSpan(0, indexEnd), result.AsSpan(ChecksumOffset, ChecksumSize));
         return result;
 
         void Put(int offset, int value) => BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(offset), value);
+    }
+
+    internal static void ComputeIndexChecksum(ReadOnlySpan<byte> index, Span<byte> checksum)
+    {
+        if (index.Length == HeaderSize)
+        {
+            SHA256.HashData(index[..ChecksumOffset], checksum);
+            return;
+        }
+
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(index[..ChecksumOffset]);
+        hash.AppendData(index[HeaderSize..]);
+        hash.GetHashAndReset(checksum);
+    }
+
+    internal static void ComputeTextChecksum(ReadOnlySpan<byte> text, Span<byte> checksum)
+    {
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData(text, hash);
+        hash[..TextChecksumSize].CopyTo(checksum);
     }
 
     private static FormatException Duplicate(string part, Input input, Input other) =>
