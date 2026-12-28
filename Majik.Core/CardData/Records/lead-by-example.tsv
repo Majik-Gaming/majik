@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lead by Example	hash	d3943fcc6d670823	
+Lead by Example	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Lead by Example	1	family:put-counters-spell(support 2)	Support 2.

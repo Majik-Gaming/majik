@@ -1,5 +1,5 @@
 card	line	proved by	text
 Alabaster Host Intercessor	hash	71654537ebe75893	
-Alabaster Host Intercessor	0	-	{5}{W} Creature — Phyrexian Samurai 3/4
-Alabaster Host Intercessor	1	-	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
+Alabaster Host Intercessor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Phyrexian Samurai 3/4
+Alabaster Host Intercessor	1	family:triggered(watched-event;When ~ enters^ exile target creature an opponent controls until ~ leaves the battlefield.)	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 Alabaster Host Intercessor	2	family:typecycling(Plainscycling;{2})	Plainscycling {2}

@@ -2376,7 +2376,6 @@ AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/S
 non-static card lambda	CardData/SpellTemplates/Templates/Counters/MultiKeywordGrantTilEotTemplate.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/SameNamePumpTemplate.cs	1
 non-static card lambda	CardData/SpellTemplates/Templates/Counters/SameNamePumpTemplate.cs	2
-non-static card lambda	CardData/SpellTemplates/Templates/Counters/SupportTemplate.cs	2
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/SpellTemplates/Templates/Counters/VarPumpPerCreatureTemplate.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/VarPumpPerCreatureTemplate.cs	1
 non-static card lambda	CardData/SpellTemplates/Templates/Counters/VarPumpPerCreatureTemplate.cs	2

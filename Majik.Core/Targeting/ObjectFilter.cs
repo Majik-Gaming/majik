@@ -834,6 +834,9 @@ public abstract record ObjectFilter
 
     internal sealed record ControlsGreatest(CardType Of, GreatestMeasure By) : LiveOnly;
 
+    /// <summary>The object currently in a graveyard arrived from this zone during the current turn (CR 400.7).</summary>
+    internal sealed record GraveyardArrival(ZoneType Origin) : LiveOnly;
+
     internal sealed record EachHandIsEmpty : LiveOnly;
 
     internal sealed record ALibraryIsAtMost(int AtMost) : LiveOnly;

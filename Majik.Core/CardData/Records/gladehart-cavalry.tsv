@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gladehart Cavalry	hash	a042c1f7cce8df3b	
+Gladehart Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Elf Knight 6/6
+Gladehart Cavalry	1	family:triggered(watched-event;When ~ enters^ support 6.)	When this creature enters, support 6.
+Gladehart Cavalry	2	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it dies^ you gain 2 life.)	Whenever a creature you control with a +1/+1 counter on it dies, you gain 2 life.

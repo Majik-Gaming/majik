@@ -58,21 +58,46 @@ public static class CopyActivationPolicy
 
     // The same combat judgment for a copy that is about to enter: the count, read once for the receiving player, and what
     // the copy would have (CR 707.2, 707.5). An ability, a type or a loss another effect gave the candidate is not copied.
-    internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.CountedChoices candidates)
+    internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.ScoredChoices candidates)
     {
         var you = choice.For;
         var effects = you.Game?.Services.Effects;
-        var count = LiveDefinition.Evaluate(candidates.Size, new LiveScope(candidates.Entrant, you, effects));
+        var count = candidates.Exceptions.CountedSize is { } size
+            ? LiveDefinition.Evaluate(size, new LiveScope(candidates.Entrant, you, effects)) : (int?)null;
         var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
         var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
-        return options.OfType<Permanent>().MaxBy(Score);
+        if (count is not null) return options.OfType<Permanent>().MaxBy(Score);
 
-        int Score(Permanent candidate)
+        // A copy with a printed body can decline a worse creature. Score each visible choice once.
+        Permanent? best = null;
+        var bestValue = Worth(candidates.Entrant, CopyEffects.CopiableValuesOf(candidates.Entrant).Spec);
+        foreach (var option in options.OfType<Permanent>())
         {
-            var copied = CopyEffects.CopiableValuesOf(candidate).Spec.Values;
-            var defender = copied.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
-            var body = copied.Types.Contains(CardType.Creature) ? Fighting(count, count, defender, attacking) : 0;
-            return body + copied.Abilities.Length + CopyEffects.RebindablePrintedAbilities(candidate).Count;
+            var value = Score(option);
+            if (value <= bestValue) continue;
+            (best, bestValue) = (option, value);
+        }
+        return best;
+
+        int Score(Permanent candidate) => Worth(candidate, candidates.Exceptions.ApplyTo(CopyEffects.CopiableValuesOf(candidate).Spec));
+
+        // The entrant's own body and each proposed copy are weighed alike. Flash does nothing on the battlefield.
+        int Worth(Permanent of, CopySpec spec)
+        {
+            var values = spec.Values;
+            var keywords = values.Abilities.Count(ability => ability.Def is not AbilityDef.Keyword { Name: "Flash" });
+            var defender = values.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
+            return (values.Types.Contains(CardType.Creature) ? Body() : 0) + keywords + CopyEffects.RebindablePrintedAbilities(of).Count;
+
+            int Body()
+            {
+                if (count is { } counted) return Fighting(counted, counted, defender, attacking);
+                // CR 604.3: a printed "*" is read from its own ability, in every zone.
+                var defined = spec.DefinedPowerToughness;
+                var context = defined is null ? null : CharacteristicContext.ForCopy(of, you);
+                return Fighting(defined?.Power?.Invoke(context!) ?? values.Power ?? 0,
+                    defined?.Toughness?.Invoke(context!) ?? values.Toughness ?? 0, defender, attacking);
+            }
         }
     }
 

@@ -27,14 +27,15 @@ internal sealed class ExileThenCopySpellRow : SpellInstructionRow
     }
 
     private static EffectDef.ExileThenCopy? ReadPair(Phrase exile, Phrase copy, IGrammar grammar) =>
-        new ExileEffectFamily().Read(exile, grammar) is { Who: Affected.Target { Distributive: false } target } step
+        new ExileEffectFamily().Read(exile, grammar) is
+            { Who: Affected.Target { Distributive: false } target, UntilSourceLeaves: null } step
         && TokenCopyPhrase.ReadAfterExile(copy, grammar, target.Slot) is { } tokens
             ? new(step, tokens) : null;
 
     internal override bool Accepts(SpellDef spell) =>
         spell.Effect is EffectDef.ExileThenCopy
         {
-            ExileStep: { Who: Affected.Target { Distributive: false, JoinedSource: null } target, ForLinked: false },
+            ExileStep: { Who: Affected.Target { Distributive: false, JoinedSource: null } target, ForLinked: false, UntilSourceLeaves: null },
             Copy: { Of: CopiedObject.Target copied, Count: QuantityDef.Fixed { Value: 1 } } copy,
         } && target.Slot == copied.Slot && TokenCopyPhrase.Takes(copy, spell.Targets);
 

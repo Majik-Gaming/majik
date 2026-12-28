@@ -77,7 +77,7 @@ public static class SawItComingFactory
     /// <see cref="SpellDefinition"/> is built separately via
     /// <see cref="BuildSpellDefinition"/> (the JSON schema doesn't express the
     /// counter target-and-resolve shape) — same posture as
-    /// <see cref="BorrowedTimeFactory"/>.
+    /// Borrowed Time.
     /// </summary>
     public static Instant Create(Player owner)
     {

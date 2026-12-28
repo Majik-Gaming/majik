@@ -6,6 +6,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -25,8 +26,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// has at least as many such requirements as printed phrases, the widest of
 /// them taking the largest printed N. That last count is what keeps "up to two
 /// other targets" one requirement, which refuses the same target twice
-/// (CR 115.3): two requirements of one target each would not. Resolution-time target prompts raised
-/// inside an effect body are not on the built card and are not seen here.
+/// (CR 115.3): two requirements of one target each would not. A typed reflexive frame declares
+/// its own targets, which are chosen when it is put on the stack (CR 603.12, 603.3d).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -123,6 +124,15 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
                 _ => Array.Empty<TargetRequest>(),
             };
             foreach (var r in reqs) yield return (r, false);
+            var effect = a switch
+            {
+                ActivatedAbility { Definition: ActivatedAbilityDef frame } => frame.Effect,
+                TriggeredAbility { Definition: { } frame } => frame.Effect,
+                _ => null,
+            };
+            foreach (var frame in DefinitionReflexiveFrames.In(effect))
+                foreach (var target in frame.Targets)
+                    yield return (TargetRequest.For(target, frame.Effect), false);
         }
         if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
         {
@@ -130,6 +140,9 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
             try { def = spells?.Invoke(card, caster, null); } catch { /* not bound here: seen by the cast tests */ }
             if (def != null) Interlocked.Increment(ref _spellsBound);
             foreach (var r in def?.TargetRequests ?? Array.Empty<TargetRequest>()) yield return (r, def!.Modes.Count > 0);
+            foreach (var frame in DefinitionReflexiveFrames.In(def?.Effect))
+                foreach (var target in frame.Targets)
+                    yield return (TargetRequest.For(target, frame.Effect), false);
         }
     }
 

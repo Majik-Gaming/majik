@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temporary Lockdown	hash	2af226ae934d6174	
+Temporary Lockdown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Temporary Lockdown	1	family:triggered(watched-event;When ~ enters^ exile each nonland permanent with mana value 2 or less until ~ leaves the battlefield.)	When this enchantment enters, exile each nonland permanent with mana value 2 or less until this enchantment leaves the battlefield.

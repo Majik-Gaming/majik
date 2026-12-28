@@ -53,6 +53,22 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
+    [ReleaseCardTheory]
+    [InlineData("Pinnacle Starcage")]
+    [InlineData("Temporary Lockdown")]
+    [InlineData("Sigrid, God-Favored")]
+    public async Task ASourceBoundExileReadingWorksWithItsOwnSourceAndAfterDeparture(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var reading = PrintedLines.Of(card).Select(line => new TriggeredLineFamily().Read(card, line))
+            .OfType<LineReading>().Single(node => node.Parameters.Contains("until ~ leaves", StringComparison.Ordinal));
+
+        await EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+        using var game = Table.New(deck: ScenarioKit.Library);
+        await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), sourceLeaves: true);
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task EveryCardsCopyWatchesItsOwnDeaths() =>
@@ -124,9 +140,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             using var game = Table.New(deck: ScenarioKit.Library);
             if (!IsDeparture(reading))
             {
-                await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
-                await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
-                await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
+                await PlayEntryOrAttackWithReplacements(game, reading);
                 continue;
             }
 
@@ -144,6 +158,23 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 words.Trigger.Contains("the battlefield", StringComparison.Ordinal)
                     && words.Trigger.Contains("leave", StringComparison.Ordinal) ? 1 : 0, reading.Parameters);
         }
+    }
+
+    [Fact]
+    public async Task ColossalWhaleTargetsTheDefendingPlayerEvenWithDoublingSeason()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var card = EmbeddedCardRepository.Shared.GetByName("Colossal Whale")!;
+        var reading = PrintedLines.Of(card).Select(line => new TriggeredLineFamily().Read(card, line))
+            .OfType<LineReading>().Single();
+        await PlayEntryOrAttackWithReplacements(game, reading);
+    }
+
+    private static async Task PlayEntryOrAttackWithReplacements(TestGame game, LineReading reading)
+    {
+        await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+        await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+        await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
     }
 
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
@@ -249,7 +280,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             : CardDefinition.Creature("Fixture Source",
                 // And the colour: "another white creature" leaves a white source out.
-                words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}" : "",
+                words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}"
+                : words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
         var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);
@@ -260,7 +292,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             .OfType<CardSubtype>().ToArray();
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
         // The source has what the noun says beside a creature, so "another" has something to leave out.
-        if (words.Trigger.Contains("legendary", StringComparison.Ordinal)) definition.WithSupertype(CardSupertype.Legendary);
+        if (words.Trigger.Contains("legendary", StringComparison.Ordinal)
+            || words.Subject.Contains("other target legendary creature", StringComparison.Ordinal))
+            definition.WithSupertype(CardSupertype.Legendary);
         if (words.Trigger.Contains(" artifact", StringComparison.Ordinal)) definition.WithType(CardType.Artifact);
         if (words.Subject.Contains("other target enchantment", StringComparison.Ordinal)) definition.WithType(CardType.Enchantment);
         if (frame is not null) definition.WithAbility(frame);

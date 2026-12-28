@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saddleback Lagac	hash	f41c6f1f3b6e6894	
+Saddleback Lagac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Lizard 3/1
+Saddleback Lagac	1	family:triggered(watched-event;When ~ enters^ support 2.)	When this creature enters, support 2.

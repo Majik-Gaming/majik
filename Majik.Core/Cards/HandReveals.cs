@@ -150,6 +150,15 @@ internal static class HiddenZoneReveals
         return false;
     }
 
+    internal static bool IsPubliclyRevealed(ICard card)
+    {
+        if (Read(card) is not { } grants) return false;
+        lock (grants)
+            foreach (var grant in grants)
+                if (grant.Viewers is null && grant.Live(card)) return true;
+        return false;
+    }
+
     internal static bool SeenByAnother(ICard card)
     {
         if (Read(card) is not { } grants) return false;

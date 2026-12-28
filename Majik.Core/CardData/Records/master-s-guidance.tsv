@@ -1,0 +1,5 @@
+card	line	proved by	text
+Master's Guidance	hash	3c3b47492c271509	
+Master's Guidance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Master's Guidance	1	family:triggered(watched-event;Whenever you attack with two or more legendary creatures^ put a +1/+1 counter on each of up to two target attacking creatures.)	Whenever you attack with two or more legendary creatures, put a +1/+1 counter on each of up to two target attacking creatures.
+Master's Guidance	2	family:triggered(watched-event;At the beginning of your end step^ if you control a creature with power 4 or greater^ draw a card.)	At the beginning of your end step, if you control a creature with power 4 or greater, draw a card.

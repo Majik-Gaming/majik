@@ -137,7 +137,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     private static int NumberOf(string word) =>
         Array.IndexOf(MoreNumbers, word) is >= 0 and var more ? 6 + more : LineText.NumberOf(word);
 
-    private static string? NumberWord(int n) =>
+    internal static string? NumberWord(int n) =>
         n >= 6 && n - 6 < MoreNumbers.Length ? MoreNumbers[n - 6] : LineText.NumberWord(n);
 
     private const string AndOr = " and/or ";
@@ -312,7 +312,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     {
         var noun = ReadFilter(text);
         if (noun is null || !IsController(rider) && HasAlternativeNouns(noun)
-            && !(rider is ObjectFilter.PermanentManaValue && noun == CreatureOrPlaneswalker)) return null;
+            && !(rider is ObjectFilter.PermanentManaValue
+                && (noun == CreatureOrPlaneswalker || noun is ObjectFilter.And(var group, var controller)
+                    && IsController(controller) && TypeAlternatives(group)))) return null;
         return noun & rider;
     }
 
@@ -322,6 +324,10 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     private static readonly ObjectFilter CreatureOrPlaneswalker =
         ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker);
+
+    // With a controller between the type list and the mana value, both qualifiers apply to the whole list.
+    private static bool TypeAlternatives(ObjectFilter filter) => filter is ObjectFilter.HasCardType
+        || filter is ObjectFilter.Or(var left, ObjectFilter.HasCardType) && TypeAlternatives(left);
 
     private static bool HasAlternativeNouns(ObjectFilter term) => term switch
     {

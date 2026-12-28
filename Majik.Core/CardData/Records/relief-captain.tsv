@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relief Captain	hash	1221ef2df9eebb81	
+Relief Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Kor Knight Ally 3/2
+Relief Captain	1	family:triggered(watched-event;When ~ enters^ support 3.)	When this creature enters, support 3.

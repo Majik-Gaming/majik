@@ -217,6 +217,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"(?:~|this creature|it) deals damage equal to its power to (?<to>any target|target player|target opponent)$")]
     private static partial Regex JoinedPowerDamage();
 
+    // The source's printed name has already been normalised by the whole-card game (CR 201.5).
+    [GeneratedRegex(@"^(?<exile>(?:you may )?exile .+?) until (?:~|it) leaves the battlefield(?<rider>$|\. .+$)")]
+    private static partial Regex SourceBoundExile();
+
     [GeneratedRegex(@"^(?<may>you may )?(?<verb>destroy|exile) "
         + @"(?<subject>all [a-z]+(?: and [a-z]+)*|(?:another |up to (?:one|two|three) (?:other )?|one or two |two |three )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
     private static partial Regex Destroy();
@@ -254,6 +258,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever an opponent attacks with creatures"
         + @"|Whenever one or more [^,]+ you control attack"
+        + @"|Whenever one or more creatures you control with [^,]+ attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|" + WatchedEntersOrAttacksEventGame.Head
@@ -341,6 +346,19 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             };
         if (trigger is WatchedCombatDamageEventGame.HitsYou or WatchedEntersOrAttacksEventGame.Head
             && TriggeredEffectGame.Reading(trigger, effect) is { } incoming) return incoming;
+        if (SourceBoundExile().Match(effect) is { Success: true } held)
+        {
+            var exile = held.Groups["exile"].Value;
+            var rider = held.Groups["rider"].Value;
+            if (rider.StartsWith(". Create ", StringComparison.Ordinal)
+                && Makes().Match(SliceInfo.Lower(rider[2..])) is { Success: true } madeToken)
+                return Of($"{trigger}, {exile}.") with
+                {
+                    WhileSource = true, Made = (Named(madeToken.Groups["name"].Value),
+                        madeToken.Groups["n"].Value == "a" ? 1 : 2, madeToken.Groups["tapped"].Success),
+                };
+            return Of($"{trigger}, {exile}{rider}.") with { WhileSource = true };
+        }
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])
@@ -574,7 +592,8 @@ internal static partial class TriggeredLineGames
 
     /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
     /// do not know fails them and is never passed over.</summary>
-    internal static bool Picks(string words, Permanent p, Permanent? source, Player you, IReadOnlyCollection<Permanent> attackers)
+    internal static bool Picks(string words, Permanent p, Permanent? source, Player you, IReadOnlyCollection<Permanent> attackers,
+        Player? defender = null)
     {
         // "nonland, nontoken permanent": the comma joins two adjectives of one noun.
         var rest = Regex.Replace(words, @"\b(non\w+), (?=non)", "$1 ");
@@ -592,6 +611,7 @@ internal static partial class TriggeredLineGames
 
         var ok = true;
         if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
+        if (Take(@"\bdefending player controls\b")) ok &= ReferenceEquals(p.Controller, defender);
         if (Take(@"\byou own\b")) ok &= ReferenceEquals(p.Owner, you);
         if (Take(@"\bnonenchantment\b")) ok &= !p.HasType(CardType.Enchantment);
         // No seat of these games has a teammate, so every other controller is an opponent (CR 102.2).
@@ -609,7 +629,8 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bwith a counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\bwith counters on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\b(other|another)\b")) ok &= !ReferenceEquals(p, source);
-        if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
+        if (Take(@"\battacking or blocking\b")) ok &= p.IsAttacking() || p.IsBlocking();
+        else if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
         if (Take(@"\bartifact (?=creatures?\b)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\bhistoric\b"))
             ok &= p.GetEffectiveSupertypes().Contains(CardSupertype.Legendary)
@@ -708,21 +729,23 @@ internal static partial class TriggeredLineGames
     {
         var at = Regex.Match(subject, @"\btargets?\b ?");
         var before = subject[..at.Index];
-        return (Regex.IsMatch(before, @"\bseven\b") ? 7 : Regex.IsMatch(before, @"\bthree\b") ? 3
+        return (Regex.IsMatch(before, @"\bseven\b") ? 7 : Regex.IsMatch(before, @"\bsix\b") ? 6
+                : Regex.IsMatch(before, @"\bfour\b") ? 4 : Regex.IsMatch(before, @"\bthree\b") ? 3
                 : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1,
             $"{(Regex.IsMatch(before, @"\b(other|another)\b") ? "other " : "")}{subject[(at.Index + at.Length)..]}".Trim());
     }
 
     /// <summary>The objects the ability is to target: of yours when the words say so or need an attacker, else of the
     /// other player's, which shows the words reach across the table. Null for a line with no target.</summary>
-    private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you)
+    private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you, Player? defender = null)
     {
         var subject = words.Subject;
         if (words.Dealt is not null || words.Chooses > 0 || !IsTargeted(subject)) return null;
         var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
         var yours = Regex.IsMatch(filter, @"\byou (control|own)\b|\battacking\b")
-            || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|your opponents control|you don't control)\b");
+            || words.Doubler == you && !Regex.IsMatch(filter,
+                @"\b(an opponent controls|your opponents control|you don't control|defending player controls)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
         if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is { Aims: true }
@@ -731,7 +754,7 @@ internal static partial class TriggeredLineGames
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
         }
-        var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray()))
+        var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray(), defender))
             .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
         // "Up to seven" and "one or two" take what there is.
         if (Regex.IsMatch(subject, @"^(one or two|up to \w+|each of up to \w+) ")) picked.Should().NotBeEmpty($"the board holds what '{subject}' can name");
@@ -741,7 +764,8 @@ internal static partial class TriggeredLineGames
 
     // CR 115.1, 601.2c: a destroy or copy line may target exactly what its words pick. Each side holds one of every kind the words
     // tell apart, and the candidates offered are compared with the words' pick as the choice is made.
-    private static void Target(TestGame game, Player you, TriggeredWords words, Permanent[]? targets, Func<Permanent?> source)
+    private static void Target(TestGame game, Player you, TriggeredWords words, Permanent[]? targets, Func<Permanent?> source,
+        Player? defender = null)
     {
         if (words.Dealt is not null) AimDamage(game, you, words, source);
         if (words.Chooses > 0)
@@ -753,8 +777,9 @@ internal static partial class TriggeredLineGames
         // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
         var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Restrictions.Count > 0)
             && !words.Subject.Contains("attacking", StringComparison.Ordinal);
+        var boundedCounters = words.Counter is not null && words.Subject.StartsWith("each of up to ", StringComparison.Ordinal);
         if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not { Aims: true }
-            && !changes)
+            && !changes && !boundedCounters)
         {
             game.Script(you).QueueTargets(targets);
             return;
@@ -768,7 +793,7 @@ internal static partial class TriggeredLineGames
             var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>()).ToList();
             var attackers = filter.Contains("attacking", StringComparison.Ordinal)
                 ? board.Where(permanent => permanent.IsAttacking()).ToArray() : [];
-            var expected = board.Where(p => Picks(filter, p, source(), you, attackers)).ToList();
+            var expected = board.Where(p => Picks(filter, p, source(), you, attackers, defender)).ToList();
             var offered = request.LegalCandidates.OfType<Permanent>().ToList();
             if (request.LegalCandidates.Count != offered.Count || !offered.ToHashSet().SetEquals(expected))
                 wrong.Add($"'{words.Subject}' offered {Names(offered)} and can target exactly {Names(expected)}");
@@ -833,7 +858,7 @@ internal static partial class TriggeredLineGames
         Put(Creature("Sleeper", "{2}{R}", 3, 3).Build()).Tap();
         Put(Creature("Token", "", 1, 1).Build()).IsToken = true;
         Put(Creature("Golem", "{3}", 3, 3).WithType(CardType.Artifact).Build());
-        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin", "Sliver" })
+        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin", "Merfolk", "Sliver" })
             Put(Creature(kind, "{2}{W}", 2, 2).WithSubtype(Enum.Parse<CardSubtype>(kind)).Build());
         Put(CardDefinition.Artifact("Fixture Trinket", "{1}").Build());
         Put(CardDefinition.Artifact("Fixture Engine", "{6}").Build());
@@ -862,7 +887,7 @@ internal static partial class TriggeredLineGames
         var lifelink = permanentSource is not null && CombatAbilities.HasKeyword(permanentSource, "Lifelink");
         // A choice is made as the ability resolves: Compare reads what was picked.
         // A counter printed beside a token is on the source all the same.
-        if ((words.Token is not null || words.Made is not null) && words.Counter is null || words.Chooses > 0)
+        if ((words.Token is not null || words.Made is not null) && words.Counter is null && !words.Destroys || words.Chooses > 0)
             return new(snap, [], lifelink);
         // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
         if (words.Copies is var (_, ofEntrant))
@@ -956,12 +981,22 @@ internal static partial class TriggeredLineGames
 
         if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
         {
+            var aimsAtCombatant = words.Subject.Contains("attacking or blocking", StringComparison.Ordinal);
+            if (aimsAtCombatant)
+            {
+                game.SetTurn(foe, StepStateType.DeclareBlockers);
+                using var scope = game.Game.EnterScope();
+                var attacker = board.Theirs.First(p => p.IsEffectivelyCreature());
+                LiveAttack.Declare(foe, you, attacker);
+                LiveAttack.Block(board.Yours.First(p => p.IsEffectivelyCreature()), attacker);
+            }
+
             // The targets are answered before there is a source: none of the board's creatures is it.
             var chosen = Chosen(words, board, null, you);
             Target(game, you, words, chosen, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             // A card that enters during combat finds the attackers already declared (CR 508.1).
-            if (words.Subject.Contains("attacking", StringComparison.Ordinal))
+            if (!aimsAtCombatant && words.Subject.Contains("attacking", StringComparison.Ordinal))
             {
                 game.SetTurn(you, StepStateType.DeclareAttackers);
                 using var scope = game.Game.EnterScope();
@@ -1281,7 +1316,7 @@ internal static partial class TriggeredLineGames
             using (game.Game.EnterScope())
                 TypeEffects.RegisterLandAnimation(game.Services.Effects, attacker, null, 2, 4, grantsHaste: true);
         attacker.ClearSummoningSickness();
-        var targets = Chosen(words, board, source, you);
+        var targets = Chosen(words, board, source, you, foe);
         var attackers = new List<Permanent> { attacker };
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
             attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
@@ -1294,7 +1329,7 @@ internal static partial class TriggeredLineGames
             payments = new DecisionLog();
             payments.Attach(game.Game);
         }
-        Target(game, you, words, targets, () => source);
+        Target(game, you, words, targets, () => source, foe);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
         Moment? before = null;

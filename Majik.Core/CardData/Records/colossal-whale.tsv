@@ -1,0 +1,5 @@
+card	line	proved by	text
+Colossal Whale	hash	b4679e3ea861ddbf	
+Colossal Whale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Whale 5/5
+Colossal Whale	1	family:landwalk(islandwalk)	Islandwalk
+Colossal Whale	2	family:triggered(watched-event;Whenever ~ attacks^ you may exile target creature defending player controls until ~ leaves the battlefield.)	Whenever this creature attacks, you may exile target creature defending player controls until this creature leaves the battlefield.
