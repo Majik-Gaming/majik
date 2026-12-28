@@ -938,6 +938,8 @@ public class TriggerManager
             var stamp = new TriggerSourceAtMove((source as Card)?.Ref, controller, Majik.Core.Layers.DurationHistory.Of(source));
             foreach (var move in moves)
             {
+                // CR 702.26b,n, 800.4a. A phased-out permanent exiled with a leaver was not there to be seen leaving.
+                if (move.Card is Permanent { IsPhasedOut: true }) continue;
                 var occurrence = ability.Condition.EventType == typeof(PermanentSacrificedEvent) ? (GameEvent?)move.Sacrifice : move;
                 if (occurrence is null || ability.Condition.TimingFor(occurrence) != ZoneTriggerTiming.LookBack) continue;
                 if (Match(ability, occurrence, stamp) is { } match) (move.Matches ??= []).Add(match);
