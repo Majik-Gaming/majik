@@ -15,6 +15,6 @@ internal static class LifeLossWorth
         if (amount <= 0) return 0;
         if (player.HasLost || !ContextOpponents.AreOpposed(self, player)) return -amount;
         if (player.Replacements?.Prohibits(new LifeLossIntent(player, amount)) == true) return 0;
-        return amount >= player.LifeTotal ? SacrificeGain.Win : amount;
+        return OpponentThreat.TakesTheLastLife(player, amount) ? SacrificeGain.Win : amount;
     }
 }

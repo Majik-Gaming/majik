@@ -510,14 +510,17 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.CopyNextInstantOrSorcery });
         if (_printed.Copies is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
+        if (_printed.SharedInstruction is not null)
+            return activated.FirstOrDefault(a => a.Definition is ActivatedAbilityDef frame
+                && InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation,
+                    TriggerOffer.Source | TriggerOffer.SourcePermanent) is not null
+                && Render(frame) == _line);
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
                 or EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens { Creator: null, Count: not QuantityDef.Fixed }
                 or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
-                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut
-                or EffectDef.LoseLife or EffectDef.Regenerate or EffectDef.DealDamage } frame
-            && (_printed.SharedInstruction is null || frame.Effect is EffectDef.LoseLife or EffectDef.Regenerate or EffectDef.DealDamage)
+                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
             && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }

@@ -12,7 +12,7 @@ public static class InstructionWorth
 {
     internal static bool Prefers(object candidate, int value, object? current, int currentValue) =>
         current is null || value > currentValue || value == currentValue
-            && candidate is Player player && current is Player before && player.LifeTotal < before.LifeTotal;
+            && candidate is Player player && current is Player before && OpponentThreat.HasLessLife(player, before);
 
     internal static (int Value, object? Aim)? OfActivation(ActivatedAbility ability, GameContext game,
         Func<Permanent, bool>? givesUp = null)

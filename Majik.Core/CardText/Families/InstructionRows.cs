@@ -39,7 +39,14 @@ internal static class InstructionRows
             foreach (var row in prefix)
                 if (HasHost(row, host) && Starts(row, text)) return true;
         foreach (var row in Suffixes)
-            if (HasHost(row, host) && text.Contains(row.Exposure!.Suffix, StringComparison.Ordinal)) return true;
+        {
+            if (!HasHost(row, host)) continue;
+            var suffix = row.Exposure!.Suffix;
+            // An activation's printed timing can follow the instruction. A spell paragraph with
+            // another clause after this suffix has no shared one-instruction reading.
+            if (host == InstructionHost.Activation ? text.Contains(suffix, StringComparison.Ordinal)
+                : text.TrimEnd('.').EndsWith(suffix, StringComparison.Ordinal)) return true;
+        }
         return false;
     }
 
