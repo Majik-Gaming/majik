@@ -13,6 +13,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(ConditionalNoncreatureFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class ConditionalNoncreatureLinesInAGameTests
 {
     private static readonly ConditionalNoncreatureFamily Family = new();
