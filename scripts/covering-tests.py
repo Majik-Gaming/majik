@@ -1009,10 +1009,10 @@ def changed_cards(root, mb, paths, notes, faces=None):
         if pool is None or name in pool:
             cards.add(name)
             continue
+        if name in packed_names:
+            raise Problem(f"{show(packed_names[name])}: '{show(name)}' is not a card of the pool")
         if name in by_face:
             cards.update(by_face[name])
-        elif name in packed_names:
-            raise Problem(f"{show(packed_names[name])}: '{show(name)}' is not a card of the pool")
         elif name in found:
             cards.add(name)
         else:

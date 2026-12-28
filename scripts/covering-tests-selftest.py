@@ -1238,6 +1238,16 @@ def stale_cases():
         set_time(listing, time.time_ns())
         outside.unlink()
         check(stale() == "", f"stale: a file outside the checkout is not looked at ({stale()})")
+        pack = write(root, "Pack/bin/Debug/net10.0/Majik.DefinitionPack.dll", "new pack")
+        copy = write(root, "Majik.Core.Tests/bin/Debug/net10.0/Majik.DefinitionPack.dll", "old pack")
+        with listing.open("a", encoding="utf-8") as stream:
+            stream.write(f"{pack}\n{copy}\n")
+        set_time(listing, time.time_ns())
+        check("outdated pack copy:" in stale(), "stale: a fresh manifest cannot hide the old pack copy")
+        copy.write_bytes(pack.read_bytes())
+        set_time(listing, time.time_ns())
+        check(not stale(), "stale: refreshing the pack copy satisfies the manifest")
+
 
 
 def build_target_cases():
@@ -1361,6 +1371,9 @@ def card_run_cases():
                 return [name for name in names if any(name == t if op == "=" else t in name for op, t in terms)]
 
             def runner(_, command, environment):
+                if command[1] == "build":
+                    fake_build(root)
+                    return 0
                 listing = pathlib.Path(environment[ct.CARDS_VARIABLE])
                 cards = listing.read_text(encoding="utf-8").splitlines()
                 check(pathlib.Path(f"{listing}.card-guards").is_file(), "card run: the list carries the script's mark")
@@ -1405,6 +1418,20 @@ def card_run_cases():
             status = ct.run_card_guards(root, ct.DEFAULT_BASE, out, err, env={} if env is None else env, runner=runner,
                                         wsl=wsl, limit=limit)
             return status, calls, out.getvalue(), err.getvalue()
+
+        packed = write(root, "Majik.Core/CardData/Defined/Generated/Bea.def.json",
+                       '{"version":1,"classKey":"Bea","name":"Bea","definition":{"faces":[{"printed":{}}]}}')
+        fake_build(root)
+        later(packed)
+        status, calls, out, err = card_run(build=False)
+        check(status == 0 and calls and all(c[1] == ["Bea"] for c in calls)
+              and "# refreshing Majik.Core.Tests" in out,
+              f"card run: packed data refreshes stale outputs and runs its card ({status}, {err})")
+        packed.write_text(packed.read_text(encoding="utf-8").replace('"name":"Bea"', '"name":"Fire"'), encoding="utf-8")
+        status, calls, _, err = card_run()
+        check(status != 0 and not calls and "Bea.def.json" in err and "not a card of the pool" in err,
+              f"card run: a packed header must name a whole card, even if it names a known face ({err})")
+        packed.unlink()
 
         write(root, "Majik.Core/Zones/Zone.cs", "class Z2 {}\n")
         status, calls, _, err = card_run()
