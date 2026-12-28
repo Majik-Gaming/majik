@@ -115,10 +115,18 @@ internal sealed class DefinitionPack
         try
         {
             var text = rented.AsSpan(0, row.TextLength);
-            using var resource = _openResource();
-            resource.Position = row.TextOffset;
-            resource.ReadExactly(text);
+            using (var resource = _openResource())
+            {
+                resource.Position = row.TextOffset;
+                resource.ReadExactly(text);
+            }
             return DefinitionText.Read(text, key, name);
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException)
+        {
+            // The slot keeps this failure for the life of the pack, so it names the card and not only the stream.
+            throw new FormatException($"{name}: text, byte {row.TextOffset}: " +
+                $"expected {row.TextLength} readable bytes ({error.Message})", error);
         }
         finally
         {

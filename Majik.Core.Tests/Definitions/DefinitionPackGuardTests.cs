@@ -1,3 +1,4 @@
+using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Tests.CardData;
@@ -18,7 +19,11 @@ public sealed class DefinitionPackGuardTests
         Assert.NotEmpty(declarations);
         var bytes = DefinitionPackWriter.Write(declarations.Select(row => new DefinitionPackWriter.Input(
             row.ClassKey, row.Name, DefinitionText.Write(row.ClassKey, row.Declaration))));
-        var pack = DefinitionPack.Open(bytes);
+        // Through a resource's view, the way of the game: each text is copied out of the block by its own offset.
+        using var mapping = MemoryMappedFile.CreateNew(null, bytes.Length);
+        using (var writer = mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Write))
+            writer.Write(bytes);
+        var pack = DefinitionPack.Open(() => mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Read));
         Assert.Equal(declarations.Length, pack.Count);
         var order = Enumerable.Range(0, declarations.Length).ToArray();
         new System.Random(1729).Shuffle(order);

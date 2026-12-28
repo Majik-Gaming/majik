@@ -30,6 +30,32 @@ public sealed class DefinitionPackTests
         Assert.Contains(path, error.Message, StringComparison.Ordinal);
         Assert.Contains("byte ", error.Message, StringComparison.Ordinal);
         Assert.Contains("expected", error.Message, StringComparison.Ordinal);
+
+        // The game opens a resource. It refuses the same block at the same place.
+        using var mapping = Map(bytes);
+        Assert.Equal(error.Message,
+            Assert.Throws<FormatException>(() => DefinitionPack.Open(View(mapping, bytes.Length))).Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnUnreadableResourceNamesTheCardAndIsReadOnce(bool closed)
+    {
+        var bytes = Fixture();
+        using var mapping = Map(bytes);
+        var opened = 0;
+        var pack = DefinitionPack.Open(() =>
+        {
+            var view = View(mapping, ++opened == 1 || closed ? bytes.Length : bytes.Length - 1)();
+            if (opened > 1 && closed)
+                view.Dispose();
+            return view;
+        });
+        var error = Assert.Throws<FormatException>(() => pack.Find("Eve"));
+        Assert.Contains("Eve: text, byte ", error.Message, StringComparison.Ordinal);
+        Assert.Same(error, Assert.Throws<FormatException>(() => pack.Find("Eve")));
+        Assert.Equal(2, opened);
     }
 
     [Fact]
@@ -53,7 +79,9 @@ public sealed class DefinitionPackTests
             Assert.Equal(card.Name, pack.Find(card.Name)!.Name);
         Assert.Null(pack.Find("A"));
         Assert.Null(pack.Find("Ａa"));
-        Assert.Null(pack.Find("\uD800"));
+        // A lone surrogate is in no name, wherever it stands and whatever half it is.
+        foreach (var alone in new[] { "\uD800", "\uDC00", "a\uD800", "\uD800a", "\uFF21\uDC00", "\uD800\uD800\uDC00" })
+            Assert.Null(pack.Find(alone));
 
         const string minified = """{"version":1,"classKey":"Key","name":"A \"quoted\" \\ name","definition":{}}""";
         var text = Encoding.UTF8.GetBytes(minified.Insert(minified.IndexOf(':') + 1, " \t\r\n"));
@@ -95,10 +123,13 @@ public sealed class DefinitionPackTests
     public async Task PublishesEachColdDefinitionOrFailureOnceAcross32Threads(bool fail, bool twoNames)
     {
         var bytes = fail ? Damage("wrong card") : Fixture();
-        using var mapping = MemoryMappedFile.CreateNew(null, bytes.Length);
-        using (var writer = mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Write))
-            writer.Write(bytes);
-        var pack = DefinitionPack.Open(() => mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Read));
+        using var mapping = Map(bytes);
+        var opened = 0;
+        var pack = DefinitionPack.Open(() =>
+        {
+            Interlocked.Increment(ref opened);
+            return View(mapping, bytes.Length)();
+        });
         using var gate = new Barrier(32);
         var readers = Enumerable.Range(0, 32).Select(i => Task.Factory.StartNew(() =>
         {
@@ -129,6 +160,8 @@ public sealed class DefinitionPackTests
         if (twoNames)
             Assert.Equal("Eve", Assert.IsType<CardDefinition>(results[0].Eve).Name);
         Assert.Null(pack.Find("No such card"));
+        // One view for the index and one for each card, also for the card that failed and was asked for again.
+        Assert.Equal(twoNames ? 3 : 2, opened);
 
         object Read(string name) => fail && name == "Ada"
             ? Assert.Throws<FormatException>(() => pack.Find(name))
@@ -149,6 +182,17 @@ public sealed class DefinitionPackTests
         Assert.True(same);
         Assert.Equal(0, allocated);
     }
+
+    private static MemoryMappedFile Map(byte[] bytes)
+    {
+        var mapping = MemoryMappedFile.CreateNew(null, bytes.Length);
+        using var writer = mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Write);
+        writer.Write(bytes);
+        return mapping;
+    }
+
+    private static Func<UnmanagedMemoryStream> View(MemoryMappedFile mapping, int length) =>
+        () => mapping.CreateViewStream(0, length, MemoryMappedFileAccess.Read);
 
     private static byte[] Fixture() => DefinitionPackWriter.Write([Card("Ada", "First"), Card("Eve", "Other")]);
 
