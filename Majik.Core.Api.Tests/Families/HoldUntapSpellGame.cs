@@ -10,6 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class HoldUntapSpellGame : BoardSpellGame
 {
     internal override string Row => "hold-untap";
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words =>
         "tap up to two target creatures. Those creatures don't untap during their controller's next untap step";
     internal override IEnumerable<string> OtherWords =>

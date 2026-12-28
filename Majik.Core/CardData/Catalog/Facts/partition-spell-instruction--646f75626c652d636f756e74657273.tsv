@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	double-counters	Baseline	passed	DoubleCountersSpellProofTests.Baseline	-
+spell-instruction	double-counters	ControlChange	passed	DoubleCountersSpellProofTests.OtherController	-
+spell-instruction	double-counters	LastKnownInformation	passed	DoubleCountersSpellProofTests.Countered	-
+spell-instruction	double-counters	ThreeSeats	passed	DoubleCountersSpellProofTests.ThreeSeats	-
+spell-instruction	double-counters	Replacement	passed	DoubleCountersSpellProofTests.Replacement	-
+spell-instruction	double-counters	Copy	passed	DoubleCountersSpellProofTests.Copy	-

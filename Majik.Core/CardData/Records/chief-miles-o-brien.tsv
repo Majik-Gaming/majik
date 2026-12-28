@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chief Miles O'Brien	hash	1729a2cef7fe9352	
+Chief Miles O'Brien	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Artificer 2/4
+Chief Miles O'Brien	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ double the number of each kind of counter on target artifact or creature you control.)	Seek out — Whenever you draw your second card each turn, double the number of each kind of counter on target artifact or creature you control.
