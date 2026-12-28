@@ -263,7 +263,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
-| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log |
+| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log. `its text still says that the builder is at work, last commit <n> min ago`: see whether that builder [still runs](#builder-at-work) |
 | `RED <number> <failed jobs> (<sha7>); built by <provider>` | A [required check failed](#red-drafts). Tell the builder or, for a held pull request out of draft, its reviewer. Start a fix agent if needed. Once per head |
 | `HUNG <number> <check> running <n> min (<sha7>)` | Verify the [overdue check](#hung-checks) is still running, then [cancel and rerun](../docs/reference/ci-and-merging.md) a hung small job |
 | `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main, until that head is woken for or refreshed), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
@@ -314,6 +314,14 @@ the conflict wakes the session so the builder can refresh. The wake is recorded 
 The shepherd waits for a scheduled pass to confirm mergeability before reporting `READY`.
 Other red or conflicted drafts without `needs-agent` wake once per head after `--quiet-after` minutes without a
 new commit or comment, unless the failing client contract has its own wake. The shepherd never marks a draft ready.
+
+<a id="builder-at-work"></a>**A builder at work.** A builder opens its draft early with `<!-- builder:working -->` in
+the first line of its text and takes the line out when it is done. A draft with the line gets no `READY`, `RED` or
+`DRAFT-RED` line. The watcher records none of those events while the line stands. Once the line is gone, it reports
+the head as soon as the usual conditions are met, including a head whose checks finished earlier. A red draft's
+quiet time starts when the watcher first sees it red without the line. `HUNG`, the conflict refresh, `needs-agent`
+and `hold` are unchanged. Three hours after the head commit a draft that still has the line wakes the session once
+for that head, so that a builder that died is noticed.
 
 <a id="hung-checks"></a>**Hung checks.** When at most three checks on the head are unfinished, the watcher compares
 each running job's `startedAt` with its time limit in the local workflows (20 minutes for an unknown check).
