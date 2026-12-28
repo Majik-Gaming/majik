@@ -7,6 +7,7 @@ using Majik.Core.Game.Casting;
 using Majik.Core.Payments;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -66,7 +67,8 @@ public static class AimedByXPolicy
         SpellDefinition definition, IReadOnlyList<int> offered, int count, IAlternativeCost? alternative = null,
         IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
     {
-        if (!Applies(definition)) return (offered, null);
+        if (!Applies(definition)) return (offered,
+            AnnouncedTokenPolicy.ChooseX(game, card, definition, alternative, additional, fixedX));
 
         var bounded = offered.Where(mode => RequestsFor(definition, mode).Any(request => request.ReadsAnnouncedX)).ToHashSet();
         if (bounded.Count == 0) return (offered, null);
@@ -101,8 +103,9 @@ public static class AimedByXPolicy
     private static CastInProgress? CurrentCast(GameContext game, ICard card) => game.Stack.BeingCast.LastOrDefault(
         c => ReferenceEquals(c.Card, card) && ReferenceEquals(c.Caster, game.Self));
 
-    private static int? FindX(GameContext game, ICard card, SpellDefinition definition,
-        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits, int highest = int.MaxValue)
+    internal static int? FindX(GameContext game, ICard card, SpellDefinition definition,
+        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits,
+        int highest = int.MaxValue)
     {
         var caster = game.Self;
         var cast = CurrentCast(game, card);
@@ -116,10 +119,38 @@ public static class AimedByXPolicy
             Card = card, Caster = caster, Definition = definition, Alternative = alternative,
             Additional = costs.ToImmutableList(),
         };
-        var mana = new ManaAvailability(PaymentContext.For(caster), BotManaPolicy.MayTapOrSpend);
+        var payment = PaymentContext.For(caster);
+        var mana = new ManaAvailability(payment, BotManaPolicy.MayTapOrSpend);
         var dry = new CastDryContext(game, mana, null);
         try
         {
+            var considerReserve = AnnouncedTokenPolicy.MakesTokens(definition.Effect);
+            ManaCost? reserve = null;
+            var paidWithoutMana = 0;
+
+            bool Payable(int x)
+            {
+                if (!fits(x) || !CostReduction.IsXAllowed(card, caster, x, alternative)) return false;
+                // Once the reserve is known it settles most amounts, for less work than a search of the whole payment.
+                if (x > 0 && reserve is not null && !LeavesTheReserve(x)) return false;
+                if (!ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)) return false;
+                if (x == 0 || !considerReserve) return true;
+                considerReserve = false;
+                reserve = CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true);
+                if (reserve is null) return true;
+                // CR 702.51a, 702.66a, 702.126a: what costs the bot nothing to tap or exile pays for part of X beside its mana.
+                paidWithoutMana = TotalCostPayments.KindsOn(card, caster)
+                    .SelectMany(kind => kind.Candidates(card, caster).Where(kind.IsFree)).Distinct().Count();
+                return LeavesTheReserve(x);
+            }
+
+            bool LeavesTheReserve(int x)
+            {
+                var cost = DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match;
+                return CastJudge.CanFundBoth(payment.Search, caster,
+                    cost.WithGeneric(Math.Max(0, cost.Generic - paidWithoutMana)), reserve!);
+            }
+
             var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs, activePlayer: game.ActivePlayer);
             if (!SpellX.IsAnnounced(definition, price))
             {
@@ -145,9 +176,6 @@ public static class AimedByXPolicy
             // The price cannot be read for this announcement.
         }
         return null;
-
-        bool Payable(int x) => fits(x) && CostReduction.IsXAllowed(card, caster, x, alternative)
-            && ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry);
     }
 
     private static IEnumerable<TargetRequest> RequestsFor(SpellDefinition definition, int mode) =>

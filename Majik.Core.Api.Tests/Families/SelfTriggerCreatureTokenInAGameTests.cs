@@ -313,7 +313,6 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
     [InlineData("Raid — When this creature enters, create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, you may create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create eleven 1/1 red Goblin creature tokens.")]
-    [InlineData("When this creature enters, create X 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create a tapped 1/1 red Goblin creature token.")]
     [InlineData("Whenever another creature you control enters, create three 1/1 red Goblin creature tokens.")]
     [InlineData("When this creature enters, create three 1/1 red Goblin creature tokens with \"This token can't block.\"")]
@@ -321,6 +320,18 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
     {
         var card = new CardEntity { Name = "Probe", TypeLine = "Creature", OracleText = text };
         Assert.Null(new TriggeredLineFamily().Read(card, text));
+    }
+
+    [Fact]
+    public void AnnouncedXOnOwnEntryIsProvedByTheWatchedEventPartition()
+    {
+        const string text = "When this creature enters, create X 1/1 red Goblin creature tokens.";
+        var card = new CardEntity { Name = "Probe", TypeLine = "Creature", OracleText = text, ManaCost = "{X}{R}" };
+        Assert.NotNull(new TriggeredLineFamily().Read(card, text));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, card, out _));
+        Assert.Equal(QuantityDef.AnnouncedX, Assert.IsType<EffectDef.CreateCreatureTokens>(frame.Effect).Count);
+        Assert.Equal("watched-event", TriggeredLineFamily.ProofOf(frame)?.Name);
+        Assert.False(SelfTriggerCreatureTokenRow.Matches(frame));
     }
 
     // The readers make none of these today; the partition claims none if one ever does.

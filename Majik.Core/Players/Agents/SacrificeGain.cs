@@ -9,6 +9,7 @@ using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
@@ -134,6 +135,16 @@ public static class SacrificeGain
                 && put.Counter == CounterType.PlusOnePlusOne
                 && Recipients(put.Who, source, self, fodder) is { } recipients)
                 return CreatureSacrificeActivationPolicy.CounterBonus * put.Count * recipients;
+
+            if (DoubleCountersPolicy.SacrificeTarget(definition) is { } doubling)
+            {
+                if (self.Game?.Services.Stack is not { } stack) return 0;
+                var now = new GameContext(self, players, self, turnNumber: 0, currentPhase: null, stack);
+                var fixedSacrifices = TargetPoolDefaults.SacrificedByCosts(ability);
+                var value = DoubleCountersPolicy.BestTargetValue(doubling.Effect, doubling.Spec, new TargetChooser(self, source), now,
+                    permanent => payment.Takes(permanent, 1) || fixedSacrifices.Contains(permanent), out aim);
+                return (int)Math.Min(Win - 1, CreatureSacrificeActivationPolicy.CounterBonus * value);
+            }
 
             // CR 115.1: what a targeted removal buys is read from its own target filter, not its words.
             if (TargetedRemovalActivationPolicy.PicksOf(definition) is { } picks)

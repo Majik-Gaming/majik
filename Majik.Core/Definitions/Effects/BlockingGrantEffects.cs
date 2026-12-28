@@ -30,6 +30,11 @@ public abstract partial record EffectDef
 
         internal override Cards.BotIntent Intent => CounterIntent(Counter);
 
+        // At X = 0 there is no new batch to receive counters. Forecast the group already on the battlefield.
+        internal override bool HasValueWithoutAnnouncedTokens(Game.GameContext game) =>
+            Count > 0 && (Who is not Affected.Each group || game.Self.Zones.Battlefield.CardsView
+                .OfType<Permanent>().Any(card => group.Includes(card, game.Self)));
+
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>

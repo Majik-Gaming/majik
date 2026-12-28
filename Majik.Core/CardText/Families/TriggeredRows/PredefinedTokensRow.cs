@@ -9,14 +9,21 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } }
+        || effect is EffectDef.CreatePredefinedTokens && TokenBatchCount.IsVariableCreation(effect)
         || effect is EffectDef.CreatePredefinedTokens
             { Count: QuantityDef.TriggeringCombatDamage, Investigate: false, ExplicitYou: false } tokens
         && PredefinedTokensEffectFamily.SupportsCombatDamage(tokens.Token);
 
-    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds;
+    internal override bool Joins(EffectDef effect) => TokenBatchCount.IsVariableCreation(effect) || base.Joins(effect);
+
+    internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds
+        | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
+        | (TokenBatchCount.IsVariableCreation(effect) ? TriggerOffer.NewToken : TriggerOffer.None);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
+        if (TokenBatchCount.Starts(phrase.Text))
+            return session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase with { ReadsTokenBatchAmount = true });
         if (phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal))
             return session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase);
         if (!phrase.Text.StartsWith("you create ", StringComparison.Ordinal)

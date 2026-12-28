@@ -1,0 +1,4 @@
+Majik.Core.Api.Tests/Families/DoubleCounters*.cs	Majik.Core.Api.Tests	class	Families.DoubleCountersInAGameTests	-	Project 348938601: counter doubling in real games
+Majik.Core.Api.Tests/Families/TriggeredRows/DoubleCounters*.cs	Majik.Core.Api.Tests	class	Families.DoubleCountersProductTests	-	Project 348938601: counter doubling on watched trigger rows
+Majik.Core.Api.Tests/Families/TriggeredEffects/DoubleCountersEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Project 348938601: proof of printed counter doubling
+Majik.Core.Tests/Definitions/Cases/EffectDefDoubleCountersCase.cs	Majik.Core.Tests	class	Definitions.DefinitionPackGuardTests	-	Project 348938601: round-trip the counter-doubling definition

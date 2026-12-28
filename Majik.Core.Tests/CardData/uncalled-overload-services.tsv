@@ -90,7 +90,6 @@ Brimaz, King of Oreskos	ZoneService	Factory:owner/name/args	-	-
 Bringer of the Last Gift	TriggerManager	Factory:owner/name/args	-	-
 Bristlebud Farmer	TriggerManager	Factory:owner/name/args	-	-
 Bristlebud Farmer	ZoneService	Factory:owner/name/args	-	-
-Bristly Bill, Spine Sower	TriggerManager	Factory:owner/name/args	-	-
 Brutal Cathar	TriggerManager	FrontFactory:owner/name/args	-	-
 Burglar Rat	TriggerManager	Factory:owner/name/args	-	-
 Burrenton Forge-Tender	ReplacementBus	Factory:owner/name/args	-	-
@@ -351,7 +350,6 @@ Kozilek, Butcher of Truth	TriggerManager	Factory:owner/name/args	-	-
 Kozilek, the Great Distortion	Stack	Factory:owner/name/args	-	-
 Kozilek, the Great Distortion	TriggerManager	Factory:owner/name/args	-	-
 Krang, Master Mind	TriggerManager	Factory:owner/name/args	Affinity	-
-Krenko, Mob Boss	ZoneService	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	ContinuousEffectsService	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	TriggerManager	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	ZoneService	Factory:owner/name/args	-	-

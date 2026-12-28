@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	variable-token-batch	Baseline	passed	VariableTokenBatchSpellProofTests.Baseline	-
+spell-instruction	variable-token-batch	ControlChange	passed	VariableTokenBatchSpellProofTests.ControlChange	-
+spell-instruction	variable-token-batch	LastKnownInformation	passed	VariableTokenBatchSpellProofTests.Countered	-
+spell-instruction	variable-token-batch	ThreeSeats	passed	VariableTokenBatchSpellProofTests.ThreeSeats	-
+spell-instruction	variable-token-batch	Replacement	passed	VariableTokenBatchSpellProofTests.Replacement	-
+spell-instruction	variable-token-batch	Copy	passed	VariableTokenBatchSpellProofTests.Copy	-
