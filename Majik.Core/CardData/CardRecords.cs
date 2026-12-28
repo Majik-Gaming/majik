@@ -50,7 +50,7 @@ public sealed record UnprovedCard(string Card, IReadOnlyList<int> Lines, string 
 /// the pool, with a card definition or built from its text alone (#4937): a
 /// card with no record has no proof.
 /// The proof is the card's done record, one file for each card under
-/// <c>CardData/Records/</c>, embedded in this assembly. The files are
+/// <c>CardData/Records/</c>, embedded in <c>Majik.DefinitionPack</c>. The files are
 /// generated from the real-game tests that claim the lines (the
 /// <c>[Validates]</c> attribute of <c>Majik.Core.Api.Tests</c>), and a guard
 /// there fails when a file differs from what the tests and the card data give:
@@ -230,12 +230,13 @@ public static class CardRecords
 
     private static IReadOnlyDictionary<string, CardRecord> Load()
     {
-        var assembly = typeof(CardRecords).Assembly;
+        var assembly = CardDataResources.Assembly;
         var records = new Dictionary<string, CardRecord>(StringComparer.Ordinal);
         foreach (var resource in assembly.GetManifestResourceNames())
         {
             if (!resource.StartsWith(ResourcePrefix, StringComparison.Ordinal)) continue;
-            using var stream = assembly.GetManifestResourceStream(resource)!;
+            using var stream = assembly.GetManifestResourceStream(resource)
+                ?? throw new InvalidOperationException($"Missing embedded resource {resource}.");
             using var reader = new StreamReader(stream, Encoding.UTF8);
             var record = Parse(reader.ReadToEnd());
             if (!records.TryAdd(record.Card, record))

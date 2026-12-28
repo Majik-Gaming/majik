@@ -8,6 +8,7 @@ Solution: `Majik.sln`. Top-level projects:
 
 - `Majik.Core/` — engine library. Ships the card pool (every card a supported format lets into a deck) embedded at `CardData/Embedded/modern-cards.json.gz`.
 - `Majik.Core.Api/` — the engine's public surface: `GameFacade`, DTOs, prompts, events and commands shared with clients.
+- `Majik.DefinitionPack/` — card data without code: the proof records, the admission lists and the pack of definitions, embedded in an assembly of its own that ships beside the engine. `Majik.DefinitionPack.Tool/` is the program the build starts to write the pack.
 - `Majik.Core.SourceGen/` — Roslyn source generator that emits the `[CardName]` -> factory dispatch table consumed by `Majik.Core`.
 - `Majik.Server/` — **legacy** ASP.NET Core host. REST + SignalR `/hubs/match` and `/hubs/notifications` + OpenAPI. Profiles, decks and matches use MongoDB.
 - `Majik.Bot/` — game-playing bot (heuristic and search strategies, decision policies). `BotSeat` is the one construction of a bot seat (default strategy `heuristic`); the desktop client, the full-game gate and the server all build it there.

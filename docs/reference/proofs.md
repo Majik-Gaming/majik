@@ -15,6 +15,9 @@ What proves a printed line and a card, and the generated tables that record it. 
 
 An opponent-cast trigger checks the caster against the source's current controller, including team membership (CR 102.2–4, 109.5). The instant-or-sorcery Spider partition proves both spell types, the fixed token's ability to block a flyer, and an independent cast from each opponent at a three-seat table.
 
+The records stay in the engine's card-data tree. Builds embed them and the three proof lists in
+`Majik.DefinitionPack.dll`. Rebuild the project you run after editing these files so it receives the new assembly.
+
 ### Constructed activation verification (#6312)
 
 The required catalog guard builds the union of cards with complete embedded or freshly derived records into a player's library. It joins each printed activation with a whole-line family definition to one retained activation on the same card and face, in its printed section. It checks the installed effect, ordered costs, timing, zone and targets. An identical line needs a separate installation. The guard also counts the activated lines whose proof has no typed operation to compare, and fails on such a proof that its list does not name, so a family cannot leave the comparison unseen. Mana and loyalty abilities, spell, static and replacement lines and extra activations are outside it (#6069, #6319 to #6321). For supported JSON activations, the interpreter records the exact effect it materialized in the verification flow. The independent game proofs still run, and deck eligibility continues to read the existing records.

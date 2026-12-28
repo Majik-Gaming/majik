@@ -130,7 +130,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         var problems = CompareInventory(computed, ParseInventory(current), baseline);
         Assert.True(problems.Length == 0, string.Join("\n", problems));
         Assert.Equal(generated, current.ReplaceLineEndings("\n"));
-        using var embedded = typeof(Card).Assembly.GetManifestResourceStream(UnresolvedManaLines.ResourceName);
+        using var embedded = CardDataResources.Assembly.GetManifestResourceStream(UnresolvedManaLines.ResourceName);
         Assert.NotNull(embedded);
         using var reader = new StreamReader(embedded);
         Assert.Equal(generated, reader.ReadToEnd().ReplaceLineEndings("\n"));
