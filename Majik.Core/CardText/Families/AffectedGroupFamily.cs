@@ -15,7 +15,7 @@ namespace Majik.Core.CardText.Families;
 /// with the same name as it", CR 201.2a). "Enchanted creature and other creatures that share a creature type with it" is an
 /// Aura's own group (CR 303.4, 205.3m).
 /// <para>One group is an optional "each" or "all", an optional "other", at most one word before the noun (a colour, "artifact",
-/// "snow", "legendary", "attacking", "blocking", "blocked", "equipped", "enchanted" or a size, "1/1"), the noun ("creature",
+/// "snow", "legendary", "historic", "attacking", "blocking", "blocked", "equipped", "enchanted" or a size, "1/1"), the noun ("creature",
 /// "permanent", "creature token", a type and "creature", or a creature type or two; plural without "each"), an optional "you
 /// control" and an optional qualifier: "with" a keyword, keywords joined by "and/or", counters or a power; "named" the card's
 /// own name; "that's a [type] or a [type]" (CR 205.3m). Two groups share one "you control". "Each" makes the subject singular,

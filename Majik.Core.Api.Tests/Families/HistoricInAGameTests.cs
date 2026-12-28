@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class HistoricInAGameTests
+public sealed partial class HistoricInAGameTests
 {
     private const string Giants = "On the Shoulders of Giants";
 
@@ -42,9 +42,12 @@ public sealed class HistoricInAGameTests
         saga.HasEffectiveKeyword("Flying").Should().BeTrue();
         plain.HasEffectiveKeyword("Flying").Should().BeFalse();
         opponent.HasEffectiveKeyword("Flying").Should().BeFalse();
+        game.Services.Effects.Register(TypeEffects.AddType(plain, CardType.Artifact, untilEndOfTurn: true));
+        plain.HasEffectiveKeyword("Flying").Should().BeTrue();
         game.Services.Effects.Register(TypeEffects.AddSupertype(artifact, CardSupertype.Legendary));
         game.Services.Effects.CountKeywordInstances(artifact, "Flying").Should().Be(1);
         game.Services.Effects.ExpireEndOfTurn();
+        plain.HasEffectiveKeyword("Flying").Should().BeFalse();
         game.Services.Effects.CountKeywordInstances(artifact, "Flying").Should().Be(1);
         game.Services.Effects.Register(TypeEffects.RemoveSupertype(artifact, CardSupertype.Legendary));
         artifact.HasEffectiveKeyword("Flying").Should().BeFalse();
@@ -90,7 +93,11 @@ public sealed class HistoricInAGameTests
         copy.HasEffectiveKeyword("Flying").Should().BeFalse();
         game.Services.Effects.Unregister(suppression);
         copy.HasEffectiveKeyword("Flying").Should().BeTrue();
+        var duplicate = (Permanent)game.Place(game.Alice, "Glorious Anthem");
+        CopyEffects.RegisterCopy(game.Services.Effects, duplicate, source);
         ScenarioKit.Leave(game, source);
+        copy.HasEffectiveKeyword("Flying").Should().BeTrue();
+        ScenarioKit.Leave(game, duplicate);
         copy.HasEffectiveKeyword("Flying").Should().BeFalse();
     }
 
