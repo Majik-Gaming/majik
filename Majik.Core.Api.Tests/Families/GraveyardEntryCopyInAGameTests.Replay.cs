@@ -18,7 +18,7 @@ public sealed partial class GraveyardEntryCopyInAGameTests
     [InlineData(4, false)]
     public async Task ReplayAtTheCopyQuestionKeepsTheEarlierDeath(int seats, bool choose)
     {
-        var table = Position();
+        var table = CopyPromptTable(seats);
         using var live = table.Facade;
         var source = Find(live.Alice.Zones.Battlefield.GetCards(), "Hill Giant");
         var ezri = Assert.IsAssignableFrom<Permanent>(Find(live.Alice.Zones.Hand.GetCards(), Ezri));
@@ -49,7 +49,7 @@ public sealed partial class GraveyardEntryCopyInAGameTests
 
         var prompts = new List<PromptDto>();
         Permanent? restoredCard = null;
-        using var replay = await GameFacade.FromSnapshot(Assert.IsType<GameSnapshot>(saved), () => Position().Facade,
+        using var replay = await GameFacade.FromSnapshot(Assert.IsType<GameSnapshot>(saved), () => CopyPromptTable(seats).Facade,
             onFacadeCreated: restored =>
             {
                 restoredCard = Assert.IsAssignableFrom<Permanent>(Find(restored.Alice.Zones.Hand.GetCards(), Ezri));
@@ -68,17 +68,49 @@ public sealed partial class GraveyardEntryCopyInAGameTests
         Assert.Equal(ezri.GetEffectivePower(), restoredCard.GetEffectivePower());
         Assert.NotNull(afterChoice);
         Assert.Equal(afterChoice, Fingerprint(replay));
+    }
 
-        LiveTable Position()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheControllerCanConcedeDuringTheCopyQuestion(int seats)
+    {
+        var table = CopyPromptTable(seats);
+        using var live = table.Facade;
+        var source = table.In(table.Alice, ZoneType.Battlefield, "Hill Giant");
+        var ezri = table.In(table.Alice, ZoneType.Hand, Ezri);
+        table.PreferTargets.Add(source.InstanceId);
+        Task? concession = null;
+        PromptDto? retired = null;
+        table.CancelPrompt = prompt => ReferenceEquals(retired, prompt);
+        table.Observe = prompt =>
         {
-            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(352985343));
-            var positions = Enumerable.Repeat(new Seat(), seats).ToArray();
-            positions[0] = new Seat(Hand: ["Lightning Bolt", Ezri], Battlefield: ["Hill Giant", "Mountain", "Plains", "Plains"],
-                Graveyard: ["Grizzly Bears"]);
-            var setup = LiveTable.CreateWithRepository(EmbeddedCardRepository.Shared, positions);
-            setup.KeepOpeningHands = true;
-            return setup;
-        }
+            if (concession is not null || prompt.Label?.Contains("enter as a copy", StringComparison.Ordinal) != true)
+                return;
+            retired = prompt;
+            concession = live.ConcedeAsync(table.Alice.Id);
+        };
+
+        await table.RunAsync(table.InMain(
+            () => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Lightning Bolt")),
+            () => LiveTable.Cast(ezri)));
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(concession);
+        await concession.WaitAsync(HangGuard.Bound);
+        Assert.True(table.Alice.HasLost);
+        Assert.NotEqual(ZoneType.Battlefield, ezri.Zone);
+    }
+
+    private static LiveTable CopyPromptTable(int seats)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(352985343));
+        var positions = Enumerable.Repeat(new Seat(), seats).ToArray();
+        positions[0] = new Seat(Hand: ["Lightning Bolt", Ezri], Battlefield: ["Hill Giant", "Mountain", "Plains", "Plains"],
+            Graveyard: ["Grizzly Bears"]);
+        var table = LiveTable.CreateWithRepository(EmbeddedCardRepository.Shared, positions);
+        table.KeepOpeningHands = true;
+        return table;
     }
 
     private static ICard Find(IEnumerable<ICard> cards, string name) => cards.Single(card => card.Name == name);

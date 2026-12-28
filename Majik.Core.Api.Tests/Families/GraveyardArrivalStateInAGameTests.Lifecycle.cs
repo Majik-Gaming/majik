@@ -82,4 +82,34 @@ public sealed partial class GraveyardArrivalStateInAGameTests
         Assert.Equal(ZoneType.Battlefield, staying.Zone);
         Assert.DoesNotContain(moves, move => move.ArrivedCard == leaving && move.ToZone == ZoneType.Battlefield);
     }
+
+    // CR 702.26b, 702.26d: the phased-out creature leaves no arrival record and keeps its identity.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APhasedCreatureIsAbsentFromTheGraveyardReturn(int seats)
+    {
+        using var game = Table(seats);
+        var phased = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var present = game.Place(game.Alice, "Grizzly Bears");
+        var original = phased.Ref;
+        game.Script(game.Alice).QueueTargets([phased]);
+        await ScenarioKit.Cast(game, game.Alice, "U.S.S. Defiant, Mirror Migrant", "2");
+        await game.ResolveAsync();
+        Assert.True(phased.IsPhasedOut);
+        var moved = game.Record<CardMovedEvent>();
+
+        await ScenarioKit.Cast(game, game.Alice, "Wrath of God", "2WW");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, present.Zone);
+        await ScenarioKit.Cast(game, game.Alice, "Faith's Reward", "3W");
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, present.Zone);
+        Assert.True(phased.IsPhasedOut);
+        await game.RunTurnAsync(game.Alice);
+        Assert.True(phased.IsPresentOnBattlefield);
+        Assert.Equal(original, phased.Ref);
+        Assert.DoesNotContain(moved, move => move.ArrivedCard == phased);
+    }
 }
