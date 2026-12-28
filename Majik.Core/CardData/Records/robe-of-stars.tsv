@@ -1,0 +1,6 @@
+card	line	proved by	text
+Robe of Stars	hash	aae05060f53c2490	
+Robe of Stars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
+Robe of Stars	1	family:equipped-creature-gets(+0/+3)	Equipped creature gets +0/+3.
+Robe of Stars	2	family:simple-activation(phase-out;Astral Projection — {1}{W}: Equipped creature phases out.)	Astral Projection — {1}{W}: Equipped creature phases out.
+Robe of Stars	3	family:equip({1})	Equip {1}

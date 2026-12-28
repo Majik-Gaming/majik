@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roaring Slagwurm	hash	223ba3e069db3023	
+Roaring Slagwurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Wurm 6/4
+Roaring Slagwurm	1	family:triggered(watched-event;Whenever ~ attacks^ tap all artifacts.)	Whenever this creature attacks, tap all artifacts.

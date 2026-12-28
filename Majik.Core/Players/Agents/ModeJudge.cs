@@ -205,6 +205,11 @@ public static class ModeJudge
             pools.Add(pool);
         }
 
+        if (mode.Effect is EffectDef.DiscardThenDrawThatMany { Selection: EffectDef.RedrawDiscard.WholeHand } whole)
+            return HandRedrawPolicy.Gain(ctx, card, whole, mode.Targets) is { } gain
+                && !(gain > 0 && holds?.Invoke(definition.OfMode(index)) == true) ? new(index, gain) : new(index, Never);
+        if (!HandRedrawPolicy.WorthDoing(ctx, card, mode.Effect, mode.Targets)) return new(index, Never);
+
         var probe = new LibraryTakeProbe(self, card, forecastX ?? 0, ctx, [self]);
         var draws = mode.Effect.CardsTakenFromLibrary(probe, self);
         if (draws > self.Zones.Library.Count) return new(index, Never);
@@ -216,7 +221,8 @@ public static class ModeJudge
             || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)) return new(index, Never);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
-        var view = new View(ctx, self, mode.Targets, pools, pricedSweep);
+        var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
+            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery));
         if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
             return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
@@ -231,7 +237,7 @@ public static class ModeJudge
     }
 
     private static bool WantsRedraw(Player self, ICard card, EffectDef.OptionalHandRedraw redraw) =>
-        Fx.MayChooseToDraw(self, redraw.Count) && DiscardForDrawPolicy.ShouldRedraw(self, redraw.Count, card);
+        DiscardForDrawPolicy.RedrawGain(self, redraw.Count, card) is > 0;
 
     private static double FlashbackWorth(GameContext ctx, Player self, ICard source, EffectDef.Modal modal,
         int index, IReadOnlyList<int> offered, bool mayAddModes, Price price)
@@ -254,7 +260,7 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved)
+        bool trackRemoved, bool sorcery = false)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -263,6 +269,9 @@ public static class ModeJudge
 
         /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
         public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
+
+        internal double GroupTap(EffectDef.Tap tap) =>
+            Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
 
         private static readonly EffectDef.RecipientChange GivenUp = new(new Affected.Target(0), Helps: false, Temporary: false);
 
@@ -317,10 +326,12 @@ public static class ModeJudge
 
         internal int TokenCount(QuantityDef count) => count.For(self);
 
+        /// <summary>A countered spell is worth more the more was paid for it (CR 202.3); an ability is worth one.</summary>
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
             : pools[slot].OfType<IStackObject>().Select(target =>
                 ctx.Stack.IsResolving(target) || !TargetPoolDefaults.IsCounterable(target) ? 0
-                    : ReferenceEquals(target.Controller, self) ? -1 : 1).DefaultIfEmpty(0).Max();
+                    : ReferenceEquals(target.Controller, self) ? -1
+                    : target is Spells.Spell spell ? 1 + Rules.SpellManaValue.Of(spell) * 0.5 : 1).DefaultIfEmpty(0).Max();
     }
 
     // Good when an effect that helps reaches the bot's own, or one that harms reaches another's.

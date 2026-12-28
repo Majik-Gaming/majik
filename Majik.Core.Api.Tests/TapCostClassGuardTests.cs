@@ -126,7 +126,7 @@ public sealed class TapCostClassGuardTests
         foreach (var line in (card.OracleText ?? "").Split('\n'))
         {
             var match = Regex.Match(line,
-                @"^(?:\{(?<mana>\d+)\}, )?(?<self>\{T\}, )?Tap (?<amount>an|another|two|three) untapped (?<kind>artifact|creature|Human|Spirit|Wizard)s? you control: (?:Tap|Untap) target ");
+                @"^(?:\{(?<mana>\d+)\}, )?(?<self>\{T\}, )?Tap (?<amount>an|another|two|three) untapped (?<kind>artifact|creature|Human|Octopus|Spirit|Wizard)s? you control: (?:Tap|Untap) target ");
             if (!match.Success) continue;
             var amount = match.Groups["amount"].Value;
             var kind = match.Groups["kind"].Value;
@@ -145,6 +145,7 @@ public sealed class TapCostClassGuardTests
         .. TapAndUntapBoards(),
         new("Adaptive Gemguard", ["Memnite"], []),
         new("Ancestor's Prophet", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"]),
+        new("Captain Janeway, Endgame", ["Wastes", "Wastes"], ["Wastes"]),
         new("Crookclaw Elder", ["Woodland Changeling"], []),
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),

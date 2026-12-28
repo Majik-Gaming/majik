@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -76,9 +77,17 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
         return new Affected.Target(grammar.DeclareTarget(target), Distributive: several) { NoEach = several };
     }
 
+    // Any creature, or one of another player (CR 109.5).
+    private static readonly Selector[] Creatures =
+    [
+        TargetSpec.CreaturePermanent.Filter,
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls),
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls),
+    ];
+
     internal static bool IsOptionalCreatureSlot(TargetSpec target) =>
         target is { Min: 0, CountIsX: false, SeatBinding: null }
-        && target.Filter == TargetSpec.CreaturePermanent.Filter && target.Rules == TargetRules.None
+        && Creatures.Contains(target.Filter) && target.Rules == TargetRules.None
         && target is { Max: >= 1 and <= 10, MaximumQuantity: null }
             or { Max: int.MaxValue, MaximumQuantity: QuantityDef.OpponentsAttackedThisTurn };
 

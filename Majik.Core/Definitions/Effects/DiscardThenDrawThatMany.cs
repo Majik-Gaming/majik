@@ -1,6 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.Players;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
 
@@ -8,35 +11,89 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>"Discard any number of cards, then draw that many cards" (CR 608.2c, 701.9a): the controller chooses
-    /// cards from their hand one at a time, or none, they are discarded together, and as many are drawn as were really
-    /// discarded, wherever they went.</summary>
-    public sealed record DiscardThenDrawThatMany : EffectDef
+    /// <summary>The instruction in this that discards its controller's whole hand without asking; null when there is none.</summary>
+    internal virtual DiscardThenDrawThatMany? WholeHandRedraw() => null;
+
+    public enum RedrawDiscard
     {
-        internal override BotIntent Intent => BotIntent.CardAdvantage;
+        AnyNumber,
+        WholeHand,
+        OptionalWholeHand,
+        OptionalWholeHandThen,
+    }
 
-        internal override bool HasChapterGame => true;
+    /// <summary>Discards cards together, then draws one by one (CR 121.2, 608.2c, 701.9a). A null draw amount uses
+    /// the number actually discarded, including a discard redirected to another zone (CR 614.6). "If you do" checks
+    /// the choice to discard the hand, which can be empty (CR 118.12). If the choice includes the draw,
+    /// a prohibition on drawing makes the option unavailable (CR 121.2b).</summary>
+    public sealed record DiscardThenDrawThatMany(
+        RedrawDiscard Selection = RedrawDiscard.AnyNumber, QuantityDef? DrawCount = null, bool SaysEqual = false,
+        StepJoin Join = StepJoin.CommaThen) : EffectDef
+    {
+        internal bool AsksToDiscardHand => Selection is RedrawDiscard.OptionalWholeHand or RedrawDiscard.OptionalWholeHandThen;
 
-        // CR 400.3, 402.3, 601.2a. Use the public count and, if the source is still in its
-        // owner's hand, exclude it from what the offered cast would leave there.
-        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            ReferenceEquals(player, probe.Controller)
-                ? Math.Max(0, player.Zones.Hand.Count
-                    - (probe.Source.Zone == ZoneType.Hand && ReferenceEquals(probe.Source.Owner, player) ? 1 : 0)) : 0;
+        internal override DiscardThenDrawThatMany? WholeHandRedraw() => Selection == RedrawDiscard.WholeHand ? this : null;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.DiscardThenDrawThatMany()";
+        internal override BotIntent Intent => Selection == RedrawDiscard.AnyNumber
+            ? BotIntent.CardAdvantage : BotIntent.Discard | BotIntent.Draw;
+
+        internal override bool HasChapterGame => Selection == RedrawDiscard.AnyNumber;
+
+        internal override TriggerOffer EventAmountNeeds => DrawCount?.EventAmountOffer ?? TriggerOffer.None;
+
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player)
+        {
+            if (AsksToDiscardHand || !ReferenceEquals(player, probe.Controller)) return 0;
+            return DrawCount is { } amount ? Math.Max(0, amount.Evaluate(probe.Context()))
+                : Math.Max(0, player.Zones.Hand.Count
+                    - (probe.Source.Zone == ZoneType.Hand && ReferenceEquals(probe.Source.Owner, player) ? 1 : 0));
+        }
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (Selection == RedrawDiscard.AnyNumber) return "new EffectDef.DiscardThenDrawThatMany()";
+            var amount = DrawCount?.SourceIn(writer);
+            if (DrawCount is not null && amount is null) return null;
+            return $"new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.{Selection}"
+                + (amount is not null ? $", {amount}" : "")
+                + (SaysEqual ? ", SaysEqual: true" : "")
+                + (Join == StepJoin.CommaThen ? "" : $", Join: EffectDef.StepJoin.{Join}") + ")";
+        }
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            var held = context.Controller.Zones.Hand.GetCards().Count();
-            var discarded = await DiscardChoice.DiscardAsync(context.Resolution, context.Controller, new DiscardRule(held)
+            var player = context.Controller;
+            if (player.HasLost) return;
+            var rc = context.Resolution;
+            if (AsksToDiscardHand)
             {
-                UpTo = true,
-                Redraws = true,
-                Prompt = "Choose a card to discard, or none to stop",
-            }).ConfigureAwait(false);
-            if (discarded.Count > 0)
-                await Fx.DrawCardsAsync(context.Controller, discarded.Count, context.Resolution).ConfigureAwait(false);
+                var count = DrawCount?.Evaluate(context) ?? player.Zones.Hand.Count;
+                if (Selection == RedrawDiscard.OptionalWholeHandThen && count > 0 && !Fx.MayChooseToDraw(player, count))
+                    return;
+                // CR 608.2h: a counted number is taken after the discard, which can change it.
+                var prompt = DrawCount is null ? "Discard your entire hand to draw that many cards?"
+                    : DrawCount is not QuantityDef.Fixed ? $"Discard your entire hand to draw cards? Their number is counted after you discard ({count} now)."
+                    : count == 1 ? "Discard your entire hand to draw a card?"
+                    : $"Discard your entire hand to draw {count} cards?";
+                var question = new YesNo(player, new DecisionContext(DecisionReason.May, prompt)
+                {
+                    View = rc.Game?.AsSeenBy(player).ForHandRedraw(count),
+                    Source = context.SourceCard,
+                    Intent = Intent,
+                });
+                if (!await rc.Decisions.Ask(question, rc.Ct).ConfigureAwait(false) || player.HasLost) return;
+            }
+
+            var discarded = Selection == RedrawDiscard.AnyNumber
+                ? (await DiscardChoice.DiscardAsync(rc, player, new DiscardRule(player.Zones.Hand.Count)
+                {
+                    UpTo = true,
+                    Redraws = true,
+                    Prompt = "Choose a card to discard, or none to stop",
+                }).ConfigureAwait(false)).Count
+                : DiscardChoice.Together(player.Zones.Hand.CardsView, asCost: Selection == RedrawDiscard.OptionalWholeHand,
+                    eventBus: ResolvingGame.EventBus(rc, null), source: context.SourceCard);
+            await Fx.DrawCardsAsync(player, DrawCount?.Evaluate(context) ?? discarded, rc).ConfigureAwait(false);
         }
     }
 }

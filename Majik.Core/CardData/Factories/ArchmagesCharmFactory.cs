@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="BuildDefinition(Player, Func{object, object}, Majik.Core.Stack.Stack, ContinuousEffectsService)"/>
 /// for fully-wired Layer 2 control swap.
 ///
-/// Pattern mirrors <see cref="CrypticCommandFactory"/> for the modal
+/// Uses the same multi-mode shape as Cryptic Command for the modal
 /// shape and <see cref="WishclawTalismanFactory"/> for the
 /// ControlEffects registration.
 /// </summary>
@@ -107,7 +107,7 @@ public static class ArchmagesCharmFactory
 
         // CR 601.2c — target requests are emitted for every mode that
         // takes a target. MinTargets=0 so unchosen modes don't gate the
-        // cast (mirrors CrypticCommandFactory).
+        // cast (the same shape as Cryptic Command).
         var targetRequests = new[]
         {
             // Mode 0 — counter target spell.

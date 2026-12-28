@@ -177,6 +177,13 @@ completions_need_git() (
 check "a completed card is named, and a failed git is no pass" completions_need_git
 check "the list, .gitattributes and the row merge agree" python3_or_python "$repo/scripts/merge-rows.py" --self-test
 check "every generator names tests, a switch and files that exist" generators_exist
+definition_forms_listed() (
+    source "$here/pr-refresh.sh"
+    load_tables "$repo/scripts" || exit 1
+    local base='Majik.Core/CardData/Defined/Generated/Card'
+    [[ $(kind_of "$base.cs") == definitions && $(kind_of "$base.def.json") == definitions ]]
+)
+check "both generated definition forms belong to the definitions writer" definition_forms_listed
 
 # -- a fetch of main that another fetch of the same clone crosses (355281653) -----
 # The hook runs on the remote's side, after the fetch has read the local ref and
@@ -471,7 +478,7 @@ printf '# card, why\nApe\t#1 why\nBear\t#2 why\nCat\t#3 why\nDog\t#4 why\n' >$NO
 printf '# file, sites\nA.cs\t3\nB.cs\t1\n' >$SITES
 printf '# signature, category, issue, reason\nAlpha\tDefect\t1\tx\nBravo\tDefect\t2\tx\n' >$NOCHANGE
 printf '%s merge=majik-rows\n' $NOT_YET $SITES $NOCHANGE >>.gitattributes
-cp "$here/../scripts/covering-tests.py" scripts/
+cp "$here/../scripts/"{covering-tests,card_definitions}.py scripts/
 : >Majik.Core.Tests/Majik.Core.Tests.csproj
 printf '# rows\nMajik.Core/Base.cs\tMajik.Core.Tests\tclass\tBaseTests\t-\tbase\n' >tools/covering-tests.tsv
 git add -A

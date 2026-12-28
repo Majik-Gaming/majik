@@ -12,6 +12,7 @@ public static class OptionalOtherPermanentTargetPolicy
 {
     public static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {
+        if (PhaseOutPolicy.Pick(game, request) is { } phasing) return phasing;
         if (request.Effect is not (EffectDef.Destroy or EffectDef.ExileThenReturn)
             || request is not { MinTargets: 0, MaxTargets: 1, NotItsSource: true, CopyRetarget: null }) return null;
         var slot = request.RequirementIndex;

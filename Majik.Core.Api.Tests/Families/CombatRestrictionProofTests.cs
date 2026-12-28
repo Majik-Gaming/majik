@@ -254,6 +254,9 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
         }
 
         CombatRestrictionGames.PayMana(game, you, costs);
+        // CR 701.26a: pay with the spare permanents so the restricted creature can still be offered as an attacker.
+        if (frame is ActivatedAbilityDef activated && activated.Costs.OfType<CostDef.TapPermanents>().SingleOrDefault() is { } tap)
+            game.Script(you).QueueChoice(candidates => candidates.Where(card => !ReferenceEquals(card, subject)).Take(tap.Count).ToArray());
         (await game.ActivateAsync(you, ability, targets ? [subject] : [])).Should().BeTrue($"{name} is activated");
         game.Services.Stack.Count.Should().Be(1);
         Restricted(subject, false);

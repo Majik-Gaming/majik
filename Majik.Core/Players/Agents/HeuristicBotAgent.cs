@@ -108,9 +108,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && ReferenceEquals(ctx.Self, ctx.ActivePlayer)
             && ctx.Stack.IsEmpty;
         var instantWindow = !sorceryWindow && IsReactiveWindow(ctx);
+        var groupTapWindow = !instantWindow && ctx.CurrentPhase == Majik.Core.StateMachine.StepStateType.BeginningOfCombat
+            && GroupTapPolicy.MayActBeforeAttackers(ctx);
 
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
-        if (!sorceryWindow && !instantWindow)
+        if (!sorceryWindow && !instantWindow && !groupTapWindow)
             return Task.FromResult<PriorityAction>(
                 ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
                     or Majik.Core.StateMachine.StepStateType.DeclareBlockers
@@ -126,7 +128,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // CR 603.7: this activation has to resolve before the cast it is meant to copy.
-        if (PickNextCastCopy(ctx) is { } setup)
+        if (!groupTapWindow && PickNextCastCopy(ctx) is { } setup)
         {
             var action = new PriorityAction.ActivateAbility(setup, []);
             if (!BotLifePolicy.Refuses(action, ctx.Self))
@@ -137,7 +139,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // 2. Highest-priority affordable spell across hand+graveyard.
-        if (PickHighestPriorityCast(ctx, sorceryWindow) is { } castAction
+        if (PickHighestPriorityCast(ctx, sorceryWindow, groupTapOnly: groupTapWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
             _aim = CreatureSacrificeActivationPolicy.AimOf(castAction, ctx);
@@ -145,7 +147,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // 3. CR 602 activated-ability hook.
-        var fired = PickActivatedAbility(ctx);
+        var fired = PickActivatedAbility(ctx, groupTapWindow);
         if (fired != null
             && !BotLifePolicy.Refuses(new PriorityAction.ActivateAbility(fired, Array.Empty<object>()), ctx.Self))
         {
@@ -219,7 +221,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// <summary>Score every castable spell across hand + graveyard, pick
     /// the highest-priority bid, and return the corresponding CastSpell
     /// action. Returns null when no spell is affordable.</summary>
-    private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow, bool ownCombat = false)
+    private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow, bool ownCombat = false,
+        bool groupTapOnly = false)
     {
         var hand = ctx.Self.Zones.Hand.GetCards();
         var graveyard = ctx.Self.Zones.Graveyard.GetCards();
@@ -233,8 +236,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => sorceryWindow || IsInstantSpeed(c))
-            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || TurnChangePolicy.IsForCombat(c, ctx))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c)) && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c)))
+            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || IsCombatCast(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
             .ToList();
@@ -250,7 +253,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (topCast != null
             && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
-            && (!ownCombat || TurnChangePolicy.IsForCombat(topCast, ctx))
+            && (!ownCombat || IsCombatCast(topCast, ctx))
+            && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, topCast))
             && (sorceryWindow || IsInstantSpeed(topCast))
             && !_failedThisTurn.Contains(topCast.InstanceId)
             && TargetsExist(topCast, ctx))
@@ -272,7 +276,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 if (way.Card is not Card { Definition.HasSplitSpellFaces: true } || !pool.Contains(way.Card)
                     || dry.Offer(way) is null) continue;
                 var cast = new PriorityAction.CastSpell(way.Card, [], AlternativeCost: way.Alternative);
-                if (!CastJudge.AsAnnounced(ctx, cast, view => (!ownCombat || TurnChangePolicy.IsForCombat(way.Card, view))
+                if (!CastJudge.AsAnnounced(ctx, cast, view => (!ownCombat || IsCombatCast(way.Card, view))
                         && (view.SpellDefinitions?.Invoke(way.Card, view.Self) is not { } half
                             || TargetPoolDefaults.HasOpposingStackTarget(half, view)))) continue;
                 bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.CheapestTotal));
@@ -562,14 +566,18 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    private IActivatedAbility? PickActivatedAbility(GameContext ctx)
+    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false)
     {
         var self = ctx.Self;
-        var candidates = self.Zones.Battlefield.GetCards()
+        var abilities = self.Zones.Battlefield.GetCards()
             .SelectMany(c => c.Abilities.OfType<IActivatedAbility>())
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
-            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a))
+            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
+        if (groupTapOnly)
+            abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
+                && GroupTapPolicy.IsGroup(frame.Effect));
+        var candidates = abilities
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
@@ -599,13 +607,16 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility idle || idle.WouldChangeAnythingNow(ctx))
             // Nor a return to hand that could only take back its own permanents for nothing.
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility returning
-                || ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx))
+                || ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx)
+                    && PhaseOutPolicy.WorthActivating(returning, ctx))
             // Nor one whose other costs take what the bot would rather keep.
             .Where(a => ObjectCostActivationPolicy.WorthActivating(a, self, ctx))
             // CR 701.21a — not a sacrifice that buys less than it gives up.
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
+            // Nor one that throws away a hand better than what it draws.
+            .Where(a => HandRedrawPolicy.WorthActivating(a, ctx))
             // Nor a copy until cleanup that would not fight better.
             .Where(a => CopyActivationPolicy.WorthActivating(a, ctx))
             // A group destroyed or exiled: not at more cost to the bot than to its opponents.
@@ -650,6 +661,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             || (Targeting.TargetFeasibility.HasLegalTargets(definition, ctx, card)
                 && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx));
     }
+
+    private static bool IsCombatCast(ICard card, GameContext game) =>
+        TurnChangePolicy.IsForCombat(card, game) || PhaseOutPolicy.ProtectsInCombat(game, card);
 
     private static bool IsCastableSpell(ICard c) =>
         CurrentCharacteristics.HasType(c, CardType.Creature)
@@ -804,8 +818,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
-        request = ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(ctx,
-            TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation)));
+        request = WardPricePolicy.Constrain(ctx, ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(ctx,
+            TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation))));
         if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
             return Task.FromResult<IReadOnlyList<object>>([]);
         if (GoadTargetPolicy.Pick(ctx, ctx.Self, request) is { } goaded) return Task.FromResult(goaded);
@@ -832,6 +846,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return Task.FromResult(optionalOther);
         if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);
+        if (HandRedrawPolicy.Pick(ctx, request) is { } counted) return Task.FromResult(counted);
         if (request.CopyRetarget is { } retarget)
         {
             var foe = OpponentThreat.Top(ctx, ctx.Self);
@@ -1051,7 +1066,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 if (intent.HasAny(BotIntent.Bounce | BotIntent.Discard | BotIntent.Mill))
                 {
                     var oppOwned = ReferenceEquals(card.Controller, self) ? -1 : 1;
-                    return cmc * oppOwned * 5;
+                    // A land has mana value 0 (CR 202.3a): the side still decides.
+                    return (cmc * 5 + 1) * oppOwned;
                 }
                 var own = ReferenceEquals(card.Controller, self) ? 1 : -1;
                 return preferSelf ? cmc * own : cmc * -own;
@@ -1146,12 +1162,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
+        CastJudge.WaitsForPhasingEntry(ctx, card)
+        || CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
         || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
             && (CastJudge.WaitsForOwnMainBonus(ctx, card, definition)
                 || !CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
+                || CastJudge.WaitsToTapAGroup(ctx, card, definition)
                 || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
                 || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback

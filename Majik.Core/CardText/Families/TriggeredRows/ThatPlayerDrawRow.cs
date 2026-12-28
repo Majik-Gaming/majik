@@ -22,12 +22,12 @@ internal sealed class ThatPlayerDrawRow : TriggerInstructionRow
         if (!phrase.Text.StartsWith(Draws, StringComparison.Ordinal)) return null;
         var words = phrase.Text.AsSpan(Draws.Length);
         var additional = words.Contains(" additional ", StringComparison.Ordinal);
-        return CardCount.Read(words, additional) is { } count
+        return CardCount.Read(words, additional: additional) is { } count
             ? new EffectDef.PlayersDraw(new Drawers.TriggeringPlayer(), QuantityDef.Of(count), Additional: additional)
             : null;
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.PlayersDraw { Count: QuantityDef.Fixed count, Additional: var additional }
-        && CardCount.Words(count.Value, additional) is { } cards ? Draws + cards : null;
+        && CardCount.Words(count.Value, additional: additional) is { } cards ? Draws + cards : null;
 }

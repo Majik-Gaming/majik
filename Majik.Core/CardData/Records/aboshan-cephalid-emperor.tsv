@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aboshan, Cephalid Emperor	hash	31b576dad2add9f8	
+Aboshan, Cephalid Emperor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Legendary Creature — Octopus Noble 3/3
+Aboshan, Cephalid Emperor	1	family:simple-activation(tap-target;Tap an untapped Octopus you control: Tap target permanent.)	Tap an untapped Octopus you control: Tap target permanent.
+Aboshan, Cephalid Emperor	2	family:activated-tap-group(group;{U}{U}{U}: Tap all creatures without flying.)	{U}{U}{U}: Tap all creatures without flying.

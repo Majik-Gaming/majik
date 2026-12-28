@@ -1,0 +1,7 @@
+card	line	proved by	text
+U.S.S. Defiant, Mirror Migrant	hash	bbac313964036c32	
+U.S.S. Defiant, Mirror Migrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact — Spacecraft 5/5
+U.S.S. Defiant, Mirror Migrant	1	PhaseOutInAGameTests.FlashAtTheEndOfAnOpponentsTurnPhasesTheShipAndCreatureTogether, family:flash(this)	Flash
+U.S.S. Defiant, Mirror Migrant	2	PhaseOutInAGameTests.FlashAtTheEndOfAnOpponentsTurnPhasesTheShipAndCreatureTogether, family:triggered(watched-event;When ~ enters^ it and up to one target creature you control phase out.)	When U.S.S. Defiant enters, it and up to one target creature you control phase out.
+U.S.S. Defiant, Mirror Migrant	3	PhaseOutInAGameTests.FlashAtTheEndOfAnOpponentsTurnPhasesTheShipAndCreatureTogether, family:station()	Station
+U.S.S. Defiant, Mirror Migrant	4	PhaseOutInAGameTests.FlashAtTheEndOfAnOpponentsTurnPhasesTheShipAndCreatureTogether, family:station-symbol(8|5/5|1|family:combat-keyword(flying))	8+ | Flying

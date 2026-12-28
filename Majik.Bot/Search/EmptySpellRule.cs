@@ -48,11 +48,13 @@ internal static class EmptySpellRule
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
+        if (canWaitForOwnMain && CastJudge.WaitsForPhasingEntry(ctx, card)) return true;
         if (canWaitForOwnMain && announced is { } definition && CastJudge.WaitsForOwnMainBonus(ctx, card, definition))
             return true;
         var fixedX = freeX ?? (free && alternative is null ? 0 : null);
         if (announced is not null && !CastJudge.HasPayableAim(ctx, card, announced, alternative, additional, fixedX,
             withoutPayingManaCost: free && alternative is null)) return true;
+        if (announced is not null && CastJudge.WaitsToTapAGroup(ctx, card, announced)) return true;
         // A modal spell is judged mode by mode, by the judge its modes are then chosen by (CR 601.2b, 700.2).
         return announced is { Effect: EffectDef.Modal } modal
             ? !ModeJudge.Worthwhile(ctx, self, card, modal,

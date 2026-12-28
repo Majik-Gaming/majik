@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desynchronization	hash	45c0c3d1c10ad292	
+Desynchronization	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Desynchronization	1	family:spell-instruction(return-group;return each nonland permanent that's not historic to its owner's hand)	Return each nonland permanent that's not historic to its owner's hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aether Shockwave	hash	a197eedb80e66461	
+Aether Shockwave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Aether Shockwave	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Tap all Spirits|spell-instruction~Tap all non-Spirit creatures)	Choose one — • Tap all Spirits. • Tap all non-Spirit creatures.

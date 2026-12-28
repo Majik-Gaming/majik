@@ -1,0 +1,147 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Game;
+using Majik.Core.Keywords;
+using Majik.Core.Payments;
+using Majik.Core.Simulation;
+using Majik.Core.Stack;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>
+/// The bots' one rule for a ward that asks for mana (CR 702.21a). A spell or ability aimed at a permanent whose ward its
+/// controller can't or won't pay is countered, so another target is named while there is one, and
+/// <see cref="CastJudge.HasPayableAim(GameContext, ICard, SpellDefinition, IAlternativeCost?, IReadOnlyList{IAdditionalCost}?, int?)"/>
+/// holds a harmful spell that reaches nothing else. The mana for the spell itself, and for wards already waiting to resolve
+/// against the bot, is set aside first (CR 601.2h).
+/// </summary>
+public static class WardPricePolicy
+{
+    /// <summary>The request without the permanents whose ward would counter what is being announced, when that leaves enough
+    /// of the others' to name.</summary>
+    public static TargetRequest Constrain(GameContext game, TargetRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(request);
+        var self = game.Self;
+        if (!AnyWarded(request.LegalCandidates, self)) return request;
+
+        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self));
+        var toll = cast is null ? Toll.ForAbility(game)
+            : Toll.ForCast(game, cast.Card, cast.Alternative, cast.Additional, withoutPayingManaCost: false);
+        var reachable = request.LegalCandidates.Where(candidate => !toll.IsOutOfReach(candidate)).ToList();
+        // With only its own left the bot would harm itself instead.
+        return reachable.Count < request.LegalCandidates.Count
+            && reachable.Count(candidate => !IsOwn(candidate, self)) >= Math.Max(1, request.MinTargets)
+                ? request.WithCandidates(reachable) with { CandidatesSynthesized = request.CandidatesSynthesized }
+                : request;
+    }
+
+    /// <summary>Whether an opponent has a permanent with a ward that asks for mana.</summary>
+    internal static bool IsOnTheTable(GameContext game)
+    {
+        foreach (var player in game.AllPlayers)
+        {
+            if (ReferenceEquals(player, game.Self)) continue;
+            if (AnyWarded(player.Zones.Battlefield.CardsView, game.Self)) return true;
+        }
+        return false;
+    }
+
+    // Asked of every cast a bot weighs, so it allocates nothing.
+    private static bool AnyWarded(IReadOnlyList<object> candidates, Player self)
+    {
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            if (OpposingPermanent(candidates[i], self) is not { } permanent) continue;
+            var abilities = permanent.Abilities;
+            for (var j = 0; j < abilities.Count; j++)
+                if (Price(abilities[j]) is not null) return true;
+        }
+        return false;
+    }
+
+    private static Permanent? OpposingPermanent(object candidate, Player self) =>
+        candidate is Permanent { Controller: { } controller } permanent && !ReferenceEquals(controller, self)
+            && self.Game?.AreOpponents(self.Id, controller.Id) != false ? permanent : null;
+
+    private static ManaCost? Price(IAbility ability) => ability is TriggeredAbility
+        { Program: TriggerProgram.WardProgram { Payment: WardTriggerWiring.WardPayment.Mana, Mana: { } price } } ? price : null;
+
+    /// <summary>Whether a cast leaves the mana for the wards waiting to resolve against the bot's own spells and abilities.</summary>
+    internal static bool LeavesWhatIsOwed(GameContext game, ICard card, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost)
+    {
+        if (withoutPayingManaCost || Owed(game) is not { IsZero: false } owed) return true;
+        var mana = ManaOf(game.Self);
+        return !CanPay(mana, owed) || CanPay(mana, owed.Combine(PriceOf(game, card, alternative, additional)));
+    }
+
+    // CR 605.3a: a ward is paid with any source the bot would activate, a Treasure among them, so auto-pay's answer is too narrow.
+    private static ManaAvailability ManaOf(Player self) => new(PaymentContext.For(self), BotManaPolicy.MayTapOrSpend);
+
+    private static bool CanPay(ManaAvailability mana, ManaCost cost) =>
+        mana.CanPayWithAnySource(cost, Mana.ManaSpendContext.None) == ManaAffordability.Payable;
+
+    // The mana of the ward triggers on the stack that name something of the bot's worth keeping.
+    private static ManaCost Owed(GameContext game)
+    {
+        var owed = ManaCost.Zero;
+        if (game.Stack.IsEmpty) return owed;
+        foreach (var entry in game.Stack.GetAll())
+            if (StackEntry.Unwrap(entry) is TriggeredAbility { Firing.TargetingEntry: { } named } ward && Price(ward) is { } price
+                && ReferenceEquals(named.Controller, game.Self) && game.Stack.Contains(named) && TargetPoolDefaults.IsCounterable(named)
+                && PaymentOfferPolicy.KeepsFromCounter(price.CheapestTotal, (named as Spells.ISpell)?.Card))
+                owed = owed.Combine(price);
+        return owed;
+    }
+
+    private static ManaCost PriceOf(GameContext game, ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional) =>
+        CostReduction.TotalCost(card, game.Self, game.AllPlayers, alternative, additional, activePlayer: game.ActivePlayer);
+
+    private static bool IsOwn(object candidate, Player self) => candidate switch
+    {
+        Player player => ReferenceEquals(player, self),
+        ICard card => ReferenceEquals(card.Controller ?? card.Owner, self),
+        _ => false,
+    };
+
+    /// <summary>What a bot can and will pay a ward with, beside the cost of what it announces.</summary>
+    internal sealed class Toll
+    {
+        private readonly Player _self;
+        private readonly ICard? _spell;
+        private readonly ManaCost _reserved;
+        private readonly bool _uncounterable;
+        private ManaAvailability? _mana;
+
+        private Toll(Player self, ICard? spell, ManaCost reserved, bool uncounterable) =>
+            (_self, _spell, _reserved, _uncounterable) = (self, spell, reserved, uncounterable);
+
+        internal static Toll ForAbility(GameContext game) => new(game.Self, null, Owed(game), uncounterable: false);
+
+        internal static Toll ForCast(GameContext game, ICard card, IAlternativeCost? alternative,
+            IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost) =>
+            new(game.Self, card,
+                Owed(game).Combine(withoutPayingManaCost ? ManaCost.Zero : PriceOf(game, card, alternative, additional)),
+                card is Card { PendingCastUncounterable: true }
+                    || card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable));
+
+        internal bool IsOutOfReach(object candidate)
+        {
+            if (_uncounterable || OpposingPermanent(candidate, _self) is not { } permanent) return false;
+            var needed = _reserved;
+            var warded = false;
+            foreach (var ability in permanent.Abilities)
+            {
+                if (Price(ability) is not { } price) continue;
+                if (!PaymentOfferPolicy.KeepsFromCounter(price.CheapestTotal, _spell)) return true;
+                needed = needed.Combine(price);
+                warded = true;
+            }
+            return warded && !CanPay(_mana ??= ManaOf(_self), needed);
+        }
+    }
+}

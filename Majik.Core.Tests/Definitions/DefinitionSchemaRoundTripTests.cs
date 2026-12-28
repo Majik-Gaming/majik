@@ -196,6 +196,7 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             new ObjectFilter.HasChosenCreatureType(),
             new ObjectFilter.HasName("A named permanent"),
             new ObjectFilter.IsAttackingAlone(),
+            ObjectFilter.Historic,
             new ObjectFilter.IsMonstrous(),
             new ObjectFilter.IsSuspected(),
             new ObjectFilter.IsTheAttachedHost(),

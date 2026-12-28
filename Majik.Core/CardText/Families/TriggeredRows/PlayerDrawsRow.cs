@@ -25,7 +25,7 @@ internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerD
         trigger is TriggerDef.PlayerDraws { Nth: null } draws && Draws(effect, draws.Who);
 
     private static bool Draws(EffectDef effect, TriggerPlayer watched) =>
-        effect is EffectDef.Draw && watched != TriggerPlayer.AnOpponent
+        (effect is EffectDef.Draw or EffectDef.DiscardThenDrawThatMany) && watched != TriggerPlayer.AnOpponent
         || effect is EffectDef.PlayersDraw { Who: Drawers.Each or Drawers.TriggeringPlayer }
         || effect is EffectDef.Sequence sequence && sequence.Steps.Any(step => Draws(step, watched))
         || effect is EffectDef.RevealTopBatch reveal && Draws(reveal.Then, watched)

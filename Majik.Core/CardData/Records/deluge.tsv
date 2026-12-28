@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deluge	hash	c0dae09197a7e9db	
+Deluge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Deluge	1	family:spell-instruction(tap-group;tap all creatures without flying)	Tap all creatures without flying.
