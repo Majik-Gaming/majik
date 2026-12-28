@@ -50,6 +50,7 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
         {
             Assert.Equal("Grizzly Bears", move.Card.Name);
             Assert.Same(move.Card.Owner, move.Card.Controller);
+            Assert.False(Assert.IsAssignableFrom<Permanent>(move.Card).IsPhasedOut);
         });
         if (seats == 4) Assert.NotNull(Assert.Single(entries.Select(move => move.Simultaneous).Distinct()));
     }
@@ -158,17 +159,26 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
     }
 
     [Fact]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task APhasedOutTargetStopsTheSpell()
     {
         using var game = Table(4);
         var original = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         await ScenarioKit.Cast(game, game.Alice, SpellName, "3WU", original);
-        original.SetPhasedStatus(new(game.Bob.Id));
+        await ScenarioKit.Cast(game, game.Bob, "Reality Ripple", "1U", original);
         await game.ResolveAsync();
 
         Assert.True(original.IsPhasedOut);
         Assert.Equal(ZoneType.Battlefield, original.Zone);
         Assert.Empty(game.Players.SelectMany(Tokens));
+
+        var later = game.Place(game.Alice, SpellName, ZoneType.Hand);
+        var targetPrompts = game.Script(game.Alice).TargetRequestsSeen;
+        var previousPrompts = targetPrompts.Count;
+        game.AddMana(game.Alice, "3WU");
+        Assert.False(await game.CastAsync(game.Alice, later, original));
+        Assert.All(targetPrompts.Skip(previousPrompts), prompt => Assert.DoesNotContain(original, prompt.LegalCandidates));
+        Assert.Equal(ZoneType.Hand, later.Zone);
     }
 
     [Fact]
