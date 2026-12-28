@@ -1,4 +1,4 @@
 card	line	proved by	text
 Cryptic Command	hash	126e763e39d3de0b	
-Cryptic Command	0	-	{1}{U}{U}{U} Instant
-Cryptic Command	1	-	Choose two — • Counter target spell. • Return target permanent to its owner's hand. • Tap all creatures your opponents control. • Draw a card.
+Cryptic Command	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U}{U} Instant
+Cryptic Command	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(two;spell-instruction~Counter target spell|spell-instruction~Return target permanent to its owner's hand|spell-instruction~Tap all creatures your opponents control|draw-cards~Draw a card)	Choose two — • Counter target spell. • Return target permanent to its owner's hand. • Tap all creatures your opponents control. • Draw a card.

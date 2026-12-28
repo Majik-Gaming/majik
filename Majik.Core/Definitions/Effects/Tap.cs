@@ -14,6 +14,8 @@ public abstract partial record EffectDef
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: true, LeavesTapped: true);
 
         public override CastMoment? DescribeCastMoment() => new(CastNeed.OpposingUntapped, Who);
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            Players.Agents.GroupTapPolicy.IsGroup(this) ? view.GroupTap(this) : base.ModeWorth(view);
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
         internal override string? SelfWords => Who.SelfWords;
@@ -27,10 +29,7 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            var group = Who.Resolve(context);
-            using var change = Affecting.ChangeTogether(group);
-            foreach (var permanent in group.OfType<Permanent>())
-                Fx.Tap(permanent, context.Controller);
+            Fx.TapTogether(Who.Resolve(context), context.Controller);
             return ValueTask.CompletedTask;
         }
     }

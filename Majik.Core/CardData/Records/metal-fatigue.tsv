@@ -1,0 +1,4 @@
+card	line	proved by	text
+Metal Fatigue	hash	c11072188b7434e9	
+Metal Fatigue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Metal Fatigue	1	family:spell-instruction(tap-group;tap all artifacts)	Tap all artifacts.

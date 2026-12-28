@@ -108,9 +108,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && ReferenceEquals(ctx.Self, ctx.ActivePlayer)
             && ctx.Stack.IsEmpty;
         var instantWindow = !sorceryWindow && IsReactiveWindow(ctx);
+        var groupTapWindow = !instantWindow && ctx.CurrentPhase == Majik.Core.StateMachine.StepStateType.BeginningOfCombat
+            && GroupTapPolicy.MayActBeforeAttackers(ctx);
 
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
-        if (!sorceryWindow && !instantWindow)
+        if (!sorceryWindow && !instantWindow && !groupTapWindow)
             return Task.FromResult<PriorityAction>(
                 ctx.CurrentPhase is Majik.Core.StateMachine.StepStateType.DeclareAttackers
                     or Majik.Core.StateMachine.StepStateType.DeclareBlockers
@@ -126,7 +128,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // CR 603.7: this activation has to resolve before the cast it is meant to copy.
-        if (PickNextCastCopy(ctx) is { } setup)
+        if (!groupTapWindow && PickNextCastCopy(ctx) is { } setup)
         {
             var action = new PriorityAction.ActivateAbility(setup, []);
             if (!BotLifePolicy.Refuses(action, ctx.Self))
@@ -137,7 +139,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // 2. Highest-priority affordable spell across hand+graveyard.
-        if (PickHighestPriorityCast(ctx, sorceryWindow) is { } castAction
+        if (PickHighestPriorityCast(ctx, sorceryWindow, groupTapOnly: groupTapWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
             _aim = CreatureSacrificeActivationPolicy.AimOf(castAction, ctx);
@@ -145,7 +147,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         // 3. CR 602 activated-ability hook.
-        var fired = PickActivatedAbility(ctx);
+        var fired = PickActivatedAbility(ctx, groupTapWindow);
         if (fired != null
             && !BotLifePolicy.Refuses(new PriorityAction.ActivateAbility(fired, Array.Empty<object>()), ctx.Self))
         {
@@ -219,7 +221,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// <summary>Score every castable spell across hand + graveyard, pick
     /// the highest-priority bid, and return the corresponding CastSpell
     /// action. Returns null when no spell is affordable.</summary>
-    private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow, bool ownCombat = false)
+    private PriorityAction.CastSpell? PickHighestPriorityCast(GameContext ctx, bool sorceryWindow, bool ownCombat = false,
+        bool groupTapOnly = false)
     {
         var hand = ctx.Self.Zones.Hand.GetCards();
         var graveyard = ctx.Self.Zones.Graveyard.GetCards();
@@ -233,7 +236,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => sorceryWindow || IsInstantSpeed(c))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c)) && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c)))
             .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || TurnChangePolicy.IsForCombat(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
@@ -251,6 +254,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
             && (!ownCombat || TurnChangePolicy.IsForCombat(topCast, ctx))
+            && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, topCast))
             && (sorceryWindow || IsInstantSpeed(topCast))
             && !_failedThisTurn.Contains(topCast.InstanceId)
             && TargetsExist(topCast, ctx))
@@ -562,14 +566,18 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    private IActivatedAbility? PickActivatedAbility(GameContext ctx)
+    private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false)
     {
         var self = ctx.Self;
-        var candidates = self.Zones.Battlefield.GetCards()
+        var abilities = self.Zones.Battlefield.GetCards()
             .SelectMany(c => c.Abilities.OfType<IActivatedAbility>())
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
-            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a))
+            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
+        if (groupTapOnly)
+            abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
+                && GroupTapPolicy.IsGroup(frame.Effect));
+        var candidates = abilities
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
@@ -1051,7 +1059,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 if (intent.HasAny(BotIntent.Bounce | BotIntent.Discard | BotIntent.Mill))
                 {
                     var oppOwned = ReferenceEquals(card.Controller, self) ? -1 : 1;
-                    return cmc * oppOwned * 5;
+                    // A land has mana value 0 (CR 202.3a): the side still decides.
+                    return (cmc * 5 + 1) * oppOwned;
                 }
                 var own = ReferenceEquals(card.Controller, self) ? 1 : -1;
                 return preferSelf ? cmc * own : cmc * -own;
@@ -1152,6 +1161,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || !CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
+                || CastJudge.WaitsToTapAGroup(ctx, card, definition)
                 || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
                 || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback

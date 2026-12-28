@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///     • Destroy target artifact."
 ///
 /// CR 700.2e — modal spells choose N distinct modes. This factory is the
-/// same shape as <see cref="CrypticCommandFactory"/> — four modes, pick 2.
+/// same shape as Cryptic Command — four modes, pick 2.
 ///
 /// Targets are addressed by index into <see cref="ChosenSpellParams.Targets"/>:
 ///   Targets[0] — chosen creature card in a graveyard (mode 0), if mode 0 was picked.
@@ -78,7 +78,7 @@ public static class KolaghansCommandFactory
     /// <param name="targetResolver">Resolves targets at effect time.</param>
     /// <param name="allPlayers">All players (for multi-player discard mode).</param>
     /// <param name="stack">Not used by this spell — present for signature parity
-    /// with <see cref="CrypticCommandFactory.BuildDefinition"/>.</param>
+    /// with the modal definition of Cryptic Command.</param>
     /// <param name="chosenModes">Defaults to <c>new[]{0,1}</c> when null.</param>
     public static SpellDefinition BuildDefinition(
         Player caster,

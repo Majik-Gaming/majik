@@ -93,7 +93,7 @@ public static class IzzetCharmFactory
 
         // CR 601.2c — target requests are emitted for every mode that
         // takes a target. MinTargets=0 so unchosen modes don't gate the
-        // cast (mirrors ArchmagesCharmFactory / CrypticCommandFactory).
+        // cast (the same shape as Archmage's Charm and Cryptic Command).
         var targetRequests = new[]
         {
             // Mode 0 — counter noncreature spell unless pay {2}.
