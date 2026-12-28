@@ -355,7 +355,9 @@ public static class CombatDeclarationRules
 
     private static string DescribeAttackRefusal(Permanent attacker, object defender, ContinuousEffect effect)
     {
-        var source = effect is IDefinedEffect { Anchor: { } anchor } && effect is not DefinedEffect { Summary: not null }
+        // The spell or ability that made a resolved restriction, or the permanent whose static ability it is.
+        var source = effect is DefinedEffect { CreatedBy: { } made } ? made is Permanent maker ? BlockRefusal.Seen(maker) : made.Name
+            : effect is IDefinedEffect { Anchor: { } anchor } && effect is not DefinedEffect { Summary: not null }
             ? BlockRefusal.Seen(anchor) : effect.Description;
         var condition = DefinedEffects.RuleOf(effect) is RuleChange.ForbidsAttack rule ? rule.When : ObjectFilter.Any;
         var requirement = Requirement(condition);

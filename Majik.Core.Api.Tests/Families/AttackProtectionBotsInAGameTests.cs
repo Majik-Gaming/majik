@@ -1,10 +1,10 @@
 using Majik.Bot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -68,7 +68,7 @@ public sealed class AttackProtectionBotsInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TheBotsValueTheSameShieldAsAModeAndAsAnActivation(bool client)
+    public async Task TheBotsValueTheSameShieldAsAMode(bool client)
     {
         var generated = DefinitionGenerator.Generate(new()
         {
@@ -88,20 +88,6 @@ public sealed class AttackProtectionBotsInAGameTests
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
         Assert.Equal(20, game.Alice.LifeTotal);
         Assert.NotNull(game.Services.Effects.ForbiddenAttack(enemy, game.Alice));
-
-        game.Services.Effects.BeginTurn(game.Alice, 2);
-        game.SetTurn(game.Bob, StepStateType.BeginningOfCombat, 3);
-        var activation = new ForbidAttackActivationFamily();
-        var row = new CardEntity
-        {
-            Name = "Shield Adept", TypeLine = "Creature", OracleText = "{W}: " + Shield,
-        };
-        var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(activation.Define(activation.Read(row, row.OracleText)!)!.Value));
-        game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Creature("Shield Adept", "{W}", 2, 2)
-            .WithAbility(frame).Build(), game.Alice), ZoneType.Battlefield);
-        game.AddMana(game.Alice, "W");
-        await game.ResolveAsync();
-        Assert.NotNull(game.Services.Effects.ForbiddenAttack(enemy, game.Alice));
     }
 
     [Theory]
@@ -120,6 +106,26 @@ public sealed class AttackProtectionBotsInAGameTests
         var attack = Assert.Single(declarations);
         Assert.Same(creature, attack.Attacker);
         Assert.NotSame(game.Alice, attack.DefendingPlayer);
+    }
+
+    /// <summary>The only blocker of a player at 3 life stays home while the creature that would kill them can attack again
+    /// next turn (CR 514.2), and attacks when it can't.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TheBotsKeepABlockerForACreatureThatCantAttackOnlyThisTurn(bool client, bool lasts)
+    {
+        var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Wastes", 5)]);
+        using var game = new TestGame(deck with { Life = 3 }, deck, deck, dave: deck);
+        var foe = (Permanent)game.Place(game.Bob, "Hill Giant");
+        ((Permanent)game.Place(game.Alice, "Giant Spider")).ClearSummoningSickness();
+        game.Services.Effects.Register(RuleEffects.Cant(CombatRestriction.CannotAttack, foe, untilEndOfTurn: !lasts));
+        game.SetAgent(game.Alice, Bot(game.Alice, client));
+        var declarations = game.Record<CreatureAttacksEvent>();
+        await game.PlayOnAsync(game.Alice, 5, 5);
+        Assert.Equal(lasts ? 1 : 0, declarations.Count);
     }
 
     private static IPlayerAgent Bot(Player player, bool client) => client

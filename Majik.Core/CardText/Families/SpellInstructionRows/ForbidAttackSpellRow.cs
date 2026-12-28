@@ -16,7 +16,7 @@ internal sealed class ForbidAttackSpellRow : SpellInstructionRow
 
     internal override bool JoinsSteps => true;
 
-    internal override bool Accepts(SpellDef spell) => spell.Effect is EffectDef.ForbidAttack { Who: Affected.Each, AttackingPlayer: null, ProtectedPlayer: null }
+    internal override bool Accepts(SpellDef spell) => spell.Effect is EffectDef.ForbidAttack { Who: Affected.Each, AttackingPlayer: null }
         && spell.Targets.Count == 0
         || spell.Effect is EffectDef.ForbidAttack { Who: Affected.Target { Slot: 0 } }
         && spell.Targets is [var target] && target == TargetSpec.CreaturePermanent;

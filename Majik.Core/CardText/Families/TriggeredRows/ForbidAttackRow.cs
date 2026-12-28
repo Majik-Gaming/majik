@@ -11,7 +11,7 @@ internal sealed class ForbidAttackRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.ForbidAttack;
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.ForbidAttack
-        { ProtectedPlayer: null, Who: Affected.Each or Affected.ThisObject or Affected.Target { Slot: 0 } };
+        { Who: Affected.Each or Affected.ThisObject or Affected.Target { Slot: 0 } };
 
     internal override TriggerOffer Needs(EffectDef effect)
     {

@@ -133,50 +133,6 @@ public sealed partial class ProtectedAttackPairsInAGameTests
     }
 
     [Fact]
-    public void TheSameRestrictionCanProtectTheAttackersOwner()
-    {
-        using var game = new TestGame(carol: new(), dave: new());
-        var definition = CardDefinition.Creature("Owner Guard Fixture", "{W}", 2, 2)
-            .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Player | AttackedKinds.Planeswalker,
-                ObjectFilter.Any, AttackProtection.AttackerOwner)).Build();
-        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
-        var walker = (Permanent)game.Place(game.Alice, "Jace Beleren");
-        game.Services.Effects.Register(ControlEffects.Gain(source, game.Bob));
-        source.ClearSummoningSickness();
-        Assert.Same(game.Alice, source.Owner);
-        Assert.Same(game.Bob, source.Controller);
-        Assert.DoesNotContain(game.Alice, Request(game.Bob).DefendersFor(source));
-        Assert.DoesNotContain(walker, Request(game.Bob).DefendersFor(source));
-        Assert.Contains(game.Carol, Request(game.Bob).DefendersFor(source));
-    }
-
-    [Fact]
-    public async Task ASpecifiedPlayerIsProtectedFromTheCastersLiveGroup()
-    {
-        using var game = new TestGame(carol: new(), dave: new());
-        var creatures = new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
-        var ban = new EffectDef.ForbidAttack(creatures, AttackedKinds.Player, DurationDef.UntilEndOfTurn,
-            ProtectedPlayer: new Affected.Target(0));
-        var definition = CardDefinition.Instant("Chosen Seat Shield", "{W}")
-            .Spell(targets => targets.Target(TargetSpec.Player()), ban).Build();
-        var spell = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
-        game.AddMana(game.Alice, "W");
-        Assert.True(await game.CastAsync(game.Alice, spell, game.Bob));
-        await game.ResolveAsync();
-        Assert.Equal(ZoneType.Graveyard, spell.Zone);
-        var late = (Permanent)await game.EnterAsync(game.Alice, "Raging Goblin");
-        var foe = (Permanent)game.Place(game.Carol, "Grizzly Bears");
-        var walker = (Permanent)game.Place(game.Bob, "Jace Beleren");
-        var effects = game.Services.Effects;
-        Assert.NotNull(effects.ForbiddenAttack(late, game.Bob));
-        Assert.Null(effects.ForbiddenAttack(late, walker));
-        Assert.Null(effects.ForbiddenAttack(late, game.Carol));
-        Assert.Null(effects.ForbiddenAttack(foe, game.Bob));
-        effects.ExpireEndOfTurn();
-        Assert.Null(effects.ForbiddenAttack(late, game.Bob));
-    }
-
-    [Fact]
     public async Task TheReturnAttackForecastCountsOnlyTheRestrictionsThatWillStillApply()
     {
         using var game = new TestGame(alice: new(Life: 5));
@@ -190,5 +146,46 @@ public sealed partial class ProtectedAttackPairsInAGameTests
         game.Services.Effects.ExpireEndOfTurn();
         await CastShield(game, game.Alice, Shield);
         Assert.False(OpponentThreat.CanWinSoon(game.Alice, game.Bob));
+    }
+
+    /// <summary>CR 514.2, 611.2a. Bob's creature is no threat for his next turn only if what holds it lasts that long.</summary>
+    [Fact]
+    public void TheForecastPassesOverABanOnAttackingAnyoneThatEndsBeforeTheNextTurn()
+    {
+        using var game = new TestGame(alice: new(Life: 5), carol: new());
+        var attacker = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
+        var effects = game.Services.Effects;
+        Check(RuleEffects.Cant(CombatRestriction.CannotAttack, attacker), threat: true);
+        Check(RuleEffects.CantUntilNextTurnOf(CombatRestriction.CannotAttack, attacker, game.Bob), threat: true);
+        Check(RuleEffects.CantUntilNextTurnOf(CombatRestriction.CannotAttack, attacker, game.Alice), threat: false);
+        Check(RuleEffects.Cant(CombatRestriction.CannotAttack, attacker, untilEndOfTurn: false), threat: false);
+
+        void Check(ContinuousEffect ban, bool threat)
+        {
+            effects.Register(ban);
+            Assert.True(CombatDeclarationRules.ForbiddenToAttack(attacker, effects));
+            Assert.Equal(threat, OpponentThreat.CanWinSoon(game.Alice, game.Bob));
+            effects.Unregister(ban);
+        }
+    }
+
+    [Fact]
+    public void ABanDuringTheirNextTurnCountsInTheForecastUntilThatTurnHasBegun()
+    {
+        using var game = new TestGame(alice: new(Life: 5), carol: new());
+        var attacker = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
+        var effects = game.Services.Effects;
+        // Made during Bob's own turn: the turn after that one is the next (CR 611.2a).
+        effects.BeginTurn(game.Bob, 6);
+        effects.Register(RuleEffects.ForbidsAttackFor(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), null, game.Alice,
+            AttackedKinds.Player, DurationDef.DuringTheirNextTurn, attackerController: game.Bob));
+        Assert.Null(effects.ForbiddenAttack(attacker, game.Alice));
+        Assert.False(OpponentThreat.CanWinSoon(game.Alice, game.Bob));
+        effects.ExpireEndOfTurn();
+        effects.BeginTurn(game.Bob, 9);
+        Assert.NotNull(effects.ForbiddenAttack(attacker, game.Alice));
+        Assert.True(OpponentThreat.CanWinSoon(game.Alice, game.Bob));
+        effects.ExpireEndOfTurn();
+        Assert.Null(effects.ForbiddenAttack(attacker, game.Alice));
     }
 }

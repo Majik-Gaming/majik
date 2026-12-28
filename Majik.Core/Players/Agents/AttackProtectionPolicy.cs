@@ -32,8 +32,7 @@ internal static class AttackProtectionPolicy
 
     internal static double Worth(GameContext game, EffectDef.ForbidAttack rule, Func<int, IEnumerable<object>> targets)
     {
-        if (rule is { ProtectedPlayer: not null } or { AttackingPlayer: not null }
-            || (rule.Attacked & AttackedKinds.Player) == 0) return 0;
+        if (rule.AttackingPlayer is not null || (rule.Attacked & AttackedKinds.Player) == 0) return 0;
         var immediate = game.ActivePlayer != game.Self && game.CurrentPhase == StepStateType.BeginningOfCombat;
         var later = rule.Duration == DurationDef.UntilYourNextTurn || rule.Duration is DurationDef.Conditional;
         if (!immediate && (!later || game.ActivePlayer != game.Self && game.CurrentPhase != StepStateType.End))
@@ -48,11 +47,6 @@ internal static class AttackProtectionPolicy
                 if (card is Permanent permanent && group.Includes(permanent, game.Self)) total += Value(permanent);
         return total;
     }
-
-    internal static bool WorthActivating(GameContext game, ActivatedAbility ability, ActivatedAbilityDef frame, EffectDef.ForbidAttack rule) =>
-        Worth(game, rule, slot => (uint)slot < frame.Targets.Count
-            ? TargetEvaluator.Candidates(frame.Targets[slot], game, new TargetChooser(game.Self, (ICard)ability.Source))
-            : []) > 0;
 
     internal static IReadOnlyList<object>? ChooseTarget(GameContext game, TargetRequest request)
     {
@@ -92,13 +86,6 @@ internal static class AttackProtectionPolicy
         var hand = game.Self.Zones.Hand.CardsView;
         for (var i = 0; i < hand.Count; i++)
             if (HasWorthwhileMode(game, hand[i])) return true;
-        var battlefield = game.Self.Zones.Battlefield.CardsView;
-        for (var i = 0; i < battlefield.Count; i++)
-        {
-            if (battlefield[i] is not Permanent { IsPresentOnBattlefield: true, Definition.Faces: [var face] }) continue;
-            for (var j = 0; j < face.Abilities.Count; j++)
-                if (face.Abilities[j] is ActivatedAbilityDef { Effect: EffectDef.ForbidAttack }) return true;
-        }
         return false;
     }
 

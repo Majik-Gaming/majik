@@ -15,7 +15,7 @@ namespace Majik.Core.Effects;
 /// <param name="UsesSelector">Read the affected set from the static effect's definition.</param>
 internal sealed record RuleBinding(
     Func<Permanent, bool>? Which = null, Action? OnEnd = null, bool UsesSelector = false,
-    PlayerRef? AttackerController = null, PlayerRef? ProtectedPlayer = null);
+    PlayerRef? AttackerController = null);
 
 /// <summary>
 /// CR 613.11 — the effects that change the rules of the game instead of an
@@ -285,15 +285,14 @@ public static class RuleEffects
 
     /// <summary>CR 611.2b–c — a live group or one exact object, with the protected player fixed on resolution.</summary>
     internal static DefinedEffect ForbidsAttackFor(Selector affects, Permanent? target, Player caster,
-        AttackedKinds attacked, DurationDef duration, Player? attackerController = null, Player? protectedPlayer = null)
+        AttackedKinds attacked, DurationDef duration, Player? attackerController = null)
     {
         var rule = AttackProhibition(attacked, ObjectFilter.Any) with { Protects = AttackProtection.You };
         var effect = new DefinedEffect(Definition(affects, rule, duration), Layer.Rules, target, caster,
             whileOnBattlefield: target is not null)
         {
-            Rule = attackerController is null && protectedPlayer is null ? null
-                : new RuleBinding(AttackerController: attackerController?.Ref, ProtectedPlayer: protectedPlayer?.Ref),
-            Summary = $"attack restriction protecting {(protectedPlayer ?? caster).Name}",
+            Rule = attackerController is null ? null : new RuleBinding(AttackerController: attackerController.Ref),
+            Summary = $"attack restriction protecting {caster.Name}",
         };
         if (duration == DurationDef.UntilYourNextTurn) effect.UntilNextTurnOf(caster);
         if (duration == DurationDef.DuringTheirNextTurn)

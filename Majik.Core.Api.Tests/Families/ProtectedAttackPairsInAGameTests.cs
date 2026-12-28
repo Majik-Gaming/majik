@@ -22,12 +22,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[PlaysFamily(ForbidAttackActivationFamily.FamilyName)]
-[Trait("Category", "Guard")]
 public sealed partial class ProtectedAttackPairsInAGameTests
 {
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-
     private const string SpellFamily = "line.spell-instruction";
     private const string SpellRow = "forbid-attack";
     private const string Shield = "Until your next turn, creatures can't attack you.";
@@ -67,9 +63,12 @@ public sealed partial class ProtectedAttackPairsInAGameTests
         Assert.Contains(walker, request.DefendersFor(attacker));
         Assert.Contains(battle, request.DefendersFor(attacker));
         Assert.Contains(game.Carol, request.DefendersFor(attacker));
-        Assert.Contains("508.1c", request.Check(new CombatPlan([new(attacker, game.Alice)])));
+        // The refusal names who is protected and by which card.
+        Assert.StartsWith("Raging Goblin can't attack Alice: Attack Shield Fixture forbids this attack (CR 508.1c",
+            request.Check(new CombatPlan([new(attacker, game.Alice)])));
         Assert.Null(request.Check(new CombatPlan([new(attacker, walker)])));
     }
+
     [Theory]
     [InlineData(2)]
     [InlineData(3)]

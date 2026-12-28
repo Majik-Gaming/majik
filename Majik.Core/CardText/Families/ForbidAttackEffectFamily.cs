@@ -129,7 +129,7 @@ public sealed class ForbidAttackEffectFamily : INodeFamily<EffectDef.ForbidAttac
 
     internal static string? Words(EffectDef.ForbidAttack node, IRenderer? renderer = null)
     {
-        if (node.ProtectedPlayer is not null || ProtectedWords(node.Attacked) is not { } defender) return null;
+        if (ProtectedWords(node.Attacked) is not { } defender) return null;
         var subject = SubjectWords(node, renderer);
         if (subject is null) return null;
         var clause = subject + Ban + defender;

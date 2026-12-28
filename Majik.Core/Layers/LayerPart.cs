@@ -694,7 +694,7 @@ public enum AttackedKinds
 }
 
 /// <summary>CR 109.5, 508.1c — whose seat and permanents an attack restriction protects.</summary>
-internal enum AttackProtection { Any, You, AttackerOwner }
+internal enum AttackProtection { Any, You }
 
 internal abstract record TriggerCountCause
 {

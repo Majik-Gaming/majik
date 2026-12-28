@@ -108,13 +108,14 @@ public static class OpponentThreat
         return harm.Kills(self);
     }
 
-    /// <summary>CR 508.1c. A public combat forecast after untapping uses the declaration's restrictions.</summary>
+    /// <summary>CR 508.1c. A public combat forecast after untapping uses the declaration's restrictions. By default it is
+    /// for the attacker's next turn, so a restriction that ends before then doesn't count.</summary>
     public static bool CanAttackSeat(Permanent attacker, Player defender, bool afterCleanup = true)
     {
         var effects = attacker.ActiveEffects;
         return attacker.IsPresentOnBattlefield && attacker.IsEffectivelyCreature()
             && !BlockLegality.DefenderStopsAttack(attacker, effects)
-            && !CombatDeclarationRules.ForbiddenToAttack(attacker, effects)
+            && (afterCleanup ? effects?.CannotAttackNextTurn(attacker) != true : !CombatDeclarationRules.ForbiddenToAttack(attacker, effects))
             && effects?.ForbiddenAttack(attacker, defender, afterCleanup) is null;
     }
 

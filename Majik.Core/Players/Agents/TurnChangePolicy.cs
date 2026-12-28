@@ -42,8 +42,7 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect)
-            || frame.Effect is EffectDef.ForbidAttack);
+        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect));
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
@@ -55,7 +54,6 @@ public static class TurnChangePolicy
         if (BriefTokenPolicy.Judges(frame.Effect)) return BriefTokenPolicy.ServesNow(game);
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
-        if (frame.Effect is EffectDef.ForbidAttack ban) return AttackProtectionPolicy.WorthActivating(game, activation, frame, ban);
         var source = (Permanent)activation.Source;
         var change = TurnChangeRows.Of(frame.Effect)!;
         var shrinks = Shrinks(change);

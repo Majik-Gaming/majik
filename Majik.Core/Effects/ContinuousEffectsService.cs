@@ -1913,8 +1913,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (!effect.ExpiresAtControllersNextTurn || !ReferenceEquals(effect.ExpiryController, controller)
                 || effect.CreatedOnTurn == turnNumber) return false;
-            if (controller.HasLost || effect is not DefinedEffect { Def.Duration: var duration }
-                || duration != DurationDef.DuringTheirNextTurn) return true;
+            if (controller.HasLost || !LastsThroughTheirNextTurn(effect)) return true;
             effect.StartNextTurnDuration();
             return false;
         });
@@ -2171,14 +2170,15 @@ public sealed partial class ContinuousEffectsService
         return null;
     }
 
-    /// <summary>CR 508.1c, 508.5 — the rule forbidding this attack as it is declared, if any.</summary>
+    /// <summary>CR 508.1c, 508.5 — the rule forbidding this attack as it is declared, if any. A forecast of the
+    /// attacker's next turn (<paramref name="afterCleanup"/>) passes over what will have ended by then.</summary>
     internal ContinuousEffect? ForbiddenAttack(Permanent attacker, object defender, bool afterCleanup = false)
     {
         if (_attackPairRules is not { Count: > 0 } rules) return null;
         var answers = new AttackAnswers();
         foreach (var rule in rules)
         {
-            if (afterCleanup && rule.Effect.ExpiresAtEndOfTurn) continue;
+            if (afterCleanup && OverByTheNextTurnOf(rule.Effect, attacker.Controller)) continue;
             if (AttackRuleApplies(rule, attacker, afterCleanup)
                 && ForbiddenAttack(rule, attacker, defender, ref answers, remember: false))
                 return rule.Effect;
@@ -2221,6 +2221,13 @@ public sealed partial class ContinuousEffectsService
         return (IReadOnlyList<object>?)allowed ?? defenders;
     }
 
+    // CR 514.2, 611.2a. It ends in this turn's cleanup, or as that player's next turn begins.
+    private static bool OverByTheNextTurnOf(ContinuousEffect effect, Player? attacking) => effect.ExpiresAtEndOfTurn
+        || effect.ExpiresAtControllersNextTurn && ReferenceEquals(effect.ExpiryController, attacking) && !LastsThroughTheirNextTurn(effect);
+
+    private static bool LastsThroughTheirNextTurn(ContinuousEffect effect) =>
+        effect is DefinedEffect { Def.Duration: var duration } && duration == DurationDef.DuringTheirNextTurn;
+
     private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker, bool afterCleanup = false) =>
         (!rule.OnItsAnchor || ReferenceEquals(rule.Data.Anchor, attacker))
         && IsInForce(rule.Effect)
@@ -2230,7 +2237,7 @@ public sealed partial class ContinuousEffectsService
 
     private bool ResolvedAttackRuleApplies(DefinedEffect effect, Player? you, Permanent attacker, bool afterCleanup)
     {
-        if (!afterCleanup && effect.Def.Duration == DurationDef.DuringTheirNextTurn && effect.NextTurnDuration is not null) return false;
+        if (!afterCleanup && LastsThroughTheirNextTurn(effect) && effect.NextTurnDuration is not null) return false;
         if (effect.Rule?.AttackerController is { } controller && attacker.Controller?.Ref != controller) return false;
         return effect.Anchor is { } exact ? ReferenceEquals(attacker, exact)
             : LiveDefinition.Picks(effect.Def.Affects, new LiveScope(null, you, this) { AtDeclaration = true }, attacker);
@@ -2250,10 +2257,8 @@ public sealed partial class ContinuousEffectsService
         if ((rule.Rule.Attacked & KindAttacked(defender)) == 0) return false;
         if (rule.Rule.Protects != AttackProtection.Any)
         {
-            var protectedPlayer = rule.Rule.Protects == AttackProtection.AttackerOwner ? attacker.Owner?.Ref
-                : (rule.Effect as DefinedEffect)?.Rule?.ProtectedPlayer ?? rule.Data.You?.Ref;
             var attackedPlayer = defender is Permanent permanent ? permanent.Controller : defender as Player;
-            if (protectedPlayer is null || attackedPlayer?.Ref != protectedPlayer) return false;
+            if (attackedPlayer is null || attackedPlayer.Ref != rule.Data.You?.Ref) return false;
         }
         if (rule.Rule.When is ObjectFilter.AnyObject) return true;
         var player = rule.ReadsPlayer ? CreatureAttacksEvent.DefendingPlayerOf(defender) : null;
@@ -2335,6 +2340,14 @@ public sealed partial class ContinuousEffectsService
         return Restricted(permanent, restriction, ref single);
     }
 
+    /// <summary>CR 508.1c — whether an effect that still lasts on its controller's next turn stops
+    /// <paramref name="attacker"/> from attacking anyone.</summary>
+    internal bool CannotAttackNextTurn(Permanent attacker)
+    {
+        var single = default(DeclarationAnswers);
+        return Restricting(attacker, CombatRestriction.CannotAttack, ref single, nextTurn: true) is not null;
+    }
+
     // The same question inside one offer of a declaration, which shares what its conditions have read (#6269).
     internal bool HasRestriction(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers) =>
         Restricted(permanent, restriction, ref answers);
@@ -2357,7 +2370,8 @@ public sealed partial class ContinuousEffectsService
         Restricting(permanent, restriction, ref answers) is not null;
 
     // #4352 — any permanent: a land animated into a creature is restricted like any other creature (CR 508.1c, 509.1b).
-    private ContinuousEffect? Restricting(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers)
+    private ContinuousEffect? Restricting(Permanent permanent, CombatRestriction restriction, ref DeclarationAnswers answers,
+        bool nextTurn = false)
     {
         if (_plainCombatRules is not { Count: > 0 } rules) return null;
         var change = RuleEffects.ChangeFor(restriction);
@@ -2365,6 +2379,7 @@ public sealed partial class ContinuousEffectsService
         {
             var (effect, data, forbids, only) = rules[i];
             if (only is not null && !ReferenceEquals(only, permanent) || forbids != change) continue;
+            if (nextTurn && OverByTheNextTurnOf(effect, permanent.Controller)) continue;
             // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
             if (effect is DefinedStaticEffect { Rule.UsesSelector: true }
                 ? Selects(data, permanent, ref answers) && IsInForce(effect)

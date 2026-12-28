@@ -577,7 +577,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
         if (groupTapOnly)
             abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
-                && (GroupTapPolicy.IsGroup(frame.Effect) || frame.Effect is Definitions.EffectDef.ForbidAttack));
+                && GroupTapPolicy.IsGroup(frame.Effect));
         var candidates = abilities
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
