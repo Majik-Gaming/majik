@@ -195,6 +195,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             var target = effect[": Target ".Length..effect.IndexOf(" doesn't", StringComparison.Ordinal)];
             yield return With(costs + $": Tap target {target}.", SimpleInstructionRows.TapTarget);
         }
+        else if (partition == SimpleInstructionRows.PhaseOut)
+        {
+            var subject = effect.StartsWith(": This ", StringComparison.Ordinal) ? "Enchanted creature" : "This permanent";
+            yield return With(costs + $": {subject} phases out.");
+        }
         else if (effect.StartsWith(": You may put ", StringComparison.Ordinal))
         {
             var sentence = effect[..(effect.IndexOf('.') + 1)];
