@@ -631,7 +631,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         TriggerDef.ObjectEnters => ObjectEntersAny,
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.DamageReceivedSelf => DamageReceivedDraw,
-        TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
+        TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer => CreaturesHit,
         TriggerDef.YourCreatureSubtypeHitsAPlayer => SubtypeCombatHitDraw,
         // Only the product's row claims a watched creature's hit.
         TriggerDef.ObjectHitsAPlayer => "object-hits",
