@@ -13,7 +13,7 @@ public abstract partial record EffectDef
 {
     /// <summary>Return the cards the source's linked ability exiled (CR 607.2a, 607.3, 707.7).
     /// The resolving ability keeps its source object even after it leaves (CR 400.7, 608.2h).
-    /// Type is read in exile, and "you own" uses the ability's controller (CR 109.5, 603.3a).
+    /// Type is read in exile (CR 406.3a), and "you own" uses the ability's controller (CR 109.5, 603.3a).
     /// The cards enter together under their owners' control (CR 110.2a, 603.6a).</summary>
     public sealed record ReturnExiledToBattlefield(
         CardType? RequiredType = null, bool OwnedByController = false) : EffectDef
@@ -34,11 +34,11 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             if (context.Source is not { } source) return;
-            var entries = context.Resolution.ExiledWith(source)
-                .Where(card => Includes(card, context.Controller))
-                .Select(card => new ZoneMove(card, ZoneType.Battlefield, card.Owner) { ExpectedObject = ((Card)card).Ref })
-                .ToList();
-            if (entries.Count == 0) return;
+            List<ZoneMove>? entries = null;
+            foreach (var card in context.Resolution.ExiledWith(source))
+                if (card is Card concrete && Includes(card, context.Controller))
+                    (entries ??= []).Add(new ZoneMove(card, ZoneType.Battlefield, card.Owner) { ExpectedObject = concrete.Ref });
+            if (entries is null) return;
             await ZoneService.PutOntoBattlefieldAsync(entries, context.Resolution, ResolvingGame.Zones(context.Resolution, null))
                 .ConfigureAwait(false);
         }
