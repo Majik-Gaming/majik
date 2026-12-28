@@ -13,5 +13,6 @@ public static partial class Reverence
     public const string CardName = "Reverence";
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{W}{W}")
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2))), AttackedKinds.Player, ObjectFilter.Any, AttackProtection.You));
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2))),
+            AttackedKinds.Player, ObjectFilter.Any, AttackProtection.You));
 }

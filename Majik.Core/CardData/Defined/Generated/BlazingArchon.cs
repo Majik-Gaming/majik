@@ -15,5 +15,6 @@ public static partial class BlazingArchon
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{6}{W}{W}{W}", 5, 6)
         .WithSubtypes(CardSubtype.Archon)
         .WithKeyword("Flying")
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), AttackedKinds.Player, ObjectFilter.Any, AttackProtection.You));
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
+            AttackedKinds.Player, ObjectFilter.Any, AttackProtection.You));
 }

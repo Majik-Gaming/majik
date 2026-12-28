@@ -17,6 +17,7 @@ public static partial class SpectralGrasp
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{1}{W}")
         .WithSubtypes(CardSubtype.Aura)
         .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You))
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)),
+            AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You))
         .WithAbility(RuleEffects.CantBlockCreatures(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), (ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)));
 }

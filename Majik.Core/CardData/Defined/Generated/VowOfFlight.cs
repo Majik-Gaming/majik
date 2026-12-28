@@ -16,5 +16,6 @@ public static partial class VowOfFlight
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{U}")
         .WithSubtypes(CardSubtype.Aura)
         .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You, (2, 2), keyword: "Flying"));
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)),
+            AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You, (2, 2), keyword: new AbilityDef.Keyword("Flying")));
 }

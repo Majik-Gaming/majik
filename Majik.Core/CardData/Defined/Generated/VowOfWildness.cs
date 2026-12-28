@@ -16,5 +16,6 @@ public static partial class VowOfWildness
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{G}")
         .WithSubtypes(CardSubtype.Aura)
         .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You, (3, 3), keyword: "Trample"));
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)),
+            AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You, (3, 3), keyword: new AbilityDef.Keyword("Trample")));
 }

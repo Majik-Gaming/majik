@@ -17,5 +17,6 @@ public static partial class QueenMotherRamonda
         .WithSubtypes(CardSubtype.Human, CardSubtype.Noble)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(CardName),
             new EffectDef.BecomeMonarch()))
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2))), AttackedKinds.Player, ObjectFilter.YouAreTheMonarch, AttackProtection.You));
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2))),
+            AttackedKinds.Player, ObjectFilter.YouAreTheMonarch, AttackProtection.You));
 }

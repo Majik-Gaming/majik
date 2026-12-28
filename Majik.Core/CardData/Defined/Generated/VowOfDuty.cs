@@ -16,5 +16,6 @@ public static partial class VowOfDuty
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{W}")
         .WithSubtypes(CardSubtype.Aura)
         .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)), AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You, (2, 2), keyword: "Vigilance"));
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.AttachedToMatching(ObjectFilter.Is(CardType.Creature)),
+            AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You, (2, 2), keyword: new AbilityDef.Keyword("Vigilance")));
 }

@@ -15,7 +15,8 @@ public static partial class SandwurmConvergence
     public const string CardName = "Sandwurm Convergence";
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{6}{G}{G}")
-        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.HasKeyword("flying"))), AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You))
+        .WithAbility(RuleEffects.StaticForbidsAttack(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.HasKeyword("flying"))),
+            AttackedKinds.Player | AttackedKinds.Planeswalker, ObjectFilter.Any, AttackProtection.You))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.End),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 5, 5, ManaColor.Green, Seq.Of(CardSubtype.Wurm), default)));
 }
