@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Mana;
 using Majik.Core.Primitives;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -20,12 +21,35 @@ public static class ModeJudge
 {
     /// <summary>"Choose land or nonland" as a spell resolves: a land while the player is short of them. The player's hand is
     /// visible to that player. The library is still hidden when the decision is made (CR 401.2, 608.2c).</summary>
-    public static int? ChooseLibraryKind(Player? player, IReadOnlyList<string> options)
+    public static int? ChooseLibraryKind(Player? player, IReadOnlyList<string> options,
+        IReadOnlyList<BotIntent>? intents = null)
     {
-        if (player is null || !options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
-        var hasLandInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));
+        if (player is null) return null;
+        var replacement = options.SequenceEqual(Zones.LibraryRevealUntil.DrawOrReveal);
+        if (!replacement && !options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
+        if (replacement && intents is [_, BotIntent.BenefitsOpponent, _]) return 0;
+        return (WantsLand(player) ? 0 : 1) + (replacement ? 1 : 0);
+    }
+
+    private static bool WantsLand(Player player)
+    {
+        var hasLandInHand = false;
+        var heldLandColors = ManaTypes.None;
+        var wanted = ManaTypes.None;
+        foreach (var card in player.Zones.Hand.CardsView)
+        {
+            if (!CurrentCharacteristics.HasType(card, CardType.Land))
+            {
+                wanted |= ManaCouldProduce.TypesOf(ManaCost.Parse(card.ManaCost ?? "")) & ManaTypes.Colors;
+                continue;
+            }
+            hasLandInHand = true;
+            foreach (var ability in card.Abilities.OfType<Abilities.IManaAbility>())
+                heldLandColors |= ManaCouldProduce.TypesOf(ability.ManaGenerated);
+        }
         var lands = player.Zones.Battlefield.CardsView.Count(static card => CurrentCharacteristics.HasType(card, CardType.Land));
-        return !hasLandInHand && lands < 4 ? 0 : 1;
+        return !hasLandInHand && lands < 4
+            || (wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true))) != 0;
     }
 
     // Worth less than any effect known to do good.

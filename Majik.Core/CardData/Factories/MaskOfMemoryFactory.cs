@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   701.9a)</b>: the "may" is asked as the trigger resolves (CR 603.5;
 ///   <see cref="OptionalTriggerBinder"/>). Two cards are drawn, then the
 ///   controller chooses one card to discard (<see cref="DiscardChoice"/>). The
-///   discard happens only if at least one card was drawn ("If you do").
+///   discard follows choosing to draw, including when replacements change both draws (CR 118.12).
 /// - <b>Equip {1} (CR 702.6)</b>: activated ability via the
 ///   <see cref="EquipActivatedAbility"/> primitive. v1 picker is deterministic:
 ///   the first creature on the controller's battlefield.
@@ -118,13 +118,10 @@ public static class MaskOfMemoryFactory
                 // decline as well.
                 if (mayDraw != null && !mayDraw()) return;
 
-                // "Draw two cards." (CR 121.1) — count what is actually drawn so
-                // the discard follows "if you do".
-                var drawn = await Fx.DrawCardsAsync(lootFor, DrawCount, rc).ConfigureAwait(false);
-
-                // "If you do, discard a card." Declining the draw (above) or
-                // drawing nothing from an empty library skips it.
-                if (drawn.Count == 0) return;
+                // CR 118.12, 121.3. Choosing the draw pays the optional cost even
+                // when the library is empty or a replacement changes both draws.
+                if (!Fx.MayChooseToDraw(lootFor, DrawCount)) return;
+                await Fx.DrawCardsAsync(lootFor, DrawCount, rc).ConfigureAwait(false);
                 await DiscardChoice.DiscardAsync(rc, lootFor, DiscardCount).ConfigureAwait(false);
             });
 
