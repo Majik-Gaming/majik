@@ -103,6 +103,20 @@ public sealed class TriggerProductInAGameTests
     public void ATokenNeedsAnEventItCannotMakeAgain(string head, string words, bool allowed) =>
         Assert.Equal(allowed, TriggerProductGame.TryFrame(head, words) is { } frame && TriggerProductGame.Allowed(frame));
 
+    [Theory]
+    [InlineData("Whenever another creature you control dies")]
+    [InlineData("Whenever another creature you control leaves the battlefield")]
+    [InlineData("Whenever a creature an opponent controls dies")]
+    public async Task DepartureCountsTheGraveyardAtResolution(string head)
+    {
+        const string on = "departure";
+        const string then = "creature-tokens";
+        const string words = DeathTokenBatchInAGameTests.SpiritWords;
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     [Fact]
     public void EveryRowHasAGameOfItsSide()
     {

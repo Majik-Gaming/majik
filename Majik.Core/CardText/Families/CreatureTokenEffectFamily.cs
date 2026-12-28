@@ -430,7 +430,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
                     || counters.Counter == CounterType.PlusOnePlusOne)
                 && HasWritableCharacteristics(node, deathCount: true);
         if (TokenBatchCount.IsVariableCreation(node))
-            return node is { Named: null, Legendary: false, HasteUntilEndOfTurn: null, Abilities.Count: 0 }
+            return node.Named is null && node is { Legendary: false, HasteUntilEndOfTurn: null, Abilities.Count: 0 }
                 && CanWriteExile(node) && HasWritableCharacteristics(node);
         if (node.EntersTapped) return false;
         if (node.TappedAndAttacking || node.Count is QuantityDef.OpponentsAttackedThisTurn)

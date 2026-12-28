@@ -2,9 +2,11 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -42,7 +44,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         words.StartsWith("create that many ", StringComparison.Ordinal);
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        (words.StartsWith("create X ", StringComparison.Ordinal) && at is not SelfDeathEventGame
+        (DeathTokenBatchEffectGame.ReadBatch(words) is { Graveyard: false } && at is not SelfDeathEventGame
             ? "CR 603.10a, 608.2h: this count is proved for a creature's own death." : null)
         ?? (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null)
         ?? (words.Contains(" creature token", StringComparison.Ordinal) && at is WatchedEntryEventGame
@@ -66,16 +68,45 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         source.Counters.Add(CounterType.PlusOnePlusOne, 3);
     }
 
+    internal override Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words)
+    {
+        if (at is not WatchedDepartureEventGame || DeathTokenBatchEffectGame.ReadBatch(words) is not { Graveyard: true } batch)
+            return Watch(game, you, source, words);
+
+        var before = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
+        var counts = new List<int>();
+        var watchesOpponent = head.Contains("an opponent controls", StringComparison.Ordinal);
+        var watchesDeath = head.EndsWith("dies", StringComparison.Ordinal);
+        // The departure game resolves each trigger before causing the next departure.
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.FromZone == ZoneType.Battlefield && (!watchesDeath || move.ToZone == ZoneType.Graveyard)
+                && (move.LkiController != you) == watchesOpponent && move.Card != source
+                && move.Card.CardTypes.Contains(CardType.Creature))
+                counts.Add(DeathTokenBatchEffectGame.GraveyardCreatures(you));
+        });
+        return times =>
+        {
+            Assert.Equal(times, counts.Count);
+            batch.Compare(you, DeathTokenBatchEffectGame.Tokens(game).Where(token => !before.Contains(token)), counts.Sum());
+        };
+    }
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
         if (DeathTokenBatchEffectGame.ReadBatch(words) is { } death)
         {
             var beforeDeathTokens = DeathTokenBatchEffectGame.Tokens(game).ToHashSet();
-            var deathCount = death.Graveyard ? DeathTokenBatchEffectGame.GraveyardCreatures(you)
+            var savedCount = death.Graveyard ? 0
                 : death.Counters ? 3 : source.PrintedPowerToughness!.Value.Power;
-            return times => death.Compare(you, DeathTokenBatchEffectGame.Tokens(game)
-                .Where(token => !beforeDeathTokens.Contains(token)), times * deathCount);
+            return times =>
+            {
+                var count = death.Graveyard ? DeathTokenBatchEffectGame.GraveyardCreatures(you) : savedCount;
+                death.Compare(you, DeathTokenBatchEffectGame.Tokens(game)
+                    .Where(token => !beforeDeathTokens.Contains(token)), times * count);
+            };
         }
         if (!Wordings.TryGetValue(words, out var token))
         {

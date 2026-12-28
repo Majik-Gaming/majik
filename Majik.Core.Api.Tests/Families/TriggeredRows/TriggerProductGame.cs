@@ -116,6 +116,10 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     /// reached no other player.</summary>
     internal abstract Action<int> Watch(TestGame game, Player you, Permanent source, string words);
 
+    /// <summary>Watches a pair whose expected result depends on the event's wording.</summary>
+    internal virtual Action<int> WatchFor(TriggerEventGame at, TestGame game, Player you, Permanent source,
+        string head, string words) => Watch(game, you, source, words);
+
     /// <summary>What the words still do after the event: a delayed ability is waited for here, outside the event, as
     /// the check of <see cref="Watch"/> may run while a player holds priority.</summary>
     internal virtual Task Finish(TestGame game, Player you) => Task.CompletedTask;
@@ -214,7 +218,7 @@ internal static class TriggerProductGame
 
         await on.CauseHalf(half, game, you, source, head, () =>
         {
-            var check = then.Watch(game, you, source, words);
+            var check = then.WatchFor(on, game, you, source, head, words);
             return times =>
             {
                 Assert.True(times > 0);
