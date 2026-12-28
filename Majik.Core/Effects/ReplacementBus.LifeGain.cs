@@ -17,7 +17,7 @@ public sealed partial class ReplacementBus
     {
         if (player.HasLost || amount <= 0) return 0;
         if (StandingLifeGain(player, amount, out var intent) is { } range)
-            return AsLifeChange(player, minimum ? range.Min : range.Max);
+            return AsLifeChange(player, minimum ? range.Min : range.Max, minimum);
 
         return PreviewOtherLifeReplacements(intent!, minimum);
     }
@@ -26,15 +26,17 @@ public sealed partial class ReplacementBus
     {
         var (orders, complete) = PreviewOrders(intent, [], maxOrders: 120);
         if (!complete || orders.Count == 0) return null;
-        int Delta(ReplacementOrder<LifeGainIntent> order) => AsLifeChange(intent.Target, order.Result?.Amount ?? 0);
+        int Delta(ReplacementOrder<LifeGainIntent> order) => AsLifeChange(intent.Target, order.Result?.Amount ?? 0, minimum);
         return minimum ? orders.Min(Delta) : orders.Max(Delta);
     }
 
-    private int AsLifeChange(Player player, int amount)
+    private int AsLifeChange(Player player, int amount, bool minimum)
     {
         if (amount >= 0 || !Has<LifeLossIntent>()) return amount;
         var (orders, complete) = PreviewOrders(new LifeLossIntent(player, -amount), [], maxOrders: 120);
-        return complete && orders.Count > 0 ? -orders.Min(o => Math.Max(0, o.Result?.Amount ?? 0)) : amount;
+        if (!complete || orders.Count == 0) return amount;
+        int Lost(ReplacementOrder<LifeLossIntent> order) => Math.Max(0, order.Result?.Amount ?? 0);
+        return -(minimum ? orders.Max(Lost) : orders.Min(Lost));
     }
 
     // A standing arithmetic rewrite has no side effects and cannot become

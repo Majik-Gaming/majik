@@ -54,12 +54,22 @@ public static partial class LifeLossRule
     {
         definition = CastManaDrawForecast.BeforePayment(definition, ctx, self, card, free, alternative, additional);
         if (!TakesLife(card, definition)) return false;
+        if ((CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))
+            && OnlyGainsInVain(definition?.Effect, self)) return true;
         var x = !(definition?.HasVariableX ?? false) ? 0
             : free || !ManaCost.Parse(card.ManaCost ?? "").HasX ? freeX ?? 0 : chooseX?.Invoke(ctx, self, card) ?? 1;
         var effects = EffectsOf(card, definition);
         return !Spares(ctx, self, card, effects, x, paid)
             && Judge(ctx, self, card, effects, RequestsOf(card, definition), x, paid);
     }
+
+    /// <summary>Whether all <paramref name="effect"/> does is give <paramref name="self"/> life that would now be no gain or a
+    /// loss (CR 119.7, 614.6). No standing rule reads the amount to tell which, so 1 answers for an amount not known yet.</summary>
+    internal static bool OnlyGainsInVain(EffectDef? effect, Player self) =>
+        effect is not null && OnlyGains(effect) && self.PreviewLifeGain(1) <= 0;
+
+    private static bool OnlyGains(EffectDef effect) =>
+        effect is EffectDef.GainLife || effect is EffectDef.Sequence sequence && sequence.Steps.All(OnlyGains);
 
     /// <summary>The largest X from <paramref name="largest"/> down that the bot can cast <paramref name="card"/> for and
     /// live; <paramref name="largest"/> for a spell that takes no life.</summary>
@@ -93,6 +103,7 @@ public static partial class LifeLossRule
             _ => default,
         };
         if (effect is null || !effect.TakesLife()) return false;
+        if (ability is ActivatedAbility && OnlyGainsInVain(effect, self)) return true;
         // An announced X is sized by its own prompt (CapX); 1 is the least worth activating for.
         return Judge(ctx, self, source!, [effect], requests!, x: 1, BotLifePolicy.LifePaidBy(action));
     }

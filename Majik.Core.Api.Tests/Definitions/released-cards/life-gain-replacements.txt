@@ -1,3 +1,4 @@
+# Double, raise, stop or reverse the life a player gains.
 Boon Reflection
 Giant Cindermaw
 Heron of Hope
