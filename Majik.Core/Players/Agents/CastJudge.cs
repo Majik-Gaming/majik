@@ -137,7 +137,7 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(card);
         var self = game.Self;
         if (WaitsForPhasingEntry(game, card)) return false;
-        if (!EntryReturnPolicy.WorthCasting(card, self, game) || (free && WastedAtZero(card))) return false;
+        if (!EntryReturnPolicy.WorthCasting(card, self, game, free) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         var definition = game.SpellDefinitions?.Invoke(card, self);
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;

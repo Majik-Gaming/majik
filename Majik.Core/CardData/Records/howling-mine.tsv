@@ -1,4 +1,4 @@
 card	line	proved by	text
 Howling Mine	hash	84299926fb5a3a82	
-Howling Mine	0	-	{2} Artifact
-Howling Mine	1	-	At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card.
+Howling Mine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Howling Mine	1	family:triggered(watched-event;At the beginning of each player's draw step^ if ~ is untapped^ that player draws an additional card.)	At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card.

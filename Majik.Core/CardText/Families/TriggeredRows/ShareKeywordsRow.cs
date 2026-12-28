@@ -21,9 +21,9 @@ internal sealed class ShareKeywordsRow : TriggerInstructionRow
     {
         var recipients = ((EffectDef.ShareKeywords)effect).Recipients;
         if (recipients == EffectDef.ShareKeywords.CreatureTeam)
-            return trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat;
+            return trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat or TriggerDef.EachPlayerStep;
         return recipients.SelfWords == "it" ? trigger is TriggerDef.AttacksSelf { While: null }
-            : trigger is TriggerDef.EachCombat;
+            : trigger is TriggerDef.EachCombat or TriggerDef.EachPlayerStep;
     }
     internal override bool Joins(EffectDef effect) => false;
     internal override TriggerOffer Needs(EffectDef effect) =>

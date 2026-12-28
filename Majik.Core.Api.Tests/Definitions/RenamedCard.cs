@@ -1,6 +1,8 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using System.Globalization;
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
+using System.Text.Json;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -9,13 +11,10 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 /// <summary>A printing outside the repository, with the same characteristics and self-references (CR 201.5c).</summary>
 internal sealed class RenamedCard
 {
-    private readonly string _className;
     private readonly List<(string Fresh, string Original)> _names = [];
-    private readonly List<(int Fresh, int Original)> _prefixes = [];
 
     internal RenamedCard(CardEntity original)
     {
-        _className = DefinitionGenerator.ClassName(original.Name);
         var names = new Dictionary<(string, bool), string>();
         var shortNames = new Dictionary<int, (string Original, string Fresh)>();
         string Rename(string full, string types, int index)
@@ -34,8 +33,6 @@ internal sealed class RenamedCard
                 names.TryAdd((shortName, true), freshShort);
                 shortNames.Add(index, (shortName, freshShort));
                 _names.Add((freshShort, shortName));
-                if (renamed.StartsWith(freshShort, StringComparison.Ordinal))
-                    _prefixes.Add((freshShort.Length, shortName.Length));
             }
             return renamed;
         }
@@ -73,24 +70,16 @@ internal sealed class RenamedCard
 
     internal CardEntity Row { get; }
 
-    internal byte[] RestoreSource(GeneratedCard card)
+    internal byte[] RestoreData(GeneratedCard card, string classKey)
     {
-        var source = Encoding.UTF8.GetString(DefinitionSource.WriteBytes(card with { ClassName = _className }));
-        if (_prefixes.Count > 0)
-            source = PrefixSlice.Replace(source, match =>
-            {
-                var length = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
-                var replacement = _prefixes.Find(prefix => prefix.Fresh == length);
-                return replacement == default ? match.Value : Slice(replacement.Original);
-            });
+        // A standalone value writes every name. Restore longer names first so a renamed short name
+        // cannot swallow part of the combined or full name.
+        var text = Encoding.UTF8.GetString(DefinitionText.WriteValue(typeof(CardDefinition), card.Definition));
         foreach (var (fresh, original) in _names.OrderByDescending(name => name.Fresh.Length))
-            source = source.Replace(fresh, DefinitionLiterals.Literal(original)[1..^1], StringComparison.Ordinal);
-        return Encoding.UTF8.GetBytes(source);
+            text = text.Replace(fresh, JsonEncodedText.Encode(original).ToString(), StringComparison.Ordinal);
+        var restored = (CardDefinition)DefinitionText.ReadValue(Encoding.UTF8.GetBytes(text), typeof(CardDefinition))!;
+        return DefinitionText.Write(classKey, restored);
     }
-
-    private static readonly Regex PrefixSlice = new(@"CardName\[\.\.(\d+)\]", RegexOptions.CultureInvariant);
-
-    private static string Slice(int count) => $"CardName[..{count.ToString(CultureInfo.InvariantCulture)}]";
 
     internal static CardEntity CopyPrint(CardEntity row) => new()
     {

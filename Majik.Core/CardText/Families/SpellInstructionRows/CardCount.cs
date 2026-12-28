@@ -13,22 +13,23 @@ internal static class CardCount
         "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
     ];
 
-    internal static int? Read(ReadOnlySpan<char> words, bool extended = false)
+    internal static int? Read(ReadOnlySpan<char> words, bool extended = false, bool additional = false)
     {
-        if (words is "a card") return 1;
-        if (!words.EndsWith(" cards", StringComparison.Ordinal)) return null;
-        var word = words[..^" cards".Length].ToString();
+        if (additional ? words is "an additional card" : words is "a card") return 1;
+        var ending = additional ? " additional cards" : " cards";
+        if (!words.EndsWith(ending, StringComparison.Ordinal)) return null;
+        var word = words[..^ending.Length].ToString();
         var count = LineText.NumberOf(word) is >= 0 and var known ? known
             : Array.IndexOf(MoreWords, word) is >= 0 and var more ? more + 6 : -1;
         return count > 1 && (extended || count <= StandardMaximum) ? count : null;
     }
 
-    internal static string? Words(int count, bool extended = false)
+    internal static string? Words(int count, bool extended = false, bool additional = false)
     {
-        if (count == 1) return "a card";
+        if (count == 1) return additional ? "an additional card" : "a card";
         if (count < 2 || (!extended && count > StandardMaximum)) return null;
         var word = LineText.NumberWord(count);
         if (word is null && count >= 6 && count < MoreWords.Length + 6) word = MoreWords[count - 6];
-        return word is null ? null : $"{word} cards";
+        return word is null ? null : word + (additional ? " additional cards" : " cards");
     }
 }

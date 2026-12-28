@@ -241,13 +241,14 @@ public sealed class TargetedDamageWriterTests
     {
         var row = Pool("Bathe in Dragonfire");
         using var folder = new GeneratedFolder();
-        var run = folder.Run("--card", row.Name);
+        var run = folder.RunData("--card", row.Name);
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
-        var file = "BatheInDragonfire.cs";
-        File.ReadAllBytes(Path.Combine(folder.Path, file)).Should()
-            .Equal(File.ReadAllBytes(Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated", file)));
-        RequiredCard.Definition("Bathe in Dragonfire").Should().Be(Written(row).Definition);
+        var file = GeneratedFolder.DataFile(row.Name);
+        var bytes = File.ReadAllBytes(Path.Combine(folder.Path, file));
+        folder.ReadDefinition(row.Name).Should().Be(RequiredCard.Definition(row.Name));
+        folder.RunData("--card", row.Name, "--check").Output.Should().Contain("1 unchanged");
+        File.ReadAllBytes(Path.Combine(folder.Path, file)).Should().Equal(bytes);
     }
 }

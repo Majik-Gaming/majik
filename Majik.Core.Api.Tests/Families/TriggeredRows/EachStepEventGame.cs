@@ -14,10 +14,11 @@ internal sealed class EachStepEventGame : TriggerEventGame
 
     internal override string Id => "each-step";
     internal override IReadOnlyList<string> Heads => [Upkeep, Combat];
+    internal override bool NamesPlayer(string head) => true;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is ShareKeywordsInstructionGame || words == SourceCountersInstructionGame.Active
-            ? null : "This event proves keyword sharing and counts for the player beginning the step.";
+        then is ShareKeywordsInstructionGame or ThatPlayerDrawInstructionGame || words == SourceCountersInstructionGame.Active
+            ? null : "This event proves keyword sharing, counts and draws for the player beginning the step.";
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
