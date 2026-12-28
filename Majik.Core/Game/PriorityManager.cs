@@ -174,40 +174,28 @@ public class PriorityManager
     }
 
     /// <summary>
-    /// CR 800.4a â€” <paramref name="player"/> has left the game in the middle of
-    /// a round: they are not in it any more. If they had priority, it passes
-    /// to the next player in turn order who is still in the game. A pass they
-    /// had made no longer counts; the passes the other players made stand, so
-    /// the round still ends when all of them have passed in succession
-    /// (CR 117.4).
+    /// CR 800.4a, 117.4 — remove the simultaneous leavers from the round.
+    /// Only passes by players still in the game count. If the holder left,
+    /// pass priority once to the next player still in the game.
     /// </summary>
-    internal void PlayerLeft(Player player)
+    internal void PlayersLeft(IReadOnlyList<Player> leaving)
     {
-        ArgumentNullException.ThrowIfNull(player);
         if (_state?.CurrentPlayer is not { } current) return;
         var seats = Seats;
-        if (!seats.Contains(player)) return;
-
-        // The players who have passed are the PassCount players before the
-        // holder, in the round as it was (the players in the game, and the
-        // one who has just left).
-        var round = seats.Where(p => !p.HasLost || ReferenceEquals(p, player)).ToList();
-        var holderAt = round.FindIndex(p => ReferenceEquals(p, current));
-        var hadPassed = false;
+        var round = seats.Where(p => !p.HasLost || leaving.Contains(p)).ToList();
+        var holderAt = round.IndexOf(current);
+        var passes = _state.PassCount;
         for (var back = 1; back <= _state.PassCount && back < round.Count && holderAt >= 0; back++)
         {
-            var passer = round[((holderAt - back) % round.Count + round.Count) % round.Count];
-            if (ReferenceEquals(passer, player)) hadPassed = true;
+            var passer = round[(holderAt - back + round.Count) % round.Count];
+            if (leaving.Contains(passer)) passes--;
         }
 
         var size = RoundSize();
-        var passes = Math.Min(hadPassed ? _state.PassCount - 1 : _state.PassCount, size);
-        var holder = ReferenceEquals(current, player) ? Game.NextInTurnOrder(seats, player) : current;
-        _state = PriorityState.Resume(holder, _state.ActivePlayer, passes, size);
+        var holder = leaving.Contains(current) ? Game.NextInTurnOrder(seats, current) : current;
+        _state = PriorityState.Resume(holder, _state.ActivePlayer, Math.Min(passes, size), size);
         if (holder is not null && !ReferenceEquals(holder, current))
-        {
             _eventBus?.Publish(new PriorityReceivedEvent(holder));
-        }
     }
 
     /// <summary>

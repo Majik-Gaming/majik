@@ -815,10 +815,39 @@ public class TriggerManager
             if (Match(ability, cast, null) is { } match) PublishMatch(match);
     }
 
+    // CR 603.10f. Match on the old board and retain the source and controller of each firing.
+    internal void MatchPlayerLosses(IReadOnlyList<PlayerLostEvent> losses, bool canTrigger)
+    {
+        foreach (var loss in losses) loss.MatchedBy = this;
+        if (!canTrigger) return;
+        foreach (var ability in AbilitiesSnapshot())
+        {
+            foreach (var loss in losses)
+            {
+                if (!ability.Condition.EventType.IsInstanceOfType(loss) || Match(ability, loss, null) is not { } match)
+                    continue;
+                (loss.Matches ??= []).Add(match);
+                if (ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) break;
+            }
+        }
+    }
+
     private void EvaluateTriggers(GameEvent gameEvent, List<TriggerMatch>? matchesAfterChange)
     {
         if (gameEvent == null)
         {
+            return;
+        }
+
+        if (gameEvent is PlayerLostEvent loss && ReferenceEquals(loss.MatchedBy, this))
+        {
+            if (loss.Matches is { } matches)
+            {
+                loss.Matches = null;
+                foreach (var match in matches)
+                    if ((match.Source.Controller ?? match.Ability.Controller) is { HasLost: false })
+                        PublishMatch(match);
+            }
             return;
         }
 

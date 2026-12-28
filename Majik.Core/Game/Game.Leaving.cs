@@ -91,17 +91,17 @@ public sealed partial class Game
     /// instant (CR 104.1, 104.2a) and nothing else is done: a two-player game
     /// ends exactly as it did before a game could go on.</para>
     ///
-    /// <para>Otherwise the game goes on (CR 800.4) and, for each leaving
-    /// player, in the order CR 800.4a gives:</para>
+    /// <para>Otherwise the game goes on and every step of CR 800.4a applies
+    /// to all the leaving players together:</para>
     /// <list type="number">
-    /// <item>every object the player owns leaves the game
+    /// <item>every object a leaver owns leaves the game
     /// (<see cref="Services.ZoneService.RemoveFromGame"/>);</item>
-    /// <item>every effect that gives the player control of an object or of a
+    /// <item>every effect that gives a leaver control of an object or of a
     /// player ends;</item>
-    /// <item>every object on the stack the player controls that is not
+    /// <item>every object on the stack a leaver controls that is not
     /// represented by a card (an ability, a copy of a spell) ceases to
     /// exist;</item>
-    /// <item>every object the player still controls is exiled;</item>
+    /// <item>every object a leaver still controls is exiled;</item>
     /// <item>if the player had priority, it passes to the next player in turn
     /// order who is still in the game.</item>
     /// </list>
@@ -133,33 +133,36 @@ public sealed partial class Game
         Services.Zones.RevealFaceDownAtGameEnd(permanents.Concat(spells).ToArray());
     }
 
-    private void FinishLeave(IReadOnlyList<Player> leaving, LeaveReason reason)
+    private void FinishLeave(IReadOnlyList<Player> leaving, LeaveReason reason,
+        IReadOnlyDictionary<Player, PlayerLostEvent>? prepared = null)
     {
         if (leaving.Count == 0) return;
 
-        // CR 104.2a — the last player in the game wins at once, and with
-        // nobody left it is a draw (CR 104.4a): the game has ended (CR 104.1).
-        if (Players.Count(p => !p.HasLost) >= 2)
+        // CR 104.1, 104.2a, 104.4a: with fewer than two players the game is over.
+        var continues = Players.Count(p => !p.HasLost) >= 2;
+        var losses = prepared is null
+            ? CaptureLosses(leaving, reason, continues)
+            : leaving.Select(player => prepared[player]).ToArray();
+        if (continues)
         {
             using var scope = EnterRegistryScope();
             PassDesignationsOnDeparture();
-            foreach (var player in leaving) PerformLeave(player);
+            LeaveWithEverything(leaving);
+            Services.Priority.PlayersLeft(leaving);
         }
         else RevealFaceDownAtGameEnd();
 
-        foreach (var player in leaving)
-        {
-            Services.EventBus.Publish(new PlayerLostEvent(player, reason, TurnNumber));
-        }
+        foreach (var loss in losses) Services.EventBus.Publish(loss);
     }
 
     /// <summary>
     /// <see cref="Leave(IReadOnlyList{Player}, LeaveReason)"/> for players who
-    /// may be of no game (services assembled by hand): those are flagged and
-    /// their loss is published on <paramref name="busWithoutAGame"/>.
+    /// may be of no game (services assembled by hand): flag all of those before
+    /// publishing their losses on <paramref name="busWithoutAGame"/>.
     /// </summary>
     internal static void LeaveTheirGame(
-        IReadOnlyList<Player> players, LeaveReason reason, IEventBus? busWithoutAGame, List<Action>? finishAfterMoves = null)
+        IReadOnlyList<Player> players, LeaveReason reason, IEventBus? busWithoutAGame,
+        List<Action>? finishAfterMoves = null, IReadOnlyDictionary<Player, PlayerLostEvent>? prepared = null)
     {
         foreach (var seated in players.Where(p => p.Game is not null).GroupBy(p => p.Game!))
         {
@@ -167,25 +170,48 @@ public sealed partial class Game
             else
             {
                 var leaving = seated.Key.Record(seated.ToList(), reason);
-                finishAfterMoves.Add(() => seated.Key.FinishLeave(leaving, reason));
+                finishAfterMoves.Add(() => seated.Key.FinishLeave(leaving, reason, prepared));
             }
         }
-        foreach (var player in players.Where(p => p.Game is null && !p.HasLost).ToList())
+
+        var detached = players.Where(p => p.Game is null && !p.HasLost).Distinct().ToList();
+        FlagLosses(detached);
+        if (busWithoutAGame is null || detached.Count == 0) return;
+        void Publish()
         {
-            player.HasLost = true;
-            if (busWithoutAGame is null) continue;
-            void Publish() => busWithoutAGame.Publish(new PlayerLostEvent(player, reason));
-            if (finishAfterMoves is null) Publish();
-            else finishAfterMoves.Add(Publish);
+            foreach (var player in detached) busWithoutAGame.Publish(new PlayerLostEvent(player, reason));
         }
+        if (finishAfterMoves is null) Publish();
+        else finishAfterMoves.Add(Publish);
     }
 
-    /// <summary>CR 704.3, 800.4i. The players lose together with the moves of the same state-based check, so what they
-    /// last controlled is read before those moves.</summary>
-    internal static void RememberBattlefieldsBefore(IReadOnlyCollection<Player> losing)
+    /// <summary>CR 603.10f, 704.3, 800.4i. Remember what simultaneous losers controlled
+    /// and match the loss listeners before any changes of the same state-based check.</summary>
+    internal static IReadOnlyDictionary<Player, PlayerLostEvent> CaptureStateBasedLosses(IReadOnlyCollection<Player> losing)
     {
-        foreach (var seated in losing.Where(p => p.Game?.Memory.TracksAnyBattlefield == true).GroupBy(p => p.Game!))
-            seated.Key.RememberBattlefieldsOf(seated.Where(p => !p.HasLost).ToList());
+        var losses = new Dictionary<Player, PlayerLostEvent>(losing.Count);
+        foreach (var seated in losing.Where(p => p.Game is not null).GroupBy(p => p.Game!))
+        {
+            var game = seated.Key;
+            var leaving = seated.Where(p => !p.HasLost).ToList();
+            game.RememberBattlefieldsOf(leaving);
+            var continues = game.Players.Count(p => !p.HasLost) - leaving.Count >= 2;
+            foreach (var loss in game.CaptureLosses(leaving, LeaveReason.Lost, continues))
+                losses.Add(loss.Player, loss);
+        }
+        return losses;
+    }
+
+    private PlayerLostEvent[] CaptureLosses(IReadOnlyList<Player> leaving, LeaveReason reason, bool continues)
+    {
+        var losses = leaving.Select(player => new PlayerLostEvent(player, reason, TurnNumber)).ToArray();
+        Services.Triggers.MatchPlayerLosses(losses, continues && reason != LeaveReason.Draw);
+        return losses;
+    }
+
+    private static void FlagLosses(IReadOnlyList<Player> leaving)
+    {
+        foreach (var player in leaving) player.HasLost = true;
     }
 
     // CR 800.4i. One view for every named seat that leaves at this moment. A game that ends needs none (CR 104.1).
@@ -208,116 +234,92 @@ public sealed partial class Game
             var leaving = players.Where(p => !p.HasLost).Distinct().ToList();
             RememberBattlefieldsOf(leaving);
             var order = _departures.Count == 0 ? 1 : _departures[^1].Order + 1;
-            foreach (var player in leaving)
-            {
-                player.HasLost = true;
-                _departures.Add(new Departure(player, reason, TurnNumber, order));
-            }
+            FlagLosses(leaving);
+            foreach (var player in leaving) _departures.Add(new Departure(player, reason, TurnNumber, order));
             return leaving;
         }
     }
 
-    /// <summary>CR 734.1, 800.4a — the game is as it was before a payment during which
-    /// <paramref name="player"/> left it: their objects leave this game. Their departure is
-    /// recorded and announced already, and priority has passed from them. Of the
-    /// <paramref name="spells"/> on the stack then, the ones they cast have left it.</summary>
-    internal void LeaveAsItWas(Player player, IReadOnlyList<Spell> spells)
+    /// <summary>CR 734.1, 800.4a � apply a recorded departure to the position restored
+    /// after a payment. Its loss announcements and passing of priority already happened.
+    /// <paramref name="spells"/> include the cast objects from before that payment.</summary>
+    internal void LeaveAsItWas(IReadOnlyList<Player> leaving, IReadOnlyList<Spell> spells)
     {
         using var scope = EnterRegistryScope();
-        LeaveWithEverything(player);
-        using var together = Services.Zones.Simultaneously();
-        foreach (var spell in spells)
-            if (!spell.IsCopy && ReferenceEquals(spell.Controller, player) && spell.Card.Zone == ZoneType.Stack)
-                Services.Zones.MoveCard(spell.Card, ZoneType.Stack, ZoneType.Exile);
+        LeaveWithEverything(leaving, spells);
     }
 
-    private void PerformLeave(Player player)
-    {
-        LeaveWithEverything(player);
-
-        // 5. Priority: the next player in turn order who is still in the game.
-        Services.Priority.PlayerLeft(player);
-    }
-
-    // CR 800.4a, steps 1 to 4 in its order.
-    private void LeaveWithEverything(Player player)
+    // CR 800.4a, steps 1 to 4 in its order, each over the whole departure.
+    private void LeaveWithEverything(IReadOnlyList<Player> leaving, IReadOnlyList<Spell>? savedSpells = null)
     {
         var stack = Services.Stack;
+        bool IsLeaving(Player? player) => player is not null && leaving.Contains(player);
 
-        // 1. All objects the player owns leave the game: their cards and tokens
-        //    in every zone (the battlefield of whoever controls them included),
-        //    their spells on the stack, their emblems. A sideboard is outside
-        //    the game already (CR 400.11a).
+        // 1. Every owned object leaves the game, even a permanent on another
+        // battlefield or phased out (CR 702.26k). Sideboards are already outside (400.11a).
         foreach (var spell in stack.GetAll().OfType<Spell>()
-                     .Where(s => !s.IsCopy && ReferenceEquals(s.Card.Owner, player)).ToList())
-        {
+                     .Where(s => !s.IsCopy && IsLeaving(s.Card.Owner)).ToList())
             stack.Remove(spell);
-        }
+
         var owned = new List<Card>();
         foreach (var seat in Players)
-        {
             foreach (var zone in InGameZones)
-            {
-                owned.AddRange(seat.Zones.GetZone(zone).RetainedCardsView.OfType<Card>()
-                    .Where(c => ReferenceEquals(c.Owner, player)));
-            }
-        }
+                owned.AddRange(seat.Zones.GetZone(zone).RetainedCardsView.OfType<Card>().Where(c => IsLeaving(c.Owner)));
         foreach (var proposal in stack.BeingCast)
-            if (proposal.Card is Card card && ReferenceEquals(card.Owner, player) && ZoneService.IsLiftedLibraryCast(card))
+            if (proposal.Card is Card card && IsLeaving(card.Owner) && ZoneService.IsLiftedLibraryCast(card))
                 owned.Add(card);
-        // CR 603.6c — a permanent that leaves the game leaves the battlefield:
-        // abilities that see it leave trigger (the player's own are dropped in
-        // step 3), and what lasted "until it leaves the battlefield" ends
-        // (CR 610.3). Their cards' abilities are bound until then.
+        // CR 603.6c, 603.10a. Match the leaves-the-battlefield abilities before
+        // removing the batch. The leavers' own waiting abilities are dropped in step 3.
         Services.Zones.RemoveFromGame(owned, stack.BeingCast);
         foreach (var card in owned) Services.Triggers.UnbindCard(card);
         using (Services.Effects.ChangeTogether())
         {
-            RemoveDungeonOfLeavingPlayer(player);
-            foreach (var emblem in player.RemoveEmblems())
+            foreach (var player in leaving)
             {
-                foreach (var ability in emblem.Abilities.OfType<ITriggeredAbility>())
+                RemoveDungeonOfLeavingPlayer(player);
+                foreach (var emblem in player.RemoveEmblems())
                 {
-                    Services.Triggers.UnregisterTriggeredAbility(ability);
-                }
-                foreach (var effect in emblem.Effects)
-                {
-                    if (effect is ContinuousEffect continuous) Services.Effects.Unregister(continuous);
-                    else (effect as IDisposable)?.Dispose();
+                    foreach (var ability in emblem.Abilities.OfType<ITriggeredAbility>())
+                        Services.Triggers.UnregisterTriggeredAbility(ability);
+                    foreach (var effect in emblem.Effects)
+                    {
+                        if (effect is ContinuousEffect continuous) Services.Effects.Unregister(continuous);
+                        else (effect as IDisposable)?.Dispose();
+                    }
                 }
             }
         }
 
-        // 2. Effects that give the player control of objects or players end.
-        Services.Effects.EndControlGivenTo(player);
-        Services.ControlPlayers.PlayerLeft(player);
+        // 2. End effects giving a leaver control of objects or players.
+        using (Services.Effects.ChangeTogether())
+        {
+            foreach (var player in leaving)
+            {
+                Services.Effects.EndControlGivenTo(player);
+                Services.ControlPlayers.PlayerLeft(player);
+            }
+        }
 
-        // 3. Objects on the stack the player controls that no card represents
-        //    cease to exist: abilities and copies of spells. The abilities of
-        //    theirs that have triggered but are not on the stack yet, and their
-        //    delayed triggered abilities, will never be put there (CR 800.4d).
+        // 3. Abilities and spell copies on the stack cease to exist. Pending
+        // and delayed abilities of the leavers cannot go on the stack (CR 800.4d).
         foreach (var ceasing in stack.GetAll()
-                     .Where(o => ReferenceEquals(o.Controller, player) && o is not Spell { IsCopy: false }).ToList())
-        {
+                     .Where(o => IsLeaving(o.Controller) && o is not Spell { IsCopy: false }).ToList())
             stack.Remove(ceasing);
-        }
-        Services.Triggers.PlayerLeft(player);
+        foreach (var player in leaving) Services.Triggers.PlayerLeft(player);
 
-        // 4. Anything the player still controls is exiled: a permanent another
-        //    player owns that entered under their control, a spell of another
-        //    player's card they cast.
-        foreach (var spell in stack.GetAll().OfType<Spell>()
-                     .Where(s => ReferenceEquals(s.Controller, player)).ToList())
-        {
-            stack.Remove(spell);
+        // 4. Exile the objects still controlled by any leaver together.
+        using var together = Services.Zones.Simultaneously();
+        var spells = stack.GetAll().OfType<Spell>().Where(s => IsLeaving(s.Controller)).ToList();
+        foreach (var spell in spells) stack.Remove(spell);
+        if (savedSpells is not null)
+            spells.AddRange(savedSpells.Where(s => !s.IsCopy && IsLeaving(s.Controller)));
+        foreach (var spell in spells)
             if (spell.Card.Zone == ZoneType.Stack) Services.Zones.MoveCard(spell.Card, ZoneType.Stack, ZoneType.Exile);
-        }
-        // A player's battlefield is what they control (CR 110.2).
-        foreach (var permanent in player.Zones.Battlefield.CardsView.OfType<Permanent>().ToList())
-        {
-            if (permanent.Zone == ZoneType.Battlefield)
+        foreach (var player in leaving)
+            // CR 702.26n, 800.4a. A phased-out permanent whose control did not revert in
+            // step 2 also goes to exile. A permanent restored to a live seat stays phased out.
+            foreach (var permanent in player.Zones.Battlefield.RetainedCardsView.OfType<Permanent>())
                 Services.Zones.MoveCard(permanent, ZoneType.Battlefield, ZoneType.Exile);
-        }
     }
 
     private static readonly ZoneType[] InGameZones =
