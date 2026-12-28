@@ -253,6 +253,7 @@ internal static partial class DrawRule
     /// <summary>The players for a target of an instruction that draws; null when this rule has no say.</summary>
     public static IReadOnlyList<object>? PickPlayers(GameContext ctx, Player self, TargetRequest request)
     {
+        if (PairedDrawPolicy.Pick(ctx, request) is { } paired) return paired;
         var casting = ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self));
         var (effect, slot) = TargetEffect.InstructionOf(
             request.Effect ?? (casting is null ? null : ctx.SpellDefinitions?.Invoke(casting.Card, self)?.Effect),

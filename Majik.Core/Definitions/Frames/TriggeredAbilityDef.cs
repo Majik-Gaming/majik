@@ -76,9 +76,9 @@ public abstract partial record TriggerDef : IDefinitionData
     internal virtual IEnumerable<LinkDef> Links => [];
 
     /// <summary>CR 603.12. The resolving creator supplies this trigger's occurrence.</summary>
-    internal sealed record Reflexive : TriggerDef
+    internal sealed record Reflexive(string? Instruction = null) : TriggerDef
     {
-        internal override string Words => "when you do";
+        internal override string Words => Instruction is null ? "when you do" : $"when you do, {Instruction}";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.Never();
     }
 

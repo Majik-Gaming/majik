@@ -76,13 +76,17 @@ public static class EntryReturnPolicy
     internal static bool ReturnsAsItEnters(TriggeredAbilityDef frame) => frame is
         { When: TriggerDef.EntersSelf, Effect: EffectDef.ExileThenReturn { When: ReturnTime.Now } };
 
-    internal static int ImmediateEntryValue(Permanent card, Player owner)
+    internal static int ImmediateEntryValue(Permanent card, Player owner, bool includeDraws = false)
     {
         var value = 0;
         foreach (var ability in card.Abilities)
-            if (EntryOf(ability) is { } frame && Asks(frame, card, owner))
-                value += (int)(4 * frame.Effect.DrawReplacementValue)
-                    + (frame.Effect.Intent.HasAny(SacrificeTradePolicy.HostileIntents) ? 3 : 0);
+        {
+            if (EntryOf(ability) is not { } frame || !Asks(frame, card, owner)) continue;
+            value += (int)(4 * frame.Effect.DrawReplacementValue)
+                + (frame.Effect.Intent.HasAny(SacrificeTradePolicy.HostileIntents) ? 3 : 0);
+            if (includeDraws && frame.Effect is EffectDef.Draw { Count: QuantityDef.Fixed count })
+                value += 4 * count.Value;
+        }
         return value;
     }
 

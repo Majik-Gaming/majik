@@ -2322,6 +2322,69 @@ at 100 "$(draft 109 "$CI_RUNNING")"
 check "a draft with checks running is not timed" last_is "QUIET"
 NOW=1800000000
 
+# ---- a draft whose builder is still at work (359442353) --------------------------------
+WORKING='"body":"<!-- builder:working -->\nBuilt by: Claude","committed":600'
+DONE_TEXT='"body":"Built by: Claude","committed":600'
+fresh
+world '[{"n":140,"draft":true,"contexts":'"$CI_GREEN,$WORKING"'},
+        {"n":141,"draft":true,"contexts":'"$CI_GREEN,$WORKING"'},
+        {"n":143,"draft":true,"contexts":'"$CI_CONTRACT_RED,$WORKING"'},
+        {"n":144,"draft":true,"contexts":'"$CI_GREEN"',"body":"Built by: Claude\n<!-- builder:working -->"},
+        {"n":145,"contexts":'"$CI_GREEN"',"body":"<!-- builder:working -->"}]'
+loop 2
+check "a line that is not the first, or a pull request out of draft, is READY as before; the others are not said" \
+    events_are "READY 144 draft is green: ready for review (0000000); route reviewer; built by claude, review with codex|READY 145 green, out of draft, no reviewer: start one (0000000); $UNSAID"
+check "and nothing is recorded as said for them" test "$(grep -cE '^(ready|contract|draft-red):14[013]:' "$T/state")" == 0
+world '[{"n":140,"draft":true,"contexts":'"$CI_GREEN,$DONE_TEXT"'},
+        {"n":141,"draft":true,"contexts":'"$CI_GREEN,$DONE_TEXT"',"sha":"beef123456"},
+        {"n":143,"draft":true,"contexts":'"$CI_CONTRACT_RED,$DONE_TEXT"'}]'
+loop 2
+check "the line taken out: the head that was held back is READY once" test "$(event_count 'READY 140 ')" == 1
+check "and a new head with it is READY once" test "$(event_count 'READY 141 ')" == 1
+check "and a red client-contract wakes once" test "$(event_count 'WAKE 143 ')" == 1
+
+CI_CHECK_RED='[["dco","COMPLETED","SUCCESS"],["core-tests (engine)","COMPLETED","FAILURE"],["build-test","COMPLETED","FAILURE"]]'
+fresh
+at 0 "$(draft 142 "$CI_CHECK_RED" "$WORKING")"
+check "a red draft whose builder is at work: no RED" lacks "142 RED"
+at 46 "$(draft 142 "$CI_CHECK_RED" "$WORKING")"
+check "and no DRAFT-RED after the quiet time" last_is "QUIET"
+at 47 "$(draft 142 "$CI_CHECK_RED" "$DONE_TEXT")"
+check "the line taken out: RED for the same head" has "142 RED "
+check "and the quiet time starts only now" lacks "142 DRAFT-RED"
+at 93 "$(draft 142 "$CI_CHECK_RED" "$DONE_TEXT")"
+check "RED once" lacks "142 RED "
+check "then the quiet wake as before" has "142 DRAFT-RED red draft, no activity for 46 min"
+
+# A rollup for the previous commit cannot start the current head's clock.
+NOW=1800000000
+fresh
+world "$(draft 147 "$CI_RUNNING" '"body":"<!-- builder:working -->","committed":10800,"check_sha":"previous"')"
+loop 1
+check "a previous commit's age cannot wake for the current head" events_are ""
+world "$(draft 147 "$CI_GREEN" '"body":"<!-- builder:working -->","committed":10800')"
+loop 2
+check "the current head can still wake once when its own commit is old enough" events_are \
+    "WAKE 147 its text still says that the builder is at work, last commit 180 min ago"
+
+# A builder that died: one wake for each head, three hours after its commit.
+NOW=1800000000
+fresh
+world "$(draft 146 "$CI_GREEN" '"body":"<!-- builder:working -->","committed":10799')"
+loop 1
+check "no wake for the line before three hours" events_are ""
+now_is 1800000001
+loop 2
+check "three hours after the commit: one wake" events_are \
+    "WAKE 146 its text still says that the builder is at work, last commit 180 min ago"
+now_is $((1800000000 + 6 * 86400))
+loop 1
+check "once for each head, also days later when other state lines are pruned" test "$(event_count WAKE)" == 1
+world "$(draft 146 "$CI_GREEN" '"body":"<!-- builder:working -->","committed":10800,"sha":"beef123456"')"
+loop 1
+check "a new head left with the line is said again" test "$(event_count WAKE)" == 2
+NOW=1800000000
+
 # The script is a script: executable, LF, no tab in the middle of a bash line it
 # relies on.
 check "no CR in the script" test "$(tr -cd '\r' <"$here/pr-shepherd.sh" | wc -c)" -eq 0

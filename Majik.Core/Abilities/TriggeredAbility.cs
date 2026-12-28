@@ -1373,8 +1373,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // STAGE 1 — expose the trigger's own source (when it is a battlefield
         // permanent) so effects can read "their source" generically off the
         // context (CR 113.7) rather than capturing a specific permanent.
+        // CR 603.7d–e: a delayed ability keeps its source card, including an instant or sorcery.
         var rc = ResolutionContext.For(
-                Controller, agent, game, _held.Chosen, ct, source: Source as Permanent)
+                Controller, agent, game, _held.Chosen, ct, source: Source as Permanent,
+                sourceCard: this is DelayedTriggeredAbility ? Source as ICard : null)
             with
             {
                 TriggeringPlayer = TriggeringPlayer,

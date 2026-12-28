@@ -11,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
+using static Majik.Core.Costs.ManaPaymentResolver;
 
 namespace Majik.Core.Payments;
 
@@ -514,7 +515,11 @@ public static class Payment
     /// player makes their own plan, or the cost cannot be paid.
     /// </summary>
     public static PaymentPlan? Propose(TotalCost cost, PaymentContext context) =>
-        TryPlan(cost, context, SourceChoice.Empty, out var plan) ? plan : null;
+        Propose(cost, context, null, out _);
+
+    internal static PaymentPlan? Propose(TotalCost cost, PaymentContext context, SearchLimitStatus? limit,
+        out List<IManaAbility>? steps) =>
+        TryPlan(cost, context, SourceChoice.Empty, out var plan, out steps, limit) ? plan : null;
 
     /// <summary>
     /// The plan a list of sources stands for: each makes the mana the cost
@@ -632,12 +637,12 @@ public static class Payment
     }
 
     internal static ManaAffordability Availability(TotalCost cost, PaymentContext context,
-        ManaAvailability mana, ICard? subject = null)
+        ManaAvailability mana, ICard? subject = null, SearchLimitStatus? limit = null, bool hasManaWitness = false)
     {
         ArgumentNullException.ThrowIfNull(cost);
-        return UnpayablePart(cost, context.Payer, checkReservations: false) is null
-            ? mana.CanPayWithAnySource(cost.Match, cost.Spend, cost.Spell ?? subject, context.Exclude)
-            : ManaAffordability.Impossible;
+        if (UnpayablePart(cost, context.Payer, checkReservations: false) is not null) return ManaAffordability.Impossible;
+        return hasManaWitness ? ManaAffordability.Payable
+            : mana.CanPayWithAnySource(cost.Match, cost.Spend, cost.Spell ?? subject, context.Exclude, limit);
     }
 
     /// <summary>
@@ -848,8 +853,13 @@ public static class Payment
 
     /// <summary>The plan <paramref name="choice"/> stands for. False, with a
     /// plan that names the sources and assigns nothing, when it cannot pay.</summary>
-    private static bool TryPlan(TotalCost cost, PaymentContext context, SourceChoice choice, out PaymentPlan plan)
+    private static bool TryPlan(TotalCost cost, PaymentContext context, SourceChoice choice, out PaymentPlan plan) =>
+        TryPlan(cost, context, choice, out plan, out _, null);
+
+    private static bool TryPlan(TotalCost cost, PaymentContext context, SourceChoice choice, out PaymentPlan plan,
+        out List<IManaAbility>? steps, SearchLimitStatus? limit)
     {
+        steps = null;
         ArgumentNullException.ThrowIfNull(cost);
         ArgumentNullException.ThrowIfNull(context);
         var payer = context.Payer;
@@ -862,7 +872,7 @@ public static class Payment
         // the search selects (CR 601.2g).
         if (choice.Sources.Count == 0 && !payer.SpendablePool(cost.Spend).CanPay(cost.Match.ForPaymentBy(context.Payer)))
         {
-            if (search.TryAutoSelectSources(payer, cost.Match, choice, out var selected, context.Exclude, cost.Spend))
+            if (search.TryAutoSelectSources(payer, cost.Match, choice, out var selected, context.Exclude, cost.Spend, limit))
                 choice = selected;
         }
 
@@ -876,6 +886,7 @@ public static class Payment
         if (ManaUnitSelection.Select(pool, match, cost.Spend) is not { } units) return false;
         if (Assign(units, match) is not { } assignments) return false;
 
+        steps = abilities;
         plan = new PaymentPlan(
             abilities.Select(a => UseOf(a, context.Layers)).ToImmutableArray(),
             assignments,

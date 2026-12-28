@@ -1,0 +1,6 @@
+card	line	proved by	text
+Princess Irulan Corrino	hash	1f9a61d835a5e2f4	
+Princess Irulan Corrino	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U}{B} Legendary Creature — Human Noble Advisor 3/3
+Princess Irulan Corrino	1	PairedDrawInAGameTests.ThePrincessSeesBothSecondDraws, family:triggered(watched-event;Whenever you draw your second card each turn^ you gain 2 life.)	Whenever you draw your second card each turn, you gain 2 life.
+Princess Irulan Corrino	2	PairedDrawInAGameTests.ThePrincessSeesBothSecondDraws, family:triggered(watched-event;Whenever an opponent draws their second card each turn^ they lose 2 life.)	Whenever an opponent draws their second card each turn, they lose 2 life.
+Princess Irulan Corrino	3	PairedDrawInAGameTests.ThePrincessSeesBothSecondDraws, family:activated-paired-draw(;{T}: You and target opponent each draw two cards.)	{T}: You and target opponent each draw two cards.

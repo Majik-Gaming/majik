@@ -21,6 +21,7 @@ internal sealed class HandEntryInstructionGame : TriggerInstructionGame
         "you may put an artifact card from your hand onto the battlefield",
         // A noncreature fixture cannot retrigger a watched creature entry.
         "you may put an artifact card from your hand onto the battlefield. That artifact gains haste",
+        "you may put an artifact card from your hand onto the battlefield. That artifact gains haste. At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
@@ -44,7 +45,7 @@ internal sealed class HandEntryInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var (_, tapped) = HandCards.Read(EntryWords(words));
-        var haste = words.EndsWith(" gains haste", StringComparison.Ordinal);
+        var haste = words.Contains(" gains haste", StringComparison.Ordinal);
         var (matching, others) = _held[game];
         var before = matching.Count(card => card.Zone == ZoneType.Battlefield);
         return times =>
