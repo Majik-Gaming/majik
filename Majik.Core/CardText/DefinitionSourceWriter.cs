@@ -65,6 +65,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
             ObjectFilter.NotTheSource => "ObjectFilter.Other",
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+            ObjectFilter.EnteredThisTurn entry => $"new ObjectFilter.EnteredThisTurn({(entry.SpellsOutBattlefield ? "true" : "false")})",
+            ObjectFilter.SourceMatches source when Filter(source.Condition) is { } condition => $"new ObjectFilter.SourceMatches({condition})",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
             ObjectFilter.IsAToken => "ObjectFilter.Token",
             ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
@@ -104,6 +106,10 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.AttackedWithTotalPower c => $"new ConditionDef.AttackedWithTotalPower({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.HasLinkedExiledCards => "new ConditionDef.HasLinkedExiledCards()",
             ConditionDef.SourceWasCastByYou => "new ConditionDef.SourceWasCastByYou()",
+            ConditionDef.SourceEnteredThisTurn entry => $"new ConditionDef.SourceEnteredThisTurn({Self(entry.Subject)}, "
+                + $"{(entry.SpellsOutBattlefield ? "true" : "false")})",
+            ConditionDef.EntryOrControl either when Condition(either.Entry) is { } entry && Condition(either.Control) is { } control =>
+                $"new ConditionDef.EntryOrControl({entry}, {control})",
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})",
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",

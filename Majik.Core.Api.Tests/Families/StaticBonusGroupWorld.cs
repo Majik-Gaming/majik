@@ -104,6 +104,11 @@ internal sealed class StaticBonusGroupWorld
         // A white 3/5 with a name of its own, so two legendary ones both stay (CR 704.5j).
         var host = CardDefinition.Creature($"Fixture Host {++_hosts}", "{4}{W}", 3, 5);
         var permanent = _game.Place(controller, (Permanent)DefinitionBuild.Build(host.Build(), controller));
+        if (terms.Any(term => term is { Key: ObjectFilter.EnteredThisTurn, Value: true }))
+        {
+            _game.Leave(permanent, ZoneType.Hand);
+            _game.MoveOntoBattlefield(controller, permanent);
+        }
         if (terms.TryGetValue(ObjectFilter.Token, out var token) && token)
         {
             var copy = TokenFactory.CreateCopies(permanent, controller, 1, _game.Services.Zones).Single();

@@ -365,10 +365,11 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility
             || fixedAbility.Effect is not { Affects: SourceSelector { Filter: { } when } } effect
             || when is ObjectFilter.AnyObject
-            || effect.Duration != DurationDef.WhileAbilityExists
-            || ConditionalCombatRestrictionFamily.WriteFilter(when) is not { } filter) return null;
+            || effect.Duration != DurationDef.WhileAbilityExists) return null;
 
         var writer = new DefinitionSourceWriter(cardName);
+        var filter = when is ObjectFilter.EnteredThisTurn ? writer.Filter(when) : ConditionalCombatRestrictionFamily.WriteFilter(when);
+        if (filter is null) return null;
         var rest = effect.Parts.ToList();
         var animates = rest.Any(part => part is LayerPart.Type);
         var lines = new List<string>();

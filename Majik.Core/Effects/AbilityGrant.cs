@@ -205,11 +205,12 @@ internal sealed class AbilityGrant
         ObjectFilter.YouControlOne any => Reads(any.Matching),
         ObjectFilter.YouControlSeveral several => Reads(several.Matching),
         ObjectFilter.WithAttached attached => Reads(attached.Attachment),
+        ObjectFilter.SourceMatches source => Reads(source.Condition),
         ObjectFilter.SourceCounters or ObjectFilter.WithCounters => GrantMutation.Counters,
         ObjectFilter.WithKeyword => GrantMutation.Keywords,
         ObjectFilter.IsTappedNow => GrantMutation.Tapped,
         ObjectFilter.NoSpellCastByYouThisTurn => GrantMutation.SpellsCast,
-        ObjectFilter.NonlandEntriesForYou => GrantMutation.Entries,
+        ObjectFilter.NonlandEntriesForYou or ObjectFilter.EnteredThisTurn => GrantMutation.Entries,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
             or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
             or ObjectFilter.OwnedByTheController or ObjectFilter.NotTheSource or ObjectFilter.HasName

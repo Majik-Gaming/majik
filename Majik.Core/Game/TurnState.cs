@@ -234,14 +234,9 @@ public sealed class TurnState
     // Read by CostAmount.CardsDiscarded and DiscardedThisTurnAlternativeCost.
     private readonly Dictionary<Guid, int> _discardsByPlayer = new();
 
-    // Per-permanent set of references that entered the battlefield this turn.
-    // Read by "creatures that entered the battlefield this turn" effects
-    // (Force of Despair — CR 109.5 / CR 700.6) at spell resolution. Reference
-    // equality (HashSet default) is the right comparer because the rule
-    // text targets the SPECIFIC permanent that ETB'd this turn — a creature
-    // that left + re-entered counts only for its newest ETB (cleared via
-    // re-ETB; see RecordPermanentEnteredBattlefield).
-    private readonly HashSet<Permanent> _permanentsEnteredThisTurn = new();
+    // CR 400.7, 702.26d. Each committed battlefield incarnation that entered this turn.
+    // An ability can still ask about its original source after it leaves.
+    private readonly Dictionary<ObjectRef, Permanent> _permanentsEnteredThisTurn = new();
 
     // Per-controller set of permanent CARDS that moved Battlefield → Graveyard
     // this turn. Read by Faith's Reward (CR 121 — "return all permanent cards
@@ -534,7 +529,7 @@ public sealed class TurnState
     public void RecordPermanentEnteredBattlefield(Permanent permanent)
     {
         if (permanent == null) return;
-        _permanentsEnteredThisTurn.Add(permanent);
+        _permanentsEnteredThisTurn.TryAdd(permanent.Ref, permanent);
     }
 
     /// <summary>
@@ -546,7 +541,13 @@ public sealed class TurnState
     /// <see cref="Reset"/>.
     /// </summary>
     public IReadOnlyCollection<Permanent> PermanentsEnteredThisTurn =>
-        _permanentsEnteredThisTurn;
+        _permanentsEnteredThisTurn.Values;
+
+    internal IEnumerable<ObjectRef> EntryHistory => _permanentsEnteredThisTurn.Keys;
+
+    internal void ClearEntryHistory() => _permanentsEnteredThisTurn.Clear();
+
+    internal bool DidEnterThisTurn(ObjectRef entry) => _permanentsEnteredThisTurn.ContainsKey(entry);
 
     /// <summary>
     /// Convenience predicate: did <paramref name="permanent"/> enter the
@@ -554,7 +555,7 @@ public sealed class TurnState
     /// ETB set.
     /// </summary>
     public bool DidEnterThisTurn(Permanent permanent) =>
-        permanent != null && _permanentsEnteredThisTurn.Contains(permanent);
+        permanent != null && DidEnterThisTurn(permanent.Ref);
 
     /// <summary>
     /// Called when <paramref name="player"/> cycles a card (CR 702.32).
@@ -705,15 +706,9 @@ public sealed class TurnState
         }
 
         // ── Permanents entered this turn — remap by InstanceId ───────────────
-        foreach (var perm in src._permanentsEnteredThisTurn)
-        {
-            if (cardMap.TryGetValue(perm.InstanceId, out var clonedCard)
-                && clonedCard is Permanent clonedPerm)
-            {
-                _permanentsEnteredThisTurn.Add(clonedPerm);
-            }
-            // If the permanent isn't in cardMap (e.g. token gone), skip.
-        }
+        foreach (var (entry, permanent) in src._permanentsEnteredThisTurn)
+            if (cardMap.TryGetValue(permanent.InstanceId, out var clonedCard) && clonedCard is Permanent clone)
+                _permanentsEnteredThisTurn.TryAdd(new ObjectRef(clone.InstanceId, entry.Incarnation), clone);
 
         // ── Permanents moved to graveyard (Guid → HashSet<ICard>) ────────────
         foreach (var (origOwnerId, cards) in src._permanentsToGraveyardByController)
@@ -772,7 +767,7 @@ public sealed class TurnState
             var counted = EntryTotal() != entries;
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
-            _permanentsEnteredThisTurn.UnionWith(entered);
+            foreach (var (entry, permanent) in entered) _permanentsEnteredThisTurn.Add(entry, permanent);
             _permanentsToGraveyardByController.Clear();
             foreach (var (seat, cards) in buried) _permanentsToGraveyardByController[seat] = cards;
             // Counts only rise between a snapshot and its reversal, so an unchanged total is an unchanged count.

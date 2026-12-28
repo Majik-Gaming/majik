@@ -57,6 +57,8 @@ public sealed class BoardState
     // CR 614.12. An entrant is a candidate for effects, but has not joined the board their conditions read.
     internal ObjectRef? ProspectiveEntry { get; init; }
 
+    internal IReadOnlySet<ObjectRef>? RecentEntrants { get; init; }
+
     internal ReadOnlySpan<int> ExistingBattlefield()
     {
         var indexes = IndexesIn(ZoneType.Battlefield);

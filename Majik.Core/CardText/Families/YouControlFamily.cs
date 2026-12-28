@@ -77,6 +77,8 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     private const string Planeswalker = " planeswalker";
     private const string Enchanted = "an enchantment or an enchanted permanent";
     private const string SnowLand = "a snow land";
+    private const string BasicLand = "a basic land";
+    private static readonly ObjectFilter Basic = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic);
 
     // "a Knight or a Soldier": each alternative is a subtype with its own article (CR 205.3).
     [GeneratedRegex(@"^(?<first>an?) (?<a>[A-Z][A-Za-z]+) or (?<second>an?) (?<b>[A-Z][A-Za-z]+)$")]
@@ -107,6 +109,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
         if (noun == Enchanted)
             return ObjectFilter.Is(CardType.Enchantment) | ObjectFilter.HasAttached(ObjectFilter.Is(CardSubtype.Aura));
         if (noun == SnowLand) return ObjectFilter.Is(CardSupertype.Snow) & ObjectFilter.Is(CardType.Land);
+        if (noun == BasicLand) return Basic;
         if (Colored().Match(noun) is { Success: true } colored)
             return ObjectFilter.Is(Enum.Parse<ManaColor>(colored.Groups["color"].Value, ignoreCase: true));
         if (Sized().Match(noun) is not { Success: true } sized) return null;
@@ -120,6 +123,7 @@ public sealed partial class YouControlFamily : INodeFamily<ConditionDef.YouContr
     {
         var other = filter is ObjectFilter.And { B: ObjectFilter.NotTheSource };
         var rest = other ? ((ObjectFilter.And)filter).A : filter;
+        if (filter == Basic) return BasicLand;
         if (rest is ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.ExactPt size })
             return $"{(other ? "another" : "a")} {size.Power.ToString(CultureInfo.InvariantCulture)}/{size.Toughness.ToString(CultureInfo.InvariantCulture)} creature";
         return filter switch

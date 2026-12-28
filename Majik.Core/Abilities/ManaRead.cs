@@ -144,6 +144,25 @@ internal static class ManaRead
             needsBoardFacts: filter is not ObjectFilter.HasCardType { Type: CardType.Land }, minimum: minimum);
     }
 
+    // CR 602.5, 605.3a. Earlier mana payments can remove a land, but cannot create a new entry this turn.
+    internal static Func<bool> RecentEntry(Permanent source, ConditionDef.SourceEnteredThisTurn entry,
+        ConditionDef.YouControl? control = null)
+    {
+        if (control is null)
+            return new ManaRead<bool>(ManaReadFrom.FixedChoice, state => Entered(state)).Live;
+
+        var other = (ManaRead<bool>)Controls(source, control.Filter).Target!;
+        return new ManaRead<bool>(ManaReadFrom.Battlefield, state => Either(state) == true,
+            other.Through, controlledPermanent: other.ControlledPermanent, inputs: other.Inputs,
+            boardSelection: other.BoardSelection, characteristics: other.Characteristics, decide: Either).Live;
+
+        bool Entered(ManaPaymentState? state) => state?.IsUnavailable(source) != true
+            && (source.Controller ?? source.Owner) is { } controller && entry.Holds(source, controller);
+
+        bool? Either(ManaPaymentState? state) => Entered(state)
+            ? true : state is null ? other.Live() : other.Decide(state);
+    }
+
     private static Sublayer Through(CharacteristicSet reads) =>
         (reads & (CharacteristicSet.Power | CharacteristicSet.Toughness)) != 0 ? Sublayer.PtSwitch
         : (reads & CharacteristicSet.Abilities) != 0 ? Sublayer.Abilities
