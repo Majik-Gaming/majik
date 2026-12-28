@@ -452,33 +452,23 @@ complete_record() {
 }
 
 # has_definition <tree> <card> — whether a factory or a definition there declares
-# the card's name (the front face's, for a card of two faces): in [CardName("..")]
-# or as a constant that a [CardName(..)] of the same file names. Most definitions
-# call theirs CardName, so another file's attribute says nothing.
+# the card's name (or its front face's). Exit 2 means the tree could not be read.
 has_definition() {
-    local name id file
-    for name in "$2" "${2%% // *}"; do
-        name=${name//\\/\\\\}
-        name=${name//\"/\\\"}
-        ! git -C "$REPOSITORY" grep -qF -e "[CardName(\"$name\"" "$1" -- 'Majik.Core/*.cs' || return 0
-        while IFS= read -r file; do
-            [[ -n $file ]] || continue
-            file=${file#*:}
-            while IFS= read -r id; do
-                [[ -z $id ]] || ! git -C "$REPOSITORY" grep -qF -e "[CardName($id)" -e "[CardName($id," "$1" -- "$file" || return 0
-            done < <(git -C "$REPOSITORY" grep -h -F -e "= \"$name\";" "$1" -- "$file" |
-                sed -nE 's/.*const string ([A-Za-z0-9_]+) = .*/\1/p')
-        done < <(git -C "$REPOSITORY" grep -lF -e "= \"$name\";" "$1" -- 'Majik.Core/*.cs')
-    done
-    return 1
+    definition_query has-definition "$REPOSITORY" "$1" "$2"
 }
+
+definition_query() {
+    "${PYTHON:-$(command -v python || command -v python3)}" -EB "$SCRIPT_DIR/../scripts/card_definitions.py" "$@"
+}
+
+MIGRATION_REQUIRED='definition format changed; run tools/migrate-definitions.sh from the new main in the branch worktree'
 
 # completed_cards <repository> <tree> <head> <main> — the cards, one a line, whose
 # record is complete in the tree and in neither parent, and that have no definition
 # or factory there: admitted by the merge, with nothing that builds them.
 # Non-zero when git cannot say, which is not "no such card".
 completed_cards() {
-    local REPOSITORY=$1 tree=$2 head=$3 main=$4 path card changed parent from=()
+    local REPOSITORY=$1 tree=$2 head=$3 main=$4 path card changed parent status from=()
     # Records the tree holds (a deleted one completes nothing), so each can be read.
     for parent in "$head" "$main"; do
         from+=("$(git -C "$REPOSITORY" -c core.quotePath=false diff --name-only --no-renames --diff-filter=d \
@@ -490,7 +480,10 @@ completed_cards() {
         card=$(complete_record "$tree" "$path") || return 1
         [[ -n $card ]] || continue
         [[ -z $(complete_record "$head" "$path") && -z $(complete_record "$main" "$path") ]] || continue
-        has_definition "$tree" "$card" || printf '%s\n' "$card"
+        status=0
+        has_definition "$tree" "$card" || status=$?
+        ((status < 2)) || return 1
+        if ((status == 1)); then printf '%s\n' "$card"; fi
     done <<<"$changed"
 }
 
@@ -583,7 +576,7 @@ regenerate() {
             [[ -n $completed ]] || continue
             newly=$completed
             define_cards "$wt" "$completed" || { status=1; break; }
-            git -C "$wt" add -A -- Majik.Core/CardData/Defined/Generated >>"$LOG" 2>&1
+            git -C "$wt" add -A -- Majik.Core/CardData/Defined/Generated >>"$LOG" 2>&1 || { status=1; break; }
             # The records and the tables that list cards, now that they are built this way.
             [[ $wanted == *" records "* ]] || wanted+="records "
             [[ $wanted == *" enters "* ]] || wanted+="enters "
@@ -1001,10 +994,16 @@ fetch_tips() {
 # the main, or, for a branch that already holds main, a commit of regenerated
 # tables on the head) and MERGE_KIND says refreshed or regenerated.
 prepare_merge() {
-    local branch=$1 mode=$2 main head wt path views conflicted='' behind=1
+    local branch=$1 mode=$2 main head wt path views conflicted='' behind=1 form_status=0
     MERGE=failed MERGE_WHAT='' MERGE_FILES='' MERGE_REASON='' MERGE_KIND=''
     PREP_WT=''
     fetch_tips "$branch" "${3:-}" "${4:-}" || return
+    definition_query same-form "$ROOT" "$head" "$main" >>"$LOG" 2>&1 || form_status=$?
+    if ((form_status)); then
+        MERGE=conflict MERGE_REASON=definition-form
+        if ((form_status == 1)); then MERGE_WHAT=$MIGRATION_REQUIRED; else MERGE_WHAT="could not read the active definition form, see $LOG"; fi
+        return
+    fi
     if legacy_catalog_owner_changed "$main" "$head"; then
         MERGE=conflict MERGE_WHAT=$LEGACY_OWNER_MESSAGE MERGE_REASON=legacy-owner
         return
@@ -1445,6 +1444,10 @@ publish_job() {
             { report SKIPPED "(main moved: $current is no commit of main)"; return; }
         git -C "$ROOT" merge-base --is-ancestor "$R_main" "$current" ||
             { report SKIPPED "(main moved: it does not hold the main of job $job)"; return; }
+        if ! definition_query same-form "$ROOT" "$R_candidate" "$current" >>"$LOG" 2>&1; then
+            report SKIPPED "(main moved: $MIGRATION_REQUIRED, or the active form could not be read)"
+            return
+        fi
         conflicts=$(text_conflicts "$R_candidate" "$current") || status=$?
         if ((status == 1)); then
             report SKIPPED "(main moved: the candidate of job $job conflicts with it in $(one_line "$(paste -sd' ' - <<<"$conflicts")"))"
@@ -1578,6 +1581,10 @@ refresh_rows() {
     local branch=$1 main head status=0 conflicted path outside='' files tree views who commit dry='' families
     if protected_branch "$branch"; then report SKIPPED "($branch is never pushed to)"; return; fi
     fetch_tips "$branch" || { report SKIPPED "($MERGE_WHAT)"; return; }
+    if ! definition_query same-form "$ROOT" "$head" "$main" >>"$LOG" 2>&1; then
+        report SKIPPED "($MIGRATION_REQUIRED, or the active form could not be read)"
+        return
+    fi
     ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head" || { report SKIPPED "(up to date with main)"; return; }
 
     conflicted=$(text_conflicts "$head" "$main") || status=$?

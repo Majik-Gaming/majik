@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Exercise the streamed helper in repositories that never had the helper on the branch.
+set -euo pipefail
+[[ ! ${GIT_DIR+x} && ! ${GIT_WORK_TREE+x} && ! ${GIT_INDEX_FILE+x} && ! ${GIT_COMMON_DIR+x} ]]
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=tester@example.invalid
+export GIT_COMMITTER_NAME=Tester GIT_COMMITTER_EMAIL=tester@example.invalid
+cd "$scratch"
+git init -q -b before
+folder=Majik.Core/CardData/Defined/Generated
+output=Majik.Core/CardText/DefinitionOutput.cs
+mkdir -p "$folder" "${output%/*}" tools scripts bin
+code() { printf '[CardName("%s")]\n// %s\n' "$2" "${3:-}" >"$folder/$1.cs"; }
+data() {
+    printf '{"version":1,"classKey":"%s","name":"%s","definition":{"faces":[{"printed":{}}]}}\n' "$1" "$2" >"$folder/$1.def.json"
+}
+export -f data
+export folder
+form() { printf 'internal const DefinitionForm ActiveForm = DefinitionForm.%s;\n' "$1" >"$output"; }
+commit() { git add -A; git commit -qm "$1"; }
+code Edit 'A Card to Edit'
+code Drop 'A Card to Drop'
+code Rename 'A Card to Rename'
+code Relocate 'A Card with a New Class'
+code Clash 'A Card in Conflict'
+printf 'original\n' >handwritten.cs
+form CSharp
+commit before
+
+git switch -qc branch before
+code Edit 'A Card to Edit' branch
+code New 'Front // Back'
+rm "$folder/Drop.cs" "$folder/Rename.cs"
+code Renamed 'The Renamed Card'
+git mv "$folder/Relocate.cs" "$folder/Relocated.cs"
+printf 'branch\n' >handwritten.cs
+commit branch
+
+git switch -qc switch before
+rm "$folder"/*.cs
+data Edit 'A Card to Edit'
+data Drop 'A Card to Drop'
+data Rename 'A Card to Rename'
+data Relocate 'A Card with a New Class'
+data Clash 'A Card in Conflict'
+data Main 'Main-only Card'
+form Data
+printf 'main\n' >handwritten.cs
+cp "$here/migrate-definitions.sh" tools/
+cp "$here/../scripts/"{migrate-definitions,card_definitions,merge-rows}.py scripts/
+printf '# format: 1\n' >scripts/generated-tables.tsv
+printf '#!/usr/bin/env bash\nexit 0\n' >tools/test-slot.sh
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>.git/gates\n' >tools/release-cohort.sh
+cp tools/release-cohort.sh tools/card-guards.sh
+chmod +x tools/*.sh
+commit switch
+
+cat >.git/dotnet <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = run ]
+printf '%s\n' "$*" >>.git/gates
+while (($#)); do
+    case $1 in
+        --card)
+            case $2 in
+                'A Card to Edit') data Edit "$2" ;;
+                'Front // Back') data New "$2" ;;
+                'The Renamed Card') data Renamed "$2" ;;
+                'A Card with a New Class')
+                    data Relocated "$2"
+                    rm -f "$folder/Relocate.def.json" ;;
+                *) exit 8 ;;
+            esac
+            shift ;;
+    esac
+    shift
+done
+EOF
+mkdir .git/bin
+mv .git/dotnet .git/bin/
+chmod +x .git/bin/dotnet
+export PATH="$scratch/.git/bin:$PATH"
+runit() { git show switch:tools/migrate-definitions.sh | bash -s -- "$@"; }
+
+git switch -q branch
+head=$(git rev-parse HEAD)
+touch dirty
+if runit switch; then echo 'accepted an untracked file' >&2; exit 1; fi
+rm dirty
+if runit switch >.git/log 2>&1; then echo 'accepted a source conflict' >&2; exit 1; fi
+grep -q handwritten.cs .git/log
+grep -q '^rename: A Card with a New Class' .git/log
+runit --abort
+test "$(git rev-parse HEAD)" = "$head"
+test -z "$(git status --porcelain)"
+if runit switch; then echo 'accepted a source conflict' >&2; exit 1; fi
+git checkout --ours handwritten.cs
+git add handwritten.cs
+runit --continue
+test "$(git rev-parse HEAD)" = "$head"
+test -f "$folder/New.def.json" -a -f "$folder/Renamed.def.json" -a -f "$folder/Main.def.json"
+test ! -e "$folder/Drop.def.json" -a ! -e "$folder/Rename.def.json"
+test -f "$folder/Relocated.def.json" -a ! -e "$folder/Relocate.def.json"
+test -z "$(git ls-files -- "$folder/*.cs")"
+grep -q -- '--existing --check' .git/gates
+tree=$(git write-tree)
+runit switch
+test "$tree" = "$(git write-tree)"
+runit --abort
+test -z "$(git status --porcelain)"
+
+git switch -qc changed-main before
+code Clash 'A Card in Conflict' main
+commit 'main edited Clash before cutover'
+git read-tree --reset -u switch
+git commit -qm 'switch after editing Clash'
+git switch -qc changed-branch before
+code Clash 'A Card in Conflict' branch
+commit 'branch edited Clash differently'
+if runit changed-main >.git/log 2>&1; then echo 'accepted divergent card edits' >&2; exit 1; fi
+grep -q 'A Card in Conflict' .git/log
+test -z "$(git status --porcelain)"
+
+git switch -qc only-docs before
+echo docs >doc.md
+commit docs
+git switch -qc clean-switch switch
+git checkout before -- handwritten.cs
+commit 'keep handwritten source at base for this fixture'
+git switch -q only-docs
+runit clean-switch
+test -f "$folder/Main.def.json"
+git commit -qm converted
+runit clean-switch
+echo 'migrate-definitions fixtures passed'

@@ -25,6 +25,34 @@ check() { # check <what> <command...>
 python3_or_python() { "$(command -v python || command -v python3)" "$@"; }
 
 repo=$(cd "$here/.." && pwd)
+
+definition_forms() (
+    source "$here/pr-refresh.sh"
+    REPOSITORY=$T/definition-forms
+    git init -q "$REPOSITORY" || exit 2
+    cd "$REPOSITORY" || exit 2
+    local_folder=Majik.Core/CardData/Defined/Generated
+    mkdir -p "$local_folder" Majik.Core/CardText
+    printf '[CardName(CardName)]\nconst string CardName = "First // Second";\n' >"$local_folder/First.cs"
+    printf 'const string Unused = "Unused";\n[CardName("A Different Card")]\n' >Majik.Core/Factory.cs
+    git add . && git commit -qm compiled || exit 2
+    old=$(git rev-parse HEAD)
+    git rm -q "$local_folder/First.cs" || exit 2
+    mkdir -p "$local_folder"
+    printf '%s\n' '{"version":1,"classKey":"First","name":"First // Second","definition":{"faces":[{"printed":{"name":"First"}},{"printed":{"name":"Second"}}]}}' >"$local_folder/First.def.json"
+    printf 'internal const DefinitionForm ActiveForm = DefinitionForm.Data;\n' >Majik.Core/CardText/DefinitionOutput.cs
+    git add . && git commit -qm packed || exit 2
+    has_definition "$old" 'First // Second' && has_definition HEAD 'First // Second' &&
+        has_definition HEAD First && ! has_definition HEAD Second && ! has_definition HEAD Unused &&
+        definition_query same-form "$REPOSITORY" HEAD HEAD &&
+        { definition_query same-form "$REPOSITORY" "$old" HEAD; [[ $? == 1 ]]; }
+)
+if [[ ${1:-} == --definition-forms ]]; then
+    definition_forms
+    exit $?
+fi
+check 'definition lookup uses the named revision and the front of a packed card' definition_forms
+
 # What in a tree is a generated table, or switches one on, and is not in the
 # list (#5085). Prints each; non-zero when there is one.
 unlisted() ( # unlisted <tree>
