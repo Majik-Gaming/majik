@@ -133,7 +133,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     private static IEnumerable<string> MisplacedDataFiles(string root, string folder)
     {
         folder = Path.GetFullPath(folder);
-        var committed = Path.Combine(root, DefinitionOutput.DirectoryPath);
+        var committed = Path.GetFullPath(Path.Combine(root, DefinitionOutput.DirectoryPath));
         var defined = Path.GetDirectoryName(committed)!;
         var cardData = Path.GetDirectoryName(defined)!;
         var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
@@ -288,13 +288,20 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     public void EachPrintedParagraphWithTargets_KeepsItsOwnSlot()
     {
         var row = EmbeddedCardRepository.Shared.GetByName("Common Bond")!;
-        var file = DefinitionSource.WriteBytes(DefinitionGenerator.Generate(row).Card!);
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var file = DefinitionOutput.Bytes(generated, DefinitionForm.Data);
         static EffectDef Counter(int slot, int count = 1) =>
             new EffectDef.PutCounters(new Affected.Target(slot), CounterType.PlusOnePlusOne, count);
-        IReadOnlyList<string> With(int targets, params EffectDef[] steps) => [.. Problems(row, CardDefinition.Instant(row.Name, row.ManaCost!)
-            .Spell(declared => { for (var i = 0; i < targets; i++) declared.Target(TargetSpec.CreaturePermanent); },
-                new EffectDef.Sequence(Seq.Of(steps))).Build(), file, _ => true)
-            .Where(problem => problem.StartsWith("check 5", StringComparison.Ordinal))];
+        IReadOnlyList<string> With(int targets, params EffectDef[] steps)
+        {
+            var mutant = CardDefinition.Instant(row.Name, row.ManaCost!)
+                .Spell(declared => { for (var i = 0; i < targets; i++) declared.Target(TargetSpec.CreaturePermanent); },
+                    new EffectDef.Sequence(Seq.Of(steps))).Build();
+            var bytes = DefinitionText.Write(generated.ClassName, mutant);
+            var decoded = DefinitionText.Read(bytes, generated.ClassName, row.Name);
+            return [.. Problems(row, decoded, file, _ => true, DefinitionForm.Data)
+                .Where(problem => problem.StartsWith("check 5", StringComparison.Ordinal))];
+        }
 
         With(2, Counter(0), Counter(1)).Should().BeEmpty();
         With(2, Counter(0), Counter(0)).Should().ContainSingle("both paragraphs would use the first target");

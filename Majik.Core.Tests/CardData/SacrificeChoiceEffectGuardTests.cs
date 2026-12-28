@@ -166,12 +166,15 @@ public sealed class SacrificeChoiceEffectGuardTests
     // ----- Where a card is implemented -----
 
     private static readonly Lazy<IReadOnlyList<string>> CoreFiles = new(() =>
-        Directory.GetFiles(Path.Combine(RepoRoot(), "Majik.Core"), "*.cs", SearchOption.AllDirectories)
+    {
+        var root = RepoRoot();
+        var generated = Path.GetFullPath(Path.Combine(root, DefinitionOutput.DirectoryPath)) + Path.DirectorySeparatorChar;
+        return Directory.GetFiles(Path.Combine(root, "Majik.Core"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.StartsWith(Path.Combine(RepoRoot(), DefinitionOutput.DirectoryPath) + Path.DirectorySeparatorChar,
-                    StringComparison.OrdinalIgnoreCase))
-            .ToList());
+                && !f.StartsWith(generated, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    });
 
     private static readonly Dictionary<string, string> Code = new(StringComparer.OrdinalIgnoreCase);
 

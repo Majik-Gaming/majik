@@ -185,12 +185,13 @@ public sealed class ResolutionPaymentRoutingGuardTests
     {
         // A card's code: its factory ([CardName]) and any card-data file that
         // names it in a string (a bespoke spell template such as Dazzling Denial's).
-        var dir = Path.Combine(RepoRoot(), "Majik.Core", "CardData");
+        var root = RepoRoot();
+        var dir = Path.Combine(root, "Majik.Core", "CardData");
+        var generated = Path.GetFullPath(Path.Combine(root, DefinitionOutput.DirectoryPath)) + Path.DirectorySeparatorChar;
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var file in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
         {
-            if (file.StartsWith(Path.Combine(RepoRoot(), DefinitionOutput.DirectoryPath) + Path.DirectorySeparatorChar,
-                    StringComparison.OrdinalIgnoreCase)) continue;
+            if (file.StartsWith(generated, StringComparison.OrdinalIgnoreCase)) continue;
             var code = StripComments(File.ReadAllText(file));
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (Match m in Regex.Matches(code, @"\[CardName\(""([^""]+)""\)\]|""([^""\r\n]{3,60})"""))
