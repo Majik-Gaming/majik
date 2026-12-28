@@ -33,6 +33,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -964,7 +965,7 @@ def uncovered_note(paths):
 
 BUILD_OUTPUT = "bin/Debug/*/{name}.build-inputs"
 # Items of a project file whose globs take in a new file without the project file changing.
-GLOB_ITEMS = ("EmbeddedResource", "AdditionalFiles", "None", "Content")
+GLOB_ITEMS = ("EmbeddedResource", "AdditionalFiles", "None", "Content", "DefinitionPackSource")
 
 
 def project_file(path):
@@ -977,7 +978,7 @@ def project_file(path):
             references.extend(path.parent / i for i in includes)
         elif tag in GLOB_ITEMS:
             copied = "CopyToOutputDirectory" in item.attrib or any(c.tag.endswith("CopyToOutputDirectory") for c in item)
-            if copied or tag in ("EmbeddedResource", "AdditionalFiles"):
+            if copied or tag in ("EmbeddedResource", "AdditionalFiles", "DefinitionPackSource"):
                 globs.extend(i for i in includes if "*" in i and "$(" not in i)
     return references, globs
 
@@ -1019,12 +1020,21 @@ def stale_builds(root, projects):
         built = listing.stat().st_mtime_ns
         listed = set()
         for number, line in enumerate(listing.read_text(encoding="utf-8-sig").splitlines()):
+            timestamp = None
+            if line.startswith("mtime|"):
+                _, timestamp, line = line.split("|", 2)
             path = os.path.normpath(line.strip())
             listed.add(os.path.normcase(path))
             if not os.path.normcase(path).startswith(inside):
                 continue  # a package or the SDK: restore and build see to those
             try:
-                changed = os.stat(path).st_mtime_ns > built
+                modified = os.stat(path).st_mtime_ns
+                changed = modified > built
+                if timestamp is not None:
+                    # Match MSBuild's ModifiedTime metadata (local time, 100 ns precision).
+                    seconds, nanos = divmod(modified, 1_000_000_000)
+                    stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(seconds))
+                    changed = timestamp != f"{stamp}.{nanos // 100:07d}"
             except OSError:
                 reasons[f"{'missing assembly' if number == 0 else 'deleted'}: {shown(path)}"] = None
                 continue

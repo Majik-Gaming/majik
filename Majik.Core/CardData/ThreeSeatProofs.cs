@@ -9,7 +9,7 @@ namespace Majik.Core.CardData;
 /// line is proved in a real game at three seats (CR 102.2, 800.4). The proofs
 /// are the rows of <c>three-seat-proofs.tsv</c> that name a test; the table is
 /// generated from the card data and the three-seat tests
-/// (<c>ThreeSeatTableTests</c>) and embedded here. A line the table does not
+/// (<c>ThreeSeatTableTests</c>) and embedded in the definition pack. A line the table does not
 /// hold (a card with no definition) is not proved. Games of two seats are not
 /// asked.
 /// </summary>
@@ -76,7 +76,7 @@ public static class ThreeSeatProofs
 
     private static HashSet<(string Card, int Line, string Wording)> Read()
     {
-        using var stream = typeof(ThreeSeatProofs).Assembly.GetManifestResourceStream(ResourceName)
+        using var stream = CardDataResources.Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"The embedded table {ResourceName} is missing.");
         using var reader = new StreamReader(stream);
         var proved = new HashSet<(string Card, int Line, string Wording)>();
