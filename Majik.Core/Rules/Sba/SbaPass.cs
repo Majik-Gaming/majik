@@ -31,11 +31,15 @@ internal readonly record struct SbaObject(ICard Card)
 internal enum LossCause { None = 0, Life = 1, Draw = 2, Poison = 4, CommanderDamage = 8 }
 
 internal abstract record SbaAction;
+internal abstract record SbaChoice(Player? Chooser) : SbaAction;
 internal sealed record LoseSeat(Player Player, LossCause Causes) : SbaAction;
 internal sealed record SendToGraveyard(SbaObject Object, string Report, bool Destroy = false, bool Sacrifice = false) : SbaAction;
-internal sealed record ReturnCommander(SbaObject Object, Player Owner, CommanderState Commanders) : SbaAction;
-internal sealed record ChooseProtector(SbaObject Battle, Player Controller, IReadOnlyList<Player> Candidates) : SbaAction;
-internal sealed record ChooseLegend(Player? Controller, LegendConflictOffer Offer, IReadOnlyList<SbaObject> Candidates) : SbaAction;
+internal sealed record ReturnCommander(SbaObject Object, Player Owner, CommanderState Commanders) : SbaChoice(Owner);
+internal sealed record ChooseProtector(SbaObject Battle, Player Controller, IReadOnlyList<Player> Candidates) : SbaChoice(Controller)
+{
+    public long Timestamp { get; } = Battle.Permanent.Timestamp.Order;
+}
+internal sealed record ChooseLegend(Player? Controller, LegendConflictOffer Offer, IReadOnlyList<SbaObject> Candidates) : SbaChoice(Controller);
 internal sealed record CancelCounters(SbaObject Object, int Plus, int Minus) : SbaAction;
 internal sealed record CeaseObject(SbaObject Object, IZone Zone, string Report) : SbaAction;
 internal sealed record DetachPermanent(SbaObject Object, string? Report = null) : SbaAction;
@@ -46,7 +50,7 @@ internal sealed record StartSpeed(Player Player) : SbaAction;
 internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierAnswers = null)
 {
     internal enum Result { Quiet, Performed, Rediscover }
-    internal sealed record Answer(SbaAction Offer, Player Decider, object? Value);
+    internal sealed record Answer(SbaChoice Offer, Player Decider, object? Value);
     internal List<Answer>? Answers { get; private set; } = earlierAnswers;
 
     private readonly int _earlierAnswerCount = earlierAnswers?.Count ?? 0;
@@ -64,21 +68,17 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
 
     public async ValueTask<Result> ResolveAsync(CancellationToken ct)
     {
+        List<SbaChoice>? offers = null;
         foreach (var action in context.Actions!)
+        {
             if (action is LoseSeat loss)
                 _losses[loss.Player] = _losses.GetValueOrDefault(loss.Player) | loss.Causes;
+            else if (action is SbaChoice offer)
+                (offers ??= []).Add(offer);
+        }
 
-        // Keep today's rule ordering for choices. No move scope is open during these awaits:
-        // CR 104.3a makes a concession a separate event.
-        foreach (var action in context.Actions!)
-            if (action is ReturnCommander arrival && !await AnswerCommander(arrival, ct).ConfigureAwait(false))
-                return Result.Rediscover;
-        foreach (var action in context.Actions!)
-            if (action is ChooseProtector protector && !await AnswerProtector(protector, ct).ConfigureAwait(false))
-                return Result.Rediscover;
-        foreach (var action in context.Actions!)
-            if (action is ChooseLegend legends && !await AnswerLegends(legends, ct).ConfigureAwait(false))
-                return Result.Rediscover;
+        if (offers is not null && !await AnswerChoices(offers, ct).ConfigureAwait(false))
+            return Result.Rediscover;
 
         foreach (var action in context.Actions!)
             if (action is SendToGraveyard graveyard) AddMove(graveyard);
@@ -98,6 +98,32 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         foreach (var finish in _finish) finish();
         foreach (var (seat, causes) in _losses) context.EventBus?.Publish(new StateBasedActionExecutedEvent(LossReport(seat, causes)));
         return _performed ? Result.Performed : Result.Quiet;
+    }
+
+    // CR 101.4, 704.3: finish one seat's choices before asking the next. The
+    // context already has the seats in APNAP order. Every offer was discovered
+    // on that same board. No move scope is open while any question is pending.
+    private async ValueTask<bool> AnswerChoices(List<SbaChoice> offers, CancellationToken ct)
+    {
+        IEnumerable<SbaChoice> byRule = offers.Count == 1 ? offers : offers.OrderBy(static offer => offer switch
+        {
+            ReturnCommander => (0, 0L),
+            ChooseProtector battle => (1, battle.Timestamp),
+            _ => (2, 0L),
+        });
+        var ordered = ApnapOrdering.By(byRule, static offer => offer.Chooser, context.Players, activePlayer: null);
+        foreach (var offer in ordered)
+        {
+            var current = await (offer switch
+            {
+                ReturnCommander commander => AnswerCommander(commander, ct),
+                ChooseProtector battle => AnswerProtector(battle, ct),
+                ChooseLegend legend => AnswerLegends(legend, ct),
+                _ => throw new InvalidOperationException("Unrecognized state-based action choice."),
+            }).ConfigureAwait(false);
+            if (!current) return false;
+        }
+        return true;
     }
 
     private void AddMove(SendToGraveyard action)
@@ -166,13 +192,14 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
     private bool EndsGame(Player player) => _losses.Count != 0 && player.Game is { } game
         && game.Players.Count(p => !p.HasLost && !WillLeave(p)) < 2;
 
-    private async ValueTask<(bool Current, T Value)> Ask<T>(SbaAction offer, Player chooser, Func<ValueTask<T>> ask, CancellationToken ct)
+    private async ValueTask<(bool Current, T Value)> Ask<T>(SbaChoice offer, Player chooser, Func<ValueTask<T>> ask, CancellationToken ct)
     {
         var decider = chooser.Game?.Services.Decisions.EffectiveFor(chooser) ?? chooser;
-        for (var i = 0; i < _earlierAnswerCount; i++)
+        for (var i = _earlierAnswerCount - 1; i >= 0; i--)
         {
             var answer = Answers![i];
-            if (answer.Decider == decider && SameOffer(answer.Offer, offer)) return (true, (T)answer.Value!);
+            if (answer.Decider == decider && !decider.HasLost && answer.Value is not Player { HasLost: true }
+                && SameOffer(answer.Offer, offer)) return (true, (T)answer.Value!);
         }
 
         var departures = chooser.Game?.DepartureCount;
@@ -198,7 +225,7 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         return (answered && departures == chooser.Game?.DepartureCount, value);
     }
 
-    private static bool SameOffer(SbaAction previous, SbaAction current) => (previous, current) switch
+    private static bool SameOffer(SbaChoice previous, SbaChoice current) => (previous, current) switch
     {
         (ReturnCommander a, ReturnCommander b) => a == b,
         (ChooseProtector a, ChooseProtector b) => a.Battle == b.Battle && a.Controller == b.Controller

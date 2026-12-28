@@ -1,7 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Rules.Sba.Checks;
@@ -22,8 +21,8 @@ namespace Majik.Core.Rules.Sba.Checks;
 /// controller is not asked), through
 /// <see cref="CommandZoneReturn.AskOwnerAsync"/>. A copy of a commander is not
 /// a commander (CR 903.3) and a token is in neither zone for long (CR 704.5d).</item>
-/// <item>Several at once: each owner answers, in APNAP order (CR 101.4), then
-/// the commanders move together (CR 704.3).</item>
+/// <item>Each arrival is offered with the other state-based choices in APNAP
+/// order (CR 101.4), then the commanders move together (CR 704.3).</item>
 /// </list>
 /// A game without commanders has nothing to look for.
 /// </summary>
@@ -41,8 +40,7 @@ public sealed class CommanderReturnCheck : IStateBasedActionCheck
     }
 
     /// <summary>The commanders in a graveyard or in exile whose owner has not
-    /// answered for the object they are, with that owner: owners in APNAP
-    /// order, each owner's in the order their commanders are listed.</summary>
+    /// answered for the object they are, in commander list order.</summary>
     private static List<(Player Owner, Card Commander)> Arrivals(IReadOnlyList<Player> players, CommanderState commanders)
     {
         var found = new List<(Player Owner, Card Commander)>();
@@ -53,12 +51,9 @@ public sealed class CommanderReturnCheck : IStateBasedActionCheck
         }
 
         if (found.Count < 2) return found;
-        // Each owner's in the order their commanders are listed; then the
-        // owners in APNAP order (before the first turn nobody is the active
-        // player: seat order).
+        // The pass puts the owners in APNAP order with the other choices.
         var listed = commanders.Commanders.Select(c => c.Card).ToList();
-        var inListedOrder = found.OrderBy(a => listed.IndexOf(a.Commander.Ref.CardId)).ToList();
-        return ApnapOrdering.By(inListedOrder, static a => a.Owner, players, ApnapOrdering.ActiveAmong(players)).ToList();
+        return found.OrderBy(a => listed.IndexOf(a.Commander.Ref.CardId)).ToList();
 
         void Look(IZone zone)
         {
