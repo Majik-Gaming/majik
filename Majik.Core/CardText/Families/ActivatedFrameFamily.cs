@@ -90,7 +90,9 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
         // An ability word has no rules meaning (CR 207.2c): the line it stands before does what its words say. One that stands
         // before the condition it is named for is that line's flavor; with no condition it hides a rule, and the line is not read.
-        if (!boast && !maxSpeed && word is not null && IsRulesWord(word) && !(timing.If is not null && ConditionWords.Contains(word))) return null;
+        // Strange new worlds labels a named-land count; it imposes no zone or activation restriction.
+        if (!boast && !maxSpeed && word is not null and not "Strange new worlds" && IsRulesWord(word)
+            && !(timing.If is not null && ConditionWords.Contains(word))) return null;
         var costs = new List<CostDef>();
         foreach (var part in m.Groups["cost"].Value.Split(", "))
         {

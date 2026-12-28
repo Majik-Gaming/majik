@@ -10,7 +10,7 @@ internal static class HandEntryRows
     internal static bool Plain(EffectDef.MayPutFromHand put) => put is
     {
         StampsEntry: false, EntersTappedAndAttacking: false, MaximumCount: null,
-        MaximumManaValue: null or QuantityDef.Fixed { Value: > 0 },
+        MaximumManaValue: null or QuantityDef.Fixed { Value: > 0 }, AdditionalCounters.Count: 0,
     };
 
     /// <summary>Two fixed instructions (CR 121.2, 608.2c): draw first, then choose from the current hand.
@@ -28,7 +28,7 @@ internal static class HandEntryRows
     private static bool Counted(EffectDef.MayPutFromHand put) => put is
     {
         StampsEntry: false, EntersTappedAndAttacking: false,
-        MaximumCount: QuantityDef.Fixed { Value: > 0 }, MaximumManaValue: null,
+        MaximumCount: QuantityDef.Fixed { Value: > 0 }, MaximumManaValue: null, AdditionalCounters.Count: 0,
     };
 
     private static GrammarStepReader Steps => new(static step =>

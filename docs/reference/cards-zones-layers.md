@@ -111,6 +111,12 @@ The status belongs to the current permanent. It carries the controller's stable 
 
 ## Battles and protectors
 
+An instruction that puts a card onto the battlefield can supply independent
+conditional entry counters. `MayPutFromHand` fixes their quantities once (CR
+608.2h). The proposed entry checks all the conditions against the same object
+after the copy and back-face steps of CR 616.1. The ordinary counter
+replacements and move commit then handle each kind (CR 122.6, 614.12).
+
 Rule 310 gives Battles their printed defense through `EntryCounters` and their
 protector through the awaited battlefield entry. The designation belongs to the
 battlefield incarnation and is stored as a seat ID. It survives control and copy

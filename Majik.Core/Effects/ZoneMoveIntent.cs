@@ -51,6 +51,15 @@ public record ZoneMoveIntent(
 
     /// <summary>The ability that puts the card onto the battlefield, when its instruction asks for that fact to be kept.</summary>
     internal Abilities.PutWithAbility? PutWith { get; init; }
+
+    // Keep effect-specific state off ordinary moves. Record copies preserve it through replacements.
+    internal sealed record WithConditionalCounters : ZoneMoveIntent
+    {
+        internal WithConditionalCounters(ZoneMoveIntent original, Services.EntryCounters.Conditional counters) : base(original) =>
+            ConditionalCounters = counters;
+
+        internal Services.EntryCounters.Conditional ConditionalCounters { get; }
+    }
     /// <summary>The Aura's entry instruction, including any specified host.
     /// During replacements the attachment is still pending (CR 608.3c, 614.12).</summary>
     public Services.AuraEntry? AuraEntry { get; init; }
@@ -93,6 +102,11 @@ public record ZoneMoveIntent(
     internal bool EntersWithSupertype(Cards.Types.CardSupertype supertype) =>
         Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Supertypes)?.Supertypes.Contains(supertype)
             ?? EntryFace?.Supertypes.Contains(supertype) ?? CurrentCharacteristics.HasSupertype(Card, supertype);
+
+    // CR 614.12, 707.2. The mana cost belongs to the object that would enter, including a copy.
+    internal string? ManaCostOnEntry =>
+        Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.ManaCost) is { } projected
+            ? projected.ManaCost : Card is Permanent { IsFaceDown: true } ? null : EntryFace is { } face ? face.ManaCost : Card.ManaCost;
 
     internal Definitions.PrintedFace? EntryFace => Card is Card
         { PrintedDefinition: { } print } and not Permanent { IsFaceDown: true }

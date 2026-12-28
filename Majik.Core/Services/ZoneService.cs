@@ -997,12 +997,16 @@ public partial class ZoneService
     /// <summary>The same for several cards, which enter at the same time (CR 101.4, 613.7m).
     /// Each names its controller.</summary>
     public static ValueTask PutOntoBattlefieldAsync(
-        IReadOnlyList<ZoneMove> entries, ResolutionContext ctx, ZoneService? zones = null)
+        IReadOnlyList<ZoneMove> entries, ResolutionContext ctx, ZoneService? zones = null) =>
+        PutOntoBattlefieldAsync(entries, ctx, counters: null, zones);
+
+    internal static ValueTask PutOntoBattlefieldAsync(
+        IReadOnlyList<ZoneMove> entries, ResolutionContext ctx, EntryCounters.Conditional? counters, ZoneService? zones = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         if (entries.Count == 0) return ValueTask.CompletedTask;
         zones ??= ZoneServiceRegistry.Get(entries[0].Controller) ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        return zones.MoveCardsToAsync(entries, ctx);
+        return zones.MoveTogetherAsync(zones.Plan(entries, counters), ctx);
     }
 
     /// <summary>Diagnostics (#3929): a replacement that needs a choice met a

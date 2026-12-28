@@ -245,7 +245,7 @@ public partial class ZoneService
     internal ValueTask CommitReturnsAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
         MoveTogetherAsync(Plan(moves), ctx, returning: true);
 
-    private List<PlannedMove> Plan(IReadOnlyList<ZoneMove> moves)
+    private List<PlannedMove> Plan(IReadOnlyList<ZoneMove> moves, EntryCounters.Conditional? counters = null)
     {
         ArgumentNullException.ThrowIfNull(moves);
         var planned = new List<PlannedMove>(moves.Count);
@@ -255,6 +255,7 @@ public partial class ZoneService
             var move = named with { Card = Revealed(named.Card) };
             if (move.ExpectedObject is { } expected && (MoveIdentity(move.Card) as Card)?.Ref != expected) continue;
             if (!seen.Add(move.Card) || IntentFor(move, move.Card.Zone) is not { } intent) continue;
+            if (counters is not null) intent = new ZoneMoveIntent.WithConditionalCounters(intent, counters);
             planned.Add(move is { To: ZoneType.Library, LibraryIndex: not null, Card.Owner.Zones.Library: Zone library }
                 ? new(intent, (library, move.LibraryIndex)) : new(intent));
         }

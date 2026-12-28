@@ -1,0 +1,7 @@
+Majik.Core/Definitions/EntryCounterDef.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	Conditional hand-entry counters in real games
+Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	The chapter reads and plays the qualifying entry
+Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	Families.HandEntryCounterQualifierGuardTests	-	Hand-entry words and proof rows track each qualifier
+Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	The existing hand-entry activation row plays the qualifying entry
+Majik.Core.Api.Tests/Families/ChapterEffectProof.ConditionalHandEntry.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	The chapter fixture for the qualifying entry
+Majik.Core.Api.Tests/Families/HandCards.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Hand-offer fixture cards are eligible for the printed filters
+Majik.Core.Tests/Definitions/Cases/HandEntryRecordCases.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Hand-entry counters participate in definition equality
