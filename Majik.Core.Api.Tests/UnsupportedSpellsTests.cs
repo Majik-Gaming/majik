@@ -171,7 +171,7 @@ public class UnsupportedSpellsTests
     [Trait("ReleaseCohort", "check")]
     public void EveryUnsupportedSpellWhoseFactoryHasAResolveHelper_IsListedWithItsItem()
     {
-        var factories = typeof(UnsupportedSpells).Assembly.GetTypes()
+        var factories = GeneratedCardInventory.HandWrittenTypes
             .Select(type => (Type: type, Names: type.GetCustomAttributes<CardNameAttribute>(inherit: false)
                 .SelectMany(a => a.Name.Split(" // ")).ToHashSet(StringComparer.Ordinal)))
             .Where(f => f.Names.Count > 0).ToList();

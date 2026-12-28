@@ -615,11 +615,19 @@ public abstract partial record TriggerDef : IDefinitionData
             new PermanentsBecomeTargetsCondition(What, builtFor);
     }
 
+    // CR 102.1, 603.2. A step of every player's turn names the player whose turn it is, for any instruction to read.
+    private static bool Begins(StepStartedEvent e, ITriggeredAbility ability, StepStateType step)
+    {
+        if (e.StepType != step) return false;
+        if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(e.Player);
+        return true;
+    }
+
     /// <summary>The beginning of combat on any active player's turn (CR 507.2, 603.2).</summary>
     public sealed record EachCombat : TriggerDef
     {
         private static readonly ITriggerCondition Condition =
-            new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.BeginningOfCombat);
+            new EventTriggerCondition<StepStartedEvent>(static (e, ability) => Begins(e, ability, StepStateType.BeginningOfCombat));
 
         internal override string Words => "beginning of each combat";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
@@ -629,7 +637,7 @@ public abstract partial record TriggerDef : IDefinitionData
     public sealed record EachUpkeep : TriggerDef
     {
         private static readonly ITriggerCondition Condition =
-            new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.Upkeep);
+            new EventTriggerCondition<StepStartedEvent>(static (e, ability) => Begins(e, ability, StepStateType.Upkeep));
 
         internal override string Words => "beginning of each upkeep";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;

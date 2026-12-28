@@ -136,6 +136,12 @@ public enum BotIntent : ulong
     /// supertypes. Bots leave out what the legend rule would take from them at once
     /// (<see cref="Majik.Core.Players.Agents.LegendRulePolicy"/>).</summary>
     EntersAsCopy = 1UL << 33,
+
+    /// <summary>Choose a card to give up from your graveyard during resolution.</summary>
+    GiveUpGraveyardCard = 1UL << 34,
+
+    /// <summary>A live source can use the creature card it exiles through its linked ability.</summary>
+    StoreLinkedCreature = 1UL << 35,
 }
 
 public static class BotIntentExtensions

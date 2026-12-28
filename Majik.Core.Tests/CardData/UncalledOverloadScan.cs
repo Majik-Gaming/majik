@@ -6,6 +6,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -114,7 +115,7 @@ internal static class UncalledOverloadScan
     ];
 
     internal static IEnumerable<Type> Factories() =>
-        typeof(NamedCardFactory).Assembly.GetTypes()
+        GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.GetCustomAttributes<CardNameAttribute>().Any())
             .OrderBy(t => t.Name, StringComparer.Ordinal);
 
@@ -137,7 +138,17 @@ internal static class UncalledOverloadScan
                 if (missing.Count > 0) losses.Add(new Loss(factory.Name, attribute.Name, missing));
             }
         }
-        return losses;
+        // Generated owner-only Create methods forward to this build. Keep comparing that
+        // build with the live deck route even after the generated class is gone.
+        foreach (var entry in GeneratedCardInventory.Entries)
+        {
+            var name = entry.Name;
+            if (EmbeddedCardRepository.Shared.GetByName(name) is not { } entity || BuiltFromText(name, entity)) continue;
+            var missing = Measure(name, [game => DefinitionBuild.Build(entry.Declaration, game.Alice)]);
+            if (missing.Count > 0) losses.Add(new Loss(entry.ClassKey, name, missing));
+        }
+
+        return losses.OrderBy(loss => loss.Factory, StringComparer.Ordinal).ThenBy(loss => loss.Card, StringComparer.Ordinal).ToList();
     }
 
     private static List<string> Missing(CardNameAttribute attribute, List<MethodInfo> overloads)
@@ -151,16 +162,20 @@ internal static class UncalledOverloadScan
     }
 
     private static List<string> Measure(CardNameAttribute attribute, List<MethodInfo> overloads, string deckName,
-        bool includeAllServices = false)
+        bool includeAllServices = false) =>
+        Measure(deckName, overloads.Select<MethodInfo, Func<TestGame, ICard>>(overload =>
+            game => (ICard)overload.Invoke(null, Arguments(overload, game, attribute, includeAllServices))!));
+
+    private static List<string> Measure(string deckName, IEnumerable<Func<TestGame, ICard>> builds)
     {
         var deck = Weigh(game => game.Game.CreateCard(game.Alice, deckName));
         var missing = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        foreach (var overload in overloads)
+        foreach (var build in builds)
         {
             Weight full;
             try
             {
-                full = Weigh(game => (ICard)overload.Invoke(null, Arguments(overload, game, attribute, includeAllServices))!);
+                full = Weigh(build);
             }
             catch (TargetInvocationException)
             {

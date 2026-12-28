@@ -82,6 +82,7 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         foreach (var action in context.Actions!)
             if (action is SendToGraveyard graveyard) AddMove(graveyard);
         ct.ThrowIfCancellationRequested();
+        if (_losses.Count != 0) Game.Game.RememberBattlefieldsBefore(_losses.Keys);
         if (context.Zones is { } zones)
         {
             using (zones.SimultaneouslyWith(CommitWrites)) SubmitMoves();

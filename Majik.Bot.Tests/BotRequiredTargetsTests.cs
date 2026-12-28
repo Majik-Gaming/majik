@@ -46,9 +46,7 @@ public sealed class BotRequiredTargetsTests
         Takes(game, client, action => action is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, spell));
 
     private static List<string> Spells() =>
-        [.. typeof(CardDefinition).Assembly.GetTypes()
-            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
-            .Select(t => t.GetProperty("Definition")?.GetValue(null)).OfType<CardDefinition>()
+        [.. BotDefinitionCards.InDefinedNamespace()
             .Where(d => d.Faces is [{ Spell: { } spell }] && Harms(spell.Effect) is { } slot
                 && slot < spell.Targets.Count && spell.Targets[slot] is { Min: > 1, Filter: ZoneSelector })
             .Select(d => d.Name).Order(StringComparer.Ordinal)];

@@ -81,12 +81,9 @@ public sealed class SacrificeSourceFixedDrawInAGameTests(ITestOutputHelper outpu
     private const string ShoreKeeper = "Shore Keeper";
     private static readonly SacrificeSourceFixedDrawFamily Family = new();
 
-    private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(CardNameAttribute).Assembly.GetTypes()
-        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Plays(CardEntity card, PrintedLine line) => Generated.Value.Contains(card.Name);
+    public static bool Plays(CardEntity card, PrintedLine line) => GeneratedCardInventory.Contains(card.Name);
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.ThreeSeats));
 

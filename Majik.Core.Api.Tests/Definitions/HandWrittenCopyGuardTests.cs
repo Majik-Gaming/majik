@@ -24,8 +24,7 @@ public sealed class HandWrittenCopyGuardTests
     {
         if (Ratchet.Base is not { } baseline) return;
         // The compiled attributes, so that a name assembled from constants is seen.
-        var now = Count(typeof(CardNameAttribute).Assembly.GetTypes()
-            .Where(type => type.Namespace != DefinitionGenerator.GeneratedNamespace)
+        var now = Count(GeneratedCardInventory.HandWrittenTypes
             .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false)
                 .Select(attribute => (Type: type, attribute.Name)))
             .Where(registration => EmbeddedCardRepository.Shared.GetByName(registration.Name) is { } row

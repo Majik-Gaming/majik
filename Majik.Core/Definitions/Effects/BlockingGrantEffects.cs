@@ -81,10 +81,7 @@ public abstract partial record EffectDef
 
     private static ValueTask PutOnSelected(EffectContext context, Affected who, CounterType counter, int count)
     {
-        var group = who.Resolve(context);
-        using var change = Affecting.ChangeTogether(group);
-        foreach (var target in group.OfType<Permanent>())
-            CountersService.Add(target, counter, count, putBy: context.Controller);
+        CountersService.AddTogether(who.Resolve(context), counter, count, context.Controller);
         return ValueTask.CompletedTask;
     }
 

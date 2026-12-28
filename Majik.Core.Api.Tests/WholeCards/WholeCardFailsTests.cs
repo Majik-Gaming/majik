@@ -51,6 +51,15 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
             return;
         }
 
+        var reader = FamilyRegistry.LineFamily(family);
+        if (candidates.Count == 0 && reader.ClaimsNoCardYet
+            && FamilyRegistry.Audited.Single(audit => audit.Id == reader.Id).Proof is { SupportsLineRemoval: true } proof)
+        {
+            Assert.NotEmpty(proof.Cases);
+            Assert.Empty(await FamilyAudit.RegisteredLineRemovals(reader.Id));
+            return;
+        }
+
         if (NothingToRemove.TryGetValue(family, out var reason))
         {
             candidates.Should().BeEmpty($"{family} is excused because {reason}");
