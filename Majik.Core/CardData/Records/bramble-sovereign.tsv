@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bramble Sovereign	hash	f18521c5764a68e9	
+Bramble Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Dryad 4/4
+Bramble Sovereign	1	family:triggered(watched-event;Whenever another nontoken creature enters^ you may pay {1}{G}. If you do^ that creature's controller creates a token that's a copy of that creature.)	Whenever another nontoken creature enters, you may pay {1}{G}. If you do, that creature's controller creates a token that's a copy of that creature.

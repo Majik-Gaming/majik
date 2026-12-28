@@ -562,13 +562,12 @@ public sealed partial class PlayerDrawTriggerRulesTests
         var drawn = new Majik.Core.Events.CardDrawnEvent(card, game.Alice, 1);
         using var scope = game.Game.EnterScope();
         for (var i = 0; i < 512; i++) ability.Condition.Matches(drawn, ability);
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var matched = false;
-        for (var i = 0; i < 512; i++) matched |= ability.Condition.Matches(drawn, ability);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var i = 0; i < 512; i++) matched |= ability.Condition.Matches(drawn, ability);
+        }).AtMost(0);
         matched.Should().BeFalse();
-        bytes.Should().Be(0);
     }
 
     public static TheoryData<string, int> WholeCardsAtBothTables()

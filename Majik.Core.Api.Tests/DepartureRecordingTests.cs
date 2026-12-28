@@ -299,7 +299,7 @@ public sealed class DepartureRecordingTests
         var game = GameFacade.Create(FacadeSeats.Table(3)).Game;
         const int checksPerPass = 10_000;
         var passes = 0;
-        var delta = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < checksPerPass; i++)
             {
@@ -308,9 +308,8 @@ public sealed class DepartureRecordingTests
                     throw new InvalidOperationException("Empty drain yielded");
             }
             passes++;
-        });
+        }).AtMost(0);
 
-        Assert.Equal(0, delta);
         Assert.Equal(3 * checksPerPass * passes, game.LastDeparturePoint.Ordinal);
     }
 }

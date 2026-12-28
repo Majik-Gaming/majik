@@ -462,14 +462,14 @@ public sealed class GeneratedCheckLandsInAGameTests
         var move = new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
         var unchanged = 0;
 
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
+            unchanged = 0;
             for (var i = 0; i < 1_000; i++)
                 if (ReferenceEquals(replacement.Preview(move, []), move)) unchanged++;
-        });
+        }).AtMost(0);
 
-        unchanged.Should().Be(6_000);
-        bytes.Should().Be(0);
+        unchanged.Should().Be(1_000);
     }
 
     private static async Task<bool> PlayedTapped(string name, int seats, string[] lands)

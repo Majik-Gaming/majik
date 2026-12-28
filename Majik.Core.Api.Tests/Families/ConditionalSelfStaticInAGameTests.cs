@@ -524,12 +524,11 @@ public sealed class ConditionalSelfStaticInAGameTests
         using var scope = game.Game.EnterScope();
         foreach (var card in cards) ((Creature)card).GetEffectivePower();
 
-        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++)
                 foreach (var card in cards) ((Creature)card).GetEffectivePower();
-        });
+        }).AtMost(0);
 
-        allocated.Should().Be(0);
     }
 }

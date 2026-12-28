@@ -390,6 +390,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace(", investigate.", ", create a Treasure token.", StringComparison.Ordinal),
                 line.Replace("a Treasure token", "a Food token", StringComparison.Ordinal),
                 line.Replace("a Food token", "two Food tokens", StringComparison.Ordinal),
+                line.Replace("that creature's controller creates a token that's a copy", "create a token that's a copy",
+                    StringComparison.Ordinal),
                 line.Replace("tapped ", "", StringComparison.Ordinal),
                 Regex.Replace(line, @"you gain (\d+) life", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life"),
                 line.Replace("draw a card", "draw two cards", StringComparison.Ordinal),

@@ -1,0 +1,10 @@
+Majik.Core.Api.Tests/Families/ExileThenCopySpellGame.cs	Majik.Core.Api.Tests	class	Families.CopiesForOtherPlayersInAGameTests	-	Batched copies, exile replacements and stack copies
+Majik.Core.Api.Tests/Families/InstructionSpellProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Token-copy mutations are checked against the original board and target choices
+Majik.Core.Api.Tests/Families/SecondEffects/Games/ExileThenCopySecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Exile and copy interactions are declared and played
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/ExileThenCopyReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Exile and copy reads are catalogued
+Majik.Core.Api.Tests/Families/TokenCopySpellGame.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Target-player and target-permanent requests are played as distinct choices
+Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.BrambleSovereignCopiesInAGameTests	-	An entrant's controller creates the copy after a paid trigger
+Majik.Core.Api.Tests/Families/TriggeredRows/TokenCopyInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Creator wording combines with the events that name the original
+Majik.Core.Tests/Definitions/Cases/CopyCreatorCase.cs	Majik.Core.Tests	class	Definitions.DefinitionSchemaRoundTripTests	-	The creator selector and its target slot round-trip
+Majik.Core.Tests/Definitions/Cases/EffectDefCreateTokenCopiesCase.cs	Majik.Core.Tests	class	Definitions.DefinitionSchemaRoundTripTests	-	Token-copy instructions round-trip their optional creator
+Majik.Core.Tests/Definitions/Cases/EffectDefExileThenCopyCase.cs	Majik.Core.Tests	class	Definitions.DefinitionPackGuardTests	-	Exile followed by copying round-trips through the generated pack
