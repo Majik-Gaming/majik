@@ -1,29 +1,65 @@
 using System.Collections.Immutable;
 using System.Reflection;
+using System.Text;
 
 namespace Majik.Core.Definitions.Storage;
 
 internal sealed partial class DefinitionShape
 {
     private readonly DefinitionSchema _schema;
-    private readonly Route _route;
+    private readonly object?[] _defaults;
+    private readonly byte[][] _textNames;
+
+    // A reflection object of a type keeps every member that was ever listed of it, about 10 KB for a record. So the
+    // shape holds addresses, and the calls made from them only until the next collection: a card is read once.
+    private readonly nint _route;
+    private readonly nint[] _initializers;
+    private readonly WeakReference<Calls> _calls;
+
+    private sealed record Calls(ConstructorInvoker? Constructor, MethodInvoker? Factory, MethodInvoker[] Setters);
 
     private DefinitionShape(DefinitionSchema schema, Type type, ImmutableArray<Member> members, Route route)
     {
         _schema = schema;
         Type = type;
-        Members = members;
-        _route = route;
+        // Only the writer takes values apart, and it uses the full schema.
+        Members = schema.IsFull ? members : [.. members.Select(m => m with { Property = null })];
+        Scalar = BindScalar();
+        _textNames = members.Select(m => Encoding.UTF8.GetBytes(m.TextName)).ToArray();
+        _defaults = route.Parameters.Select(p => p.HasDefaultValue ? p.DefaultValue : null).ToArray();
+        _route = route.Method.MethodHandle.Value;
+        _initializers = members.Skip(_defaults.Length).Select(m => m.Property!.SetMethod!.MethodHandle.Value).ToArray();
+        _calls = new(MakeCalls());
+    }
+
+    private Calls CurrentCalls()
+    {
+        if (!_calls.TryGetTarget(out var calls))
+            _calls.SetTarget(calls = MakeCalls());
+        return calls;
+    }
+
+    private Calls MakeCalls()
+    {
+        var route = Method(_route);
+        return new(route is ConstructorInfo constructor ? ConstructorInvoker.Create(constructor) : null,
+            route is MethodInfo ? MethodInvoker.Create(route) : null,
+            Array.ConvertAll(_initializers, setter => MethodInvoker.Create(Method(setter))));
+
+        MethodBase Method(nint address) => MethodBase.GetMethodFromHandle(RuntimeMethodHandle.FromIntPtr(address), Type.TypeHandle)!;
     }
 
     internal Type Type { get; }
     internal string Tag => DefinitionSchema.Tag(Type);
+    internal Member? Scalar { get; }
 
     /// <summary>The constructor's or factory's parameters in their order, then the init members in ordinal order.</summary>
     internal ImmutableArray<Member> Members { get; }
 
     internal object?[] TakeApart(object value)
     {
+        if (!_schema.IsFull)
+            throw DefinitionSchema.Error(Type, "a reader's schema takes no value apart; use the full one");
         if (value.GetType() != Type)
             throw DefinitionSchema.Error(Type, $"expected this exact shape, got {value.GetType().FullName}");
         return [.. Members.Select(m => m.Property!.GetValue(value))];
@@ -37,13 +73,14 @@ internal sealed partial class DefinitionShape
         for (var i = 0; i < parts.Count; i++)
             _schema.CheckValue(Members[i].Type, parts[i]);
 
-        var value = Create(parts);
-        foreach (var index in _route.Initializers)
+        var calls = CurrentCalls();
+        var value = InvokeRoute(calls, parts.Take(_defaults.Length).ToArray());
+        for (var i = _defaults.Length; i < Members.Length; i++)
         {
-            var member = Members[index];
+            var member = Members[i];
             if (member.IsRequired || explicitMembers?.Contains(member.Name) == true
-                || !Equals(parts[index], member.Property!.GetValue(value)))
-                member.Property!.SetMethod!.Invoke(value, Invoke, null, [parts[index]], null);
+                || !Equals(parts[i], member.Property!.GetValue(value)))
+                calls.Setters[i - _defaults.Length].Invoke(value, parts[i]);
         }
         return value;
     }
@@ -51,32 +88,41 @@ internal sealed partial class DefinitionShape
     /// <summary>Constructs from supplied members, using each optional parameter or init property's own default.</summary>
     internal object Construct(IReadOnlyDictionary<string, object?> supplied)
     {
+        var parts = new object?[Members.Length];
+        Span<long> offsets = stackalloc long[Members.Length];
+        offsets.Clear();
         foreach (var (name, value) in supplied)
         {
-            var member = Members.FirstOrDefault(m => m.Name == name)
-                ?? throw DefinitionSchema.Error(Type, $"unknown member {name}");
-            _schema.CheckValue(member.Type, value);
+            var index = 0;
+            while (index < Members.Length && Members[index].Name != name)
+                index++;
+            if (index == Members.Length)
+                throw DefinitionSchema.Error(Type, $"unknown member {name}");
+            _schema.CheckValue(Members[index].Type, value);
+            parts[index] = value;
+            offsets[index] = 1;
         }
+        for (var i = 0; i < Members.Length; i++)
+            if (offsets[i] == 0 && !Members[i].Optional)
+                throw DefinitionSchema.Error(Type, $"missing member {Members[i].Name}");
+        return Construct(parts, offsets);
+    }
 
-        var parameters = _route.Method.GetParameters();
-        var args = new object?[parameters.Length];
-        for (var i = 0; i < args.Length; i++)
-        {
-            var member = Members[_route.ParameterMembers[i]];
-            if (!supplied.TryGetValue(member.Name, out args[i]))
-                args[i] = parameters[i].HasDefaultValue ? parameters[i].DefaultValue
-                    : throw DefinitionSchema.Error(Type, $"missing member {member.Name}");
-        }
+    // Offset + 1 marks a supplied member, even if its value is null. The envelope
+    // supplies omitted card names, which are always required members.
+    internal object Construct(Span<object?> parts, ReadOnlySpan<long> offsets)
+    {
+        for (var i = 0; i < _defaults.Length; i++)
+            if (Members[i].Optional && (offsets.IsEmpty || offsets[i] == 0))
+                parts[i] = _defaults[i];
 
-        var result = InvokeRoute(args);
-        foreach (var i in _route.Initializers)
-        {
-            var member = Members[i];
-            if (supplied.TryGetValue(member.Name, out var value))
-                member.Property!.SetMethod!.Invoke(result, Invoke, null, [value], null);
-            else if (member.IsRequired)
-                throw DefinitionSchema.Error(Type, $"missing member {member.Name}");
-        }
+        var calls = CurrentCalls();
+        var result = InvokeRoute(calls, parts[.._defaults.Length]);
+        if (result.GetType() != Type)
+            _schema.CheckValue(Type, result);
+        for (var i = _defaults.Length; i < Members.Length; i++)
+            if (Members[i].IsRequired || !offsets.IsEmpty && offsets[i] != 0)
+                calls.Setters[i - _defaults.Length].Invoke(result, parts[i]);
         return result;
     }
 
@@ -84,40 +130,34 @@ internal sealed partial class DefinitionShape
     internal IReadOnlyDictionary<string, object?> Defaults(IReadOnlyList<object?> parts)
     {
         var defaults = new Dictionary<string, object?>(StringComparer.Ordinal);
-        var parameters = _route.Method.GetParameters();
-        for (var i = 0; i < parameters.Length; i++)
+        for (var i = 0; i < _defaults.Length; i++)
         {
-            var parameter = parameters[i];
-            if (!parameter.HasDefaultValue)
+            if (!Members[i].Optional)
                 continue;
-            var index = _route.ParameterMembers[i];
             var omitted = parts.ToArray();
-            // Reflection uses null for an optional struct parameter with a C# default expression.
-            omitted[index] = parameter.DefaultValue;
+            omitted[i] = _defaults[i];
             try
             {
                 var baseline = Create(omitted);
-                defaults.Add(Members[index].Name, Members[index].Property!.GetValue(baseline));
+                defaults.Add(Members[i].Name, Members[i].Property!.GetValue(baseline));
             }
             catch (ArgumentException)
             {
                 // The constructor requires this value in combination with the other supplied members.
             }
         }
-        if (_route.Initializers.Any(i => !Members[i].IsRequired))
+        if (Members.Skip(_defaults.Length).Any(m => m.Optional))
         {
             var baseline = Create(parts);
-            foreach (var i in _route.Initializers.Where(i => !Members[i].IsRequired))
-                defaults.Add(Members[i].Name, Members[i].Property!.GetValue(baseline));
+            foreach (var member in Members.Skip(_defaults.Length).Where(m => m.Optional))
+                defaults.Add(member.Name, member.Property!.GetValue(baseline));
         }
         return defaults;
     }
 
-    private object Create(IReadOnlyList<object?> parts) =>
-        InvokeRoute([.. _route.ParameterMembers.Select(i => parts[i])]);
+    private object Create(IReadOnlyList<object?> parts) => InvokeRoute(CurrentCalls(), parts.Take(_defaults.Length).ToArray());
 
-    private object InvokeRoute(object?[] args) => _route.Method is ConstructorInfo constructor
-        ? constructor.Invoke(Invoke, null, args, null)
-        : _route.Method.Invoke(null, Invoke, null, args, null)
-            ?? throw DefinitionSchema.Error(Type, "the definition factory returned null");
+    private object InvokeRoute(Calls calls, Span<object?> args) => calls.Constructor is { } constructor
+        ? constructor.Invoke(args)
+        : calls.Factory!.Invoke(null, args) ?? throw DefinitionSchema.Error(Type, "the definition factory returned null");
 }

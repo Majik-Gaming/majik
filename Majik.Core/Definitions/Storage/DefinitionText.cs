@@ -7,8 +7,12 @@ namespace Majik.Core.Definitions.Storage;
 internal static partial class DefinitionText
 {
     internal static CardDefinition Read(ReadOnlySpan<byte> bytes, string classKey, string name) =>
-        (CardDefinition)ReadDocument(bytes, Schema, typeof(CardDefinition), name, classKey)!;
+        Read(bytes, classKey, name, DefinitionSchema.ForRead);
 
+    internal static CardDefinition Read(ReadOnlySpan<byte> bytes, string classKey, string name, DefinitionSchema schema) =>
+        (CardDefinition)ReadDocument(bytes, schema, typeof(CardDefinition), name, classKey)!;
+
+    // A standalone test value can supply any root slot, so use the audited roster by default.
     internal static object? ReadValue(ReadOnlySpan<byte> bytes, Type slot, DefinitionSchema? schema = null) =>
         ReadDocument(bytes, schema ?? Schema, slot, slot.Name, null);
 
@@ -46,17 +50,17 @@ internal static partial class DefinitionText
             if (hasEnvelope)
             {
                 Require(JsonTokenType.StartObject, "a definition envelope");
-                Header("version");
+                Header("version", "version"u8);
                 if (_json.TokenType != JsonTokenType.Number || !_json.TryGetInt32(out var version) || version != Version)
                     throw Problem($"expected definition format version {Version}");
                 Pop();
-                Header("classKey");
+                Header("classKey", "classKey"u8);
                 ExactString(classKey!);
                 Pop();
-                Header("name");
+                Header("name", "name"u8);
                 ExactString(name);
                 Pop();
-                Header("definition");
+                Header("definition", "definition"u8);
                 Pop();
             }
 
@@ -73,19 +77,22 @@ internal static partial class DefinitionText
             return value;
         }
 
-        private void Header(string key)
+        private void Header(string key, ReadOnlySpan<byte> utf8)
         {
             _path.Add((key, 0));
             Next();
-            if (_json.TokenType != JsonTokenType.PropertyName || !_json.ValueTextEquals(key))
+            if (_json.TokenType != JsonTokenType.PropertyName || !_json.ValueTextEquals(utf8))
                 throw Problem($"expected the '{key}' member");
             Next();
         }
 
         private void ExactString(string expected)
         {
-            if (String() != expected)
+            if (_json.TokenType != JsonTokenType.String || !_json.ValueTextEquals(expected))
+            {
+                String(); // Preserve the diagnostic for non-strings and malformed string data.
                 throw Problem($"expected '{expected}'");
+            }
         }
 
         private object? Value(Type slot, bool allowsNull)
@@ -111,8 +118,8 @@ internal static partial class DefinitionText
             if (DefinitionValues.IsScalar(slot))
                 throw Problem($"expected {Expected(slot)}, got {_json.TokenType}");
 
-            if (DefinitionValues.Components(slot) is { } components)
-                return Collection(slot, components);
+            if (schema.CollectionOf(slot) is { } collection)
+                return Collection(collection);
             var wireType = _json.TokenType switch
             {
                 JsonTokenType.String => typeof(string),
@@ -124,7 +131,7 @@ internal static partial class DefinitionText
                 var shape = schema.Get(compact);
                 var offset = _json.TokenStartIndex;
                 var value = Value(wireType, allowsNull: false);
-                return Construct(shape, new() { [shape.Scalar!.Name] = value }, offset, null);
+                return Construct(shape, [value], offset, [offset + 1]);
             }
             return ReadRecord(slot);
         }
@@ -139,13 +146,14 @@ internal static partial class DefinitionText
 
         private object ReadEnum(Type type)
         {
-            if (_json.TokenType != JsonTokenType.StartArray || !type.IsDefined(typeof(FlagsAttribute), false))
-                return Enum.Parse(type, EnumName(type));
+            var symbols = schema.EnumOf(type);
+            if (_json.TokenType != JsonTokenType.StartArray || !symbols.Flags)
+                return EnumName(type, symbols).Value;
 
             var names = new HashSet<string>(StringComparer.Ordinal);
             while (NextItem(names.Count, JsonTokenType.EndArray))
             {
-                var symbol = EnumName(type);
+                var symbol = EnumName(type, symbols).Name;
                 if (!names.Add(symbol))
                     throw Problem($"repeated {type.Name} flag '{symbol}'");
                 Pop();
@@ -153,98 +161,111 @@ internal static partial class DefinitionText
             return names.Count == 0 ? Enum.ToObject(type, 0) : Enum.Parse(type, string.Join(", ", names));
         }
 
-        private string EnumName(Type type)
+        private DefinitionValues.EnumSymbols.Symbol EnumName(Type type, DefinitionValues.EnumSymbols symbols)
         {
-            Require(JsonTokenType.String, $"a named {type.Name} value");
+            if (_json.TokenType != JsonTokenType.String)
+                throw Problem($"expected a named {type.Name} value, got {_json.TokenType}");
+            if (symbols.Find(ref _json) is { } name)
+                return name;
             var symbol = String();
-            return Enum.IsDefined(type, symbol) ? symbol
-                : throw Problem($"expected a named {type.Name} value, got '{symbol}'"
-                    + DefinitionSchema.DidYouMean(symbol, Enum.GetNames(type)));
+            throw Problem($"expected a named {type.Name} value, got '{symbol}'"
+                + DefinitionSchema.DidYouMean(symbol, Enum.GetNames(type)));
         }
 
-        private object Collection(Type type, Type[] components)
+        private object Collection(DefinitionValues.Collection collection)
         {
-            if (type.GetGenericTypeDefinition() == typeof(System.Collections.Immutable.ImmutableArray<>)
-                && _json.TokenType == JsonTokenType.String && String() == DefaultArray)
-                return DefinitionValues.Collect(type, null);
+            if (collection.IsArray && _json.TokenType == JsonTokenType.String)
+            {
+                if (_json.ValueTextEquals(DefaultArray))
+                    return collection.Collect(null);
+                String(); // Preserve the diagnostic for malformed string data.
+            }
 
-            Require(JsonTokenType.StartArray, $"a list of {components[0].Name}");
+            var components = collection.Components;
+            if (_json.TokenType != JsonTokenType.StartArray)
+                throw Problem($"expected a list of {components[0].Name}, got {_json.TokenType}");
             var items = new List<object?>();
-            var set = type.GetGenericTypeDefinition() == typeof(System.Collections.Immutable.ImmutableHashSet<>);
             while (NextItem(items.Count, JsonTokenType.EndArray))
             {
                 if (components.Length > 1 && items.Count >= components.Length)
                     throw Problem($"expected exactly {components.Length} items");
                 var item = Value(components.Length == 1 ? components[0] : components[items.Count], allowsNull: false);
-                if (set && items.Contains(item))
+                if (collection.IsSet && items.Contains(item))
                     throw Problem("expected a distinct set item");
                 items.Add(item);
                 Pop();
             }
             if (components.Length > 1 && items.Count != components.Length)
                 throw Problem($"expected exactly {components.Length} items");
-            return DefinitionValues.Collect(type, items.ToArray());
+            return collection.Collect(items);
         }
 
         private object ReadRecord(Type slot)
         {
             var offset = _json.TokenStartIndex;
             if (_json.TokenType == JsonTokenType.String)
-                return Construct(schema.Get(schema.Resolve(slot, String())), new(), offset, null);
+            {
+                var tagged = schema.Get(schema.Resolve(slot, ref _json));
+                return Construct(tagged, tagged.Members.IsEmpty ? [] : new object?[tagged.Members.Length], offset, []);
+            }
 
-            Require(JsonTokenType.StartObject, $"an object or tag for {slot.Name}");
+            if (_json.TokenType != JsonTokenType.StartObject)
+                throw Problem($"expected an object or tag for {slot.Name}, got {_json.TokenType}");
             Next();
             Type type;
             if (_json.TokenType == JsonTokenType.PropertyName && _json.ValueTextEquals(TagMember))
             {
                 Next();
-                type = schema.Resolve(slot, String());
+                Require(JsonTokenType.String, "a string");
+                type = schema.Resolve(slot, ref _json);
                 Next();
             }
             else
                 type = schema.IsRecord(slot) ? slot : throw Problem($"expected '{TagMember}' for {slot.Name}");
 
             var shape = schema.Get(type);
-            var parts = new Dictionary<string, object?>(shape.Members.Length, StringComparer.Ordinal);
-            var offsets = new long[shape.Members.Length];
+            var parts = shape.Members.IsEmpty ? [] : new object?[shape.Members.Length];
+            Span<long> offsets = stackalloc long[parts.Length];
+            offsets.Clear();
             while (_json.TokenType != JsonTokenType.EndObject)
             {
                 Require(JsonTokenType.PropertyName, "a member name");
-                var key = _json.GetString()!;
-                _path.Add((key, 0));
-                var index = shape.TextMemberIndex(key);
+                var index = shape.TextMemberIndex(ref _json);
                 if (index < 0)
-                    throw Problem($"unknown member of {type.Name}; expected {string.Join(", ", shape.Members.Select(m => m.TextName))}");
+                    throw Problem($"unknown member of {type.Name}; expected {string.Join(", ", shape.Members.Select(m => m.TextName))}",
+                        member: _json.GetString());
                 var member = shape.Members[index];
-                if (!parts.TryAdd(member.Name, null))
+                _path.Add((member.TextName, 0));
+                if (offsets[index] != 0)
                     throw Problem("repeated member");
                 Next();
-                offsets[index] = _json.TokenStartIndex;
-                parts[member.Name] = Value(member.Type, member.AllowsNull);
+                offsets[index] = _json.TokenStartIndex + 1;
+                parts[index] = Value(member.Type, member.AllowsNull);
                 Pop();
                 Next();
             }
             return Construct(shape, parts, offset, offsets);
         }
 
-        private object Construct(DefinitionShape shape, Dictionary<string, object?> parts, long offset, long[]? offsets)
+        private object Construct(DefinitionShape shape, scoped Span<object?> parts, long offset, scoped ReadOnlySpan<long> offsets)
         {
-            foreach (var member in shape.Members)
+            for (var i = 0; i < parts.Length; i++)
             {
-                if (parts.ContainsKey(member.Name))
+                if (!offsets.IsEmpty && offsets[i] != 0)
                     continue;
+                var member = shape.Members[i];
                 if (hasEnvelope && member.UsesCardName)
-                    parts.Add(member.Name, name);
+                    parts[i] = name;
                 else if (!member.Optional)
                     throw Problem("expected a required member", member: member.TextName);
             }
 
-            try { return shape.Construct(parts); }
+            try { return shape.Construct(parts, offsets); }
             catch (Exception error)
             {
                 // Any record's constructor runs here. Whatever it throws, the message names the card and the member.
                 var index = error is ArgumentException argument ? shape.TextMemberIndex(argument.ParamName) : -1;
-                throw Problem(error.Message, index >= 0 && offsets?[index] is > 0 ? offsets[index] : offset,
+                throw Problem(error.Message, index >= 0 && !offsets.IsEmpty && offsets[index] != 0 ? offsets[index] - 1 : offset,
                     index >= 0 ? shape.Members[index].TextName : null, error);
             }
         }
