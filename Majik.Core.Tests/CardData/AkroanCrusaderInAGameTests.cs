@@ -28,7 +28,7 @@ public sealed class AkroanCrusaderInAGameTests
         game.Place(game.Alice, "Forest", ZoneType.Library);
         await Cast(game, game.Alice, "Opt", "U");
         await game.ResolveAsync();
-        Assert.Empty(game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(card => card.IsToken));
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.GetCards().OfType<Creature>(), card => card.IsToken);
 
         await Cast(game, game.Alice, "Giant Growth", "G", hero);
         using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);

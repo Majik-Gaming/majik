@@ -5,4 +5,5 @@ Majik.Core.Api.Tests/Families/TriggeredRows/CastAtTargetGame.cs	Majik.Core.Api.T
 Majik.Core/Players/Agents/CastJudge.CastTargets.cs	Majik.Core.Api.Tests	class	Families.CastAtTargetsInAGameTests	-	Both agents choose the source of a reward.
 Majik.Core.Api.Tests/Families/CastAtTargetsReleaseInAGameTests.cs	Majik.Core.Api.Tests	class	Families.CastAtTargetsReleaseInAGameTests	-	Seeded four-seat games for released cast rewards.
 Majik.Core.Tests/CardData/AkroanCrusaderInAGameTests.cs	Majik.Core.Tests	class	CardData.AkroanCrusaderInAGameTests	-	Printed heroic behavior on the generated definition.
+Majik.Core/CardData/Factories/LeylineOfResonanceFactory.cs	Majik.Core.Tests	class	CardData.Factories.LeylineOfResonanceFactoryTests	-	The legacy Leyline uses the shared cast trigger.
 Majik.Core.Tests/Multiplayer/CastTargetsThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.CastTargetsThreeSeatTests	-	Both opponents and their permanent choices at three seats.
