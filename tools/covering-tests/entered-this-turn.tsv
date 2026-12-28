@@ -13,3 +13,5 @@ Majik.Core.Api.Tests/Families/RecentEntrantDrawInAGameTests.cs	Majik.Core.Api.Te
 Majik.Core.Api.Tests/Families/RecentEntryManaInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentEntryManaInAGameTests	-	Entry and control as alternatives to activate mana
 Majik.Core.Api.Tests/Families/RecentSourceKeywordsInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentSourceKeywordsInAGameTests	-	Entry-conditioned keywords for a group or an attachment
 Majik.Core.Api.Tests/Families/RecentEntrantPowerManaInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantPowerManaInAGameTests	-	Mana production from the current power of recent entrants
+Majik.Core/Players/Agents/RecentCounterActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantBotsInAGameTests	-	Both bots give counters to recent entrants only when their own side gains
+Majik.Core.Api.Tests/Families/RecentEntrantBotsInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantBotsInAGameTests	-	Which side the cards that read recent entries serve
