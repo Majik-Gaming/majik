@@ -1,0 +1,5 @@
+card	line	proved by	text
+Palladia-Mors	hash	e853e1b3601a2ca4	
+Palladia-Mors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{G}{G}{W}{W} Legendary Creature — Elder Dragon 7/7
+Palladia-Mors	1	family:combat-keyword(flying;trample)	Flying, trample
+Palladia-Mors	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {R}{G}{W}.)	At the beginning of your upkeep, sacrifice Palladia-Mors unless you pay {R}{G}{W}.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thran War Machine	hash	996f6bf641d82f9f	
+Thran War Machine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 4/5
+Thran War Machine	1	family:echo({4})	Echo {4}
+Thran War Machine	2	family:attack-each-combat(this)	This creature attacks each combat if able.

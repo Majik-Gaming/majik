@@ -455,6 +455,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("double the number of +1/+1 counters", "double the number of charge counters", StringComparison.Ordinal),
                 line.Replace("target permanent", "target creature", StringComparison.Ordinal),
                 line.Replace("target creature.", "target permanent.", StringComparison.Ordinal),
+                Regex.Replace(line, @" unless you pay (\{[^}]+\})", " unless you pay {1}$1"),
             ];
             return changed.Where(mutant => mutant != line).Distinct(StringComparer.Ordinal);
         }

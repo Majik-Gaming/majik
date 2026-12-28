@@ -749,8 +749,7 @@ public class Permanent : Card
         Majik.Core.Zones.Zone held, Majik.Core.Players.Player previous, Majik.Core.Players.Player controller)
     {
         State.ControlChangeCount++;
-        if (controller.Game?.TracksUpkeepControl == true) State.ControlAcquiredAtUpkeep = controller.UpkeepSerial;
-        State.ControlWasLostBy(previous);
+        State.ControlWasLostBy(previous, controller.Game?.TracksUpkeepControl == true ? controller.UpkeepSerial : 0);
         held.HandOver(this, (Majik.Core.Zones.Zone)controller.Zones.Battlefield);
         // CR 702.75a — whoever has controlled it may look at what it hid.
         ControllerMayLookAtItsHiddenCards(controller);

@@ -28,6 +28,7 @@ internal sealed class SacrificeReturnFromGraveyardSpellRow : SpellInstructionRow
     internal override bool Accepts(SpellDef spell) =>
         spell is { Targets.Count: 0, Effect: EffectDef.MayPay
         {
+            Form: EffectDef.PaymentForm.IfPaid, Who: null, Otherwise: null,
             Price: CostDef.Sacrifice price,
             Paid: EffectDef.ReturnFromGraveyard
             {

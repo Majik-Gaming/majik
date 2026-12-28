@@ -64,7 +64,7 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => Paid?.Intent ?? BotIntent.None;
 
-        internal override string? SelfWords => Then.SelfWords;
+        internal override string? SelfWords => Paid?.SelfWords ?? Otherwise?.SelfWords;
 
         internal override bool ReadsAnnouncedX =>
             (!ChoosesX && Paid?.ReadsAnnouncedX == true) || Otherwise?.ReadsAnnouncedX == true;
@@ -97,7 +97,10 @@ public abstract partial record EffectDef
             Write(writer, Paid?.SourceIn(writer), Otherwise?.SourceIn(writer));
 
         internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) =>
-            Write(writer, Paid?.SourceInCastTrigger(writer), Otherwise?.SourceInCastTrigger(writer));
+            Write(writer, InCast(Paid, writer), InCast(Otherwise, writer));
+
+        private static string? InCast(EffectDef? arm, DefinitionSourceWriter writer) => arm?.CopiesTriggeringCast == true
+            ? arm.SourceInCastTrigger(writer) : arm?.SourceIn(writer);
 
         private string? Write(DefinitionSourceWriter writer, string? then, string? otherwise)
         {

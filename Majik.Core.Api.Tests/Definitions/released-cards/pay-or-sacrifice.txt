@@ -14,6 +14,7 @@ Dragon Tyrant
 Drifting Djinn
 Extruder
 Flamecore Elemental
+Gateway Plaza
 Ghitu Slinger
 Goblin Marshal
 Goblin Patrol
@@ -30,6 +31,7 @@ Keldon Champion
 Keldon Vandals
 Lightning Dragon
 Melancholy
+Mogg War Marshal
 Molting Harpy
 Multani's Acolyte
 Orcish Hellraiser
@@ -39,6 +41,7 @@ Pit Raptor
 Pouncing Jaguar
 Radiant's Dragoons
 Ring of Gix
+Rupture Spire
 School of Piranha
 Shivan Raptor
 Simian Grunts
@@ -50,6 +53,7 @@ Thirst
 Thran War Machine
 Ticking Gnomes
 Timbermare
+Transguild Promenade
 Uktabi Drake
 Urza's Blueprints
 Vaevictis Asmadi

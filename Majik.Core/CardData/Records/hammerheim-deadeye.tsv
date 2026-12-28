@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hammerheim Deadeye	hash	8b710c889758b781	
+Hammerheim Deadeye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Giant Warrior 3/3
+Hammerheim Deadeye	1	family:echo({5}{R})	Echo {5}{R}
+Hammerheim Deadeye	2	family:triggered(watched-event;When ~ enters^ destroy target creature with flying.)	When this creature enters, destroy target creature with flying.

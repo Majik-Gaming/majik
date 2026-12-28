@@ -2,6 +2,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -26,6 +27,7 @@ public sealed class SacrificeUnlessInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [ProvesKeywordMechanism(Majik.Core.Abilities.KeywordEnforcement.BinderTrigger, "Mogg War Marshal", "Echo")]
     public async Task PaidEchoAsksTheNewController(int seats)
     {
         var owner = new Seat(Hand: ["Mogg War Marshal"], Battlefield: ["Mountain", "Mountain"]);

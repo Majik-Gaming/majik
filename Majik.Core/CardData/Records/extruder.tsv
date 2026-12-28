@@ -1,0 +1,5 @@
+card	line	proved by	text
+Extruder	hash	6febc6002f80856a	
+Extruder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Juggernaut 4/3
+Extruder	1	family:echo({4})	Echo {4}
+Extruder	2	family:put-counters-activation(Sacrifice an artifact;1;target creature)	Sacrifice an artifact: Put a +1/+1 counter on target creature.

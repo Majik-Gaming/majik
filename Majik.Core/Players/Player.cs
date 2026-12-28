@@ -668,7 +668,13 @@ public class Player
     /// <summary>CR 702.179e. This player's speed is 4.</summary>
     public bool HasMaxSpeed => Speed == 4;
 
-    internal int? LastSpeedTriggerTurn { get; set; }
+    // Turn numbers are nonnegative. Keep both turn stamps in the space a nullable turn used.
+    private int _lastSpeedTriggerTurn = -1;
+    internal int? LastSpeedTriggerTurn
+    {
+        get => _lastSpeedTriggerTurn < 0 ? null : _lastSpeedTriggerTurn;
+        set => _lastSpeedTriggerTurn = value ?? -1;
+    }
     internal int UpkeepSerial { get; set; }
 
     [NotCopied(CopyRule.Transient, "Only used before the player is seated in a game (#4576).")]
