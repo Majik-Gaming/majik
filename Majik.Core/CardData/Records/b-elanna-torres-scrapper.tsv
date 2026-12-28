@@ -1,0 +1,5 @@
+card	line	proved by	text
+B'Elanna Torres, Scrapper	hash	89bc1df87c17fc65	
+B'Elanna Torres, Scrapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Klingon Human Artificer 2/2
+B'Elanna Torres, Scrapper	1	family:combat-keyword(vigilance;trample)	Vigilance, trample
+B'Elanna Torres, Scrapper	2	family:activated-optional-top-reveal(;{2}%2C {T}: Surveil 2%2C then you may reveal the top card of your library. If an artifact card is revealed this way%2C draw a card. If you don't draw a card this way%2C put two +1/+1 counters on B'Elanna Torres.)	{2}, {T}: Surveil 2, then you may reveal the top card of your library. If an artifact card is revealed this way, draw a card. If you don't draw a card this way, put two +1/+1 counters on B'Elanna Torres.

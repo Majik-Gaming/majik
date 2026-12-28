@@ -90,6 +90,7 @@ public static class OptionalTriggerBinder
                 or EffectDef.DiscardThenDrawThatMany { AsksToDiscardHand: true }
                 or EffectDef.MayPutFromHand or EffectDef.HandEntryWithEndStep
                 or EffectDef.OptionalBehold or EffectDef.PutOwnedCommander { Optional: true }
+                or EffectDef.RevealTopIf { Before: null, LookFirst: false }
                 or EffectDef.ReselectAttack or EffectDef.MayPay or EffectDef.CastLesserSharedTypeFromHand,
         };
 

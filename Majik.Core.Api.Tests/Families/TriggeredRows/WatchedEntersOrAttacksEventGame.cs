@@ -16,8 +16,8 @@ internal sealed class WatchedEntersOrAttacksEventGame : TriggerEventGame
     internal override bool ItNamesSource => false;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is CounterThenRevealFirstLandInstructionGame ? null
-            : "CR 603.2c, 608.2c: these games prove the ordered counter and reveal instruction on each watched permanent.";
+        then is CounterThenRevealFirstLandInstructionGame or OptionalTopRevealLifeLossInstructionGame ? null
+            : "CR 603.2c, 608.2c: these games prove the ordered counter and reveal instruction and the optional top-card reveal.";
 
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
         CauseHalf(0, game, you, source, head, watch);

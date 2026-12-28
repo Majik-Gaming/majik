@@ -42,7 +42,10 @@ public sealed class TransformingInAGameTests
         game.SetTurn(game.Bob);
         game.Script(game.Bob).QueueYesNo(reveal);
         await game.BeginStepAsync(StepStateType.Upkeep);
-        revealed.Select(e => e.Card).Should().Equal(reveal ? [top] : []);
+        var look = revealed.Where(e => e.Viewers is not null).Should().ContainSingle().Subject;
+        look.Card.Should().BeSameAs(top);
+        look.Viewers.Should().Equal(game.Bob);
+        revealed.Where(e => e.Viewers is null).Select(e => e.Card).Should().Equal(reveal ? [top] : []);
         changed.Select(e => e.Permanent).Should().Equal(transforms ? [delver] : []);
         delver.MdfcState!.TransformCount.Should().Be(transforms ? 1 : 0);
         delver.GetEffectiveName().Should().Be(transforms ? "Insectile Aberration" : "Delver of Secrets");
