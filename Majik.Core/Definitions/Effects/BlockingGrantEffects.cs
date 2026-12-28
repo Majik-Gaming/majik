@@ -15,7 +15,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
-    public sealed record PutCounters(Affected Who, CounterType Counter, int Count) : EffectDef
+    public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
         internal override Referent NextReferent => Who.AsAntecedent;
 
@@ -23,7 +23,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Who.SourceIn(writer) is { } who
             ? writer.Using("Majik.Core.Counters", $"new EffectDef.PutCounters({who}, "
-                + $"{CardText.Families.PutCountersEffectFamily.SourceOf(Counter)}, {DefinitionLiterals.Number(Count)})")
+                + $"{CardText.Families.PutCountersEffectFamily.SourceOf(Counter)}, {DefinitionLiterals.Number(Count)}"
+                + (IsSupport ? ", IsSupport: true)" : ")"))
             : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expedition Raptor	hash	8ee42d79d87442d1	
+Expedition Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Bird 2/2
+Expedition Raptor	1	family:combat-keyword(flying)	Flying
+Expedition Raptor	2	family:triggered(watched-event;When ~ enters^ support 2.)	When this creature enters, support 2.

@@ -137,7 +137,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     private static int NumberOf(string word) =>
         Array.IndexOf(MoreNumbers, word) is >= 0 and var more ? 6 + more : LineText.NumberOf(word);
 
-    private static string? NumberWord(int n) =>
+    internal static string? NumberWord(int n) =>
         n >= 6 && n - 6 < MoreNumbers.Length ? MoreNumbers[n - 6] : LineText.NumberWord(n);
 
     private const string AndOr = " and/or ";

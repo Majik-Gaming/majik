@@ -76,7 +76,13 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || StaticGrantLinesInAGameTests.SelectsAura(card);
 
     internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
-        or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker";
+        or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker" || SupportsOnEntry(name);
+
+    private static bool SupportsOnEntry(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } row
+        && GeneratedCardInventory.Contains(name)
+        && PrintedLines.Of(row) is [_, { Text: "Enchant creature" }, { Text: "Enchanted creature can't attack or block." }, var support]
+        && support.Text.StartsWith("When this Aura enters, support ", StringComparison.Ordinal);
 
     [Fact]
     public void TheExactEnchantReadingUsesOnlyAnOrdinaryAuraParagraph()
@@ -100,7 +106,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         Assert.Null(family.Read(seeker, "Enchant creature. Draw a card."));
         Assert.Null(family.Read(seeker, "Create a token with \"Enchant creature\"."));
         Assert.Null(family.Read(EmbeddedCardRepository.Shared.GetByName("Convulsing Licid"), "Enchant creature"));
-        Assert.All(new[] { "Captured by Lagacs", "Convulsing Licid", "Hot Soup" },
+        Assert.All(new[] { "Convulsing Licid", "Hot Soup" },
             card => Assert.False(CardImplementation.IsPlayable(card, out _)));
     }
 
@@ -153,7 +159,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     }
 
     private static bool StopsAttackingAndBlocking(string name) =>
-        name is "Bound in Silence" or "Detained by Legionnaires" or "Luminous Bonds" or "Pious Interdiction";
+        name is "Bound in Silence" or "Detained by Legionnaires" or "Luminous Bonds" or "Pious Interdiction" || SupportsOnEntry(name);
 
     internal static async Task PlayReading(string name, Variant variant, bool omitLine = false, bool textRoute = false)
     {
@@ -163,6 +169,11 @@ public sealed class AttachedCombatRestrictionInAGameTests
         var attacker = Put(game, table.You, "Hill Giant");
         var blocked = Put(game, table.Foe, "Grizzly Bears");
         var host = stopsCombat ? blocked : attacker;
+        if (SupportsOnEntry(name))
+        {
+            game.Script(table.Owner).OtherTargets = _ => [];
+            game.Script(table.You).OtherTargets = _ => [];
+        }
         var aura = PlaceAura(game, table, name, host, textRoute);
         await game.ResolveAsync();
         if (omitLine) game.Services.Effects.Register(AbilityEffects.LoseAll(aura));

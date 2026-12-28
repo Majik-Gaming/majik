@@ -242,6 +242,8 @@ public sealed class TriggeredMayInventoryTests
         if (line.EndsWith(", " + GroupedDamageHandEntryRow.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line.StartsWith("At the beginning of combat on your turn, you may sacrifice ", StringComparison.Ordinal))
             return Drive.Battlefield;
+        if (line.StartsWith("At the beginning of combat on your turn, you may pay ", StringComparison.Ordinal)
+            && line.Contains(". If you do, support ", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
         if (line.StartsWith("Whenever a Dragon you control enters, you may have ", StringComparison.Ordinal))
             return Drive.DragonEntersWithBattlefieldSource;

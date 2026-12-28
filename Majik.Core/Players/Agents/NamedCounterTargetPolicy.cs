@@ -50,6 +50,7 @@ public static class NamedCounterTargetPolicy
     public static IReadOnlyList<object>? Pick(Player self, TargetRequest request)
     {
         if (DoubleCountersPolicy.Pick(self, request) is { } doubled) return doubled;
+        if (BoundedCounterTargetPolicy.Pick(self, request) is { } bounded) return bounded;
         if (MarkerAt(request.Effect, request.RequirementIndex) is not { } put) return null;
         Permanent? best = null;
         var bestValue = 0;

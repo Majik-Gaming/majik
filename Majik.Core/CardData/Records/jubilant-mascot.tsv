@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jubilant Mascot	hash	a735c23de5cea0a0	
+Jubilant Mascot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Homunculus 1/1
+Jubilant Mascot	1	family:triggered(watched-event;At the beginning of combat on your turn^ you may pay {3}{W}. If you do^ support 2.)	At the beginning of combat on your turn, you may pay {3}{W}. If you do, support 2.
