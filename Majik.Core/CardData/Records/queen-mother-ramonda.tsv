@@ -1,0 +1,5 @@
+card	line	proved by	text
+Queen Mother Ramonda	hash	28ebe83c2472c5d1	
+Queen Mother Ramonda	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Noble 3/5
+Queen Mother Ramonda	1	family:triggered(watched-event;When ~ enters^ you become the monarch.)	When Queen Mother Ramonda enters, you become the monarch.
+Queen Mother Ramonda	2	family:static-attack-protection(As long as you're the monarch%2C creatures with power 2 or less can't attack you)	As long as you're the monarch, creatures with power 2 or less can't attack you.

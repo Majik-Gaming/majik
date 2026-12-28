@@ -109,7 +109,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && ctx.Stack.IsEmpty;
         var instantWindow = !sorceryWindow && IsReactiveWindow(ctx);
         var groupTapWindow = !instantWindow && ctx.CurrentPhase == Majik.Core.StateMachine.StepStateType.BeginningOfCombat
-            && GroupTapPolicy.MayActBeforeAttackers(ctx);
+            && (GroupTapPolicy.MayActBeforeAttackers(ctx) || AttackProtectionPolicy.HasPotentialPlay(ctx));
 
         // Its own combat is for the changes that end in cleanup, which wait for it (TurnChangePolicy).
         if (!sorceryWindow && !instantWindow && !groupTapWindow)
@@ -236,7 +236,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var pool = hand.Concat(graveyard).Concat(exile)
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
-            .Where(c => (sorceryWindow || IsInstantSpeed(c)) && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c)))
+            .Where(c => (sorceryWindow || IsInstantSpeed(c)) && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, c) || AttackProtectionPolicy.HasWorthwhileMode(ctx, c)))
             .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || TurnChangePolicy.IsForCombat(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
@@ -254,7 +254,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
             && (!ownCombat || TurnChangePolicy.IsForCombat(topCast, ctx))
-            && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, topCast))
+            && (!groupTapOnly || GroupTapPolicy.HasWorthwhileMode(ctx, topCast) || AttackProtectionPolicy.HasWorthwhileMode(ctx, topCast))
             && (sorceryWindow || IsInstantSpeed(topCast))
             && !_failedThisTurn.Contains(topCast.InstanceId)
             && TargetsExist(topCast, ctx))
@@ -576,7 +576,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
         if (groupTapOnly)
             abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
-                && GroupTapPolicy.IsGroup(frame.Effect));
+                && (GroupTapPolicy.IsGroup(frame.Effect) || frame.Effect is Definitions.EffectDef.ForbidAttack));
         var candidates = abilities
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
@@ -1427,14 +1427,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         //    can kill them now (assuming worst-case blocks absorb just
         //    enough to keep them alive), swing with everything — race won.
         var pump = AttackerPumpForecast.For(ctx.Self);
-        var unblockedDamage = pump?.UnblockedDamage([.. eligibleAttackers, .. animatedLandAttackers])
-            ?? eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage)
-                + animatedLandAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+        var aimedAtDefender = eligibleAttackers.Concat(animatedLandAttackers).Where(attacker => AimOf(attacker) == defender);
+        var unblockedDamage = pump?.UnblockedDamage([.. aimedAtDefender])
+            ?? aimedAtDefender.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var reach = unblockedDamage >= defender.LifeTotal;
 
         // 2) Are we under threat of lethal next turn? Compare the opposing board's unblocked
         //    damage with our life, assuming everything untaps and attacks. When true, we want defenders home.
-        var theirs = defender.Zones.Battlefield.GetCards().Creatures();
+        var theirs = defender.Zones.Battlefield.GetCards().Creatures().Where(attacker => OpponentThreat.CanAttackSeat(attacker, ctx.Self));
         var oppThreat = AttackerPumpForecast.For(defender)?.UnblockedDamage([.. theirs])
             ?? theirs.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var threatenedNextTurn = oppThreat >= ctx.Self.LifeTotal;
@@ -1461,7 +1461,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Need at least one blocker per opp attacker that we can't
             // afford to let through. Greedy: pair our biggest survivors
             // with their biggest attackers.
-            var theirAttackersBySize = defenderCreatures
+            var theirAttackersBySize = theirs
                 .OrderByDescending(c => c.CombatDamagePower()).ToList();
             var ourSurvivorsBySize = eligibleAttackers
                 .Concat(ourBattlefield.Where(c => c.IsTapped))

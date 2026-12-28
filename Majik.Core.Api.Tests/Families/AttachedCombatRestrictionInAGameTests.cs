@@ -49,6 +49,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
             return new AttachedLayerTransformationInAGameTests().TheAuraDrawsOnceAndChangesTheCurrentHost(2);
         if (PutCountersActivationTimingTests.SelectsEnchant(row))
             return new PutCountersActivationTimingTests().DailyRegimen_IsCastOntoACreature_AndNothingElse();
+        if (StaticAttackProtectionInAGameTests.SelectsAura(row))
+            return StaticAttackProtectionInAGameTests.PlayEnchantLine(name);
         if (StaticGoadReleasedCardsInAGameTests.SelectsAura(name))
             return new StaticGoadReleasedCardsInAGameTests().AStolenAuraGoadsAndRewardsItsCurrentController(name, 2);
         return StaticGrantLinesInAGameTests.SelectsAura(row)
@@ -70,6 +72,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || AttachedLayerTransformationInAGameTests.Selects(card)
         || PutCountersActivationTimingTests.SelectsEnchant(card)
         || ReturnSourceInAGameTests.Selects(card)
+        || StaticAttackProtectionInAGameTests.SelectsAura(card)
         || StaticGoadReleasedCardsInAGameTests.SelectsAura(card.Name)
         || StaticGrantLinesInAGameTests.SelectsAura(card);
 

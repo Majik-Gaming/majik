@@ -94,6 +94,8 @@ public static class RequiredTargetsPolicy
             if (PairedDrawPolicy.Pick(game, request, instruction, slot) is { } drawer) return drawer;
             if (GroupTapPolicy.ChooseTarget(game, request, instruction, slot) is { } group) return group;
         }
+        if (request.LegalCandidates is [Permanent, ..] && AttackProtectionPolicy.ChooseTarget(game, request) is { } protectedAim)
+            return protectedAim;
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
         return BestOpposingPermanent(game, request, change);

@@ -10,6 +10,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// does what the row's games say (<see cref="SpellRowGame"/>).</summary>
 public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamily>
 {
+    public override IEnumerable<LineReading> PoolReadings => base.PoolReadings.Append(
+        new LineReading(InstructionSpellFamily.FamilyName, $"forbid-attack;{((BoardSpellGame)SpellRowGame.For("forbid-attack")).Words}"));
+
     public override string PartitionOf(LineReading node) => InstructionSpellFamily.PartitionOf(node);
 
     private SpellRowGame Game(LineReading node) => SpellRowGame.For(PartitionOf(node));
@@ -30,7 +33,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
         var game = Game(node);
         if (game is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);
-        else if (game is BoardSpellGame board && game is TurnChangeSpellGame or HoldUntapSpellGame)
+        else if (game is BoardSpellGame board && game is TurnChangeSpellGame or HoldUntapSpellGame or ForbidAttackSpellGame)
             scene.Facts[BoardSpellGame.FixtureBoard] = board.ArrangeFixture(scene, Words(node));
     }
 

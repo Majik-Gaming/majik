@@ -95,11 +95,10 @@ public static class OpponentThreat
         ArgumentNullException.ThrowIfNull(opponent);
 
         var harm = new Harm();
-        var boosted = AttackerPumpForecast.For(opponent)?.Project([.. opponent.Zones.Battlefield.GetCards().Creatures()
-            .Where(creature => !BlockLegality.DefenderStopsAttack(creature))]);
-        foreach (var creature in opponent.Zones.Battlefield.GetCards().Creatures())
+        var attackers = opponent.Zones.Battlefield.GetCards().Creatures().Where(creature => CanAttackSeat(creature, self));
+        var boosted = AttackerPumpForecast.For(opponent)?.Project([.. attackers]);
+        foreach (var creature in attackers)
         {
-            if (BlockLegality.DefenderStopsAttack(creature)) continue;
             var dealt = AttackerPumpForecast.UnblockedDamage(creature, boosted);
             if (dealt <= 0) continue;
             harm += HarmOf(creature, dealt);
@@ -107,6 +106,16 @@ public static class OpponentThreat
         }
 
         return harm.Kills(self);
+    }
+
+    /// <summary>CR 508.1c. A public combat forecast after untapping uses the declaration's restrictions.</summary>
+    public static bool CanAttackSeat(Permanent attacker, Player defender)
+    {
+        var effects = attacker.ActiveEffects;
+        return attacker.IsPresentOnBattlefield && attacker.IsEffectivelyCreature()
+            && !BlockLegality.DefenderStopsAttack(attacker, effects)
+            && !CombatDeclarationRules.ForbiddenToAttack(attacker, effects)
+            && effects?.ForbiddenAttack(attacker, defender) is null;
     }
 
     /// <summary>CR 704.6c — whether <paramref name="through"/> more combat damage from

@@ -685,13 +685,16 @@ internal enum BlockSide
 
 /// <summary>CR 508.1b — what an attacker is being declared against.</summary>
 [Flags]
-internal enum AttackedKinds
+public enum AttackedKinds
 {
     Player = 1,
     Planeswalker = 2,
     Battle = 4,
     Any = Player | Planeswalker | Battle,
 }
+
+/// <summary>CR 109.5, 508.1c — whose seat and permanents an attack restriction protects.</summary>
+internal enum AttackProtection { Any, You, AttackerOwner }
 
 internal abstract record TriggerCountCause
 {
@@ -767,7 +770,8 @@ public abstract record RuleChange
     internal sealed record ForbidsBlock(BlockSide Affected, ObjectFilter Other) : RuleChange;
 
     /// <summary>CR 508.1c — the affected creature can't attack these kinds of defenders while the condition holds.</summary>
-    internal sealed record ForbidsAttack(AttackedKinds Attacked, ObjectFilter When) : RuleChange;
+    internal sealed record ForbidsAttack(AttackedKinds Attacked, ObjectFilter When,
+        AttackProtection Protects = AttackProtection.Any) : RuleChange;
 
     /// <summary>CR 702.3b — the affected creature can attack as though it didn't have defender.</summary>
     internal sealed record AttacksAsThoughNoDefender : RuleChange;

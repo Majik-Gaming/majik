@@ -1909,9 +1909,15 @@ public sealed partial class ContinuousEffectsService
     }
 
     private int DropForNextTurnOf(Player controller, int turnNumber) =>
-        Drop(e => e.ExpiresAtControllersNextTurn
-            && ReferenceEquals(e.ExpiryController, controller)
-            && e.CreatedOnTurn != turnNumber);
+        Drop(effect =>
+        {
+            if (!effect.ExpiresAtControllersNextTurn || !ReferenceEquals(effect.ExpiryController, controller)
+                || effect.CreatedOnTurn == turnNumber) return false;
+            if (controller.HasLost || effect is not DefinedEffect { Def.Duration: var duration }
+                || duration != DurationDef.DuringTheirNextTurn) return true;
+            effect.StartNextTurnDuration();
+            return false;
+        });
 
     /// <summary>
     /// CR 613.1f, 611.3a — puts the ability objects of every grant on the
@@ -2215,7 +2221,18 @@ public sealed partial class ContinuousEffectsService
 
     private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker) =>
         (!rule.OnItsAnchor || ReferenceEquals(rule.Data.Anchor, attacker))
-        && DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker) && IsInForce(rule.Effect);
+        && IsInForce(rule.Effect)
+        && (rule.Effect is DefinedEffect created && rule.Rule.Protects != AttackProtection.Any
+            ? ResolvedAttackRuleApplies(created, rule.Data.You, attacker)
+            : DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker));
+
+    private bool ResolvedAttackRuleApplies(DefinedEffect effect, Player? you, Permanent attacker)
+    {
+        if (effect.Def.Duration == DurationDef.DuringTheirNextTurn && effect.NextTurnDuration is not null) return false;
+        if (effect.Rule?.AttackerController is { } controller && attacker.Controller?.Ref != controller) return false;
+        return effect.Anchor is { } exact ? ReferenceEquals(attacker, exact)
+            : LiveDefinition.Picks(effect.Def.Affects, new LiveScope(null, you, this) { AtDeclaration = true }, attacker);
+    }
 
     private static AttackedKinds KindAttacked(object defender) => defender switch
     {
@@ -2229,6 +2246,14 @@ public sealed partial class ContinuousEffectsService
         in AttackPairRule rule, Permanent attacker, object defender, ref AttackAnswers answers, bool remember)
     {
         if ((rule.Rule.Attacked & KindAttacked(defender)) == 0) return false;
+        if (rule.Rule.Protects != AttackProtection.Any)
+        {
+            var protectedPlayer = rule.Rule.Protects == AttackProtection.AttackerOwner ? attacker.Owner?.Ref
+                : (rule.Effect as DefinedEffect)?.Rule?.ProtectedPlayer ?? rule.Data.You?.Ref;
+            var attackedPlayer = defender is Permanent permanent ? permanent.Controller : defender as Player;
+            if (protectedPlayer is null || attackedPlayer?.Ref != protectedPlayer) return false;
+        }
+        if (rule.Rule.When is ObjectFilter.AnyObject) return true;
         var player = rule.ReadsPlayer ? CreatureAttacksEvent.DefendingPlayerOf(defender) : null;
         if (rule.ReadsPlayer && player is null) return false;
         if (remember && answers.TryGet(player, out var known)) return known;

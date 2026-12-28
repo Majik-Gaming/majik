@@ -268,6 +268,9 @@ public static class ModeJudge
         internal double GroupTap(EffectDef.Tap tap) =>
             Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
 
+        internal double AttackProtection(EffectDef.ForbidAttack ban) =>
+            Math.Min(3, AttackProtectionPolicy.Worth(ctx, ban, slot => (uint)slot < pools.Count ? pools[slot] : []) * 0.4);
+
         private static readonly EffectDef.RecipientChange GivenUp = new(new Affected.Target(0), Helps: false, Temporary: false);
 
         internal double OpponentSacrifices(EffectDef.OpponentsSacrifice effect)

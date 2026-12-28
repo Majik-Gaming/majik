@@ -14,7 +14,8 @@ namespace Majik.Core.Effects;
 /// <param name="OnEnd">Removes what another registry holds for as long as the effect lasts.</param>
 /// <param name="UsesSelector">Read the affected set from the static effect's definition.</param>
 internal sealed record RuleBinding(
-    Func<Permanent, bool>? Which = null, Action? OnEnd = null, bool UsesSelector = false);
+    Func<Permanent, bool>? Which = null, Action? OnEnd = null, bool UsesSelector = false,
+    PlayerRef? AttackerController = null, PlayerRef? ProtectedPlayer = null);
 
 /// <summary>
 /// CR 613.11 — the effects that change the rules of the game instead of an
@@ -274,10 +275,34 @@ public static class RuleEffects
     }
 
     /// <summary>CR 508.1c, 508.5 — a static restriction on whom the selected creature can attack.</summary>
-    internal static FrameDef StaticForbidsAttack(Selector affects, AttackedKinds attacked, ObjectFilter when)
+    internal static FrameDef StaticForbidsAttack(Selector affects, AttackedKinds attacked, ObjectFilter when,
+        AttackProtection protects = AttackProtection.Any, (int Power, int Toughness)? bonus = null, string? keyword = null)
     {
         ValidateStaticSelector(affects);
-        return new StaticAttackRule(Definition(affects, AttackProhibition(attacked, when), DurationDef.WhileAbilityExists));
+        return new StaticAttackRule(Definition(affects,
+            AttackProhibition(attacked, when) with { Protects = protects }, DurationDef.WhileAbilityExists), bonus, keyword);
+    }
+
+    internal static FrameDef StaticForbidsAttack(Selector affects, AttackedKinds attacked, ObjectFilter when,
+        AttackProtection protects, (int Power, int Toughness)? bonus, AbilityDef.Keyword keyword) =>
+        StaticForbidsAttack(affects, attacked, when, protects, bonus, keyword.Name);
+
+    /// <summary>CR 611.2b–c — a live group or one exact object, with the protected player fixed on resolution.</summary>
+    internal static DefinedEffect ForbidsAttackFor(Selector affects, Permanent? target, Player caster,
+        AttackedKinds attacked, DurationDef duration, Player? attackerController = null, Player? protectedPlayer = null)
+    {
+        var rule = AttackProhibition(attacked, ObjectFilter.Any) with { Protects = AttackProtection.You };
+        var effect = new DefinedEffect(Definition(affects, rule, duration), Layer.Rules, target, caster,
+            whileOnBattlefield: target is not null)
+        {
+            Rule = attackerController is null && protectedPlayer is null ? null
+                : new RuleBinding(AttackerController: attackerController?.Ref, ProtectedPlayer: protectedPlayer?.Ref),
+            Summary = $"attack restriction protecting {(protectedPlayer ?? caster).Name}",
+        };
+        if (duration == DurationDef.UntilYourNextTurn) effect.UntilNextTurnOf(caster);
+        if (duration == DurationDef.DuringTheirNextTurn)
+            effect.UntilNextTurnOf(attackerController ?? throw new ArgumentNullException(nameof(attackerController)));
+        return effect;
     }
 
     /// <summary>CR 508.1c, 611.2 — this object can't attack a matching defender this turn.</summary>
@@ -330,11 +355,31 @@ public static class RuleEffects
         return new(attacked, when);
     }
 
-    internal sealed record StaticAttackRule(ContinuousEffectDef Definition) : FrameDef
+    internal sealed record StaticAttackRule(ContinuousEffectDef Definition,
+        (int Power, int Toughness)? Bonus = null, string? GrantedKeywordName = null) : FrameDef
     {
-        internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this, source => [CreateSelectedRule(Definition, source)],
-                requireAbility: true);
+        private ContinuousEffectDef? Characteristics
+        {
+            get
+            {
+                List<LayerPart> parts = [];
+                if (Bonus is { } bonus) parts.Add(new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)));
+                if (GrantedKeywordName is { } keyword) parts.Add(new LayerPart.Abilities(AbilityChange.AddKeywords(keyword)));
+                return parts.Count == 0 ? null : ContinuousEffectDef.Of(Definition.Affects, [.. parts]);
+            }
+        }
+
+        internal override IEnumerable<AbilityDef.Static> EntryStatics => Characteristics is { } stats ? [new(stats)] : [];
+
+        internal override void Materialize(FrameBuildContext context)
+        {
+            // CR 613.1f, 613.4c, 613.11. One ability owns both contributions, with independent affected sets by layer.
+            var stats = Characteristics;
+            context.WhileOnBattlefield(this, source => stats is null
+                ? [CreateSelectedRule(Definition, source)]
+                : [CreateSelectedRule(Definition, source), new DefinedStaticEffect(stats,
+                    Bonus.HasValue ? Layer.PT_Modify : Layer.Abilities, source)], requireAbility: true);
+        }
     }
 
     /// <summary>
