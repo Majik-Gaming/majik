@@ -340,6 +340,7 @@ public sealed class FrameBuildContext
         var setsBase = parts.Count(p => p is LayerPart.PtSet);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
         var changesType = parts.Any(p => p is LayerPart.Type);
+        var changesColor = parts is [LayerPart.Color];
         var onItself = ability.Effect.Affects is SourceSelector;
         if (changesType && onItself)
         {
@@ -361,16 +362,17 @@ public sealed class FrameBuildContext
             var types = parts.OfType<LayerPart.Type>().FirstOrDefault()?.Change as TypeChange.AddTypes;
             var animates = types?.Types.Contains(CardType.Creature) == true;
             var subtypeOnly = types is { Types.IsEmpty: true, Supertypes.IsEmpty: true, Subtypes.IsEmpty: false }
-                && types.Subtypes.All(CreatureTypes.IsCreatureType);
+                && (types.Subtypes.All(CreatureTypes.IsCreatureType)
+                    || types.Subtypes.All(subtype => LandSubtypes.IsLandType(subtype)));
             if (ability.Effect.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
                 || changesType && !animates && !subtypeOnly
                 || setsBase > 1 || animates && setsBase == 0 || givesAbilities > (animates ? 1 : 0)
                 || parts.Length != (changesType ? 1 : 0) + setsBase + givesAbilities
                 || parts.Any(p => p is LayerPart.PtSet { Formula: not { Power.Fixed: not null, Toughness.Fixed: not null } }))
                 throw new NotSupportedException(
-                    $"{_card.Name}: a static group can add creature subtypes or set a fixed base power and toughness (CR 613.6).");
+                    $"{_card.Name}: a static group can add creature or land subtypes or set a fixed base power and toughness (CR 613.6).");
         }
-        else if (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length)
+        else if (!changesColor && (changesPt > 1 || givesAbilities > 1 || changesPt + givesAbilities != parts.Length))
             throw new NotSupportedException(
                 $"{_card.Name}: only one power and toughness change and one ability change have a static ability frame yet "
                 + "(CR 613.1f, 613.4c, 613.6).");
@@ -423,7 +425,7 @@ public sealed class FrameBuildContext
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))
                 throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
-        return changesType ? Layer.Type : setsBase > 0 ? Layer.PT_SetBase
+        return changesType ? Layer.Type : changesColor ? Layer.Color : setsBase > 0 ? Layer.PT_SetBase
             : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
 
         // A counted noun asks nothing of layer 7 (CountNoun), so a layer 7c bonus may read it (CR 613.8a).
