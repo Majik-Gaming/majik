@@ -1296,7 +1296,15 @@ internal static partial class TriggeredLineGames
         }
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
-        game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
+        var attack = new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]);
+        game.Script(you).QueueAttackers(_ =>
+        {
+            // The turn-based draw has happened. Set the hand count before declaring the attack (CR 504.1, 508.1).
+            if (words.If is { } condition && PlayerCountConditionGame.Expect(condition)
+                is { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand } count)
+                PlayerCountConditionGame.PutAtThreshold(game, you, count);
+            return attack;
+        });
         Moment? before = null;
         Snap? after = null;
         game.Script(you).QueuePriorityAt(step, _ =>
