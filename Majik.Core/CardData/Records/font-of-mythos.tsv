@@ -1,0 +1,4 @@
+card	line	proved by	text
+Font of Mythos	hash	3c029e424d45adfa	
+Font of Mythos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Font of Mythos	1	family:triggered(watched-event;At the beginning of each player's draw step^ that player draws two additional cards.)	At the beginning of each player's draw step, that player draws two additional cards.

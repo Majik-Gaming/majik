@@ -276,9 +276,21 @@ public sealed class OtherCasterTriggerRulesTests
         game.Players.Should().OnlyContain(seat => seat.LifeTotal == 20);
     }
 
+    [Fact]
+    public async Task ThatPlayerDrawsForTheCasterEvenDuringSomeoneElsesTurn()
+    {
+        using var game = FourSeats();
+        Listener(game, game.Alice, OpposingCreature, "that player draws a card");
+        foreach (var seat in game.Players) game.Place(seat, "Island", ZoneType.Library);
+        game.SetTurn(game.Carol);
+        await Cast(game, game.Bob, "Spectral Sailor");
+        await game.ResolveAsync();
+
+        game.Players.Select(seat => seat.Zones.Hand.Count).Should().Equal(0, 1, 0, 0);
+    }
+
     [Theory]
     [InlineData("counter that spell")]
-    [InlineData("that player draws a card")]
     [InlineData("its controller draws a card")]
     public void UnprovedOperandsStayUnread(string instruction)
     {

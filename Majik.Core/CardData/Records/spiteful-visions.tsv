@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spiteful Visions	hash	8222464e0def8103	
+Spiteful Visions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/R}{B/R} Enchantment
+Spiteful Visions	1	family:triggered(watched-event;At the beginning of each player's draw step^ that player draws an additional card.)	At the beginning of each player's draw step, that player draws an additional card.
+Spiteful Visions	2	family:triggered(watched-event;Whenever a player draws a card^ ~ deals 1 damage to that player.)	Whenever a player draws a card, this enchantment deals 1 damage to that player.
