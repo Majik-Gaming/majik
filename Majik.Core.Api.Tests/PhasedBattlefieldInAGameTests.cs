@@ -290,8 +290,12 @@ public sealed class PhasedBattlefieldInAGameTests
         using var size = TestGame.AtLeastSeats(seats);
         using var game = new TestGame(new TestSeat(Deck: ["Forest"]));
         var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        bear.MarkDamage(1);
-        bear.SetPhasedStatus(new(game.Alice.Id));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.End, _ =>
+        {
+            bear.MarkDamage(1);
+            PhaseGroups.Apply([bear], []);
+            return PriorityAction.Pass;
+        });
 
         await game.RunTurnAsync(game.Alice);
 

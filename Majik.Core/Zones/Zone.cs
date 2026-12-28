@@ -95,6 +95,10 @@ public class Zone : IZone
 
     IReadOnlyList<ICard> IZone.RetainedCardsView => RetainedCardsView;
 
+    // False is conclusive. A stale present view may still be invalidated after
+    // the last phased object returns or leaves.
+    internal bool MayHoldPhasedOutCards => _readOverride is PhasedBattlefield;
+
     // CR 702.26b-d. Status changes keep the card in this list, at its old index.
     // Forget the view in constant time; the first read makes it again in retained
     // order, with no extra work for later indices or enumerations.

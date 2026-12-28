@@ -190,6 +190,20 @@ public partial class Card
         }
     }
 
+    // A cheap screen before a layer-6 keyword read. It can include hidden faces
+    // and removed abilities, whose presence is decided by the layer read.
+    internal bool MayHavePrintedKeyword(string keyword)
+    {
+        foreach (var ability in _abilities)
+            if (string.Equals(KeywordAbility.NameOf(ability), keyword, StringComparison.OrdinalIgnoreCase))
+                return true;
+        if (UpBackFace?.Keywords is { } keywords)
+            for (var i = 0; i < keywords.Count; i++)
+                if (string.Equals(keywords[i], keyword, StringComparison.OrdinalIgnoreCase))
+                    return true;
+        return false;
+    }
+
     // The entry fast path does not have to materialize unrelated cards' abilities.
     internal bool HasBloodthirstMarker
     {

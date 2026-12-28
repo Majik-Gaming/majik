@@ -311,7 +311,7 @@ public sealed class CombatFlow
         if (firstStrikers is not null)
         {
             await AssignAndDealDamage(combat, c => firstStrikers.Contains(c.Ref), agents, ctx, ct, firstStrike: true);
-            await CleanupAfterDamageAsync(game);
+            await CleanupAfterDamageAsync(game, ct);
 
             // CR 510.3–4, 104.1, 800.4j. Finish this priority round before
             // entering the next step, even if the active player has left.
@@ -323,12 +323,12 @@ public sealed class CombatFlow
 
             // CR 510.4 checks first-step eligibility as that step began, and double strike now.
             await AssignAndDealDamage(combat, c => !firstStrikers.Contains(c.Ref) || CombatAbilities.HasDoubleStrike(c), agents, ctx, ct);
-            await CleanupAfterDamageAsync(game);
+            await CleanupAfterDamageAsync(game, ct);
         }
         else
         {
             await AssignAndDealDamage(combat, static _ => true, agents, ctx, ct);
-            await CleanupAfterDamageAsync(game);
+            await CleanupAfterDamageAsync(game, ct);
         }
 
         combat.MarkCombatDamageDealt();
@@ -445,9 +445,9 @@ public sealed class CombatFlow
         }
     }
 
-    private async Task CleanupAfterDamageAsync(Majik.Core.Game.Game game)
+    private async Task CleanupAfterDamageAsync(Majik.Core.Game.Game game, CancellationToken ct)
     {
-        await game.Services.Triggers.DrainReturnsAsync().ConfigureAwait(false);
-        await _sba.CheckStateBasedActionsAsync(game.Players).ConfigureAwait(false);
+        await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
+        await _sba.CheckStateBasedActionsAsync(game.Players, ct).ConfigureAwait(false);
     }
 }
