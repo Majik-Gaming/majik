@@ -127,8 +127,9 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var target = distributive ? subject[EachOf.Length..] : subject;
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = target }) is not { } spec
             || marker && !IsNamedCounterTarget(spec)
-            || distributive != (spec.Max > 1) || TargetPhraseFamily.Print(spec) != target
-            || counter == CounterType.Stun && spec is not { Min: 0, Max: <= 10, MaximumQuantity: null }) return null;
+            || distributive != (spec.Max > 1) || TargetPhraseFamily.Print(spec) != target) return null;
+        // Stun counters are read on a fixed number of chosen permanents only.
+        if (counter == CounterType.Stun && spec is not { Min: 0, Max: <= 10, MaximumQuantity: null }) return null;
         return new EffectDef.PutCounters(new Affected.Target(grammar.DeclareTarget(spec), distributive), counter, count);
     }
 

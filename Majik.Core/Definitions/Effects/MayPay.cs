@@ -64,6 +64,8 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange() => Then.DescribePaymentBenefit();
 
+        internal override bool HelpsEachTargetWithCounters => Then.HelpsEachTargetWithCounters;
+
         public override bool TakesLife() => Then.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) => Then.LifeChange(probe, player);

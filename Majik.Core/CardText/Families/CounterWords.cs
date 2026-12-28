@@ -108,16 +108,14 @@ internal static class CounterWords
 
     /// <summary>Added counters extend vanishing. Depletion counters are resources on lands that spend them for mana. A second
     /// counter of one keyword adds nothing (CR 122.1b).</summary>
-    internal static int HolderValue(Permanent permanent, CounterType counter, bool firstKeyword = false)
+    internal static int HolderValue(Permanent permanent, CounterType counter)
     {
         if (counter == CounterType.Time && permanent.EffectiveAbilities.OfType<KeywordAbility>()
             .Any(ability => ability.Keyword.Equals("Vanishing", StringComparison.OrdinalIgnoreCase))) return 1;
         if (counter == CounterType.Depletion)
             return permanent.EffectiveAbilities.OfType<ManaAbility>()
                 .Any(ability => ability.ExtraCost?.RemovedCounter == counter) ? 1 : -1;
-        return ForDoubling(counter) is { } word
-            ? word.Kind == CounterWordKind.Keyword && (!firstKeyword || permanent.Counters.Count(counter) > 0) ? 0 : word.HolderValue
-            : 1;
+        return ForDoubling(counter) is { } word ? word.Kind == CounterWordKind.Keyword ? 0 : word.HolderValue : 1;
     }
 
     /// <summary>The article a counter word is printed with. It follows the sound: "an hour counter", "a unity counter".</summary>

@@ -38,6 +38,9 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
 
+        internal override bool HelpsEachTargetWithCounters =>
+            Who is Affected.Target { Distributive: true } && DescribeRecipientChange() is { Helps: true };
+
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
             Counter == CounterType.PlusOnePlusOne
                 ? CreatureSacrificeActivationPolicy.CounterBonus * Count
@@ -80,6 +83,8 @@ public abstract partial record EffectDef
     private static RecipientChange? CounterChange(Affected who, CounterType counter)
     {
         if (counter == CounterType.MinusOneMinusOne) return new(who, false, false);
+        // CR 122.1d: a stun counter keeps the chosen permanent tapped.
+        if (counter == CounterType.Stun && who is Affected.Target) return new(who, false, false);
         return counter == CounterType.PlusOnePlusOne
             || Layers.CounterRules.Keyword(counter) is { } keyword && GrantKeywords.IsGood(keyword)
                 ? new(who, true, false) : null;

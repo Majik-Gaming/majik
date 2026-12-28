@@ -99,21 +99,24 @@ internal static partial class TriggeredLineGames
         if (noun.StartsWith(Nontoken, StringComparison.Ordinal)) noun = noun[Nontoken.Length..];
         var power = Regex.Match(noun, @"^creatures with power (\d+) or greater$") is { Success: true } least
             ? int.Parse(least.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
-        var legendary = noun == "legendary creatures";
-        var label = legendary && counted
-            ? $"Fixture Attacker {owner.Zones.Battlefield.CardsView.Count}" : "Fixture Attacker";
-        var definition = CardDefinition.Creature(label, "", counted && power > 0 ? power : 1, 4);
-        if (counted && legendary) definition.WithSupertype(CardSupertype.Legendary);
-        if (counted && noun == "creatures with flying") definition.WithKeyword("Flying");
-        var plain = legendary || noun is "" or "creatures" || noun.StartsWith("creatures with ", StringComparison.Ordinal);
-        if (counted && !plain) definition.WithSubtypes(Subtype(noun.EndsWith('s') ? noun[..^1] : noun));
+        var definition = CardDefinition.Creature("Fixture Attacker", "", counted && power > 0 ? power : 1, 4);
+        const string WithKeyword = "creatures with ";
+        var keyword = noun.StartsWith(WithKeyword, StringComparison.Ordinal)
+            && Majik.Core.Abilities.KeywordNames.TryCanonical(noun[WithKeyword.Length..], out var printed) ? printed : null;
+        if (counted && keyword is not null) definition.WithKeyword(keyword);
+        var plain = noun is "" or "creatures" || noun.StartsWith("creatures with ", StringComparison.Ordinal);
+        // Each legend has its own name, or the legend rule leaves one of them (CR 704.5j).
+        if (counted && noun == "legendary creatures")
+            definition = CardDefinition.Creature($"Fixture Legend {owner.Zones.Battlefield.CardsView.Count}", "", 1, 4)
+                .WithSupertype(CardSupertype.Legendary);
+        else if (counted && !plain) definition.WithSubtypes(Subtype(noun.EndsWith('s') ? noun[..^1] : noun));
         var creature = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
         creature.ClearSummoningSickness();
         if (counted && noun == "creatures with counters on them")
             using (game.Game.EnterScope())
                 creature.Counters.Add(CounterType.PlusOnePlusOne);
         else if (noun.StartsWith("creatures with ", StringComparison.Ordinal)
-            && noun != "creatures with flying" && noun != "creatures with counters on them" && power == 0)
+            && keyword is null && noun != "creatures with counters on them" && power == 0)
             throw new NotSupportedException($"The games have no attacker for '{noun}'.");
         return creature;
     }
