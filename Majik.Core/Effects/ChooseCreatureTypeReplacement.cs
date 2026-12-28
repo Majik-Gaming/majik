@@ -155,8 +155,7 @@ public static class CreatureTypes
     }
 
     /// <summary>All creature types for changeling, type removal and animations (CR 205.3m, 702.73a).</summary>
-    public static IReadOnlyList<CardSubtype> AllSubtypes { get; } = SubtypeClasses.Creatures
-        .OrderBy(SubtypeNames.Printed, StringComparer.Ordinal).ToImmutableArray();
+    public static IReadOnlyList<CardSubtype> AllSubtypes { get; } = SubtypeClasses.CreaturesByName;
 
     /// <summary>All legal choices, including token-only types (CR 205.3m).</summary>
     public static IReadOnlyList<string> All { get; } = AllSubtypes.Select(SubtypeNames.Printed).ToImmutableArray();

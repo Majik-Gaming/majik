@@ -10,7 +10,7 @@ namespace Majik.Core.Definitions;
 /// </summary>
 public sealed record FaceDef : IDefinitionData
 {
-    public FaceDef(PrintedFace printed, Seq<Layers.AbilityDef> abilities, SpellDef? spell = null)
+    public FaceDef(PrintedFace printed, Seq<Layers.AbilityDef> abilities = default, SpellDef? spell = null)
     {
         ArgumentNullException.ThrowIfNull(printed);
         Printed = printed;

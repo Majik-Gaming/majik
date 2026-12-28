@@ -23,17 +23,30 @@ namespace Majik.Core.Targeting;
 /// Typed selectors carry their own restrictions. A described selector reads its
 /// kind and restrictions from the phrase (CR 115.1).</para>
 /// </summary>
-public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules Rules)
+public sealed record TargetSpec(
+    [property: DefinitionDerived("An omitted filter is the selector described by the stored phrase.")] Selector Filter,
+    int Min, int Max,
+    [property: DefinitionDerived("An omitted rules value is read from the stored phrase.")] TargetRules Rules)
 {
     [DefinitionConstructor]
-    private static TargetSpec FromDefinition(Selector filter, int min, int max, TargetRules rules,
-        bool countIsX = false, QuantityDef? maximumQuantity = null)
+    private static TargetSpec FromDefinition(string description = "", Selector? filter = null, int min = 1, int max = 1,
+        TargetRules? rules = null, bool countIsX = false, QuantityDef? maximumQuantity = null)
     {
-        var spec = new TargetSpec(filter, min, max, rules) { CountIsX = countIsX, MaximumQuantity = maximumQuantity };
+        if (filter is null && description.Length == 0)
+            throw new ArgumentException("A target without a description needs a filter.", nameof(filter));
+        var spec = new TargetSpec(filter ?? Selector.Described(description), min, max, rules ?? TargetRules.FromPhrase(description))
+        { Description = description, CountIsX = countIsX, MaximumQuantity = maximumQuantity };
         return spec.HasConflictingExactCount
             ? throw new ArgumentException("An exact X target cannot have another count.", nameof(countIsX))
             : spec;
     }
+
+    // Omission reconstructs exactly the phrase's selector and rules. A distinct filter or rules value is retained.
+    [DefinitionMember(nameof(Filter))]
+    private Selector? TextFilter => Description.Length > 0 && Filter.Equals(Selector.Described(Description)) ? null : Filter;
+
+    [DefinitionMember(nameof(Rules))]
+    private TargetRules? TextRules => Rules == TargetRules.FromPhrase(Description) ? null : Rules;
 
     /// <summary>The upper bound read once when targets are declared (CR 601.2c, 602.2b, 603.3d).
     /// A spell or ability having this bound does not by itself announce an X.</summary>

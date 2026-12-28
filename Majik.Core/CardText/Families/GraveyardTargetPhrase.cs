@@ -162,7 +162,7 @@ internal static class GraveyardTargetPhrase
         {
             if (comparison.HasValue) return null;
             described = bounded.A;
-            bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
+            bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.AtMost.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
         }
 
         if (count is null || PrintNoun(described) is not { } noun) return null;

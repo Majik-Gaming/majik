@@ -28,7 +28,7 @@ public abstract partial record CostDef
         public static TapPermanents ChosenX(string noun, bool excludeSource = false) => new(0, noun, excludeSource, chosenX: true);
 
         [DefinitionConstructor]
-        private static TapPermanents FromDefinition(int count, string noun, bool excludeSource = false, bool choosesX = false) =>
+        private static TapPermanents FromDefinition(string noun, int count = 0, bool excludeSource = false, bool choosesX = false) =>
             !choosesX ? new(count, noun, excludeSource)
                 : count == 0 ? ChosenX(noun, excludeSource)
                 : throw new ArgumentException("A chosen X does not have a fixed count.", nameof(count));
