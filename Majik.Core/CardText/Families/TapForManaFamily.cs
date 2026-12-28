@@ -15,6 +15,8 @@ namespace Majik.Core.CardText;
 /// the citation names it: "G", "B or G or U", "CC", "any color", "3 of any one color". A line with another cost
 /// ("{1}, {T}: Add {U}{B}."), a damage rider, or an activation condition is another shape.
 /// A chosen color can also add a counted amount supported during payment (CR 508.6, 605.3b, 608.2h, 903.3d).
+/// "Add X mana of any one color, where X is ..." binds to the counted frame, in one color for the whole amount (CR 106.1a).
+/// Each other printed mana ability of the card is its own frame with its own {T} (CR 602.1).
 /// One mana of any color may carry a restriction to casting a creature spell of a fixed named type (CR 106.4).
 /// </summary>
 public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter

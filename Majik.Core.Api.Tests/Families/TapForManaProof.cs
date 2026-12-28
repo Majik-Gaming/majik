@@ -67,6 +67,10 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
             {
                 var commander = (Card)game.Place(game.Alice, "Grizzly Bears");
                 game.Game.Commanders.Designate(commander, game.Alice, cards: null);
+                // CR 903.3d. A greater permanent that is no commander, and a greater commander of another player, do not count.
+                game.Place(game.Alice, "Hill Giant");
+                var rival = (Card)game.Place(game.Bob, "Serra Angel");
+                game.Game.Commanders.Designate(rival, game.Bob, cards: null);
             }
             else if (IsCounted(original.Parameters))
             {
