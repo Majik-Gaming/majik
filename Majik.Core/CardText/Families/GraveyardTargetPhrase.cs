@@ -21,6 +21,11 @@ internal static class GraveyardTargetPhrase
     private static readonly Selector PermanentCards = Selector.CardsIn(ZoneType.Graveyard,
         ObjectFilter.OwnedByYou & PermanentTypes());
 
+    internal const string AnyGraveyardWords = "target card from a graveyard";
+
+    internal static TargetSpec AnyGraveyardCard { get; } = new(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Any),
+        1, 1, TargetRules.None) { Description = AnyGraveyardWords };
+
     internal static TargetSpec UpToOnePermanent { get; } = Describe(new(PermanentCards, 0, 1, NoRules));
 
     private static ObjectFilter PermanentTypes()

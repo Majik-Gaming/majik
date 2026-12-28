@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
@@ -10,18 +11,23 @@ internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstruct
 {
     internal override string Id => "controlled-creature-counter";
 
-    internal override IReadOnlyList<string> Words => [GoadedDeclarationInAGameTests.Words];
+    internal override IReadOnlyList<string> Words => [GoadedDeclarationInAGameTests.Words,
+        "put a +1/+1 counter on target creature or enchantment you control"];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var target = TriggerEventGame.Creature(game, you);
         var other = TriggerEventGame.Creature(game, Opponents(game, you)[0]);
+        var enchantment = game.Place(you, (Card)DefinitionBuild.Build(
+            CardDefinition.Enchantment("Fixture Enchantment", "").Build(), you));
+        var allowsEnchantment = words.Contains("or enchantment", StringComparison.Ordinal);
         game.Script(you).OtherTargets = request =>
         {
             Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
             Assert.Contains(target, request.LegalCandidates);
             Assert.DoesNotContain(other, request.LegalCandidates);
-            return [target];
+            Assert.Equal(allowsEnchantment, request.LegalCandidates.Contains(enchantment));
+            return [allowsEnchantment ? enchantment : target];
         };
     }
 

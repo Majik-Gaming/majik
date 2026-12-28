@@ -446,7 +446,7 @@ public sealed class UncalledOverloadCardsHToLInAGameTests
         var land = game.Place(game.Bob, "Forest", ZoneType.Graveyard);
         game.SetTurn(game.Alice, StepStateType.Draw);
         game.Script(game.Alice).QueueTargets([land]);
-        game.Script(game.Alice).QueueMode(mode);
+        game.Script(game.Alice).QueueChoiceIndex(mode);
 
         await game.BeginStepAsync(StepStateType.PreCombatMain);
 
