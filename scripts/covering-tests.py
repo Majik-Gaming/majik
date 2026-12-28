@@ -586,7 +586,12 @@ def changed_paths(root, base):
         raise Problem(f"base '{show(base)}' and HEAD have no common ancestor here{hint}", 2)
     changed = git(root, "diff", "--name-only", "-z", "--no-renames", mb, "--").stdout
     new = git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout
-    return sorted({p.decode("utf-8", "surrogateescape") for p in (changed + b"\0" + new).split(b"\0") if p}), mb
+    paths = sorted({p.decode("utf-8", "surrogateescape") for p in (changed + b"\0" + new).split(b"\0") if p})
+    for path in paths:
+        if definitions.misplaced(path) and os.path.lexists(pathlib.Path(root) / path):
+            raise Problem(f"{show(path)}: the definition pack takes only {definitions.GENERATED}<Class>"
+                          f"{definitions.DATA_SUFFIX}, so this file is in no build; move or rename it")
+    return paths, mb
 
 
 def tracked_test_files(root, projects):
@@ -1294,7 +1299,8 @@ def card_preflight(root, project, clauses, folder, env, runner, out, limit):
     total = sum(counts.values())
     print(f"# {project}: {total} discovered cases (limit {limit}); largest classes: {heaviest}", file=out, flush=True)
     if total > limit:
-        raise Problem(f"{project}: selection exceeds the {limit}-case limit; use --max-cases N to override")
+        raise Problem(f"{project}: selection exceeds the {limit}-case limit; commit and push, and GitHub runs "
+                      "every card (or use --max-cases N to override)")
     if not expected:
         raise Problem(f"{project}: the requested filter matches no test")
     scoped_missing = {name for name, exact in clauses.items() if exact and name not in expected}
@@ -1372,6 +1378,10 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, li
             print(f"card-guards: {note}", file=err)
         if not cards:
             raise Problem(f"card files changed since {mb[:12]}, but no card name was found in the change")
+        if len(cards) > max(limit, MAX_CARD_CASES):
+            # Before any build or discovery: a change of the whole folder is not a card run for this PC.
+            raise Problem(f"{len(cards)} cards changed, which exceeds the {max(limit, MAX_CARD_CASES)}-case limit; "
+                          "commit and push, and GitHub runs every card (or use --max-cases N to override)")
         card_rows = [r for r in rows if r.path == CARDS]
         if not card_rows:
             raise Problem(f"the tables have no {CARDS} row")

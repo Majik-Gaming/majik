@@ -12,6 +12,8 @@ IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
 CARD_NAME_RE = re.compile(r'(?:\bconst\s+string\s+CardName\s*=\s*|\[CardName\(\s*)"((?:[^"\\\n]|\\.)*)"')
 NAMED_BY_RE = re.compile(rf"\[CardName\(\s*({IDENT})\s*[,)]")
 CONST_RE = re.compile(rf'\bconst\s+string\s+({IDENT})\s*=\s*"((?:[^"\\\n]|\\.)*)"')
+# Members of a data file that hold prose or a name, never the tag of a record.
+FREE_TEXT = frozenset(("name", "text", "description", "printedReference"))
 
 
 class Definition(NamedTuple):
@@ -19,8 +21,12 @@ class Definition(NamedTuple):
     names: frozenset
     faces: tuple
     tags: frozenset
+    source: "str | None" = None
 
     def uses_example(self, example):
+        # C# names a type in more ways than "new X(": a static member, an initialiser.
+        if self.source is not None:
+            return re.search(rf"\b{re.escape(example)}\b", self.source) is not None
         # DefinitionSchema.Tag(slot, type) may omit the slot prefix.
         parts = example.split(".")
         return any(".".join(parts[i:]) in self.tags for i in range(len(parts)))
@@ -40,6 +46,15 @@ def class_key(path):
 
 def compiled_path(path):
     return path[:-len(DATA_SUFFIX)] + ".cs" if DATA_PATH.fullmatch(path) else path
+
+
+def misplaced(path):
+    """A data file the definition pack does not take (Majik.DefinitionPack.csproj): it is in no build, so its
+    card would be gone without a word. C# in a folder below is compiled; data there is not."""
+    lower = path.lower()
+    looks_like_data = (path.startswith("Majik.Core/CardData/") and lower.endswith(DATA_SUFFIX)
+                       or path.startswith(DEFINED) and lower.endswith(".json"))
+    return looks_like_data and not DATA_PATH.fullmatch(path)
 
 
 def unique_object(pairs):
@@ -66,26 +81,17 @@ def parse(path, source, *, examples=False):
     """Read the DefinitionText envelope or retain the existing C# name discovery."""
     key = class_key(path)
     if not DATA_PATH.fullmatch(path):
-        names = code_names(source)
-        tags = re.findall(r"\bnew\s+([\w.]+)\s*\(", source) if examples else ()
-        return Definition(key, frozenset(names), (), frozenset(tags))
+        return Definition(key, frozenset(code_names(source)), (), frozenset(), source if examples else None)
 
     tags = set()
 
     def read_object(pairs):
         obj = unique_object(pairs)
-        tag = obj.get("$type")
         if examples:
-            if isinstance(tag, str):
-                tags.add(tag)
-            for member in ("effect", "then", "otherwise", "instead", "instruction", "first", "rider"):
-                value = obj.get(member)
-                if isinstance(value, str):
-                    tags.add(f"EffectDef.{value}")
-            for member in ("steps", "changes"):
-                values = obj.get(member)
-                if isinstance(values, list):
-                    tags.update(f"EffectDef.{value}" for value in values if isinstance(value, str))
+            # "$type", and any record without members, which is a bare string in its slot or list.
+            for member, value in obj.items():
+                if member not in FREE_TEXT:
+                    tags.update(v for v in (value if isinstance(value, list) else (value,)) if isinstance(v, str))
         return obj
 
     try:

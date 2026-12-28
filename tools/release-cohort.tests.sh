@@ -168,6 +168,12 @@ printf '[CardName("Test Card")]\nnew EffectDef.Example();\n' >Majik.Core/CardDat
 CASE_MESSAGE='EffectDef.Example has no example:' ROW= tools/release-cohort.sh >out
 grep -q 'Test Card: EffectDef.Example needs a definition example' out
 echo 'ok: a missing example names the changed definition that uses it'
+# C# also names a type without "new": a static member, or an initialiser without parentheses.
+printf '[CardName("Test Card")]\nCostDef.Shared.Instance; new EffectDef.Braced { Count = 1 };\n' >Majik.Core/CardData/Defined/Card.cs
+CASE_MESSAGE='CostDef.Shared has no example: EffectDef.Braced has no example:' ROW= tools/release-cohort.sh >out
+grep -q 'Test Card: CostDef.Shared needs a definition example' out
+grep -q 'Test Card: EffectDef.Braced needs a definition example' out
+echo 'ok: a missing example is found however C# mentions the type'
 
 git restore -- Majik.Core/CardData/Records/card.tsv
 rm Majik.Core/CardData/Defined/Card.cs
@@ -175,13 +181,16 @@ mkdir -p Majik.DefinitionPack Majik.Core/CardData/Defined/Generated
 touch Majik.DefinitionPack/Majik.DefinitionPack.csproj
 packed=Majik.Core/CardData/Defined/Generated/Card.def.json
 cat >"$packed" <<'EOF'
-{"version":1,"classKey":"Card","name":"Test Card","definition":{"faces":[{"printed":{"typeLine":"Other"}}],"spell":{"effect":{"$type":"Example"},"then":"Scalar"},"text":"EffectDef.Unrelated"}}
+{"version":1,"classKey":"Card","name":"Test Card","definition":{"faces":[{"printed":{"typeLine":"Other"}}],"spell":{"effect":{"$type":"Example"},"then":"Scalar","amount":"Amount","operands":["Listed"]},"text":"EffectDef.Unrelated"}}
 EOF
 : >build-order
-CASE_MESSAGE='EffectDef.Example has no example: EffectDef.Unrelated has no example: EffectDef.Scalar has no example:' ROW= tools/release-cohort.sh >out
+CASE_MESSAGE='EffectDef.Example has no example: EffectDef.Unrelated has no example: EffectDef.Scalar has no example: QuantityDef.Amount has no example: ObjectFilter.Listed has no example:' ROW= tools/release-cohort.sh >out
 grep -q 'Test Card: EffectDef.Example needs a definition example' out
 ! grep -q 'Test Card: EffectDef.Unrelated needs a definition example' out
 grep -q 'Test Card: EffectDef.Scalar needs a definition example' out
+# A record without members is a bare string in any slot, a list item too.
+grep -q 'Test Card: QuantityDef.Amount needs a definition example' out
+grep -q 'Test Card: ObjectFilter.Listed needs a definition example' out
 [[ $(head -1 build-order) == Majik.DefinitionPack ]]
 echo 'ok: packed input builds before the proof writer and identifies the missing type tag'
 sed -i 's/"version":1/"version":2/' "$packed"

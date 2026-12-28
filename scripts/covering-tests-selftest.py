@@ -1030,6 +1030,14 @@ def definition_data_cases():
         packed.write_bytes(b"{}")
         status, out, err = repo.run(base)
         check(status != 0 and not out and data in err, "the normal selector fails closed on malformed data")
+        packed.unlink()
+        # The pack takes Generated/<Class>.def.json only: a data file anywhere else is in no build.
+        for stray in (f"{folder}/Deeper/Split.def.json", "Majik.Core/CardData/Defined/Split.def.json",
+                      "Majik.Core/CardData/Split.def.json", f"{folder}/Split.json", f"{folder}/Other.DEF.json"):
+            file = write(root, stray, valid)
+            status, out, err = repo.run(base)
+            check(status != 0 and not out and stray in err, f"a data file the pack does not take is refused: {stray}")
+            file.unlink()
 
 
 def card_filter_of(project, targets):
@@ -1482,6 +1490,10 @@ def card_run_cases():
         status, calls, out, err = card_run(limit=1)
         check(status != 0 and not calls and "2 discovered cases" in out and "--max-cases" in err,
               f"card run: growth gets a count and fails before either project runs ({err})")
+        with patch.object(ct, "MAX_CARD_CASES", 1):
+            status, calls, out, err = card_run(limit=1, build=False)
+        check(status != 0 and not calls and "cases" not in out and "GitHub runs every card" in err,
+              f"card run: more cards than the limit stop before any build or discovery ({err})")
         status, _, _, err = card_run(unlisted=True)
         check(status != 0 and "could not list the tests" in err, f"card run: no list of the tests fails ({err})")
         status, calls, _, err = card_run(env={"GITHUB_ACTIONS": "true"})
