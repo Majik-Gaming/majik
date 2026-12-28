@@ -500,7 +500,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void AStationAbilityTakesItsPrintedFlavorWord()
     {
         var row = WriterTestKit.Row("Fixture Craft", "Artifact — Spacecraft",
-            "Station\n4+ | Survey Flight — Whenever this creature attacks, draw a card.");
+            "Station\n4+ | Survey Flight — Whenever Fixture Craft attacks, draw a card.");
         const string source = """
             CardDefinition.Artifact(CardName, "{2}").WithStation()
                 .WithStationSymbol(4, new StationCreature(2, 2), static s =>
@@ -508,6 +508,15 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             """;
         Assert.Empty(UnexpectedText(source, row));
         Assert.NotEmpty(UnexpectedText(source.Replace("Survey Flight", "Unprinted Label", StringComparison.Ordinal), row));
+
+        var fresh = WriterTestKit.Written(row);
+        var canonical = System.Text.Encoding.UTF8.GetString(DefinitionText.Write(fresh.ClassName, fresh.Definition));
+        CardDefinition Read(string text) =>
+            DefinitionText.Read(System.Text.Encoding.UTF8.GetBytes(text), fresh.ClassName, row.Name);
+        Assert.Empty(GeneratedDataReview.Problems(row, Read(canonical)));
+        var edited = canonical.Replace("Survey Flight", "Unprinted Label", StringComparison.Ordinal);
+        Assert.Contains("TriggeredAbilityDef.Word", Assert.Single(GeneratedDataReview.Problems(row, Read(edited))),
+            StringComparison.Ordinal);
     }
 
     private static IEnumerable<string> UnexpectedFile(string source, string path) =>

@@ -190,12 +190,8 @@ public static partial class CastJudge
         }
         return extra;
 
-        int Extra(TriggeredAbilityDef? trigger) => CombatHitDamagePolicy.Instruction(trigger)?.Players switch
-        {
-            DamagedPlayers.Opponents => game.Opponents.Count,
-            DamagedPlayers.OpponentsExceptTriggeringPlayer => Math.Max(0, game.Opponents.Count - 1),
-            _ => 0,
-        };
+        int Extra(TriggeredAbilityDef? trigger) => CombatHitDamagePolicy.Instruction(trigger) is null
+            ? 0 : Math.Max(0, game.Opponents.Count - 1);
     }
 
     /// <summary>Extra priority for a permanent whose recurring group grant can improve the current team.</summary>

@@ -90,6 +90,7 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
     [InlineData(Hydra, 2, 8)]
     [InlineData(Hydra, 4, 8)]
     [InlineData(Ruffians, 2, 3)]
+    [InlineData(Ruffians, 3, 3)]
     [InlineData(Ruffians, 4, 3)]
     public async Task AStolenCreatureHitsForItsNewController(string name, int seats, int amount)
     {
@@ -161,10 +162,12 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         Assert.Equal(20, game.Alice.LifeTotal);
     }
 
-    [Fact]
-    public async Task HittingAPlaneswalkerNeverDamagesItsControllerOrBystanders()
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task HittingAPlaneswalkerNeverDamagesItsControllerOrBystanders(int seats)
     {
-        using var game = Table(4);
+        using var game = Table(seats);
         var source = (Permanent)game.Place(game.Alice, Ruffians);
         var walker = game.Place(game.Bob, "Jace Beleren");
         var dealt = game.Record<CombatDamageDealtEvent>();
@@ -173,6 +176,28 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
 
         Assert.Same(walker, Assert.Single(dealt).Target);
         Assert.All(game.Players, seat => Assert.Equal(20, seat.LifeTotal));
+    }
+
+    [Fact]
+    public async Task TheRuffiansDealTheirMeleeHitAmountAfterLeavingTheBattlefield()
+    {
+        using var game = Table(3);
+        var source = (Permanent)game.Place(game.Alice, Ruffians);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        {
+            var firing = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+            Assert.Same(game.Bob, firing.TriggeringPlayer);
+            Assert.Equal(3, firing.TriggeringAmount);
+            game.Leave(source, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+
+        await Attack(game, source, game.Bob);
+
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        Assert.Equal(17, game.Bob.LifeTotal);
+        Assert.Equal(17, game.Carol.LifeTotal);
+        Assert.Equal(20, game.Alice.LifeTotal);
     }
 
     [Fact]
@@ -197,12 +222,34 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         Assert.Equal(new[] { 20, 12, 14, 12 }, game.Players.Select(seat => seat.LifeTotal));
     }
 
-    [Theory]
-    [InlineData("this creature deals that much damage to each opponent", 1, 16)]
-    [InlineData("draw that many cards and this creature deals that much damage to each other opponent", 3, 18)]
-    public async Task TheDamageAmountComposesWithEitherOpponentGroupAndADraw(string words, int hand, int hitLife)
+    [Fact]
+    public async Task ACopyOfPrometheusUsesItsOwnStationCounters()
     {
-        var frame = TriggerProductGame.Frame("Whenever this creature deals combat damage to an opponent", words);
+        using var game = Table(4);
+        var original = (Permanent)game.Place(game.Alice, Prometheus);
+        original.Counters.Add(CounterType.Charge, 8);
+        var copy = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, original);
+        game.Leave(original, ZoneType.Graveyard);
+        Assert.False(copy.IsEffectivelyCreature());
+        copy.Counters.Add(CounterType.Charge, 4);
+        Assert.True(copy.IsEffectivelyCreature());
+        Assert.Equal(6, copy.GetEffectivePower());
+        Assert.True(copy.HasEffectiveKeyword("Flying"));
+        copy.Counters.Add(CounterType.Charge, 4);
+        var dealt = game.Record<DamageDealtEvent>();
+
+        await Attack(game, copy, game.Bob);
+
+        Assert.All(dealt, hit => Assert.Same(copy, hit.SourceCard));
+        Assert.Equal(new[] { 20, 14, 14, 14 }, game.Players.Select(seat => seat.LifeTotal));
+    }
+
+    [Fact]
+    public async Task TheDamageAmountComposesWithADraw()
+    {
+        var frame = TriggerProductGame.Frame("Whenever this creature deals combat damage to an opponent",
+            "draw that many cards and this creature deals that much damage to each other opponent");
         Assert.True(TriggerProductGame.Allowed(frame));
         using var game = Table(4);
         var definition = CardDefinition.Creature("Fixture Raider", "", 2, 4).WithAbility(frame).Build();
@@ -210,8 +257,8 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
 
         await Attack(game, source, game.Bob);
 
-        Assert.Equal(hand, game.Alice.Zones.Hand.Count);
-        Assert.Equal(new[] { 20, hitLife, 18, 18 }, game.Players.Select(seat => seat.LifeTotal));
+        Assert.Equal(3, game.Alice.Zones.Hand.Count);
+        Assert.Equal(new[] { 20, 18, 18, 18 }, game.Players.Select(seat => seat.LifeTotal));
     }
 
     [Theory]
@@ -223,7 +270,7 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
     private static TestGame Table(int seats)
     {
         var seat = new TestSeat(Deck: ScenarioKit.Library);
-        return new TestGame(seat, seat, carol: seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+        return new TestGame(seat, seat, carol: seats >= 3 ? seat : null, dave: seats == 4 ? seat : null);
     }
 
     private static Task Attack(TestGame game, Permanent source, object target)

@@ -113,8 +113,7 @@ internal static class GeneratedDataReview
         (DrawReplacementDef, nameof(DrawReplacementDef.May)) => text == DrawReplacementDef.RevealOrDrawQuestion,
         (AsEntersChoiceDef, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt,
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>
-            ActivatedFrameFamily.IsAbilityWord(text)
-            || PrintedLines.Of(row).Any(line => line.RecordText.StartsWith(text + " — ", StringComparison.Ordinal)),
+            ActivatedFrameFamily.IsAbilityWord(text) || HasPrintedLabel(row, text),
         (ObjectFilter.HasName, "Name") => IsPrintedSearchName(row, text),
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>

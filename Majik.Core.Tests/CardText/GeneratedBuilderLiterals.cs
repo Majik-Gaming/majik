@@ -396,9 +396,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return PrintedLines.Of(card).Any(line => reader.Read(card, line)?.Parameters.Split('/').Contains(value) == true);
     }
 
-    private bool PrintedLabel(SyntaxNode location, string value)
+    private bool PrintedLabel(SyntaxNode location, string value) =>
+        CardAt(location) is { } card && HasPrintedLabel(card, value);
+
+    internal static bool HasPrintedLabel(CardEntity card, string value)
     {
-        if (CardAt(location) is not { } card) return false;
         var prefix = value + " — ";
         return PrintedLines.Of(card).Any(line => line.RecordText.StartsWith(prefix, StringComparison.Ordinal))
             || StationSections.Of(card, out _)?.Lines.Any(line => line.Body.StartsWith(prefix, StringComparison.Ordinal)) == true;

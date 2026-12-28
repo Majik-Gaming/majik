@@ -1605,11 +1605,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // the most dangerous creatures. Trample, lifelink and assignment size
         // weighted into the threat score; ties broken by mana value
         // (proxy for "what the spend is").
+        var sorted = attackers
+            .OrderByDescending(a => ThreatScore(a))
+            .ThenByDescending(a => Cmc(a))
+            .ToList();
+
         var incomingDamage = attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
-        var threats = lethalIncoming ? attackers.OrderByDescending(a => ThreatScore(a))
-            : CombatHitDamagePolicy.OrderBlockThreats(attackers, ctx.Self, ThreatScore);
-        var sorted = threats.ThenByDescending(a => Cmc(a)).ToList();
 
         foreach (var atk in sorted)
         {

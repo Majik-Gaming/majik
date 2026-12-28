@@ -42,30 +42,6 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TheBotBlocksTheLowerPowerAttackerWithTheMoreDangerousHit(bool client)
-    {
-        using var game = Table(4);
-        game.Bob.LifeTotal = 30;
-        game.Carol.LifeTotal = 8;
-        var hydra = (Permanent)game.Place(game.Alice, Hydra);
-        var baloth = (Permanent)game.Place(game.Alice, "Colossal Dreadmaw");
-        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(baloth, 3, 0));
-        var blocker = game.Place(game.Bob, "Darksteel Colossus");
-        hydra.ClearSummoningSickness();
-        baloth.ClearSummoningSickness();
-        game.SetAgent(game.Bob, Bot(game.Bob, client));
-        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(hydra, game.Bob), new(baloth, game.Bob)]));
-        var blocks = game.Record<CreatureBlocksEvent>();
-
-        await game.RunTurnAsync(game.Alice);
-
-        Assert.Same(hydra, Assert.Single(blocks, block => block.Blocker == blocker).BlockedAttacker);
-        Assert.Equal(8, game.Carol.LifeTotal);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
     public async Task TheBotCreditsTheRecipientsWhenCastingTheShip(bool client)
     {
         using var game = Table(4);
