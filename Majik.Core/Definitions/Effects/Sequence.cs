@@ -114,15 +114,6 @@ public abstract partial record EffectDef
             }
         }
 
-        internal override Func<Game.GameContext, object, bool>? WouldChangeSource => Steps is
-        [
-            PutCounters { Who: Affected.Each { Filter: Targeting.ZoneSelector
-                { Filter: Targeting.ObjectFilter.And(Targeting.ObjectFilter.And(_, Targeting.ObjectFilter.ControlledByYou),
-                    Targeting.ObjectFilter.EnteredThisTurn) } group } } put,
-            Conditional { Condition: ConditionDef.CountersPutThisWay count },
-        ] && count.Follows(put)
-            ? (game, source) => RecentCounterActivationPolicy.CanImprove(game, source, group, put) : null;
-
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
 
         internal override bool CopiesTriggeringCast

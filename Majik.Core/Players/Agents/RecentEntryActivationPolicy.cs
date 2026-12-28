@@ -1,5 +1,4 @@
 using Majik.Core.Cards;
-using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -12,7 +11,7 @@ namespace Majik.Core.Players.Agents;
 internal static class RecentEntryActivationPolicy
 {
     internal static bool HelpsRecentTarget(TargetRequest request, EffectDef? effect) =>
-        EntryHistoryPhrase.HasRelativeClause(request.Description)
+        request.ReadsEntryHistory
         && effect is EffectDef.PutCounters { Who: Affected.Target target, Count: > 0 } counters
         && counters.Counter == CounterType.PlusOnePlusOne && target.Slot == (request.PrintedSlot ?? request.RequirementIndex);
 

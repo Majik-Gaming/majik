@@ -236,8 +236,9 @@ public sealed class TurnState
     private readonly Dictionary<Guid, int> _discardsByPlayer = new();
 
     // CR 400.7, 702.26d. Each committed battlefield incarnation that entered this turn.
-    // An ability can still ask about its original source after it leaves.
-    private readonly Dictionary<ObjectRef, Permanent> _permanentsEnteredThisTurn = new();
+    // An ability can still ask about its original source after it leaves. A copy of the game knows a token
+    // that has ceased to exist by its reference alone.
+    private readonly Dictionary<ObjectRef, Permanent?> _permanentsEnteredThisTurn = new();
 
     // One arrival per card that moved to a graveyard from a tracked zone this turn (CR 400.7, 404.1).
     private readonly Dictionary<Guid, (int Incarnation, ZoneType Origin)> _graveyardArrivals = new();
@@ -494,13 +495,13 @@ public sealed class TurnState
     /// <see cref="Reset"/>.
     /// </summary>
     public IReadOnlyCollection<Permanent> PermanentsEnteredThisTurn =>
-        _permanentsEnteredThisTurn.Values;
+        [.. _permanentsEnteredThisTurn.Values.OfType<Permanent>()];
 
-    internal IEnumerable<ObjectRef> EntryHistory => _permanentsEnteredThisTurn.Keys;
+    internal bool AnyEntryThisTurn => _permanentsEnteredThisTurn.Count != 0;
 
     internal void ClearEntryHistory() => _permanentsEnteredThisTurn.Clear();
 
-    internal bool DidEnterThisTurn(ObjectRef entry) => _permanentsEnteredThisTurn.ContainsKey(entry);
+    internal bool DidEnterThisTurn(ObjectRef entry) => AnyEntryThisTurn && _permanentsEnteredThisTurn.ContainsKey(entry);
 
     /// <summary>
     /// Convenience predicate: did <paramref name="permanent"/> enter the
@@ -657,10 +658,9 @@ public sealed class TurnState
             Reindex();
         }
 
-        // ── Permanents entered this turn — remap by InstanceId ───────────────
+        // Forks preserve object references. A face-down permanent has the reference of the card under it (CR 708.2).
         foreach (var (entry, permanent) in src._permanentsEnteredThisTurn)
-            if (cardMap.TryGetValue(permanent.InstanceId, out var clonedCard) && clonedCard is Permanent clone)
-                _permanentsEnteredThisTurn.TryAdd(new ObjectRef(clone.InstanceId, entry.Incarnation), clone);
+            _permanentsEnteredThisTurn.TryAdd(entry, permanent is not null ? cardMap.GetValueOrDefault(permanent.InstanceId) as Permanent : null);
 
         // Forks preserve object references. The dictionaries remain independent after copying.
         foreach (var (cardId, arrival) in src._graveyardArrivals)

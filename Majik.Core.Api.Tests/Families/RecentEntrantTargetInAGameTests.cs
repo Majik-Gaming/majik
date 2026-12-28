@@ -37,4 +37,21 @@ public sealed class RecentEntrantTargetInAGameTests
         Assert.Equal(0, waiting.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.Equal(0, opposing.Counters.Count(CounterType.PlusOnePlusOne));
     }
+
+    // The bots go by the target's filter: neither the prompt's label nor the candidates put in place of the filter change the choice.
+    [Fact]
+    public async Task ThePromptsWordsDoNotDecideWhoTheCountersServe()
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(2);
+        var source = game.Place(game.Alice, EnteredThisTurnInAGameTests.Build(game, "Drannith Ruins"));
+        var ready = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(AbilityEffects.Grant(ready, "Haste"));
+        game.SetTurn(game.Alice);
+        var printed = Assert.Single(Assert.IsType<ActivatedAbility>(
+            Assert.Single(source.Abilities.OfType<IActivatedAbility>())).TargetRequests);
+
+        var relabelled = printed.WithCandidates([ready]) with { Description = "the creature you choose" };
+
+        Assert.True(TurnChangePolicy.ServesNow(relabelled, ready, game.Context(game.Alice)));
+    }
 }

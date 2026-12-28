@@ -367,7 +367,6 @@ internal static class LegacyBoard
         List<DefinedEffect>? copies = null;
         List<ManaCharacteristics.Effect>? uncertain = null;
         var opaque = 0;
-        var readsEntryHistory = false;
         foreach (var effect in layers.RegisteredEffects)
         {
             if (typeOrigins is not null && effect.Layer > Layer.Type) continue;
@@ -497,8 +496,7 @@ internal static class LegacyBoard
 
         var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
             readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones),
-            prospectiveEntry: (entry?.Card as Card)?.Ref,
-            recentEntrants: readsEntryHistory ? game.Services.TurnState.EntryHistory.ToHashSet() : null);
+            prospectiveEntry: (entry?.Card as Card)?.Ref);
         return new LegacyCapture(board, created, opaque) { Uncertain = uncertain ?? [] };
 
         void AddOmittedCommanderValue(PlayerRef owner, int value)
@@ -538,13 +536,11 @@ internal static class LegacyBoard
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {
             created.Add(definition);
-            readsEntryHistory |= ReadsEntryHistory(definition.Def.Affects);
             typeOrigins?.Created.Add(effect);
         }
 
         void AddStatic(Captured holder, StaticAbilityEffect effect, ContinuousEffectDef definition)
         {
-            readsEntryHistory |= ReadsEntryHistory(definition.Affects);
             var ability = holder.AddStatic(effect, definition);
             typeOrigins?.Statics.Add(ability, effect);
         }
@@ -653,7 +649,7 @@ internal static class LegacyBoard
         IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null, ManaPaymentState? payment = null,
         bool hasUnprojectedCommanderMoves = false,
         IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? hiddenZoneCounts = null,
-        ObjectRef? prospectiveEntry = null, IReadOnlySet<ObjectRef>? recentEntrants = null) =>
+        ObjectRef? prospectiveEntry = null) =>
         new(objects.Select(o => o.ToBoardObject(payment)),
             game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
                 p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
@@ -670,16 +666,7 @@ internal static class LegacyBoard
             OmittedCommanderManaValues = omittedCommanderManaValues,
             HiddenZoneCounts = hiddenZoneCounts,
             ProspectiveEntry = prospectiveEntry,
-            RecentEntrants = recentEntrants,
         };
-
-    private static bool ReadsEntryHistory(Selector selector) => selector switch
-    {
-        ZoneSelector zone => zone.Filter.ReadsEntryHistory,
-        SourceSelector source => source.Filter.ReadsEntryHistory,
-        AttachedToSelector attached => attached.Filter.ReadsEntryHistory,
-        _ => false,
-    };
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =
         new(() => CreatureTypes.AllSubtypes.ToImmutableHashSet());
@@ -992,6 +979,8 @@ internal static class LegacyBoard
                 ExiledWithIt = [.. ExiledWithIt.Select(c => ((Card)c).Ref)],
                 Tapped = Entry?.EntersTapped ?? (onBattlefield && (permanent!.IsTapped || payment?.Tapped.Contains(Card) == true)),
                 Monstrous = onBattlefield && Entry is null && permanent!.IsMonstrous,
+                EnteredThisTurn = Entry is not null || onBattlefield
+                    && (permanent!.Controller ?? permanent.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(permanent) == true,
                 IsToken = permanent is { IsToken: true },
                 Attacking = attacking,
                 Blocking = blocking,

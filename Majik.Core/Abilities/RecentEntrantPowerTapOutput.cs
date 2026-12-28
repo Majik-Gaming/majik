@@ -17,7 +17,7 @@ internal sealed record RecentEntrantPowerTapOutput(Permanent Source, Quantity.Gr
     internal override CharacteristicSet Characteristics => Amount.Reads;
     protected override ManaCost PreviewFallback => ManaCost.Zero;
 
-    internal bool CanRise => (Source.Controller ?? Source.Owner)?.Game?.Services.TurnState.PermanentsEnteredThisTurn.Count > 0;
+    internal bool CanRise => (Source.Controller ?? Source.Owner)?.Game?.Services.TurnState.AnyEntryThisTurn == true;
 
     protected override ManaCost? Read(Player controller, ManaPaymentState? after)
     {

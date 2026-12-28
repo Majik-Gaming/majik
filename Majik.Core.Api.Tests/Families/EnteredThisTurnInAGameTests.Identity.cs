@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -68,6 +69,32 @@ public sealed partial class EnteredThisTurnInAGameTests
         Assert.True(ledger.DidEnterThisTurn(older));
 
         static ScriptedAgent Agent(Player _) => new() { PlainAnswers = true };
+    }
+
+    [Fact]
+    public void AForkRemembersAManifestedLandAndATokenThatIsGone()
+    {
+        using var game = NewGame(2);
+        var you = game.Alice;
+        var old = (Permanent)game.Place(you, "Grizzly Bears");
+        game.Place(you, "Forest", ZoneType.Library);
+        var ledger = game.Services.TurnState;
+        // CR 708.2. The face-down permanent and the land under it are one object.
+        var manifested = ManifestEffect.Resolve(you, game.Services.Zones)!;
+        var token = TokenFactory.CreateCopies(old, you, 1, game.Services.Zones).Single();
+        var gone = token.Ref;
+        game.Leave(token, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        Assert.True(ledger.DidEnterThisTurn(manifested));
+        Assert.True(ledger.DidEnterThisTurn(gone));
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(73), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, ledger, EmbeddedCardRepository.Shared);
+        var copy = fork.Game.Services.TurnState;
+        Assert.True(copy.DidEnterThisTurn((Permanent)fork.State.CardMap[manifested.InstanceId]));
+        Assert.True(copy.DidEnterThisTurn(gone));
+        Assert.DoesNotContain(copy.PermanentsEnteredThisTurn, permanent => permanent.Ref == gone);
+        Assert.False(copy.DidEnterThisTurn(old.Ref));
     }
 
     [Theory]

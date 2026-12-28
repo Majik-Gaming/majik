@@ -608,8 +608,7 @@ public abstract record ObjectFilter
     /// <summary>CR 400.7, 702.26d. The current permanent's battlefield entry this turn.</summary>
     internal sealed record EnteredThisTurn(bool SpellsOutBattlefield = false) : ObjectFilter
     {
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
-            scope.View.Board.ProspectiveEntry == obj.Ref || scope.View.Board.RecentEntrants?.Contains(obj.Ref) == true;
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.EnteredThisTurn;
 
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }

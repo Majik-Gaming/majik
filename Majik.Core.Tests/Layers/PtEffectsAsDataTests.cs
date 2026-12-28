@@ -171,9 +171,6 @@ public sealed class PtEffectsAsDataTests
         var legend = (Permanent)game.Place(game.Alice, "Isamaru, Hound of Konda");
         var saga = game.Place(game.Alice, new Enchantment("Saga", "{2}", subtypes: [CardSubtype.Saga]));
         game.Services.Effects.Register(TypeEffects.AddType(theirs, CardType.Artifact));
-        var recent = Selector.Permanents(new ObjectFilter.EnteredThisTurn());
-        var readsEntries = ContinuousEffectDef.Of(recent, new LayerPart.PtModify(new PtFormula(0, 0)));
-        game.Services.Effects.Register(new DefinedStaticEffect(readsEntries, Layer.PT_Modify, source));
         var capture = LegacyBoard.Capture(game.Game);
         var view = capture.Compute();
         GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
