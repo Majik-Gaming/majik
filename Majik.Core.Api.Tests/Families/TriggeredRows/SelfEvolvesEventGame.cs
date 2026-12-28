@@ -32,7 +32,10 @@ internal sealed class SelfEvolvesEventGame : TriggerEventGame
         game.Enter(you, (Card)DefinitionBuild.Build(entrant, you));
         game.Services.Triggers.PutPendingTriggersOnStack(you);
         await CounterAbilityGame.ResolveTop(game);
-        // Evolve already placed its counter. The instruction's watcher measures only the queued effect.
+        // The fixture's evolve has supplied the event. Measure only the queued effect, even
+        // when it creates creatures large enough to evolve the fixture a second time.
+        source.RemoveAbility(evolve);
+        game.Services.Triggers.UnregisterTriggeredAbility(evolve);
         CountersService.Remove(source, CounterType.PlusOnePlusOne);
         var expected = watch();
         await game.ResolveAsync();
