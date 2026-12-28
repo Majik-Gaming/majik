@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -109,7 +110,11 @@ internal static partial class TriggeredLineGames
             && Majik.Core.Abilities.KeywordNames.TryCanonical(noun[WithKeyword.Length..], out var printed) ? printed : null;
         if (counted && keyword is not null) definition.WithKeyword(keyword);
         var plain = noun is "" or "creatures" || noun.StartsWith("creatures with ", StringComparison.Ordinal);
-        if (counted && !plain) definition.WithSubtypes(Subtype(noun.EndsWith('s') ? noun[..^1] : noun));
+        // Each legend has its own name, or the legend rule leaves one of them (CR 704.5j).
+        if (counted && noun == "legendary creatures")
+            definition = CardDefinition.Creature($"Fixture Legend {owner.Zones.Battlefield.CardsView.Count}", "", 1, 4)
+                .WithSupertype(CardSupertype.Legendary);
+        else if (counted && !plain) definition.WithSubtypes(Subtype(noun.EndsWith('s') ? noun[..^1] : noun));
         var creature = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
         creature.ClearSummoningSickness();
         if (counted && noun == "creatures with counters on them")

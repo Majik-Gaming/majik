@@ -63,6 +63,9 @@ internal static class EarlierRecordCases
     internal sealed class EffectDefPutCountersCase : RecordCase<EffectDef.PutCounters>
     {
         protected override EffectDef.PutCounters Make() => new EffectDef.PutCounters(new Affected.Target(0), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+
+        internal override IEnumerable<object> Different() =>
+            [Make() with { Who = new Affected.Target(0, Distributive: true), IsSupport = true }];
     }
 
     internal sealed class EffectDefBecomeCreatureFormCase : RecordCase<EffectDef.BecomeCreatureForm>

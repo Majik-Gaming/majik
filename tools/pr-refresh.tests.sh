@@ -25,6 +25,69 @@ check() { # check <what> <command...>
 python3_or_python() { "$(command -v python || command -v python3)" "$@"; }
 
 repo=$(cd "$here/.." && pwd)
+
+definition_forms() (
+    source "$here/pr-refresh.sh"
+    REPOSITORY=$T/definition-forms
+    git init -q "$REPOSITORY" || exit 2
+    cd "$REPOSITORY" || exit 2
+    stage_definitions "$REPOSITORY" || exit 2
+    local_folder=Majik.Core/CardData/Defined/Generated
+    mkdir -p "$local_folder" Majik.Core/CardText
+    printf '[CardName(CardName)]\nconst string CardName = "First // Second";\n' >"$local_folder/First.cs"
+    printf 'const string Unused = "Unused";\n[CardName("A Different Card")]\n' >Majik.Core/Factory.cs
+    git add . && git commit -qm compiled || exit 2
+    old=$(git rev-parse HEAD)
+    git rm -q "$local_folder/First.cs" || exit 2
+    mkdir -p "$local_folder"
+    printf '%s\n' '{"version":1,"classKey":"First","name":"First // Second","definition":{"faces":[{"printed":{"name":"First"}},{"printed":{"name":"Second"}}]}}' >"$local_folder/First.def.json"
+    printf 'internal const DefinitionForm ActiveForm = DefinitionForm.Data;\n' >Majik.Core/CardText/DefinitionOutput.cs
+    git add . && git commit -qm packed || exit 2
+    has_definition "$old" 'First // Second' && has_definition HEAD 'First // Second' &&
+        has_definition HEAD First && ! has_definition HEAD Second && ! has_definition HEAD Unused &&
+        definition_query same-form "$REPOSITORY" HEAD HEAD &&
+        { definition_query same-form "$REPOSITORY" "$old" HEAD; [[ $? == 1 ]]; } || exit 1
+
+    packed=$(git rev-parse HEAD)
+    ROOT=$REPOSITORY LOG=$T/definition-forms.log
+    fetch_tips() { head=$old; main=$packed; }
+    prepare_merge branch on
+    [[ $MERGE == conflict && $MERGE_WHAT == *migrate-definitions.sh* && -z $PREP_WT ]] || exit 1
+
+    # Merged with the switch by hand: a C# file beside the data is still to be carried over.
+    printf '[CardName("Left Over")]\n' >"$local_folder/LeftOver.cs"
+    git add . && git commit -qm 'merged by hand' || exit 2
+    { definition_query same-form "$REPOSITORY" HEAD "$packed"; [[ $? == 1 ]]; } || exit 1
+    { definition_query same-form "$REPOSITORY" "$packed" HEAD 2>>"$LOG"; [[ $? == 2 ]]; } || exit 1
+    git reset -q --hard "$packed" || exit 2
+
+    mv "$local_folder/First.def.json" "$local_folder/Replaced.def.json" || exit 2
+    stage_definitions "$ROOT" || exit 2
+    staged=$(git diff --cached --name-status --no-renames) || exit 2
+    [[ $staged == *$'D\t'"$local_folder/First.def.json"* && $staged == *$'A\t'"$local_folder/Replaced.def.json"* ]]
+)
+
+refused_definition_without_folder() (
+    source "$here/pr-refresh.sh"
+    local wt=$T/refused-definition
+    LOG=$T/refused-definition.log
+    git init -q "$wt" && git -C "$wt" commit -q --allow-empty -m 'empty generated folder' || exit 2
+    merged_completions() { echo 'A Card Built From Text'; }
+    write_tables() { :; }
+    writers_at() { :; }
+    define_cards() { REFUSED="$2: the text builds it"; }
+    built_from_text() { [[ $3 == 'A Card Built From Text' ]] && touch "$T/text-guard-ran"; }
+    check_tables() { :; }
+    regenerate "$wt" HEAD definitions && [[ -f $T/text-guard-ran ]]
+)
+
+if [[ ${1:-} == --definition-forms ]]; then
+    definition_forms && refused_definition_without_folder
+    exit $?
+fi
+check 'definition lookup uses the named revision and the front of a packed card' definition_forms
+check 'a refused definition with no generated folder reaches the printed-text guard' refused_definition_without_folder
+
 # What in a tree is a generated table, or switches one on, and is not in the
 # list (#5085). Prints each; non-zero when there is one.
 unlisted() ( # unlisted <tree>

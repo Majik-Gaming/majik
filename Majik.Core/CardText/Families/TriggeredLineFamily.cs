@@ -194,6 +194,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         TriggerProduct.EventOf(frame.When) is not { ReservesRecords: true }
         // Counters on a group are an instruction row of the product.
         && frame.Effect is not EffectDef.PutCounters { Who: Affected.Each }
+        && !(CountedTargetCountersRow.FixedBound(frame.Effect, frame.Targets) && WatchedEventPartition.Matches(frame))
         // The one sequence these games play is a pump then a keyword.
         && (frame.Effect is not EffectDef.Sequence sequence
             || sequence is { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] })
