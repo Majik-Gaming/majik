@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Farragut, Bold Explorer	hash	003caff0929d94a9	
+U.S.S. Farragut, Bold Explorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Legendary Artifact — Spacecraft 4/4
+U.S.S. Farragut, Bold Explorer	1	FarragutInAGameTests.TheWholeShipStationsWithAnEntrantAndLandfallWorksBelowAndAboveSeven, family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step^ put it on the bottom of your library. When you do^ draw a card.)	Landfall — Whenever a land you control enters, you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.
+U.S.S. Farragut, Bold Explorer	2	FarragutInAGameTests.TheWholeShipStationsWithAnEntrantAndLandfallWorksBelowAndAboveSeven, family:station()	Station
+U.S.S. Farragut, Bold Explorer	3	FarragutInAGameTests.TheWholeShipStationsWithAnEntrantAndLandfallWorksBelowAndAboveSeven, family:station-symbol(7|4/4|1|family:combat-keyword(flying))	7+ | Flying

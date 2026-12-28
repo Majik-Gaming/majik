@@ -282,6 +282,12 @@ internal abstract partial record TriggerProgram
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
     }
 
+    internal sealed record NextEndStepBottomThenDrawProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
+    {
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            Primitives.NextEndStep.BottomTrackedThenDraw(about, ctx);
+    }
+
     internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
     {
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(about, ctx);

@@ -48,12 +48,17 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     // The frame hands over the sentence with its capital; the effect readers read it as inside a sentence. Scry, surveil and
     // mill are read only as a step, so no other frame's claims change with their readers.
-    private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
-        BecomeCopyPhrase.Read(phrase, grammar)
-        ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text), AsStep = true });
+    private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar)
+    {
+        if (BecomeCopyPhrase.Read(phrase, grammar) is { } copy) return copy;
+        var words = SliceInfo.Lower(phrase.Text);
+        return (EffectDef?)HandEntryEndStepWords.Read(words)
+            ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = words, AsStep = true });
+    }
 
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
-        BecomeCopyPhrase.Write(effect, renderer.Target);
+        effect is EffectDef.HandEntryWithEndStep delayed ? HandEntryEndStepWords.Words(delayed)
+            : BecomeCopyPhrase.Write(effect, renderer.Target);
 
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {

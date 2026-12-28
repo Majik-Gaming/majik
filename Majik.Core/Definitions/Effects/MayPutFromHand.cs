@@ -135,15 +135,16 @@ public abstract partial record EffectDef
 
         /// <summary>The actual entrant for a subsequent instruction such as a delayed trigger (CR 400.7, 603.7c).
         /// Null if the optional entry was declined, failed, or moved somewhere else (CR 609.3, 614.6).</summary>
-        internal async ValueTask<TriggeringObject?> ResolveWithEntrant(EffectContext context)
+        internal async ValueTask<TriggeringObject?> ResolveWithEntrant(EffectContext context, EntrantAtNextEndStep? delayed = null)
         {
-            var outcome = new EntryOutcome();
+            var outcome = new EntryOutcome(delayed);
             await ResolveEntry(context, outcome).ConfigureAwait(false);
             return outcome.Entrant;
         }
 
-        private sealed class EntryOutcome
+        private sealed class EntryOutcome(EntrantAtNextEndStep? delayed)
         {
+            internal EntrantAtNextEndStep? Delayed { get; } = delayed;
             internal TriggeringObject? Entrant { get; set; }
         }
 
@@ -171,7 +172,8 @@ public abstract partial record EffectDef
 
             var counters = EntryCounters.ForInstruction(AdditionalCounters, context);
             var answer = await resolution.Decisions.MayFromHandAsync(you,
-                    HandEntryPolicy.WithEntryPreview([.. allowed.Keys], counters, HasteDuration is not null && !EntersTapped), Intent, resolution.Ct,
+                    HandEntryPolicy.WithEntryPreview([.. allowed.Keys], counters, HasteDuration is not null && !EntersTapped,
+                        delayed: outcome?.Delayed), Intent, resolution.Ct,
                     HandEntryEffectFamily.Question(this, limit: null))
                 .ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
