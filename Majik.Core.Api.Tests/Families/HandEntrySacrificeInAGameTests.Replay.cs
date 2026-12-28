@@ -23,6 +23,8 @@ public sealed partial class HandEntrySacrificeInAGameTests
 {
     [Theory]
     [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
     [InlineData(4, true)]
     public async Task TheBotsAttackWithTheEntrantAndKeepVanillaCreaturesOnAnOpponentsTurn(int seats, bool shipped)
     {
@@ -33,13 +35,16 @@ public sealed partial class HandEntrySacrificeInAGameTests
         var activation = Assert.IsType<ActivatedAbility>(Assert.Single(source.Abilities.OfType<IActivatedAbility>()));
         game.SetAgent(you, shipped ? BotSeat.Create(you, "Default", 407, "heuristic") : new HeuristicBotAgent());
         game.SetTurn(game.Bob);
+        game.AddMana(you, "R");
         Assert.False(activation.WouldChangeAnythingNow(game.Context(you)));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Hand, entrant.Zone);
+        Assert.Equal(1, you.ManaPool.Red);
+
         game.SetTurn(you);
         Assert.True(activation.WouldChangeAnythingNow(game.Context(you)));
-
-        game.AddMana(you, "R");
-        Assert.True(await game.ActivateAsync(you, activation));
         await game.ResolveAsync();
+        Assert.True(entrant.IsPresentOnBattlefield);
         var attacks = game.Record<CreatureAttacksEvent>();
         await game.RunTurnAsync(you);
         Assert.Same(entrant, Assert.Single(attacks).Attacker);
@@ -77,9 +82,10 @@ public sealed partial class HandEntrySacrificeInAGameTests
     }
 
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(4, false)]
-    public async Task ReplayFromThePrivateChoiceSchedulesASacrificeOnlyIfACardWasChosen(int seats, bool take)
+    [InlineData(2, true, false)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, true)]
+    public async Task ReplayThroughTheEndStepKeepsTheChoiceAndTheWaitingSacrifice(int seats, bool take, bool afterEntry)
     {
         const int seed = 35949;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
@@ -90,7 +96,10 @@ public sealed partial class HandEntrySacrificeInAGameTests
         table.ChoiceAnswer = prompt => IsEntry(prompt) ? Answer(prompt, true) : null;
         table.Observe = prompt =>
         {
-            if (IsEntry(prompt)) saved = live.SaveSnapshot();
+            if (afterEntry
+                    ? live.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>().Any()
+                    : IsEntry(prompt))
+                saved ??= live.SaveSnapshot();
         };
         var source = table.In(table.Alice, ZoneType.Battlefield, "Sneak Attack");
         var ability = Assert.Single(source.Abilities.OfType<IActivatedAbility>());
@@ -103,9 +112,19 @@ public sealed partial class HandEntrySacrificeInAGameTests
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(Assert.IsType<GameSnapshot>(saved)))!;
         using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade,
             facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
-        var question = await Next();
-        Assert.True(IsEntry(question));
-        await replay.SubmitAsync(Answer(question, take) with { PlayerId = question.PlayerId }).WaitAsync(HangGuard.Bound);
+        if (afterEntry)
+        {
+            var waiting = Assert.IsType<DelayedTriggeredAbility>(Assert.Single(replay.Triggers.WaitingOrDelayed));
+            Assert.IsType<TriggerProgram.NextEndStepSacrificeProgram>(waiting.Program);
+            Assert.Same(Assert.Single(replay.Alice.Zones.Battlefield.CardsView, c => c.Name == "Grizzly Bears"),
+                Assert.Single(waiting.About.StillThere));
+        }
+        else
+        {
+            var question = await Next();
+            Assert.True(IsEntry(question));
+            await replay.SubmitAsync(Answer(question, take) with { PlayerId = question.PlayerId }).WaitAsync(HangGuard.Bound);
+        }
         for (var pass = 0; ; pass++)
         {
             var prompt = await Next();
