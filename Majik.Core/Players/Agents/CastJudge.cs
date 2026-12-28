@@ -267,6 +267,7 @@ public static partial class CastJudge
         && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
             || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
         && ShuffleRedrawHasAim(game, card, definition.Effect)
+        && HandRedrawPolicy.WorthDoing(game, card, definition.Effect, definition.TargetRequests)
         && WorthSacrificingForReturn(game, card, definition.Effect)
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
@@ -444,6 +445,7 @@ public static partial class CastJudge
         var probe = new LibraryTakeProbe(game.Self, card, X: 0, game, [game.Self]);
         if (frame.Effect.CardsTakenFromLibrary(probe, game.Self) > game.Self.Zones.Library.Count) return false;
 
+        if (!HandRedrawPolicy.WorthDoing(game, card, frame.Effect, frame.Targets, entering: true)) return false;
         var chooser = new TargetChooser(game.Self, card);
         if (DoubleCountersPolicy.Worth(frame.Effect, slot => frame.Targets[slot], chooser, game) is { } doubled) return doubled;
         if (frame.Targets.Count == 0) return true;

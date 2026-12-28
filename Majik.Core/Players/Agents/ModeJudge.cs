@@ -205,6 +205,11 @@ public static class ModeJudge
             pools.Add(pool);
         }
 
+        if (mode.Effect is EffectDef.DiscardThenDrawThatMany { Selection: EffectDef.RedrawDiscard.WholeHand } whole)
+            return HandRedrawPolicy.Gain(ctx, card, whole, mode.Targets) is { } gain
+                && !(gain > 0 && holds?.Invoke(definition.OfMode(index)) == true) ? new(index, gain) : new(index, Never);
+        if (!HandRedrawPolicy.WorthDoing(ctx, card, mode.Effect, mode.Targets)) return new(index, Never);
+
         var probe = new LibraryTakeProbe(self, card, forecastX ?? 0, ctx, [self]);
         var draws = mode.Effect.CardsTakenFromLibrary(probe, self);
         if (draws > self.Zones.Library.Count) return new(index, Never);
@@ -232,7 +237,7 @@ public static class ModeJudge
     }
 
     private static bool WantsRedraw(Player self, ICard card, EffectDef.OptionalHandRedraw redraw) =>
-        Fx.MayChooseToDraw(self, redraw.Count) && DiscardForDrawPolicy.ShouldRedraw(self, redraw.Count, card);
+        DiscardForDrawPolicy.RedrawGain(self, redraw.Count, card) is > 0;
 
     private static double FlashbackWorth(GameContext ctx, Player self, ICard source, EffectDef.Modal modal,
         int index, IReadOnlyList<int> offered, bool mayAddModes, Price price)

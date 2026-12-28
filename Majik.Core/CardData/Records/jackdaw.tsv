@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jackdaw	hash	1150bad42204b403	
+Jackdaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Artifact — Vehicle 4/4
+Jackdaw	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may discard your hand. If you do^ draw a card for each artifact you control.)	Whenever Jackdaw deals combat damage to a player, you may discard your hand. If you do, draw a card for each artifact you control.
+Jackdaw	2	family:crew(3)	Crew 3
