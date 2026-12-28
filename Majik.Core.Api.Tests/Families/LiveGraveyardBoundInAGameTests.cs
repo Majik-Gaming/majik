@@ -159,6 +159,61 @@ public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper out
         Assert.Equal(blinkTarget ? ZoneType.Graveyard : ZoneType.Battlefield, target.Zone);
     }
 
+    // CR 400.7, 603.3d: the first attack finds no target, so its ability never reaches the stack. The attack of the object
+    // the source has become since is measured by that object, at the offer and as it resolves.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAttackWithoutATargetLeavesNothingToTheReturnedAttacker(bool fourSeats)
+    {
+        using var game = NewGame(fourSeats);
+        var you = game.Alice;
+        var source = Assert.IsAssignableFrom<Permanent>(game.Place(you, Julian));
+        Attack(game, source);
+        await game.RunTurnAsync(you);
+        Assert.Empty(game.Script(you).TargetRequestsSeen);
+
+        ScenarioKit.Leave(game, source, ZoneType.Exile);
+        game.Enter(you, source);
+        source.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        var target = game.Place(you, "Vampire Nighthawk", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([target]);
+        Attack(game, source);
+        await game.RunTurnAsync(you, turn: 4);
+
+        Assert.Same(target, Assert.Single(Assert.Single(game.Script(you).TargetRequestsSeen).LegalCandidates));
+        Assert.Equal(ZoneType.Battlefield, target.Zone);
+    }
+
+    // CR 700.9, 702.26b: Equipment that phased out in answer modifies nothing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PhasedOutEquipmentDoesNotModifyACreature(bool fourSeats)
+    {
+        using var game = NewGame(fourSeats);
+        var you = game.Alice;
+        var source = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Unforgiving One"));
+        var equipment = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Bonesplitter"));
+        using (game.Game.EnterScope()) equipment.AttachTo(source);
+        var target = game.Place(you, "Savannah Lions", ZoneType.Graveyard);
+        var ripple = game.Place(you, "Reality Ripple", ZoneType.Hand);
+        game.Script(you).QueueTargets([target]);
+        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            game.AddMana(you, "1U");
+            game.Script(you).QueueTargets([equipment]);
+            return new PriorityAction.CastSpell(ripple, [equipment]);
+        });
+        Attack(game, source);
+
+        await game.RunTurnAsync(you);
+
+        Assert.Same(target, Assert.Single(game.Script(you).TargetRequestsSeen[0].LegalCandidates));
+        Assert.True(equipment.IsPhasedOut);
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
+    }
+
     [Theory]
     [InlineData(false, -1)]
     [InlineData(false, 0)]

@@ -1260,7 +1260,7 @@ public class TriggerManager
         if (ability is TriggeredAbility registered)
         {
             var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.RepeatingProgram }
-                || registered.HasTypedMode || IsUnresolved(registered) ? registered.NewFiring() : registered;
+                || registered.HasTypedMode ? registered.NewFiring() : NextFiringOf(registered);
             var values = match.Values;
             if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
                 values = values with { TargetingEntry = chosen.TargetingEntry };
@@ -1278,6 +1278,16 @@ public class TriggerManager
         Queue(firing, match.Source, match.TurnLedger);
         if (!zoneMatch && ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) RemoveAbility(ability);
         _eventBus?.Publish(new TriggeredAbilityTriggeredEvent(firing, match.Event));
+    }
+
+    /// <summary>The ability itself when no firing of it waits or is on the stack, else a firing of its own (CR 603.3).
+    /// A firing that was dropped on its way to the stack (CR 603.3d, 800.4d) leaves the ability nothing of its source: the
+    /// next one is about the object the source is then (CR 400.7).</summary>
+    private TriggeredAbility NextFiringOf(TriggeredAbility registered)
+    {
+        if (IsUnresolved(registered)) return registered.NewFiring();
+        registered.ForgetQueuedFirings();
+        return registered;
     }
 
     /// <summary>#4130 — the ability is pending, being announced or on the stack.</summary>
@@ -1450,7 +1460,7 @@ public class TriggerManager
                 continue;
             }
             // An earlier object's firing still waits: this one is its own.
-            var firing = IsUnresolved(state) ? state.NewFiring() : state;
+            var firing = NextFiringOf(state);
             firing.NameSourceObject(null);
             var source = MatchSource(firing);
             if (!firing.CanBePutOnStack(source))

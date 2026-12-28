@@ -168,7 +168,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
 
     public sealed record Finding(string Card, string Description, string How, string Verdict, string Detail, string Printed);
 
-    private static IEnumerable<(TriggeredAbility? Trigger, TargetRequest Request)> RequestsOf(ICard card, Player caster,
+    private static IEnumerable<(bool Triggered, TargetRequest Request)> RequestsOf(ICard card, Player caster,
         Func<ICard, Player, Majik.Core.Stack.Stack?, Majik.Core.Game.SpellDefinition?>? spells,
         Majik.Core.Stack.Stack stack)
     {
@@ -181,17 +181,15 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
                 TriggeredAbility tr => tr.TargetRequests,
                 _ => Array.Empty<TargetRequest>(),
             };
-            foreach (var r in reqs) yield return (a as TriggeredAbility, r);
+            foreach (var r in reqs) yield return (a is TriggeredAbility, r);
         }
         if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
         {
             Majik.Core.Game.SpellDefinition? def = null;
             try { def = spells?.Invoke(card, caster, stack); } catch { /* not bound here: seen by the cast tests */ }
-            foreach (var r in def?.TargetRequests ?? Array.Empty<TargetRequest>()) yield return (null, r);
+            foreach (var r in def?.TargetRequests ?? Array.Empty<TargetRequest>()) yield return (false, r);
         }
     }
-
-    private const int EventAmount = 99;
 
     /// <summary>Every target requirement of every playable card of the pool,
     /// judged against the card's printed target phrases.</summary>
@@ -208,8 +206,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             var zoo = Zoo(game);
             var spells = SpellDefinitionResolverFactory.Create(repo, game.Services);
             var ctx = game.Context(game.Alice);
-            // Model a trigger that captured Bob and an amount no card of the zoo exceeds (a bound on it is no type word).
-            // Carol supplies equally typed objects controlled by another opponent.
+            // Model a trigger that captured Bob. Carol supplies equally typed objects controlled by another opponent.
             var triggerChooser = new TargetChooser(game.Alice) { ThatPlayer = game.Bob };
             var ordinaryChooser = new TargetChooser(game.Alice);
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -223,12 +220,13 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
                 var printed = string.Join(" ; ", phrases.Select(p => p.TypeWords));
 
                 var offered = new List<HashSet<string>>();
-                foreach (var (trigger, request) in requests)
+                foreach (var (triggered, request) in requests)
                 {
-                    trigger?.SetTriggeringAmount(EventAmount);
-                    var chooser = trigger is null ? ordinaryChooser : triggerChooser with { Self = trigger };
+                    // The number a mana value is held against is no type word: the cards it is asked of are judged.
+                    var spec = request.Spec.Filter is GraveyardManaValueSelector live
+                        ? request.Spec with { Filter = live.Basis } : request.Spec;
                     IReadOnlyList<object> pool;
-                    try { pool = TargetEvaluator.Candidates(request.Spec, ctx, chooser); }
+                    try { pool = TargetEvaluator.Candidates(spec, ctx, triggered ? triggerChooser : ordinaryChooser); }
                     catch (Exception ex) { pool = Array.Empty<object>(); findings.Add(new(card.Name, request.Description, How(request), "THROWS", ex.GetType().Name, printed)); }
                     offered.Add(zoo.Where(m => pool.Any(o => Majik.Core.Stack.StackEntry.SameTarget(o, m.Object))).Select(m => m.Id).ToHashSet());
                 }
