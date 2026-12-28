@@ -37,6 +37,9 @@ public abstract partial record EffectDef
             }
         }
 
+        /// <summary>Only the bound and the maximum can be the announced X. The amounts of <see cref="AdditionalCounters"/> are
+        /// counts of their own, whatever letter the words print, and an entry with a bound or a maximum has no such counters
+        /// (<see cref="HandEntryCounterWords"/>).</summary>
         internal override bool ReadsAnnouncedX => MaximumManaValue is QuantityDef.X || MaximumCount is QuantityDef.X;
 
         /// <summary>The entry records the ability that made it, for a trigger that says "unless it was put onto the

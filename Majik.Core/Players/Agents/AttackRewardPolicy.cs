@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -102,24 +104,55 @@ public static class AttackRewardPolicy
     }
 
     // Read the installed grant so a copied Equipment can give the same advice (CR 707.2).
-    internal static bool RewardsEquip(Permanent equipment) =>
-        equipment.ActiveEffects?.RegisteredEffects.Any(effect => effect is DefinedStaticEffect
-            {
-                Grant.Ability.Def: TriggeredAbilityDef { When: TriggerDef.AttacksSelf },
-            } grant && grant.Anchor == equipment && grant.Def.Affects.Equals(Selector.AttachedTo)
-                && grant.HasCurrentObjectsAndAbility()) == true;
+    private static TriggeredAbilityDef? AttackGrant(Permanent equipment)
+    {
+        if (equipment.ActiveEffects is not { } effects) return null;
+        foreach (var effect in effects.RegisteredEffects)
+            if (effect is DefinedStaticEffect
+                {
+                    Grant.Ability.Def: TriggeredAbilityDef { When: TriggerDef.AttacksSelf } granted,
+                } grant && grant.Anchor == equipment && grant.Def.Affects.Equals(Selector.AttachedTo)
+                && grant.HasCurrentObjectsAndAbility()) return granted;
+        return null;
+    }
 
-    /// <summary>Give an attached attack trigger to a creature that can attack this turn (CR 508.1a).</summary>
+    internal static bool RewardsEquip(Permanent equipment) => AttackGrant(equipment) is not null;
+
+    // The attachment that a granted attack trigger looks for on the bearer's companions, as its condition or its count.
+    private static CardSubtype? WantedOnOthers(TriggeredAbilityDef? granted)
+    {
+        if (granted?.When is TriggerDef.AttacksSelf { While: ConditionDef.YouControl { Filter: var other } })
+            return CountNoun.CarriedByOthers(other);
+        return granted?.Effect is EffectDef.WhereX { Amount: QuantityDef.InView { Expression: var count } }
+            && CountNoun.BattlefieldGroup(count) is { } others ? CountNoun.CarriedByOthers(others.Filter) : null;
+    }
+
+    /// <summary>Give an attached attack trigger to a creature that can attack this turn (CR 508.1a). A trigger that looks for a
+    /// kind of attachment on other creatures goes to one that carries no other of that kind, so each bearer counts for the
+    /// rest; the greatest power decides between equals.</summary>
     public static Permanent? HostForEquip(GameContext ctx, TargetRequest request)
     {
-        if (!request.EquipRewardsAttacking || !ctx.CanPrepareForCombat) return null;
+        if (request.AttackRewardingEquipment is not { } equipment || !ctx.CanPrepareForCombat) return null;
+        var wanted = WantedOnOthers(AttackGrant(equipment));
         Permanent? best = null;
+        var bestCarries = false;
         foreach (var candidate in request.LegalCandidates)
         {
             if (candidate is not Permanent creature || !BlockLegality.CanAttack(creature, out _)) continue;
-            if (best is null || creature.CombatDamagePower() > best.CombatDamagePower()) best = creature;
+            var carries = wanted is { } subtype && CarriesAnother(creature, equipment, subtype);
+            if (best is not null && (carries == bestCarries
+                    ? creature.CombatDamagePower() <= best.CombatDamagePower() : carries)) continue;
+            best = creature;
+            bestCarries = carries;
         }
         return best;
+    }
+
+    private static bool CarriesAnother(Permanent creature, Permanent equipment, CardSubtype subtype)
+    {
+        foreach (var worn in creature.Attachments)
+            if (worn != equipment && CurrentCharacteristics.HasSubtype(worn, subtype)) return true;
+        return false;
     }
 
     private static Player? PickHost(Player caster, IEnumerable<Player> candidates)

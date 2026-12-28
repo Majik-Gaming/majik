@@ -5,8 +5,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>The creature's own declaration while its controller has another creature carrying the named subtype
-/// (CR 301.5f, 508.3a, 603.2). The qualification is part of the event, so losing the other attachment in response
-/// does not undo the firing. The paired instruction makes the source unable to be blocked this turn (CR 509.1b).</summary>
+/// (CR 508.3a, 603.2), whoever controls that attachment (CR 301.5d). The qualification is part of the event, so losing the
+/// other attachment in response does not undo the firing. The paired instruction makes the source unable to be blocked this turn (CR 509.1b).</summary>
 internal sealed class SelfAttackWithAnotherBearerRow : TriggerEventRow
 {
     internal override string Id => "self-attack-with-another-bearer";

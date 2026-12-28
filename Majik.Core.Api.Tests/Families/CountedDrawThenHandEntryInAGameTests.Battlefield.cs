@@ -195,6 +195,28 @@ public sealed partial class CountedDrawThenHandEntryInAGameTests
     }
 
     [Theory]
+    [InlineData(Communicator, Communicator)]
+    [InlineData(Combadge, Communicator)]
+    [InlineData(Combadge, Combadge)]
+    public async Task TheClientBotSpreadsTheAttachmentsThatCountEachOther(string first, string second)
+    {
+        using var game = NewGame(2);
+        var creatures = new[] { (Permanent)game.Place(game.Alice, "Scaled Wurm"), Ready(game, game.Alice), Ready(game, game.Alice) };
+        creatures[0].ClearSummoningSickness();
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Island");
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+        var equipment = new[] { first, second }
+            .Select(name => game.Place(game.Alice, (Permanent)DefinitionBuild.Build(Read(name), game.Alice))).ToArray();
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1, "heuristic"));
+
+        await game.PlayOnAsync(game.Alice, 2, 2);
+
+        Assert.All(equipment, worn => Assert.Contains(worn.AttachedTo, creatures));
+        Assert.NotSame(equipment[0].AttachedTo, equipment[1].AttachedTo);
+        Assert.Contains(creatures[0], equipment.Select(worn => worn.AttachedTo));
+    }
+
+    [Theory]
     [InlineData(2)]
     [InlineData(4)]
     public async Task JoiningCombatAttackingDoesNotFireTheGrant(int seats)
