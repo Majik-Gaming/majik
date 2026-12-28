@@ -1,13 +1,15 @@
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
+using Majik.Core.Rules.Sba;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Services;
 
 /// <summary>Choices and payments prepared for one simultaneous move (CR 101.4, 614.12b).</summary>
 /// <param name="given">The answers of this event's choosers, kept while the board it enters changes.</param>
-internal sealed class EntryBatch(EntryAnswers given)
+/// <param name="stateCheck">The pass that owns rediscovery for a state-based event.</param>
+internal sealed class EntryBatch(EntryAnswers given, SbaPass? stateCheck = null)
 {
     private readonly List<(Player Chooser, string Label)> _publicAnswers = [];
     private readonly Dictionary<Player, int> _reservedLife = [];
@@ -15,6 +17,20 @@ internal sealed class EntryBatch(EntryAnswers given)
     private readonly record struct Payment(Position Owner, Player Player, Action Commit, int Life = 0, bool Suspended = false);
     private readonly List<Payment> _payments = [];
     internal Position Preparing { get; set; }
+    internal SbaPass? StateCheck => stateCheck;
+    private Dictionary<object, Action>? _replacementUses;
+
+    // CR 614.5. Reserve while preparing the event. Abandoning the batch leaves
+    // every effect registered and lets rediscovery consider it again.
+    internal bool HasReservedReplacement(object effect) => _replacementUses?.ContainsKey(effect) == true;
+    internal void ReserveReplacement(object effect, Action spend) =>
+        (_replacementUses ??= new(ReferenceEqualityComparer.Instance)).Add(effect, spend);
+
+    internal void SpendReplacements()
+    {
+        if (_replacementUses is null) return;
+        foreach (var spend in _replacementUses.Values) spend();
+    }
 
     private EntryAnswers Given => given;
 
@@ -199,7 +215,7 @@ internal sealed class EntryBatch(EntryAnswers given)
             {
                 Context = decision.Context with
                 {
-                    Entering = entrant,
+                    Entering = batch?.StateCheck is not null ? decision.Context.Entering : entrant,
                     View = decision.Context.View?.AsSeenBy(chooser),
                     EarlierEntryChoices = earlier.Length == 0 ? null : $"Earlier choices: {string.Join("; ", earlier)}",
                 },
@@ -210,7 +226,10 @@ internal sealed class EntryBatch(EntryAnswers given)
                     Request = declared.Request with { Description = offered.Context.Prompt },
                 });
             // A choice already made for this event stands while it is still legal.
-            if (batch is null || !batch.Given.TryKeep(batch.Preparing, decision, entrant, occurrence, out var response))
+            TAnswer response;
+            if (batch?.StateCheck is { } pass)
+                response = await pass.AnswerReplacement(entrant, decision, offered, occurrence, decisions, ct).ConfigureAwait(false);
+            else if (batch is null || !batch.Given.TryKeep(batch.Preparing, decision, entrant, occurrence, out response))
             {
                 var game = chooser.Game;
                 if (game?.PendingCheckpoint(Game.DepartureBoundary.Entry) is { } before)

@@ -1,0 +1,4 @@
+Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaReplacementsInAGameTests	-	CR 101.4, 616.1, 704.7: prepare the replacements of one check together
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Tests	class	Rules.SbaReplacementsInAGameTests	-	CR 614.5: reserve a use across simultaneous moves
+Majik.Core/Effects/ReplacementBus.cs	Majik.Core.Tests	class	Rules.SbaReplacementsInAGameTests	-	CR 616.1: replacement order and destruction choices
+Majik.Core/Rules/Sba/**	Majik.Core.Api.Tests	class	SbaReplacementReplayTests	-	CR 104.3a, 903.9b: restart preparation after concessions and replay suspended prompts

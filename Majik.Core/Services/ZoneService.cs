@@ -116,13 +116,6 @@ public partial class ZoneService
     private static ZoneMove SacrificeMove(ICard card, SacrificeCause cause) =>
         new(card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause };
 
-    // CR 400.7, 704.3: the pass has already grouped every cause for this object.
-    internal void MoveForStateCheck(ICard card, ZoneType from, ZoneType to, ObjectRef? expected, bool sacrificed = false)
-    {
-        if (IsCurrentMove(card, from, expected))
-            ApplyMove(new ZoneMove(Revealed(card), to) { Sacrificed = sacrificed, ExpectedObject = expected }, from);
-    }
-
     // CR 704.5: the isolated rule harness has no game zone service to move through.
     internal static void PutDetachedInGraveyard(ICard card) => card.SetZone(ZoneType.Graveyard);
 
@@ -325,7 +318,7 @@ public partial class ZoneService
         }
         try
         {
-            var intent = _replacements is null ? original
+            var intent = _replacements is null || planned.StateCheckMove is not null && !_replacements.Has<ZoneMoveIntent>() ? original
                 : await _replacements.ApplyAsync(original, ctx).ConfigureAwait(false);
             ReleaseReplacedEntry(original, intent);
             if (intent is null) return null;
@@ -346,7 +339,7 @@ public partial class ZoneService
                 ReleaseReplacedEntry(original, null);
                 return null;
             }
-            var move = new PendingMove(card, original.FromZone, intent, null, direct, onEntered, null, expected)
+            var move = new PendingMove(card, original.FromZone, intent, ctx.EntryBatch?.FaceDownLookers, direct, onEntered, null, expected)
             {
                 OnCommittedEntry = planned.OnCommittedEntry,
                 OnSettledEntry = planned.OnSettledEntry,
