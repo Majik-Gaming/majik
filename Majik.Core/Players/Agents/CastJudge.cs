@@ -258,7 +258,6 @@ public static partial class CastJudge
         && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
             || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
         && ShuffleRedrawHasAim(game, card, definition.Effect)
-        && RecurringDrawHasAim(game, card, withoutPayingManaCost)
         && WorthSacrificingForReturn(game, card, definition.Effect)
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
