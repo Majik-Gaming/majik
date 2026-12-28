@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fabled Hero	hash	0234a8d6b5ea5523	
+Fabled Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Soldier 2/2
+Fabled Hero	1	family:combat-keyword(double strike)	Double strike
+Fabled Hero	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on it.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on it.

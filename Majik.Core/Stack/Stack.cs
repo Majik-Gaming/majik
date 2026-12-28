@@ -40,6 +40,13 @@ public class Stack
         return cast;
     }
 
+    internal CastInProgress? LatestCastBy(Player caster)
+    {
+        for (var i = _beingCast.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(_beingCast[i].Caster, caster)) return _beingCast[i];
+        return null;
+    }
+
     internal CastInProgress? FindCast(ICard card)
     {
         for (var i = _beingCast.Count - 1; i >= 0; i--)

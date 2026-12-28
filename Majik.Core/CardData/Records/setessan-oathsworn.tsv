@@ -1,0 +1,4 @@
+card	line	proved by	text
+Setessan Oathsworn	hash	f80f2ad14cf53af9	
+Setessan Oathsworn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Satyr Warrior 1/1
+Setessan Oathsworn	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put two +1/+1 counters on ~.)	Heroic — Whenever you cast a spell that targets this creature, put two +1/+1 counters on this creature.

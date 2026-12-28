@@ -1,0 +1,4 @@
+card	line	proved by	text
+Satyr Hoplite	hash	1744d695a93b4466	
+Satyr Hoplite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Satyr Soldier 1/1
+Satyr Hoplite	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.
