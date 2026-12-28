@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rimeshield Frost Giant	hash	c3caa1ba407091d7	
+Rimeshield Frost Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Giant Warrior 4/5
+Rimeshield Frost Giant	1	family:printed-mana-ward(Ward {3})	Ward {3}

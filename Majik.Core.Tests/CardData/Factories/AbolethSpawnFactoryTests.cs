@@ -54,7 +54,7 @@ public class AbolethSpawnFactoryTests
         var keywords = c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Flash", "Aboleth Spawn prints Flash (CR 702.8)");
-        keywords.Should().Contain("Ward", "Aboleth Spawn prints Ward {1} (CR 702.21)");
+        keywords.Should().Contain("Ward", "the deck builder attaches the printed ward cost and trigger (CR 702.21a)");
     }
 
     [Fact]

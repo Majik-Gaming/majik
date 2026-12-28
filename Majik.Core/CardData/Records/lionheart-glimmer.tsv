@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lionheart Glimmer	hash	b9c2317c5051e34f	
+Lionheart Glimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment Creature — Cat Glimmer 2/5
+Lionheart Glimmer	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Lionheart Glimmer	2	family:triggered(watched-event;Whenever you attack^ creatures you control get +1/+1 until end of turn.)	Whenever you attack, creatures you control get +1/+1 until end of turn.

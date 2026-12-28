@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rainbow Efreet	hash	bdeefbd5313b9ae2	
+Rainbow Efreet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Efreet 3/1
+Rainbow Efreet	1	family:combat-keyword(flying)	Flying
+Rainbow Efreet	2	family:simple-activation(phase-out;{U}{U}: This creature phases out.)	{U}{U}: This creature phases out.

@@ -11,7 +11,6 @@ using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
 
@@ -88,10 +87,7 @@ internal static partial class PrintedTransformCreatureFaces
 
     internal static FrameDef? ReadKeyword(PrintedKeyword keyword, FaceDef face)
     {
-        if (keyword.Name == "Ward" && keyword.Parameter is { } cost
-            && Grammar.Engine.Start().Read<CostDef.Mana>(NodeKind.Cost, new Phrase(cost)) is { } mana
-            && !mana.Cost.Contains("{X}", StringComparison.Ordinal))
-            return new ManaWard(keyword, mana);
+        if (PrintedManaWardDef.Read(keyword) is { } ward) return ward;
         if (KeywordMarkers.IsReadFromMarker(keyword.Name)
             || keyword.Name is DayboundNightbound.DayboundKeyword or DayboundNightbound.NightboundKeyword or SpeedRules.Start
             || keyword.Name == "Devoid" && face.Abilities.OfType<AbilityDef.Keyword>().Any(k => k.Name == keyword.Name))
@@ -124,16 +120,6 @@ internal static partial class PrintedTransformCreatureFaces
     internal sealed record PrintedMarker(PrintedKeyword Printed) : FrameDef
     {
         internal override void Materialize(FrameBuildContext context) => context.AddMarker(Marker(Printed, context));
-    }
-
-    internal sealed record ManaWard(PrintedKeyword Printed, CostDef.Mana Mana) : FrameDef
-    {
-        internal override void Materialize(FrameBuildContext context)
-        {
-            context.AddMarker(Marker(Printed, context));
-            var ward = new WardEffect((Permanent)context.Card, ManaCost.Parse(Mana.Cost));
-            context.Add(WardTriggerWiring.Build(ward, context.Owner));
-        }
     }
 
     private static KeywordAbility Marker(PrintedKeyword keyword, FrameBuildContext context) =>

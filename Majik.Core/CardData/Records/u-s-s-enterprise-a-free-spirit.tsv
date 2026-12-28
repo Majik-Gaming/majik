@@ -1,0 +1,7 @@
+card	line	proved by	text
+U.S.S. Enterprise-A, Free Spirit	hash	5309903991283431	
+U.S.S. Enterprise-A, Free Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Artifact — Spacecraft 5/5
+U.S.S. Enterprise-A, Free Spirit	1	family:printed-mana-ward(Ward {2})	Ward {2}
+U.S.S. Enterprise-A, Free Spirit	2	family:triggered(self-trigger-creature-token;When ~ enters^ create three 1/1 red Officer creature tokens.)	When U.S.S. Enterprise-A enters, create three 1/1 red Officer creature tokens.
+U.S.S. Enterprise-A, Free Spirit	3	family:station()	Station
+U.S.S. Enterprise-A, Free Spirit	4	family:station-symbol(6|5/5|1|family:combat-keyword(flying;lifelink))	6+ | Flying, lifelink

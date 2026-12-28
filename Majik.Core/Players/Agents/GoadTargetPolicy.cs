@@ -9,11 +9,20 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Use goad to send an opponent's attacker at a different opponent.</summary>
 public static class GoadTargetPolicy
 {
+    // The goad that aims at the slot, alone or as a step of a joined instruction (CR 608.2c).
+    private static EffectDef.Goad? Goads(EffectDef? effect, int slot)
+    {
+        if (effect is EffectDef.Goad { Who: Affected.Target target } goad) return target.Slot == slot ? goad : null;
+        if (effect is not EffectDef.Sequence sequence) return null;
+        foreach (var step in sequence.Steps)
+            if (step is not EffectDef.Sequence && Goads(step, slot) is { } found) return found;
+        return null;
+    }
+
     /// <summary>Returns the picks for an optional goad or a mandatory goad pair, or null for other requests.</summary>
     public static IReadOnlyList<object>? Pick(GameContext context, Player self, TargetRequest request)
     {
-        if (request.Effect is not EffectDef.Goad { Who: Affected.Target target } goad
-            || target.Slot != request.RequirementIndex || self.Game is not { } game) return null;
+        if (Goads(request.Effect, request.RequirementIndex) is not { } goad || self.Game is not { } game) return null;
 
         var mandatory = request.MinTargets == 1 && request.MaxTargets == 1 && goad.IsConditionalPair;
         if (!mandatory && request.MinTargets != 0) return null;

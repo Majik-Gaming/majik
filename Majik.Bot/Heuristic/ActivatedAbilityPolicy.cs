@@ -98,6 +98,14 @@ public static class ActivatedAbilityPolicy
         if (TokenCopyPolicy.ActivationValue(ability, ctx) is { } copyValue)
             return weights.BoardPower * copyValue + CostDelta(ability, self, weights);
 
+        // Phasing out a permanent of its own that is about to be lost, or a creature it fights.
+        if (PhaseOutPolicy.Judges(ability))
+        {
+            return PhaseOutPolicy.WorthActivating((ActivatedAbility)ability, ctx)
+                ? weights.BoardPower * 1.5
+                : -(weights.ManaSources + weights.KeyCardInPlay);
+        }
+
         if (SpellCopyPolicy.IsNextCastCopyActivation(ability))
             return CastJudge.WorthActivatingNextCastCopy(ability, ctx)
                 ? weights.HandSize + weights.Tempo
