@@ -1,0 +1,6 @@
+card	line	proved by	text
+Cactusfolk Sureshot	hash	a9dc76db499f0636	
+Cactusfolk Sureshot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Plant Mercenary 4/4
+Cactusfolk Sureshot	1	family:combat-keyword(reach)	Reach
+Cactusfolk Sureshot	2	family:printed-mana-ward(Ward {2})	Ward {2}
+Cactusfolk Sureshot	3	family:triggered(your-step;At the beginning of combat on your turn^ other creatures you control with power 4 or greater gain trample and haste until end of turn.)	At the beginning of combat on your turn, other creatures you control with power 4 or greater gain trample and haste until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unflinching Hortimancer	hash	87556a9dc5f38571	
+Unflinching Hortimancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 2/1
+Unflinching Hortimancer	1	family:printed-mana-ward(Ward {1})	Ward {1}
+Unflinching Hortimancer	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.

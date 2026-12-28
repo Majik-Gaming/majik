@@ -1,0 +1,4 @@
+card	line	proved by	text
+Punk Frogs	hash	d1396d2b449a36e9	
+Punk Frogs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G/U}{G/U} Creature — Frog Mutant Rebel 4/5
+Punk Frogs	1	family:printed-mana-ward(Ward {3})	Ward {3}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lord of Change	hash	f86593e3cfbd2f34	
+Lord of Change	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Demon 6/6
+Lord of Change	1	family:printed-mana-ward(Flying%2C ward {3})	Flying, ward {3}
+Lord of Change	2	family:triggered(enters;Architect of Deception — When ~ enters^ draw three cards.)	Architect of Deception — When this creature enters, draw three cards.
