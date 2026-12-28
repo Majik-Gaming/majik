@@ -1,0 +1,7 @@
+card	line	proved by	text
+Thassa, Deep-Dwelling	hash	061e9f7573d947b3	
+Thassa, Deep-Dwelling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Enchantment Creature — God 6/5
+Thassa, Deep-Dwelling	1	family:indestructible(this)	Indestructible
+Thassa, Deep-Dwelling	2	family:conditional-noncreature(your devotion to blue is less than five)	As long as your devotion to blue is less than five, Thassa isn't a creature.
+Thassa, Deep-Dwelling	3	family:triggered(watched-event;At the beginning of your end step^ exile up to one other target creature you control^ then return that card to the battlefield under your control.)	At the beginning of your end step, exile up to one other target creature you control, then return that card to the battlefield under your control.
+Thassa, Deep-Dwelling	4	family:simple-activation(tap-target;{3}{U}: Tap another target creature.)	{3}{U}: Tap another target creature.

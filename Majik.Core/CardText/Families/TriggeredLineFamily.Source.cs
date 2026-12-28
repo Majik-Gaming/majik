@@ -1,5 +1,4 @@
 using Majik.Core.Definitions;
-using Majik.Core.CardData;
 using Majik.Core.Layers;
 using Majik.Core.Zones;
 
@@ -43,11 +42,11 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             // CR 201.5: a named source in the condition can supply the instruction's "it".
             var host = frame.If switch
             {
-                ConditionDef.SourceWasKicked(var linked) => EmbeddedCardRepository.Shared.GetByName(linked),
+                ConditionDef.SourceWasKicked(var linked) => LinkedKickerHost(linked, SelfOfFrame(frame)),
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => Host(threshold.PrintedReference),
                 _ => Host(SelfOfFrame(frame)),
             };
-            return host is not null && FrameOf(Render(frame), host) == frame;
+            return FrameOf(Render(frame), host) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {

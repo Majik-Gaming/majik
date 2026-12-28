@@ -698,6 +698,26 @@ public sealed partial class CharacteristicsInAGameTests
     private static bool CountsItsOwnBonus(string name) => Repo.GetByName(name) is { } row
         && PrintedLines.Of(row).Any(line => FamilyRegistry.LineFamily("self-count-bonus").Read(row, line.RecordText) is not null);
 
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"\byour devotion to (white|blue|black|red|green)(?: and \w+)? is less than (five|seven)\b")]
+    private static partial System.Text.RegularExpressions.Regex DevotionLine();
+
+    // CR 700.5a. Leave enough mana symbols of the first named color to see the printed type line.
+    private static IEnumerable<string> DevotionPermanents(string text)
+    {
+        var devotion = DevotionLine().Match(text);
+        if (!devotion.Success) return [];
+        var permanent = devotion.Groups[1].Value switch
+        {
+            "white" => "Savannah Lions",
+            "blue" => "Merfolk of the Pearl Trident",
+            "black" => "Diregraf Ghoul",
+            "red" => "Goblin Piker",
+            _ => "Grizzly Bears",
+        };
+        return Enumerable.Repeat(permanent, devotion.Groups[2].Value == "five" ? 5 : 7);
+    }
+
     /// <summary>Alice has the card in hand and <paramref name="lands"/>; Bob
     /// has creatures for targets unless they would reduce the printed price
     /// under test, and an enchantment when the spell aims at one.</summary>
@@ -729,11 +749,7 @@ public sealed partial class CharacteristicsInAGameTests
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
             ? new[] { "Memnite" }
             : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
-        // A God shows its printed types only with its devotion (CR 700.5).
-        var devotion = text.Contains("your devotion to white is less than five", StringComparison.Ordinal)
-            ? Enumerable.Repeat("Savannah Lions", 4)
-            : text.Contains("your devotion to red and green is less than seven", StringComparison.Ordinal)
-                ? Enumerable.Repeat("Burning-Tree Emissary", 3) : [];
+        var devotion = DevotionPermanents(text);
         // A spell that destroys or exiles "target enchantment" has one to aim at (#5374).
         var enchantment = text.Contains("target enchantment", StringComparison.Ordinal) ? new[] { "Glorious Anthem" } : [];
         // A spell that destroys "target blue permanent" has one to aim at (#4374).

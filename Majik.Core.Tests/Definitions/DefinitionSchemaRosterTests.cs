@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Majik.Core.Definitions.Metadata;
 using Majik.Core.Definitions.Storage;
 using Xunit;
@@ -45,4 +46,29 @@ public sealed class DefinitionSchemaRosterTests(ITestOutputHelper output)
 
     private static IEnumerable<Type> DeclaredSlots(Type type) =>
         DefinitionValues.Components(type) is { } components ? components.SelectMany(DeclaredSlots) : [type];
+
+    [Fact]
+    public void DirectLookupMatchesTheFullRosterForEverySlotAndTag()
+    {
+        var full = DefinitionSchema.Shared;
+        var direct = new DefinitionSchema();
+        var tables = full.Types.Where(type => !DefinitionValues.IsScalar(type) && DefinitionValues.Components(type) is null)
+            .ToDictionary(type => type, full.Tags);
+        var tokens = tables.Values.SelectMany(table => table.Keys).Append("<unregistered-tag>").Distinct(StringComparer.Ordinal)
+            .Select(tag => (Tag: tag, Bytes: JsonSerializer.SerializeToUtf8Bytes(tag))).ToArray();
+        foreach (var (slot, table) in tables)
+        {
+            foreach (var (tag, bytes) in tokens)
+            {
+                var token = new Utf8JsonReader(bytes);
+                token.Read();
+                var actual = direct.TryReadTag(slot, ref token);
+                var expected = table.GetValueOrDefault(tag);
+                if (actual != expected)
+                    Assert.Fail($"{slot.FullName} tag '{tag}' resolves to {actual?.FullName ?? "nothing"}, expected {expected?.FullName ?? "nothing"}.");
+            }
+            Assert.Equal(full.ScalarType(slot, typeof(string)), direct.ScalarType(slot, typeof(string)));
+            Assert.Equal(full.ScalarType(slot, typeof(int)), direct.ScalarType(slot, typeof(int)));
+        }
+    }
 }

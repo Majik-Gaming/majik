@@ -2,9 +2,9 @@ using Majik.Core.Cards;
 
 namespace Majik.Core.Events;
 
-/// <summary>CR 702.26c,d. The same permanent is present again without entering the battlefield.</summary>
-internal sealed class PermanentPhasedInEvent(Permanent permanent) : GameEvent
+/// <summary>CR 702.26c,d. The same permanents are present again without entering the battlefield.</summary>
+internal sealed class PermanentPhasedInEvent(IReadOnlyList<Permanent> permanents) : GameEvent
 {
-    public Permanent Permanent { get; } = permanent;
-    public ObjectRef Object { get; } = permanent.Ref;
+    public IReadOnlyList<Permanent> Permanents { get; } = permanents;
+    public IReadOnlyList<ObjectRef> Objects { get; } = permanents.Select(card => card.Ref).ToArray();
 }

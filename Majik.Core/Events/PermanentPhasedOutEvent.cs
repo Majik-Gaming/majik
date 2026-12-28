@@ -3,10 +3,10 @@ using Majik.Core.Cards;
 
 namespace Majik.Core.Events;
 
-/// <summary>CR 603.10b, 702.26b,d. A status change with matches taken before the permanent phased out.</summary>
-internal sealed class PermanentPhasedOutEvent(Permanent permanent) : GameEvent
+/// <summary>CR 603.10b, 702.26b,d. One phasing event with matches taken before any permanent phased out.</summary>
+internal sealed class PermanentPhasedOutEvent(IReadOnlyList<Permanent> permanents) : GameEvent
 {
-    public Permanent Permanent { get; } = permanent;
-    public ObjectRef Object { get; } = permanent.Ref;
+    public IReadOnlyList<Permanent> Permanents { get; } = permanents;
+    public IReadOnlyList<ObjectRef> Objects { get; } = permanents.Select(card => card.Ref).ToArray();
     internal List<TriggerMatch>? Matches { get; set; }
 }

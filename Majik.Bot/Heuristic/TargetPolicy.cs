@@ -323,8 +323,8 @@ public static class TargetPolicy
             // So is a creature that lives through losing toughness.
             Creature c when harmful && effect.Shrink > 0 && c.GetEffectiveToughness() - c.MarkedDamage > effect.Shrink => 1,
             // Harm takes what it does with it, a card of that counting as PointsPerCard
-            // of power; a help goes to the better attacker.
-            Creature c => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness
+            // of power; a help goes to the better attacker, which a God short of its devotion is not (CR 613.1d).
+            Creature c when harmful || c.IsEffectivelyCreature() => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness
                 + (harmful ? 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(c, self) : 0)),
             // CR 701.5b — countering what can't be countered does nothing.
             IStackObject o when effect.Counters && !TargetPoolDefaults.IsCounterable(o) => 0,

@@ -12,7 +12,6 @@ internal sealed partial class DefinitionShape
 {
     private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private const BindingFlags Static = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-    private const BindingFlags Invoke = BindingFlags.DoNotWrapExceptions;
 
     /// <summary><see cref="AllowsNull"/> is the declared nullability of the constructor parameter or init property that
     /// takes the value: the constructors themselves don't all check it.</summary>
@@ -24,10 +23,10 @@ internal sealed partial class DefinitionShape
         internal bool AllowsNull { get; init; }
         internal bool CanInitialize => Property?.SetMethod is { IsPrivate: false } setter
             && setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));
-        internal bool IsRequired => Property?.IsDefined(typeof(RequiredMemberAttribute)) == true;
+        internal bool IsRequired { get; } = Property?.IsDefined(typeof(RequiredMemberAttribute)) == true;
     }
 
-    internal Member? Scalar => Type.IsDefined(typeof(DefinitionScalarAttribute), false)
+    private Member? BindScalar() => Type.IsDefined(typeof(DefinitionScalarAttribute), false)
         ? Members is [var member] && (member.Type == typeof(int) || member.Type == typeof(string)) && !member.AllowsNull && !member.Optional
             ? member : throw DefinitionSchema.Error(Type, "a scalar projection needs one required non-null int or string member")
         : null;
@@ -40,7 +39,15 @@ internal sealed partial class DefinitionShape
         return -1;
     }
 
-    private sealed record Route(MethodBase Method, int[] ParameterMembers, int[] Initializers);
+    internal int TextMemberIndex(ref Utf8JsonReader reader)
+    {
+        for (var i = 0; i < Members.Length; i++)
+            if (reader.ValueTextEquals(_textNames[i]))
+                return i;
+        return -1;
+    }
+
+    private sealed record Route(MethodBase Method, ParameterInfo[] Parameters, int[] ParameterMembers, int[] Initializers);
 
     internal static IEnumerable<Member> StoredMembers(Type type)
     {
@@ -86,7 +93,7 @@ internal sealed partial class DefinitionShape
         {
             if (member.Property?.GetMethod is not { IsStatic: false } || member.Property.GetIndexParameters().Length != 0)
                 throw DefinitionSchema.Error(type, $"stored member {member.Name} needs a readable property or a DefinitionDerived reason");
-            if (!schema.Types.Contains(member.Type))
+            if (!schema.Contains(member.Type))
                 throw DefinitionSchema.Error(type, $"member {member.Name} has unsupported type {member.Type}; use a definition value");
         }
 
@@ -97,7 +104,6 @@ internal sealed partial class DefinitionShape
             .ToArray();
         IEnumerable<MethodBase> candidates = marked.Length > 0 ? marked : constructors.Where(c => !c.IsPrivate);
         var routes = candidates.Where(m => m is ConstructorInfo || m is MethodInfo { IsStatic: true } method && method.ReturnType == type)
-            .Where(m => m.GetParameters() is not [var only] || only.ParameterType != type)
             .Select(m => Match(m, members)).OfType<Route>().ToArray();
         if (marked.Length > 1 || routes.Length > 1)
             throw DefinitionSchema.Error(type, "more than one construction path fits; mark exactly one with DefinitionConstructor");
@@ -110,18 +116,14 @@ internal sealed partial class DefinitionShape
         foreach (var member in ordered)
             if (member.UsesCardName && (member.Type != typeof(string) || member.AllowsNull || member.Optional))
                 throw DefinitionSchema.Error(type, $"member {member.Name} must be a required string to use the card name");
-        return new(schema, type, ordered, routes[0] with
-        {
-            ParameterMembers = [.. Enumerable.Range(0, routes[0].ParameterMembers.Length)],
-            Initializers = [.. Enumerable.Range(routes[0].ParameterMembers.Length, routes[0].Initializers.Length)],
-        });
+        return new(schema, type, ordered, routes[0]);
     }
 
     /// <summary>The parameters in their own order, then the init members by name: a new init member moves no other.</summary>
     private static ImmutableArray<Member> InOrder(Member[] members, Route route)
     {
         var nullability = new NullabilityInfoContext();
-        var parameters = route.Method.GetParameters();
+        var parameters = route.Parameters;
         return [
             .. route.ParameterMembers.Select((index, i) => members[index] with { Optional = parameters[i].HasDefaultValue, AllowsNull = Allows(nullability.Create(parameters[i])) }),
             .. route.Initializers.Select(index => members[index] with { Optional = !members[index].IsRequired, AllowsNull = Allows(nullability.Create(members[index].Property!)) }),
@@ -133,6 +135,8 @@ internal sealed partial class DefinitionShape
     private static Route? Match(MethodBase method, Member[] members)
     {
         var parameters = method.GetParameters();
+        if (parameters is [var only] && only.ParameterType == method.DeclaringType)
+            return null;
         var bound = new int[parameters.Length];
         for (var i = 0; i < parameters.Length; i++)
         {
@@ -144,6 +148,6 @@ internal sealed partial class DefinitionShape
                 return null;
         }
         var initializers = Enumerable.Range(0, members.Length).Except(bound).ToArray();
-        return initializers.All(i => members[i].CanInitialize) ? new(method, bound, initializers) : null;
+        return initializers.All(i => members[i].CanInitialize) ? new(method, parameters, bound, initializers) : null;
     }
 }

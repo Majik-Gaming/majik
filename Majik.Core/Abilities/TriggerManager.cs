@@ -639,12 +639,19 @@ public class TriggerManager
     {
         List<Primitives.DepartureHold>? returns = null;
         foreach (var move in moves)
-        {
-            if (move.LastKnown is not { ReturnsOnDeparture: { } release } departed) continue;
-            departed.ReturnsOnDeparture = null;
-            (returns ??= []).AddRange(release);
-        }
-        if (returns is null) return;
+            if (TakeDepartureHolds(move) is { } release) (returns ??= []).AddRange(release);
+        if (returns is not null) QueueReturns(returns);
+    }
+
+    internal static List<Primitives.DepartureHold>? TakeDepartureHolds(CardMovedEvent move)
+    {
+        if (move.LastKnown is not { ReturnsOnDeparture: { } release } departed) return null;
+        departed.ReturnsOnDeparture = null;
+        return release;
+    }
+
+    internal void QueueReturns(List<Primitives.DepartureHold> returns)
+    {
         _returns.Enqueue(returns);
         if (ActionBeforeReturn is not null) _owedBy = new System.Diagnostics.StackTrace();
     }

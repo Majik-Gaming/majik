@@ -353,7 +353,7 @@ public static class OracleTriggeredAbilityBinder
         // #6296 — any other line that is one triggered frame: the frame the line is claimed for is the ability installed.
         if (TriggeredLineFamily.MayRead(paragraph.Text)
             && new TriggeredLineFamily().Read(entity, paragraph) is { } triggered)
-            return TriggeredLineFamily.Frame(triggered);
+            return TriggeredLineFamily.FrameOn(entity, triggered);
         return null;
     }
 

@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -13,16 +14,44 @@ public static class Devotion
 {
     /// <summary>Devotion of <paramref name="player"/> to <paramref name="colors"/>;
     /// 0 for no player or for a value that is not a color.</summary>
-    public static int To(Player? player, params ReadOnlySpan<ManaColor> colors)
+    public static int To(Player? player, params ReadOnlySpan<ManaColor> colors) =>
+        player is null ? 0 : Count(new BattlefieldCosts(player), colors);
+
+    internal static int To(EffectScope scope, ReadOnlySpan<ManaColor> colors) =>
+        Count(new BattlefieldCosts(scope), colors);
+
+    private static int Count(BattlefieldCosts battlefield, ReadOnlySpan<ManaColor> colors)
     {
-        if (player == null) return 0;
         var total = 0;
-        foreach (var perm in player.Zones.Battlefield.GetCards())
-        {
-            // CR 707.2: a copy has the copied mana cost. Read before the later layers, which can depend on devotion.
-            if (perm is Permanent permanent) total += Symbols(permanent.CopiableManaCost, colors);
-        }
+        for (var i = 0; i < battlefield.Count; i++)
+            if (battlefield.At(i) is { } cost) total += Symbols(cost, colors);
         return total;
+    }
+
+    // The same count can read the live battlefield or the characteristics view under construction (CR 700.5a).
+    // The latter has applied copy and control changes and excludes a prospective entrant (CR 614.12).
+    private readonly ref struct BattlefieldCosts
+    {
+        private readonly IReadOnlyList<ICard>? _live;
+        private readonly EffectScope _scope;
+        private readonly ReadOnlySpan<int> _indexes;
+
+        internal BattlefieldCosts(Player player) => _live = player.Zones.Battlefield.CardsView;
+
+        internal BattlefieldCosts(EffectScope scope)
+        {
+            _scope = scope;
+            _indexes = scope.View.Board.ExistingBattlefield();
+        }
+
+        internal int Count => _live?.Count ?? _indexes.Length;
+
+        internal ManaCost? At(int index)
+        {
+            if (_live is { } live) return (live[index] as Permanent)?.CopiableManaCost;
+            var row = _scope.View.Row(_indexes[index]);
+            return row.Controller == _scope.You ? ManaCost.Parse(row.ManaCost ?? "") : null;
+        }
     }
 
     /// <summary>

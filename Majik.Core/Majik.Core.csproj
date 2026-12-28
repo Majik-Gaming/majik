@@ -7,6 +7,8 @@
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <!-- The pack project supplies these files. Leave them out of the SDK's default None glob. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);CardData/Records/**</DefaultItemExcludes>
+    <!-- One use: DefinitionSchema reads the engine's namespaces from its metadata, which .NET gives as a pointer. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

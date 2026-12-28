@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Cards.Types;
@@ -18,6 +20,29 @@ public sealed class DefinitionTextTests
     private const string Body = """
         {"layout":"Normal","faces":[{"printed":{"manaCost":"","types":[],"subtypes":[],"supertypes":[]},"abilities":[]}]}
         """;
+
+    [Theory]
+    [InlineData("Cathar Commando", 10_000)]
+    [InlineData("Expansion // Explosion", 15_000)]
+    public void WarmReadsHaveAnAllocationBudget(string name, int budget)
+    {
+        var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
+        var first = DefinitionText.Read(bytes, "Fixture", name);
+        var second = first;
+        var allocated = long.MaxValue;
+        // The least of several reads: a collection in between makes one read build its calls again.
+        for (var i = 0; i < 12; i++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            second = DefinitionText.Read(bytes, "Fixture", name);
+            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        Assert.InRange(allocated, 1, budget);
+        Assert.Equal(first, second);
+        Assert.NotSame(first, second);
+        Assert.NotSame(first.Faces[0], second.Faces[0]);
+    }
 
     [Theory]
     [InlineData("""{"layout":"Normal","faces":[{"printed":{"types":[],"manaCost":"","power":2147483648}}]}""", "faces[0].printed.power")]
@@ -99,22 +124,66 @@ public sealed class DefinitionTextTests
     }
 
     [Fact]
-    public async Task ReadsTwoCardsConcurrently()
+    public void StandaloneValuesRefuseEngineRecordsOutsideTheRoster()
     {
-        CardDefinition first = CardDefinition.Creature("One", "{W}", 1, 2);
-        CardDefinition second = CardDefinition.Creature("Two", "{R}", 2, 1);
-        using var ready = new Barrier(2);
-        await Task.WhenAll(Read(first), Read(second));
+        var error = Assert.Throws<FormatException>(() => DefinitionText.ReadValue(
+            """{"color1":"White","color2":"Blue"}"""u8, typeof(HybridPip)));
+        Assert.Contains("expected '$type' for HybridPip", error.Message, StringComparison.Ordinal);
+    }
 
-        Task Read(CardDefinition card)
+    [Fact]
+    public async Task ThirtyTwoColdReadersGetIndependentCards()
+    {
+        var cards = new[] { "Cathar Commando", "Expansion // Explosion" }.Select(NamedCardFactory.RequireDefinition).ToArray();
+        var bytes = cards.Select(card => DefinitionText.Write("Fixture", card)).ToArray();
+        var schema = new DefinitionSchema();
+        using var ready = new Barrier(32);
+        var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(index => Task.Factory.StartNew(() =>
         {
-            var text = DefinitionText.Write(card.Name, card);
-            return Task.Run(() =>
-            {
-                ready.SignalAndWait();
-                Assert.Equal(card, DefinitionText.Read(text, card.Name, card.Name));
-            });
+            var card = index % cards.Length;
+            ready.SignalAndWait();
+            return DefinitionText.Read(bytes[card], "Fixture", cards[card].Name, schema);
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)));
+
+        for (var i = 0; i < results.Length; i++)
+        {
+            Assert.Equal(cards[i % cards.Length], results[i]);
+            if (i >= cards.Length)
+                Assert.NotSame(results[i - cards.Length], results[i]);
         }
+    }
+
+    [Fact]
+    public void AReadersShapeHoldsNoReflectionObjectAndReadsOnAfterACollection()
+    {
+        // Such an object keeps all members of its type: 5 MB for the records of every card (item 359007826).
+        const string name = "Cathar Commando";
+        var card = NamedCardFactory.RequireDefinition(name);
+        var bytes = DefinitionText.Write("Fixture", card);
+        var schema = new DefinitionSchema();
+        Assert.Equal(card, DefinitionText.Read(bytes, "Fixture", name, schema));
+        var shape = schema.Get(typeof(PrintedFace));
+        Assert.All(shape.Members, member => Assert.Null(member.Property));
+        foreach (var field in typeof(DefinitionShape).GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            var type = field.FieldType.GetElementType() ?? field.FieldType;
+            Assert.False(typeof(MemberInfo).IsAssignableFrom(type) && type != typeof(Type) || type == typeof(ParameterInfo)
+                || type == typeof(MethodInvoker) || type == typeof(ConstructorInvoker), $"{field.Name} keeps the members of a record's type.");
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.Equal(card, DefinitionText.Read(bytes, "Fixture", name, schema));
+    }
+
+    [Fact]
+    public void EscapedNamesResolveLikePlainUtf8()
+    {
+        var schema = new DefinitionSchema();
+        Assert.Equal(new EffectDef.Draw(QuantityDef.Of(1)), DefinitionText.ReadValue(
+            """{"$t\u0079pe":"Dr\u0061w","c\u006funt":1}"""u8, typeof(EffectDef), schema));
+        Assert.Equal(CardSubtype.Human, DefinitionText.ReadValue("\"H\\u0075man\""u8, typeof(CardSubtype), schema));
     }
 
     [Fact]
