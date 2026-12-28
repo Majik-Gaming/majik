@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhox Faithmender	hash	4bcb6c9ca86ce243	
+Rhox Faithmender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Rhino Monk 1/5
+Rhox Faithmender	1	family:combat-keyword(lifelink)	Lifelink
+Rhox Faithmender	2	family:life-gain-replacement(double)	If you would gain life, you gain twice that much life instead.

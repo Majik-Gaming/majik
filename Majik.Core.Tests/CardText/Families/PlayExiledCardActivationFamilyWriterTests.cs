@@ -74,11 +74,11 @@ public sealed class PlayExiledCardActivationFamilyWriterTests
         unconditional.Should().Throw<NotSupportedException>();
         var targeted = () => DefinitionSource.Write(Hand(new ActivatedAbilityDef(
             Seq.Of<CostDef>(new CostDef.TapSelf()), Seq.Of(TargetSpec.CreaturePermanent),
-            new EffectDef.PlayExiledCard(new ConditionDef.EachPlayerHasNoCardsInHand()), TimingDef.AnyTime)));
+            new EffectDef.PlayExiledCard(ConditionDef.PlayerCount.EveryHandEmpty), TimingDef.AnyTime)));
         targeted.Should().Throw<NotSupportedException>();
         var sorcerySpeed = () => DefinitionSource.Write(Hand(new ActivatedAbilityDef(
             Seq.Of<CostDef>(new CostDef.TapSelf()), Seq<TargetSpec>.Empty,
-            new EffectDef.PlayExiledCard(new ConditionDef.EachPlayerHasNoCardsInHand()), TimingDef.Sorcery)));
+            new EffectDef.PlayExiledCard(ConditionDef.PlayerCount.EveryHandEmpty), TimingDef.Sorcery)));
         sorcerySpeed.Should().Throw<NotSupportedException>();
     }
 }

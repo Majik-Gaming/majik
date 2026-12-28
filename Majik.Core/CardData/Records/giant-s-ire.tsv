@@ -1,0 +1,4 @@
+card	line	proved by	text
+Giant's Ire	hash	d8c9f6f40ce220e8	
+Giant's Ire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Kindred Sorcery — Giant
+Giant's Ire	1	family:ordered-steps-spell(Giant's Ire deals 4 damage to target player or planeswalker. If you control a Giant; draw a card)	Giant's Ire deals 4 damage to target player or planeswalker. If you control a Giant, draw a card.

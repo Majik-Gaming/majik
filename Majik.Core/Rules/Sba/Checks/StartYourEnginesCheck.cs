@@ -11,8 +11,10 @@ public sealed class StartYourEnginesCheck : IStateBasedActionCheck
     public void Find(SbaContext ctx)
     {
         HashSet<Player>? starters = null;
-        foreach (var permanent in ctx.Permanents)
+        var permanents = ctx.Permanents;
+        for (var i = 0; i < permanents.Count; i++)
         {
+            var permanent = permanents[i];
             if (permanent.Controller is not { Speed: 0, HasLost: false } controller
                 || !SpeedRules.HasStartAbility(permanent)) continue;
             if ((starters ??= []).Add(controller)) ctx.Add(new StartSpeed(controller));

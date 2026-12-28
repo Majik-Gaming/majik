@@ -1,0 +1,4 @@
+card	line	proved by	text
+Convalescent Care	hash	0001bd1792d2b3b2	
+Convalescent Care	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Convalescent Care	1	family:triggered(watched-event;At the beginning of your upkeep^ if you have 5 or less life^ you gain 3 life and draw a card.)	At the beginning of your upkeep, if you have 5 or less life, you gain 3 life and draw a card.

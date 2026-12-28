@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Cindermaw	hash	513d241710a48c0c	
+Giant Cindermaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dinosaur Beast 4/3
+Giant Cindermaw	1	family:combat-keyword(trample)	Trample
+Giant Cindermaw	2	family:cant-gain-life(players)	Players can't gain life.

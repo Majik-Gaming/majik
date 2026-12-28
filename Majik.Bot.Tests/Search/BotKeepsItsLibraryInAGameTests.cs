@@ -53,7 +53,7 @@ public sealed class BotKeepsItsLibraryInAGameTests
         var (game, _) = NewGame(library: 1);
         using var open = game;
         var frame = new DrawReplacementDef(TriggerPlayer.You, new EffectDef.GainLife(QuantityDef.Of(4)),
-            May: "Gain life instead of drawing?", While: new ConditionDef.EachPlayerHasNoCardsInHand());
+            May: "Gain life instead of drawing?", While: ConditionDef.PlayerCount.EveryHandEmpty);
         var rule = CardDefinition.Enchantment("Draw replacement fixture", "{0}").WithAbility(frame).Build();
         game.Place(game.Alice, DefinitionBuild.Build(rule, game.Alice));
 

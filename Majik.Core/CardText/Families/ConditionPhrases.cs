@@ -16,13 +16,14 @@ internal static class ConditionPhrases
     /// <param name="onAttack">A condition about an attack is allowed.</param>
     /// <param name="withEventObject">A condition about a trigger's event object is allowed.</param>
     /// <param name="intervening">Conditions tied to the trigger's firing are allowed.</param>
+    /// <param name="asStep">A condition on an instruction reached during resolution.</param>
     internal static ConditionDef? Condition(string words, CardEntity? card, bool onAttack = false,
-        bool withEventObject = false, bool intervening = false)
+        bool withEventObject = false, bool intervening = false, bool asStep = false)
     {
         if (words.Length == 0 || !char.IsLower(words[0])) return null;
         var sentence = char.ToUpperInvariant(words[0]) + words[1..];
         var session = Grammar.Engine.Start(card);
-        return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card)) is { } condition
+        return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card) { AsStep = asStep }) is { } condition
             && (intervening || condition is not ConditionDef.SourceWasCastByYou)
             && (onAttack || !condition.AsksTheAttack)
             && (withEventObject || !condition.AsksTheEventObject)

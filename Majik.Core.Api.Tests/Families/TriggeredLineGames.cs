@@ -344,6 +344,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             {
                 Dealt = (0, power.Groups["to"].Value), DealsSourcePower = true,
             };
+        if ((effect.Contains(". Then if ", StringComparison.Ordinal) || effect.Contains(". If ", StringComparison.Ordinal))
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<ConditionalStepEffectGame>())
+                is { } conditional) return conditional;
         if (trigger is WatchedCombatDamageEventGame.HitsYou or WatchedEntersOrAttacksEventGame.Head
             && TriggeredEffectGame.Reading(trigger, effect) is { } incoming) return incoming;
         if (SourceBoundExile().Match(effect) is { Success: true } held)
@@ -1331,7 +1334,15 @@ internal static partial class TriggeredLineGames
         }
         Target(game, you, words, targets, () => source, foe);
         if (words.Optional) game.Script(you).QueueYesNo(true);
-        game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
+        var attack = new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]);
+        game.Script(you).QueueAttackers(_ =>
+        {
+            // The turn-based draw has happened. Set the hand count before declaring the attack (CR 504.1, 508.1).
+            if (words.If is { } condition && PlayerCountConditionGame.Expect(condition)
+                is { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand } count)
+                PlayerCountConditionGame.PutAtThreshold(game, you, count);
+            return attack;
+        });
         Moment? before = null;
         Snap? after = null;
         game.Script(you).QueuePriorityAt(step, _ =>

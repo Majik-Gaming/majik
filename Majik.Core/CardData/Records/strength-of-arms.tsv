@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strength of Arms	hash	a6309cb6bf475a10	
+Strength of Arms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Strength of Arms	1	family:ordered-steps-spell(target creature gets +2/+2 until end of turn. If you control an Equipment; create a 1/1 white Human Soldier creature token)	Target creature gets +2/+2 until end of turn. If you control an Equipment, create a 1/1 white Human Soldier creature token.
