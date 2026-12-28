@@ -281,6 +281,9 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         // The shared reading audit plays every case. This test supplies a real game for each declared baseline cell.
         foreach (var partition in proof.Cases.GroupBy(proof.PartitionOf))
             await proof.Baseline(partition.First());
+        foreach (var recent in proof.Cases.OfType<LineReading>().Where(reading =>
+            PutCountersOnTargetFamily.Frame(reading)?.Targets[0].Filter is ZoneSelector { Filter.ReadsEntryHistory: true }))
+            await proof.Baseline(recent);
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
