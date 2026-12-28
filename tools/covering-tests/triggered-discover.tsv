@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/DiscoverEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverEffectReaderTests	-	Printed quantities and the spell reader's bounds
+Majik.Core/CardText/Families/TriggeredRows/DiscoverRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredDiscoverInAGameTests	-	Discover triggers in real games
+Majik.Core.Api.Tests/Families/TriggeredRows/DiscoverInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Discover instruction across trigger event rows
+Majik.Core.Api.Tests/Families/TriggeredEffects/DiscoverEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Printed Discover proof in the whole-card harness
+Majik.Core.Tests/Definitions/Cases/DiesDiscoverDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	Discover from a copied source's own death
