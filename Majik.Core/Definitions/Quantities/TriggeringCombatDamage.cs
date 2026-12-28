@@ -8,6 +8,8 @@ public abstract partial record QuantityDef
     /// <summary>The amount of combat damage actually dealt in this firing's event (CR 120.4, 510.2, 615.6).</summary>
     internal sealed record TriggeringCombatDamage : QuantityDef
     {
+        internal override string SourceCountWords => "the amount of damage this creature dealt to that player";
+
         internal override TriggerOffer EventAmountOffer => TriggerOffer.CombatDamageAmount;
 
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;

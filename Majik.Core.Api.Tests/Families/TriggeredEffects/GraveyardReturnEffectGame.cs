@@ -3,6 +3,9 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -33,7 +36,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
     // Every card put into a graveyard here: what is not chosen stays there.
     private static readonly ConditionalWeakTable<TestGame, List<Card>> Stocked = [];
 
-    [GeneratedRegex(@"^(?<may>you may )?(?:return|put) (?<subject>(?:another |up to (?:one|two) )?target .*?cards?(?: with mana value \d+ or less)?) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on (?:top|the bottom) of your library)$")]
+    [GeneratedRegex(@"^(?<may>you may )?(?:return|put) (?<subject>(?:another |up to (?:one|two) )?target .*?cards?(?: with mana value (?:(?:\d+|X) or less|less than or equal to (?<power>[^,]+)))?) from your graveyard (?<to>to your hand|to the battlefield(?: tapped)?|on (?:top|the bottom) of your library)(?:, where X is (?<bound>.+))?$")]
     private static partial Regex Returns();
 
     internal override string Id => "graveyard-return";
@@ -56,6 +59,12 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
                     stocked.Add((Card)game.Place(player, name, ZoneType.Graveyard));
         var match = Returns().Match(words.OwnWords!);
         var subject = match.Groups["subject"].Value;
+        var amount = match.Groups["bound"].Success ? match.Groups["bound"].Value : match.Groups["power"].Value;
+        var bearer = source();
+        var origin = bearer?.Ref;
+        if (amount == "the amount of life you gained this turn") LifeGainEventGame.Gain(game, you, 3);
+        if (amount == "the number of modified creatures you control") bearer?.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        var hits = amount == "the amount of damage this creature dealt to that player" ? game.Record<CombatDamageDealtEvent>() : null;
         var picks = subject.StartsWith("up to two ", StringComparison.Ordinal) ? 2 : 1;
         var to = match.Groups["to"].Value;
         Asked.GetOrCreateValue(game).Value = (to == "to your hand" ? ZoneType.Hand
@@ -64,12 +73,24 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
         var chosen = Choices.GetOrCreateValue(game);
         game.Script(you).OtherTargets = request =>
         {
-            var expected = GraveyardReturnSpellGame.Named(you, subject)
+            int? limit = amount switch
+            {
+                "the amount of life you gained this turn" => you.LifeGainedThisTurn,
+                "the number of players you attacked this combat" => CombatStatus.Of(you)?.OpponentsAttackedBy(you).Count,
+                "the number of modified creatures you control" => CountModified(you),
+                "the amount of damage this creature dealt to that player" => hits!.Last(hit => hit.Source == bearer).Amount,
+                "" => GraveyardReturnSpellGame.AnnouncesX(subject) ? 0 : null,
+                _ when bearer is { IsPresentOnBattlefield: true } && bearer.Ref == origin => bearer.GetEffectivePower(),
+                _ when bearer is not null && origin is { } named => ObjectViews.LastSeen(bearer, named)?.Status.Power,
+                _ => 0,
+            };
+            var expected = GraveyardReturnSpellGame.Named(you, subject, limit)
                 .Where(card => !subject.StartsWith("another ", StringComparison.Ordinal) || !ReferenceEquals(card, source()))
                 .Where(card => !chosen.Contains(card)).ToList();
             // "target creature card" may be the source's own card (CR 400.7e). The reading above knows no fixture's mana value.
             if (!subject.StartsWith("another ", StringComparison.Ordinal) && source() is Card { Zone: ZoneType.Graveyard } own
                 && ReferenceEquals(own.Owner, you) && !expected.Contains(own) && subject.Contains("creature card", StringComparison.Ordinal)
+                && (limit is null || CurrentCharacteristics.ManaValue(own) <= limit)
                 && EmbeddedCardRepository.Shared.GetByName(own.Name) is null)
                 expected.Add(own);
             Assert.NotEmpty(expected);
@@ -79,6 +100,12 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
             return [.. taken];
         };
     }
+
+    private static int CountModified(Player you) => you.Zones.Battlefield.CardsView.OfType<Permanent>()
+        .Count(creature => creature.IsPresentOnBattlefield && creature.Controller == you && creature.HasType(CardType.Creature)
+            && (creature.Counters.HasAny || creature.Attachments.Any(attachment => attachment.IsPresentOnBattlefield
+                && (attachment.HasSubtype(CardSubtype.Equipment)
+                    || attachment.HasSubtype(CardSubtype.Aura) && attachment.Controller == you))));
 
     // The cards these firings chose, and no other, went where the words say. The cards are named, not counted: an Aura whose
     // creature died joins the graveyard while the ability resolves (CR 704.5m) and a token that died leaves it (CR 704.5d).

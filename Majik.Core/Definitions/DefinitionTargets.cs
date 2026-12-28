@@ -16,7 +16,8 @@ internal static class DefinitionTargets
             if (spec.Filter is not (ZoneSelector { Zone: Zones.ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
                     or ZoneSelector { Zone: Zones.ZoneType.Graveyard, Filter: ObjectFilter.AnyObject }
                     or AnnouncedXSelector { Basis: ZoneSelector { Zone: Zones.ZoneType.Battlefield or Zones.ZoneType.Graveyard } }
-                    or CountedSelector or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector
+                    or GraveyardManaValueSelector { Basis.IsOwnedGraveyard: true }
+                    or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector
                     or CastManaValuePermanentSelector or SpellSelector or SpellOrPermanentSelector or StackObjectSelector)
                 && !spec.Filter.Equals(Selector.Described(spec.Description)))
                 throw new ArgumentException(

@@ -1496,7 +1496,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // race), skip. Reach (lethal this turn) overrides. Two-ply
             // race-won also overrides — committing to the race is more
             // valuable than the trade we'd avoid.
-            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
+            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)
+                && !GraveyardReturnPolicy.CoversAttacker(atk)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
         }
@@ -1544,7 +1545,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     if (!DefenderWinsTrade(attack.Attacker, blocker, damage, toughness)) return false;
                     losing = true;
                 }
-                return losing;
+                return losing && !GraveyardReturnPolicy.CoversAttacker(attack.Attacker);
             });
         } while (removed != 0 && attacks.Count != 0);
     }

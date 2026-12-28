@@ -45,7 +45,8 @@ public class TriggerManager
         (IReadOnlyList<TriggeredAbility>?)_combatForecastTriggers ?? Array.Empty<TriggeredAbility>();
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
-        ability.Definition is { Optional: false, Targets.Count: 0, FunctionsIn: ZoneType.Battlefield }
+        ability.Definition is { Optional: false, FunctionsIn: ZoneType.Battlefield } frame
+        && (frame.Targets.Count == 0 || GraveyardReturnPolicy.ForecastsAttack(frame))
         && ability.OptionalPrompt is null
         && WatchesCombat(ability.Condition.EventType);
 
@@ -1571,7 +1572,7 @@ public class TriggerManager
                             ctx, agent, ta.Controller, ct, incarnation: ta.SourceObject,
                             thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, requirementTotal: requirementTotal,
                             division: ta.DamageDivision, triggeringSpellManaValue: ta.TriggeringSpellManaValue,
-                            defendingPlayer: ta.DefendingPlayer)
+                            defendingPlayer: ta.DefendingPlayer, triggeringAmount: ta.TriggeringAmount)
                             .ConfigureAwait(false);
                         // Apply the old checkpoint for routes whose target
                         // collection does not own a retry.
@@ -1657,7 +1658,7 @@ public class TriggerManager
                         SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer,
                         DefendingPlayer = trigger.DefendingPlayer,
                         TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
-                    },
+                    }.WithEventAmount(trigger.TargetRequests, trigger.TriggeringAmount),
                     announcement: true, reasons: reasons)
                 : reasons;
         }

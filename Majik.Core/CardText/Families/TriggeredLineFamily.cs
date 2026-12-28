@@ -502,6 +502,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         var printed = self is null ? line : Named(line, self);
         // The linked kicker lives on another printed line of this card (CR 702.33e).
         var host = reading.Rest is { } linked ? card ?? LinkedKickerHost(linked, self) : Host(self);
+        if (reading.Rest is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
+            && GraveyardTargetPhrase.DefinitionStart(printed) < 0)
+            host = card ?? HostWithCastX(host);
         return FrameOf(printed, host) is { } frame
             && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == printed
@@ -527,6 +530,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (!cache.Hosts.TryGetValue(self ?? "", out var host)) cache.Hosts[self ?? ""] = host = NewHost(self);
         return host;
     }
+
+    private static CardEntity HostWithCastX(CardEntity host) =>
+        new() { Name = host.Name, TypeLine = host.TypeLine, ManaCost = "{X}" };
 
     private static CardEntity NewHost(string? self)
     {

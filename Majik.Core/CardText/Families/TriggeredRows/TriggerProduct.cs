@@ -363,8 +363,13 @@ internal static class TriggerProduct
     internal static TriggerOffer AmountNeeds(EffectDef effect, IReadOnlyList<TargetSpec> targets)
     {
         var needs = effect.EventAmountNeeds;
-        if (targets.Count > 0 && targets.Any(target => target.Filter is CastManaValuePermanentSelector))
-            needs |= TriggerOffer.SpellManaValueAmount;
+        for (var i = 0; i < targets.Count; i++)
+            needs |= targets[i].Filter switch
+            {
+                CastManaValuePermanentSelector => TriggerOffer.SpellManaValueAmount,
+                GraveyardManaValueSelector live => live.Maximum.EventAmountOffer,
+                _ => TriggerOffer.None,
+            };
         if (effect is EffectDef.Modal modal)
             foreach (var mode in modal.Modes) needs |= AmountNeeds(mode.Effect, mode.Targets);
         return needs;
@@ -411,15 +416,19 @@ internal static class TriggerProduct
     // "another target creature" and "target creature blocking this creature" are measured from the source (CR 113.7a).
     private static TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets)
     {
+        var needs = TriggerOffer.None;
         foreach (var target in targets)
         {
+            if (target.Filter is AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } })
+                needs |= TriggerOffer.AnnouncedX;
             var selector = target.Filter is AnnouncedXSelector bounded ? bounded.Basis : target.Filter;
             if (selector is DefendingPlayerPermanentSelector)
-                return TriggerOffer.DefendingPlayer;
-            if (target.Rules.NotItsSource || selector is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
-                return TriggerOffer.Source;
+                needs |= TriggerOffer.DefendingPlayer;
+            if (target.Rules.NotItsSource || selector is GraveyardManaValueSelector { Maximum: QuantityDef.SourcePower }
+                || selector is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
+                needs |= TriggerOffer.Source;
         }
-        return TriggerOffer.None;
+        return needs;
     }
 
     internal static WatchedTriggerEventRow? WatchedOnly(TriggerDef trigger) => Routes.Value.For(trigger);

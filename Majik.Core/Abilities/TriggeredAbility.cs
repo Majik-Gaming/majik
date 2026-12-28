@@ -1172,13 +1172,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     /// <summary>CR 608.2b (#4601) — this ability's targets still legal, per
     /// slot, as the objects they are now, and whether it resolves at all.</summary>
-    private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
-        Majik.Core.Targeting.TargetEvaluator.Recheck(
-            EffectiveTargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
-            {
-                ThatPlayer = TriggeringPlayer, DefendingPlayer = DefendingPlayer, SourceObject = SourceObject,
-                TriggeringSpellManaValue = TriggeringSpellManaValue,
-            }, DamageDivision?.TargetSlotIndex);
+    private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game)
+    {
+        var requests = EffectiveTargetRequests;
+        var chooser = new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
+        {
+            ThatPlayer = TriggeringPlayer, DefendingPlayer = DefendingPlayer, SourceObject = SourceObject,
+            TriggeringSpellManaValue = TriggeringSpellManaValue,
+        };
+        return Majik.Core.Targeting.TargetEvaluator.Recheck(requests, _held, game,
+            chooser.WithEventAmount(requests, TriggeringAmount), DamageDivision?.TargetSlotIndex);
+    }
 
     /// <summary>
     /// CR 700.2d / CR 603.3 — store the mode index(es) chosen by the

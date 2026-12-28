@@ -21,7 +21,15 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
-        && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter: ZoneSelector { Zone: ZoneType.Graveyard } };
+        && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter:
+            ZoneSelector { Zone: ZoneType.Graveyard } or GraveyardManaValueSelector { Basis.Zone: ZoneType.Graveyard }
+            or AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } } };
+
+    internal static bool ReadsCastX(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.ReturnFromGraveyard && frame.Targets is [{ Filter: AnnouncedXSelector }];
+
+    internal static bool BindsX(TriggeredAbilityDef frame) => ReadsCastX(frame)
+        || frame.Effect is EffectDef.ReturnFromGraveyard && frame.Targets is [{ Filter: GraveyardManaValueSelector { Inline: false } }];
 
     // The joined return keeps its own choice (CR 608.2d). A lone return uses the frame's optional prompt.
     private const string May = "you may ";

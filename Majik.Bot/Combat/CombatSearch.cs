@@ -61,22 +61,36 @@ internal static class CombatSearch
     {
         sink ??= NullBotDecisionSink.Instance;
         var pump = AttackerPumpForecast.For(self);
-        var usable = pump is null
-            ? eligible.Where(c => c.CombatDamagePower() > 0).ToList()
-            : eligible.ToList();
+        Dictionary<Permanent, double>? returns = null;
+        for (var i = 0; i < eligible.Count; i++)
+        {
+            var attacker = eligible[i];
+            var gain = GraveyardReturnPolicy.AttackGain(attacker);
+            // The return policy scores two points per mana value. Combat score weighs the power of a creature gained or lost.
+            if (gain > 0) (returns ??= []).Add(attacker, gain / 2d * weights.BoardPower);
+        }
+        var usable = pump is null ? eligible.Where(static c => c.CombatDamagePower() > 0).ToList() : eligible.ToList();
+        if (returns is not null && pump is null)
+            foreach (var creature in returns.Keys)
+                if (creature.CombatDamagePower() <= 0) usable.Add(creature);
         if (usable.Count > TopKAttackers)
-            usable = usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList();
+            usable = returns is null ? usable.OrderByDescending(static c => c.CombatDamagePower()).Take(TopKAttackers).ToList()
+                : TopRewardingAttackers(usable, returns);
 
         // CR 509.1b — tapped creatures can't block (attacker-independent part
         // of BlockLegality.CanBlock); per-pair restrictions (flying,
         // protection) are checked via the memo below.
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
-        Dictionary<Permanent, double>? hitRewards = null;
+        var hitRewards = returns;
         foreach (var attacker in usable)
         {
             var worth = AttackRewardPolicy.OnOpenHit(attacker, opp);
-            if (worth > 0) (hitRewards ??= []).Add(attacker, worth);
+            if (worth > 0)
+            {
+                hitRewards ??= [];
+                hitRewards[attacker] = hitRewards.GetValueOrDefault(attacker) + worth;
+            }
         }
         var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
 
@@ -123,6 +137,9 @@ internal static class CombatSearch
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
     }
+
+    private static List<Permanent> TopRewardingAttackers(List<Permanent> usable, Dictionary<Permanent, double> returns) =>
+        usable.OrderByDescending(c => c.CombatDamagePower() + returns.GetValueOrDefault(c)).Take(TopKAttackers).ToList();
 
     private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithHitRewards(
         Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,

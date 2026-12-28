@@ -51,6 +51,7 @@ internal sealed partial class TargetChange
                     }),
             _ => throw new ArgumentException("The stack object must hold changeable targets.", nameof(item)),
         };
+        if (item is TriggeredAbility firing) _chooser = _chooser.WithEventAmount(_requests, firing.TriggeringAmount);
         _game = game?.AsSeenBy(_chooser.Controller);
         _positions = _original.Slots.SelectMany((slot, index) => slot.Select(t => (index, t))).ToArray();
     }
