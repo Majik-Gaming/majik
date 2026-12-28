@@ -25,9 +25,9 @@ public sealed class AttackProtectionAllocationTests(ITestOutputHelper output)
         var attackers = Enumerable.Range(0, size).Select(_ => (Permanent)game.Place(game.Bob, "Grizzly Bears")).ToArray();
         var defenders = new CountedDefenders(game.Players.Where(player => player != game.Bob));
         var fingerprint = Fingerprint();
-        Run(4);
 
-        var (emptyBytes, emptyReads) = Measure(4);
+        var (empty, emptyReads) = Measure(4);
+        var emptyBytes = empty.RequireClean();
         Assert.Equal(0, emptyBytes);
         Assert.Equal(0, emptyReads);
         Assert.Equal(fingerprint, Fingerprint());
@@ -35,13 +35,14 @@ public sealed class AttackProtectionAllocationTests(ITestOutputHelper output)
         var effect = RuleEffects.ForbidsAttackFor(Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
             null, game.Alice, AttackedKinds.Player, DurationDef.UntilYourNextTurn);
         effects.Register(effect);
-        Run(3);
-        var (protectedBytes, protectedReads) = Measure(3);
+        var (restricted, protectedReads) = Measure(3);
         Assert.Equal(size * 4, protectedReads);
-        Assert.InRange(protectedBytes, 0, size * 128L);
+        var protectedBytes = restricted.AtMost(size * 128L);
 
         effects.Unregister(effect);
-        Assert.Equal((0L, 0), Measure(4));
+        var (removed, removedReads) = Measure(4);
+        Assert.Equal(0, removed.RequireClean());
+        Assert.Equal(0, removedReads);
         Assert.Equal(fingerprint, Fingerprint());
         output.WriteLine($"Attackers {size}, empty {emptyBytes} B / {emptyReads} pairs, restricted {protectedBytes} B / {protectedReads} pairs.");
 
@@ -54,12 +55,11 @@ public sealed class AttackProtectionAllocationTests(ITestOutputHelper output)
                     throw new InvalidOperationException("Unexpected number of defenders.");
         }
 
-        (long Bytes, int Reads) Measure(int count)
+        // The reads are those of the last pass: each pass starts its own count.
+        (AllocationMeasurement.Samples Bytes, int Reads) Measure(int count)
         {
-            defenders.Reads = 0;
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            Run(count);
-            return (GC.GetAllocatedBytesForCurrentThread() - before, defenders.Reads);
+            var bytes = AllocationMeasurement.MeasureBytes(() => Run(count), () => defenders.Reads = 0);
+            return (bytes, defenders.Reads);
         }
     }
 
