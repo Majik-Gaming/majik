@@ -1,5 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -10,6 +11,9 @@ internal sealed record StaticActivatedAbilityGrant(
 {
     internal override IEnumerable<LinkDef> Reads => Activation.Reads;
     internal string QuotedText => Grammar.Engine.Start().Render(NodeKind.Ability, Activation);
+
+    internal override IEnumerable<AbilityDef.Static> EntryStatics =>
+        [new(AbilityEffects.GrantDefinition(Selector.Permanents(Recipients), Activation))];
 
     internal override void Materialize(FrameBuildContext context) =>
         context.WhileOnBattlefield(this,

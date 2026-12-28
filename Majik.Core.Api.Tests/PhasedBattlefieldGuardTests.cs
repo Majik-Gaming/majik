@@ -46,9 +46,18 @@ public sealed class PhasedBattlefieldGuardTests
                 ("Majik.Core/Zones/IZone.cs", 1),
                 ("Majik.Core/Zones/Zone.cs", 3),
             ]),
+        ["trigger zone sets"] = (@"\bActiveZones\.Contains\(\s*\w+\.Zone\s*\)", """
+            A live trigger asks ActiveInSourceZone so a phased-out permanent cannot trigger (CR 702.26b).
+            Physical registrations and grants use the raw zone so those abilities resume on the same object.
+            """,
+            [
+                ("Majik.Core/Abilities/TriggeredAbility.cs", 1),
+                ("Majik.Core/Abilities/TriggerManager.cs", 1),
+                ("Majik.Core/Effects/AbilityGrant.cs", 1),
+            ]),
         ["changes of the phased status"] = (@"\b(?:SetPhasedStatus|SetPhasing)\b", """
-            Nothing in the game may phase a permanent yet: layers, triggers, combat, attachments and the untap step
-            do not know the status. The one phase operation (CR 502.1, 702.26) will be the only caller.
+            The group operation will be the only rules caller (CR 502.1, 702.26). Until then, only game fixtures change
+            phased status. Attachments and the untap step still need the group operation.
             """,
             [
                 ("Majik.Core/Cards/Permanent.cs", 2),
@@ -58,6 +67,7 @@ public sealed class PhasedBattlefieldGuardTests
 
     [Theory]
     [InlineData("retained reads")]
+    [InlineData("trigger zone sets")]
     [InlineData("changes of the phased status")]
     public void EveryUseIsKnown(string kind)
     {

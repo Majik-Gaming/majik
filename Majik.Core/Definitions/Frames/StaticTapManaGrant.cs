@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -22,6 +23,9 @@ internal sealed record StaticTapManaGrant(ObjectFilter Affected, TapManaDef Gran
     internal override string? SourceIn(CardText.DefinitionSourceWriter writer) =>
         this with { SourceParagraph = null } == TwoOfAnyColorForTreasures
             ? writer.Using("Majik.Core.Definitions", "StaticTapManaGrant.TwoOfAnyColorForTreasures") : null;
+
+    internal override IEnumerable<AbilityDef.Static> EntryStatics =>
+        [new(AbilityEffects.GrantDefinition(Selector.Permanents(Affected), Granted))];
 
     internal override void Materialize(FrameBuildContext context)
     {

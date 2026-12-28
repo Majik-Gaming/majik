@@ -451,8 +451,15 @@ public static class LayerEngine
             return targets;
         }
 
-        private int[] Select(Candidate part, EffectScope scope) =>
-            _board.IsManaProjection && !part.Def.Affects.CanProjectMana ? [] : Indexes(part.Def.Affects.Select(scope));
+        private int[] Select(Candidate part, EffectScope scope)
+        {
+            if (_board.IsManaProjection && !part.Def.Affects.CanProjectMana) return [];
+            var selected = part.Def.Affects.Select(scope);
+            // CR 614.12. The entrant contributes only the effects of its own statics on itself.
+            if (part.Key.Bearer >= 0 && _board.ProspectiveEntry is { } entrant && scope.Source == entrant)
+                return selected.Contains(entrant) ? [part.Key.Bearer] : [];
+            return Indexes(selected);
+        }
 
         private int[] Indexes(IReadOnlyList<ObjectRef> objects)
         {

@@ -1,6 +1,9 @@
+using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -42,6 +45,24 @@ public static class EntryReturnPolicy
             if (EntryOf(ability) is { } entry && (entry.Effect is EffectDef.ExileThenReturn
                 || entry.Effect.MustReturn(entry.Targets) is var (filter, _) && OnlyYours(filter))) return false;
         return WorthEntry(permanent, self, players);
+    }
+
+    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b", RegexOptions.CultureInvariant);
+
+    /// <summary>Whether a permanent has a useful entry to repeat as a new object (CR 400.7, 603.6a).</summary>
+    public static bool HasEntryWorthRepeating(Permanent permanent, Player self, IReadOnlyList<Player> players)
+    {
+        if (permanent.IsToken || permanent.Counters.Count(CounterType.PlusOnePlusOne) != 0) return false;
+        var row = EmbeddedCardRepository.Shared.GetByName(permanent.Name);
+        // CR 712.11: it returns with its front face up.
+        var (name, words) = row?.Faces is [var front, ..] ? (front.Name, front.OracleText) : (permanent.Name, row?.OracleText);
+        foreach (Match line in EntersLine.Matches(words ?? ""))
+        {
+            var who = line.Groups["who"].Value;
+            if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0])
+                return WorthEnteringAgain(permanent, self, players);
+        }
+        return false;
     }
 
     /// <summary>Whether <paramref name="permanent"/> exiles and returns something at once as it enters.</summary>

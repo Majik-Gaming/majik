@@ -29,6 +29,10 @@ public sealed record ActivatedAbilityDef : FrameDef
         FlavorWord = flavorWord;
     }
 
+    [Metadata.DefinitionConstructor]
+    private static ActivatedAbilityDef FromDefinition(Seq<CostDef> costs, EffectDef effect, Seq<TargetSpec> targets = default,
+        TimingDef? timing = null, string? flavorWord = null) => new(costs, targets, effect, timing ?? TimingDef.AnyTime, flavorWord);
+
     public Seq<CostDef> Costs { get; }
 
     public Seq<TargetSpec> Targets { get; }

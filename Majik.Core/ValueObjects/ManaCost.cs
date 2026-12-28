@@ -7,6 +7,7 @@ namespace Majik.Core.ValueObjects;
 /// Value object representing a mana cost.
 /// Immutable and validated.
 /// </summary>
+[DefinitionScalar]
 public class ManaCost : IEquatable<ManaCost>
 {
     /// <summary>
@@ -304,8 +305,7 @@ public class ManaCost : IEquatable<ManaCost>
     /// Create a mana cost from a string representation.
     /// Examples: "3", "2RR", "1WU", "X", "3XRR"
     /// </summary>
-    [DefinitionConstructor]
-    public static ManaCost Parse([DefinitionMember(nameof(BraceText))] string manaCost)
+    public static ManaCost Parse(string manaCost)
     {
         if (string.IsNullOrWhiteSpace(manaCost))
         {
@@ -327,6 +327,14 @@ public class ManaCost : IEquatable<ManaCost>
         return parsed;
     }
 
+    [DefinitionConstructor]
+    private static ManaCost FromDefinition(string braceText)
+    {
+        var cost = Parse(braceText);
+        return braceText == cost.BraceText ? cost
+            : throw new ArgumentException("Expected a brace mana cost such as {2}{W/U}.", nameof(braceText));
+    }
+
     private static ManaCost ParseUncached(string manaCost)
     {
         int generic = 0, white = 0, blue = 0, black = 0, red = 0, green = 0, colorless = 0, snow = 0;
@@ -342,6 +350,8 @@ public class ManaCost : IEquatable<ManaCost>
             if (inner.Contains('/'))
             {
                 var parts = inner.Split('/');
+                if (parts.Contains(""))
+                    throw new FormatException($"The mana symbol {m.Value} lacks a half.");
                 if (parts.Length is 2 or 3 && parts[^1] == "P")
                 {
                     phyrexian.Add(ParseColor(parts[0][0]));

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions.Storage;
@@ -17,10 +18,26 @@ internal sealed partial class DefinitionShape
     /// takes the value: the constructors themselves don't all check it.</summary>
     internal sealed record Member(string Name, Type Type, PropertyInfo? Property)
     {
+        internal string TextName { get; } = JsonNamingPolicy.CamelCase.ConvertName(Name);
+        internal bool UsesCardName { get; } = Property?.IsDefined(typeof(DefinitionCardNameAttribute)) == true;
+        internal bool Optional { get; init; }
         internal bool AllowsNull { get; init; }
         internal bool CanInitialize => Property?.SetMethod is { IsPrivate: false } setter
             && setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));
         internal bool IsRequired => Property?.IsDefined(typeof(RequiredMemberAttribute)) == true;
+    }
+
+    internal Member? Scalar => Type.IsDefined(typeof(DefinitionScalarAttribute), false)
+        ? Members is [var member] && (member.Type == typeof(int) || member.Type == typeof(string)) && !member.AllowsNull && !member.Optional
+            ? member : throw DefinitionSchema.Error(Type, "a scalar projection needs one required non-null int or string member")
+        : null;
+
+    internal int TextMemberIndex(string? name)
+    {
+        for (var i = 0; i < Members.Length; i++)
+            if (Members[i].TextName == name)
+                return i;
+        return -1;
     }
 
     private sealed record Route(MethodBase Method, int[] ParameterMembers, int[] Initializers);
@@ -28,6 +45,7 @@ internal sealed partial class DefinitionShape
     internal static IEnumerable<Member> StoredMembers(Type type)
     {
         var properties = type.GetProperties(Instance);
+        var projected = properties.Where(p => p.IsDefined(typeof(DefinitionMemberAttribute))).ToArray();
         var members = new HashSet<PropertyInfo>();
         for (var owner = type; owner is not null; owner = owner.BaseType)
         {
@@ -37,8 +55,8 @@ internal sealed partial class DefinitionShape
                 var name = field.GetCustomAttribute<DefinitionMemberAttribute>()?.Name ?? FieldName(field);
                 var property = ownedProperties.FirstOrDefault(p => p.Name == name)
                     ?? ownedProperties.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-                if (field.IsDefined(typeof(DefinitionDerivedAttribute)) ||
-                    property?.IsDefined(typeof(DefinitionDerivedAttribute)) == true && property.PropertyType == field.FieldType)
+                if (DerivedFor(field, type)
+                    || property is not null && property.PropertyType == field.FieldType && DerivedFor(property, type))
                     continue;
                 if (property?.GetMethod is not null && property.PropertyType == field.FieldType && members.Add(property))
                     yield return new(property.Name, property.PropertyType, property);
@@ -46,9 +64,13 @@ internal sealed partial class DefinitionShape
                     yield return new(name, field.FieldType, null);
             }
         }
-        foreach (var property in properties.Where(p => p.IsDefined(typeof(DefinitionMemberAttribute)) && members.Add(p)))
+        foreach (var property in projected.Where(p => members.Add(p)))
             yield return new(property.GetCustomAttribute<DefinitionMemberAttribute>()!.Name ?? property.Name, property.PropertyType, property);
     }
+
+    private static bool DerivedFor(MemberInfo member, Type type) =>
+        member.GetCustomAttribute<DefinitionDerivedAttribute>() is { } derived
+        && (derived.ForVariant is null || derived.ForVariant.IsAssignableFrom(type));
 
     private static string FieldName(FieldInfo field) =>
         field.IsDefined(typeof(CompilerGeneratedAttribute)) && field.Name.StartsWith('<') && field.Name.EndsWith(">k__BackingField", StringComparison.Ordinal)
@@ -84,7 +106,11 @@ internal sealed partial class DefinitionShape
             var missing = string.Join(", ", members.Where(m => !m.CanInitialize).Select(m => m.Name));
             throw DefinitionSchema.Error(type, $"no construction covers the stored members ({missing}); give each a constructor parameter of its name and type or an init accessor, mark one the constructor computes from the others with DefinitionDerived and the reason, or mark a factory with DefinitionConstructor");
         }
-        return new(schema, type, InOrder(members, routes[0]), routes[0] with
+        var ordered = InOrder(members, routes[0]);
+        foreach (var member in ordered)
+            if (member.UsesCardName && (member.Type != typeof(string) || member.AllowsNull || member.Optional))
+                throw DefinitionSchema.Error(type, $"member {member.Name} must be a required string to use the card name");
+        return new(schema, type, ordered, routes[0] with
         {
             ParameterMembers = [.. Enumerable.Range(0, routes[0].ParameterMembers.Length)],
             Initializers = [.. Enumerable.Range(routes[0].ParameterMembers.Length, routes[0].Initializers.Length)],
@@ -97,8 +123,8 @@ internal sealed partial class DefinitionShape
         var nullability = new NullabilityInfoContext();
         var parameters = route.Method.GetParameters();
         return [
-            .. route.ParameterMembers.Select((index, i) => members[index] with { AllowsNull = Allows(nullability.Create(parameters[i])) }),
-            .. route.Initializers.Select(index => members[index] with { AllowsNull = Allows(nullability.Create(members[index].Property!)) }),
+            .. route.ParameterMembers.Select((index, i) => members[index] with { Optional = parameters[i].HasDefaultValue, AllowsNull = Allows(nullability.Create(parameters[i])) }),
+            .. route.Initializers.Select(index => members[index] with { Optional = !members[index].IsRequired, AllowsNull = Allows(nullability.Create(members[index].Property!)) }),
         ];
 
         static bool Allows(NullabilityInfo declared) => declared.WriteState == NullabilityState.Nullable;

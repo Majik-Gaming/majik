@@ -17,15 +17,14 @@ internal static class CompiledDefinitionDump
         Classes().Select(type => (string)type.GetField("CardName")!.GetRawConstantValue()!);
 
     /// <summary>All authored declarations, independently reading the generated classes and the handwritten registrations.</summary>
-    internal static IEnumerable<(string Name, CardDefinition Definition)> Declarations() =>
-        CompiledDeclarations().Select(row => (row.Name, row.Declaration))
-            .Concat(GeneratedCardInventory.RegisteredNames().Distinct(StringComparer.Ordinal)
-                .Where(name => !GeneratedCardInventory.Contains(name))
-                .Select(name => (Name: name, Definition: NamedCardFactory.DeclaredDefinitionOf(name)))
-                .Where(row => row.Definition is not null)
-                .Select(row => (row.Name, row.Definition!)));
+    internal static IEnumerable<(string Name, string ClassKey, CardDefinition Declaration)> Declarations() =>
+        CompiledDeclarations().Concat(GeneratedCardInventory.RegisteredNames().Distinct(StringComparer.Ordinal)
+            .Where(name => !GeneratedCardInventory.Contains(name))
+            .Select(name => (Name: name, Definition: NamedCardFactory.DeclaredDefinitionOf(name)))
+            .Where(row => row.Definition is not null)
+            .Select(row => (row.Name, "Handwritten", row.Definition!)));
 
-    private static IEnumerable<(string Name, string ClassKey, CardDefinition Declaration)> CompiledDeclarations() =>
+    internal static IEnumerable<(string Name, string ClassKey, CardDefinition Declaration)> CompiledDeclarations() =>
         Classes().Select(type => ((string)type.GetField("CardName")!.GetRawConstantValue()!, type.Name,
             (CardDefinition)type.GetProperty("Definition")!.GetValue(null)!));
 

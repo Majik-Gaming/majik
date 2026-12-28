@@ -148,10 +148,11 @@ words the line calls its Saga by, along with any target slots. Its chapter
 abilities carry a program (`TriggerProgram.OfChapter`), so a fork carries
 the announced chapter and its targets. The trigger chooses its targets on
 announcement and rechecks them on resolution (CR 603.3d, 608.2b).
-`ChapterLineFamily` admits the proved graveyard exile with one player target
-and the proved destroy and exile instructions with one required battlefield
-target. A Saga's controller sacrifices it only after its last pending or
-stacked chapter leaves (CR 704.5s, 715.4).
+A chapter with an optional target still goes on the stack when its controller
+chooses none. Grouped numerals yield separate abilities, each with its own
+choice of target (CR 603.3d, 715.2c). A Saga's controller sacrifices it only
+after its last pending or stacked chapter leaves (CR 704.5s, 715.4). A delayed
+return already created by a chapter can resolve after that sacrifice (CR 603.7).
 
 Class and Case faces are read the same way, by the sections the line splitter
 gives (`PrintedClassAndCaseFaces`). A `ClassLevelDef` is one level bar: its
@@ -182,6 +183,22 @@ Saga can take it. They stay refused while a chapter is unproved. Barbara Wright,
 which grants read ahead to Saga creatures too, stays refused (#4801). Replay requires the original engine build. Snapshots and standalone log
 recovery check the saved module identities of the engine and its API before
 creating a game, including when the log is empty.
+
+## Definition text used by the schema guard
+
+The guard writes a compiled declaration to UTF-8 JSON and reads it back through the same
+typed reader intended for the definition pack. Version 1 has a `version`, `classKey`, `name`
+and `definition` envelope. Object variants put `$type` first and use a slot-relative tag.
+A record's constructor or factory orders its members, followed by its init members.
+Members at their schema defaults are omitted. A line has up to 110 columns: scalars and lists of
+scalars fill it, and each nested record has lines of its own. The guard checks that the read value has
+the same parts and rewrites to the same bytes.
+
+A normal positional record needs its existing record case. An irregular shape declares
+its projection and reconstruction next to the type using the definition metadata.
+When a tag or member name changes, regenerate any affected definition text. The reader
+reports malformed input with the card name, member path and byte offset. This guard
+uses in-memory text. The generator still writes the compiled definitions described above.
 
 ## Naming generated cards in tests
 
