@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -95,5 +96,29 @@ public sealed class SourceBoundExileThreeSeatTests
         game.Leave(source, ZoneType.Graveyard);
         Assert.Equal(ZoneType.Battlefield, secondSeat.Zone);
         Assert.Equal(ZoneType.Battlefield, thirdSeat.Zone);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Colossal Whale", 2, OpponentWordings.DefendingPlayer)]
+    public async Task TheOptionalAttackExileTargetsTheThirdSeatWhenItDefends()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Island"]), carol: new());
+        var whale = (Permanent)game.Place(game.Alice, "Colossal Whale");
+        var second = game.Place(game.Bob, "Grizzly Bears");
+        var third = game.Place(game.Carol, "Grizzly Bears");
+        whale.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(whale, game.Carol)]));
+        game.Script(game.Alice).QueueTargets([third]);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await game.RunTurnAsync(game.Alice);
+
+        var offer = Assert.Single(game.Script(game.Alice).TargetRequestsSeen);
+        Assert.Same(third, Assert.Single(offer.LegalCandidates));
+        Assert.Equal(ZoneType.Battlefield, second.Zone);
+        Assert.Equal(ZoneType.Exile, third.Zone);
+        game.Leave(whale, ZoneType.Graveyard);
+        Assert.Equal(ZoneType.Battlefield, third.Zone);
+        Assert.Same(game.Carol, third.Controller);
     }
 }

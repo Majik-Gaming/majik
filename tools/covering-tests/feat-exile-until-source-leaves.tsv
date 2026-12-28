@@ -1,4 +1,5 @@
 Majik.Core.Api.Tests/Families/SourceBoundExileInAGameTests.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileInAGameTests	-	Source identity, linked exile, batches and bot choices through the real game
+Majik.Core.Api.Tests/Families/SourceBoundExileIdentityTests.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileIdentityTests	-	Copies, sacrifice, command-zone choice and player departure
 Majik.Core/Primitives/ExileUntilSourceLeaves.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileInAGameTests	-	Exile and immediate return in simultaneous moves
 Majik.Core/Definitions/Effects/Exile.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Source-bound duration survives definition data round trips
 Majik.Core.Tests/Definitions/Cases/EffectDefGainEnergyCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Static Prison's energy instruction is covered by definition data tests

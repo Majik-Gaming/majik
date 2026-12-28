@@ -13,7 +13,11 @@ internal static class SourceBoundExileTargetPolicy
     {
         if (request.CopyRetarget is not null || !ActsOn(request.Effect, request.PrintedSlot ?? request.RequirementIndex))
             return null;
+        return RankTargets(game, request);
+    }
 
+    private static IReadOnlyList<object> RankTargets(GameContext game, TargetRequest request)
+    {
         var self = game.Self;
         var candidates = request.LegalCandidates.OfType<Permanent>().ToList();
         var opponents = candidates.Where(card => IsOpposing(card, game))

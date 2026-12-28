@@ -13,7 +13,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// #4089 — a triggered ability resolves even if its source has left the
 /// battlefield (CR 113.7a, 603.6a), for every trigger, not only enters ones;
 /// and an "exile … until this leaves the battlefield" ability exiles nothing
-/// when its source has already left as it resolves (CR 610.3c). Real games:
+/// when its source has already left as it resolves (CR 610.3b). Real games:
 /// Bob destroys or kills the source while its ability waits on the stack.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -106,7 +106,7 @@ public sealed class AbilityResolvesWithoutItsSourceInAGameTests
         t.Alice.LifeTotal.Should().Be(22);
     }
 
-    /// <summary>CR 610.3c — the "until" exile does nothing once its source has
+    /// <summary>CR 610.3b — the "until" exile does nothing once its source has
     /// left; with no response the target is exiled (the control).</summary>
     [Theory]
     [InlineData("Banishing Light", "Disenchant")]
@@ -126,7 +126,7 @@ public sealed class AbilityResolvesWithoutItsSourceInAGameTests
 
         responded.Should().BeTrue();
         t.Alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().Contain(name);
-        t.Bob.Zones.Exile.GetCards().Should().BeEmpty("the source left before its ability resolved (CR 610.3c)");
+        t.Bob.Zones.Exile.GetCards().Should().BeEmpty("the source left before its ability resolved (CR 610.3b)");
         t.Bob.Zones.Battlefield.GetCards().Select(c => c.Name).Should().Contain("Grizzly Bears");
     }
 

@@ -123,6 +123,19 @@ public sealed class TriggerProductInAGameTests
         await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
     }
 
+    [Theory]
+    [InlineData("self-entry", "When this creature enters")]
+    [InlineData("self-attack", "Whenever this creature attacks")]
+    [InlineData("self-death", "When this creature dies")]
+    public async Task SourceBoundExilePairsHaveAWatchedProof(string on, string head)
+    {
+        const string then = "exile-target";
+        const string words = "exile target artifact until this permanent leaves the battlefield";
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     // Each head is its row's shape, and each words its row's: a game of another shape proves nothing of the row.
     [SlicedTheory]
     [MemberData(nameof(Pairs))]

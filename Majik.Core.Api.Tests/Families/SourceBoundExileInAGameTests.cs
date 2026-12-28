@@ -196,6 +196,30 @@ public sealed class SourceBoundExileInAGameTests
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BotsDeclineAnOptionalOwnExileAndGiveUpTheSmallerCreatureWhenRequired(bool shipped, bool optional)
+    {
+        using var game = new TestGame();
+        game.SetAgent(game.Alice, shipped
+            ? BotSeat.Create(game.Alice, "Default", 1, "heuristic") : new HeuristicBotAgent());
+        var smaller = game.Place(game.Alice, "Grizzly Bears");
+        var attacker = game.Place(game.Alice, "Serra Angel");
+        var fixture = CardDefinition.Enchantment("Fixture source", "").WithAbility(
+            new TriggeredAbilityDef(new TriggerDef.EntersSelf("this enchantment"),
+                new EffectDef.Exile(new Affected.Target(0)) { UntilSourceLeaves = "this enchantment" },
+                Seq.Of(TargetSpec.Target("target creature you control"))) { Optional = optional }).Build();
+        game.Enter(game.Alice, DefinitionBuild.Build(fixture, game.Alice));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(optional ? ZoneType.Battlefield : ZoneType.Exile, smaller.Zone);
+        Assert.Equal(ZoneType.Battlefield, attacker.Zone);
+    }
+
+    [Theory]
     [InlineData("this artifact", "Artifact")]
     [InlineData("this Aura", "Enchantment — Aura")]
     [InlineData("this Vehicle", "Artifact — Vehicle")]
@@ -227,6 +251,17 @@ public sealed class SourceBoundExileInAGameTests
     }
 
     [Fact]
+    public void ASorceryCannotUseItsOwnDepartureAsACondition()
+    {
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Sorcery" };
+        var grammar = Grammar.Engine.Start(card);
+
+        Assert.Null(new ExileEffectFamily().Read(
+            new Phrase("exile target creature until ~ leaves the battlefield", card), grammar));
+        Assert.Empty(grammar.Targets);
+    }
+
+    [Fact]
     public async Task ATargetThatChangesSidesIsNoLongerLegal()
     {
         using var game = new TestGame();
@@ -241,6 +276,27 @@ public sealed class SourceBoundExileInAGameTests
 
         Assert.Equal(ZoneType.Battlefield, victim.Zone);
         Assert.Same(game.Alice, victim.Controller);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATargetThatGainsHexproofOrPhasesOutIsNoLongerLegal(bool phasesOut)
+    {
+        using var game = new TestGame();
+        var victim = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Script(game.Alice).QueueTargets([victim]);
+        game.Enter(game.Alice, "Malfunctioning Holodeck");
+        Assert.True(await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(seat => seat, seat => (IPlayerAgent)game.Script(seat)), game.Context()));
+        if (phasesOut) PhaseGroups.Apply([victim], []);
+        else EffectDef.GrantKeywords.GrantTo(victim, "Hexproof");
+
+        await game.ResolveAsync();
+
+        if (phasesOut) PhaseGroups.Apply([], [victim]);
+        Assert.True(victim.IsPresentOnBattlefield);
+        Assert.Same(game.Bob, victim.Controller);
     }
 
     [Fact]

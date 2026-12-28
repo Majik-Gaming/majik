@@ -10,8 +10,8 @@ namespace Majik.Core.Primitives;
 /// <summary>
 /// The one mechanism for "exile … until this [permanent] leaves the
 /// battlefield" on a single ability (Banishing Light, Glass Casket, Brain
-/// Maggot, Kitesail Freebooter, …; #4120). One instance per source card; the
-/// card's ability exiles through it and schedules the return on the source object.
+/// Maggot, Kitesail Freebooter, …; #4120). Both permanent batches and single-card
+/// callers record the return on the source's battlefield object.
 /// <list type="bullet">
 ///   <item><b>The exile (CR 610.3b, 400.7).</b> As the ability resolves, the
 ///   card is exiled only if its source is still the object the ability

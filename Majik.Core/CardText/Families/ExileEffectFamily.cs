@@ -47,7 +47,7 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
         Affected? who = RemovalPhrase.NamesAGroup(words)
             ? source is null ? AffectedGroupFamily.ReadInstructionGroup(words, phrase.Card)
                 : AffectedGroupFamily.ReadSweepGroup(words, phrase.Card)
-            : words == TargetSpec.CreatureDefendingPlayerControls.Description
+            : source is not null && words == TargetSpec.CreatureDefendingPlayerControls.Description
                 ? new Affected.Target(grammar.DeclareTarget(TargetSpec.CreatureDefendingPlayerControls))
                 : RemovalPhrase.Read(phrase, words, grammar, exactX: true);
         return who is null ? null : new EffectDef.Exile(who) { UntilSourceLeaves = source };

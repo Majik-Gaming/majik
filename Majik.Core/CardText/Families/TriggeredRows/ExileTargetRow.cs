@@ -19,7 +19,8 @@ internal sealed class ExileTargetRow : TriggerInstructionRow
         effect is EffectDef.Exile { Who: Affected.Target { JoinedSource: null } };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Several(targets, ZoneType.Battlefield)
-        || targets is [var target] && target == TargetSpec.CreatureDefendingPlayerControls;
+        || effect is EffectDef.Exile { UntilSourceLeaves: not null }
+            && targets is [var target] && target == TargetSpec.CreatureDefendingPlayerControls;
 
     internal override bool Joins(EffectDef effect) => true;
 

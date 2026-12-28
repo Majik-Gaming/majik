@@ -586,7 +586,8 @@ internal static partial class TriggeredLineGames
 
     /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
     /// do not know fails them and is never passed over.</summary>
-    internal static bool Picks(string words, Permanent p, Permanent? source, Player you, IReadOnlyCollection<Permanent> attackers)
+    internal static bool Picks(string words, Permanent p, Permanent? source, Player you, IReadOnlyCollection<Permanent> attackers,
+        Player? defender = null)
     {
         // "nonland, nontoken permanent": the comma joins two adjectives of one noun.
         var rest = Regex.Replace(words, @"\b(non\w+), (?=non)", "$1 ");
@@ -604,6 +605,7 @@ internal static partial class TriggeredLineGames
 
         var ok = true;
         if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
+        if (Take(@"\bdefending player controls\b")) ok &= ReferenceEquals(p.Controller, defender);
         if (Take(@"\byou own\b")) ok &= ReferenceEquals(p.Owner, you);
         if (Take(@"\bnonenchantment\b")) ok &= !p.HasType(CardType.Enchantment);
         // No seat of these games has a teammate, so every other controller is an opponent (CR 102.2).
@@ -727,7 +729,7 @@ internal static partial class TriggeredLineGames
 
     /// <summary>The objects the ability is to target: of yours when the words say so or need an attacker, else of the
     /// other player's, which shows the words reach across the table. Null for a line with no target.</summary>
-    private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you)
+    private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you, Player? defender = null)
     {
         var subject = words.Subject;
         if (words.Dealt is not null || words.Chooses > 0 || !IsTargeted(subject)) return null;
@@ -743,7 +745,7 @@ internal static partial class TriggeredLineGames
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
         }
-        var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray()))
+        var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray(), defender))
             .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
         // "Up to seven" and "one or two" take what there is.
         if (Regex.IsMatch(subject, @"^(one or two|up to \w+|each of up to \w+) ")) picked.Should().NotBeEmpty($"the board holds what '{subject}' can name");
@@ -753,7 +755,8 @@ internal static partial class TriggeredLineGames
 
     // CR 115.1, 601.2c: a destroy or copy line may target exactly what its words pick. Each side holds one of every kind the words
     // tell apart, and the candidates offered are compared with the words' pick as the choice is made.
-    private static void Target(TestGame game, Player you, TriggeredWords words, Permanent[]? targets, Func<Permanent?> source)
+    private static void Target(TestGame game, Player you, TriggeredWords words, Permanent[]? targets, Func<Permanent?> source,
+        Player? defender = null)
     {
         if (words.Dealt is not null) AimDamage(game, you, words, source);
         if (words.Chooses > 0)
@@ -780,7 +783,7 @@ internal static partial class TriggeredLineGames
             var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>()).ToList();
             var attackers = filter.Contains("attacking", StringComparison.Ordinal)
                 ? board.Where(permanent => permanent.IsAttacking()).ToArray() : [];
-            var expected = board.Where(p => Picks(filter, p, source(), you, attackers)).ToList();
+            var expected = board.Where(p => Picks(filter, p, source(), you, attackers, defender)).ToList();
             var offered = request.LegalCandidates.OfType<Permanent>().ToList();
             if (request.LegalCandidates.Count != offered.Count || !offered.ToHashSet().SetEquals(expected))
                 wrong.Add($"'{words.Subject}' offered {Names(offered)} and can target exactly {Names(expected)}");
@@ -1286,7 +1289,7 @@ internal static partial class TriggeredLineGames
             using (game.Game.EnterScope())
                 TypeEffects.RegisterLandAnimation(game.Services.Effects, attacker, null, 2, 4, grantsHaste: true);
         attacker.ClearSummoningSickness();
-        var targets = Chosen(words, board, source, you);
+        var targets = Chosen(words, board, source, you, foe);
         var attackers = new List<Permanent> { attacker };
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
             attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
@@ -1299,7 +1302,7 @@ internal static partial class TriggeredLineGames
             payments = new DecisionLog();
             payments.Attach(game.Game);
         }
-        Target(game, you, words, targets, () => source);
+        Target(game, you, words, targets, () => source, foe);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
         Moment? before = null;
