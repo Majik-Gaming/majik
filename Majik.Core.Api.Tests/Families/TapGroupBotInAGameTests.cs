@@ -37,7 +37,7 @@ public sealed class TapGroupBotInAGameTests
 
         var spell = game.Place(game.Alice, "Deluge", ZoneType.Hand);
         game.SetTurn(active, before ? StepStateType.BeginningOfCombat : StepStateType.End);
-        game.AddMana(game.Alice, "2U");
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Island");
         game.SetAgent(game.Alice, Bot(game, clientBot));
         await game.ResolveAsync();
 
@@ -59,7 +59,7 @@ public sealed class TapGroupBotInAGameTests
         game.SetTurn(game.Bob, StepStateType.BeginningOfCombat);
         game.AddMana(game.Bob, "3U");
         Assert.True(await game.CastAsync(game.Bob, threat, game.Bob));
-        game.AddMana(game.Alice, "1UUU");
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Island");
         game.SetAgent(game.Alice, Bot(game, clientBot));
         var countered = game.Record<SpellCounteredEvent>();
         await game.ResolveAsync();

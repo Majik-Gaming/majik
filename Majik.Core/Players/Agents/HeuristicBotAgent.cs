@@ -569,13 +569,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private IActivatedAbility? PickActivatedAbility(GameContext ctx, bool groupTapOnly = false)
     {
         var self = ctx.Self;
-        var candidates = self.Zones.Battlefield.GetCards()
+        var abilities = self.Zones.Battlefield.GetCards()
             .SelectMany(c => c.Abilities.OfType<IActivatedAbility>())
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
-            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a)
-                && (!groupTapOnly || a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
-                    && GroupTapPolicy.IsGroup(frame.Effect)))
+            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a));
+        if (groupTapOnly)
+            abilities = abilities.Where(static a => a is ActivatedAbility { Definition: Definitions.ActivatedAbilityDef frame }
+                && GroupTapPolicy.IsGroup(frame.Effect));
+        var candidates = abilities
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)

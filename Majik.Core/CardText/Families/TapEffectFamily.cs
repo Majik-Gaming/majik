@@ -49,13 +49,13 @@ public sealed class TapEffectFamily : INodeFamily<EffectDef.Tap>
     private static readonly (string Rider, TargetSpec Target)[] TargetRiders =
         [(PlayerGroup, TargetSpec.Player()), (OpponentGroup, TargetSpec.Opponent())];
 
-    internal static string? StandaloneGroupWords(EffectDef effect, IReadOnlyList<TargetSpec> targets) => effect switch
+    internal static string? StandaloneGroupWords(EffectDef effect, IReadOnlyList<TargetSpec> targets)
     {
-        EffectDef.Tap { Who: Affected.Each group } when targets.Count == 0 => GroupWords(group, _ => null),
-        EffectDef.Tap { Who: Affected.ControlledByTarget { Slot: 0 } group } when targets.Count == 1 =>
-            GroupWords(group, _ => targets[0]),
-        _ => null,
-    };
+        if (effect is not EffectDef.Tap tap) return null;
+        if (tap.Who is Affected.Each each && targets.Count == 0) return GroupWords(each, _ => null);
+        return tap.Who is Affected.ControlledByTarget { Slot: 0 } group && targets.Count == 1
+            ? GroupWords(group, _ => targets[0]) : null;
+    }
 
     private static string? GroupWords(Affected who, Func<int, TargetSpec?> targetOf)
     {
