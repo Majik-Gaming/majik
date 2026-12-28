@@ -14,18 +14,18 @@
     }
   },
   "other": {
-    "revision": "5998285b4bc946edd2cc9a9fb52a3a7f6c5f93c2",
-    "measured": "2026-12-28T10:29Z",
+    "revision": "5118c77dcf9fdda06c91c06bc8601a9eebc8cfe0",
+    "measured": "2026-12-28T11:03Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
-      {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":32,"deckProblems":0},"fourSeats":{"refusedCards":32,"deckProblems":0}},
+      {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":31,"deckProblems":0},"fourSeats":{"refusedCards":31,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":37,"deckProblems":0},"fourSeats":{"refusedCards":37,"deckProblems":0}},
-      {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
+      {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":38,"deckProblems":0},"fourSeats":{"refusedCards":38,"deckProblems":0}},
       {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1263,
+  "missingCards": 1261,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"5998285b4bc946edd2cc9a9fb52a3a7f6c5f93c2","measured":"2026-12-28T10:29Z","count":38,"names":["Aboshan, Cephalid Emperor","Aether Shockwave","Arena of the Ancients","Blinding Light","Caparocti Sunborn","Child of Alara","Chimil, the Inner Sun","Curse of Marit Lage","Data, Exploring Humanity","Dawnglare Invoker","Deluge","Etali's Favor","False Prophet","Geological Appraiser","Githzerai Monk","Gulf Squid","Ivory Giant","Metal Fatigue","Novablast Wurm","Primordial Gnawer","Riptide","Roaring Slagwurm","Serenity","Shrieking Mogg","Silt Crawler","Subjugator Angel","Sunblast Angel","Tempest Caller","Thoughtweft Gambit","Thundermare","Troublesome Spirit","Tuvok, Chief Tactical Officer","U.S.S. Discovery, at Black Alert","U.S.S. Enterprise-E, Sovereign","Ultimecia, Temporal Threat","Windshaper Planetar","Worldgorger Dragon","Wrath of Marit Lage"],"currentDeckCount":0}
+  "beingChecked": {"revision":"5118c77dcf9fdda06c91c06bc8601a9eebc8cfe0","measured":"2026-12-28T11:03Z","count":43,"names":["Aboshan, Cephalid Emperor","Aether Shockwave","Arena of the Ancients","Blinding Light","Blink Dog","Caparocti Sunborn","Chimil, the Inner Sun","Clever Concealment","Crystal Golem","Curse of Marit Lage","Data, Exploring Humanity","Dawnglare Invoker","Deluge","Etali's Favor","Geological Appraiser","Githzerai Monk","Guardian of Faith","Gulf Squid","Haystack","Ivory Giant","Metal Fatigue","Primordial Gnawer","Rainbow Efreet","Reality Ripple","Riptide","Roaring Slagwurm","Robe of Stars","Shrieking Mogg","Silt Crawler","Slip Out the Back","Subjugator Angel","Tempest Caller","Thoughtweft Gambit","Thundermare","Troublesome Spirit","Tuvok, Chief Tactical Officer","U.S.S. Defiant, Mirror Migrant","U.S.S. Discovery, at Black Alert","Ultimecia, Temporal Threat","Vanishing","Vodalian Illusionist","Windshaper Planetar","Wrath of Marit Lage"],"currentDeckCount":1}
 }
