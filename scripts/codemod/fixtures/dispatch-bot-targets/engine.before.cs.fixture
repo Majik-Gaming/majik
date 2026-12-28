@@ -1,0 +1,12 @@
+class HeuristicBotAgent
+{
+    object ChooseTargetsAsync()
+    {
+        request = WardPricePolicy.Constrain(ctx, request);
+        if (GoadTargetPolicy.Pick(ctx, request) is { } first) return first;
+        if (TokenCopyPolicy.Pick(ctx, request) is { } second) return second;
+        var label = request.Description;
+        if (AttackRewardPolicy.HostForCast(ctx, ctx.Self, request) is { } host) return host;
+        return Fallback(label);
+    }
+}
