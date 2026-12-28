@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "82c6a43d6ac2c33e152af11325dae00d3acde2e3",
-    "measured": "2026-12-28T03:06Z",
+    "revision": "0314b0eac38a9fd520de62fe233de79ea211336d",
+    "measured": "2026-12-28T03:18Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1278,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"82c6a43d6ac2c33e152af11325dae00d3acde2e3","measured":"2026-12-28T03:06Z","count":5,"names":["Combadge","Janice Rand, Essential Aide","Lieutenant Nyota Uhura","S.S. Botany Bay","Starfleet Communicator"],"currentDeckCount":4}
+  "beingChecked": {"revision":"0314b0eac38a9fd520de62fe233de79ea211336d","measured":"2026-12-28T03:18Z","count":25,"names":["Biotech Specialist","Blood Aspirant","Bloodbriar","Body Dropper","Burdened Aerialist","Captain Lannery Storm","Combadge","Eloise, Nephalia Sleuth","Fleshtaker","Furnace Celebration","Giant Fly","Gixian Infiltrator","Gleaming Geardrake","Graf Mole","Havoc Jester","Janice Rand, Essential Aide","Kels, Fight Fixer","Lightless Evangel","Moonstone Eulogist","Pirate Peddlers","S.S. Botany Bay","Sorcerer's Broom","Starfleet Communicator","Tireless Tracker","Ulvenwald Mysteries"],"currentDeckCount":4}
 }
