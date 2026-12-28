@@ -15,7 +15,7 @@ public static class AttackReselectionPolicy
 {
     private const double SavesTheBot = 1000;
 
-    /// <summary>The target of "target attacking creature": the one whose attack is most worth moving.</summary>
+    /// <summary>Use the allowed slots for attacks worth moving, filling any required picks first.</summary>
     public static bool TryAim(GameContext? ctx, TargetRequest request, out IReadOnlyList<object> picks)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -23,9 +23,12 @@ public static class AttackReselectionPolicy
         if (ctx?.Self is not { Game.Combat: { } combat } self || request.Effect is not EffectDef.ReselectAttack) return false;
         var choices = Combat.AttackReselection.Choices(combat);
         picks = request.LegalCandidates
-            .OrderByDescending(c => c is Permanent p && combat.IsAttacking(p)
-                ? Best(self, p, combat.DefenderOf(p), choices)?.Worth ?? 0 : 0)
-            .Take(request.MinTargets).ToList();
+            .Select(c => (Candidate: c, Worth: c is Permanent p && combat.IsAttacking(p)
+                ? Best(self, p, combat.DefenderOf(p), choices)?.Worth ?? 0 : 0))
+            .OrderByDescending(c => c.Worth)
+            .Take(request.MaxTargets)
+            .Where((c, index) => index < request.MinTargets || c.Worth > 0)
+            .Select(c => c.Candidate).ToList();
         return true;
     }
 
@@ -79,5 +82,5 @@ public static class AttackReselectionPolicy
     }
 
     private static int Blockers(Player player) =>
-        player.Zones.Battlefield.CardsView.Count(c => c is Permanent p && p.IsEffectivelyCreature() && !p.IsTapped);
+        player.Zones.Battlefield.CardsView.Count(c => c is Permanent { IsPresentOnBattlefield: true, IsTapped: false } p && p.IsEffectivelyCreature());
 }
