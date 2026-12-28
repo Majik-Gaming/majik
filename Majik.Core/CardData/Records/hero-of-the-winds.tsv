@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hero of the Winds	hash	395e79677434f66f	
+Hero of the Winds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 1/4
+Hero of the Winds	1	family:combat-keyword(flying)	Flying
+Hero of the Winds	2	family:triggered(watched-event;Whenever you cast a spell that targets ~^ creatures you control get +1/+0 until end of turn.)	Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.

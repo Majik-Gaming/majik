@@ -240,7 +240,6 @@ public sealed partial class KickedEntryCountersInAGameTests
     [InlineData("Kicker {X}", "If this creature was kicked, it enters with a +1/+1 counter on it.")]
     [InlineData("", "If this creature was kicked, it enters with a +1/+1 counter on it.")]
     [InlineData("Kicker {2}", "If this creature was kicked, it enters with a +1/+1 counter on it for each time it was kicked.")]
-    [InlineData("Kicker {2}", "This creature enters with a +1/+1 counter on it for each time it was kicked.")]
     [InlineData("Kicker {2}", "If this creature was kicked, it enters with two +1/+1 counters on it and with \"This creature can't block.\"")]
     [InlineData("Kicker {2}", "If this creature was kicked, it enters with two +1/+1 counters on it and with vigilance.")]
     [InlineData("Kicker {2}", "If this creature was kicked, it enters with two charge counters on it.")]
@@ -255,6 +254,19 @@ public sealed partial class KickedEntryCountersInAGameTests
         };
         new KickedEntryCountersFamily().Read(row, line).Should().BeNull();
         DefinitionGenerator.Generate(row).Card.Should().BeNull();
+    }
+
+    [Fact]
+    public void ACountOfKicksUsesTheSharedEntryAmount()
+    {
+        const string line = "This creature enters with a +1/+1 counter on it for each time it was kicked.";
+        var row = new CardEntity
+        {
+            Name = "Counted Kicker Fixture", TypeLine = "Creature — Beast", Layout = "normal",
+            ManaCost = "{G}", Power = "1", Toughness = "1", OracleText = $"Kicker {{2}}\n{line}",
+        };
+        new KickedEntryCountersFamily().Read(row, line).Should().BeNull();
+        new OwnEntryCountersFamily().Read(row, line).Should().NotBeNull();
     }
 
     [Theory]

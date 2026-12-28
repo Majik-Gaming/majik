@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mounted Dreadknight	hash	e1547cdaa356ad3b	
+Mounted Dreadknight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Vampire Knight 5/4
+Mounted Dreadknight	1	family:combat-keyword(trample)	Trample
+Mounted Dreadknight	2	family:own-entry-counters(;;;;a;+1/+1;it; if an opponent lost life this turn)	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.

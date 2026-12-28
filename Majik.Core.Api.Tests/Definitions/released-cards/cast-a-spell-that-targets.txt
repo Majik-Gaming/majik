@@ -1,0 +1,51 @@
+# Spells aimed at creatures can trigger heroic and repartee before they resolve.
+Akroan Crusader
+Akroan Line Breaker
+Akroan Skyguard
+Anax and Cymede
+Arena Athlete
+Battlewise Hoplite
+Brigone, Soldier of Meletis
+Centaur Battlemaster
+Chorus of the Tides
+Colleen Wing, Street Samurai
+Danitha, Spear of Agony
+Dawnbringer Charioteers
+Druid of Horns
+Elite Skirmisher
+Fabled Hero
+Gnarlback Rhino
+Graduation Day
+Hawkeye, Bowslinger
+Hero of Iroas
+Hero of the Games
+Hero of the Nyxborn
+Hero of the Pride
+Hero of the Winds
+Informed Inkwright
+Inkshape Demonstrator
+Labyrinth Champion
+Lagonna-Band Trailblazer
+Lecturing Scornmage
+Leonin Iconoclast
+Melancholic Poet
+Mockingbird, Ace Agent
+Phalanx Leader
+Pheres-Band Thunderhoof
+Rehearsed Debater
+Reparations
+Satyr Hoplite
+Season of Growth
+Setessan Battle Priest
+Setessan Oathsworn
+Snooping Page
+Staunch-Hearted Warrior
+Stirring Hopesinger
+Tenth District Legionnaire
+Tethmos High Priest
+Triton Cavalry
+Triton Fortune Hunter
+Vanguard of Brimaz
+War-Wing Siren
+Wavecrash Triton
+Wingsteed Rider

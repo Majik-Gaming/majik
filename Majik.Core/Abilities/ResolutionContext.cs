@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 
@@ -67,9 +68,15 @@ public record ResolutionContext(
     internal ImmutableArray<object> DrawReplacementHistory =>
         this is ReplacedDraw draw ? draw.History : [];
 
-    internal ResolutionContext WithDrawReplacementHistory(ImmutableArray<object> history) => new ReplacedDraw(this, history);
+    internal DrawReceipt? DrawReceipt => this is ReportedDraw draw ? draw.Receipt : null;
 
-    private sealed record ReplacedDraw : ResolutionContext
+    internal ResolutionContext WithDrawReceipt(DrawReceipt receipt) =>
+        new ReportedDraw(this, DrawReplacementHistory, receipt);
+
+    internal ResolutionContext WithDrawReplacementHistory(ImmutableArray<object> history) =>
+        DrawContext(this, history, DrawReceipt);
+
+    private record ReplacedDraw : ResolutionContext
     {
         internal ReplacedDraw(ResolutionContext context, ImmutableArray<object> history) : base(context) =>
             History = history;
@@ -77,15 +84,30 @@ public record ResolutionContext(
         internal ImmutableArray<object> History { get; }
     }
 
+    // Ordinary draw replacements carry only their replacement history.
+    private sealed record ReportedDraw : ReplacedDraw
+    {
+        internal ReportedDraw(ResolutionContext context, ImmutableArray<object> history, DrawReceipt receipt)
+            : base(context, history) => Receipt = receipt;
+
+        internal DrawReceipt Receipt { get; }
+    }
+
+    private static ResolutionContext DrawContext(ResolutionContext context, ImmutableArray<object> history,
+        DrawReceipt? receipt) => receipt is null ? new ReplacedDraw(context, history) : new ReportedDraw(context, history, receipt);
+
     // CR 109.5, 614.6. The source's controller is "you", the player whose draw is replaced "that player".
     internal ResolutionContext ForDrawReplacement(Player controller, Permanent source, Player drawer) =>
         For(controller, agent: null, Game?.AsSeenBy(controller), chosenTargets: null, Ct, source, sourceCard: source)
-            .WithDrawReplacementHistory(DrawReplacementHistory) with
+            .ForReplacingDraw(this) with
         {
             PaymentDecisions = Decisions,
             SourceObject = source.Ref,
             TriggeringPlayer = drawer,
         };
+
+    private ResolutionContext ForReplacingDraw(ResolutionContext original) =>
+        DrawContext(this, original.DrawReplacementHistory, original.DrawReceipt);
 
     internal Layers.DurationHistory? SourceHistory { get; init; }
     internal Layers.DurationHistory? ResolutionHistory { get; init; }

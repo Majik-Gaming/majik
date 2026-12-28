@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gatekeeper Gargoyle	hash	17156bd114794123	
+Gatekeeper Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Gargoyle 3/3
+Gatekeeper Gargoyle	1	family:combat-keyword(flying)	Flying
+Gatekeeper Gargoyle	2	family:own-entry-counters(;;;;a;+1/+1;it; for each Gate you control)	This creature enters with a +1/+1 counter on it for each Gate you control.

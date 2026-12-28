@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furnace Strider	hash	59c56951a747464d	
+Furnace Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Phyrexian Beast 4/5
+Furnace Strider	1	family:own-entry-counters(;;;;two;oil;it;)	This creature enters with two oil counters on it.
+Furnace Strider	2	family:pump-activation(target;Remove an oil counter from this creature: Target creature you control gains haste until end of turn.)	Remove an oil counter from this creature: Target creature you control gains haste until end of turn.

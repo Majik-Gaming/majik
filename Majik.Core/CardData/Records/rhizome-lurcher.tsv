@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rhizome Lurcher	hash	9b89f26f648fdc2b	
+Rhizome Lurcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Creature — Fungus Zombie 2/2
+Rhizome Lurcher	1	family:own-entry-counters(Undergrowth;;;;a number of;+1/+1;it; equal to the number of creature cards in your graveyard)	Undergrowth — This creature enters with a number of +1/+1 counters on it equal to the number of creature cards in your graveyard.

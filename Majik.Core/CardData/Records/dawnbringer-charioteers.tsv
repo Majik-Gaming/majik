@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawnbringer Charioteers	hash	e61354067b72dc5a	
+Dawnbringer Charioteers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Soldier 2/4
+Dawnbringer Charioteers	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Dawnbringer Charioteers	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.

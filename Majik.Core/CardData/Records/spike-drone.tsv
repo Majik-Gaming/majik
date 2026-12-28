@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spike Drone	hash	deea16b8fd3832a9	
+Spike Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Spike Drone 0/0
+Spike Drone	1	family:own-entry-counters(;;;;a;+1/+1;it;)	This creature enters with a +1/+1 counter on it.
+Spike Drone	2	family:put-counters-activation({2}%2C Remove a +1/+1 counter from this creature;1;target creature)	{2}, Remove a +1/+1 counter from this creature: Put a +1/+1 counter on target creature.

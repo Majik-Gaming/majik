@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hamlet Vanguard	hash	dda08a868b26e9bf	
+Hamlet Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Warrior 1/1
+Hamlet Vanguard	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Hamlet Vanguard	2	family:own-entry-counters(;;;;two;+1/+1;it; for each other nontoken Human you control)	This creature enters with two +1/+1 counters on it for each other nontoken Human you control.

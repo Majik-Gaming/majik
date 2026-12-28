@@ -1,0 +1,5 @@
+card	line	proved by	text
+Danitha, Spear of Agony	hash	dde1b9602b77536e	
+Danitha, Spear of Agony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Human Knight 2/2
+Danitha, Spear of Agony	1	family:combat-keyword(first strike)	First strike
+Danitha, Spear of Agony	2	family:triggered(watched-event;Whenever you cast a spell that targets an opponent or a creature an opponent controls^ put a +1/+1 counter on ~.)	Whenever you cast a spell that targets an opponent or a creature an opponent controls, put a +1/+1 counter on Danitha.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+War-Wing Siren	hash	cb9c4f2846a03bec	
+War-Wing Siren	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Siren Soldier 1/3
+War-Wing Siren	1	family:combat-keyword(flying)	Flying
+War-Wing Siren	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.

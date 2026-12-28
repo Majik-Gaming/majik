@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodcrazed Paladin	hash	049342ed5316ede5	
+Bloodcrazed Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Knight 1/1
+Bloodcrazed Paladin	1	family:flash(this)	Flash
+Bloodcrazed Paladin	2	family:own-entry-counters(;;;;a;+1/+1;it; for each creature that died this turn)	This creature enters with a +1/+1 counter on it for each creature that died this turn.

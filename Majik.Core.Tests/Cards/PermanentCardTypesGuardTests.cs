@@ -67,9 +67,9 @@ public sealed class PermanentCardTypesGuardTests
     [InlineData(new[] { CardType.Artifact, CardType.Creature, CardType.Enchantment }, false)]
     public void TheGuardSeesTheListInADecodedDefinition(CardType[] types, bool leftOut)
     {
-        LeavesBattleOut(Decoded(new EffectDef.Destroy(new Affected.Each(Selector.Permanents(
-            types.Select(ObjectFilter.Is).Aggregate((left, right) => left | right)))))).Should().Be(leftOut);
-        LeavesBattleOut(Decoded(new EffectDef.RevealTopIf(Seq.Of(types), new EffectDef.Draw(new QuantityDef.Fixed(1))))).Should().Be(leftOut);
+        var filter = types.Select(ObjectFilter.Is).Aggregate((left, right) => left | right);
+        LeavesBattleOut(Decoded(new EffectDef.Destroy(new Affected.Each(Selector.Permanents(filter))))).Should().Be(leftOut);
+        LeavesBattleOut(Decoded(new EffectDef.RevealTopIf(filter, new EffectDef.Draw(new QuantityDef.Fixed(1))))).Should().Be(leftOut);
         // One effect for each printed noun is no list.
         LeavesBattleOut(Decoded(new EffectDef.Sequence(Seq.Of(types.Select(EffectDef (type) =>
                 new EffectDef.Destroy(new Affected.Each(Selector.Permanents(ObjectFilter.Is(type))))).ToArray()))))

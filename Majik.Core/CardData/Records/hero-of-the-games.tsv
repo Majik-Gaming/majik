@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hero of the Games	hash	c4be280a3cbccb22	
+Hero of the Games	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 3/2
+Hero of the Games	1	family:triggered(watched-event;Whenever you cast a spell that targets ~^ creatures you control get +1/+0 until end of turn.)	Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.

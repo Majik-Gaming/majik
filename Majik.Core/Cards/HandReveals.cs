@@ -71,15 +71,23 @@ public static class HandReveals
 /// <summary>CR 701.20. A scoped reveal or private look follows the object in its original zone.</summary>
 internal static class HiddenZoneReveals
 {
-    internal sealed class Grant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast = null)
+    internal class Grant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast = null)
     {
+        internal bool KnownAfterDraw => this is DrawKnownGrant;
         public IReadOnlyCollection<Player>? Viewers => viewers; // null shows the card to every player
         public bool Live(ICard card) => card.Zone == zone
             && (resolving is null || card.Owner?.Game?.Services.Stack.CurrentlyResolvingEntryId == resolving)
             && (cast is null || card.Owner?.Game?.Services.Stack.HoldsCast(cast) == true);
         public Grant ForCopy(IReadOnlyDictionary<Player, Player> players) =>
-            new(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving, cast);
+            NewGrant(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving, cast, KnownAfterDraw);
     }
+
+    private sealed class DrawKnownGrant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast)
+        : Grant(zone, viewers, resolving, cast);
+
+    private static Grant NewGrant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast,
+        bool knownAfterDraw) => knownAfterDraw ? new DrawKnownGrant(zone, viewers, resolving, cast)
+            : new Grant(zone, viewers, resolving, cast);
 
     // One grant per instruction. Another reveal of the same physical card (CR 701.20c)
     // cannot restore a choice from an earlier object (CR 400.7, 701.20d).
@@ -101,10 +109,10 @@ internal static class HiddenZoneReveals
     private static List<Grant>? Read(ICard card) => card is Card concrete ? concrete.Reveals
         : HandReveals.Lists.TryGetValue(card, out var grants) ? grants : null;
 
-    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null, CastReveal? cast = null)
+    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null, CastReveal? cast = null, bool knownAfterDraw = false)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        var grant = new Grant(zone, viewers, resolving, cast);
+        var grant = NewGrant(zone, viewers, resolving, cast, knownAfterDraw);
         var added = new List<List<Grant>>();
         foreach (var card in cards)
         {
@@ -164,5 +172,14 @@ internal static class HiddenZoneReveals
         if (Read(card) is not { } grants) return false;
         lock (grants)
             return grants.Any(g => g.Live(card) && (g.Viewers is null || g.Viewers.Any(v => v.IsInGame && v != card.Owner)));
+    }
+
+    internal static bool WasShownForDraw(ICard card)
+    {
+        if (Read(card) is not { Count: > 0 } grants) return false;
+        lock (grants)
+            foreach (var grant in grants)
+                if (grant.KnownAfterDraw && grant.Live(card)) return true;
+        return false;
     }
 }

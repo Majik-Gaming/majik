@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akroan Line Breaker	hash	c974532e9156c995	
+Akroan Line Breaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/1
+Akroan Line Breaker	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ ~ gets +2/+0 and gains intimidate until end of turn.)	Heroic — Whenever you cast a spell that targets this creature, this creature gets +2/+0 and gains intimidate until end of turn.

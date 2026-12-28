@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hulk, Strongest There Is	hash	855f1744198a124b	
+Hulk, Strongest There Is	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Gamma Berserker Hero 3/3
+Hulk, Strongest There Is	1	family:combat-keyword(trample)	Trample
+Hulk, Strongest There Is	2	family:own-entry-counters(;;;;a;+1/+1;him;)	Hulk enters with a +1/+1 counter on him.
+Hulk, Strongest There Is	3	family:triggered(watched-event;At the beginning of your upkeep^ double the number of +1/+1 counters on each Gamma creature you control.)	At the beginning of your upkeep, double the number of +1/+1 counters on each Gamma creature you control.

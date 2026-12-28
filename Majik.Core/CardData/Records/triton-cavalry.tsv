@@ -1,0 +1,4 @@
+card	line	proved by	text
+Triton Cavalry	hash	b1afed144939afa2	
+Triton Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Soldier 2/4
+Triton Cavalry	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ you may return target enchantment to its owner's hand.)	Heroic — Whenever you cast a spell that targets this creature, you may return target enchantment to its owner's hand.

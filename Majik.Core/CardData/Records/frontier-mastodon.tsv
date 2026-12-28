@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frontier Mastodon	hash	954fd1b8501e286a	
+Frontier Mastodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elephant 3/2
+Frontier Mastodon	1	family:own-entry-counters(Ferocious;;;;a;+1/+1;it; if you control a creature with power 4 or greater)	Ferocious — This creature enters with a +1/+1 counter on it if you control a creature with power 4 or greater.

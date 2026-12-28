@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Battlemaster	hash	d5bc4e2734848e41	
+Centaur Battlemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Centaur Warrior 3/3
+Centaur Battlemaster	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put three +1/+1 counters on ~.)	Heroic — Whenever you cast a spell that targets this creature, put three +1/+1 counters on this creature.

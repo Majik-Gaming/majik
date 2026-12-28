@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elite Skirmisher	hash	b26db740558697bc	
+Elite Skirmisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/1
+Elite Skirmisher	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ you may tap target creature.)	Heroic — Whenever you cast a spell that targets this creature, you may tap target creature.

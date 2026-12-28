@@ -1,0 +1,4 @@
+card	line	proved by	text
+Labyrinth Champion	hash	2f8e0a89f9431524	
+Labyrinth Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Warrior 2/2
+Labyrinth Champion	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ ~ deals 2 damage to any target.)	Heroic — Whenever you cast a spell that targets this creature, this creature deals 2 damage to any target.

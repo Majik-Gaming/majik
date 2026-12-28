@@ -11,8 +11,6 @@ Aether Vial	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Aether Vial	ZoneService	Factory:owner/name/args	AzoriusBlink	-
 Aftermath Analyst	TriggerManager	Factory:owner/name/args	-	-
 Ajani, Caller of the Pride	ZoneService	Factory:owner/name/args	-	-
-Akroan Crusader	TriggerManager	Factory:owner/name/args	-	-
-Akroan Crusader	ZoneService	Factory:owner/name/args	-	-
 Alms of the Vein	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Amalia Benavides Aguirre	TriggerManager	Factory:owner/name/args	-	-
 Amped Raptor	TriggerManager	Factory:owner/name/args	-	-
@@ -271,8 +269,6 @@ Goldvein Hydra	ZoneService	Factory:owner/name/args	-	-
 Goldvein Pick	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Goldvein Pick	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Goldvein Pick	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Golgari Grave-Troll	ReplacementBus	Factory:owner/name/args	-	replacement:LambdaReplacement`1
-Golgari Grave-Troll	TriggerManager	Factory:owner/name/args	-	replacement:LambdaReplacement`1
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-

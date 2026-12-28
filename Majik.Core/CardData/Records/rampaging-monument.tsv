@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rampaging Monument	hash	26575a889536950e	
+Rampaging Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Cleric 0/0
+Rampaging Monument	1	family:combat-keyword(trample)	Trample
+Rampaging Monument	2	family:own-entry-counters(;;;;three;+1/+1;it;)	This creature enters with three +1/+1 counters on it.
+Rampaging Monument	3	family:triggered(watched-event;Whenever you cast a multicolored spell^ put a +1/+1 counter on ~.)	Whenever you cast a multicolored spell, put a +1/+1 counter on this creature.

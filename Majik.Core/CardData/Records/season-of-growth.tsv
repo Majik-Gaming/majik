@@ -1,0 +1,5 @@
+card	line	proved by	text
+Season of Growth	hash	87cabbf310b73d43	
+Season of Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Season of Growth	1	family:triggered(watched-event;Whenever a creature you control enters^ scry 1.)	Whenever a creature you control enters, scry 1.
+Season of Growth	2	family:triggered(watched-event;Whenever you cast a spell that targets a creature you control^ draw a card.)	Whenever you cast a spell that targets a creature you control, draw a card.

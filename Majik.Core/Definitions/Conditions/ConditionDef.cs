@@ -41,6 +41,8 @@ public abstract partial record ConditionDef : IDefinitionData
     internal virtual bool Holds(Permanent source, Player you) =>
         LiveDefinition.Matches(AsFilter(), new LiveScope(source, you, source.ActiveEffects), source);
 
+    internal virtual bool HoldsOnEntry(ZoneMoveIntent entry, Permanent source, Player you) => Holds(source, you);
+
     /// <summary>Whether the condition asks something of the object the ability is from (its power, its counters, what is
     /// attached to it, whether it attacks alone), and not only of the players and the battlefield. Such a condition is read
     /// from the live card, which is not what it was as it last existed once it has left (CR 113.7a, 608.2h); a trigger's "if"

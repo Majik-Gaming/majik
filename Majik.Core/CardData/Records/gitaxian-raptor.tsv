@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gitaxian Raptor	hash	9feaf76cdaf46587	
+Gitaxian Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Phyrexian Bird 1/4
+Gitaxian Raptor	1	family:combat-keyword(flying)	Flying
+Gitaxian Raptor	2	family:own-entry-counters(;;;;three;oil;it;)	This creature enters with three oil counters on it.
+Gitaxian Raptor	3	family:pump-activation(self;Remove an oil counter from this creature: This creature gets +1/-1 until end of turn.)	Remove an oil counter from this creature: This creature gets +1/-1 until end of turn.

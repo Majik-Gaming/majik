@@ -443,7 +443,14 @@ internal static class EarlierRecordCases
 
     internal sealed class EffectDefRevealTopIfCase : RecordCase<EffectDef.RevealTopIf>
     {
-        protected override EffectDef.RevealTopIf Make() => new EffectDef.RevealTopIf(Seq.Of(CardType.Instant), new EffectDef.TransformSelf());
+        protected override EffectDef.RevealTopIf Make() => new(ObjectFilter.Is(CardType.Instant), new EffectDef.TransformSelf(), LookFirst: true);
+
+        internal override IEnumerable<object> Different() =>
+        [
+            Make() with { Filter = ObjectFilter.Is(CardType.Sorcery), MinimumManaValue = 3 },
+            Make() with { LookFirst = false, Before = new EffectDef.LibraryLook(LibraryOperation.Surveil, QuantityDef.Of(2)) },
+            Make() with { Otherwise = new EffectDef.Draw(QuantityDef.Of(1)) },
+        ];
     }
 
     internal sealed class SpellDefCase : RecordCase<SpellDef>
