@@ -61,11 +61,11 @@ public static class TokenTriggerValue
         if (effect is not EffectDef.CreateCreatureTokens tokens) return null;
         if (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn)
             return tokens.Count.For(firing.Controller);
-        if (tokens is not { ExileAtNextEndStep: not null, Count: QuantityDef.Fixed count }) return null;
+        if (tokens is not { Fate: not null, Count: QuantityDef.Fixed count }) return null;
 
         var size = tokens.BodySize is QuantityDef.TriggeringCastManaSpent ? firing.TriggeringCastManaSpent ?? 0 : (int?)null;
         var toughness = size ?? tokens.Toughness;
         if (toughness <= 0) return 0;
-        return count.Value * (1 + ((double)(size ?? tokens.Power) + toughness) / 2) * 0.5;
+        return BriefTokenPolicy.FiringWorth(tokens, firing.Controller, count.Value, size ?? tokens.Power, toughness);
     }
 }

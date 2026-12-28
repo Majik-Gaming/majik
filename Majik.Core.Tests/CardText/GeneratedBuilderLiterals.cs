@@ -372,8 +372,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         if (card is null || !CreatureTokenEffectFamily.IsStatedName(value)) return false;
         var creation = $"{value}, a legendary ";
+        var attackingName = $" named {value} that's tapped and attacking.";
         return PrintedLines.Of(card).Any(line => line.RecordText.Contains(" create " + creation, StringComparison.Ordinal)
-            || line.RecordText.Contains("Create " + creation, StringComparison.Ordinal));
+            || line.RecordText.Contains("Create " + creation, StringComparison.Ordinal)
+            || (line.RecordText.Contains("creature token", StringComparison.Ordinal)
+                && line.RecordText.Contains(attackingName, StringComparison.Ordinal)));
     }
 
     // A search operand comes from the same active reader as the definition. Only the exact printed name is data.

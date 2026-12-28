@@ -227,6 +227,12 @@ internal abstract partial record TriggerProgram
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
     }
 
+    internal sealed record EndOfCombatSacrificeProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
+    {
+        protected override StepStateType Step => StepStateType.EndOfCombat;
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.SacrificeTracked(about, ctx);
+    }
+
     // CR 603.7b: even another inserted combat in the same turn is a different phase.
     internal sealed record InsertedCombatUntapProgram(long Grant, Affected Who)
         : DelayedObjectProgram(default, "Untap at the beginning of that combat")
@@ -277,8 +283,9 @@ internal abstract partial record TriggerProgram
         protected sealed override StepStateType Step => StepStateType.End;
     }
 
-    internal sealed record NextEndStepExileProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
+    internal sealed record NextEndStepExileProgram(DateTime Created, string Text, bool YourStep = false) : NextEndStepProgram(Created, Text)
     {
+        protected override bool ControllersStepOnly => YourStep;
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
     }
 

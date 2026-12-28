@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire Navy Trebuchet	hash	759b984ab0771dc7	
+Fire Navy Trebuchet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Wall 0/4
+Fire Navy Trebuchet	1	family:combat-keyword(defender;reach)	Defender, reach
+Fire Navy Trebuchet	2	family:triggered(watched-event;Whenever you attack^ create a 2/1 colorless Construct artifact creature token with flying named Ballistic Boulder that's tapped and attacking. Sacrifice that token at the beginning of the next end step.)	Whenever you attack, create a 2/1 colorless Construct artifact creature token with flying named Ballistic Boulder that's tapped and attacking. Sacrifice that token at the beginning of the next end step.

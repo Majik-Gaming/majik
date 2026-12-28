@@ -20,7 +20,6 @@ public sealed class TokenNameGuardTests
     private static readonly (string File, string Written, string Card, string Name)[] Listed =
     [
         (Factories + "BonnyPallClearcutterFactory.cs", "Named: BeauName", "Bonny Pall, Clearcutter", "Beau"),
-        (Factories + "KariZevSkyshipRaiderFactory.cs", "Named: TokenName", "Kari Zev, Skyship Raider", "Ragavan"),
         (Factories + "MabelHeirToCragflameFactory.cs", "IsToken = true", "Mabel, Heir to Cragflame", "Cragflame"),
         (Factories + "OverlordOfTheHauntwoodsFactory.cs", "IsToken = true", "Overlord of the Hauntwoods", "Everywhere"),
         (Factories + "RoxanneStarfallSavantFactory.cs", "IsToken = true", "Roxanne, Starfall Savant", "Meteorite"),
