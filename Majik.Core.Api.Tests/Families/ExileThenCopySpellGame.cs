@@ -9,6 +9,7 @@ internal sealed class ExileThenCopySpellGame : BoardSpellGame
 {
     internal const string Partition = "exile-then-copy";
     internal override string Row => Partition;
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "exile target nonland permanent. Each player other than its controller creates a token that's a copy of it";
 
     internal override IEnumerable<string> OtherWords =>
