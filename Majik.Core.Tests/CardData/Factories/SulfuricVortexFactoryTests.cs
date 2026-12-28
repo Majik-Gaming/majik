@@ -9,6 +9,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -136,9 +137,8 @@ public class SulfuricVortexFactoryTests
         var life = game.Bob.LifeTotal;
         var changes = game.Record<LifeChangedEvent>();
 
-        var replacement = Assert.Single(game.Services.Replacements.All
-            .OfType<IReplacementEffect<LifeGainIntent>>()
-            .Where(effect => effect is IReplacementSource source && ReferenceEquals(source.Source, vortex)));
+        var replacement = Assert.Single(game.Services.Replacements.All.OfType<IReplacementEffect<LifeGainIntent>>(),
+            effect => effect is IReplacementSource source && ReferenceEquals(source.Source, vortex));
         Assert.True(replacement.Applies(gain, []));
 
         game.Bob.GainLife(gain.Amount);
