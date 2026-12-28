@@ -13,6 +13,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(RecentSourceKeywordFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class RecentSourceKeywordsInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();

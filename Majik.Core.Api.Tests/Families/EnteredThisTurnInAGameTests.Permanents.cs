@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -114,6 +115,31 @@ public sealed partial class EnteredThisTurnInAGameTests
         await game.RunTurnAsync(game.Alice);
         Assert.False(first.HasEffectiveKeyword("double strike"));
         Assert.False(last.HasEffectiveKeyword("double strike"));
+    }
+
+    [Fact]
+    public async Task ARecentEntrantOwnedByAPlayerWhoLeavesDoesNotReceiveCounters()
+    {
+        using var game = NewGame(4);
+        var you = game.Alice;
+        var leaving = game.Players[^1];
+        var departed = (Permanent)await game.EnterAsync(leaving, "Grizzly Bears");
+        var remaining = (Permanent)await game.EnterAsync(game.Bob, "Llanowar Elves");
+        game.Services.Effects.Register(ControlEffects.Gain(departed, you));
+        var source = game.Place(you, Build(game, "Oran-Rief, the Vastwood"));
+        var activation = Assert.Single(source.Abilities.OfType<IActivatedAbility>());
+        var placements = game.Record<CounterAddedEvent>();
+
+        Assert.True(await game.ActivateAsync(you, activation));
+        var concession = game.Game.ConcedeWhenNextChecked(leaving);
+        await game.ResolveAsync();
+        await concession.WaitAsync(HangGuard.Bound);
+
+        Assert.True(leaving.HasLost);
+        Assert.False(departed.IsPresentOnBattlefield);
+        Assert.Equal(0, CountersOn(departed));
+        Assert.Equal(1, CountersOn(remaining));
+        Assert.Single(placements);
     }
 
     internal static TestGame NewGame(int seats)

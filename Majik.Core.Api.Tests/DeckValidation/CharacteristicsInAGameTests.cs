@@ -263,7 +263,7 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
-        var recentTarget = NeedsRecentTarget(printed) ? t.In(t.Alice, ZoneType.Hand, "Memnite") : null;
+        var recentTarget = RecentTargetFixture(t, printed);
         t.Observe += _ => first.ObserveAbility();
         // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
         var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
@@ -395,11 +395,13 @@ public sealed partial class CharacteristicsInAGameTests
         bool? offered = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        var recentTarget = RecentTargetFixture(t, printed);
 
         await t.RunAsync(p =>
         {
             if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
+            if (recentTarget?.Zone == ZoneType.Hand) return LiveTable.Cast(recentTarget);
             if (sent || t.StackCount != first.StackBefore) return null;
             sent = true;
             offered = IsOffered(p, card, printed);
@@ -852,7 +854,10 @@ public sealed partial class CharacteristicsInAGameTests
 
     // Cast a free creature this turn so a recent-creature restriction has a legal target (CR 601.2c).
     private static bool NeedsRecentTarget(Printed printed) =>
-        RemovalTargetWords(printed.Name) is { } target && target.StartsWith("target creature that entered ", StringComparison.Ordinal);
+        RemovalTargetWords(printed.Name) is { } target && EntryHistoryPhrase.HasRelativeClause(target);
+
+    private static ICard? RecentTargetFixture(LiveTable table, Printed printed) =>
+        NeedsRecentTarget(printed) ? table.In(table.Alice, ZoneType.Hand, "Memnite") : null;
 
     // A stock of target shapes for the line-zero game. Only put a card into play when a typed requirement needs it,
     // so a modal card with enough legal modes keeps the existing board and price (CR 601.2c, 700.2a).

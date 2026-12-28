@@ -100,6 +100,26 @@ public sealed partial class EnteredThisTurnInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task ATokenMadeByAnOlderSpellFactoryStillRecordsItsEntry(int seats)
+    {
+        using var game = NewGame(seats);
+        var foe = game.Players[^1];
+        var creature = game.Place(foe, "Hill Giant");
+        var spell = game.Place(game.Alice, "Beast Within", ZoneType.Hand);
+        game.AddMana(game.Alice, "2G");
+
+        Assert.True(await game.CastAsync(game.Alice, spell, creature));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        var token = Assert.IsAssignableFrom<Permanent>(Assert.Single(foe.Zones.Battlefield.CardsView));
+        Assert.True(token.IsToken);
+        Assert.True(game.Services.TurnState.DidEnterThisTurn(token));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task AFollowingInstructionSeesTokensFromTheSameResolution(int seats)
     {
         using var game = NewGame(seats);
