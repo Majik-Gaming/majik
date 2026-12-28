@@ -34,17 +34,16 @@ internal sealed class PhaseOutSpellRow : SpellInstructionRow
         Phases(spell.Effect) is { Who: Affected.Target { JoinedSource: null } } phase
         && PhaseOutEffectFamily.Accepts(phase, spell.Targets);
 
-    internal static EffectDef.PhaseOut? Phases(EffectDef effect) => effect switch
+    internal static EffectDef.PhaseOut? Phases(EffectDef effect)
     {
-        EffectDef.PhaseOut phase => phase,
-        EffectDef.Instructions
+        if (effect is EffectDef.PhaseOut phase) return phase;
+        return effect is EffectDef.Instructions
         {
             Steps: [EffectDef.PutCounters { Who: Affected.Target { Slot: var slot, JoinedSource: null } },
-                EffectDef.PhaseOut { Who: Affected.Target { JoinedSource: null } target } phase],
+                EffectDef.PhaseOut { Who: Affected.Target { JoinedSource: null } target } afterCounters],
             Joins: [EffectDef.StepJoin.Sentence], Subjects.Count: 0,
-        } when target.Slot == slot => phase,
-        _ => null,
-    };
+        } && target.Slot == slot ? afterCounters : null;
+    }
 
     internal override string? Render(SpellDef spell)
     {

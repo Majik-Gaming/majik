@@ -49,14 +49,7 @@ public static class PhaseOutPolicy
 
     internal static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {
-        var slot = request.RequirementIndex;
-        if (request.CopyRetarget is not null || (request.Effect switch
-            {
-                EffectDef.PhaseOut { Who: Affected.Target target } => target.Slot == slot,
-                EffectDef.Sequence sequence => sequence.Steps.Any(
-                    step => step is EffectDef.PhaseOut { Who: Affected.Target target } && target.Slot == slot),
-                _ => false,
-            }) is false) return null;
+        if (request.CopyRetarget is not null || !PhasesSlot(request.Effect, request.RequirementIndex)) return null;
 
         if (request.MaxTargets == 0) return [];
         if (request.MaxTargets == 1)
@@ -91,6 +84,15 @@ public static class PhaseOutPolicy
         choices ??= [];
         for (var i = 0; choices.Count < request.MinTargets && i < required.Count; i++) choices.Add(required[i]);
         return choices;
+    }
+
+    private static bool PhasesSlot(EffectDef? effect, int slot)
+    {
+        if (effect is EffectDef.PhaseOut { Who: Affected.Target target }) return target.Slot == slot;
+        if (effect is not EffectDef.Sequence sequence) return false;
+        foreach (var step in sequence.Steps)
+            if (step is EffectDef.PhaseOut { Who: Affected.Target aimed } && aimed.Slot == slot) return true;
+        return false;
     }
 
     public static bool WorthActivating(ActivatedAbility ability, GameContext game)

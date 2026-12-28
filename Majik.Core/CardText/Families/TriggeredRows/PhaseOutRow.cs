@@ -20,10 +20,10 @@ internal sealed class PhaseOutRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         PhaseOutEffectFamily.Accepts((EffectDef.PhaseOut)effect, targets);
 
-    internal override TriggerOffer Needs(EffectDef effect) => ((EffectDef.PhaseOut)effect).Who switch
+    internal override TriggerOffer Needs(EffectDef effect)
     {
-        Affected.ThisObject source => Changes(source),
-        Affected.Target { JoinedSource: { } source } => Changes(source),
-        _ => TriggerOffer.None,
-    };
+        var who = ((EffectDef.PhaseOut)effect).Who;
+        var source = who is Affected.Target target ? target.JoinedSource : who as Affected.ThisObject;
+        return source is null ? TriggerOffer.None : Changes(source);
+    }
 }

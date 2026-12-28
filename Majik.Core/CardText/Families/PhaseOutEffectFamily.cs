@@ -58,13 +58,12 @@ public sealed class PhaseOutEffectFamily : INodeFamily<EffectDef.PhaseOut>
             ? new Affected.ThisObject("it")
             : grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase);
 
-    internal static bool Accepts(EffectDef.PhaseOut phase, IReadOnlyList<TargetSpec> targets) => phase.Who switch
+    internal static bool Accepts(EffectDef.PhaseOut phase, IReadOnlyList<TargetSpec> targets)
     {
-        Affected.ThisObject or Affected.AttachedHost => targets.Count == 0,
-        Affected.Target { Slot: 0 } aimed => targets is [var spec] && TakesPermanent(spec)
-            && aimed.Distributive == (spec.Max > 1) && aimed.NoEach == aimed.Distributive,
-        _ => false,
-    };
+        if (phase.Who is Affected.ThisObject or Affected.AttachedHost) return targets.Count == 0;
+        return phase.Who is Affected.Target { Slot: 0 } aimed && targets is [var spec] && TakesPermanent(spec)
+            && aimed.Distributive == (spec.Max > 1) && aimed.NoEach == aimed.Distributive;
+    }
 
     private static bool TakesPermanent(TargetSpec spec) => spec is
     {
@@ -73,12 +72,15 @@ public sealed class PhaseOutEffectFamily : INodeFamily<EffectDef.PhaseOut>
         Rules: { DistinctFromRequest: null, ControlledByRequest: null },
     };
 
-    public string Render(EffectDef.PhaseOut node, IRenderer renderer) => node.Who switch
+    public string Render(EffectDef.PhaseOut node, IRenderer renderer)
     {
-        Affected.ThisObject or Affected.AttachedHost => renderer.Render(NodeKind.Filter, node.Who) + Singular,
-        Affected.Target { JoinedSource: { } source } target => renderer.Render(NodeKind.Filter, source)
-            + Join + renderer.Render(NodeKind.Filter, renderer.Target(target.Slot)) + Plural,
-        Affected.Target target => renderer.Render(NodeKind.Filter, target) + (target.Distributive ? Plural : Singular),
-        _ => throw new InvalidOperationException("The phasing instruction must name a source or target permanents."),
-    };
+        if (node.Who is Affected.Target { JoinedSource: { } source } joined)
+            return renderer.Render(NodeKind.Filter, source) + Join
+                + renderer.Render(NodeKind.Filter, renderer.Target(joined.Slot)) + Plural;
+        if (node.Who is Affected.Target target)
+            return renderer.Render(NodeKind.Filter, target) + (target.Distributive ? Plural : Singular);
+        if (node.Who is Affected.ThisObject or Affected.AttachedHost)
+            return renderer.Render(NodeKind.Filter, node.Who) + Singular;
+        throw new InvalidOperationException("The phasing instruction must name a source or target permanents.");
+    }
 }
