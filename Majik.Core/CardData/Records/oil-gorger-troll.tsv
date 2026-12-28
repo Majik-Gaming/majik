@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oil-Gorger Troll	hash	47db1dfcac282f04	
+Oil-Gorger Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Phyrexian Troll Warrior 3/4
+Oil-Gorger Troll	1	family:triggered(watched-event;When ~ enters^ you gain 3 life. Then if you control a permanent with an oil counter on it^ draw a card.)	When this creature enters, you gain 3 life. Then if you control a permanent with an oil counter on it, draw a card.

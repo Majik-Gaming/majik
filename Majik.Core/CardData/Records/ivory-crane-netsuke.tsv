@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ivory Crane Netsuke	hash	5b22bb8f84ef8e83	
+Ivory Crane Netsuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Ivory Crane Netsuke	1	family:triggered(watched-event;At the beginning of your upkeep^ if you have seven or more cards in hand^ you gain 4 life.)	At the beginning of your upkeep, if you have seven or more cards in hand, you gain 4 life.

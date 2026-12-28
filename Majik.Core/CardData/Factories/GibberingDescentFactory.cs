@@ -8,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using ConditionDef = Majik.Core.Definitions.ConditionDef;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -125,7 +126,7 @@ public static class GibberingDescentFactory
         // holds no cards.
         bool HellbentSuppresses(Player p) =>
             ReferenceEquals(p, abilitySource.Controller ?? owner)
-            && !p.Zones.Hand.GetCards().Any();
+            && ConditionDef.PlayerCount.ControllerHandEmpty.Matches(p.Zones.Hand.Count);
 
         var upkeepCondition = new EventTriggerCondition<StepStartedEvent>((e, _) =>
         {

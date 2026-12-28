@@ -16,13 +16,13 @@ public sealed class GreatestPowerEndStepDrawFamily : WholeLineFamily, IAbilitySo
 
     private static readonly TriggeredAbilityDef Frame = new(
         new TriggerDef.YourStep(StepStateType.End),
-        new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power),
+        new EffectDef.Conditional(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power),
             new EffectDef.Draw(QuantityDef.Of(2))));
 
     private static readonly Lazy<string> Wording = new(() =>
     {
         var grammar = Grammar.Engine.Start();
-        var draw = ((EffectDef.ConditionalDraw)Frame.Effect).Then;
+        var draw = (EffectDef.Draw)((EffectDef.Conditional)Frame.Effect).Then;
         return $"{grammar.Render(NodeKind.Trigger, Frame.When)}, {grammar.Render(NodeKind.Effect, draw)} "
             + "if you control the creature with the greatest power or tied for the greatest power.";
     });

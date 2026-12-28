@@ -1,0 +1,4 @@
+card	line	proved by	text
+Calming Verse	hash	000a6bd1134a5b3f	
+Calming Verse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Calming Verse	1	family:ordered-steps-spell(destroy all enchantments you don't control. Then if you control an untapped land; destroy all enchantments you control)	Destroy all enchantments you don't control. Then if you control an untapped land, destroy all enchantments you control.

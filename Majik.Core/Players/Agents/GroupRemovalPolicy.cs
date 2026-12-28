@@ -29,6 +29,23 @@ public static class GroupRemovalPolicy
         TriggerDef.SelfCycles.RequiredBy(ability)?.Effect is EffectDef.Destroy { Who: Affected.Each } sweep
             && GroupOf(sweep) is not null ? sweep : null;
 
+    /// <summary>Compare an untargeted sweep and its conditional follow-up on the public board (CR 608.2c).</summary>
+    public static bool HoldsConditionalSpell(GameContext game, ICard card, SpellDefinition spell)
+    {
+        if (spell.Effect is not EffectDef.Instructions
+            { Steps: [var first, EffectDef.Conditional { Condition: ConditionDef.YouControl condition, Then: var second }] }
+            || GroupOf(first) is null || GroupOf(second) is null) return false;
+
+        var self = game.Self;
+        var loss = LossFrom(first, source: null, self, game.AllPlayers);
+        var context = new EffectContext(new ResolutionContext(self, null, game, []), card);
+        // A forecast can still choose to pay with the permanent that meets the condition.
+        // Count a possible loss on our side, and require the first instruction to do something useful.
+        if (condition.Holds(context))
+            loss += Math.Max(0, LossFrom(second, source: null, self, game.AllPlayers));
+        return loss >= 0;
+    }
+
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {
@@ -113,7 +130,7 @@ public static class GroupRemovalPolicy
         && game.AllPlayers.All(player => player.HasLost || player == game.Self || player == defender);
 
     // The source is left out: it is asked for separately where it can be in its own group.
-    private static double LossFrom(EffectDef effect, Permanent source, Player self, IReadOnlyList<Player> players)
+    private static double LossFrom(EffectDef effect, Permanent? source, Player self, IReadOnlyList<Player> players)
     {
         var loss = 0.0;
         var group = GroupOf(effect)!;

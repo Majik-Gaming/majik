@@ -1,0 +1,4 @@
+card	line	proved by	text
+Peppersmoke	hash	e1139b32d2db2652	
+Peppersmoke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Kindred Instant — Faerie
+Peppersmoke	1	family:ordered-steps-spell(target creature gets -1/-1 until end of turn. If you control a Faerie; draw a card)	Target creature gets -1/-1 until end of turn. If you control a Faerie, draw a card.

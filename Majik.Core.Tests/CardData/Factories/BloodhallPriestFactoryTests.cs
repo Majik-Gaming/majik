@@ -18,7 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers ONLY the non-madness body (Madness is intrinsic via MadnessCatalog +
 /// Fx.DiscardCard):
 ///   - Identity (mana cost / P-T / subtypes).
-///   - Two enters-or-attacks triggers, each with a single 1..1 "any target".
+///   - One enters-or-attacks trigger with a single 1..1 "any target".
 ///   - Hellbent intervening-if (CR 603.4): trigger does NOT queue when the
 ///     controller has cards in hand; queues when the hand is empty.
 ///   - Trigger body: deals 2 damage to any target — Creature (marked damage),
@@ -54,19 +54,14 @@ public class BloodhallPriestFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void HasTwoTriggers_EntersAndAttacks_EachWithAnyTarget()
+    public void HasOneEntersOrAttacksTriggerWithAnyTarget()
     {
         var c = BloodhallPriestFactory.Create(_alice);
 
-        var triggers = c.Abilities.OfType<TriggeredAbility>().ToList();
-        triggers.Should().HaveCount(2,
-            "Bloodhall Priest prints one ability that triggers on enters OR "
-            + "attacks — modelled as two TriggeredAbility instances.");
-        triggers.Should().OnlyContain(
-            t => t.TargetRequests.Count == 1
-                 && t.TargetRequests[0].MinTargets == 1
-                 && t.TargetRequests[0].MaxTargets == 1,
-            "each trigger deals 2 damage to a single any target.");
+        var trigger = Assert.Single(c.Abilities.OfType<TriggeredAbility>());
+        var target = Assert.Single(trigger.TargetRequests);
+        target.MinTargets.Should().Be(1);
+        target.MaxTargets.Should().Be(1);
     }
 
     // -----------------------------------------------------------------------

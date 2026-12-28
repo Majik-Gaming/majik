@@ -24,6 +24,7 @@ internal sealed class LifeGainRow : WatchedTriggerEventRow<TriggerDef.LifeGain>
         || effect is EffectDef.Sequence sequence && sequence.Steps.Any(GainsLife)
         || effect is EffectDef.WhereX bound && GainsLife(bound.Then)
         || effect is EffectDef.InsteadIf choice && (GainsLife(choice.Usually) || GainsLife(choice.Instead))
+        || effect is EffectDef.Conditional conditional && GainsLife(conditional.Then)
         || effect is EffectDef.MayPay paid && GainsLife(paid.Then);
 }
 
