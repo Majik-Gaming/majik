@@ -140,6 +140,6 @@ public sealed partial class HandEntrySacrificeInAGameTests
         static bool IsEntry(PromptDto prompt) => prompt.ChoiceView is not null
             && prompt.Label?.Contains("That creature gains haste", StringComparison.Ordinal) == true;
         static ChoiceCommand Answer(PromptDto prompt, bool choose) =>
-            new(prompt.ChoiceView!.Kind, choose ? [Assert.Single(prompt.ChoiceOptions!.Where(option => option.Label == "Grizzly Bears")).Id] : []);
+            new(prompt.ChoiceView!.Kind, choose ? [Assert.Single(prompt.ChoiceOptions!, option => option.Label == "Grizzly Bears").Id] : []);
     }
 }
