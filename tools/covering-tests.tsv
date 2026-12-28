@@ -1038,6 +1038,9 @@ Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeGroupHitsAPlayerTrigger
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.GroupedCombatDamageOpponentInAGameTests	-	CR 102.3 and 510.2: recipient and controller qualification survive the combat damage batch and fork
 Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryInAGameTests	-	CR 510.2: per-player groups use only actual qualifying damage
 Majik.Core/Events/RoomDoorUnlocked.cs	Majik.Core.Tests	class	Multiplayer.InitiativeTests	-	CR 510.2: existing combat-hit groups still carry the initiative
+Majik.Core/Definitions/Effects/HandEntryWithEndStep.cs	Majik.Core.Api.Tests	class	Families.HandEntryEndStepInAGameTests	-	CR 603.7 and 603.12: the entrant moves and the draw fires separately
+Majik.Core.Api.Tests/Families/HandEntryEndStepInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.HandEntryEndStepInAGameTests	-	The delayed move, replacement, and reflexive draw in games
+Majik.Core.Api.Tests/Families/FarragutInAGameTests.cs	Majik.Core.Api.Tests	class	Families.FarragutInAGameTests	-	The whole ship at two and four seats
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: private resolution choice survives four-seat replay
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.MayPutFromHandInAGameTests	-	CR 608.2d: the shared hand entry instruction, its filter and its bound
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.AttackingHandEntryInAGameTests	-	CR 508.3a, 508.4: an attack trigger puts a creature from hand tapped and attacking

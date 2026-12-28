@@ -208,12 +208,12 @@ internal abstract partial record TriggerProgram
         /// <summary>Whether "your next [step]": only a step of the ability's controller counts (CR 603.7e).</summary>
         protected virtual bool ControllersStepOnly => false;
 
-        protected abstract ValueTask Resolve(About about, ResolutionContext ctx);
+        protected abstract ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx);
 
         internal override DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity)
         {
-            var about = operands.About;
-            return new(identity, operands.Source, controller, Waits(controller), about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
+            return new(identity, operands.Source, controller, Waits(controller), operands.About,
+                [new Effect(Text, ctx => Resolve(operands, ctx))], operands.CreationSource)
             {
                 Program = this,
                 ExpiresAtCleanup = operands.ExpiresAtCleanup,
@@ -224,7 +224,7 @@ internal abstract partial record TriggerProgram
     internal sealed record EndOfCombatExileProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
     {
         protected override StepStateType Step => StepStateType.EndOfCombat;
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(operands.About, ctx);
     }
 
     // CR 603.7b: even another inserted combat in the same turn is a different phase.
@@ -235,7 +235,7 @@ internal abstract partial record TriggerProgram
             new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == StepStateType.BeginningOfCombat
                 && e.Player.Game?.Services.Registries.AdditionalCombats.ActiveCombatGrantId == Grant);
 
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) =>
             new EffectDef.Untap(Who).Resolve(new EffectContext(ctx, ctx.SourceCard));
     }
 
@@ -250,7 +250,7 @@ internal abstract partial record TriggerProgram
         protected override ITriggerCondition Waits(Player controller) =>
             Triggers.OnYouCastSpell(controller, EffectDef.CopyNextInstantOrSorcery.CastFilter, atOrdinal: null);
 
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) =>
             Copy.Resolve(new EffectContext(ctx, ctx.SourceCard));
     }
 
@@ -260,14 +260,14 @@ internal abstract partial record TriggerProgram
         : DelayedObjectProgram(default, Text)
     {
         protected override ITriggerCondition Waits(Player controller) => Triggers.Never();
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Madness.Resolve(about, ctx, Cost);
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) => Keywords.Madness.Resolve(operands.About, ctx, Cost);
     }
 
     internal sealed record ReboundProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
     {
         protected override StepStateType Step => StepStateType.Upkeep;
         protected override bool ControllersStepOnly => true;
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Rebound.Resolve(about, ctx);
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) => Keywords.Rebound.Resolve(operands.About, ctx);
     }
 
     /// <summary>"At the beginning of the next end step, …" (CR 513.1, 603.7b): a step that began before the ability was
@@ -279,20 +279,26 @@ internal abstract partial record TriggerProgram
 
     internal sealed record NextEndStepExileProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
     {
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(operands.About, ctx);
+    }
+
+    internal sealed record NextEndStepBottomThenDrawProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
+    {
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) =>
+            Primitives.NextEndStep.BottomTrackedThenDraw(operands, ctx);
     }
 
     internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
     {
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(about, ctx);
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(operands.About, ctx);
     }
 
     /// <summary>The cards one instruction exiled, returned together from exile (CR 603.7c).</summary>
     internal sealed record NextEndStepReturnProgram(DateTime Created, string Text, Definitions.ReturnedUnder Under, bool Tapped,
         (Counters.CounterType Type, int Amount)? With) : NextEndStepProgram(Created, Text)
     {
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
-            Primitives.ExileAndReturn.ReturnTracked(about, ctx, Zones.ZoneType.Exile, Under, Tapped, With);
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) =>
+            Primitives.ExileAndReturn.ReturnTracked(operands.About, ctx, Zones.ZoneType.Exile, Under, Tapped, With);
     }
 
     internal sealed record YourNextEndStepStillExiledProgram(DateTime Created, string Text, int DamagePerCard)
@@ -300,8 +306,8 @@ internal abstract partial record TriggerProgram
     {
         protected override StepStateType Step => StepStateType.End;
         protected override bool ControllersStepOnly => true;
-        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
-            Primitives.YourNextEndStep.DealForStillExiled(about, ctx, DamagePerCard);
+        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) =>
+            Primitives.YourNextEndStep.DealForStillExiled(operands.About, ctx, DamagePerCard);
     }
 
     /// <summary>A keyword whose builder in <see cref="KeywordTriggers"/> made the ability.</summary>

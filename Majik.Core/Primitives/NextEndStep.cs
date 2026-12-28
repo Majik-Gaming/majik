@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -11,6 +13,39 @@ namespace Majik.Core.Primitives;
 
 internal static class NextEndStep
 {
+    private static class BottomDraw
+    {
+        internal static readonly TriggeredAbilityDef Frame =
+            new(new TriggerDef.Reflexive("draw a card"), new EffectDef.Draw(QuantityDef.Of(1)));
+    }
+
+    // CR 603.7c, 603.7e, 800.4a: keep the entrant and source incarnations and the resolving controller.
+    internal static void ForEntrant(ResolutionContext ctx, ICard source, TriggeringObject entrant, EntrantAtNextEndStep instruction)
+    {
+        var controller = ctx.Controller;
+        if (!controller.IsInGame) return;
+        var triggers = ResolvingGame.Triggers(ctx, null)
+            ?? throw new InvalidOperationException("Creating a delayed hand entry rider requires a resolving game.");
+        var program = instruction.Program(LogicalClockScope.Current.NextTimestamp());
+        var operands = DelayedObjectOperands.Capture(ctx, source, About.Objects(entrant));
+        triggers.RegisterDelayed(program.Build(operands, controller, identity: null));
+    }
+
+    // CR 400.3, 400.7, 603.7c, 702.26b: a change of control leaves the operand intact.
+    // CR 603.12, 614.6: the reflexive ability is created only for the committed library move.
+    internal static async ValueTask BottomTrackedThenDraw(DelayedObjectOperands operands, ResolutionContext ctx)
+    {
+        if (operands.About.StillThere.SingleOrDefault() is not { IsPresentOnBattlefield: true, Owner: { } owner } card) return;
+        var zones = ResolvingGame.Zones(ctx, null)
+            ?? throw new InvalidOperationException("Resolving a delayed library move requires a resolving game.");
+        var expected = card.Ref;
+        var moves = await zones.MoveCardsReportingAsync(
+            [new ZoneMove(card, ZoneType.Library, owner) { ExpectedObject = expected }], ctx).ConfigureAwait(false);
+        if (ctx.Controller.IsInGame && moves is [{ From: ZoneType.Battlefield, To: ZoneType.Library, Original: var original }]
+            && original == expected)
+            await ReflexiveTrigger.FireAsync(BottomDraw.Frame, operands.Source, ctx.Controller, ctx).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// CR 513.1–2, 603.7b–c: return the exact battlefield object at the next end step that begins.
     /// It may be on a later turn if this end step has begun or is skipped.

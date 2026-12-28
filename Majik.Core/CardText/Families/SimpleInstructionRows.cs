@@ -93,8 +93,8 @@ internal static class SimpleInstructionRows
         Untargeted(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
         Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),
         // CR 400.2, 608.2d: the controller chooses a card of their own hand as the ability resolves.
-        Untargeted(HandEntry, ": You may put ", static effect => effect is EffectDef.MayPutFromHand put
-            && (HandEntryRows.Plain(put) || HandEntryRows.WithHaste(put) || HandEntryCounterWords.IsActivatedEntry(put))),
+        Untargeted(HandEntry, ": You may put ", static effect => HandEntryEndStepWords.Accepts(effect)
+            || effect is EffectDef.MayPutFromHand put && HandEntryCounterWords.IsActivatedEntry(put)),
         // CR 111.2, 111.3, 701.7a: a fixed number of fixed creature tokens with keywords at most. A counted or X number, an
         // ability in quotes, a tapped or attacking token and another player's token are not read.
         Untargeted(CreatureToken, ": Create ", static effect => effect is EffectDef.CreateCreatureTokens

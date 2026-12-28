@@ -24,22 +24,21 @@ public static class HandEntryPolicy
     public static bool Asks(BotIntent intent) => intent.HasAny(BotIntent.CheatIntoPlay);
 
     internal static IReadOnlyList<ICard> WithEntryPreview(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste = false) =>
-        untappedHaste ? new HasteChoices(cards, counters)
-        : counters is null ? cards : new EntryChoices(cards, counters);
+        bool untappedHaste = false, bool temporary = false) =>
+        counters is null && !untappedHaste && !temporary ? cards : new EntryChoices(cards, counters, untappedHaste, temporary);
 
     // Only the private choice carries its proposed benefits. Plain hand prompts keep their ordinary options.
-    internal class EntryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters) : IReadOnlyList<ICard>
+    internal sealed class EntryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
+        bool untappedHaste, bool temporary) : IReadOnlyList<ICard>
     {
         internal EntryCounters.ConditionalEntryCounters? Counters { get; } = counters;
+        internal bool UntappedHaste { get; } = untappedHaste;
+        internal bool Temporary { get; } = temporary;
         public int Count => cards.Count;
         public ICard this[int index] => cards[index];
         public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
-
-    internal sealed class HasteChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters)
-        : EntryChoices(cards, counters);
 
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
     /// valuable where one must be chosen (CR 609.3).</summary>
@@ -47,7 +46,7 @@ public static class HandEntryPolicy
         Best(candidates, optional, counters: null);
 
     internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste = false)
+        bool untappedHaste = false, bool temporary = false)
     {
         ManaTypes? missing = null;
         bool? attack = null;
@@ -57,17 +56,19 @@ public static class HandEntryPolicy
         foreach (var card in candidates)
         {
             if (Score(card, counters) is not { } value) continue;
-            if (untappedHaste && card is Permanent permanent && card.Owner is { } owner)
+            if ((untappedHaste || temporary) && card is Permanent permanent && card.Owner is { } owner)
             {
-                attack ??= HasAnOpenAttack(owner);
-                // The saved mana already applies to every option. Prefer the body, what it does as it enters and
-                // the attack or tap that haste makes available (CR 702.10b-c).
-                value -= SacrificeTradePolicy.CardValue(permanent);
-                value += EntryReturnPolicy.ImmediateEntryValue(permanent, owner);
-                if (permanent.IsEffectivelyCreature() && !permanent.HasEffectiveKeyword("Defender") && attack.Value)
-                    value += 3 * Math.Max(0, permanent.GetEffectivePower());
-                if (permanent.Abilities.OfType<IManaAbility>().Any())
-                    value += 2;
+                // A temporary entrant is valued for its entry and what it can do before it leaves.
+                value = temporary ? 0 : value - SacrificeTradePolicy.CardValue(permanent);
+                value += EntryReturnPolicy.ImmediateEntryValue(permanent, owner, includeDraws: temporary);
+                if (untappedHaste)
+                {
+                    attack ??= HasAnOpenAttack(owner);
+                    if (permanent.IsEffectivelyCreature() && !permanent.HasEffectiveKeyword("Defender") && attack.Value)
+                        value += 3 * Math.Max(0, permanent.GetEffectivePower());
+                    if (permanent.Abilities.OfType<IManaAbility>().Any())
+                        value += 2;
+                }
             }
             if (value > bestValue) (best, bestValue) = (card, value);
             if (card is not { Zone: ZoneType.Hand, Owner: { } chooser }

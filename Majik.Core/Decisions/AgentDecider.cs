@@ -158,7 +158,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             if (decision is ChooseOne<ICard> { Options: HandEntryPolicy.EntryChoices one } hand)
             {
                 ct.ThrowIfCancellationRequested();
-                return As<TAnswer, ICard?>(Task.FromResult(HandEntryPolicy.Best(one, hand.Optional, one.Counters, one is HandEntryPolicy.HasteChoices)));
+                return As<TAnswer, ICard?>(Task.FromResult(HandEntryPolicy.Best(one, hand.Optional, one.Counters, one.UntappedHaste, one.Temporary)));
             }
             if (decision is ChooseSome<ICard> { Options: HandEntryPolicy.EntryChoices { Counters: { } counters } many } several)
             {

@@ -11,10 +11,17 @@ internal sealed class HandEntrySpellRow : SpellInstructionRow
     internal override bool Candidate(string paragraph) => paragraph.StartsWith("You may put ", StringComparison.Ordinal)
         && paragraph.Contains(" from your hand onto the battlefield", StringComparison.Ordinal);
 
+    internal override bool ReadsLeaning(string paragraph) =>
+        Candidate(paragraph) && paragraph.EndsWith('.') && HandEntryEndStepWords.MayHaveRider(paragraph.AsSpan(0, paragraph.Length - 1));
+
     internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
         words.Text.StartsWith("you may put ", StringComparison.Ordinal)
-            ? grammar.Read<EffectDef.MayPutFromHand>(NodeKind.Effect, words) : null;
+            ? (EffectDef?)HandEntryEndStepWords.Read(words.Text)
+                ?? grammar.Read<EffectDef.MayPutFromHand>(NodeKind.Effect, words)
+            : null;
 
-    internal override bool Accepts(SpellDef spell) =>
-        spell is { Targets.Count: 0, Effect: EffectDef.MayPutFromHand put } && (HandEntryRows.Plain(put) || HandEntryRows.WithHaste(put));
+    internal override bool Accepts(SpellDef spell) => spell.Targets.Count == 0 && HandEntryEndStepWords.Accepts(spell.Effect);
+
+    internal override string? Render(SpellDef spell) =>
+        spell.Effect is EffectDef.HandEntryWithEndStep delayed ? HandEntryEndStepWords.Words(delayed) : null;
 }
