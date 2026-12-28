@@ -19,18 +19,17 @@ public static class OptionalTopRevealPolicy
 
     internal sealed record LookOffer(DecisionReason Action, ObjectFilter Filter) : DecisionContext(Action);
 
-    internal static Separation Arrange(Separate look, LookOffer offer)
+    /// <summary>The bot's <paramref name="own"/> scry or surveil, with one card the reveal looks for put on top.
+    /// The bot's judgment of every other card stands.</summary>
+    internal static async Task<Separation> ArrangeAsync(Separate look, LookOffer offer, Task<Separation> own)
     {
+        var judged = await own.ConfigureAwait(false);
         var scope = new LiveScope(null, look.For, null);
-        // The cards in this seat's question are the only candidates. Preserve their order within each group.
-        var keep = new List<ICard>();
-        var rest = new List<ICard>();
-        foreach (var card in look.Cards)
-        {
-            if (card is Card candidate && LiveDefinition.Matches(offer.Filter, scope, candidate)) keep.Add(card);
-            else rest.Add(card);
-        }
-        return new Separation(keep, rest);
+        // The cards in this seat's question are the only candidates, those the bot would keep anyway first.
+        var wanted = judged.Kept.Concat(judged.Rest)
+            .FirstOrDefault(card => card is Card candidate && LiveDefinition.Matches(offer.Filter, scope, candidate));
+        return wanted is null ? judged
+            : new Separation([wanted, .. judged.Kept.Where(card => card != wanted)], [.. judged.Rest.Where(card => card != wanted)]);
     }
 
     /// <summary>Whether the activation spends mana and a tap at a useful time.</summary>

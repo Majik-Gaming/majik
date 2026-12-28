@@ -181,8 +181,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         }
         if (Agent is ICastJudgingAgent && decision is Separate { Context: OptionalTopRevealPolicy.LookOffer looking } look)
         {
-            ct.ThrowIfCancellationRequested();
-            return As<TAnswer, Separation>(Task.FromResult(OptionalTopRevealPolicy.Arrange(look, looking)));
+            return As<TAnswer, Separation>(OptionalTopRevealPolicy.ArrangeAsync(look, looking, Route<Separation>(look, ct)));
         }
         if (Agent is ICastJudgingAgent && decision is YesNo { Context: OptionalTopRevealPolicy.Offer reveal } optional)
         {
