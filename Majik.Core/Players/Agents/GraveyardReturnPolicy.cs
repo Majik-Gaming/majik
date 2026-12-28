@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Services;
 
 namespace Majik.Core.Players.Agents;
 
@@ -28,6 +29,30 @@ public static class GraveyardReturnPolicy
         var gains = request.LegalCandidates.Select(c => Value(effect, c, game.Self)).OrderDescending()
             .Take(request.MaxTargets).Sum();
         return gains - frame.Costs.Sum(cost => cost.PointsGivenUp((Permanent)activation.Source));
+    }
+
+    /// <summary>Both bots hold a simple group return with no useful result for their side.</summary>
+    public static bool HoldsSpell(SpellDefinition spell, ICard source, GameContext game)
+    {
+        if (spell.Effect is not EffectDef.ReturnFromGraveyard
+            { Who: Affected.YourGraveyardCards or Affected.AllGraveyardCards } returns) return false;
+        return GroupGain(returns, source, game) <= 0;
+    }
+
+    private static int GroupGain(EffectDef.ReturnFromGraveyard returns, ICard source, GameContext game)
+    {
+        var self = game.Self;
+        var context = new EffectContext(ResolutionContext.For(self, null, game, null), source);
+        var gain = 0;
+        foreach (var candidate in returns.Who.Resolve(context))
+        {
+            if (candidate is not Card card) continue;
+            var recipient = returns.To is ReturnTo.Battlefield { UnderOwnersControl: false } ? self : card.Owner!;
+            if (returns.To is ReturnTo.Battlefield && ZoneService.EntryIsProhibited(card, recipient)) continue;
+            var value = Value(returns, card, recipient);
+            gain += self.Game?.AreOpponents(self.Id, recipient.Id) == true ? -value : value;
+        }
+        return gain;
     }
 
     /// <summary>Find the return that acts on this target, including one beside a targetless instruction.</summary>

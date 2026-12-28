@@ -58,20 +58,34 @@ public static class CopyActivationPolicy
 
     // The same combat judgment for a copy that is about to enter: the count, read once for the receiving player, and what
     // the copy would have (CR 707.2, 707.5). An ability, a type or a loss another effect gave the candidate is not copied.
-    internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.CountedChoices candidates)
+    internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.ScoredChoices candidates)
     {
         var you = choice.For;
         var effects = you.Game?.Services.Effects;
-        var count = LiveDefinition.Evaluate(candidates.Size, new LiveScope(candidates.Entrant, you, effects));
+        var count = candidates.Size is { } size
+            ? LiveDefinition.Evaluate(size, new LiveScope(candidates.Entrant, you, effects)) : (int?)null;
         var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
         var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
-        return options.OfType<Permanent>().MaxBy(Score);
+        if (count is not null) return options.OfType<Permanent>().MaxBy(Score);
+
+        // A graveyard copy with a printed body can decline a worse creature. Score each visible choice once.
+        var printed = CopyEffects.CopiableValuesOf(candidates.Entrant).Spec.Values;
+        var currentBody = Fighting(printed.Power ?? 0, printed.Toughness ?? 0, printed.HasKeyword("Defender"), attacking);
+        Permanent? best = null;
+        var bestValue = currentBody;
+        foreach (var option in options.OfType<Permanent>())
+        {
+            var value = Score(option);
+            if (value <= bestValue) continue;
+            (best, bestValue) = (option, value);
+        }
+        return best;
 
         int Score(Permanent candidate)
         {
             var copied = CopyEffects.CopiableValuesOf(candidate).Spec.Values;
             var defender = copied.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
-            var body = copied.Types.Contains(CardType.Creature) ? Fighting(count, count, defender, attacking) : 0;
+            var body = copied.Types.Contains(CardType.Creature) ? Fighting(count ?? copied.Power ?? 0, count ?? copied.Toughness ?? 0, defender, attacking) : 0;
             return body + copied.Abilities.Length + CopyEffects.RebindablePrintedAbilities(candidate).Count;
         }
     }

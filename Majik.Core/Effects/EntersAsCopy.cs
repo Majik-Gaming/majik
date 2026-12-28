@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -37,6 +38,8 @@ public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<Cop
     /// <summary>The minimum effective power of a creature on the battlefield, when specified.</summary>
     public int? MinimumPower { get; init; }
 
+    public ObjectFilter? Filter { get; init; }
+
     /// <summary>
     /// What <paramref name="controller"/> may choose now (CR 614.12, 707.5): the
     /// controller's own first, then the other players' in seat order.
@@ -51,12 +54,14 @@ public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<Cop
             _ => new[] { controller }.Concat(others),
         };
 
+        var scope = new LiveScope(null, controller, controller.Game?.Services.Effects);
         return players
             .SelectMany(p => p.Zones.GetZone(Zone).GetCards())
             .OfType<Permanent>()
             // CR 614.12a: the choice is made before the permanent enters, so a card entering from a graveyard is
             // still a card there and may be chosen. On the battlefield the entrant is not one of them yet.
             .Where(p => (Zone == ZoneType.Graveyard || !ReferenceEquals(p, entering)) && AnyOf.Any(kind => kind.Matches(p))
+                && (Filter is null || LiveDefinition.Matches(Filter, scope, p))
                 && (MinimumPower is not { } power || p.GetEffectivePower() >= power))
             .ToList();
     }

@@ -25,6 +25,16 @@ internal static partial class CopyExceptionPhrase
     private const string NotLegendary = "it isn't legendary";
     private const string Has = "it has ";
     private const string CountedSize = "it has \"This creature's power and toughness are each equal to the number of ";
+    private const string HerLegendarySubtype = "she's a legendary ";
+    private const string HerOtherTypes = " in addition to her other types";
+
+    internal static CardSubtype? ReadLegendarySubtype(string clause) =>
+        clause.Length > HerLegendarySubtype.Length + HerOtherTypes.Length
+        && clause.StartsWith(HerLegendarySubtype, StringComparison.Ordinal)
+        && clause.EndsWith(HerOtherTypes, StringComparison.Ordinal)
+        && SubtypeNames.TryParse(clause[HerLegendarySubtype.Length..^HerOtherTypes.Length], out var subtype)
+        && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
+
     private const string EndQuote = ".\"";
 
     internal static Quantity? ReadCountedSize(string clause) =>
@@ -57,6 +67,12 @@ internal static partial class CopyExceptionPhrase
     {
         var rest = Canonical(words);
         var name = ownName.Length > 0 && Take(ref rest, $"{wording?.Possessive ?? "its"} name is {ownName}") ? ownName : null;
+        if (wording is { Her: true, His: false } && name is not null && ReadLegendarySubtype(rest) is { } added)
+        {
+            var special = new CopyExceptionsDef(name, AddSubtypes: Seq.Of(added),
+                AddSupertypes: Seq.Of(CardSupertype.Legendary));
+            return Write(special, ownName, wording) == words ? special : null;
+        }
         var legendary = Take(ref rest, Legendary);
         (int, int)? size = null;
         Seq<CardType> types = default;
@@ -129,6 +145,15 @@ internal static partial class CopyExceptionPhrase
         if (except.RemoveSupertypes.Count > 0 && (except.RemoveSupertypes != Seq.Of(CardSupertype.Legendary)
             || except.AddSupertypes.Count > 0)) return null;
         if (except.AddSupertypes.Count > 0 && except.AddSupertypes != Seq.Of(CardSupertype.Legendary)) return null;
+
+        if (wording?.Her == true)
+            return wording is { His: false, NotLegendaryFirst: false }
+                && except is { Name: not null, PowerToughness: null, CountedSize: null,
+                    AddTypes.Count: 0, RemoveSupertypes.Count: 0, AddKeywords.Count: 0,
+                    AddSubtypes: [var subtype], AddSupertypes: [CardSupertype.Legendary] }
+                && CreatureTypes.IsCreatureType(subtype)
+                ? $"her name is {ownName} and {HerLegendarySubtype}{SubtypeNames.Printed(subtype)}{HerOtherTypes}"
+                : null;
 
         var clauses = new List<string>(3);
         var sized = except.PowerToughness is not null;

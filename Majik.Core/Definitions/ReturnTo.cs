@@ -11,7 +11,11 @@ public abstract record ReturnTo : IDefinitionData
     public sealed record Hand : ReturnTo;
 
     /// <summary>The battlefield, under the control of the player who puts it there (CR 110.2a), tapped or not (CR 110.5b).</summary>
-    public sealed record Battlefield(bool Tapped = false) : ReturnTo;
+    public sealed record Battlefield(bool Tapped = false) : ReturnTo
+    {
+        /// <summary>Each player returns their own cards in the same event (CR 110.2a, 603.6a).</summary>
+        public bool UnderOwnersControl { get; init; }
+    }
 
     /// <summary>The top of its owner's library (CR 401.7).</summary>
     public sealed record LibraryTop : ReturnTo;

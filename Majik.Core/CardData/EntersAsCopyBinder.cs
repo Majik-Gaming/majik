@@ -149,13 +149,14 @@ public static class EntersAsCopyBinder
 
     private static CopySources? Sources(string what)
     {
+        var fromBattlefield = GraveyardArrivalPhrase.Take(ref what);
         var m = What.Match(what);
         if (!m.Success) return null;
 
         var where = m.Groups["where"].Value.ToLowerInvariant();
         var graveyard = where.EndsWith("graveyard", StringComparison.Ordinal);
         // "A creature card" is in a graveyard; a permanent is not a card.
-        if (graveyard != m.Groups["card"].Success) return null;
+        if (fromBattlefield is not null && !graveyard || graveyard != m.Groups["card"].Success) return null;
 
         var kinds = new List<CopyKind>();
         foreach (var phrase in m.Groups["kinds"].Value.Split(" or "))
@@ -181,7 +182,7 @@ public static class EntersAsCopyBinder
         }
 
         return new CopySources(graveyard ? ZoneType.Graveyard : ZoneType.Battlefield, from, kinds)
-            { MinimumPower = minimumPower };
+            { MinimumPower = minimumPower, Filter = fromBattlefield };
     }
 
     private static CopyKind? Kind(string phrase)
@@ -254,6 +255,11 @@ public static class EntersAsCopyBinder
             }
             else if (copied.SetTypeLine is not null && clause.Equals("it loses all other card types", StringComparison.OrdinalIgnoreCase))
                 continue; // Already expressed by the type-setting clause.
+            else if (CopyExceptionPhrase.ReadLegendarySubtype(clause) is { } legendarySubtype)
+            {
+                copied = copied with { AddSupertypes = [CardSupertype.Legendary] };
+                subtypes.Add(legendarySubtype);
+            }
             else if (!ReadIs(clause, ref copied, types, subtypes)) unread.Add(clause);
         }
 
