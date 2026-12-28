@@ -108,11 +108,11 @@ public static class BolassCitadelFactory
         citadel.AddAbility(new StaticAbility(
             source: citadel, controller: owner,
             description: LookTopDescription,
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield));
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield));
         citadel.AddAbility(new StaticAbility(
             source: citadel, controller: owner,
             description: PlayCastFromTopDescription,
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield));
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield));
 
         // CR 602.1 — {T}, Sacrifice ten nonland permanents: Each opponent
         // loses 10 life.

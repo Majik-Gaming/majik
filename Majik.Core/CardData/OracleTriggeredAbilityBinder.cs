@@ -1298,7 +1298,7 @@ public static class OracleTriggeredAbilityBinder
                 var creature = await ChooseTargetCreatureAsync(
                     ctx, ctx.YouOf(controller), players, controllerOnly: false,
                     Majik.Core.Cards.BotIntent.Buff).ConfigureAwait(false);
-                if (creature == null || creature.Zone != ZoneType.Battlefield) return;
+                if (creature == null || !creature.IsPresentOnBattlefield) return;
                 if (creature.ActiveEffects == null) return;
                 creature.ActiveEffects.Register(
                     Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn(creature, p, t));
@@ -1333,7 +1333,7 @@ public static class OracleTriggeredAbilityBinder
                 var creature = await ChooseTargetCreatureAsync(
                     ctx, ctx.YouOf(controller), allPlayers, controllerOnly: false,
                     Majik.Core.Cards.BotIntent.Buff).ConfigureAwait(false);
-                if (creature == null || creature.Zone != ZoneType.Battlefield) return;
+                if (creature == null || !creature.IsPresentOnBattlefield) return;
                 if (creature.ActiveEffects == null) return;
                 creature.ActiveEffects.Register(
                     Majik.Core.Effects.AbilityEffects.GrantUntilEndOfTurn(creature, "Flying"));
@@ -1511,7 +1511,7 @@ public static class OracleTriggeredAbilityBinder
             {
                 var creature = ChosenCreature(self.Trigger)
                     ?? FirstCreature(Players(ctx.Game), controllerOnly: false, ctx.You(source));
-                if (creature == null || creature.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
+                if (creature == null || !creature.IsPresentOnBattlefield) return ValueTask.CompletedTask;
                 creature.ActiveEffects?.Register(
                     Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn(creature, p, t));
                 return ValueTask.CompletedTask;
@@ -1548,7 +1548,7 @@ public static class OracleTriggeredAbilityBinder
             {
                 var creature = ChosenCreature(self.Trigger)
                     ?? FirstCreature(Players(ctx.Game), controllerOnly: false, ctx.You(source));
-                if (creature == null || creature.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
+                if (creature == null || !creature.IsPresentOnBattlefield) return ValueTask.CompletedTask;
                 creature.ActiveEffects?.Register(
                     Majik.Core.Effects.AbilityEffects.GrantUntilEndOfTurn(creature, "Flying"));
                 return ValueTask.CompletedTask;
@@ -1663,12 +1663,12 @@ public static class OracleTriggeredAbilityBinder
         if (controllerOnly || players.Count == 0)
         {
             return you.Zones.Battlefield.GetCards().Creatures()
-                .FirstOrDefault(c => c.Zone == ZoneType.Battlefield);
+                .FirstOrDefault(c => c.IsPresentOnBattlefield);
         }
         return players
             .SelectMany(p => p.Zones.Battlefield.GetCards())
             .Creatures()
-            .FirstOrDefault(c => c.Zone == ZoneType.Battlefield);
+            .FirstOrDefault(c => c.IsPresentOnBattlefield);
     }
 
     /// <summary>
@@ -1719,7 +1719,7 @@ public static class OracleTriggeredAbilityBinder
         {
             pool = allPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()).Creatures();
         }
-        var candidates = pool.Where(c => c.Zone == ZoneType.Battlefield).ToList();
+        var candidates = pool.Where(c => c.IsPresentOnBattlefield).ToList();
         if (candidates.Count == 0) return null;
 
         var decisions = ctx.DecisionsOf(controller);

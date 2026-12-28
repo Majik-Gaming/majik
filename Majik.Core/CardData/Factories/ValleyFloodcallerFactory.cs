@@ -201,7 +201,7 @@ public static class ValleyFloodcallerFactory
                 {
                     foreach (var creature in targets)
                     {
-                        if (creature.Zone != ZoneType.Battlefield) continue;
+                        if (!creature.IsPresentOnBattlefield) continue;
 
                         // CR 613.1c Layer 7c — +1/+1; CR 514.2 — expires at the
                         // cleanup step. Shape-only safety: without a live

@@ -104,7 +104,7 @@ public static class GemstoneMineFactory
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
                 canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped
-                                        && abilitySource.Zone == ZoneType.Battlefield
+                                        && abilitySource.IsPresentOnBattlefield
                                         && abilitySource.Counters.Count(CounterType.Mining) >= 1),
                 additionalCostPayer: ManaAbilityCosts.RemovesCounter(CounterType.Mining, "Removes a mining counter", _ => PayRemoveMiningCounterAndMaybeSacrifice(abilitySource, owner), sacrificesWhenEmpty: true)));
         }

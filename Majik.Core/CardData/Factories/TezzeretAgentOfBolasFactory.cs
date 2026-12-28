@@ -184,11 +184,11 @@ public static class TezzeretAgentOfBolasFactory
                         : null)
                         ?? targetArtifactResolver?.Invoke()?.FirstOrDefault(p =>
                             p != null
-                            && p.Zone == ZoneType.Battlefield
+                            && p.IsPresentOnBattlefield
                             && CurrentCharacteristics.HasType(p, CardType.Artifact));
                     // CR 608.2b — re-check the target's legality on resolution.
                     if (target == null) return default;
-                    if (target.Zone != ZoneType.Battlefield) return default;
+                    if (!target.IsPresentOnBattlefield) return default;
                     if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return default;
 
                     // Wire the target to consult the layer system so the Layer-4

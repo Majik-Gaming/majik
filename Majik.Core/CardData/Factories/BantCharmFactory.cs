@@ -198,7 +198,7 @@ public static class BantCharmFactory
 
             // CR 608.2b — resolution-time legality re-check.
             if (resolved is not Permanent target) return;
-            if (target.Zone != ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
             if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
 
             // CR 701.7 — Destroy. Indestructible (CR 702.12) / regeneration
@@ -218,7 +218,7 @@ public static class BantCharmFactory
 
             // CR 608.2b — resolution-time legality re-check.
             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-            if (target.Zone != ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
 
             // CR 109.5 — "its owner's library" (NOT the controller's). The
             // creature leaves the battlefield and is placed on the bottom of

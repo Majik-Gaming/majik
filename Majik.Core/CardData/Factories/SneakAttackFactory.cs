@@ -264,7 +264,7 @@ public static class SneakAttackFactory
             async rc =>
             {
                 // CR 701.21a — only a permanent you control can be sacrificed.
-                if (pick.Zone != ZoneType.Battlefield) return;
+                if (!pick.IsPresentOnBattlefield) return;
                 if (!ReferenceEquals(pick.Controller, controller)) return;
                 if (ResolvingGame.EventBus(rc, null) is { } bus) await Majik.Core.Primitives.Fx.SacrificeAsync(pick, rc).ConfigureAwait(false);
                 else await Majik.Core.Primitives.Fx.SacrificeAsync(pick, rc).ConfigureAwait(false);

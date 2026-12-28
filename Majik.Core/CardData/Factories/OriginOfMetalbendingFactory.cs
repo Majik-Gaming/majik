@@ -204,7 +204,7 @@ public static class OriginOfMetalbendingFactory
 
             // CR 608.2b — resolution-time legality re-check.
             if (resolved is not Permanent target) return;
-            if (target.Zone != ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
 
             // Oracle constraint: target must be an artifact or enchantment at
             // resolution (CR 608.2b / CR 301–303).
@@ -238,7 +238,7 @@ public static class OriginOfMetalbendingFactory
             // you control": still a battlefield creature AND still controlled
             // by the caster (control is re-evaluated at resolution).
             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-            if (target.Zone != ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
             if (!ReferenceEquals(target.Controller, caster)) return;
 
             // CR 122 / CR 121.2 — place one +1/+1 counter.

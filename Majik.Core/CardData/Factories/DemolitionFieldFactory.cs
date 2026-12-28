@@ -116,7 +116,7 @@ public static class DemolitionFieldFactory
                     && chosen[0] is ICard target
                     && CurrentCharacteristics.HasType(target, CardType.Land)
                     && !CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)
-                    && target.Zone == ZoneType.Battlefield
+                    && target.IsPresentOnBattlefield
                     && target.Controller != null
                     && !ReferenceEquals(target.Controller, ctx.You(abilitySource)))
                 {

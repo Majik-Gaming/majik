@@ -106,7 +106,7 @@ public static class GetALegUpFactory
         // CR 608.2b — the effect applies only while the target is still a
         // creature on the battlefield; otherwise the spell fizzles (no-op).
         if (target is not Permanent creature || !creature.IsEffectivelyCreature()) return;
-        if (creature.Zone != ZoneType.Battlefield) return;
+        if (!creature.IsPresentOnBattlefield) return;
         if (creature.ActiveEffects == null) return;
 
         // CR 608.2 — "+1/+1 for each creature you control" is read once at
@@ -116,7 +116,7 @@ public static class GetALegUpFactory
         var creatureCount = caster.Zones.Battlefield
             .GetCards()
             .Creatures()
-            .Count(c => c.Zone == ZoneType.Battlefield);
+            .Count(c => c.IsPresentOnBattlefield);
 
         // CR 613.1g layer 7c — +N/+N; CR 514.2 — until end of turn.
         creature.ActiveEffects.Register(

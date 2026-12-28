@@ -31,7 +31,7 @@ public static class SacrificeChoice
     /// <summary>CR 701.21a — the eligibility rule shared by costs and effects.
     /// The cause is available for rules that prohibit only particular sacrifices (#5561).</summary>
     public static bool CanSacrifice(Player? player, ICard permanent, SacrificeCause cause) =>
-        player is not null && permanent.Zone == ZoneType.Battlefield
+        player is not null && permanent.IsPresentOnBattlefield
         && ReferenceEquals(permanent.Controller ?? permanent.Owner, player)
         && (permanent is not Permanent card || player.Game?.Services.Effects.ForbidsSacrificing(card) != true);
 
@@ -46,7 +46,7 @@ public static class SacrificeChoice
     {
         ArgumentNullException.ThrowIfNull(player);
         return player.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield && ReferenceEquals(p.Controller ?? player, player));
+            .Where(p => p.IsPresentOnBattlefield && ReferenceEquals(p.Controller ?? player, player));
     }
 
     /// <summary>

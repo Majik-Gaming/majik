@@ -136,7 +136,7 @@ public static class RaffineSchemingSeerFactory
                 if (target == null) return;
 
                 // CR 608.2b — resolution-time legality re-check.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // X = number of attacking creatures in the CURRENT combat (CR
                 // 508.1), read LIVE off the resolution context's TurnState's

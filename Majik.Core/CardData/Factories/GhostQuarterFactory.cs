@@ -119,7 +119,7 @@ public static class GhostQuarterFactory
                 if (chosen is not ICard card) return;
                 if (!CurrentCharacteristics.HasType(card, CardType.Land)) return;
                 if (card.Owner == null) return;
-                if (card.Zone != ZoneType.Battlefield) return;
+                if (!card.IsPresentOnBattlefield) return;
 
                 // Snapshot the destroyed land's controller BEFORE the
                 // destroy step — once the card is in the graveyard it has

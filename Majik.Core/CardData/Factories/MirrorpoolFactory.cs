@@ -257,7 +257,7 @@ public static class MirrorpoolFactory
         if (chosen[0][0] is not Creature original) return;
 
         // CR 608.2b — resolve-time legality recheck.
-        if (original.Zone != ZoneType.Battlefield) return;
+        if (!original.IsPresentOnBattlefield) return;
         var controller = ctx.You(source);
         if (!ReferenceEquals(original.Controller, controller)) return; // "you control"
 

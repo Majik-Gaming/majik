@@ -21,7 +21,7 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             foreach (var pick in Who.Resolve(context))
-                if (pick is Permanent { Zone: Zones.ZoneType.Battlefield } permanent)
+                if (pick is Permanent { IsPresentOnBattlefield: true } permanent)
                     permanent.AddRegenerationShield();
             return ValueTask.CompletedTask;
         }

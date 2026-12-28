@@ -48,7 +48,7 @@ public abstract partial record EffectDef
             }
 
             if (!you.HasLost)
-                Fx.UntapTogether(chosen.OfType<Permanent>().Where(land => land.Zone == Zones.ZoneType.Battlefield).ToList(),
+                Fx.UntapTogether(chosen.OfType<Permanent>().Where(land => land.IsPresentOnBattlefield).ToList(),
                     effects: null);
         }
 

@@ -142,7 +142,7 @@ public static class TearFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // Oracle constraint: target must be an enchantment
                             // at resolution (CR 608.2b).

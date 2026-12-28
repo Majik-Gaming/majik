@@ -166,7 +166,7 @@ public static class FaebloomTrickFactory
     private static void TapTarget(object raw, Player? caster)
     {
         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         var controller = target.Controller ?? target.Owner;
 

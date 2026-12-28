@@ -175,7 +175,7 @@ public static class EldraziSkyspawnerFactory
             source: scion,
             controller: controller,
             manaGenerated: ManaCost.Parse("C"),
-            canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield),
+            canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield),
             additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(abilitySource),
             tapsAsCost: false) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
 

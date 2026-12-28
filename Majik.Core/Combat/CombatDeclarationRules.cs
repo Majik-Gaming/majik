@@ -80,7 +80,7 @@ public static class CombatDeclarationRules
         ref DeclarationAnswers answers)
     {
         if (!ReferenceEquals(creature.Controller, active)) return "you don't control it";
-        if (creature.Zone != ZoneType.Battlefield) return "it is not on the battlefield";
+        if (!creature.IsPresentOnBattlefield) return "it is not on the battlefield";
         return BlockLegality.CanAttack(creature, out var reason, effects, ref answers) ? null : reason;
     }
 

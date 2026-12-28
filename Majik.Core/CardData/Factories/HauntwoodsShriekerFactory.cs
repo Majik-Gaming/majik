@@ -166,7 +166,7 @@ public static class HauntwoodsShriekerFactory
 
                 // CR 608.2b — illegal-target check on resolution. Target
                 // must still be on the battlefield AND still face-down.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!target.IsFaceDown) return;
 
                 // "If it's a creature card, you may turn it face up." A card that is no creature card is stood

@@ -99,7 +99,7 @@ public static class SnapFactory
                         // battlefield since cast) → no-op.
                         if (bounceTarget is not ICard card) return;
                         if (card.Owner == null) return;
-                        if (card.Zone != ZoneType.Battlefield) return;
+                        if (!card.IsPresentOnBattlefield) return;
                         await Fx.BounceToHandAsync(card, rc, zoneService).ConfigureAwait(false);
                     }),
                     new Effect("Snap — untap up to two lands", () =>
@@ -111,7 +111,7 @@ public static class SnapFactory
                             // resolve. Non-land or off-battlefield picks
                             // are silently skipped.
                             if (t is not Permanent perm) continue;
-                            if (perm.Zone != ZoneType.Battlefield) continue;
+                            if (!perm.IsPresentOnBattlefield) continue;
                             if (!CurrentCharacteristics.HasType(perm, CardType.Land)) continue;
                             Majik.Core.Primitives.Fx.Untap(perm);
                         }

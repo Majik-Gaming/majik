@@ -212,7 +212,7 @@ public static class FootstepsOfTheGoryoFactory
             $"{CardName}: sacrifice {creature.Name} at next end step",
             async rc =>
             {
-                if (creature.Zone != ZoneType.Battlefield) return;
+                if (!creature.IsPresentOnBattlefield) return;
 
                 // CR 701.16 — sacrifice: owner's battlefield → owner's
                 // graveyard. Bypasses indestructible (CR 702.12b).

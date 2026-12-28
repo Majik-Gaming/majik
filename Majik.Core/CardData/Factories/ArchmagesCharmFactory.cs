@@ -208,7 +208,7 @@ public static class ArchmagesCharmFactory
             // doesn't yet enforce "nonland permanent with mv ≤ 1"; we
             // guard at resolve.
             if (CurrentCharacteristics.HasType(perm, CardType.Land)) return;
-            if (perm.Zone != ZoneType.Battlefield) return;
+            if (!perm.IsPresentOnBattlefield) return;
             if (perm.ManaCostValue.TotalValue > MaxGainControlManaValue) return;
 
             // CR 613.2 — Layer 2 control-changing effect. Without a live

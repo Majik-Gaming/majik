@@ -182,7 +182,7 @@ public static class YawgmothFactory
                 // land is a legal target (#4348).
                 if (ctx.ChosenTargets[0][0] is not Permanent target) return ValueTask.CompletedTask;
                 if (!target.IsEffectivelyCreature()) return ValueTask.CompletedTask;
-                if (target.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
+                if (!target.IsPresentOnBattlefield) return ValueTask.CompletedTask;
 
                 // CR 122 — put one -1/-1 counter on the chosen creature. Any
                 // creature (Yawgmoth's or an opponent's) is a legal target.

@@ -59,7 +59,7 @@ public static class GiverOfRunesFactory
     /// <summary>Applies an explicitly supplied quality for direct factory tests.</summary>
     internal static Permanent? Resolve(object? rawTarget, string quality, Permanent? source = null)
     {
-        if (rawTarget is not Permanent { Zone: ZoneType.Battlefield } target ||
+        if (rawTarget is not Permanent { IsPresentOnBattlefield: true } target ||
             !CurrentCharacteristics.HasType(target, CardType.Creature) || ReferenceEquals(target, source))
             return null;
 

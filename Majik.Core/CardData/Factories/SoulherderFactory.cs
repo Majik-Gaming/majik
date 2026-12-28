@@ -170,7 +170,7 @@ public static class SoulherderFactory
                 // CR 603.3a (#4225) — "you control": the resolving ability's controller.
                 var controller = ctx.You(abilitySource);
                 if (!ReferenceEquals(target.Controller, controller)) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 await FlickerToOwnerAsync(target, ResolvingGame.Zones(ctx, zoneService), ctx).ConfigureAwait(false);
             });

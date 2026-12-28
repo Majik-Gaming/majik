@@ -252,7 +252,7 @@ public static class DaiLiIndoctrinationFactory
 
                 // CR 608.2b — target must still be a land on the battlefield.
                 if (resolver(slot[0]) is not Land land) return;
-                if (land.Zone != ZoneType.Battlefield) return;
+                if (!land.IsPresentOnBattlefield) return;
 
                 // CR 701.59 — Earthbend 2. The live CES drives the animate
                 // continuous effect; EarthbendAction falls back to the land's

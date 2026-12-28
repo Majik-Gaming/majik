@@ -117,7 +117,7 @@ public static class EncroachingWastesFactory
                 if (!CurrentCharacteristics.HasType(card, CardType.Land)) return;
                 if (CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic)) return;
                 if (card.Owner == null) return;
-                if (card.Zone != ZoneType.Battlefield) return;
+                if (!card.IsPresentOnBattlefield) return;
 
                 await DestroyToOwnersGraveyardAsync(card, rc).ConfigureAwait(false);
             });

@@ -10,7 +10,7 @@ public sealed class SagaSacrificedCheck : IStateBasedActionCheck
     public void Find(SbaContext ctx)
     {
         foreach (var perm in ctx.Permanents)
-            if (perm.Zone == ZoneType.Battlefield && perm.SagaState?.ShouldBeSacrificed() == true)
+            if (perm.IsPresentOnBattlefield && perm.SagaState?.ShouldBeSacrificed() == true)
                 ctx.Add(new SendToGraveyard(new(perm), $"Saga {perm.Name} sacrificed — final chapter complete", Sacrifice: true));
     }
 }

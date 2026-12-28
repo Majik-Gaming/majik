@@ -111,7 +111,7 @@ public static class TakeUpTheShieldFactory
                             // CR 608.2b — the target must still be a creature on
                             // the battlefield at resolution; otherwise no-op.
                             if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // CR 122 — place a single +1/+1 counter (same path
                             // as Light of Hope / Heliod, Sun-Crowned).

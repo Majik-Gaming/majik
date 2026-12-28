@@ -105,7 +105,7 @@ public static class CondemnFactory
         // CR 608.2b — illegal-target re-check: only act when the resolved
         // target is still a Creature on the battlefield.
         if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         // CR 608.2h — sample toughness BEFORE the zone move; the lifegain
         // references the creature as last seen on the battlefield. Floor

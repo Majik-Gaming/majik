@@ -394,7 +394,7 @@ public static class CardDefRuntime
         var victim = pick switch
         {
             Player player => player,
-            Permanent permanent when permanent.Zone == ZoneType.Battlefield
+            Permanent permanent when permanent.IsPresentOnBattlefield
                 => permanent.Controller,
             _ => null,
         };
@@ -805,7 +805,7 @@ public static class CardDefRuntime
                         // CR 608.2b — illegal-target check at resolution.
                         var live = targetResolver(chosenTarget);
                         if (live is not Permanent permanent) return;
-                        if (permanent.Zone != ZoneType.Battlefield) return;
+                        if (!permanent.IsPresentOnBattlefield) return;
                         await Fx.MoveToGraveyardAsync(permanent, ZoneMoveReason.Destroy, resolving).ConfigureAwait(false);
                     });
 
@@ -826,7 +826,7 @@ public static class CardDefRuntime
                         // fizzles cleanly.
                         var live = targetResolver(chosenTarget);
                         if (live is not Permanent permanent) return;
-                        if (permanent.Zone != ZoneType.Battlefield) return;
+                        if (!permanent.IsPresentOnBattlefield) return;
                         await Fx.BounceToHandAsync(permanent, ctx, ResolvingGame.Zones(ctx, zones)).ConfigureAwait(false);
                     });
 
@@ -1593,7 +1593,7 @@ public static class CardDefRuntime
             {
                 var live = ChosenTargetAt(ctx, targetRequestIndex);
                 if (live is Permanent target && target.IsEffectivelyCreature()
-                    && target.Zone == ZoneType.Battlefield
+                    && target.IsPresentOnBattlefield
                     && TargetFilters.Matches(filter, target))
                 {
                     // CR 700.6 — dynamic-X connive reads the live per-turn count
@@ -2106,7 +2106,7 @@ public static class CardDefRuntime
             {
                 var live = ChosenTargetAt(ctx, targetRequestIndex);
                 if (live is Permanent permanent
-                    && permanent.Zone == ZoneType.Battlefield
+                    && permanent.IsPresentOnBattlefield
                     && TargetFilters.Matches(filter, permanent))
                 {
                     // CR 701.19a — capture the destroyed permanent's controller
@@ -2244,7 +2244,7 @@ public static class CardDefRuntime
             {
                 var live = ChosenTargetAt(ctx, targetRequestIndex);
                 if (live is not Permanent target || !target.IsEffectivelyCreature()
-                    || target.Zone != ZoneType.Battlefield
+                    || !target.IsPresentOnBattlefield
                     || !TargetFilters.Matches(filter, target))
                 {
                     return;
@@ -2370,7 +2370,7 @@ public static class CardDefRuntime
             {
                 var live = ChosenTargetAt(ctx, targetRequestIndex);
                 if (live is Permanent permanent
-                    && permanent.Zone == ZoneType.Battlefield
+                    && permanent.IsPresentOnBattlefield
                     && TargetFilters.Matches(filter, permanent)
                     && permanent.ActiveEffects != null)
                 {
@@ -2433,7 +2433,7 @@ public static class CardDefRuntime
         // carries the ability (CR 109.5).
         bool IsLegalTarget(Permanent target, Player you)
         {
-            if (target.Zone != ZoneType.Battlefield) return false;
+            if (!target.IsPresentOnBattlefield) return false;
             if (!TargetFilters.Matches(filter, target)) return false;
             if (excludeSelf && ReferenceEquals(target, card)) return false;
             if (def.ExcludedName is { } name && CardNames.Has(target, name)) return false;
@@ -2540,7 +2540,7 @@ public static class CardDefRuntime
                 // Maelstrom Pulse snapshot pattern). The collateral cards are
                 // not separately targeted (the spell has one target).
                 var toExile = CollectSameNamePermanents(ctx, card, YouOf(ctx, card, controller), target);
-                var leaving = toExile.Where(perm => perm.Zone == ZoneType.Battlefield && perm.Owner != null).ToList<ICard>();
+                var leaving = toExile.Where(perm => perm.IsPresentOnBattlefield && perm.Owner != null).ToList<ICard>();
                 await Fx.MoveToExileAsync(leaving, ctx).ConfigureAwait(false);
                 foreach (var perm in leaving) ctx.RecordExiledWith(source, perm);
             });
@@ -2577,7 +2577,7 @@ public static class CardDefRuntime
                 foreach (var pick in picks)
                 {
                     if (pick is not Permanent perm) continue;
-                    if (perm.Zone != ZoneType.Battlefield) continue;
+                    if (!perm.IsPresentOnBattlefield) continue;
                     if (!TargetFilters.Matches(filter, perm)) continue;
                     var owner = perm.Owner;
                     if (owner == null) continue;
@@ -2649,7 +2649,7 @@ public static class CardDefRuntime
     {
         if (string.IsNullOrWhiteSpace(rider)) return;
         if (returnedCard is not Permanent perm) return;
-        if (perm.Zone != ZoneType.Battlefield) return;
+        if (!perm.IsPresentOnBattlefield) return;
 
         switch (rider.Trim().ToLowerInvariant())
         {
@@ -2749,7 +2749,7 @@ public static class CardDefRuntime
                 // destroy/exile re-check.
                 var live = ChosenTargetAt(ctx, targetRequestIndex);
                 if (live is Permanent permanent
-                    && permanent.Zone == ZoneType.Battlefield
+                    && permanent.IsPresentOnBattlefield
                     && TargetFilters.Matches(filter, permanent))
                 {
                     await Fx.BounceToHandAsync(permanent, ctx).ConfigureAwait(false);
@@ -2767,7 +2767,7 @@ public static class CardDefRuntime
             ctx =>
             {
                 var live = ChosenTargetAt(ctx, targetRequestIndex);
-                if (live is Permanent permanent && permanent.Zone == ZoneType.Battlefield)
+                if (live is Permanent permanent && permanent.IsPresentOnBattlefield)
                 {
                     Majik.Core.Primitives.Fx.Untap(permanent);
                 }
@@ -2838,7 +2838,7 @@ public static class CardDefRuntime
                 var continuousInPlay = ResolvingGame.Effects(ctx, continuous);
                 if (continuousInPlay == null) return;
                 if (ChosenTargetAt(ctx, targetRequestIndex) is not Permanent permanent
-                    || permanent.Zone != ZoneType.Battlefield)
+                    || !permanent.IsPresentOnBattlefield)
                 {
                     return;
                 }
@@ -2914,7 +2914,7 @@ public static class CardDefRuntime
                 // (Permanent.Tap throws on an already-tapped permanent, so the
                 // guard models the "taps with no effect" rule).
                 if (live is Permanent permanent
-                    && permanent.Zone == ZoneType.Battlefield
+                    && permanent.IsPresentOnBattlefield
                     && !permanent.IsTapped)
                 {
                     Fx.Tap(permanent, ctx.Controller);
@@ -2980,7 +2980,7 @@ public static class CardDefRuntime
                 {
                     foreach (var flyer in flyers)
                     {
-                        if (flyer.Zone == ZoneType.Battlefield && !flyer.IsTapped)
+                        if (flyer.IsPresentOnBattlefield && !flyer.IsTapped)
                         {
                             Fx.Tap(flyer, controller);
                         }
@@ -3009,7 +3009,7 @@ public static class CardDefRuntime
                 if (replacementsInPlay != null
                     && ChosenTargetAt(ctx, targetRequestIndex) is Permanent creature
                     && creature.IsEffectivelyCreature()
-                    && creature.Zone == ZoneType.Battlefield)
+                    && creature.IsPresentOnBattlefield)
                 {
                     replacementsInPlay.Register(
                         new PreventNextNDamageToCreatureShield(creature, amount, card));
@@ -3091,7 +3091,7 @@ public static class CardDefRuntime
                 {
                     var live = ChosenTargetAt(ctx, targetRequestIndex);
                     if (live is Permanent target
-                        && target.Zone == ZoneType.Battlefield
+                        && target.IsPresentOnBattlefield
                         && TargetFilters.Matches(filter, target))
                     {
                         CountersService.Add(target, counterType, amount, ResolvingGame.Replacements(ctx, replacements));
@@ -3219,7 +3219,7 @@ public static class CardDefRuntime
     private static Permanent? AsLegalFightCreature(object? chosen, string filter) =>
         // #4352 — a creature by its current types (CR 205.1b, 613.1d).
         chosen is Permanent c
-        && c.Zone == ZoneType.Battlefield
+        && c.IsPresentOnBattlefield
         && c.IsEffectivelyCreature()
         && TargetFilters.Matches(filter, c)
             ? c

@@ -138,7 +138,7 @@ public static class UlamogTheCeaselessHungerFactory
                 // CR 608.2b — a target no longer on the battlefield is not exiled.
                 // CR 701.13 — exile is not a destroy effect (CR 702.12b); both go together.
                 await Primitives.Fx.MoveToExileAsync(
-                    chosen[0].OfType<ICard>().Where(card => card.Zone == ZoneType.Battlefield).ToList(), rc).ConfigureAwait(false);
+                    chosen[0].OfType<ICard>().Where(card => card.IsPresentOnBattlefield).ToList(), rc).ConfigureAwait(false);
             });
 
         castTrigger = new TriggeredAbility(

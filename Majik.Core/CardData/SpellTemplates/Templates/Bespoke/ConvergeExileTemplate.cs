@@ -126,7 +126,7 @@ public static class ConvergeColorsSpent
         if (target is not Permanent permanent) return;
 
         // CR 608.2b — resolution-time legality.
-        if (permanent.Zone != ZoneType.Battlefield) return;
+        if (!permanent.IsPresentOnBattlefield) return;
         if (CurrentCharacteristics.HasType(permanent, CardType.Land)) return;
 
         var cap = colorsSpent?.Invoke() ?? From(rc);

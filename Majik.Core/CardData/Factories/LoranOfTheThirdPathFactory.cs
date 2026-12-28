@@ -199,7 +199,7 @@ public static class LoranOfTheThirdPathFactory
         }
 
         // CR 608.2b — illegal-on-resolution check.
-        if (picked.Zone != ZoneType.Battlefield) return;
+        if (!picked.IsPresentOnBattlefield) return;
         if (!(CurrentCharacteristics.HasType(picked, CardType.Artifact)
               || CurrentCharacteristics.HasType(picked, CardType.Enchantment))) return;
 

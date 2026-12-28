@@ -132,7 +132,7 @@ public static class MagmaticHellkiteFactory
                 // CR 608.2b — illegal target at resolution = the whole ability
                 // does nothing (its single target gone ⇒ "its controller" has no
                 // referent, so the tutor rider is suppressed too).
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)) return;
                 if (target.Controller == null) return;

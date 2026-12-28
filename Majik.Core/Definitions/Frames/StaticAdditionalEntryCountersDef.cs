@@ -38,7 +38,7 @@ public sealed record StaticAdditionalEntryCountersDef(ObjectFilter Recipients, i
 
         public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
             intent.ToZone == ZoneType.Battlefield && intent.FromZone != ZoneType.Battlefield
-            && source.Zone == ZoneType.Battlefield && source.Controller is { } you && intent.Card is Permanent entrant
+            && source.IsPresentOnBattlefield && source.Controller is { } you && intent.Card is Permanent entrant
             && Matches(recipients, intent, entrant, you) && source.HasAttachedAbility(ability);
 
         public ZoneMoveIntent Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) =>

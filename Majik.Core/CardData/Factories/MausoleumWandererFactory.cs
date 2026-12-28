@@ -273,7 +273,7 @@ public static class MausoleumWandererFactory
         // CR 701.16a — route the resolve-closure sacrifice through the bus-aware
         // Fx.Sacrifice overload in a game so PermanentSacrificedEvent
         // fires crediting the controller; bus-less = move only.
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
         var controller = card.Controller ?? owner;
         await Majik.Core.Primitives.Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }

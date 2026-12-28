@@ -166,7 +166,7 @@ public static class MarchOfOtherworldlyLightFactory
                             // target must still be on the battlefield,
                             // still be an artifact/creature/enchantment,
                             // and must still have MV ≤ X.
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             var isLegalType = CurrentCharacteristics.HasType(target, CardType.Artifact)
                                 || CurrentCharacteristics.HasType(target, CardType.Creature)

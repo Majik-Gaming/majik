@@ -214,7 +214,7 @@ public static class TotalCostPayments
     // A graveyard card of a permanent type is a Permanent object too: what is
     // tapped is what is on the battlefield.
     private static List<ICard> OnBattlefield(IEnumerable<ICard> paidWith) =>
-        paidWith.Where(c => c is Permanent && c.Zone == Zones.ZoneType.Battlefield).ToList();
+        paidWith.Where(c => c is Permanent && c.IsPresentOnBattlefield).ToList();
 
     /// <summary>
     /// CR 601.2h — ask <paramref name="caster"/> what pays part of
@@ -335,7 +335,7 @@ public static class TotalCostPayments
     {
         // What was chosen at the prompts before this one is set aside.
         var spend = total.Spend
-            .Withholding(chosenHere.Where(c => c.Zone == Zones.ZoneType.Battlefield).ToArray())
+            .Withholding(chosenHere.Where(c => c.IsPresentOnBattlefield).ToArray())
             .Taking(chosenHere.Where(c => c.Zone == Zones.ZoneType.Graveyard).ToArray());
         foreach (var counted in new Func<IManaAbility, bool>[] { BotManaPolicy.TakesNoOtherObject, BotManaPolicy.MayTapOrSpend })
         {

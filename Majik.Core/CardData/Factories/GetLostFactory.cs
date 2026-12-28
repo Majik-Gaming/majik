@@ -112,7 +112,7 @@ public static class GetLostFactory
                         // CR 608.2b — re-check the SAME printed filter at
                         // resolution; an illegal target fizzles the whole effect.
                         if (resolved is not Permanent target) return;
-                        if (target.Zone != ZoneType.Battlefield) return;
+                        if (!target.IsPresentOnBattlefield) return;
                         if (!TargetFilters.Matches(Filter, target)) return;
 
                         // CR 608.2g — capture the controller BEFORE the destroy

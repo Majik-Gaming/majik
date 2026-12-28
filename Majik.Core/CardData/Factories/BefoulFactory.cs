@@ -104,7 +104,7 @@ public static class BefoulFactory
                             // Branch 1: target is a Land on the battlefield.
                             if (resolved is Land land)
                             {
-                                if (land.Zone != ZoneType.Battlefield) return;
+                                if (!land.IsPresentOnBattlefield) return;
                                 // CR 701.7 + "it can't be regenerated" rider.
                                 await OracleSpellBinder.MoveToGraveyardAsync(
                                     land,
@@ -115,7 +115,7 @@ public static class BefoulFactory
                             // Branch 2: target is a nonblack creature on the battlefield.
                             if (resolved is Permanent creature && creature.IsEffectivelyCreature())
                             {
-                                if (creature.Zone != ZoneType.Battlefield) return;
+                                if (!creature.IsPresentOnBattlefield) return;
                                 // CR 105 — colour from mana cost pips; nonblack = no {B} pip.
                                 if (CardColors.GetColors(creature).Contains(ManaColor.Black)) return;
                                 // CR 701.7 + "it can't be regenerated" rider.

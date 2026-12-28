@@ -186,7 +186,7 @@ public static class ThisTownAintBigEnoughFactory
     {
         // CR 608.2b — target must still be a permanent on the battlefield.
         if (raw is not Permanent target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         // "Nonland permanent" — a land is not a legal target (CR 608.2b no-op).
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return;

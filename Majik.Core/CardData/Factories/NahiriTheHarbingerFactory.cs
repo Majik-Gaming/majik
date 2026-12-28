@@ -199,11 +199,11 @@ public static class NahiriTheHarbingerFactory
                         : null)
                         ?? targetResolver?.Invoke()?
                             .FirstOrDefault(p => p != null
-                                && p.Zone == ZoneType.Battlefield
+                                && p.IsPresentOnBattlefield
                                 && IsExileTarget(p));
                     // CR 608.2b — re-check the target's legality on resolution.
                     if (target == null) return default;
-                    if (target.Zone != ZoneType.Battlefield) return default;
+                    if (!target.IsPresentOnBattlefield) return default;
                     if (!IsExileTarget(target)) return default;
 
                     return Fx.MoveToExileAsync(target, rc);
@@ -309,7 +309,7 @@ public static class NahiriTheHarbingerFactory
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
                 // CR 111.8 — guard: only return if it's still the same
                 // permanent on the battlefield.
-                if (permanent.Zone != ZoneType.Battlefield) return;
+                if (!permanent.IsPresentOnBattlefield) return;
                 var returnOwner = permanent.Owner ?? controller;
 
                 if (zoneServiceInPlay != null)

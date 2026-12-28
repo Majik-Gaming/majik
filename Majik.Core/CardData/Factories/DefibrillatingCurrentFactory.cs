@@ -127,7 +127,7 @@ public static class DefibrillatingCurrentFactory
                             // the battlefield. CR 608.2c — an illegal target
                             // only skips this clause; the lifegain still resolves.
                             if (resolved is Permanent target
-                                && target.Zone == Majik.Core.Zones.ZoneType.Battlefield
+                                && target.IsPresentOnBattlefield
                                 && (CurrentCharacteristics.HasType(target, CardType.Creature)
                                     || CurrentCharacteristics.HasType(target, CardType.Planeswalker)))
                             {

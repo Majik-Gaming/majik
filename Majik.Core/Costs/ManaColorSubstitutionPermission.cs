@@ -74,7 +74,7 @@ public sealed class ManaColorSubstitutionPermission : IStaticAbility
     /// battlefield. Mirrors <see cref="StaticAbility.IsActive"/>'s default.
     /// </summary>
     public bool IsActive() =>
-        Source is Permanent permanent && permanent.Zone == ZoneType.Battlefield;
+        Source is Permanent permanent && permanent.IsPresentOnBattlefield;
 
     /// <summary>
     /// Continuous effect is implicit (the payment path reads the permission);
@@ -94,7 +94,7 @@ public sealed class ManaColorSubstitutionPermission : IStaticAbility
     /// spend context (<see cref="Mana.ManaSpendContext.SpendsAsAnyColor"/>) makes.
     /// </summary>
     public static bool AppliesToAbilityOf(ICard? source) =>
-        source is { Controller: { } controller, Zone: ZoneType.Battlefield } creature
+        source is { Controller: { } controller, IsPresentOnBattlefield: true } creature
         && CurrentCharacteristics.HasType(creature, CardType.Creature)
         && PlayerMaySpendAnyColorFor(controller, ManaSpendPurpose.ActivateCreatureAbilities);
 

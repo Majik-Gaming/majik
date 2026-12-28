@@ -121,7 +121,7 @@ public static class CountersService
     // Counters seeded outside the battlefield are not placements on a permanent (CR 122.6).
     private static IEventBus? EventsFor(Permanent target)
     {
-        if (target.Zone != ZoneType.Battlefield) return null;
+        if (!target.IsPresentOnBattlefield) return null;
         var player = target.Controller ?? target.Owner;
         return player?.Game?.Services.EventBus ?? player?.AttachedEventBus;
     }
@@ -173,7 +173,7 @@ public static class CountersService
     // CR 603.2c — one event per removal, however many counters.
     private static void Announce(Permanent target, CounterType type, int removed)
     {
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         var player = target.Controller ?? target.Owner;
         (player?.Game?.Services.EventBus ?? player?.AttachedEventBus)
             ?.Publish(new CountersRemovedEvent(target, type, removed, target.Counters.Count(type)));

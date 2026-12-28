@@ -22,7 +22,7 @@ public sealed class ExileSelfCost : ICost, IRebindableCost, IRemovesPermanentCos
     public string Description => $"exile {Self.Name}";
 
     public bool CanPay(Player player) =>
-        player is not null && Self.Zone == ZoneType.Battlefield && ReferenceEquals(Self.Controller, player);
+        player is not null && Self.IsPresentOnBattlefield && ReferenceEquals(Self.Controller, player);
 
     public void Pay(Player player)
     {

@@ -129,11 +129,11 @@ public static class TwitchingDollFactory
                 source: doll,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield
+                canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield
                                         && !abilitySource.IsTapped),
                 additionalCostPayer: ManaAbilityCosts.WithEffect("Puts a nest counter on it", _ =>
                 {
-                    if (abilitySource.Zone != ZoneType.Battlefield) return;
+                    if (!abilitySource.IsPresentOnBattlefield) return;
                     CountersService.Add(abilitySource, CounterType.Nest, 1); // CR 122
                 })));
         }
@@ -162,7 +162,7 @@ public static class TwitchingDollFactory
                 // Snapshot before the sacrifice (CR 121.2).
                 var count = rc.SourceView(abilitySource).Status.Counters.All.Values.Sum();
 
-                if (abilitySource.Zone == ZoneType.Battlefield && !rc.SourceHasLeft(abilitySource))
+                if (abilitySource.IsPresentOnBattlefield && !rc.SourceHasLeft(abilitySource))
                 {
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }

@@ -86,7 +86,7 @@ public static class PrismaticVistaFactory
     {
         var ownerOfSelf = self.Owner;
         if (ownerOfSelf == null) return;
-        if (self.Zone != ZoneType.Battlefield) return;
+        if (!self.IsPresentOnBattlefield) return;
 
         var holder = rc.You(self);
         await Fx.SacrificeAsync(self, rc).ConfigureAwait(false);

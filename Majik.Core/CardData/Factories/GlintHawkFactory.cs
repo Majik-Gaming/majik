@@ -151,7 +151,7 @@ public static class GlintHawkFactory
                     // CR 608.2b — if the chosen artifact is no longer on the
                     // battlefield at resolution it is an illegal target; the
                     // "unless" cost is not paid → fall through to sacrifice.
-                    && target.Zone == ZoneType.Battlefield)
+                    && target.IsPresentOnBattlefield)
                 {
                     var targetOwner = target.Owner;
                     if (targetOwner != null)

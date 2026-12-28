@@ -149,7 +149,7 @@ public static class KothOfTheHammerFactory
                         : null)
                         ?? targetMountainResolver?.Invoke()?.FirstOrDefault();
                     if (mountain == null) return default;
-                    if (mountain.Zone != Majik.Core.Zones.ZoneType.Battlefield) return default;
+                    if (!mountain.IsPresentOnBattlefield) return default;
 
                     // Untap target Mountain (CR 701.20a — no-op if already untapped).
                     Majik.Core.Primitives.Fx.Untap(mountain);

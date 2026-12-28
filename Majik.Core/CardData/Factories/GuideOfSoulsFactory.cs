@@ -206,7 +206,7 @@ public static class GuideOfSoulsFactory
 
                 var raw = ctx.ChosenTargets[0][0];
                 if (raw is not Permanent target || !target.IsEffectivelyCreature()) return ValueTask.CompletedTask;
-                if (target.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask; // CR 608.2b
+                if (!target.IsPresentOnBattlefield) return ValueTask.CompletedTask; // CR 608.2b
                 if (target.ActiveEffects == null) return ValueTask.CompletedTask; // shape-only no-op
 
                 // CR 613.1c Layer 6 — keyword grant (Flying).

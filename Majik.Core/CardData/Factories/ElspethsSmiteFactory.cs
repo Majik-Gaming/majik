@@ -112,7 +112,7 @@ public static class ElspethsSmiteFactory
                             // creature on the battlefield, by its current
                             // types (CR 205.1b).
                             if (target is not Permanent creature || !creature.IsEffectivelyCreature()) return;
-                            if (creature.Zone != ZoneType.Battlefield) return;
+                            if (!creature.IsPresentOnBattlefield) return;
 
                             // CR 119 — deal 3 damage to the target creature.
                             Fx.DealDamage(creature, Damage);

@@ -108,7 +108,7 @@ public static class GratuitousViolenceFactory
         {
             replacements.Register<DamageIntent>(new DamageDoubleReplacement(
                 intent =>
-                    abilitySource.Zone == ZoneType.Battlefield
+                    abilitySource.IsPresentOnBattlefield
                     && abilitySource.Controller is { } controller
                     && ReferenceEquals(intent.SourceController, controller), source: card, requiresCreatureSource: true));
         }

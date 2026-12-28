@@ -81,7 +81,7 @@ public static class ManaAbilityCosts
     /// </summary>
     internal static void SacrificeSource(Cards.Permanent source)
     {
-        if (source.Zone != Zones.ZoneType.Battlefield) return;
+        if (!source.IsPresentOnBattlefield) return;
         if ((source.Controller ?? source.Owner) is not { } controller) return;
         SacrificeCostHelper.Sacrifice(controller, source, source);
     }

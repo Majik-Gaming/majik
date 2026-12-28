@@ -137,7 +137,7 @@ public static class PersistCardFactory
                     {
                         if (!Eligible(picked, caster)) return;
                         Fx.ReturnFromGraveyardToBattlefield(picked, caster, zoneService);
-                        if (picked.Zone != ZoneType.Battlefield) return;
+                        if (!picked.IsPresentOnBattlefield) return;
                         CountersService.Add(picked, Majik.Core.Counters.CounterType.MinusOneMinusOne, 1, replacements, eventBus);
                     }),
                 };
@@ -238,7 +238,7 @@ public static class PersistCardFactory
             async rc =>
             {
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                if (picked.Zone != ZoneType.Battlefield) return;
+                if (!picked.IsPresentOnBattlefield) return;
                 var bfPlayer = picked.Controller;
                 if (bfPlayer == null) return;
                 if (!bfPlayer.Zones.Battlefield.GetCards().Contains(picked)) return;

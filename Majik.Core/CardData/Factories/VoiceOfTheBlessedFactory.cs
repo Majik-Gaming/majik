@@ -200,7 +200,7 @@ public sealed class VoiceOfTheBlessedFlyingVigilanceEffect : StaticAbilityEffect
     /// <summary>Active only while the source is on the battlefield AND has four
     /// or more +1/+1 counters on it (CR 122.1 / 122.6 / 702.9 / 702.20).</summary>
     public override bool IsActive() =>
-        _source.Zone == ZoneType.Battlefield
+        _source.IsPresentOnBattlefield
         && VoiceOfTheBlessedFactory.PlusOnePlusOneCount(_source)
             >= VoiceOfTheBlessedFactory.FlyingVigilanceCounterThreshold;
 
@@ -245,7 +245,7 @@ public sealed class VoiceOfTheBlessedIndestructibleEffect : StaticAbilityEffect
     /// <summary>Active only while the source is on the battlefield AND has ten or
     /// more +1/+1 counters on it (CR 122.1 / 122.6 / 702.12).</summary>
     public override bool IsActive() =>
-        _source.Zone == ZoneType.Battlefield
+        _source.IsPresentOnBattlefield
         && VoiceOfTheBlessedFactory.PlusOnePlusOneCount(_source)
             >= VoiceOfTheBlessedFactory.IndestructibleCounterThreshold;
 

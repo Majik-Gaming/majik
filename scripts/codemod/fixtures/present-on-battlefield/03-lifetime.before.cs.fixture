@@ -1,0 +1,43 @@
+using Majik.Core.Cards;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Effects
+{
+    abstract class ContinuousEffect
+    {
+        public abstract bool IsActive();
+        public virtual bool HasEnded() => !IsActive();
+    }
+
+    sealed class RetainedEffect(Card source) : ContinuousEffect
+    {
+        public override bool IsActive() => source.Zone == ZoneType.Battlefield;
+    }
+
+    sealed class PausingEffect(Card source) : ContinuousEffect
+    {
+        public override bool IsActive() => source.Zone == ZoneType.Battlefield;
+        public override bool HasEnded() => false;
+    }
+
+    sealed class ControlGrant
+    {
+        private static bool Settle(Card target) => target.Zone == ZoneType.Battlefield;
+    }
+}
+
+namespace Majik.Core.Game.Proposals
+{
+    sealed class PaidCosts
+    {
+        private static bool Restore(Card target) => target.Zone == ZoneType.Battlefield;
+    }
+}
+
+namespace Majik.Core.Cards
+{
+    sealed class TrackedObject
+    {
+        private static bool StillNames(Card target) => target.Zone == ZoneType.Battlefield;
+    }
+}

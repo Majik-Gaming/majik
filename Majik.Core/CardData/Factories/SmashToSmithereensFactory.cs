@@ -106,7 +106,7 @@ public static class SmashToSmithereensFactory
                             // Target must still be on the battlefield as an artifact.
                             // If not, the entire spell does nothing (no destroy, no damage).
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // Oracle constraint: target must be an artifact at resolution.
                             if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;

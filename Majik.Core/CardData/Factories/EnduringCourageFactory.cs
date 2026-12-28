@@ -245,7 +245,7 @@ public static class EnduringCourageFactory
 
         // CR 701.20 — graveyard → battlefield under its owner's control.
         Fx.ReturnFromGraveyardToBattlefield(card, owner, zoneService);
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         // CR 205.1a, 613.1d, 611.2a — "It's an enchantment. (It's not a
         // creature.)": an effect on the object it returned as, until it leaves.

@@ -164,7 +164,7 @@ public static class IdyllicGrangeFactory
                 if (etb.ChosenTargets[0][0] is not Permanent target) return;
 
                 // CR 608.2b — illegal-on-resolution rechecks.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!ReferenceEquals(target.Controller, rc.You(abilitySource))) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 

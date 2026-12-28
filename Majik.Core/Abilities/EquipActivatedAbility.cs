@@ -207,7 +207,7 @@ public sealed class EquipActivatedAbility : ActivatedAbility
         // CR 400.7, 701.3, 702.6. Only this activation's Equipment and target can attach.
         if (context.CurrentSource(binding) is not { } source || source.IsEffectivelyCreature()) return;
         var you = context.You(source);
-        bool Legal(Permanent creature) => creature.Zone == Zones.ZoneType.Battlefield
+        bool Legal(Permanent creature) => creature.IsPresentOnBattlefield
             && creature.IsEffectivelyCreature() && !ReferenceEquals(creature, source)
             && ReferenceEquals(creature.Controller, you) && (attachRestriction?.Invoke(creature) ?? true);
 

@@ -110,7 +110,7 @@ public sealed class RingState
     {
         if (permanent == null) return false;
         if (!ReferenceEquals(_ringBearer, permanent) || permanent.Ref != _ringBearerObject) return false;
-        return permanent.Zone == ZoneType.Battlefield
+        return permanent.IsPresentOnBattlefield
                && ReferenceEquals(permanent.Controller, _owner);
     }
 

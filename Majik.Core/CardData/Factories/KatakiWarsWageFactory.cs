@@ -191,7 +191,7 @@ public static class KatakiWarsWageFactory
             // the artifact, only if they still control it, through the zone service.
             consequence: async (rc, you) => await Majik.Core.Primitives.Fx.SacrificeIfYouControlAsync(rc, bearer, you).ConfigureAwait(false),
             promptText: "Pay {1} to keep this artifact?",
-            guard: () => bearer.Zone == ZoneType.Battlefield,
+            guard: () => bearer.IsPresentOnBattlefield,
             ifUnpaid: Majik.Core.Players.Agents.UnpaidConsequence.SacrificePermanent,
             atStake: bearer);
 
@@ -217,6 +217,6 @@ public static class KatakiWarsWageFactory
         if (controller == null) return Array.Empty<Permanent>();
         return controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield);
+            .Where(p => p.IsPresentOnBattlefield);
     }
 }

@@ -909,7 +909,7 @@ public static class Fx
         ArgumentNullException.ThrowIfNull(permanent);
         // CR 701.21a — only a permanent is sacrificed: a card that has left the
         // battlefield stays where it is.
-        if (permanent.Zone != ZoneType.Battlefield) return;
+        if (!permanent.IsPresentOnBattlefield) return;
         OracleSpellBinder.MoveToGraveyard(permanent, ZoneMoveReason.Sacrifice);
     }
 

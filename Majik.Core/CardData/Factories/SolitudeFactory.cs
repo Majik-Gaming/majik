@@ -109,7 +109,7 @@ public static class SolitudeFactory
                 if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
                 // "other" — cannot target Solitude itself even if somehow legal.
                 if (ReferenceEquals(target, abilitySource)) return;
-                if (target.Zone != ZoneType.Battlefield) return; // illegal at resolution
+                if (!target.IsPresentOnBattlefield) return; // illegal at resolution
 
                 // Snapshot power BEFORE moving the creature (CR 608.2h — last
                 // known information once it leaves the battlefield).

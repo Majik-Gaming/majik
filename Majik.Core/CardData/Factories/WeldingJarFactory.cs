@@ -118,7 +118,7 @@ public static class WeldingJarFactory
                 // off the battlefield, so the on-battlefield guard makes this
                 // resolve-leg sacrifice a no-op (single publish either way).
                 // Bus-less builds keep the publish-nothing direct-zone-move.
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     var controller = rc.You(abilitySource);
                     await Majik.Core.Primitives.Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
@@ -134,7 +134,7 @@ public static class WeldingJarFactory
                 // CR 608.2b — resolve-time legality recheck. The chosen
                 // permanent must still be on the battlefield and still
                 // carry the Artifact card type.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
 
                 // CR 701.18 / 701.15a — "Regenerate [permanent]" creates

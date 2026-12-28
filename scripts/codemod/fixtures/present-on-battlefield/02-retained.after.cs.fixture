@@ -1,0 +1,30 @@
+using Majik.Core.Cards;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+sealed class Registration(Card source)
+{
+    private readonly Card _source = source;
+    private bool Sync() => _source.Zone == ZoneType.Battlefield;
+    private bool ActiveGate() => _source?.Zone == ZoneType.Battlefield;
+    private bool Gate()
+    {
+        var shouldBeActive = _source.Zone == ZoneType.Battlefield;
+        return shouldBeActive;
+    }
+}
+
+static class Reader
+{
+    static bool WasOnBattlefield(Move move) => move.From == ZoneType.Battlefield;
+    static bool Arrived(Move move) => move is { To: ZoneType.Battlefield };
+    static bool Snapshot(ObjectSnapshot card) => card.Zone == ZoneType.Battlefield;
+    static bool Target(ZoneSelector selector) => selector is { Zone: ZoneType.Battlefield };
+    static bool Container(Zone zone) => zone.Type == ZoneType.Battlefield;
+    static bool TwoZones(Card card) => card.Zone is ZoneType.Battlefield or ZoneType.Stack;
+    static bool Saved(Card card)
+    {
+        var zone = card.Zone;
+        return zone == ZoneType.Battlefield;
+    }
+}

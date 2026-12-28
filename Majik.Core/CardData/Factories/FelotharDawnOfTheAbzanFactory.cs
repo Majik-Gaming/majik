@@ -203,7 +203,7 @@ public static class FelotharDawnOfTheAbzanFactory
                     var sacrificed = await SacrificeChoice.ChooseAsync(ctx, controller,
                         c => !CurrentCharacteristics.HasType(c, CardType.Land),
                         "Choose a nonland permanent to sacrifice").ConfigureAwait(false);
-                    if (sacrificed is null || sacrificed.Zone != ZoneType.Battlefield) return false;
+                    if (sacrificed is null || !sacrificed.IsPresentOnBattlefield) return false;
 
                     // CR 701.21 — sacrifice the chosen permanent. The
                     // event-publishing overload when a bus is present so the

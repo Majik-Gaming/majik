@@ -98,7 +98,7 @@ public static class VictimOfNightFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             // CR 205.3m — subtype filter: Vampire, Werewolf,
                             // and Zombie are all illegal targets.
                             if (CurrentCharacteristics.HasSubtype(target, CardSubtype.Vampire)) return;

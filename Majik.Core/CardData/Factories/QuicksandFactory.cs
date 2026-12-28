@@ -109,7 +109,7 @@ public static class QuicksandFactory
                 if (pumpAbility.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
 
                 // CR 608.2b — target must still be a creature on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // CR 514.2 — register a -1/-2 EOT-scoped Layer 7c effect.
                 // Same pattern as DismemberFactory. When ActiveEffects is null

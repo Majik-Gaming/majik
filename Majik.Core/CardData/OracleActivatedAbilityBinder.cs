@@ -1884,7 +1884,7 @@ public static class OracleActivatedAbilityBinder
 
                 if (ability.ChosenTargets[0][0] is not Permanent chosen || !chosen.IsEffectivelyCreature()) return;
                 // CR 608.2b — target must still be a battlefield creature.
-                if (chosen.Zone != ZoneType.Battlefield) return;
+                if (!chosen.IsPresentOnBattlefield) return;
                 // CR 601.2c — printed "Another" excludes the source at resolve.
                 if (another && ReferenceEquals(chosen, bearer)) return;
 
@@ -1983,7 +1983,7 @@ public static class OracleActivatedAbilityBinder
 
                 if (ability.ChosenTargets[0][0] is not Permanent chosen || !chosen.IsEffectivelyCreature()) return;
                 // CR 608.2b — target must still be a battlefield creature.
-                if (chosen.Zone != ZoneType.Battlefield) return;
+                if (!chosen.IsPresentOnBattlefield) return;
 
                 // CR 122.1 / 613.1f — place the counter(s) directly on the CHOSEN
                 // target creature's OWN counter collection. The bearer is
@@ -2884,7 +2884,7 @@ public static class OracleActivatedAbilityBinder
                 // CR 608.2b — resolve-time legality recheck, measured against the
                 // live source + controller (so under Agatha the re-home means
                 // "another nonlegendary creature the BEARER's controller controls").
-                if (original.Zone != ZoneType.Battlefield) return;
+                if (!original.IsPresentOnBattlefield) return;
                 if (requireAnother && ReferenceEquals(original, self)) return;  // "another"
                 if (CurrentCharacteristics.HasSupertype(original, CardSupertype.Legendary)) return;     // "nonlegendary"
                 if (!ReferenceEquals(original.Controller, liveController)) return; // "you control"
@@ -3040,7 +3040,7 @@ public static class OracleActivatedAbilityBinder
                 // must still be a battlefield permanent that still matches the
                 // printed filter ("creature" ⇒ still a creature), else fizzle.
                 if (ability.ChosenTargets[0][0] is not Permanent chosen) return;
-                if (chosen.Zone != ZoneType.Battlefield) return;
+                if (!chosen.IsPresentOnBattlefield) return;
                 if (creatureOnly && !CurrentCharacteristics.HasType(chosen, CardType.Creature)) return;
 
                 // The bounce lands in the TARGET's OWNER's hand, never the
@@ -3390,7 +3390,7 @@ public static class OracleActivatedAbilityBinder
                 // non-permanent chosen target (shape-only path) silently no-ops.
                 // CR 608.2b — the target must still be a battlefield permanent.
                 if (ability.ChosenTargets[0][0] is not Permanent chosen) return;
-                if (chosen.Zone != ZoneType.Battlefield) return;
+                if (!chosen.IsPresentOnBattlefield) return;
 
                 if (exile)
                 {

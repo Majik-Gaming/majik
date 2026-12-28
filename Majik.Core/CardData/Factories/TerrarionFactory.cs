@@ -158,7 +158,7 @@ public static class TerrarionFactory
                 source: card,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(combo),
-                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && abilitySource.Zone == ZoneType.Battlefield),
+                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && abilitySource.IsPresentOnBattlefield),
                 additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: twoGeneric), _ => ManaAbilityCosts.SacrificeSource(abilitySource))) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
         }
 

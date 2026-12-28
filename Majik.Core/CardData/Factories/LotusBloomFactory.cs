@@ -124,7 +124,7 @@ public static class LotusBloomFactory
                 controller: owner,
                 manaGenerated: ManaCost.Parse(triple),
                 canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped
-                                        && abilitySource.Zone == ZoneType.Battlefield),
+                                        && abilitySource.IsPresentOnBattlefield),
                 additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(abilitySource)) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
         }
 

@@ -60,7 +60,7 @@ public static class BattlefieldGroupGatherer
 
             foreach (var card in player.Zones.Battlefield.GetCards())
             {
-                if (card is Permanent permanent && permanent.Zone == ZoneType.Battlefield)
+                if (card is Permanent permanent && permanent.IsPresentOnBattlefield)
                 {
                     yield return permanent;
                 }

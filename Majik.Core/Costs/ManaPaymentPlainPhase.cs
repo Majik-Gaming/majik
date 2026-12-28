@@ -161,7 +161,7 @@ public sealed partial class ManaPaymentResolver
                         (departing ??= new(ReferenceEqualityComparer.Instance)).UnionWith(choice.Eligible);
                     }
                 }
-                leaves |= group.Source is Permanent { Zone: ZoneType.Battlefield } source
+                leaves |= group.Source is Permanent { IsPresentOnBattlefield: true } source
                     && (ability.CostSacrificesOnlyItsSource || CanRunOutOfCounters(group, source, ability));
             }
             if (!leaves) continue;

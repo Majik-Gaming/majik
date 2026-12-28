@@ -121,7 +121,7 @@ public static class SnuffOutFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // CR 105.2, 613.1e — the target's current colours.
                             if (CurrentCharacteristics.Colors(target).Contains(ManaColor.Black)) return;

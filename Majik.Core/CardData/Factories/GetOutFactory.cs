@@ -213,7 +213,7 @@ public static class GetOutFactory
 
                 // CR 608.2b — resolution-time legality re-check.
                 if (resolved is not Permanent target) continue;
-                if (target.Zone != ZoneType.Battlefield) continue;
+                if (!target.IsPresentOnBattlefield) continue;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                     && !CurrentCharacteristics.HasType(target, CardType.Enchantment)) continue;
 
