@@ -87,7 +87,7 @@ public sealed class SpelunkingLandsEnterUntappedEffect
         // CR 616.1. A competing "enters tapped" may be chosen before or after this effect.
         _effect = new LambdaReplacement<ZoneMoveIntent>(
             applies: (intent, _) =>
-                intent.ToZone == ZoneType.Battlefield
+                _source.IsPresentOnBattlefield && intent.ToZone == ZoneType.Battlefield
                 && intent.FromZone != ZoneType.Battlefield
                 && intent.EntersWithType(CardType.Land)
                 && ControlledBySource(intent),

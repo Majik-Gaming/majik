@@ -241,7 +241,7 @@ public sealed class ReplacementBus
     }
 
     private bool ItsAbilityIsLost(object effect) =>
-        _staticOf.TryGetValue(effect, out var permanent) && permanent.HasLostItsOwnAbilities;
+        _staticOf.TryGetValue(effect, out var permanent) && (permanent.IsPhasedOut || permanent.HasLostItsOwnAbilities);
 
     /// <summary>The effect is held but does not apply: it is a static ability of a permanent that has none now (face
     /// down, CR 708.2a; "loses all abilities", CR 613.1f). For the guard that no concealed print applies.</summary>

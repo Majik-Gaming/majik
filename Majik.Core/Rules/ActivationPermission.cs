@@ -25,7 +25,7 @@ internal static class ActivationPermission
         if (!card.HasAttachedAbility(ability))
             return ValidationResult.Invalid(MissingAbility(card), new RuleViolation("113.6", "source does not have ability"));
 
-        if (!ActivationZone.WorksFrom(ability, card.Zone))
+        if (card is Permanent { IsPhasedOut: true } || !ActivationZone.WorksFrom(ability, card.Zone))
         {
             var zone = ActivationZone.Of(ability);
             var message = zone == ZoneType.Battlefield ? BattlefieldOnly(card)
@@ -50,7 +50,7 @@ internal static class ActivationPermission
     {
         var card = ability.Source;
         if (!card.HasAttachedAbility(ability)) return MissingAbility(card);
-        if (card.Zone != ZoneType.Battlefield) return BattlefieldOnly(card);
+        if (!card.IsPresentOnBattlefield) return BattlefieldOnly(card);
         return ReferenceEquals(DefaultActivator(card), player) ? null : ControllerOnly(card);
     }
 
@@ -70,7 +70,7 @@ internal static class ActivationPermission
 
         var card = (Card)mana.Source;
         if (!Has(card, mana, player)) return MissingAbility(card);
-        if (!ActivationZone.WorksFrom(mana, card.Zone))
+        if (card is Permanent { IsPhasedOut: true } || !ActivationZone.WorksFrom(mana, card.Zone))
         {
             var zone = ActivationZone.Of(mana);
             return zone == ZoneType.Battlefield ? BattlefieldOnly(card)

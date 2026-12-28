@@ -41,7 +41,7 @@ public sealed class PreventAllDamageToPlayerShield : IDamagePrevention, IReplace
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history)
     {
-        if (_source.Zone != ZoneType.Battlefield) return false;
+        if (!_source.IsPresentOnBattlefield) return false;
         if (intent.Amount <= 0) return false;
         var controller = _source.Controller;
         return controller != null && ReferenceEquals(intent.TargetPlayer, controller);

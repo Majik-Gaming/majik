@@ -30,18 +30,25 @@ public class Permanent : Card
     /// <summary>CR 110.5, 702.26b-d. A status of this battlefield object.</summary>
     internal bool IsPhasedOut => Phasing is not null;
 
-    internal PhasedStatus? Phasing => CurrentObject.Permanent?.Phasing;
+    internal PhasedStatus? Phasing => ExistingPermanentState?.Phasing;
 
-    // CR 702.26d. Commit only the status. The phase operation will coordinate
-    // the group, layers and combat around this primitive.
+    internal ObjectSnapshot? PhaseOutSnapshot => ExistingPermanentState?.PhaseOutSnapshot;
+
+    // CR 702.26b,d,f. A status change invalidates rules presence without changing identity.
+    // The group operation will capture its members before committing any of them.
     internal void SetPhasedStatus(PhasedStatus? status)
     {
         if (Zone != ZoneType.Battlefield || HeldBy is not Zone { Type: ZoneType.Battlefield } held)
             throw new InvalidOperationException("Only a permanent held on the battlefield can change phased status.");
         var before = Phasing;
         if (before == status) return;
-        State.SetPhasing(status);
-        if (before.HasValue != status.HasValue) held.PhasedStatusChanged(status.HasValue);
+        var snapshot = status is null ? null : PhaseOutSnapshot ?? CapturePhaseOut();
+        State.SetPhasing(status, snapshot);
+        if (before.HasValue == status.HasValue) return;
+        held.PhasedStatusChanged(status.HasValue);
+        if (ActiveEffects is not { } effects) return;
+        effects.BumpGeneration();
+        effects.EndFailedDurations();
     }
 
     /// <summary>CR 110.5, 710.4. The status belongs to this battlefield object.</summary>
@@ -497,6 +504,8 @@ public class Permanent : Card
     public Permanent? AttachedTo => State.AttachedTo;
     public object? Enchanted => State.Enchanted;
 
+    internal Permanent? RetainedAttachedTo => State.RetainedEnchanted as Permanent;
+
     internal void AttachAura(object host)
     {
         if (host is Permanent { Zone: ZoneType.Battlefield } bearer)
@@ -517,6 +526,8 @@ public class Permanent : Card
     /// fortifications). Mirror of <see cref="AttachedTo"/>.</summary>
     public IReadOnlyList<Permanent> Attachments => State.Attachments;
 
+    internal IReadOnlyList<Permanent> RetainedAttachments => State.RetainedAttachments;
+
     /// <summary>Attach this permanent to another. Idempotent if already
     /// attached to the target; throws if asked to attach to itself.</summary>
     public void AttachTo(Permanent target)
@@ -524,11 +535,12 @@ public class Permanent : Card
         if (target == null) throw new ArgumentNullException(nameof(target));
         if (ReferenceEquals(target, this))
             throw new InvalidOperationException("Permanent cannot attach to itself");
-        if (ReferenceEquals(AttachedTo, target)) return;
+        if (ReferenceEquals(RetainedAttachedTo, target)) return;
         // CR 400.7 / 701.3b — an object that has left the battlefield can
         // neither be attached to nor, unless it is being cast again, be attached
         // ("equip" resolving after the Equipment or the creature is gone).
-        if (target.HasLeftTheBattlefield || (HasLeftTheBattlefield && Zone != ZoneType.Stack)) return;
+        if (target.IsPhasedOut || IsPhasedOut || target.HasLeftTheBattlefield
+            || (HasLeftTheBattlefield && Zone != ZoneType.Stack)) return;
 
         Unattach();
         State.Host = TrackedObject.Of(target);
@@ -552,7 +564,7 @@ public class Permanent : Card
         State.PlayerHost = null;
         // The object it was attached to may be gone already (CR 400.7): then
         // only the link itself is left to drop.
-        var formerHost = AttachedTo;
+        var formerHost = RetainedAttachedTo;
         formerHost?.State.ForgetAttachment(this);
         State.Host = null;
         // CR 613.1f — detach lifts grants the equipment fed onto its host;
@@ -637,7 +649,7 @@ public class Permanent : Card
         State.EnchantOnly = sp.State.EnchantOnly?.CopyFor(c => (Card)cards[c.InstanceId]);
         State.PlayerHost = sp.State.PlayerHost is { } seat ? players[seat] : null;
         State.RelinkPastControllers(sp.State, players);
-        if (sp.State.Host?.Current is { } host && cards.TryGetValue(host.InstanceId, out var clonedHost))
+        if (sp.State.RetainedEnchanted is Card host && cards.TryGetValue(host.InstanceId, out var clonedHost))
         {
             State.Host = TrackedObject.Of(clonedHost);
         }
@@ -645,7 +657,7 @@ public class Permanent : Card
         // Re-link the attachments list by looking up each source attachment in
         // the card map. preserves: AttachedTo → Attachments mirror.
         State.AttachmentList.Clear();
-        foreach (var attached in sp.Attachments)
+        foreach (var attached in sp.RetainedAttachments)
         {
             if (cards.TryGetValue(attached.InstanceId, out var clonedAttached))
             {
@@ -757,7 +769,7 @@ public class Permanent : Card
         if (from != ZoneType.Battlefield)
         {
             // CR 303.4a — a resolving Aura keeps its target.
-            if (was is not null) Unlink(was, keepsHost: State.AttachedTo is not null);
+            if (was is not null) Unlink(was, keepsHost: RetainedAttachedTo is not null);
             NameAgainOnItsHost();
             // CR 717.2a — a Class enters as a level-1 Class.
             if (to == ZoneType.Battlefield) ClassState?.ResetToLevelOne();
@@ -789,7 +801,7 @@ public class Permanent : Card
     /// now.</summary>
     internal void NameAgainOnItsHost()
     {
-        if (State.AttachedTo is not { } host) return;
+        if (RetainedAttachedTo is not { } host) return;
         host.State.ForgetAttachment(this);
         host.State.AttachmentList.Add(TrackedObject.Of(this)!);
     }
@@ -802,14 +814,14 @@ public class Permanent : Card
     // 704.5n).
     private void Unlink(PermanentState was, bool keepsHost)
     {
-        if (!keepsHost && was.AttachedTo is { } host)
+        if (!keepsHost && was.RetainedEnchanted is Permanent host)
         {
             host.State.ForgetAttachment(this);
             ActiveEffects?.BumpGeneration();
             host.ActiveEffects?.BumpGeneration();
         }
 
-        foreach (var attached in was.Attachments) attached.ActiveEffects?.BumpGeneration();
+        foreach (var attached in was.RetainedAttachments) attached.ActiveEffects?.BumpGeneration();
     }
 
     /// <summary>What a permanent was on the pre-event battlefield (CR 603.10a, 608.2h).</summary>
@@ -829,6 +841,21 @@ public class Permanent : Card
         var damage = ActiveEffects?.DamageCharacteristicsOf(this, values, manaValue)
             ?? new(values.Types, values.Subtypes, values.Supertypes, values.Colors, manaValue);
         return new(CurrentCreatureBody(), copiable, CardNames.Current(this), Effects.DamageKeywords.Of(this), damage);
+    }
+
+    // CR 608.2h, 702.26b. Freeze the object while it still contributes to the board.
+    internal ObjectSnapshot CapturePhaseOut()
+    {
+        var departure = ReadDeparture();
+        var status = State.CopyInPlace(this);
+        status.Counters.InvalidateCharacteristics = null;
+        status.Counters.OnMutated = null;
+        status.Power = departure.Body.Power;
+        status.Toughness = departure.Body.Toughness;
+        status.EndLinks(State.ReadDepartureLinks());
+        return new ObjectSnapshot(Ref, this, ZoneType.Battlefield, ZoneType.Battlefield, status, CastOfThisObject.Copy(),
+            ChoicesMade?.Copy(), Controller, departure.Copiable, departure.Names, departure.DamageKeywords,
+            departure.DamageCharacteristics, castSpellPower: null);
     }
 
     // Rules 603.10a, 608.2h: all members of a simultaneous move see the same pre-event battlefield.

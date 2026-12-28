@@ -7,8 +7,8 @@ namespace Majik.Core.Effects;
 /// CR 611.3 — the continuous effect of an object's static ability ("as long
 /// as", "equipped creature gets", lords, anthems, delirium and threshold
 /// bonuses). Such an effect is not "created" and does not end when it stops
-/// applying: CR 611.3a, it applies while its source is in the ability's
-/// functioning zone and any stated condition is true. <see cref="ContinuousEffect.IsActive"/>
+/// applying: CR 611.3a, it applies while its source is present in the ability's
+/// functioning zone and any stated condition is true (CR 702.26b). <see cref="ContinuousEffect.IsActive"/>
 /// says whether it applies now; <see cref="HasEnded"/> says whether it is over
 /// for good, which is all <see cref="ContinuousEffectsService.Prune"/> drops.
 ///
@@ -64,6 +64,7 @@ public abstract class StaticAbilityEffect : ContinuousEffect
         if (IsActive()) return false;
         var source = StaticSource;
         if (source is null) return true;
+        // CR 702.26d. Check the actual zone here so a paused effect keeps its stamp.
         if (source.Zone == StaticSourceZone) return false;
         if (source.IsToken) return true;
         return _sourceInZoneWhenRegistered;

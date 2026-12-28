@@ -3,9 +3,11 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -75,6 +77,19 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         var linked = Assert.IsType<TriggerProgram.FrameProgram>(copyTrigger.Program);
         frames.TryAdd(linked.Frame.When.GetType().Name, 1);
         await CheckProgram(game, copier, copyTrigger, linked, "linked as-enters subtype choice");
+
+        // The self-cast line is ready ahead of the Equipment that prints it.
+        var selfCast = new TriggeredAbilityDef(new TriggerDef.SelfCast(),
+            new EffectDef.CopySpell(new SpellCopySubject.TriggeringCast(), SpellCopyTargetPolicy.Keep))
+        {
+            FunctionsIn = ZoneType.Stack,
+        };
+        var relic = (Card)DefinitionBuild.Build(
+            CardDefinition.Artifact("Fixture Self-Cast Copy", "{0}").WithAbility(selfCast).Build(), game.Alice);
+        var selfTrigger = Assert.Single(Triggers(relic));
+        var selfProgram = Assert.IsType<TriggerProgram.FrameProgram>(selfTrigger.Program);
+        frames.TryAdd(selfProgram.Frame.When.GetType().Name, 1);
+        await CheckProgram(game, relic, selfTrigger, selfProgram, "copy the source's own committed cast");
 
         foreach (var (shape, count) in frames) output.WriteLine($"[FRAMES] {shape}: {count}");
         output.WriteLine($"[FRAMES] {seen} cards, {frames.Values.Sum()} frames");

@@ -142,5 +142,5 @@ internal sealed class BoundDuration(
             : !effect.ChangesCharacteristics || effect.Layer > Layer.Control) == true;
 
     private static Card? OnBattlefield(TrackedObject? tracked) =>
-        tracked?.Current is { Zone: ZoneType.Battlefield } card ? card : null;
+        tracked?.Current is { IsPresentOnBattlefield: true } card ? card : null;
 }

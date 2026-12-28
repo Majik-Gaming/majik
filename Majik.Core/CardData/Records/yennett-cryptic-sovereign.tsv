@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yennett, Cryptic Sovereign	hash	5207ae958c92b060	
+Yennett, Cryptic Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U}{B} Legendary Creature — Sphinx 3/5
+Yennett, Cryptic Sovereign	1	family:combat-keyword(flying;vigilance;menace)	Flying, vigilance, menace
+Yennett, Cryptic Sovereign	2	family:triggered(watched-event;Whenever ~ attacks^ reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it^ draw a card.)	Whenever Yennett attacks, reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it, draw a card.
