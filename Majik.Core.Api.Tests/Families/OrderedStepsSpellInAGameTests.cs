@@ -75,7 +75,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Spectral Reserves", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain",
             "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Swell of Growth",
             "Syphon Essence", "Syphon Fuel", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
-            "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Time Wipe",
+            "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch",
             "Vanquish the Foul", "Vicious Hunger", "Violet Pall", "Void Helix", "Voyage Home",

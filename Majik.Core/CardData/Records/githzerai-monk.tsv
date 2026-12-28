@@ -1,0 +1,6 @@
+card	line	proved by	text
+Githzerai Monk	hash	b094f94e78849dac	
+Githzerai Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Gith Monk 3/2
+Githzerai Monk	1	family:flash(this)	Flash
+Githzerai Monk	2	family:combat-keyword(flying)	Flying
+Githzerai Monk	3	family:triggered(watched-event;Psychic Defense — When ~ enters^ tap all creatures you don't control.)	Psychic Defense — When this creature enters, tap all creatures you don't control.

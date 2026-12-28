@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData;
 /// gain-control-of-nonland-permanent-with-mv-≤-1).
 ///
 /// Tests exercise the EffectFactory directly with crafted
-/// <see cref="ChosenSpellParams"/>, mirroring CrypticCommandTests.
+/// <see cref="ChosenSpellParams"/> to exercise the announced mode.
 /// </summary>
 public class ArchmagesCharmTests
 {

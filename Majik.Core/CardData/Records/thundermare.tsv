@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thundermare	hash	a8465bc040bf6e1f	
+Thundermare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Elemental Horse 5/5
+Thundermare	1	family:combat-keyword(haste)	Haste
+Thundermare	2	family:triggered(watched-event;When ~ enters^ tap all other creatures.)	When this creature enters, tap all other creatures.

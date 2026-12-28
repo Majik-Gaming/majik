@@ -144,6 +144,7 @@ public static partial class CastJudge
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
+        if (GroupTapPolicy.HoldsSpell(game, card, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback
             && !OpensOwnManaFlashback(game, card, alternative, free)) return false;
@@ -162,6 +163,10 @@ public static partial class CastJudge
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
             && !OnlyReachesTheWrongSide(definition, card, game);
     }
+
+    /// <summary>Hold a standalone group tap until it can change combat.</summary>
+    public static bool WaitsToTapAGroup(GameContext game, ICard card, SpellDefinition definition) =>
+        GroupTapPolicy.HoldsSpell(game, card, definition);
 
     /// <summary>CR 702.88a. Credit the chance of one more useful cast when comparing hand casts.
     /// The offer itself is judged again in the upkeep position.</summary>

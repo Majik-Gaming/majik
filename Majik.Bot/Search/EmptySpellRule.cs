@@ -54,6 +54,7 @@ internal static class EmptySpellRule
         var fixedX = freeX ?? (free && alternative is null ? 0 : null);
         if (announced is not null && !CastJudge.HasPayableAim(ctx, card, announced, alternative, additional, fixedX,
             withoutPayingManaCost: free && alternative is null)) return true;
+        if (announced is not null && CastJudge.WaitsToTapAGroup(ctx, card, announced)) return true;
         // A modal spell is judged mode by mode, by the judge its modes are then chosen by (CR 601.2b, 700.2).
         return announced is { Effect: EffectDef.Modal } modal
             ? !ModeJudge.Worthwhile(ctx, self, card, modal,
