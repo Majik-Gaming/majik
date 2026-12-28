@@ -128,6 +128,21 @@ public sealed class AttackProtectionBotsInAGameTests
         Assert.Equal(lasts ? 1 : 0, declarations.Count);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotsKeepABlockerForACreatureThatIsTappedNow(bool client)
+    {
+        var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Wastes", 5)]);
+        using var game = new TestGame(deck with { Life = 3 }, deck, deck, dave: deck);
+        ((Permanent)game.Place(game.Bob, "Hill Giant")).Tap();
+        ((Permanent)game.Place(game.Alice, "Giant Spider")).ClearSummoningSickness();
+        game.SetAgent(game.Alice, Bot(game.Alice, client));
+        var declarations = game.Record<CreatureAttacksEvent>();
+        await game.PlayOnAsync(game.Alice, 5, 5);
+        Assert.Empty(declarations);
+    }
+
     private static IPlayerAgent Bot(Player player, bool client) => client
         ? new BotPlayerAgent(player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 37))
         : new HeuristicBotAgent();

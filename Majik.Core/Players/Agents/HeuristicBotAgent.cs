@@ -1467,7 +1467,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         {
             // Need at least one blocker per opp attacker that we can't
             // afford to let through. Greedy: pair our biggest survivors
-            // with their biggest attackers.
+            // with their biggest attackers. One that is tapped now untaps
+            // before it attacks (CR 502.3).
             var theirAttackersBySize = theirs
                 .OrderByDescending(c => c.CombatDamagePower()).ToList();
             var ourSurvivorsBySize = eligibleAttackers
