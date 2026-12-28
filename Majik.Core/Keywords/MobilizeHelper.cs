@@ -68,12 +68,12 @@ public static class MobilizeHelper
         ResolutionContext ctx, Permanent source, int count, TriggerManager? triggers)
     {
         // CR 109.5, 603.3a: the controller of the resolving trigger; the delayed
-        // sacrifice it makes takes the same player (CR 603.7d).
+        // sacrifice it makes takes the same player (CR 603.7e).
         var controller = ctx.You(source);
         var tokens = await EntersAttacking.CreateTokensAsync(ctx, controller, WarriorTokenSpec, count)
             .ConfigureAwait(false);
         if (triggers is not null)
-            SacrificeAtNextEndStep(source, controller, tokens, triggers);
+            SacrificeAtNextEndStep(source, controller, tokens, triggers, ctx);
     }
 
     /// <summary>
@@ -85,19 +85,14 @@ public static class MobilizeHelper
         Player controller,
         IReadOnlyList<Permanent> tokens,
         TriggerManager triggers) =>
-        AtNextEndStep(source, controller, tokens, triggers, "sacrifice", async (created, rc) =>
-        {
-            var you = rc.YouOf(controller);
-            var leaving = new List<ICard>();
-            foreach (var token in tokens)
-            {
-                // CR 701.21a — a player sacrifices only what they control.
-                if (!created.Names(token)) continue;
-                if (!token.IsPresentOnBattlefield || !ReferenceEquals(token.Controller, you)) continue;
-                leaving.Add(token);
-            }
-            await Fx.SacrificeAsync(leaving, rc).ConfigureAwait(false);
-        });
+        SacrificeAtNextEndStep(source, controller, tokens, triggers, ResolutionContext.For(controller, null, null, null));
+
+    internal static void SacrificeAtNextEndStep(ICard source, Player controller, IReadOnlyList<Permanent> tokens,
+        TriggerManager triggers, ResolutionContext context)
+    {
+        if (tokens.Count == 0) return;
+        NextEndStep.Sacrifice(context, source, controller, About.Objects(tokens), triggers);
+    }
 
     /// <summary>
     /// CR 603.7 — delayed one-shot: exile <paramref name="tokens"/> at the

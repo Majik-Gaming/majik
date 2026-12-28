@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Simulation;
 
@@ -16,7 +17,11 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => Entry.Intent;
         internal override TriggerOffer EventAmountNeeds => Entry.EventAmountNeeds;
-        internal override Func<GameContext, object, bool> WouldChangeSource => Entry.WouldChangeSource;
+        internal override Func<GameContext, object, bool> WouldChangeSource => Delayed is EntrantAtNextEndStep.Sacrifice
+            ? (game, _) => HandEntryPolicy.Best(Entry.Eligible(game.Self, (Entry.MaximumManaValue as QuantityDef.Fixed)?.Value),
+                optional: true, counters: null, untappedHaste: Entry.HasteDuration is not null && !Entry.EntersTapped,
+                delayed: Delayed) is not null
+            : Entry.WouldChangeSource;
 
         // At resolution this instruction performs the entry. Any reflexive draw has its own stack object.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
@@ -35,14 +40,14 @@ public abstract partial record EffectDef
         {
             if (context.SourceCard is not { } source) return;
             var resolution = context.Resolution;
-            if (await Entry.ResolveWithEntrant(context, temporary: Delayed.RemovesEntrant).ConfigureAwait(false) is { } entrant)
+            if (await Entry.ResolveWithEntrant(context, Delayed).ConfigureAwait(false) is { } entrant)
                 NextEndStep.ForEntrant(resolution, source, entrant, Delayed);
         }
     }
 }
 
 /// <summary>The instruction of a delayed ability about the object put onto the battlefield (CR 603.7c).</summary>
-public abstract record EntrantAtNextEndStep : IDefinitionData
+public abstract partial record EntrantAtNextEndStep : IDefinitionData
 {
     private protected EntrantAtNextEndStep() { }
 

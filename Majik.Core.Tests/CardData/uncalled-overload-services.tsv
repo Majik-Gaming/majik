@@ -630,8 +630,6 @@ Sliver Legion	Players	Factory:owner/name/args	-	effect:SliverLegionAnthemEffect
 Slogurk, the Overslime	TriggerManager	Factory:owner/name/args	-	-
 Slogurk, the Overslime	ZoneService	Factory:owner/name/args	-	-
 Smuggler's Copter	TriggerManager	Factory:owner/name/args	-	-
-Sneak Attack	TriggerManager	Factory:owner/name/args	-	-
-Sneak Attack	ZoneService	Factory:owner/name/args	-	-
 Soaring Thought-Thief	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Soaring Thought-Thief	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Solemn Simulacrum	TriggerManager	Factory:owner/name/args	-	-

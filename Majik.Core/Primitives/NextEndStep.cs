@@ -26,9 +26,28 @@ internal static class NextEndStep
         if (!controller.IsInGame) return;
         var triggers = ResolvingGame.Triggers(ctx, null)
             ?? throw new InvalidOperationException("Creating a delayed hand entry rider requires a resolving game.");
-        var program = instruction.Program(LogicalClockScope.Current.NextTimestamp());
-        var operands = DelayedObjectOperands.Capture(ctx, source, About.Objects(entrant));
-        triggers.RegisterDelayed(program.Build(operands, controller, identity: null));
+        Register(ctx, source, controller, About.Objects(entrant),
+            instruction.Program(LogicalClockScope.Current.NextTimestamp()), triggers);
+    }
+
+    // CR 603.7c–e, 800.4d: one delayed ability holds this batch and the resolving ability's controller.
+    internal static void Sacrifice(ResolutionContext ctx, ICard source, Player controller, About about, TriggerManager triggers)
+    {
+        if (!controller.IsInGame || about.Named.Count == 0) return;
+        Register(ctx, source, controller, about,
+            new TriggerProgram.NextEndStepSacrificeProgram(LogicalClockScope.Current.NextTimestamp()), triggers);
+    }
+
+    private static void Register(ResolutionContext ctx, ICard source, Player controller, About about,
+        TriggerProgram.NextEndStepProgram program, TriggerManager triggers) =>
+        triggers.RegisterDelayed(program.Build(DelayedObjectOperands.Capture(ctx, source, about), controller, identity: null));
+
+    // CR 400.7, 603.7c, 701.21a, 702.26b: Fx checks control and sacrifices the still-present objects together.
+    internal static async ValueTask SacrificeTracked(About about, ResolutionContext ctx)
+    {
+        var present = about.StillThere.Where(static card => card.IsPresentOnBattlefield).ToArray();
+        if (present.Length > 0)
+            await Fx.SacrificeAsync(present, ctx).ConfigureAwait(false);
     }
 
     // CR 400.3, 400.7, 603.7c, 702.26b: a change of control leaves the operand intact.

@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   it guards the battlefield-zone check at fire time so a copy that has
 ///   already left the battlefield (bounce / destroy) is not yanked from
 ///   elsewhere. Same sacrifice shape as
-///   <see cref="SneakAttackFactory"/>'s delayed end-step sac.
+///   Sneak Attack's delayed end-step sac.
 /// - <b>Unearth {1}{R} (CR 702.84)</b>: a graveyard-activated, sorcery-speed
 ///   <see cref="ActivatedAbility"/> with a {1}{R} <see cref="ManaCostCost"/>.
 ///   On resolution it returns this card from its owner's graveyard to the
@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   creature at the beginning of the next end step. Same graveyard-return
 ///   activated-ability shape as <see cref="SqueeDubiousMonarchFactory"/> /
 ///   <see cref="PriestOfFellRitesFactory"/>; same delayed end-step pattern
-///   as <see cref="SneakAttackFactory"/>, but the unearth rider <b>exiles</b>
+///   as Sneak Attack, but the unearth rider <b>exiles</b>
 ///   (CR 702.84a) rather than sacrifices.
 ///
 /// ## Deferred (v1 gaps — mirror the existing unearth-style factories)

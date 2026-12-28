@@ -24,8 +24,8 @@ public static class HandEntryPolicy
     public static bool Asks(BotIntent intent) => intent.HasAny(BotIntent.CheatIntoPlay);
 
     internal static IReadOnlyList<ICard> WithEntryPreview(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste = false, bool temporary = false) =>
-        temporary ? new TemporaryChoices(cards, counters, untappedHaste)
+        bool untappedHaste = false, EntrantAtNextEndStep? delayed = null) =>
+        delayed?.RemovesEntrant == true ? new TemporaryChoices(cards, counters, untappedHaste, delayed)
         : untappedHaste ? new HasteChoices(cards, counters)
         : counters is null ? cards : new EntryChoices(cards, counters);
 
@@ -43,9 +43,10 @@ public static class HandEntryPolicy
         : EntryChoices(cards, counters);
 
     internal sealed class TemporaryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste) : EntryChoices(cards, counters)
+        bool untappedHaste, EntrantAtNextEndStep delayed) : EntryChoices(cards, counters)
     {
         internal bool UntappedHaste { get; } = untappedHaste;
+        internal EntrantAtNextEndStep Delayed { get; } = delayed;
     }
 
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
@@ -54,8 +55,10 @@ public static class HandEntryPolicy
         Best(candidates, optional, counters: null);
 
     internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste = false, bool temporary = false)
+        bool untappedHaste = false, EntrantAtNextEndStep? delayed = null)
     {
+        var temporary = delayed?.RemovesEntrant == true;
+        var sacrificed = delayed is EntrantAtNextEndStep.Sacrifice;
         ManaTypes? missing = null;
         bool? attack = null;
         ICard? best = null, bestFixingLand = null;
@@ -69,7 +72,11 @@ public static class HandEntryPolicy
                 // A temporary entrant is valued for its entry and what it can do before it leaves.
                 value = temporary ? 0 : value - SacrificeTradePolicy.CardValue(permanent);
                 value += EntryReturnPolicy.ImmediateEntryValue(permanent, owner, includeDraws: temporary);
-                if (untappedHaste)
+                if (sacrificed && owner.Game is { } game && game.CurrentStep?.IsMain() == true
+                    && ReferenceEquals(game.Services.Effects.ActivePlayer, owner) && permanent.PrintedLoyalty is { } loyalty
+                    && permanent.Abilities.OfType<LoyaltyAbility>().Any(ability => ability.LoyaltyChange >= -loyalty))
+                    value += 3;
+                if (untappedHaste || sacrificed && permanent.HasEffectiveKeyword("Haste"))
                 {
                     attack ??= HasAnOpenAttack(owner);
                     if (permanent.IsEffectivelyCreature() && !permanent.HasEffectiveKeyword("Defender") && attack.Value)
@@ -78,6 +85,8 @@ public static class HandEntryPolicy
                         value += 2;
                 }
             }
+            // A sacrificed card with no benefit before the end step is better kept in hand.
+            if (sacrificed && value <= 0) continue;
             if (value > bestValue) (best, bestValue) = (card, value);
             if (card is not { Zone: ZoneType.Hand, Owner: { } chooser }
                 || !CurrentCharacteristics.HasType(card, CardType.Land)) continue;
