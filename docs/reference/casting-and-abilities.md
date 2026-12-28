@@ -342,6 +342,15 @@ damage, with the ability's source dealing it through the damage funnel
 
 **State triggers (CR 603.8, 122.1).** "When there are N or more [word] counters on [source]" and "When [source] has N or more [word] counters on it" are `TriggerDef.SelfCounterState`. The trigger manager checks it with state-based actions, so counters paid as a cost put the trigger above the activation. It does not trigger again while a firing for the same object waits or is on the stack; a countered firing triggers again if the counters are still there, and a source that left and returned is a new object (CR 400.7). "Exile it. If you do, ..." is `EffectDef.IfYouDo`: the second instruction is done only if the source left the battlefield by the first (CR 608.2c). It is a row of its own events (`SelfCounterStateRow`), which claims the life gain. It is no event row of the product: an instruction that leaves the counters as they were would trigger it again without end, so each other instruction needs its own games.
 
+### Draw replacements
+
+A draw instruction settles count replacements before processing its individual draws. The drawing player orders
+the applicable single-draw replacements and answers any optional offer before the library card is seen.
+A substitute instruction finishes before the next draw. Its own draws inherit the replacements already
+considered for that event, and the next original draw starts with only the count replacement history.
+Only an actual draw updates the turn count, publishes its event and returns a card to the original instruction
+(CR 121.2, 121.6, 614.5–6, 616.1).
+
 ### Draw triggers
 
 "Whenever you, an opponent or a player draws a card", and the second to fifth card each turn, are `TriggerDef.PlayerDraws` and one event row of the trigger product. There is one `CardDrawnEvent` for each card (CR 121.2). Its `Ordinal` is the card's number in the drawer's turn: match that, not the player's live count, which has moved on when a match is held back.

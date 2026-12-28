@@ -25,7 +25,7 @@ namespace Majik.Core.Abilities;
 /// or a captured-null <see cref="GameContext"/>.
 /// </para>
 /// </summary>
-public sealed record ResolutionContext(
+public record ResolutionContext(
     Player Controller,
     IPlayerAgent? Agent,
     GameContext? Game,
@@ -62,6 +62,28 @@ public sealed record ResolutionContext(
 
         public bool IsSeated(Player player) => For(player).IsSeated(player);
     }
+
+    /// <summary>CR 614.5. Only an instruction substituting for a draw (and its children) carries these identities.</summary>
+    internal ImmutableArray<object> DrawReplacementHistory =>
+        this is ReplacedDraw draw ? draw.History : [];
+
+    internal ResolutionContext WithDrawReplacementHistory(ImmutableArray<object> history) => new ReplacedDraw(this, history);
+
+    private sealed record ReplacedDraw : ResolutionContext
+    {
+        internal ReplacedDraw(ResolutionContext context, ImmutableArray<object> history) : base(context) =>
+            History = history;
+
+        internal ImmutableArray<object> History { get; }
+    }
+
+    internal ResolutionContext ForDrawReplacement(Player controller, Permanent source) =>
+        For(controller, agent: null, Game?.AsSeenBy(controller), chosenTargets: null, Ct, source, sourceCard: source)
+            .WithDrawReplacementHistory(DrawReplacementHistory) with
+        {
+            PaymentDecisions = Decisions,
+            SourceObject = source.Ref,
+        };
 
     internal Layers.DurationHistory? SourceHistory { get; init; }
     internal Layers.DurationHistory? ResolutionHistory { get; init; }
