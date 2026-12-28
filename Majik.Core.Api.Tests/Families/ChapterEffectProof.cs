@@ -38,6 +38,7 @@ internal abstract partial class ChapterEffectProof
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
         EffectDef.OpponentsSacrifice sacrifice => new OpponentSacrifices(sacrifice, frame.Chapters.Count, scene),
         EffectDef.MayPutFromHand => new ConditionalHandEntry(scene),
+        EffectDef.PutCounters => new BoundedChapterCounters(frame, scene),
         _ => throw new NotSupportedException($"No chapter proof for {frame.Effect?.GetType().Name}."),
     };
 

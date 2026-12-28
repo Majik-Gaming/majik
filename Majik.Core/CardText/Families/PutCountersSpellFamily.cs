@@ -25,7 +25,8 @@ public sealed class PutCountersSpellFamily : SpellLineFamily
     protected override bool ReadsInsetFaces => true;
 
     private protected override bool Candidate(string paragraph) =>
-        paragraph.StartsWith(Verb, StringComparison.Ordinal) && paragraph.Contains("+1/+1 counter", StringComparison.Ordinal);
+        paragraph.StartsWith("Support ", StringComparison.Ordinal)
+        || paragraph.StartsWith(Verb, StringComparison.Ordinal) && paragraph.Contains("+1/+1 counter", StringComparison.Ordinal);
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
         grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, words);
@@ -43,11 +44,13 @@ public sealed class PutCountersSpellFamily : SpellLineFamily
     private protected override string PartitionOfFrame(SpellDef spell) => "";
 
     private protected override string Parameters(string partition, SpellDef spell, string words) =>
-        $"{DefinitionLiterals.Number(((EffectDef.PutCounters)spell.Effect).Count)};"
-        + words[(words.IndexOf(On, StringComparison.Ordinal) + On.Length)..];
+        spell.Effect is EffectDef.PutCounters { IsSupport: true } ? words
+        : $"{DefinitionLiterals.Number(((EffectDef.PutCounters)spell.Effect).Count)};"
+            + words[(words.IndexOf(On, StringComparison.Ordinal) + On.Length)..];
 
     private protected override string? Instruction(LineReading reading) =>
-        reading.Parameters.Split(';') is [var number, var recipient]
+        reading.Parameters.StartsWith(SupportCounters.Prefix, StringComparison.Ordinal) ? reading.Parameters
+        : reading.Parameters.Split(';') is [var number, var recipient]
         && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
         && number == DefinitionLiterals.Number(count)
         && PutCountersEffectFamily.PrintCounter(CounterType.PlusOnePlusOne, count, onSource: false) is { } counters

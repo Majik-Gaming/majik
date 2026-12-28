@@ -440,12 +440,13 @@ public sealed class SpellParagraphsInAGameTests
             });
         }
 
-        if (instruction == CounterOnTarget)
+        if (CounterTargets(instruction) is { } maximum)
         {
             var creatures = game.Players.Select(p => (Permanent)game.Place(p, "Hill Giant")).ToList();
             foreach (var player in game.Players) game.Place(player, "Mind Stone");
-            return new([creatures[^1]], [.. creatures], () => Counters(creatures[^1]) > 0, spells =>
-                creatures.Select(Counters).Should().Equal(creatures.Select(c => c == creatures[^1] ? spells : 0)), TargetsStay: true);
+            var chosen = creatures.TakeLast(maximum).ToArray();
+            return new([.. chosen], [.. creatures], () => chosen.All(creature => Counters(creature) > 0), spells =>
+                creatures.Select(Counters).Should().Equal(creatures.Select(c => chosen.Contains(c) ? spells : 0)), TargetsStay: true);
         }
 
         if (new DamageToAnyTargetFamily().Read(row, instruction) is { } damage)
@@ -495,6 +496,12 @@ public sealed class SpellParagraphsInAGameTests
 
     private static bool ReturnsWhatItExiles(string instruction) =>
         instruction.StartsWith("Exile ", StringComparison.Ordinal) && instruction.Contains(" to the battlefield", StringComparison.Ordinal);
+
+    private static int? CounterTargets(string instruction) =>
+        instruction == CounterOnTarget ? 1
+        : instruction.StartsWith("Support ", StringComparison.Ordinal) && instruction.EndsWith('.')
+            && int.TryParse(instruction.AsSpan("Support ".Length, instruction.Length - "Support ".Length - 1), out var count)
+            ? count : null;
 
     private static int Counters(Permanent permanent) => permanent.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne);
 
