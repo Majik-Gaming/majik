@@ -106,30 +106,28 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             if (!yes) return [];
         }
 
-        var chosen = await LibrarySearch.ChooseZonesAsync(searchCtx, searcher, Zones).ConfigureAwait(false);
-        if (searcher.HasLost) return [];
-        var searchesLibrary = (chosen & SearchZones.Library) != 0;
-        var searchesGraveyard = (chosen & SearchZones.Graveyard) != 0;
-        var libraryLimit = searchesLibrary
+        // CR 608.2d: a library this player can't search is no choice, so what is left of the search is made (CR 609.3).
+        var libraryLimit = (Zones & SearchZones.Library) != 0
             ? searcher.Game?.Services.Effects.LibrarySearchLimit(searcher)
             : null;
-        searchesLibrary &= libraryLimit != 0;
-        var library = searchesLibrary ? searcher.Zones.Library.CardsView : [];
-        var graveyard = searchesGraveyard ? searcher.Zones.Graveyard.CardsView : [];
-        IReadOnlyList<ICard>? shown = searchesGraveyard || libraryLimit.HasValue
-            ? [.. library.Take(libraryLimit ?? int.MaxValue), .. graveyard]
-            : null;
-        if (!searchesLibrary && !searchesGraveyard)
+        var available = libraryLimit == 0 ? Zones & ~SearchZones.Library : Zones;
+        if (available == 0)
         {
             if (!ConditionalShuffle)
                 LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");
             return [];
         }
+        var chosen = await LibrarySearch.ChooseZonesAsync(searchCtx, searcher, available).ConfigureAwait(false);
+        if (searcher.HasLost) return [];
+        var searchesLibrary = (chosen & SearchZones.Library) != 0;
+        var searchesGraveyard = (chosen & SearchZones.Graveyard) != 0;
+        var library = searchesLibrary ? searcher.Zones.Library.CardsView : [];
+        var graveyard = searchesGraveyard ? searcher.Zones.Graveyard.CardsView : [];
+        IReadOnlyList<ICard>? shown = searchesGraveyard || libraryLimit.HasValue
+            ? [.. library.Take(libraryLimit ?? int.MaxValue), .. graveyard]
+            : null;
         if (Zones != SearchZones.Library)
-        {
-            var searched = searchesLibrary ? chosen : SearchZones.Graveyard;
-            EventBusRegistry.Get(searcher)?.Publish(new ZonesSearchedEvent(searcher, searched));
-        }
+            EventBusRegistry.Get(searcher)?.Publish(new ZonesSearchedEvent(searcher, chosen));
 
         var candidates = (shown ?? library).Where(Finds).ToList();
         var found = new List<ICard>(Count);

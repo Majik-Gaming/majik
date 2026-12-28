@@ -280,6 +280,14 @@ public sealed class QualifiedSearchBoundaryTests
         game.Game.Commanders.IsCommander(commander).Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("a card named Mind Stone", true)]
+    [InlineData("a card named Mind Stone or a card named Sol Ring", false)]
+    [InlineData("a card named Mind Stone or an artifact card", false)]
+    public void WordsAfterTheNameAreNotTakenForPartOfIt(string sought, bool reads) =>
+        (QualifiedSearchWords.Read($"search your library and/or graveyard for {sought}, reveal it, and put it into your hand, then shuffle")
+            is not null).Should().Be(reads);
+
     private static Card MakeSpell(TestGame game, EffectDef.SearchForLands search) =>
         game.Place(game.Alice, (Card)DefinitionBuild.Build(CardDefinition.Sorcery("Fixture Search", "{0}")
             .Spell(static _ => { }, search).Build(), game.Alice), ZoneType.Hand);

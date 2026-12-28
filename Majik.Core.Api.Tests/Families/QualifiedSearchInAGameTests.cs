@@ -132,7 +132,8 @@ public sealed class QualifiedSearchInAGameTests
         if (libraryLimit >= 0) game.Services.Effects.Register(RuleEffects.LimitLibrarySearch(blocker, libraryLimit));
         var shuffles = game.Record<LibraryShuffledEvent>();
         var reveals = game.Record<CardRevealedEvent>();
-        game.Script(game.Alice).QueueMode(0);
+        // CR 608.2d: a library that can't be searched isn't offered, so nobody can name it and find nothing.
+        game.Script(game.Alice).QueueMode(libraryLimit == 0 ? 1 : 0);
         game.Script(game.Alice).QueueLibraryPick(offered =>
         {
             offered.Should().NotContain(card => card.Name == "Tropical Island");

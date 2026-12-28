@@ -115,8 +115,9 @@ internal static class QualifiedSearchWords
             ? ObjectFilter.Is(subtype) : null;
     }
 
+    // No card name holds the word "card": such words go on to describe another card ("named X or a card named Y").
     private static ObjectFilter? ReadName(ReadOnlySpan<char> name) =>
-        name.IsEmpty || !name.SequenceEqual(name.Trim()) ? null : ObjectFilter.Named(name.ToString());
+        name.IsEmpty || !name.SequenceEqual(name.Trim()) || name.Contains(" card", StringComparison.Ordinal) ? null : ObjectFilter.Named(name.ToString());
 
     internal static string? Quality(ObjectFilter filter) => filter switch
     {
