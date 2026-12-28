@@ -209,7 +209,7 @@ public sealed partial class TriggeringCastPaymentInAGameTests
         using var game = CastWithTargetsInAGameTests.Table(2);
         game.SetTurn(game.Alice);
         var when = new TriggerDef.SpellCast(TriggerPlayer.You, null, null,
-            TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount);
+            new TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount());
         PlaceWatcher(game, new TriggeredAbilityDef(when, new EffectDef.Sequence(Seq.Of<EffectDef>(
             new EffectDef.Draw(new QuantityDef.TriggeringCastTargetCount()),
             new EffectDef.Draw(new QuantityDef.TriggeringCastManaSpent())))));

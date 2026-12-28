@@ -395,7 +395,7 @@ public static class Triggers
 
     // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
     internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal,
-        TriggerDef.SpellCast.AnnouncedTargetTest targets = TriggerDef.SpellCast.AnnouncedTargetTest.None) =>
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
             ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && MatchesCast(e, ability, filter, atOrdinal, targets));
 
@@ -406,7 +406,7 @@ public static class Triggers
 
     // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a qualifying spell.
     internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal,
-        TriggerDef.SpellCast.AnnouncedTargetTest targets = TriggerDef.SpellCast.AnnouncedTargetTest.None) =>
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
             var you = You(ability, builtFor);
@@ -432,26 +432,26 @@ public static class Triggers
     public static ITriggerCondition OnSpellCast() => OnSpellCast(null, null);
 
     internal static ITriggerCondition OnSpellCast(CostSpellFilter? filter, Func<Player, bool>? atOrdinal,
-        TriggerDef.SpellCast.AnnouncedTargetTest targets = TriggerDef.SpellCast.AnnouncedTargetTest.None) =>
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) => MatchOtherCast(e, ability, filter, atOrdinal, targets));
 
     private static bool MatchesCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter,
-        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest targets)
+        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest? targets)
     {
         if (atOrdinal is not null && !atOrdinal(cast.Spell.Controller)
             || filter is not null && !CastMatches(cast.Spell.Card, filter)) return false;
-        if (targets == TriggerDef.SpellCast.AnnouncedTargetTest.None) return true;
+        if (targets is null or TriggerDef.SpellCast.AnnouncedTargetTest.None) return true;
+        if (cast.Spell is not Spells.Spell spell || spell.ChosenTargets.Count == 0) return false;
+        if (targets is TriggerDef.SpellCast.AnnouncedTargetTest.Matching matching)
+            return matching.Matches(spell, ability.Source as Permanent, You(ability, spell.Controller));
 
-        // CR 115.3, 115.9a, 601.2c: each announced occurrence counts, even across clauses or chosen modes.
-        if (cast.Spell is not Spells.Spell spell) return false;
-        var count = spell.ChosenTargets.Count;
-        if (count == 0) return false;
-        (ability as TriggeredAbility)?.SetTriggeringAmount(count);
+        // CR 115.9a: each announced occurrence counts, even across clauses or chosen modes.
+        (ability as TriggeredAbility)?.SetTriggeringAmount(spell.ChosenTargets.Count);
         return true;
     }
 
     private static bool MatchOtherCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter,
-        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest targets)
+        Func<Player, bool>? atOrdinal, TriggerDef.SpellCast.AnnouncedTargetTest? targets)
     {
         if (!MatchesCast(cast, ability, filter, atOrdinal, targets)) return false;
         if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(cast.Spell.Controller);

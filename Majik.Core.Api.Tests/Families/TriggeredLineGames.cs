@@ -246,7 +246,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever you expend \d+"
         + @"|" + LifeGainEventGame.Head
         + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
-        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets)?"
+        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets| that targets [^,]+)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
@@ -683,6 +683,7 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bartifact\b(?! creature)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\benchantment\b(?! creature)")) ok &= p.HasType(CardType.Enchantment);
         if (Take(@"\benchanted creature or enchantment creature\b")) ok &= p.HasType(CardType.Creature) && p.HasType(CardType.Enchantment);
+        if (Take(@"\benchantment (?=creature\b)")) ok &= p.HasType(CardType.Enchantment);
         if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature) || p.GetEffectiveSubtypes().Contains(CardSubtype.Vehicle);
         if (Regex.Match(rest, @"\bthat's an? (\w+) or an? (\w+)\b") is { Success: true } either)
         {
@@ -756,7 +757,9 @@ internal static partial class TriggeredLineGames
         if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is { Aims: true }
             || count > 1 || Regex.IsMatch(filter, @"\btoken\b"))
         {
-            var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
+            var enchantmentCreature = filter.Contains("enchantment creature", StringComparison.Ordinal);
+            var first = Gallery(board.Game!, board.Yours[0].Controller!, enchantmentCreature);
+            var second = Gallery(board.Game!, board.Theirs[0].Controller!, enchantmentCreature);
             pool = [.. pool, .. yours ? first : second];
         }
         var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray(), defender))
@@ -846,7 +849,7 @@ internal static partial class TriggeredLineGames
         string.Join(", ", permanents.Select(p => p.Name).Order(StringComparer.Ordinal));
 
     // The Aura is on a creature of its owner, or it would not stay (CR 704.5m).
-    private static Permanent[] Gallery(TestGame game, Player owner)
+    private static Permanent[] Gallery(TestGame game, Player owner, bool enchantmentCreature = false)
     {
         var made = new List<Permanent>();
         Permanent Put(CardDefinition definition)
@@ -863,6 +866,7 @@ internal static partial class TriggeredLineGames
         Put(Creature("Sleeper", "{2}{R}", 3, 3).Build()).Tap();
         Put(Creature("Token", "", 1, 1).Build()).IsToken = true;
         Put(Creature("Golem", "{3}", 3, 3).WithType(CardType.Artifact).Build());
+        if (enchantmentCreature) Put(Creature("Enchantment Creature", "{1}{W}", 2, 2).WithType(CardType.Enchantment).Build());
         foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin", "Merfolk", "Sliver" })
             Put(Creature(kind, "{2}{W}", 2, 2).WithSubtype(Enum.Parse<CardSubtype>(kind)).Build());
         Put(CardDefinition.Artifact("Fixture Trinket", "{1}").Build());
@@ -1151,8 +1155,11 @@ internal static partial class TriggeredLineGames
             : you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
         var pending = game.Services.Triggers.PendingCount;
-        await CastSpells.Cast(game, caster, card);
-        if (ordinal) CastFiringsSince(pending).Should().Be(1, "this is the indicated matching cast");
+        var aimedAt = CastAtTargetGame.IsTargetingHead(words.Trigger)
+            ? CastAtTargetGame.Target(game, you, source, words.Trigger) : null;
+        await CastSpells.Cast(game, caster, card, aimedAt);
+        if (ordinal || aimedAt is not null) CastFiringsSince(pending).Should().Be(1, "this is the matching cast");
+        if (aimedAt is not null && words.CopiedCasts is not null) game.Script(you).QueueTargets([]);
         if (words.DealsSourcePower)
         {
             var doubled = words.Doubler is not null && source.Controller == words.Doubler ? 2 : 1;

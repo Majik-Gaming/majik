@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Iconoclast	hash	f5e0957f945b8cea	
+Leonin Iconoclast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Cat Monk 3/2
+Leonin Iconoclast	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ destroy target enchantment creature an opponent controls.)	Heroic — Whenever you cast a spell that targets this creature, destroy target enchantment creature an opponent controls.

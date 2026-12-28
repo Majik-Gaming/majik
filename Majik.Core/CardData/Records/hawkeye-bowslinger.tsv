@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hawkeye, Bowslinger	hash	b22ecd680d6464d9	
+Hawkeye, Bowslinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Archer Hero 3/3
+Hawkeye, Bowslinger	1	family:combat-keyword(reach;vigilance)	Reach, vigilance
+Hawkeye, Bowslinger	2	family:triggered(watched-event;Whenever you cast a spell that targets a creature^ put a +1/+1 counter on ~. Scry 1.)	Whenever you cast a spell that targets a creature, put a +1/+1 counter on Hawkeye. Scry 1.
