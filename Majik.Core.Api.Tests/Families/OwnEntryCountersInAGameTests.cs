@@ -10,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Tokens;
 using SpellOnStack = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -170,12 +171,33 @@ public sealed class OwnEntryCountersInAGameTests
         body.GetEffectiveToughness().Should().Be(6);
         token.GetEffectiveToughness().Should().Be(6);
 
+        var copyOfThePermanent = TokenFactory.CreateCopies(body, game.Alice, zones: game.Services.Zones).Single();
+        await game.ResolveAsync();
+        copyOfThePermanent.IsPresentOnBattlefield.Should().BeFalse();
+        copyOfThePermanent.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+
         var cloudshift = game.Place(game.Alice, "Cloudshift", ZoneType.Hand);
         game.AddMana(game.Alice, "W");
         (await game.CastAsync(game.Alice, cloudshift, hydra)).Should().BeTrue();
         await game.ResolveAsync();
         body.IsPresentOnBattlefield.Should().BeFalse();
         body.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("Doubling Season", 6)]
+    [InlineData("Solemnity", 0)]
+    public async Task AnEntryReplacementSeesOnePlacementOfChargeCounters(string replacement, int amount)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        game.Place(game.Alice, replacement);
+        var placements = game.Record<CounterAddedEvent>();
+        var magnet = Assert.IsAssignableFrom<Permanent>(await game.EnterAsync(game.Alice, "Tumble Magnet"));
+        await game.ResolveAsync();
+
+        magnet.Counters.Count(CounterType.Charge).Should().Be(amount);
+        placements.Where(placement => ReferenceEquals(placement.Target, magnet)).Select(placement => placement.Amount)
+            .Should().Equal(amount > 0 ? [amount] : Array.Empty<int>());
     }
 
     [Theory]
