@@ -180,7 +180,8 @@ internal static class LiveDefinition
             ? ContinuousEffectsService.SeedHasSubtype(obj, f.Subtype)
             : CurrentCharacteristics.HasSubtype(obj, f.Subtype),
         ObjectFilter.IsHistoricObject => scope.BeforeTypeLayer
-            ? HistoricCharacteristics.BeforeTypeLayer(obj) : HistoricCharacteristics.Matches(obj),
+            ? HistoricCharacteristics.BeforeTypeLayer(obj)
+            : scope.AtDeclaration ? HistoricCharacteristics.AtDeclaration(obj) : HistoricCharacteristics.Matches(obj),
         ObjectFilter.HasCardSupertype f => scope.BeforeTypeLayer
             ? ContinuousEffectsService.SeedHasSupertype(obj, f.Supertype)
             : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),

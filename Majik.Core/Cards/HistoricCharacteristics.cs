@@ -19,6 +19,14 @@ internal static class HistoricCharacteristics
         Matches(card, ContinuousEffectsService.SeedHasType, ContinuousEffectsService.SeedHasSupertype,
             ContinuousEffectsService.SeedHasSubtype);
 
+    internal static bool AtDeclaration(Card card) =>
+        Matches(card, CurrentCharacteristics.HasType, LiveRead.HasSettledSupertype, CurrentCharacteristics.HasSubtype);
+
+    internal static bool AsItEnters(ZoneMoveIntent entry) =>
+        Matches(entry, static (value, type) => value.EntersWithType(type),
+            static (value, type) => value.EntersWithSupertype(type),
+            static (value, type) => value.EntersWithSubtype(type));
+
     private static bool Matches<T>(T characteristics, Func<T, CardType, bool> hasType,
         Func<T, CardSupertype, bool> hasSupertype, Func<T, CardSubtype, bool> hasSubtype) =>
         hasType(characteristics, CardType.Artifact)

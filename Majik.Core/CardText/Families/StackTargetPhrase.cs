@@ -24,7 +24,7 @@ internal static partial class StackTargetPhrase
     // Card types (CR 205.2a), a type or colour left out, the colours (CR 105.2), "legendary" (CR 205.4a), a mana value
     // (CR 202.3) and "you don't control" (CR 109.5).
     [GeneratedRegex("^target "
-        + "(?:(?<quality>" + Color + "(?: or " + Color + ")?|multicolored|colorless|legendary|non(?:white|blue|black|red|green|artifact|enchantment)) )?"
+        + "(?:(?<quality>" + Color + "(?: or " + Color + ")?|multicolored|colorless|legendary|" + HistoricNoun.Word + "|non(?:white|blue|black|red|green|artifact|enchantment)) )?"
         + "(?:(?<type>noncreature|" + Type + "(?: or " + Type + ")?|" + Type + ", " + Type + ", or " + Type + ") )?"
         + @"spell(?: with mana value (?<value>\d+|X)(?: or (?<bound>less|greater))?)?(?<control> you(?: don't)? control)?$",
         RegexOptions.CultureInvariant)]
@@ -115,6 +115,7 @@ internal static partial class StackTargetPhrase
         "multicolored" => ObjectFilter.Multicolored,
         "colorless" => TargetPhraseFamily.Colorless,
         "legendary" => ObjectFilter.Is(CardSupertype.Legendary),
+        HistoricNoun.Word => ObjectFilter.Historic,
         _ when word.StartsWith("non", StringComparison.Ordinal) => !Term(word[3..]),
         _ when Enum.TryParse<ManaColor>(word, ignoreCase: true, out var color) => ObjectFilter.Is(color),
         _ => ObjectFilter.Is(Enum.Parse<CardType>(word, ignoreCase: true)),
@@ -145,6 +146,7 @@ internal static partial class StackTargetPhrase
     {
         ObjectFilter.ColorsCounted { Several: true } => "multicolored",
         ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Legendary } => "legendary",
+        ObjectFilter.IsHistoricObject => HistoricNoun.Word,
         ObjectFilter.HasColor { Color: var color } => color.ToString().ToLowerInvariant(),
         ObjectFilter.HasCardType { Type: var type } => type.ToString().ToLowerInvariant(),
         ObjectFilter.Not { A: ObjectFilter.HasColor or ObjectFilter.HasCardType } not => "non" + WordOf(not.A),

@@ -1,8 +1,10 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
@@ -17,6 +19,56 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class HistoricInAGameTests
 {
     private const string Giants = "On the Shoulders of Giants";
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DesynchronizationReturnsOnlyNonlandNonhistoricPermanents(int seats)
+    {
+        using var game = Seats(seats);
+        var foe = game.Players[^1];
+        var ordinary = Put(game, foe);
+        var legend = game.Place(foe, "Isamaru, Hound of Konda");
+        var artifact = game.Place(game.Alice, "Sol Ring");
+        var saga = game.Place(foe, new Enchantment("Return fixture Saga", "{2}", subtypes: [CardSubtype.Saga]));
+        var land = game.Place(game.Alice, "Forest");
+        var spell = game.Place(game.Alice, "Desynchronization", ZoneType.Hand);
+
+        await CannotBeCounteredGames.Cast(game, game.Alice, spell, "{2}{U}{U}");
+        await game.ResolveAsync();
+
+        foe.Zones.Hand.GetCards().Should().Contain(ordinary);
+        foreach (var stays in new Card[] { legend, artifact, saga, land })
+            stays.Zone.Should().Be(ZoneType.Battlefield, stays.Name);
+    }
+
+    [Theory]
+    [InlineData("Tap all historic permanents.", true)]
+    [InlineData("Tap all permanents that aren't historic.", false)]
+    public async Task ATapSweepReadsHistoricAtResolution(string words, bool tapsHistoric)
+    {
+        using var game = Seats(2);
+        var legend = (Permanent)game.Place(game.Bob, "Isamaru, Hound of Konda");
+        var artifact = (Permanent)game.Place(game.Bob, "Sol Ring");
+        var saga = game.Place(game.Bob, new Enchantment("Tap fixture Saga", "{2}", subtypes: [CardSubtype.Saga]));
+        var gainsArtifact = Put(game, game.Bob);
+        var ordinary = Put(game, game.Bob);
+        var row = new CardEntity
+        {
+            Name = "Historic tap fixture", TypeLine = "Instant", Layout = "normal", ManaCost = "{U}", OracleText = words,
+        };
+        var generated = DefinitionGenerator.Generate(row);
+        generated.Card.Should().NotBeNull();
+        var spell = game.Place(game.Alice, DefinitionBuild.Build(generated.Card!.Definition, game.Alice), ZoneType.Hand);
+
+        await CannotBeCounteredGames.Cast(game, game.Alice, spell, "{U}");
+        game.Services.Effects.Register(TypeEffects.AddType(gainsArtifact, CardType.Artifact));
+        await game.ResolveAsync();
+
+        foreach (var historic in new Permanent[] { legend, artifact, saga, gainsArtifact })
+            historic.IsTapped.Should().Be(tapsHistoric, historic.Name);
+        ordinary.IsTapped.Should().Be(!tapsHistoric);
+    }
 
     [Theory]
     [InlineData(2)]

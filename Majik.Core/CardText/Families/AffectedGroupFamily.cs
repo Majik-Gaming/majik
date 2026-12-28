@@ -210,6 +210,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     private const string AndNotEnchanted = "that aren't enchanted";
     private const string NotEnchanted = "that isn't enchanted";
+    private const string NotHistoric = "that's not " + HistoricNoun.Word;
+    private const string NoneHistoric = "that aren't " + HistoricNoun.Word;
 
     private static readonly System.Text.RegularExpressions.Regex ManaValueWords = new(
         @"^(?<group>.+) with mana value (?<n>X|\d+) or (?<way>less|greater)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -320,6 +322,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static ObjectFilter? SweepQualifier(string text, bool each, Phrase phrase)
     {
         if (text == (each ? NotEnchanted : AndNotEnchanted)) return !Enchanted;
+        if (text == (each ? NotHistoric : NoneHistoric)) return !ObjectFilter.Historic;
         if (text == (each ? "with no counters on it" : "with no counters on them")) return !ObjectFilter.HasCounters();
         var grammar = Grammar.Engine.Start();
         if (text.StartsWith("without ", StringComparison.Ordinal))
@@ -670,6 +673,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                     Fill(ref controller, ControllerPhrase.OpposingPlural); break;
                 case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when whole && (declaration || sweep):
                     Fill(ref controller, ControllerPhrase.Different); break;
+                case ObjectFilter.Not { A: ObjectFilter.IsHistoricObject } when sweep:
+                    Fill(ref qualifier, each ? NotHistoric : NoneHistoric); break;
                 case ObjectFilter.Not { A: ObjectFilter.WithAttached a } when sweep && a.Equals(Enchanted):
                     Fill(ref qualifier, each ? NotEnchanted : AndNotEnchanted); break;
                 case ObjectFilter.Not { A: ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } } when sweep:
