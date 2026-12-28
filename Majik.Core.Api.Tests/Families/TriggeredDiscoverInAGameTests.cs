@@ -4,12 +4,15 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -91,7 +94,9 @@ public sealed class TriggeredDiscoverInAGameTests
     [InlineData(true, "Grizzly Bears", true)]
     [InlineData(false, "Wrath of God", false)]
     [InlineData(true, "Wrath of God", false)]
-    public async Task BotsCastAUsefulPermanentAndKeepAnUnhelpfulSweeper(bool client, string name, bool casts)
+    [InlineData(false, "Swords to Plowshares", false)]
+    [InlineData(true, "Swords to Plowshares", false)]
+    public async Task BotsCastUsefulSpellsAndKeepOnesThatWouldHarmTheirBoard(bool client, string name, bool casts)
     {
         using var game = Seats(4);
         game.SetTurn(game.Bob, StepStateType.PreCombatMain);
@@ -162,6 +167,98 @@ public sealed class TriggeredDiscoverInAGameTests
         Assert.Equal(misses, moves.Count(move => move is { FromZone: ZoneType.Exile, ToZone: ZoneType.Library }));
         Assert.Equal(misses, game.Alice.Zones.Library.Count);
         Assert.Single(completed);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopiedDiscoveryFindsAnotherDiscovererWhileTheOriginalWaits(int seats)
+    {
+        using var game = Seats(seats);
+        game.SetTurn(game.Bob);
+        var data = PutGenerated(game, game.Alice, Data);
+        var last = Top(game, "Ornithopter");
+        var bears = Top(game, "Grizzly Bears");
+        var tooExpensiveForAppraiser = Top(game, "Hill Giant");
+        var appraiser = Top(game, "Geological Appraiser");
+        Top(game, "Island");
+        Top(game, "Island");
+        var completed = game.Record<KeywordActionEvent>();
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueYesNo(false);
+        game.Script(game.Alice).QueueYesNo(false);
+
+        Draw(game, game.Alice, 2);
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Bob);
+        var original = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
+        Assert.NotNull(OntoTheStack.TryCopyTrigger(game.Services.Stack, original, game.Alice, game.Services.EventBus));
+        game.Leave(data, ZoneType.Exile);
+        game.MoveOntoBattlefield(game.Bob, data);
+        await game.ResolveAsync();
+
+        Assert.Equal(new[] { 4, 3, 4 }, completed.Select(entry => entry.Amount));
+        Assert.Equal(new[] { appraiser, bears, last }, completed.Select(entry => Assert.Single(entry.Objects)));
+        Assert.All(completed, entry => Assert.Same(game.Alice, entry.Player));
+        Assert.Equal(ZoneType.Battlefield, appraiser.Zone);
+        Assert.Equal(ZoneType.Library, tooExpensiveForAppraiser.Zone);
+        Assert.Same(game.Bob, data.Controller);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DiscoveryEntersAndAttacksAfterItsPrintedStationThreshold(int seats)
+    {
+        using var game = Seats(seats);
+        var attack = Top(game, "Ornithopter");
+        Top(game, "Island");
+        var entry = Top(game, "Grizzly Bears");
+        var completed = game.Record<KeywordActionEvent>();
+        game.Script(game.Alice).QueueYesNo(false);
+        game.Script(game.Alice).QueueYesNo(false);
+
+        var ship = (Permanent)game.Enter(game.Alice, "U.S.S. Discovery, at Black Alert");
+        await game.ResolveAsync();
+        Assert.False(ship.IsEffectivelyCreature());
+        Assert.Same(entry, Assert.Single(Assert.Single(completed).Objects));
+
+        var payer = (Permanent)game.Place(game.Alice, "Colossal Dreadmaw");
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(ship.Abilities.OfType<IActivatedAbility>())));
+        await game.ResolveAsync();
+        Assert.True(payer.IsTapped);
+        Assert.Equal(6, ship.Counters.Count(CounterType.Charge));
+        Assert.True(ship.HasEffectiveKeyword("Flying"));
+        Assert.Equal((5, 5), (ship.GetEffectivePower(), ship.GetEffectiveToughness()));
+
+        ship.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(ship, game.Bob)]));
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(new[] { entry, attack }, completed.Select(firing => Assert.Single(firing.Objects)));
+        Assert.All(completed, firing => Assert.Equal(5, firing.Amount));
+    }
+
+    [Fact]
+    public async Task PhasedDataMissesTheDrawButAWaitingFiringOutlivesPhasing()
+    {
+        using var game = Seats(4);
+        var data = (Permanent)PutGenerated(game, game.Alice, Data);
+        var hit = Top(game, "Grizzly Bears");
+        for (var i = 0; i < 4; i++) Top(game, "Island");
+        var completed = game.Record<KeywordActionEvent>();
+
+        data.SetPhasedStatus(new(game.Alice.Id));
+        Draw(game, game.Alice, 2);
+        data.SetPhasedStatus(null);
+        await game.ResolveAsync();
+        Assert.Empty(completed);
+
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        await game.RunTurnAsync(game.Bob);
+        Draw(game, game.Alice, 2);
+        data.SetPhasedStatus(new(game.Alice.Id));
+        game.Script(game.Alice).QueueYesNo(false);
+        await game.ResolveAsync();
+        Assert.Same(hit, Assert.Single(Assert.Single(completed).Objects));
     }
 
     private static TestGame Seats(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
