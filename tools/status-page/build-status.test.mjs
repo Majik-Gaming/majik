@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { arrange, finishedSummary, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
+import { arrange, finishedSummary, renderCommanderProgress } from './commander-progress.mjs';
 import { deckCounts } from './history.mjs';
 import { renderProgress } from './progress.mjs';
 import { figures as progress } from './test-stubs.mjs';
@@ -45,29 +45,28 @@ const tables = () => ({
   ],
 });
 
-const focusFile = () => fs.readFileSync(new URL('focus-decks.json', import.meta.url), 'utf8');
-
 /** Writes the tables to a new folder and runs the generator on them. */
-function build(catalog, sha = '0123456789abcdef0123456789abcdef01234567', tool = script) {
+function build(catalog, sha = '', tool = script) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'status-page-'));
   for (const [file, rows] of Object.entries(catalog))
     fs.writeFileSync(path.join(dir, file), rows.map(r => r.join('\t')).join('\n') + '\n');
   const out = path.join(dir, 'site', 'index.html');
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
   const run = spawnSync(process.execPath, [tool, out, dir], {
     encoding: 'utf8',
     env: { ...process.env, GITHUB_SHA: sha },
   });
   const html = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : null;
   fs.rmSync(dir, { recursive: true, force: true });
-  return { status: run.status, stderr: run.stderr, html };
+  return { status: run.status, stderr: run.stderr, html, head };
 }
 
 const embedded = html => JSON.parse(/^const D=(.*);$/m.exec(html)[1]);
 
 test('builds a page showing the commit, with catalog text escaped in the embedded data', () => {
-  const { status, stderr, html } = build(tables());
+  const { status, stderr, html, head } = build(tables());
   assert.equal(status, 0, stderr);
-  assert.equal(embedded(html).commit, '0123456789abcdef0123456789abcdef01234567');
+  assert.equal(embedded(html).commit, head);
   assert.ok(!html.includes('</script><img'), 'catalog text must not close the script element');
   assert.equal(embedded(html).shared[0].text, 'Draw a card. </script><img src=x>');
 });
@@ -107,17 +106,14 @@ function settled() {
   return data;
 }
 const between = (html, from, to) => html.slice(html.indexOf(from), to ? html.indexOf(to) : undefined);
-const parts = (data, focus, options) => {
-  const html = renderCommanderProgress(data, focus, "", options);
+const parts = (data, options) => {
+  const html = renderCommanderProgress(data, "", options);
   return {
     html,
-    next: between(html, '<section id="commander"', '<section id="finished"'),
-    finished: between(html, '<section id="finished"', '<section id="other-precons"'),
-    other: between(html, '<section id="other-precons"'),
+    finished: between(html, '<div id="finished"', '<details id="other-precons"'),
+    other: between(html, '<details id="other-precons"'),
   };
 };
-const nextNames = section => [...section.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1].replace(/^<span aria-hidden="true">\d+\. <\/span>/, ''));
-
 function checkDeckFilters(matches, count) {
   const element = () => ({
     handlers: {}, attributes: {}, value: '',
@@ -158,21 +154,16 @@ function checkDeckFilters(matches, count) {
 }
 
 for (const count of [0, 5, 18, 40]) {
-  test(`the heading, meter, list, complete table and latest history agree at ${count} finished decks`, () => {
+  test(`the heading, list, complete table and latest history agree at ${count} finished decks`, () => {
     const data = settled();
     if (!count) data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
     const done = data.other.decks.slice(0, Math.max(0, count - 4));
     for (const deck of done) set(deck, seats(0));
     if (done.length) verify(data, ...done);
-    const focus = focusDeck(3);
     const readings = [{ time: Date.UTC(2026, 11, 26), ...deckCounts(data) }];
     const graphs = renderProgress({ decks: readings });
-    const html = renderCommanderProgress(data, focus, graphs.html);
+    const html = renderCommanderProgress(data, graphs.commander);
     assert.match(finishedSummary(data), new RegExp(`^${count} of 40 Commander decks finished$`));
-    assert.equal([...between(html, '<div class="deck-meter"', '<section id="commander"').matchAll(/class="meter-block\b/g)].length, 40);
-    assert.equal([...between(html, '<div class="deck-meter"', '<section id="commander"').matchAll(/class="meter-block finished"/g)].length, count);
-    assert.match(html, new RegExp(`role="img" aria-label="${count} finished,`));
-    assert.match(html, new RegExp(`Finished decks \\(${count}\\)`));
     assert.equal([...html.matchAll(/<li data-finished-deck>/g)].length, count);
     assert.equal(html.includes(`Show all ${count}`), count > 8);
     const rows = [...html.matchAll(/<tr data-deck="([^"]+)">\s*<th scope="row">([^<]+)</g)];
@@ -180,60 +171,32 @@ for (const count of [0, 5, 18, 40]) {
     assert.equal(rows.filter(row => row[1] === 'finished').length, count);
     checkDeckFilters(rows, count);
     assert.equal(graphs.data.decks.at(-1).finished, count);
-    assert.ok(html.indexOf('id="finished"') < html.indexOf('id="progress"'));
-    assert.ok(html.indexOf('id="progress"') < html.indexOf('id="other-precons"'));
+    assert.ok(html.indexOf('id="finished"') < html.indexOf('id="chart-finished"'));
+    assert.ok(html.indexOf('id="chart-finished"') < html.indexOf('id="other-precons"'));
   });
 }
 
-test('leads with the current deck, then the finished ones, the rest and the catalog', () => {
+test('leads with the whole pool, then checking, next, Commander and the catalog', () => {
   const { html, status, stderr } = build(tables());
   assert.equal(status, 0, stderr);
-  const at = ['commander', 'finished', 'other-precons', 'catalog'].map(id => html.indexOf(`<section id="${id}"`));
+  const at = ['checking', 'next', 'commander', 'catalog'].map(id => html.indexOf('id="' + id + '"'));
   assert.ok(at.every((position, i) => position !== -1 && (!i || position > at[i - 1])));
-  const data = progress();
-  assert.ok(html.includes(`<h1>${finishedSummary(data)}</h1>`));
-  for (const id of ['commander', 'finished', 'other-precons']) assert.ok(html.includes(`<a href="#${id}">`), id);
-  assert.equal(nextNames(parts(data, parseFocus(focusFile(), data)).next)[0], JSON.parse(focusFile()).deck);
-  assert.doesNotMatch(html, /catalog uses a different revision/);
+  assert.match(html, /<h1>2 of 8 cards work/);
+  assert.doesNotMatch(html, /Working on now|Up next|data-deck="working"/);
 });
 
-test('without an override the closest deck leads and up next shows the next three', () => {
+test('Commander keeps the complete table ordered by deck name', () => {
   const data = settled();
-  data.other.decks[20].distinctCards = 67;
-  set(data.other.decks[20], seats(1));
-  const { next, other, finished } = parts(data);
-  assert.deepEqual(nextNames(next), ['Deck 21', 'Deck 01', 'Deck 02', 'Deck 03']);
-  assert.match(next, /<strong>1<\/strong> card left of 67/);
-  assert.match(next, /aria-label=\"66 work; 1 left\"/);
-  assert.match(next, /width:55\.56%/);
-  assert.match(next, /40 cards left of 90/);
-  assert.match(next, /The deck with the fewest cards left goes first/);
-  assert.equal((other.match(/<tr data-deck=/g) ?? []).length, 40);
-  assert.equal((finished.match(/<li data-finished-deck>/g) ?? []).length, 4);
-  assert.doesNotMatch(finished, /First four decks|What the 18 games cover/);
-});
-test('decks with the same cards left are ordered by name', () => {
-  const data = settled();
-  data.other.decks.forEach((deck, i) => { deck.name = `Deck ${String(36 - i).padStart(2, '0')}`; set(deck, seats(45)); });
-  assert.deepEqual(nextNames(parts(data).next), ['Deck 01', 'Deck 02', 'Deck 03', 'Deck 04']);
+  data.other.decks.reverse();
+  assert.deepEqual(arrange(data).table.map(deck => deck.name),
+    [...data.other.decks, ...data.priority.decks].map(deck => deck.name).sort());
 });
 
-test('cards left is the count at the table size that refuses more', () => {
-  const data = settled();
-  set(data.other.decks[35], seats(1), seats(2));
-  set(data.other.decks[34], seats(3), seats(0));
-  const { next } = parts(data);
-  assert.deepEqual(nextNames(next).slice(0, 2), ['Deck 36', 'Deck 35']);
-  assert.match(next, /<strong>2<\/strong> cards left[\s\S]+?1 left at 2 seats, 2 at 4 seats/);
-  assert.match(next, /3 cards left[\s\S]+?3 left at 2 seats, 0 at 4 seats/);
-});
-
-test('a deck with no refused card but deck problems is not finished', () => {
+test('a deck with no refused card but deck problems is unfinished', () => {
   const data = settled();
   set(data.other.decks[9], seats(0), seats(0, 2));
-  const { next, finished } = parts(data);
-  assert.equal(nextNames(next)[0], 'Deck 10');
-  assert.match(next, /<strong>0<\/strong> cards left[\s\S]+?0 \/ 2 other issues \(2 \/ 4 seats\)/);
+  const { other, finished } = parts(data);
+  assert.match(other, /Deck 10[\s\S]+?Unfinished[\s\S]+?0 \/ 2/);
   assert.doesNotMatch(finished, /Deck 10/);
 });
 
@@ -243,9 +206,7 @@ test('a finished deck with a card refused again returns to the unfinished ones, 
   set(first, seats(1));
   set(second, seats(80 > second.distinctCards ? second.distinctCards : 80));
   data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
-  const { next, finished, other } = parts(data, null, { previouslyVerified: new Set([first.name, second.name]) });
-  assert.ok(nextNames(next).includes(first.name));
-  assert.match(next, /Finished before, back again/);
+  const { finished, other } = parts(data, { previouslyVerified: new Set([first.name, second.name]) });
   assert.ok(finished.includes(`${first.name} is no longer finished: it has 1 card left again.`));
   assert.ok(finished.includes(`${second.name} is no longer finished:`), 'also when it is not among the next');
   assert.ok(!finished.includes(`<strong>${first.name}</strong>`));
@@ -254,17 +215,16 @@ test('a finished deck with a card refused again returns to the unfinished ones, 
   assert.doesNotMatch(finished, /full games verified/);
 });
 
-test('the heading, meter, list, table and graph agree when a deck fell back and the others stay', () => {
+test('the heading, list, table and graph agree when a deck fell back and the others stay', () => {
   const data = settled();
   const [kept, fallen] = data.other.decks;
   set(kept, seats(0));
   verify(data, kept);
   set(fallen, seats(2));
-  const { html, finished } = parts(data, focusDeck(1), { previouslyVerified: new Set([fallen.name]) });
+  const { html, finished } = parts(data, { previouslyVerified: new Set([fallen.name]) });
   const rows = [...html.matchAll(/<tr data-deck="([^"]+)">\s*<th scope="row">([^<]+)</g)];
   assert.equal(finishedSummary(data), '5 of 40 Commander decks finished');
-  assert.match(html, /aria-label="5 finished, 1 being worked on, 34 to come"/);
-  assert.match(finished, /Finished decks \(5\)/);
+  assert.match(html, /5 of 40 Commander decks finished/);
   assert.equal([...finished.matchAll(/<li data-finished-deck>/g)].length, 5);
   assert.equal(rows.filter(row => row[1] === 'finished').length, 5);
   checkDeckFilters(rows, 5);
@@ -272,27 +232,12 @@ test('the heading, meter, list, table and graph agree when a deck fell back and 
   assert.ok(finished.includes(`${fallen.name} is no longer finished: it has 2 cards left again.`));
 });
 
-test('with fewer than four unfinished decks the page shows only those and keeps the whole table', () => {
-  const data = settled();
-  data.other.decks.slice(2).forEach(deck => set(deck, seats(0)));
-  verify(data, ...data.other.decks.slice(2));
-  const { next, finished, other } = parts(data);
-  assert.deepEqual(nextNames(next), ['Deck 01', 'Deck 02']);
-  assert.match(next, /Up next/);
-  assert.match(finished, /Finished decks \(38\)/);
-  assert.equal([...other.matchAll(/<tr data-deck="upcoming">/g)].length, 1);
-  set(data.other.decks[1], seats(0));
-  verify(data, data.other.decks[1]);
-  assert.doesNotMatch(parts(data).next, /Up next/);
-});
-
 test('with no unfinished deck the page says all are finished', () => {
   const data = settled();
   for (const deck of data.other.decks) set(deck, seats(0));
   verify(data, ...data.other.decks);
-  const { html, next, finished } = parts(data);
-  assert.match(next, /Every selected deck is finished\./);
-  assert.doesNotMatch(next, /<ul|<span>cards left/);
+  const { html, finished } = parts(data);
+  assert.match(html, /40 of 40 Commander decks finished/);
   assert.equal((finished.match(/<li data-finished-deck>/g) ?? []).length, 40);
   assert.match(finishedSummary(data), /^40 of 40 /);
   assert.doesNotMatch(html, /NaN|undefined/);
@@ -302,12 +247,12 @@ test('deck names are escaped and a very long one can wrap', () => {
   const data = settled();
   data.other.decks[0].name = `<Test & ${'x'.repeat(200)}>`;
   data.other.decks[20].name = '<Other & deck>';
-  const { html, next, other } = parts(data);
-  assert.ok(next.includes(`<h3>&lt;Test &amp; ${'x'.repeat(200)}&gt;</h3>`));
+  const { html, other } = parts(data);
+  assert.ok(other.includes(`&lt;Test &amp; ${'x'.repeat(200)}&gt;`));
   assert.match(other, /&lt;Other &amp; deck&gt;/);
   assert.doesNotMatch(html, /<Test|<Other/);
   const css = fs.readFileSync(new URL('status.css', import.meta.url), 'utf8');
-  for (const rule of [/\.next-deck,[^\{]+\{[^}]*overflow-wrap: anywhere/, /\.finished-list \{[^}]*overflow-wrap: anywhere/]) assert.match(css, rule);
+  for (const rule of [/\.finished-list \{[^}]*overflow-wrap: anywhere/]) assert.match(css, rule);
 });
 
 test('a missing figure, or one that fails the check, is refused rather than shown', () => {
@@ -335,7 +280,6 @@ test('one measurement line shows the newest date and its revision', () => {
     assert.ok(html.includes(`>${last.revision.slice(0, 9)}</a>`));
     assert.ok(html.includes(`<time datetime="${last.measured}">`));
     assert.equal((html.match(/class="revision commander-measured"/g) ?? []).length, 1);
-    assert.match(html, /measured after every merge and published when a count changes/);
   }
 });
 
@@ -437,14 +381,14 @@ test('publishes reproducible figures, evidence and ranked work', () => {
   catalog['rows.tsv'][4][5] = 'implemented';
   const { html } = build(catalog);
   assert.equal(build(catalog).html, html);
-  assert.match(html, /Complete card records<\/h3>\s*<div class="coverage-numbers"><strong class="coverage-value">25\.0%<\/strong>\s*<span class="coverage-denominator">2 of 8/);
+  assert.match(html, /<h1>2 of 8 cards work <span>\(25\.0%\)/);
   assert.match(html, /Rules-text lines covered<\/h3>\s*<div class="coverage-numbers"><strong class="coverage-value">33\.3%/);
   assert.match(html, /Search row, family or example cards/);
-  const { kinds, families, next } = embedded(html);
+  const { kinds, families } = embedded(html);
   assert.equal(kinds.keyword.rows.record, 1);
   assert.equal(families.length, 1);
   assert.equal(families[0].pairs, 5);
-  assert.deepEqual(next, [{ text: 'Flying', kind: 'candidate row', unlocks: 1, owner: '#14' }]);
+  assert.match(html, /<li><span>Flying<\/span><strong>1 card<\/strong>/);
   assert.doesNotMatch(html, /{{(?:styles|client|commander|tiles|data)}}/);
   assert.match(html, /@media \(prefers-color-scheme: dark\)/);
   // Parse the script without executing browser-only DOM calls.
@@ -457,7 +401,7 @@ test('an empty catalog has no percentages or invalid widths', () => {
   for (const name of ['rows.tsv', 'families.tsv', 'next.tsv']) catalog[name].length = 1;
   const { status, stderr, html } = build(catalog);
   assert.equal(status, 0, stderr);
-  assert.equal(html.match(/<strong class="coverage-value">—<\/strong>/g).length, 4);
+  assert.equal(html.match(/<strong class="coverage-value">—<\/strong>/g).length, 3);
   assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
@@ -499,10 +443,8 @@ test('decks that pass with no recorded games wait for the games and show no refu
   const data = progress();
   for (const deck of data.priority.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
   data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
-  const priority = renderCommanderProgress(data).split('<section id="other-precons"')[0];
+  const priority = renderCommanderProgress(data).split('<details id="other-precons"')[0];
   assert.match(priority, /waiting for recorded games/);
-  assert.match(priority, /All cards work\. The full games are still to be played\./);
-  assert.equal((priority.match(/Full games still to run/g) ?? []).length, 3);
   assert.match(parts(data).other, /Full games still to run/);
   assert.doesNotMatch(priority, /waiting for deck validation|gameplay (verified|checks failed)/);
   data.priority.games.observedGames = 18;
@@ -512,15 +454,6 @@ test('decks that pass with no recorded games wait for the games and show no refu
   assert.throws(() => renderCommanderProgress(data), /game gate/);
 });
 
-const focusDeck = number => ({ started: '2026-12-22', deck: `Deck ${String(number).padStart(2, '0')}` });
-
-test('the current deck is marked once in the meter and table', () => {
-  const { html, next } = parts(settled());
-  assert.match(next, />Working on now<\/h2>/);
-  assert.match(html, /role="img" aria-label="4 finished, 1 being worked on, 35 to come"/);
-  assert.equal([...html.matchAll(/data-deck="working"/g)].length, 1);
-});
-
 test('a deck of the first four proved only by a named run has that run\'s date, not the group\'s', () => {
   const data = progress();
   for (const deck of data.priority.decks) set(deck, seats(0));
@@ -528,73 +461,7 @@ test('a deck of the first four proved only by a named run has that run\'s date, 
   data.priority.revision = 'f'.repeat(40);
   data.verifiedDecks = [{ deck: 'Temur Roar', revision: 'e'.repeat(40) }];
   const dates = new Map([['f'.repeat(40), '2026-12-22'], ['e'.repeat(40), '2026-12-26']]);
-  assert.match(parts(data, null, { dates }).finished, /<strong>Temur Roar<\/strong>\s*<time datetime="2026-12-26">/);
-});
-
-test('an override starts one deck; it stays current until verified and does not retake the lead if it falls back', () => {
-  const data = settled();
-  const override = focusDeck(20);
-  const chosen = data.other.decks[19];
-  const working = () => arrange(data, override);
-  assert.equal(working().current.name, chosen.name);
-  assert.deepEqual(working().upcoming.map(d => d.name), ['Deck 01', 'Deck 02', 'Deck 03']);
-  data.focus = working().focus;
-  set(chosen, seats(0));
-  assert.equal(working().current.name, chosen.name);
-  assert.match(parts(data, override).next, /All cards work\. The full games are still to be played\./);
-  verify(data, chosen);
-  assert.equal(working().current.name, 'Deck 01');
-  data.focus = working().focus;
-  set(chosen, seats(1));
-  assert.equal(working().current.name, 'Deck 01');
-  const overrideAgain = { ...override, started: '2026-12-26' };
-  assert.equal(arrange(data, overrideAgain).current.name, chosen.name);
-  const { finished } = parts(data, overrideAgain, { previouslyVerified: new Set([chosen.name]) });
-  assert.match(finished, /Deck 20 is no longer finished/);
-});
-
-test('the three card states partition the current deck and public lists are escaped', () => {
-  const data = settled();
-  const names = Array.from({ length: 9 }, (_, i) => i ? `Card ${i}` : '<name>&');
-  const { html, next } = parts(data, null, {
-    checking: 3, checked: { names, measured: '2026-12-26' }, newest: [],
-  });
-  assert.match(next, /aria-label="50 work; 3 built, being checked; 37 still to build"/);
-  assert.equal((next.match(/class="meter-block /g) ?? []).length, 90);
-  assert.match(html, /Built, being checked: 9 cards/);
-  assert.match(html, /Newest playable cards: 0 in the last day/);
-  assert.match(html, /<summary>Show all 9<\/summary>/);
-  assert.match(html, /&lt;name&gt;&amp;/);
-  assert.doesNotMatch(html, /<name>/);
-  assert.doesNotMatch(html, /stopped being playable/);
-  assert.match(parts(data, null, { newest: names, reopened: 1 }).html, /Newest first\. 1 card stopped being playable\./);
-});
-
-test('the focus file accepts one published name and a start date, or no file', () => {
-  const data = settled();
-  for (const text of [undefined, '', ' \n']) assert.equal(parseFocus(text, data), null);
-  assert.deepEqual(parseFocus(JSON.stringify(focusDeck(1)), data), focusDeck(1));
-  const refuse = (value, reason) => assert.throws(() => parseFocus(JSON.stringify(value), data), reason);
-  refuse(focusDeck(99), /Unknown focus deck/);
-  refuse({ ...focusDeck(1), started: 'soon' }, /start date/);
-  refuse({ decks: ['Deck 01'], started: '2026-12-26' }, /Unexpected fields/);
-  assert.throws(() => parseFocus('{', data), SyntaxError);
-});
-
-test('the build rejects a bad focus file and chooses the closest unfinished deck if the file is absent', () => {
-  const tool = fs.mkdtempSync(path.join(path.dirname(path.dirname(script)), '.status-copy-'));
-  try {
-    fs.cpSync(path.dirname(script), tool, { recursive: true });
-    const run = () => build(tables(), '0123456789abcdef0123456789abcdef01234567', path.join(tool, 'build-status.mjs'));
-    fs.writeFileSync(path.join(tool, 'focus-decks.json'), JSON.stringify(focusDeck(99)));
-    assert.match(run().stderr, /focus-decks\.json: Unknown focus deck/);
-    fs.rmSync(path.join(tool, 'focus-decks.json'));
-    const { status, stderr, html } = run();
-    assert.equal(status, 0, stderr);
-    assert.match(html, /<a href="#commander">Working on now<\/a>/);
-  } finally {
-    fs.rmSync(tool, { recursive: true, force: true });
-  }
+  assert.match(parts(data, { dates }).finished, /<strong>Temur Roar<\/strong>\s*<time datetime="2026-12-26">/);
 });
 
 test('a later admitted deck still needs full-game evidence to finish', () => {
@@ -602,7 +469,7 @@ test('a later admitted deck still needs full-game evidence to finish', () => {
   const deck = data.other.decks.find(row => row.name === 'Deck 01');
   deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
   assert.doesNotMatch(parts(data).finished, /<strong>Deck 01<\/strong>/);
-  assert.match(parts(data).next, /All cards work\. The full games are still to be played/);
+  assert.match(parts(data).other, /Deck 01[\s\S]+?Full games still to run/);
   data.verifiedDecks = [{ deck: deck.name, revision: data.other.revision }];
   assert.match(parts(data).finished, /<strong>Deck 01<\/strong>/);
 });

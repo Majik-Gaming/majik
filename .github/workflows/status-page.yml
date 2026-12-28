@@ -31,7 +31,8 @@ jobs:
           persist-credentials: false
           # The history of main, to check the commits the published figures name.
           fetch-depth: 0
-          filter: blob:none
+          # History reads card records by object ID. Fetch small blobs together instead of one at a time.
+          filter: blob:limit=1m
       # Data only: the figures refresh-commander.mjs publishes. Nothing on that branch is run. No branch yet,
       # or a failed fetch, leaves the checked-in figures.
       - name: Read the published Commander figures

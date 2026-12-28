@@ -162,7 +162,7 @@ function drawProgress(data) {
 
   function added(box, cards) {
     const { bars } = cards;
-    const stops = bars.map(b => [(b.from + b.to) / 2, `${b.label}: ${num(b.added)} added, about ${num(b.perDay)} a day`]);
+    const stops = bars.map(b => [(b.from + b.to) / 2, `${b.label}: ${num(b.added)} net cards added`]);
     const { svg, x, y } = frame(box, { height: 200, t0: bars[0].from, t1: bars.at(-1).to, stops,
       top: Math.max(0, ...bars.map(b => b.perDay)), bottom: Math.min(0, ...bars.map(b => b.perDay)) });
     for (const bar of bars) {
@@ -199,9 +199,7 @@ function drawProgress(data) {
     box.setAttribute('aria-describedby', `${id}-summary`);
     drawings.push({ box, draw, width: 0 });
   };
-  const { cards, decks: readings, currentDeck } = data;
-  if (currentDeck?.length) add('chart-current-deck', 'Graph of cards left in this deck', box =>
-    decks(box, currentDeck, 'left', 'cards left', Math.max(...currentDeck.map(r => r.left)), true, 170));
+  const { cards, decks: readings } = data;
   if (cards) add('chart-playable', 'Graph of playable cards', box => playable(box, cards));
   if (cards?.bars.length) add('chart-added', 'Graph of cards added per day', box => added(box, cards));
   if (readings) {

@@ -119,6 +119,12 @@ changes other files under `Majik.*`, the run prints `NOT COVERED` with their num
 
 ## The ability status page
 
+The page’s release headings come from the first `# ` line of new card release files. Write one short
+sentence describing what a player can do with those cards. Run
+`node tools/status-page/check-release-headings.mjs` to check newly added files against
+`MAJIK_RATCHET_BASE` or `HEAD^1`.
+
+
 The [ability status page](https://majik-gaming.github.io/majik/) and the seven public reports come from a single build of
 `main`. Read `catalog/revision.json` beside the page for the full source SHA, report names and checksums.
 `status-page.yml` deploys on every push to `main`, and on the dispatch that follows a publication of the

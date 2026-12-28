@@ -258,7 +258,9 @@ jobs:
 
       - name: Catalog publication and status page fixtures
         if: matrix.leg == 'other'
-        run: node --test tools/status-page/*.test.mjs
+        run: |
+          node --test tools/status-page/*.test.mjs
+          node tools/status-page/check-release-headings.mjs
 
       - name: The checkout is still clean
         # A stand-in in a suite once took a call it did not know for another and

@@ -130,37 +130,22 @@ Exit 0 means every required game passed. Exit 1 means a refused deck (no game is
 
 CI cannot measure Commander admission because the deck lists are private.
 `tools/status-page/refresh-commander.mjs` publishes per-deck counts. Keep deck lists and card membership private.
-The public work lists come from the card pool and release pull requests.
+The card pool leads the page. **Completed** shows the first-parent changes of main over seven calendar
+days. The build applies the catalog’s card-record judge to each side of every changed record. A new
+edition rechecks the records against each edition’s own printed cards. Gains and losses must add up to
+the change in the playable total. The page starts in UTC and uses the reader’s calendar with JavaScript.
 
-**Working on now** shows one deck. The meter counts finished decks, the current deck and those to come.
-The refresh keeps the current deck and its start date until the deck finishes. Then it picks the unfinished
-deck with the fewest cards left, breaking ties by name. A new entry in `tools/status-page/focus-decks.json`
-can start or override the selection once. An entry naming a finished deck is skipped. **Up next** shows
-the next three picks using the same order.
+**Being built and checked** applies the same judge to the records of each open pull request and its
+merge base. Only same-repository pull requests by authors with write access are included. Their Git
+objects are read as data. Each change lists its own gains, and the section total counts each card once.
+A request remains listed until it closes or its cards become playable on main. The timestamp shows when
+the reading was made.
 
-Cards left is the higher number refused at two or four seats. The bar shows one block per distinct card,
-with the counts for cards that work, cards being checked, and cards still to build. The last category
-is the number left minus those being checked. The three states are one measurement, with its time shown; a
-card merged since then moves at the next one. The deck chart uses the published readings from the first
-one, with a keyboard-readable graph and a table that lists each change. The day’s net change compares the
-newest reading with the last one at least 24 hours before it or before the built commit, whichever is later.
-With the cards admitted and games pending, the page says that the full games are still to be played.
-
-**Latest work** shows pool-wide names. The refresh reads same-repository open pull requests by authors
-with write access: two GitHub calls, then one `git fetch` of their head commits, whose files are read as
-data and never checked out or run. A pull request too large for GitHub to show its diff is read the same way.
-An added file under `Majik.Core.Api.Tests/Definitions/released-cards/` contributes exact names of cards in
-the pool that the catalog's card-record judge still refuses. Each name counts once. Drafts and pull requests
-with a red check or a conflict count too, until they are merged or closed. Only the public names, their
-count, the measurement time and the current deck's overlap count are published. If a reading fails,
-the refresh logs the reason and publishes without the work list. The build drops names that are now
-playable.
-
-The build uses the same card-record judge as the coverage total to compare main with the first-parent
-revision at least 24 hours before the build revision. It shows newly playable names ordered by their
-record changes, newest first. If some cards stopped being playable during the same time, a note gives
-their number: the playable total rose by the difference. Each work list shows eight names initially and
-can be expanded without JavaScript.
+Start every new `.txt` or `.tsv` file in `Majik.Core.Api.Tests/Definitions/released-cards/` with
+`# ` followed by one short sentence telling a player what the cards now do. The existing release readers
+skip comment lines, and the status page uses that first one for both completed and open changes. The
+release heading check enforces the first line on newly added files. The page keeps a few names visible
+and the rest behind **Show all**.
 
 **Finished decks** includes each deck with no refused card or other deck issue at both table sizes and
 verified full games. The stock full-game result supplies proof for each of the first four individually.
@@ -173,21 +158,20 @@ effective figures differ from the last publication, the graph labels the final p
 The missing-card series adds up cards left deck by deck. When the figures also hold `missingCards`, the
 chart gives both the number of different missing cards and that sum.
 
-**All 40 decks** lists the current deck, then other unfinished decks by cards left and name, then finished
-decks. Search combines with the All, Unfinished and Finished filters, with ten results per page. A deck
-waiting for game proof can show **Full games still to run**. Where the seat counts differ the table gives
-both, along with other deck issues. One line gives the newest measurement and its engine revision.
+**All 40 decks** lists decks by name. Search combines with the All, Unfinished and Finished filters,
+with ten results per page. A deck waiting for game proof can show **Full games still to run**. Where the
+seat counts differ the table gives both, along with other deck issues. One line gives the newest
+measurement and its engine revision.
 
-**Where the figures live.** The refresh pushes `commander-progress.json`, the only file on `status-data`,
-and dispatches `status-page` after a publication. The checked-in copy holds reviewed full-game evidence and
-serves as the fallback. Older files still supply deck readings. Before the first refresh with work names,
-the page can already choose the current deck and show its history. Older page builders can use the last
-legacy publication they recognize.
+**Where the figures live.** The refresh publishes `commander-progress.json` and, when there are open
+card changes, `card-work.json` together on `status-data`. The Commander file keeps the existing public
+name union for older builders. New builders use that union when the companion file has yet to be
+published. The checked-in copy holds reviewed full-game evidence and serves as the fallback for deck figures.
 
 **The strict check** (`commander-data.mjs`) accepts the published shape, known fields and deck names,
-sensible whole-number counts, real UTC dates and revisions on main. The current deck's overlap count is
-bounded by both the list size and the deck's cards left. The build also checks the work names against its
-embedded pool before displaying them. The refresh counts `missingCards` once per canonical card across
+sensible whole-number counts, real UTC dates and revisions on main. The detailed work reading must
+agree with the union and the revision and time of its deck publication. The build checks its names
+against the embedded pool before displaying them. The refresh counts `missingCards` once per canonical card across
 the 40 decks, using the table size that refuses more of each deck (four seats on a tie). The page keeps
 that count with the corresponding readings. If the newest file fails the checks, the page uses the last
 valid one or the checked-in copy. A failed download of an existing file stops the build so it cannot

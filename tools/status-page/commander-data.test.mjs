@@ -144,9 +144,8 @@ test('a recorded result on main stays while the newer figures only wait for the 
     assert.ok(figures.verifiedDecks.every(({ deck }) => deck !== fallen.name));
     assert.equal(deckCounts(figures).finished, 3);
   }
-  const html = renderCommanderProgress(duringRefusal, null, '', { previouslyVerified: new Set([fallen.name]) });
-  assert.match(html, /aria-label="3 finished, 1 being worked on, 36 to come"/);
-  assert.match(html, /Finished decks \(3\)/);
+  const html = renderCommanderProgress(duringRefusal, '', { previouslyVerified: new Set([fallen.name]) });
+  assert.match(html, /3 of 40 Commander decks finished/);
   assert.deepEqual([...html.matchAll(/<p class="notice">([^<]+) is no longer finished/g)].map(m => m[1]), [fallen.name]);
   assert.deepEqual(after.priority, awaiting(c).priority);
 });
@@ -189,12 +188,16 @@ function repository(contents) {
 
 test('reads the newest good figures of the data branch', () => {
   const { commits, read } = repository(([, two, three]) => [format(at(two)), format(at(three))]);
-  assert.deepEqual(read(), { progress: at(commits[2]), bad: false, previouslyVerified: new Set() });
+  const { source, ...reading } = read();
+  assert.match(source, /^[0-9a-f]{40}$/);
+  assert.deepEqual(reading, { progress: at(commits[2]), bad: false, previouslyVerified: new Set() });
 });
 
 test('a bad tip leaves the last good figures up, and is reported', () => {
   const { commits, read } = repository(([, two]) => [format(at(two)), '{"note":"Secret Card"}\n']);
-  assert.deepEqual(read(), { progress: at(commits[1]), bad: true, previouslyVerified: new Set() });
+  const { source, ...reading } = read();
+  assert.match(source, /^[0-9a-f]{40}$/);
+  assert.deepEqual(reading, { progress: at(commits[1]), bad: true, previouslyVerified: new Set() });
 });
 
 test('a file that cannot be downloaded stops the build: older figures do not replace the page that is up', () => {
@@ -223,19 +226,15 @@ test('a later-group deck falls back, needs new games after readmission, then fin
       [format(figures(one, 0, true)), format(figures(two, 1)), format(figures(three, refused))]);
     const checkedIn = figures(reverified ? commits[2] : commits[0], 0, true);
     const { progress, previouslyVerified } = read(undefined, { checkedIn });
-    const focus = { deck, started: '2026-12-22' };
-    const html = renderCommanderProgress(progress, focus, '', { previouslyVerified });
+    const html = renderCommanderProgress(progress, '', { previouslyVerified });
     const count = reverified ? 5 : 4;
     assert.equal(deckCounts(progress).finished, count);
-    assert.match(html, new RegExp(`Finished decks \\(${count}\\)`));
-    assert.match(html, new RegExp(`aria-label="${count} finished,`));
     assert.equal([...html.matchAll(/<tr data-deck="finished">/g)].length, count);
     assert.equal([...html.matchAll(/<li data-finished-deck>/g)].length, count);
     if (reverified) {
       assert.doesNotMatch(html, /is no longer finished|Finished before, back again/);
     } else {
-      assert.match(html, /<h3>Jump Scare!<\/h3>[\s\S]*?Finished before, back again/);
-      assert.match(html, /<tr data-deck="working">\s*<th scope="row">Jump Scare!<span class="deck-size">Finished before, back again/);
+      assert.match(html, /<tr data-deck="unfinished">\s*<th scope="row">Jump Scare!<span class="deck-size">Finished before, back again/);
       assert.match(html, refused ? /Jump Scare! is no longer finished: it has 1 card left again/
         : /Jump Scare! is no longer finished: its full games need to be verified again/);
     }
