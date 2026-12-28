@@ -93,11 +93,11 @@ jobs:
   # prints its time against the limit (JOB_LIMIT_MIN repeats timeout-minutes, and
   # `ci-shard.py --self-test` fails when they differ).
   # #6111: the engine shard took up to 99% of 12 minutes (build 2.5-3.5 min, the
-  # tests 3.5-5 min, the script checks then run here 2-3 min), api-tests (rest)
-  # up to 95% of 15. The engine tests are split in two by top-level namespace
-  # (engine-mechanics, engine) and api-tests (rest) in two (catalog, rest).
-  # The CPU-bound payment searches still have their own legs. With those split
-  # out, engine and engine-mechanics can share a build and stay below 6 minutes.
+  # tests 3.5-5 min, the script checks then run here 2-3 min) and api-tests (rest)
+  # up to 95% of 15. api-tests (rest) is now two legs (catalog, rest). The script
+  # checks have their own job and the payment searches, which are CPU bound, their
+  # own legs, so the other engine tests share one leg and one build (engine),
+  # under 6 minutes.
   # .github/workflows/ci-slow-legs.yml finds a leg over 70% on main, and
   # build-test's summary says which leg a time limit ended.
 
@@ -440,9 +440,12 @@ jobs:
     # Unsplit, passing runs reached 9 m 53 s on 2026-12-09 (#5259, #5261); each
     # shard is a fraction of that. "rest" reached 14 m 13 s before #6111 split off
     # "catalog" (the catalog, node pilot, done-record and deck validation tests).
-    timeout-minutes: 15
+    # A limit is there for a hung job, not a slow machine: the same leg takes up to
+    # twice as long from one runner to another, so it is at least twice the leg's
+    # median (2026-12-28: deck-behaviour 5.8 to 14.0 min, median 7.7).
+    timeout-minutes: 20
     env:
-      JOB_LIMIT_MIN: 15
+      JOB_LIMIT_MIN: 20
       MajikSkipAnalyzers: 'true' # Directory.Build.props
     strategy:
       fail-fast: false
@@ -783,8 +786,10 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard rest
+          # At least twice the median, as for api-tests (2026-12-28: 7.7 to
+          # 16.6 min, median 11).
           - leg: guards-core
-            limit: 20
+            limit: 25
             build: Majik.Core.Tests/Majik.Core.Tests.csproj
             guards: --project Majik.Core.Tests
           # The small projects, and the whole solution built in Debug (the
