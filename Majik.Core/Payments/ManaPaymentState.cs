@@ -523,8 +523,11 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         }
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds())
             yield break; // Refused: live condition false.
-        if (original?.ConditionRead is { } condition && !(openingReads?.Condition(ability) ?? condition.In(this)))
-            yield break; // Refused: projected condition false.
+        if (original?.ConditionRead is { } condition && (openingReads?.Condition(ability) ?? condition.Decide(this)) is not true and var holds)
+        {
+            if (holds is null) undecided?.Invoke();
+            yield break; // Refused: projected condition false, when it is known.
+        }
 
         var life = price is { DamageToController: 0 } ? price.Life : 0;
         var energy = price?.Energy ?? 0;
@@ -541,7 +544,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         // A trigger on the tap deals its damage after the payment: it counts only against a last life that is kept.
         var waiting = keepLastLife ? ManaAbilityCosts.TapDamage(ability) : 0;
         if (keepLastLife && damage + waiting > 0 && !HasLife(damage + waiting + life + reservedLife, keepLastLife: true))
-            yield break; // Refused: the life check already ruled out uncertainty.
+        {
+            if (UncertainDamage) undecided?.Invoke();
+            yield break; // Refused: the known life would not last.
+        }
 
         var next = this with
         {

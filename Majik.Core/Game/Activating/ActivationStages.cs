@@ -93,15 +93,8 @@ internal static class ActivationTotal
     public static int? SuggestedX(ActivationProposal proposal, GameContext game, ManaAvailability mana)
     {
         if (TargetValues(proposal, game) is { } values)
-        {
-            foreach (var x in values.Reverse())
-            {
-                var answer = AffordabilityAtX(proposal, game, mana, x);
-                if (answer == ManaAffordability.Payable) return x;
-                if (answer == ManaAffordability.Stopped) break;
-            }
-            return null;
-        }
+            return values.Reverse().Where(x => AffordabilityAtX(proposal, game, mana, x) == ManaAffordability.Payable)
+                .Select(x => (int?)x).FirstOrDefault();
 
         var least = proposal.What.MinimumX;
         var most = proposal.What.Costs.OfType<LoyaltyCost>().FirstOrDefault(c => c.Variable)?.MaximumX ?? mana.Potential;

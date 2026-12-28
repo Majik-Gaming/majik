@@ -764,7 +764,8 @@ public sealed partial class ManaPaymentResolver
         if (exhausted is not null || best is null && LastSearchStates >= stateLimit)
         {
             stop = new(exhausted ?? "state budget", orderedStates, work);
-            if (!availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, best is not null);
+            // A question cut at its caller's own limit is reported when that caller tells a stop from a "no".
+            if (!availabilityShare.IsAvailability && (exhausted is not null || limitStatus is not null)) ReportOrderedLimit(payer, cost, stop, best is not null);
             // CR 601.2g-h. A payment found before the limit is legal. Only a
             // cheaper one can have been missed. Without one, ask for any legal
             // payment, as the offer did: that search merges more positions.
@@ -965,13 +966,8 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
                 if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
-                if (MayEnableLaterRead(path[i]))
-                {
-                    var unprojected = false;
-                    if (CanPayWithout(i, 0, initial, () => unprojected = true)) return false;
-                    if (!Stopped() && !unprojected) continue;
-                    if (unprojected) LeaveUndecided();
-                }
+                // An order left out of this check only keeps a source the payment might do without: it still pays.
+                if (MayEnableLaterRead(path[i]) && !CanPayWithout(i, 0, initial) && exhausted is null) continue;
                 return false;
             }
             return true;
@@ -979,18 +975,17 @@ public sealed partial class ManaPaymentResolver
 
         // CR 106.4, 605.3a. A named activation can leave all of its mana floating
         // and still be necessary for another activation's condition or production.
-        bool CanPayWithout(int omitted, int at, ManaPaymentState state, Action markUndecided)
+        bool CanPayWithout(int omitted, int at, ManaPaymentState state)
         {
             if (at == omitted) at++;
             if (at == path.Count)
-                return Count(state.Pool).CanPay(cost) && state.CanFinish(spend, reservedLife, keepLastLife, markUndecided);
+                return Count(state.Pool).CanPay(cost) && state.CanFinish(spend, reservedLife, keepLastLife);
             if (!CanContinue()) return false;
             var step = path[at];
             var objects = (step as ProjectedManaAbility)?.CostObjects;
             foreach (var (_, next) in state.Advance(step, spend, objects: objects, keepLastLife: keepLastLife,
-                         reservedLife: reservedLife, demand: cost.MaximumManaPayment, anySource: true, recomputeOutput: true,
-                         canContinue: withinBudget, undecided: markUndecided))
-                if (CanPayWithout(omitted, at + 1, next, markUndecided)) return true;
+                         reservedLife: reservedLife, demand: cost.MaximumManaPayment, anySource: true, recomputeOutput: true, canContinue: withinBudget))
+                if (CanPayWithout(omitted, at + 1, next)) return true;
             return false;
         }
 
