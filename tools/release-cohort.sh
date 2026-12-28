@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate inventories and check the cards changed against origin/main.
+# After writing definitions and records, build their pack and refresh the release inventories.
 set -euo pipefail
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export MAJIK_BASH

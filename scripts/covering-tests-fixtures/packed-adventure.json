@@ -1,0 +1,28 @@
+{
+ "name": "packed-adventure",
+ "synthetic": true,
+ "paths": [
+  "Majik.Core/CardData/Defined/Generated/BrightcapBadgerFungusFrolic.def.json"
+ ],
+ "digest": "5fdfb96b57a743f514f478366a9195fd041d86f7ddf84573b0f60da9e34a487f",
+ "expect": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.BrightcapBadgerInAGameTests",
+   "via": "path",
+   "methods": [
+    "FungusFrolic_MakesTwoSaprolings_AndTheCreatureIsCastFromExile"
+   ]
+  },
+  {
+   "project": "Majik.Bot.Tests",
+   "class": "BotsAndGroupTapManaTests",
+   "via": "path"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "CardData.DefinitionPackResourceGuardTests",
+   "via": "path"
+  }
+ ]
+}
