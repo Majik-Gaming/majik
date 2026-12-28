@@ -542,7 +542,7 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
         sb.AppendLine($"    private static ICard? {DispatcherMethodName}(string name, Player owner)");
         sb.AppendLine("    {");
         sb.AppendLine("        if (DeclaredDefinitionOf(name) is { } definition)");
-        sb.AppendLine("            return global::Majik.Core.Definitions.DefinitionBuild.Build(definition, owner);");
+        sb.AppendLine("            return BuildRegisteredDefinition(definition, name, owner, null);");
         sb.AppendLine();
         sb.AppendLine("        return name switch");
         sb.AppendLine("        {");
@@ -661,7 +661,7 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
         sb.AppendLine($"    private static ICard? {DispatcherMethodName}WithContext(string name, global::Majik.Core.CardData.CardBuildContext ctx)");
         sb.AppendLine("    {");
         sb.AppendLine("        if (DeclaredDefinitionOf(name) is { } definition)");
-        sb.AppendLine("            return global::Majik.Core.Definitions.DefinitionBuild.Build(definition, ctx);");
+        sb.AppendLine("            return BuildRegisteredDefinition(definition, name, ctx.Owner, ctx);");
         sb.AppendLine();
         sb.AppendLine("        return name switch");
         sb.AppendLine("        {");
@@ -695,7 +695,7 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
 
         var definitionNames = map.Where(kvp => kvp.Value.Entry.HasDefinition).Select(kvp => kvp.Key).ToList();
         sb.AppendLine($"    /// <summary>Names whose card is a <c>CardDefinition</c>.</summary>");
-        sb.AppendLine($"    public static readonly string[] GeneratedDefinitionNames =");
+        sb.AppendLine($"    private static readonly string[] CompiledDefinitionNames =");
         sb.AppendLine("    {");
         foreach (var n in definitionNames)
         {
@@ -703,8 +703,35 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
         }
         sb.AppendLine("    };");
         sb.AppendLine();
+        sb.AppendLine("    public static string[] GeneratedDefinitionNames => DefinitionNames(includeContextFactories: false);");
+        sb.AppendLine("    private static string[] DefinitionNames(bool includeContextFactories)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        var names = includeContextFactories ? GeneratedContextCardNames : CompiledDefinitionNames;");
+        sb.AppendLine("        AddPackedNames(includeContextFactories, ref names);");
+        sb.AppendLine("        return names;");
+        sb.AppendLine("    }");
+        sb.AppendLine("    private static ICard BuildRegisteredDefinition(global::Majik.Core.Definitions.CardDefinition definition, string name, Player owner, global::Majik.Core.CardData.CardBuildContext? ctx)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        ICard? built = null;");
+        sb.AppendLine("        BuildDeclaration(definition, name, owner, ctx, ref built);");
+        sb.AppendLine("        return built ?? (ctx is null");
+        sb.AppendLine("            ? global::Majik.Core.Definitions.DefinitionBuild.Build(definition, owner)");
+        sb.AppendLine("            : global::Majik.Core.Definitions.DefinitionBuild.Build(definition, ctx));");
+        sb.AppendLine("    }");
+        sb.AppendLine("    static partial void BuildDeclaration(global::Majik.Core.Definitions.CardDefinition definition, string name, Player owner, global::Majik.Core.CardData.CardBuildContext? ctx, ref ICard? built);");
+        sb.AppendLine("    static partial void AddPackedNames(bool includeContextFactories, ref string[] names);");
+        sb.AppendLine("    static partial void ResolveDefinition(string name, ref global::Majik.Core.Definitions.CardDefinition? result, ref bool handled);");
+        sb.AppendLine();
         sb.AppendLine($"    /// <summary>The definition of <paramref name=\"name\"/>, or <c>null</c> when its card is built another way.</summary>");
         sb.AppendLine($"    internal static global::Majik.Core.Definitions.CardDefinition? DeclaredDefinitionOf(string name)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        global::Majik.Core.Definitions.CardDefinition? definition = null;");
+        sb.AppendLine("        var handled = false;");
+        sb.AppendLine("        ResolveDefinition(name, ref definition, ref handled);");
+        sb.AppendLine("        return handled ? definition : CompiledDefinitionOf(name);");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+        sb.AppendLine("    private static global::Majik.Core.Definitions.CardDefinition? CompiledDefinitionOf(string name)");
         sb.AppendLine("    {");
         sb.AppendLine("        var registered = true;");
         sb.AppendLine("        var definition = name switch");

@@ -6,6 +6,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -48,6 +49,40 @@ public sealed class GeneratedStaticKeywordGameTests
 
         Choices(parent.Context(parent.Alice)).Should().Equal(bearer);
         Choices(parent.Context(parent.Bob)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AlteringOneBuildKeepsTheCachedPrintAndOtherGamesIntact()
+    {
+        using var parent = new TestGame();
+        var original = (Permanent)parent.Place(parent.Alice, Bearer);
+        var printed = NamedCardFactory.DefinitionOf(Bearer)!;
+
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != Bearer) return definition;
+            var face = definition.Faces[0];
+            Assert.Single(face.Abilities);
+            return new CardDefinition(definition.Name, definition.Layout,
+                Seq.Of(new FaceDef(face.Printed, default, face.Spell)), definition.DefinitionKey);
+        });
+
+        var otherHasHexproof = OutsideAnyTest.Run(static () =>
+        {
+            using var game = new TestGame();
+            return CombatAbilities.HasKeyword((Permanent)game.Place(game.Alice, Bearer), "Hexproof");
+        });
+
+        using var changed = new TestGame();
+        Assert.False(CombatAbilities.HasKeyword((Permanent)changed.Place(changed.Alice, Bearer), "Hexproof"));
+        var fork = SandboxGame.From(parent.Players, new GameRandom(1),
+            _ => new ScriptedAgent(), parent.Services.Stack, parent.Services.TurnState);
+        using (fork.Driver.Open())
+            Assert.True(CombatAbilities.HasKeyword(FindBearer(fork.Game.Players[0]), "Hexproof"));
+        Assert.True(otherHasHexproof);
+        Assert.True(CombatAbilities.HasKeyword(original, "Hexproof"));
+        Assert.Same(printed, NamedCardFactory.DefinitionOf(Bearer));
+        Assert.Single(printed.Faces[0].Abilities);
     }
 
     [Fact]

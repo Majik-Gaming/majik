@@ -33,10 +33,31 @@ internal static class GeneratedCardInventory
         Compiled.Value.Registrations.Where(registration => !IsGenerated(registration.Type)).Select(registration => registration.Name)
             .Concat(Source().Select(card => card.Name));
 
-    // Everything above that says which cards are generated reads this list. Its source is the compiled classes.
-    private static IEnumerable<(string Name, string ClassKey)> Source() =>
+    private static IEnumerable<(string Name, string ClassKey)> Source()
+    {
+        var packed = NamedCardFactory.PackedNames;
+        return packed.Length == 0 ? CompiledGenerated()
+            : CompiledGenerated().ExceptBy(packed.Select(card => card.Name), card => card.Name, StringComparer.Ordinal)
+                .Concat(packed);
+    }
+
+    internal static IEnumerable<(string Name, string ClassKey)> CompiledGenerated() =>
         Compiled.Value.Registrations.Where(registration => IsGenerated(registration.Type))
             .Select(registration => (registration.Name, registration.Type.Name));
+
+    // Catalog validation uses only registrations, so it can run before the seed or any declaration is read.
+    internal static IEnumerable<(string Name, string Key, string Origin)> CompiledRegistrations(IReadOnlySet<string>? moved)
+    {
+        foreach (var name in CardNameAliases.Names)
+            yield return (name, "", $"alias for '{CardNameAliases.Resolve(name)}'");
+        foreach (var (type, name) in Compiled.Value.Registrations)
+            if (moved?.Contains(name) != true || !IsGenerated(type))
+                yield return (name, type.Name, $"compiled class {type.FullName}");
+        foreach (var name in ImplementedCardNames.InlineFallbackNames)
+            yield return (name, "", $"inline fallback for '{name}'");
+        foreach (var name in NamedCardFactory.GeneratedJsonCardNames)
+            yield return (name, "", $"legacy JSON registration for '{name}'");
+    }
 
     /// <summary>The index over a list of generated cards. A name listed twice is an error.</summary>
     internal static FrozenDictionary<string, Entry> Index(IEnumerable<(string Name, string ClassKey)> source) =>

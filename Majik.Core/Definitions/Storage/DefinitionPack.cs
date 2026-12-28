@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Reflection;
 using System.Text;
 using static Majik.Core.Definitions.Storage.DefinitionPackWriter;
 
@@ -14,29 +15,49 @@ internal sealed class DefinitionPack
     private readonly Lazy<CardDefinition>?[] _definitions;
 
     private DefinitionPack(ReadOnlyMemory<byte> index, int length, int count,
-        ReadOnlyMemory<byte> block, Func<UnmanagedMemoryStream>? openResource)
+        ReadOnlyMemory<byte> block, Func<UnmanagedMemoryStream>? openResource, string origin)
     {
+        Span<byte> checksum = stackalloc byte[ChecksumSize];
+        ComputeIndexChecksum(index.Span, checksum);
+        if (!checksum.SequenceEqual(index.Span.Slice(ChecksumOffset, ChecksumSize)))
+            throw Problem("index.checksum", ChecksumOffset, "expected SHA-256 of the header and index");
         ValidateIndex(index.Span, length, count);
+        Origin = origin;
         _index = index;
         _block = block;
         _openResource = openResource;
-        _definitions = new Lazy<CardDefinition>?[count];
+        _definitions = count == 0 ? [] : new Lazy<CardDefinition>?[count];
     }
+
+    internal string Origin { get; }
 
     internal int Count => _definitions.Length;
 
     /// <summary>Use the supplied bytes in place. The caller keeps them unchanged.</summary>
-    internal static DefinitionPack Open(ReadOnlyMemory<byte> block)
+    internal static DefinitionPack Open(ReadOnlyMemory<byte> block, string origin = "definition pack")
     {
         var (count, indexEnd) = CheckHeader(block.Span, block.Length);
-        return new(block[..indexEnd], block.Length, count, block, null);
+        return new(block[..indexEnd], block.Length, count, block, null, origin);
+    }
+
+    internal static DefinitionPack OpenResource(Assembly assembly, string name)
+    {
+        try
+        {
+            return Open(() => assembly.GetManifestResourceStream(name) as UnmanagedMemoryStream
+                ?? throw new FormatException($"Expected a mapped manifest resource '{name}'."), name);
+        }
+        catch (Exception error) when (error is FormatException or IOException)
+        {
+            throw new FormatException($"Definition catalog resource '{name}': {error.Message}", error);
+        }
     }
 
     /// <summary>
     /// Each call to openResource returns a new view of the same read-only mapped resource.
     /// Copy its index once for span access and use independent cursors for concurrent first reads.
     /// </summary>
-    internal static DefinitionPack Open(Func<UnmanagedMemoryStream> openResource)
+    internal static DefinitionPack Open(Func<UnmanagedMemoryStream> openResource, string origin = "definition pack")
     {
         ArgumentNullException.ThrowIfNull(openResource);
         using var resource = openResource();
@@ -48,7 +69,7 @@ internal sealed class DefinitionPack
         var index = new byte[indexEnd];
         header.CopyTo(index);
         resource.ReadExactly(index.AsSpan(HeaderSize));
-        return new(index, (int)length, count, default, openResource);
+        return new(index, (int)length, count, default, openResource, origin);
     }
 
     internal IEnumerable<(string Name, string ClassKey)> Entries()
@@ -71,7 +92,7 @@ internal sealed class DefinitionPack
             var row = ReadRow(_index.Span, middle);
             var comparison = CompareName(name, row.Name(_index.Span));
             if (comparison == 0)
-                return (Volatile.Read(ref _definitions[middle]) ?? Publish(middle, row, name)).Value;
+                return DefinitionAt(middle, name);
             if (comparison < 0)
                 high = middle - 1;
             else
@@ -79,6 +100,10 @@ internal sealed class DefinitionPack
         }
         return null;
     }
+
+    // The catalog indexes names by slot. On a warm hit the index bytes are no longer needed.
+    internal CardDefinition DefinitionAt(int slot, string name) =>
+        (Volatile.Read(ref _definitions[slot]) ?? Publish(slot, ReadRow(_index.Span, slot), name)).Value;
 
     // UTF-8 byte order is Unicode scalar order. Compare without encoding/allocating the lookup string.
     private static int CompareName(ReadOnlySpan<char> name, ReadOnlySpan<byte> utf8)
@@ -109,7 +134,7 @@ internal sealed class DefinitionPack
     {
         var key = ReadKey(row);
         if (_openResource is null)
-            return DefinitionText.Read(_block.Span.Slice(row.TextOffset, row.TextLength), key, name);
+            return ReadText(_block.Span.Slice(row.TextOffset, row.TextLength), key, name, row.TextOffset);
 
         var rented = ArrayPool<byte>.Shared.Rent(row.TextLength);
         try
@@ -120,17 +145,26 @@ internal sealed class DefinitionPack
                 resource.Position = row.TextOffset;
                 resource.ReadExactly(text);
             }
-            return DefinitionText.Read(text, key, name);
+            return ReadText(text, key, name, row.TextOffset);
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException)
         {
             // The slot keeps this failure for the life of the pack, so it names the card and not only the stream.
             throw new FormatException($"{name}: text, byte {row.TextOffset}: " +
-                $"expected {row.TextLength} readable bytes ({error.Message})", error);
+                $"expected {row.TextLength} readable bytes in '{Origin}' ({error.Message})", error);
         }
         finally
         {
             ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
+    private CardDefinition ReadText(ReadOnlySpan<byte> text, string key, string name, int offset)
+    {
+        try { return DefinitionText.Read(text, key, name); }
+        catch (FormatException error)
+        {
+            throw new FormatException($"{error.Message} Resource '{Origin}', text starts at byte {offset}.", error);
         }
     }
 

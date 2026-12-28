@@ -1,6 +1,8 @@
+using System.Collections.Frozen;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData;
@@ -30,6 +32,46 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static partial class NamedCardFactory
 {
+    private static Lazy<DefinitionCatalog>? _catalog;
+    private static DefinitionCatalog Catalog =>
+        (Volatile.Read(ref _catalog) ?? PublishCatalog()).Value;
+
+    private static Lazy<DefinitionCatalog> PublishCatalog()
+    {
+        var catalog = new Lazy<DefinitionCatalog>(() => WithPack(DefinitionPack.OpenResource(
+            CardDataResources.Assembly, CardDataResources.DefinitionPackName)));
+        return Interlocked.CompareExchange(ref _catalog, catalog, null) ?? catalog;
+    }
+
+    internal static DefinitionCatalog WithPack(DefinitionPack pack, FrozenSet<string>? moved = null) =>
+        new(pack, CompiledDefinitionOf, GeneratedCardInventory.CompiledRegistrations(moved),
+            CompiledDefinitionNames, GeneratedContextCardNames, moved);
+
+    // Test setup can read compiled values without starting the process catalog.
+    internal static CardDefinition? CompiledDeclaration(string name) => CompiledDefinitionOf(name);
+
+    internal static void UseTestCatalog(DefinitionCatalog catalog)
+    {
+        if (Interlocked.CompareExchange(ref _catalog, new Lazy<DefinitionCatalog>(() => catalog), null) is not null)
+            throw new InvalidOperationException("The process definition catalog has already been set.");
+    }
+
+    internal static (string Name, string ClassKey)[] PackedNames => Catalog.Generated;
+
+    static partial void ResolveDefinition(string name, ref CardDefinition? result, ref bool handled)
+    {
+        result = Catalog.Find(name);
+        handled = true;
+    }
+
+    static partial void BuildDeclaration(CardDefinition definition, string name, Player owner, CardBuildContext? ctx,
+        ref ICard? built) => built = ctx is null
+            ? DefinitionBuild.BuildDeclared(definition, name, owner)
+            : DefinitionBuild.BuildDeclared(definition, name, ctx);
+
+    static partial void AddPackedNames(bool includeContextFactories, ref string[] names) =>
+        names = includeContextFactories ? Catalog.ContextNames : Catalog.DefinitionNames;
+
     /// <summary>A complete L5 definition. Legacy cards may carry their print without executable frames.</summary>
     public static CardDefinition? DefinitionOf(string name) =>
         DeclaredDefinitionOf(name) is { } authored ? EmbeddedCardRepository.Shared.GetByName(name)?.Print ?? authored : null;
@@ -79,7 +121,7 @@ public static partial class NamedCardFactory
     }
 
     /// <summary>Names whose factory declares <c>Create(CardBuildContext)</c>.</summary>
-    public static IReadOnlyList<string> ContextEntryPointNames => GeneratedContextCardNames;
+    public static IReadOnlyList<string> ContextEntryPointNames => DefinitionNames(includeContextFactories: true);
 
     /// <summary>
     /// Effects-aware dispatch. When <paramref name="effects"/> is supplied and
@@ -112,6 +154,7 @@ public static partial class NamedCardFactory
         //    build skips lands).
         if (effects != null)
         {
+            _ = Catalog;
             ICard? withEffects = CreateGeneratedWithEffects(name, owner, effects);
             if (withEffects != null)
             {
