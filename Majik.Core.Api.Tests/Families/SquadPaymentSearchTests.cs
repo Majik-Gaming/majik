@@ -147,20 +147,25 @@ public sealed class SquadPaymentSearchTests(ITestOutputHelper output)
         bool Can(int count) => CanPay(spell, trial, instance, count);
         _ = AnnounceSquad.Maximum(Can, 1000);
         var checkedCounts = new HashSet<int>();
-        ManaPaymentResolver.ResetSearchStates();
-        var start = GC.GetAllocatedBytesForCurrentThread();
-        var maximum = AnnounceSquad.Maximum(count =>
+        var maximum = 0;
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
         {
-            Assert.True(checkedCounts.Add(count));
-            return Can(count);
-        }, 1000);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+            maximum = AnnounceSquad.Maximum(count =>
+            {
+                Assert.True(checkedCounts.Add(count));
+                return Can(count);
+            }, 1000);
+        }, beforeEachPass: () =>
+        {
+            checkedCounts = [];
+            ManaPaymentResolver.ResetSearchStates();
+        }).AtMost(sources * 20_000L);
         var states = ManaPaymentResolver.SearchStatesTotal;
         output.WriteLine($"{sources} sources: {checkedCounts.Count} checks, {states} search states, {bytes} allocated bytes");
         Assert.Equal(sources / 2 - 1, maximum);
         Assert.InRange(checkedCounts.Count, 1, 16);
         Assert.InRange(states, 1, sources * 16);
-        Assert.InRange(bytes, 1, sources * 20_000L);
+        Assert.True(bytes > 0);
     }
 
     private static (CastProposal Spell, CastDryContext Trial, SquadInstance Squad) Position(TestGame game)

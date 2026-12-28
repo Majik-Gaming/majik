@@ -291,7 +291,7 @@ public sealed class InterruptibleDecisionTests
 
     [OptimizedBuildFact]
     public void WarmSynchronousAttemptsDoNotAllocate() =>
-        WithTenThousandSynchronousAsks(static run => Assert.Equal(0, AllocationMeasurement.MinimumBytes(run)));
+        WithTenThousandSynchronousAsks(static run => AllocationMeasurement.MeasureBytes(run).AtMost(0));
 
     private static void WithTenThousandSynchronousAsks(Action<Action> check)
     {

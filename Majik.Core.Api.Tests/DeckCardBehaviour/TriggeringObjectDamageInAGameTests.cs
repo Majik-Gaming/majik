@@ -179,15 +179,14 @@ public sealed partial class TriggeringObjectDamageInAGameTests
         ];
         var matched = false;
 
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 1000; i++)
             foreach (var miss in misses)
                 matched |= trigger.Condition.Matches(miss, trigger);
-        });
+        }).AtMost(0);
 
         matched.Should().BeFalse();
-        bytes.Should().Be(0);
     }
 
     [Fact]
@@ -199,18 +198,17 @@ public sealed partial class TriggeringObjectDamageInAGameTests
         var manaValue = permanent.GetEffectiveManaValue();
         DamageSourceCharacteristics snapshot = default;
 
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 1000; i++)
                 snapshot = game.Services.Effects.DamageCharacteristicsOf(permanent, copiable, manaValue);
-        });
+        }).AtMost(0);
 
         snapshot.Types.Should().BeSameAs(copiable.Types);
         snapshot.Subtypes.Should().BeSameAs(copiable.Subtypes);
         snapshot.Supertypes.Should().BeSameAs(copiable.Supertypes);
         snapshot.Colors.Should().BeSameAs(copiable.Colors);
         snapshot.ManaValue.Should().Be(manaValue);
-        bytes.Should().Be(0);
     }
 
     private static Permanent TargetingBearer(Player owner, TriggerDef when) =>

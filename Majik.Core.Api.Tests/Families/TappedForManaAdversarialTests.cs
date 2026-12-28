@@ -468,26 +468,28 @@ public sealed class TappedForManaAdversarialTests
         taken.Should().BeLessThan(10);
     }
 
-    // Twelve equal lands, measured in bytes allocated by a warm search: the Monument may at most double it.
+    // Twelve equal lands: the Monument may at most double the bytes of a warm search, and doubling the sources with a
+    // Monument leaves the search near linear.
     [Fact]
-    public void TheBonusAtMostDoublesThePlannersWork()
+    public void TheBonusSearchScalesWhenItsSourcesDouble()
     {
-        long Measure(bool withMonument)
+        AllocationMeasurement.Samples Measure(int lands, bool withMonument = true)
         {
             using var game = new TestGame();
             game.SetTurn(game.Alice);
             if (withMonument) Put(game, game.Alice, Monument);
-            for (var i = 0; i < 12; i++) Put(game, game.Alice, "Wastes");
+            for (var i = 0; i < lands; i++) Put(game, game.Alice, "Wastes");
             var context = new PaymentContext(game.Alice, game.Services.Effects, game.Services.EventBus);
-            var cost = TotalCost.Of([new ManaCostCost("{12}")], game.Alice, ManaSpendContext.None);
+            var cost = TotalCost.Of([new ManaCostCost($"{{{lands}}}")], game.Alice, ManaSpendContext.None);
             Payment.Propose(cost, context).Should().NotBeNull();
-            var start = GC.GetAllocatedBytesForCurrentThread();
-            Payment.Propose(cost, context).Should().NotBeNull();
-            return GC.GetAllocatedBytesForCurrentThread() - start;
+            return AllocationMeasurement.MeasureBytes(() => Payment.Propose(cost, context));
         }
 
-        var plain = Measure(false);
-        Measure(true).Should().BeLessThanOrEqualTo(plain * 2);
+        var half = Measure(6).ForGrowthBaseline("Payment with 6 sources.");
+        var full = Measure(12);
+        full.AtMost(half * 2, $"Payment with 12 sources against {half:N0} bytes for 6.");
+        var plain = Measure(12, withMonument: false).ForGrowthBaseline("Payment with 12 sources and no Monument.");
+        full.AtMost(plain * 2, $"Payment with the Monument against {plain:N0} bytes without it.");
     }
 
     [Theory]
