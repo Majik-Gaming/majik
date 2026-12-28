@@ -31,7 +31,6 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["FetchLandCycleFactory"] = "fetches lands only",
         ["GreenSunsZenithFactory"] = "the fallback with no zone service, outside any game",
         ["MatterReshaperFactory"] = "the fallback with no zone service, outside any game",
-        ["SneakAttackFactory"] = "the fallback with no zone service, outside any game",
         ["VeteranExplorerFactory"] = "moves basic lands only",
         ["WhirOfInventionFactory"] = "the fallback with no zone service, outside any game",
     };

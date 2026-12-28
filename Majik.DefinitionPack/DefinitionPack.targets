@@ -1,0 +1,46 @@
+<Project>
+  <PropertyGroup>
+    <_DefinitionPackTargets>$(MSBuildThisFileFullPath)</_DefinitionPackTargets>
+    <!-- Build the leaf even when the IDE would skip an older replacement file. -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+
+  <Target Name="ListDefinitionPackInputs"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_DefinitionPackTracksResources>true</_DefinitionPackTracksResources>
+      <_DefinitionPackFile>$(IntermediateOutputPath)definitions.pack</_DefinitionPackFile>
+      <_DefinitionPackStamp>$(IntermediateOutputPath)definitions.built</_DefinitionPackStamp>
+      <_DefinitionPackList>$(IntermediateOutputPath)definitions.inputs</_DefinitionPackList>
+      <_DefinitionPackRecords>$(IntermediateOutputPath)records.inputs</_DefinitionPackRecords>
+      <_DefinitionPackHost Condition="'$(DOTNET_HOST_PATH)' != ''">$(DOTNET_HOST_PATH)</_DefinitionPackHost>
+      <_DefinitionPackHost Condition="'$(_DefinitionPackHost)' == ''">dotnet</_DefinitionPackHost>
+    </PropertyGroup>
+    <ItemGroup>
+      <MajikExtraBuildInput Include="$(_DefinitionPackTargets);$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_DefinitionPackFile)'))" />
+      <_DefinitionPackProofTimes Include="@(EmbeddedResource->'%(ModifiedTime)|%(FullPath)')" />
+      <_DefinitionPackSourceTimes Include="@(DefinitionPackSource->'%(ModifiedTime)|%(FullPath)')" />
+      <MajikBuildInputTimes Include="@(_DefinitionPackProofTimes);@(_DefinitionPackSourceTimes)" />
+      <CustomAdditionalCompileInputs Include="$(_DefinitionPackRecords);$(_DefinitionPackFile)" />
+      <EmbeddedResource Include="$(_DefinitionPackFile)" WithCulture="false"
+                        ManifestResourceName="Majik.Core.CardData.definitions.pack"
+                        LogicalName="Majik.Core.CardData.definitions.pack" />
+      <FileWrites Include="$(_DefinitionPackFile);$(_DefinitionPackStamp);$(_DefinitionPackList);$(_DefinitionPackRecords)" />
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(_DefinitionPackRecords)" Lines="@(_DefinitionPackProofTimes)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_DefinitionPackList)" Lines="@(_DefinitionPackSourceTimes->'mtime|%(Identity)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Delete Files="$(_DefinitionPackStamp)" Condition="!Exists('$(_DefinitionPackFile)')" />
+  </Target>
+
+  <!-- A successful write can leave identical pack bytes and an older timestamp. -->
+  <Target Name="BuildDefinitionPack" BeforeTargets="SplitResourcesByCulture" DependsOnTargets="ListDefinitionPackInputs"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          Inputs="$(_DefinitionPackList);@(_DefinitionPackTool);$(_DefinitionPackTargets)"
+          Outputs="$(_DefinitionPackStamp)">
+    <Exec Command="&quot;$(_DefinitionPackHost)&quot; &quot;@(_DefinitionPackTool)&quot; &quot;$(_DefinitionPackList)&quot; &quot;$(_DefinitionPackFile)&quot;" />
+    <Touch Files="$(_DefinitionPackStamp)" AlwaysCreate="true" />
+  </Target>
+</Project>

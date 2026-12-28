@@ -2,10 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
-using Majik.Core.StateMachine;
 
 namespace Majik.Core.Definitions;
 
@@ -47,17 +45,7 @@ public abstract partial record EffectDef
             var you = context.Controller;
             if (named.Count == 0 || (ResolvingGame.Services(context.Resolution) ?? you.Game?.Services) is not { } services)
                 return ValueTask.CompletedTask;
-            var about = About.Objects(named);
-            var source = (object?)context.Source ?? named[0];
-            var now = Game.LogicalClockScope.Current.NextTimestamp();
-            services.Triggers.RegisterDelayed(new DelayedTriggeredAbility(source, you,
-                new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == StepStateType.End && e.Timestamp > now),
-                about,
-                effects: [new Effect("sacrifice them", async resolution =>
-                {
-                    var yours = about.StillThere.Where(card => ReferenceEquals(card.Controller, resolution.YouOf(you))).ToList<ICard>();
-                    if (yours.Count > 0) await Fx.SacrificeAsync(yours, resolution).ConfigureAwait(false);
-                })]));
+            NextEndStep.Sacrifice(context.Resolution, context.SourceCard ?? named[0], you, About.Objects(named), services.Triggers);
             return ValueTask.CompletedTask;
         }
     }

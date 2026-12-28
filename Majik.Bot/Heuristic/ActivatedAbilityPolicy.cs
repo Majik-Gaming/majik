@@ -112,6 +112,16 @@ public static class ActivatedAbilityPolicy
         if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } marked)
             return marked ? weights.Tempo : 0;
 
+        // The temporary entrant supplies its own attack or other immediate effect.
+        if (ability is ActivatedAbility
+            {
+                Definition: ActivatedAbilityDef
+                {
+                    Effect: EffectDef.HandEntryWithEndStep { Delayed: EntrantAtNextEndStep.Sacrifice },
+                },
+            } handEntry)
+            return handEntry.WouldChangeAnythingNow(ctx) ? weights.Tempo + CostDelta(ability, self, weights) : 0;
+
         if (DrawThenHandEntryActivationPolicy.Worth(ability, ctx) is { } drawThenLand)
             return drawThenLand ? weights.HandSize + weights.Tempo : 0;
 

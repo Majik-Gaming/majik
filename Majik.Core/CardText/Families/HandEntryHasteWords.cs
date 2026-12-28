@@ -18,9 +18,10 @@ internal static class HandEntryHasteWords
         ? "That creature gains haste"
         : Guarantees(what, CardType.Artifact) ? "That artifact gains haste" : null;
 
-    private static bool Guarantees(CostSpellFilter what, CardType type) => what switch
+    internal static bool Guarantees(CostSpellFilter what, CardType type) => what switch
     {
         CostSpellFilter.Type card => card.Value == type,
+        CostSpellFilter.CreatureTotalPowerToughnessAtMost => type == CardType.Creature,
         CostSpellFilter.Both both => Guarantees(both.Left, type) || Guarantees(both.Right, type),
         CostSpellFilter.Either either => Guarantees(either.Left, type) && Guarantees(either.Right, type),
         _ => false,

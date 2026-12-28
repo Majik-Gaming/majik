@@ -61,7 +61,7 @@ internal sealed partial record PrintedActivation(
 
     [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls| you don't control)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
-    [GeneratedRegex(@"^You may put (?:a|an) (?<noun>.+) card from your hand onto the battlefield(?<tapped> tapped)?$")]
+    [GeneratedRegex(@"^You may put (?:a|an) (?<noun>.+) card(?<size> with total power and toughness 5 or less)? from your hand onto the battlefield(?<tapped> tapped)?$")]
     private static partial Regex PuttingFromHand();
 
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>all .+)$")]
@@ -180,7 +180,8 @@ internal sealed partial record PrintedActivation(
         var fights = IsFight(instruction);
         var amount = CountedWords.Of(instruction);
         var putting = PuttingFromHand().Match(instruction);
-        (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
+        (string, bool)? fromHand = putting.Success
+            ? (putting.Groups["noun"].Value + putting.Groups["size"].Value, putting.Groups["tapped"].Success) : null;
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && TokenWords.Of(instruction) is null && !copiesNextCast && !fights && !phaseOut)

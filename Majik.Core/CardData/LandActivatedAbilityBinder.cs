@@ -1719,7 +1719,7 @@ public static class LandActivatedAbilityBinder
                         if (sacrificeAtEndStep)
                         {
                             Majik.Core.Keywords.MobilizeHelper.SacrificeAtNextEndStep(
-                                land, c, minted, triggersInPlay!);
+                                land, c, minted, triggersInPlay!, ctx);
                         }
                     });
 
