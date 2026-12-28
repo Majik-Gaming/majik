@@ -334,6 +334,50 @@ public sealed class BoundedAttackReselectionInAGameTests
         Assert.Empty(game.Script(copier).TargetRequestsSeen);
     }
 
+    // CR 113.7a, 506.4, 800.4a: the source leaves first. At the second question a player leaves with the Aura that made the
+    // first attacker a creature, so it leaves combat and every later attack moves up one place in the combat record.
+    [Fact]
+    public async Task ACreatureThatLeavesCombatBetweenTheChoicesShiftsNoOtherChoice()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var dave = game.Players[3];
+        var stone = (Permanent)game.Place(game.Alice, "Mind Stone");
+        ((Permanent)game.Place(dave, "Ensoul Artifact")).AttachTo(stone);
+        var first = (Permanent)game.Place(game.Alice, "Craw Wurm");
+        var kept = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var last = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var source = game.Place(game.Carol, Planetar, ZoneType.Hand);
+        var script = game.Script(game.Carol);
+        var asked = new List<Permanent>();
+        var moves = game.Record<AttackTargetChangedEvent>();
+        game.SetTurn(game.Alice, turn: 5);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(stone, game.Bob), new(first, game.Bob), new(kept, game.Bob), new(last, game.Bob)]));
+        script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            game.AddMana(game.Carol, "4W");
+            return new PriorityAction.CastSpell(source, []);
+        });
+        WhenOnTop(game, source, _ => game.Leave(source, ZoneType.Exile));
+        script.OtherDeclarativeChoice = request =>
+        {
+            if (request.Reselects is not { } reselect) return null;
+            asked.Add(reselect.Attacker);
+            Assert.Same(game.Bob, reselect.Current);
+            request.Candidates.Should().BeEquivalentTo(dave.HasLost ? [game.Bob, game.Carol] : new object[] { game.Bob, game.Carol, dave });
+            if (asked.Count == 2) game.Game.ConcedeWhenNextChecked(dave);
+            return reselect.Attacker == kept ? [] : [game.Carol];
+        };
+        var (bob, carol) = (game.Bob.LifeTotal, game.Carol.LifeTotal);
+
+        await game.PlayOnAsync(game.Alice, 5, 5);
+
+        Assert.True(dave.HasLost);
+        Assert.Equal(ZoneType.Exile, source.Zone);
+        Assert.Equal([stone, first, first, kept, last], asked);
+        Assert.Equal([stone, first, last], moves.Select(e => e.Attacker));
+        Assert.Equal((bob - 3, carol - 8), (game.Bob.LifeTotal, game.Carol.LifeTotal));
+    }
+
     private static void WhenOnTop(TestGame game, Card source, Action<StackEntry> act)
     {
         var done = false;

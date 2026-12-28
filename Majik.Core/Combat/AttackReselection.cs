@@ -85,7 +85,9 @@ internal static class AttackReselection
             var before = combat.Game.Services.Effects.Generation;
             if (!combat.Reselect(attacker.Card, target, attacker.AttackIndex)) return;
 
-            // A reselection changes the combat assignment alone. Keep the defender pool until a board change.
+            // The pool is who is in the game, their planeswalkers and battles: none of it depends on what a creature
+            // attacks. Nothing resolves or is checked between two choices (CR 608.2, 704.4), and a departure rebuilds it.
+            // Any other change moves the generation further.
             if (combat.Game.Services.Effects.Generation == before + 1) _generation = before + 1;
             combat.Game.Services.EventBus.Publish(new AttackTargetChangedEvent(attacker.Card, to));
         }
