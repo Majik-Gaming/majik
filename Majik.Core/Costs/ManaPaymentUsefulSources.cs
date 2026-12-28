@@ -21,6 +21,9 @@ public sealed partial class ManaPaymentResolver
     /// undecided is listed if it may help; naming it has its own budget.</summary>
     internal int ListQuestionStates { get; init; } = 2_000;
 
+    // A question over one known payment and the source it asks about answers "yes" in a few states or is not worth more.
+    private const int FewSourcesStates = 250;
+
     /// <summary>Sources this resolver's lists left undecided at
     /// <see cref="ListQuestionStates"/> (for tests).</summary>
     internal int ListQuestionsCut { get; private set; }
@@ -43,7 +46,12 @@ public sealed partial class ManaPaymentResolver
         var reads = OpeningReadProof(options);
         var fixedBoard = IsFixedBoard(cost, spend, options, reads);
         var proof = fixedBoard ? new UsefulSourceProof(cards, options, spend) : null;
-        var canShareAnswers = fixedBoard || IsFixedBoard(cost, spend, options, reads, allowRepeatable: true);
+        // On a settled board the answer of one source is that of its equals, unless another cost can take it.
+        var settled = IsSettledBoard(cost, spend, options, reads);
+        var chosen = settled ? ChosenByCosts(payer, options) : null;
+        settled &= chosen is not null;
+        var tokensShare = fixedBoard || IsFixedBoard(cost, spend, options, reads, allowRepeatable: true);
+        var canShareAnswers = tokensShare || settled;
         var restrictions = canShareAnswers ? RestrictionsOf(options.SelectMany(group => group), payer.ManaPool) : [];
         var riders = new List<ManaRider>();
         var signatures = new string?[cards.Count];
@@ -52,7 +60,8 @@ public sealed partial class ManaPaymentResolver
             for (var i = 0; i < cards.Count; i++)
             {
                 if (spend?.Tapped?.Contains(cards[i]) == true || spend?.Taken?.Contains(cards[i]) == true) continue;
-                if (options[i].All(a => IsGroupable(a, reads, a.CostSacrificesOnlyItsSource)))
+                if (chosen?.Contains(cards[i]) != true
+                    && options[i].All(a => IsGroupable(a, reads, a.CostSacrificesOnlyItsSource && tokensShare)))
                     signatures[i] = Signature(new SourceGroup(cards[i], options[i], 0, false), restrictions, riders);
             }
         }
@@ -65,8 +74,9 @@ public sealed partial class ManaPaymentResolver
             var answered = new Dictionary<string, ManaSourceOption?>(StringComparer.Ordinal);
             // Each source of a payment helps it, so an output that cannot help
             // is in none: a Treasure's other colors are not searched.
-            var useful = proof is not null ? Useful(ways) : reads?.HasClosedConditions == true
-                ? options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a => reads.Condition(a) is not false).ToArray()).ToArray()
+            var useful = proof is not null ? Useful(ways) : settled || reads?.HasClosedConditions == true
+                ? options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a => reads?.Condition(a) is not false
+                    && (!settled || ManaPaymentState.HasVariableOutput(a) || ways.Any(way => Helps(way, pool, ProjectedManaAbility.CountsOf(a))))).ToArray()).ToArray()
                 : options;
             // What helps at once, alone: no filter, so finding these pay is quick.
             var atOnce = proof is null ? [] : useful.Select(group =>
@@ -104,6 +114,8 @@ public sealed partial class ManaPaymentResolver
                 if (signatures[i] is { } signature) answered.TryAdd(signature, option);
             }
 
+            // The questions over few sources come first, so that none waits behind a source that takes the whole budget.
+            for (var pass = 0; pass < 2; pass++)
             for (var i = 0; i < cards.Count; i++)
             {
                 if (listed[i] is not null || useful[i].Count == 0) continue;
@@ -141,11 +153,11 @@ public sealed partial class ManaPaymentResolver
                     unverified[i] ??= SourceOptionOf(cards[i], useful[i]);
                     continue;
                 }
-                var witness = found is not null && (fixedBoard || directWitness == true)
-                    ? AmongFew(i) : null;
+                var witness = pass == 0 ? AmongFew(i) : null;
                 if (witness is null)
                 {
-                    witness = Asked(useful, i);
+                    if (pass == 0) continue;
+                    witness = Asked(useful, i, limit);
                     if (witness is null && fixedBoard && LastSearchStates >= ListQuestionStates) ListQuestionsCut++;
                 }
                 if (witness is null)
@@ -160,12 +172,12 @@ public sealed partial class ManaPaymentResolver
                         Keep(at, SourceOptionOf(cards[at], Helping(at, witness)));
             }
 
-            List<IManaAbility>? Asked(IReadOnlyList<IReadOnlyList<IManaAbility>> from, int source)
+            List<IManaAbility>? Asked(IReadOnlyList<IReadOnlyList<IManaAbility>> from, int source, SearchLimitStatus status)
             {
-                limit.Reached = false;
+                status.Reached = false;
                 LastSearchStates = 0;
                 return FindPayment(payer.ManaPool, from, mana, spend, everySource: false, required: source,
-                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue, limitStatus: limit);
+                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue, limitStatus: status);
             }
 
             // CR 601.2g. A witness from a subset also pays on the full board.
@@ -173,19 +185,27 @@ public sealed partial class ManaPaymentResolver
             // mana that the known payment uses for its colored symbols.
             List<IManaAbility>? AmongFew(int source)
             {
-                filters ??= useful.Select(group => group.Any(a => a.ExtraCost?.Mana is not null)).ToArray();
-                if (!fixedBoard && !filters.Contains(true)) return null;
+                if (filters is null)
+                {
+                    filters = useful.Select(group => group.Any(a => a.ExtraCost?.Mana is not null)).ToArray();
+                    if (settled) found ??= Pays(useful);
+                }
+                if (found is null || !fixedBoard && !settled && (directWitness != true || !filters.Contains(true))) return null;
                 var few = Enumerable.Range(0, cards.Count).Where(at => at == source || filters[at]
-                    || found!.Any(a => ReferenceEquals(a.Source, cards[at]))).ToList();
-                if (!fixedBoard && Enumerable.Range(0, cards.Count)
+                    || found.Any(a => ReferenceEquals(a.Source, cards[at]))).ToList();
+                if (!fixedBoard && !settled && Enumerable.Range(0, cards.Count)
                         .FirstOrDefault(at => !few.Contains(at)
                             && useful[at].Any(a => CostsOnlyItself(a) && !HelpsAtOnce(a, ways, pool)), -1) is >= 0 and var feeder)
                 {
                     few.Add(feeder);
                     few.Sort();
                 }
-                return few.Count == cards.Count || !fixedBoard && few.Count > 6 ? null
-                    : Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source));
+                if (few.Count == cards.Count) return null;
+                // Only a "yes" counts, so a stop here leaves the source to its own question.
+                var part = budget.Part(fixedBoard ? ListQuestionStates : FewSourcesStates);
+                var witness = Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source), new(part));
+                budget.Spend(part.Used);
+                return witness;
             }
 
             IReadOnlyList<IManaAbility> Helping(int i, List<IManaAbility> witness) =>
@@ -264,6 +284,33 @@ public sealed partial class ManaPaymentResolver
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// Whether nothing an activation costs can change what another makes or may be, and no mana pays for more mana.
+    /// Unlike <see cref="IsFixedBoard"/>, a cost may choose what it sacrifices or taps, and may be paid again. An
+    /// ability that makes nothing the cost lacks is then in no payment, as in the search (CR 601.2g).
+    /// </summary>
+    private static bool IsSettledBoard(ManaCost cost, ManaSpendContext? spend,
+        IReadOnlyList<IReadOnlyList<IManaAbility>> options, OpeningReads? reads) =>
+        !NoGrouping && spend is not ({ ObjectCosts: not null } or { HasTapChoices: true } or { SpendsAsAnyColor: true })
+        && cost.Snow == 0 && !cost.HasSpendColors && !HasRepeatedSources(options)
+        && options.All(group => group.All(a => a.ExtraCost?.Mana is null
+            && !ManaPaymentState.IsOpaque(a) && !ManaPaymentState.HasOpaqueRead(a)
+            && (ManaPaymentState.BaseAbility(a) is not ManaAbility { ReadsPaymentState: true } || reads?.Varies(a) == false)));
+
+    // What the costs of the mana abilities themselves can sacrifice or tap; null when one does not say.
+    private static HashSet<ICard>? ChosenByCosts(Player payer, IReadOnlyList<IReadOnlyList<IManaAbility>> options)
+    {
+        var chosen = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
+        foreach (var ability in options.SelectMany(group => group))
+        {
+            if (MayRemoveAnyPermanent(ability)) return null;
+            if (ManaPaymentState.SacrificeOf(ability) is { } sacrifice) chosen.UnionWith(sacrifice.EligiblePermanents(payer));
+            else if (ability.ExtraCost?.Component is ITapChoiceCost tap) chosen.UnionWith(tap.EligibleToTap(payer));
+            else if (ability.ExtraCost?.Component is not null) return null;
+        }
+        return chosen;
     }
 
     /// <summary>

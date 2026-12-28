@@ -395,7 +395,12 @@ public sealed partial class ManaPaymentResolver
         internal int Remaining { get; private set; } = states;
         internal OrderedSearchStop Stop { get; private set; }
 
+        internal int Used => _allowance - Remaining;
+
         internal void Spend(int count) => Remaining -= count;
+
+        // A share for a question whose stop leaves the prompt's answer open; its use is spent here.
+        internal PromptSearchBudget Part(int most) => new(Math.Min(most, Remaining));
 
         internal void Record(OrderedSearchStop stop)
         {
@@ -404,7 +409,7 @@ public sealed partial class ManaPaymentResolver
 
         internal void Report(Player payer, ManaCost cost, bool hasWitness)
         {
-            if (Stop.Reached) ReportOrderedLimit(payer, cost, Stop with { States = _allowance - Remaining }, hasWitness);
+            if (Stop.Reached) ReportOrderedLimit(payer, cost, Stop with { States = Used }, hasWitness);
         }
     }
 
