@@ -21,7 +21,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             || frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } } && !IsFixedSelfCreatureToken(frame)
                 && TriggeredLinePartition.OwnerOf(frame) is null)
             return false;
-        if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
+        if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)
+            && !WatchedEventPartition.Matches(frame)) return false;
         if (frame.When is TriggerDef.DamageReceivedSelf && !IsDamageReceivedDraw(frame)) return false;
         try
         {

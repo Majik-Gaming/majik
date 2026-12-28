@@ -10,9 +10,9 @@ internal sealed class AttackAsThoughNoDefenderCase : RecordCase<EffectDef.Attack
 
     internal override IEnumerable<object> Different() => [new EffectDef.AttackAsThoughNoDefender(new Affected.Target(0))];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.AttackAsThoughNoDefender(null!),
-        () => _ = new EffectDef.AttackAsThoughNoDefender(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)))),
+        Refuse(() => new EffectDef.AttackAsThoughNoDefender(null!)),
+        Refuse(() => new EffectDef.AttackAsThoughNoDefender(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature))))),
     ];
 }

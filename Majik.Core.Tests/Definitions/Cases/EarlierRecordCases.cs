@@ -78,8 +78,8 @@ internal static class EarlierRecordCases
             Make() with { Keyword = "Haste" },
         ];
 
-        internal override IEnumerable<Action> Refused() =>
-            [() => _ = new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Equipment, 5, 5, "Flying")];
+        internal override IEnumerable<RefusedDefinition> Refused() =>
+            [Refuse(() => new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Equipment, 5, 5, "Flying"))];
     }
 
     internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
@@ -334,7 +334,7 @@ internal static class EarlierRecordCases
             [new EffectDef.Discard(2), new EffectDef.Discard(2) { UnlessKind = ObjectFilter.Is(CardType.Land) }];
 
         // CR 608.2d: one card cannot stand in for one.
-        internal override IEnumerable<Action> Refused() => [() => _ = new EffectDef.Discard(1) { UnlessKind = ObjectFilter.Is(CardType.Land) }];
+        internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new EffectDef.Discard(1) { UnlessKind = ObjectFilter.Is(CardType.Land) })];
 
         protected override EffectDef.Discard Make() => new EffectDef.Discard(1);
     }
@@ -473,12 +473,12 @@ internal static class EarlierRecordCases
             TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn, new ConditionDef.YouControl(ObjectFilter.Is(CardType.Land)), conditionFirst: true),
         ];
 
-        internal override IEnumerable<Action> Refused() =>
+        internal override IEnumerable<RefusedDefinition> Refused() =>
         [
-            () => _ = TimingDef.Of((ActivationWindow)99, ActivationLimit.None),
-            () => _ = TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99),
-            () => _ = TimingDef.Of((ActivationWindow)99, ActivationLimit.None, new ConditionDef.YouAreTheMonarch()),
-            () => _ = TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99, new ConditionDef.YouAreTheMonarch()),
+            Refuse(() => TimingDef.Of((ActivationWindow)99, ActivationLimit.None)),
+            Refuse(() => TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99)),
+            Refuse(() => TimingDef.Of((ActivationWindow)99, ActivationLimit.None, new ConditionDef.YouAreTheMonarch())),
+            Refuse(() => TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99, new ConditionDef.YouAreTheMonarch())),
         ];
     }
 

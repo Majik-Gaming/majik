@@ -14,11 +14,11 @@ internal sealed class EffectDefVoteCase : RecordCase<EffectDef.Vote>
         new EffectDef.Vote(Seq.Of("wild", "free"), new EffectDef.Draw(QuantityDef.Of(2))),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.Vote(Seq.Of("wild"), Then),
-        () => _ = new EffectDef.Vote(Seq.Of("wild", "Wild"), Then),
-        () => _ = new EffectDef.Vote(Seq.Of("wild", " "), Then),
-        () => _ = new EffectDef.Vote(Seq.Of("wild", "free"), null!),
+        Refuse(() => new EffectDef.Vote(Seq.Of("wild"), Then)),
+        Refuse(() => new EffectDef.Vote(Seq.Of("wild", "Wild"), Then)),
+        Refuse(() => new EffectDef.Vote(Seq.Of("wild", " "), Then)),
+        Refuse(() => new EffectDef.Vote(Seq.Of("wild", "free"), null!)),
     ];
 }

@@ -23,12 +23,12 @@ internal sealed class TriggerDefSpellCastCase : RecordCase<TriggerDef.SpellCast>
         new TriggerDef.SpellCast(TriggerPlayer.You, EitherCreatureOrDragon(usesAnd: false)),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
         // CR 601.2i: all three casters take only filters the spell alone answers.
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.ChosenType()),
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, new CostSpellFilter.ChosenType()),
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.APlayer, new CostSpellFilter.ChosenType()),
+        Refuse(() => new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.ChosenType())),
+        Refuse(() => new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, new CostSpellFilter.ChosenType())),
+        Refuse(() => new TriggerDef.SpellCast(TriggerPlayer.APlayer, new CostSpellFilter.ChosenType())),
     ];
 
     private static CostSpellFilter EitherInstantOrSorcery(bool usesAnd) =>

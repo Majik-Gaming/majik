@@ -6,6 +6,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -19,6 +20,7 @@ public abstract partial record EffectDef
             new Untap(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Attacking))),
             new AdditionalCombat()));
 
+        [DefinitionDerived("The constructor parses Price.")]
         private readonly ManaCost _cost;
 
         public PayForAdditionalCombat(CostDef.Mana price)

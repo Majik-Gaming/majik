@@ -5,6 +5,7 @@ using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Players.Agents;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -35,6 +36,13 @@ public sealed record ChapterDef : FrameDef
         Effect = effect;
         Targets = targets;
     }
+
+    [DefinitionConstructor]
+    private static ChapterDef FromDefinition(Seq<int> chapters, string? text = null, EffectDef? effect = null,
+        Seq<TargetSpec> targets = default) =>
+        text is null ? new(chapters, effect!, targets)
+            : effect is null && targets.Count == 0 ? new(chapters, text)
+            : throw new ArgumentException("A chapter carries printed text or a read effect and its targets.", nameof(text));
 
     public Seq<int> Chapters { get; }
 

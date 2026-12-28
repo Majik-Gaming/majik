@@ -128,7 +128,6 @@ public sealed class StationSectionsTests
     }
 
     [Theory]
-    [InlineData("S.S. Botany Bay")]
     [InlineData("Transwarp Hub")]
     public void CardsWaitingOnOtherMechanismsAreStillRefused(string name)
     {
