@@ -435,6 +435,10 @@ public sealed class CombatState
     public Player? DefendingPlayerOf(Permanent? creature) =>
         creature is null ? null : DefendingPlayerOf(creature.Ref);
 
+    // CR 510.1b: only an attack against a player can deal that player combat damage (CR 510.1c–d).
+    internal bool AttackedPermanent(Permanent creature) =>
+        _data.EverAttacking.TryGetValue(creature.Ref, out var attack) && !attack.Target.IsPlayer;
+
     // CR 702.19e preserves the defending seat when the attacked planeswalker leaves combat.
     internal Player? RemovedPlaneswalkerDefender(Permanent creature) =>
         _data.EverAttacking.TryGetValue(creature.Ref, out var attack)

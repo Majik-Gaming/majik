@@ -61,7 +61,8 @@ internal sealed class DamageRow : TriggerInstructionRow
                 ? IsPowerTarget(target) : SourceDamagePhrase.IsDamageable(target, upToOne: true))
             : targets.Count == 0;
 
-    internal override bool Joins(EffectDef effect) => effect is EffectDef.DealDamage { Amount: QuantityDef.SourcePower };
+    internal override bool Joins(EffectDef effect) => effect is EffectDef.DealDamage
+        { Amount: QuantityDef.SourcePower or QuantityDef.TriggeringCombatDamage };
 
     private static bool IsPowerTarget(TargetSpec target) =>
         target == TargetSpec.AnyTarget() || target == TargetSpec.Player() || target == TargetSpec.Opponent();

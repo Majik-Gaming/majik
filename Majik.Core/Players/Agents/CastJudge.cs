@@ -176,7 +176,7 @@ public static partial class CastJudge
     /// <summary>Credit a permanent's printed damage trigger for the extra opponents it can reach (CR 510.2, 722.2).</summary>
     public static int ExtraCombatDamageRecipients(GameContext game, ICard card)
     {
-        if (game.Opponents.Count < 2 || card is not Permanent { IsFaceDown: false, Definition.Faces: [var face] }) return 0;
+        if (card is not Permanent { IsFaceDown: false, Definition.Faces: [var face] }) return 0;
         var extra = 0;
         for (var index = 0; index < face.Abilities.Count; index++)
         {
@@ -193,7 +193,7 @@ public static partial class CastJudge
         int Extra(TriggeredAbilityDef? trigger) => CombatHitDamagePolicy.Instruction(trigger)?.Players switch
         {
             DamagedPlayers.Opponents => game.Opponents.Count,
-            DamagedPlayers.OpponentsExceptTriggeringPlayer => game.Opponents.Count - 1,
+            DamagedPlayers.OpponentsExceptTriggeringPlayer => Math.Max(0, game.Opponents.Count - 1),
             _ => 0,
         };
     }

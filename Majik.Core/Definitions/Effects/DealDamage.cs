@@ -166,7 +166,7 @@ public abstract partial record EffectDef
                 DamagedPlayers.You => own,
                 DamagedPlayers.Opponents => ContextOpponents.AreOpposed(probe.Controller, player),
                 DamagedPlayers.OpponentsExceptTriggeringPlayer => probe.TriggeringPlayer is { } hit
-                    && hit != player && ContextOpponents.AreOpposed(probe.Controller, player),
+                    && hit.Id != player.Id && ContextOpponents.AreOpposed(probe.Controller, player),
                 _ => false,
             };
             var times = (named ? 1 : 0) + (grouped ? 1 : 0);
@@ -222,7 +222,7 @@ public abstract partial record EffectDef
                 foreach (var player in players)
                 {
                     if (Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
-                        && player == excludedPlayer) continue;
+                        && player.Id == excludedPlayer?.Id) continue;
                     damage.Add(new(player, amount, dealer.Card, dealer.Object));
                 }
             }

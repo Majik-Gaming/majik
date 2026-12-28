@@ -75,8 +75,12 @@ public static class AttackRewardPolicy
     }
 
     /// <summary>Value the rewards from a hit that the public battlefield cannot block (CR 510.2, 608.2h).</summary>
-    public static double OnOpenHit(Permanent attacker, Player defender)
+    public static double OnOpenHit(Permanent attacker, Player defender) => OnOpenHit(attacker, defender, out _);
+
+    /// <summary>Include the value of damage the triggered instruction sends across the table.</summary>
+    public static double OnOpenHit(Permanent attacker, Player defender, out int damageWorth)
     {
+        damageWorth = 0;
         if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return 0;
         var counters = 0;
         double linkedReturn = 0;
@@ -97,7 +101,8 @@ public static class AttackRewardPolicy
         }
 
         if ((counters == 0 && linkedReturn == 0 && pressure == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
-        return pressure + linkedReturn
+        damageWorth = pressure;
+        return damageWorth + linkedReturn
             + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
     }
 

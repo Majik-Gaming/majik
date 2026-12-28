@@ -3,7 +3,9 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
@@ -91,14 +93,16 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
     {
         using var game = Table(seats);
         var source = (Permanent)ScenarioKit.Steal(game, game.Alice, game.Bob, name);
-        var dealt = game.Record<DamageDealtEvent>();
+        var dealt = game.Record<CombatDamageDealtEvent>();
         await Attack(game, source, game.Alice);
-        Assert.Equal(amount, Assert.Single(dealt.OfType<CombatDamageDealtEvent>(), hit => hit.Source == source).Amount);
+        Assert.Equal(amount, Assert.Single(dealt, hit => hit.Source == source).Amount);
         Assert.All(game.Players, seat => Assert.Equal(seat == game.Bob ? 20 : 20 - amount, seat.LifeTotal));
     }
 
-    [Fact]
-    public async Task ADepartedDealerKeepsLifelinkAndDealsOneBatchAfterTheHitPlayerLeaves()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADepartedDealerKeepsLifelinkAndDealsOneBatchAfterTheHitPlayerLeaves(bool phaseOut)
     {
         using var game = Table(4);
         var source = (Permanent)game.Place(game.Alice, Hydra);
@@ -110,9 +114,17 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
             Assert.True(game.Bob.HasLost);
             var trigger = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
             Assert.Same(game.Bob, trigger.TriggeringPlayer);
-            game.Leave(source, ZoneType.Exile);
-            game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield, game.Carol);
-            Assert.False(source.HasEffectiveKeyword("Lifelink"));
+            if (phaseOut)
+            {
+                PhaseGroups.Apply([source], []);
+                Assert.False(source.IsPresentOnBattlefield);
+            }
+            else
+            {
+                game.Leave(source, ZoneType.Exile);
+                game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield, game.Carol);
+                Assert.False(source.HasEffectiveKeyword("Lifelink"));
+            }
             return PriorityAction.Pass;
         });
 
@@ -134,11 +146,12 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         game.Services.Effects.Register(AbilityEffects.Grant(source, "Trample"));
         var blocker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         game.Script(game.Bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(blocker, source)]));
+        var combat = game.Record<CombatDamageDealtEvent>();
         var dealt = game.Record<DamageDealtEvent>();
 
         await Attack(game, source, game.Bob);
 
-        Assert.Equal(new[] { 6, 8 }, dealt.OfType<CombatDamageDealtEvent>()
+        Assert.Equal(new[] { 6, 8 }, combat
             .Where(hit => hit.TargetPlayer == game.Bob).Select(hit => hit.Amount));
         foreach (var opponent in game.Players.Skip(2))
             Assert.Equal(new[] { 6, 8 }, dealt.Where(hit => hit.DamageType == DamageType.Ability && hit.TargetPlayer == opponent)
@@ -152,12 +165,51 @@ public sealed partial class CombatDamageToOtherOpponentsInAGameTests
         using var game = Table(4);
         var source = (Permanent)game.Place(game.Alice, Ruffians);
         var walker = game.Place(game.Bob, "Jace Beleren");
-        var dealt = game.Record<DamageDealtEvent>();
+        var dealt = game.Record<CombatDamageDealtEvent>();
 
         await Attack(game, source, walker);
 
-        Assert.Same(walker, Assert.Single(dealt.OfType<CombatDamageDealtEvent>()).Target);
+        Assert.Same(walker, Assert.Single(dealt).Target);
         Assert.All(game.Players, seat => Assert.Equal(20, seat.LifeTotal));
+    }
+
+    [Fact]
+    public async Task ACopyHitsAndEachRecipientReplacesItsOwnShareOfTheNoncombatBatch()
+    {
+        using var game = Table(4);
+        var original = (Permanent)game.Place(game.Alice, Hydra);
+        var copy = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, original);
+        game.Leave(original, ZoneType.Exile);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        {
+            Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+            game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+            return PriorityAction.Pass;
+        });
+        var dealt = game.Record<DamageDealtEvent>();
+
+        await Attack(game, copy, game.Bob);
+
+        Assert.All(dealt, hit => Assert.Same(copy, hit.SourceCard));
+        Assert.Equal(new[] { 20, 12, 14, 12 }, game.Players.Select(seat => seat.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData("this creature deals that much damage to each opponent", 1, 16)]
+    [InlineData("draw that many cards and this creature deals that much damage to each other opponent", 3, 18)]
+    public async Task TheDamageAmountComposesWithEitherOpponentGroupAndADraw(string words, int hand, int hitLife)
+    {
+        var frame = TriggerProductGame.Frame("Whenever this creature deals combat damage to an opponent", words);
+        Assert.True(TriggerProductGame.Allowed(frame));
+        using var game = Table(4);
+        var definition = CardDefinition.Creature("Fixture Raider", "", 2, 4).WithAbility(frame).Build();
+        var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
+
+        await Attack(game, source, game.Bob);
+
+        Assert.Equal(hand, game.Alice.Zones.Hand.Count);
+        Assert.Equal(new[] { 20, hitLife, 18, 18 }, game.Players.Select(seat => seat.LifeTotal));
     }
 
     private static TestGame Table(int seats)

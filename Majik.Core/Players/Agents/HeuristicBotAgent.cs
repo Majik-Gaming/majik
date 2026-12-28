@@ -1605,7 +1605,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var incomingDamage = attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
         var sorted = attackers
-            .OrderByDescending(a => ThreatScore(a) + (!lethalIncoming && ctx.Combat?.DefenderOf(a) is not Permanent
+            .OrderByDescending(a => ThreatScore(a) + (!lethalIncoming
                 ? CombatHitDamagePolicy.BlockPriority(a, ctx.Self) : 0))
             .ThenByDescending(a => Cmc(a))
             .ToList();

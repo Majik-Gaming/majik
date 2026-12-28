@@ -44,12 +44,17 @@ public static class CombatHitDamagePolicy
     /// <summary>The extra pressure a blocker may cut off by stopping the hit on its own controller.</summary>
     public static int BlockPriority(Permanent attacker, Player defender)
     {
-        if (attacker.Controller is not { Game.Players.Count: > 2 } controller) return 0;
+        if (attacker.Controller is not { Game.Players.Count: > 1 } controller) return 0;
         var abilities = attacker.EffectiveAbilities;
         var pressure = 0;
         for (var i = 0; i < abilities.Count; i++)
-            if (abilities[i] is TriggeredAbility trigger && trigger.IsActiveFace() && Instruction(trigger.Definition) is { } damage)
-                pressure += Pressure(damage, attacker, controller, defender, attacker.CombatDamagePower());
+        {
+            if (abilities[i] is not TriggeredAbility trigger || !trigger.IsActiveFace()
+                || Instruction(trigger.Definition) is not { } damage) continue;
+            if (defender.Game?.Combat?.AttackedPermanent(attacker) == true
+                || !AttackRewardPolicy.CanDealCombatDamage(attacker, defender)) return 0;
+            pressure += Pressure(damage, attacker, controller, defender, attacker.CombatDamagePower());
+        }
         return pressure;
     }
 }

@@ -71,7 +71,7 @@ public sealed class CombatPolicy
         var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
         var incoming = capacity is null ? null : new Dictionary<Permanent, int>();
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()
-                     + (lifeAttackers?.Contains(c) == true ? CombatHitDamagePolicy.BlockPriority(c, defender) : 0)))
+                     + CombatHitDamagePolicy.BlockPriority(c, defender)))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
             var blocker = avail.Where(Survives).OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();

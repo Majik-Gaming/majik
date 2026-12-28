@@ -84,7 +84,7 @@ internal static class SourceDamagePhrase
         target == TargetSpec.AnyTarget() || target == TargetSpec.Player() || target == TargetSpec.Opponent()
         || target == TargetSpec.PlayerOrPlaneswalker() || target == TargetSpec.OpponentOrPlaneswalker();
 
-    // A number with no leading zero, or the X.
+    // The printed number, announced X, or the amount supplied by the combat event.
     private static QuantityDef? AmountOf(string number, bool combatDamage) =>
         combatDamage && number == ThatMuch ? new QuantityDef.TriggeringCombatDamage()
         : number == AnnouncedX ? QuantityDef.AnnouncedX

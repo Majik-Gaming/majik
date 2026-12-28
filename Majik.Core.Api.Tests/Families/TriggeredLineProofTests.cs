@@ -213,7 +213,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (line.Contains("deals that much damage to each ", StringComparison.Ordinal))
         {
             yield return With(line.Replace("that much damage", "that many damage", StringComparison.Ordinal));
-            yield return With(line.Replace("opponent.", "teammate.", StringComparison.Ordinal));
+            yield return With(line.Contains("each other opponent", StringComparison.Ordinal)
+                ? line.Replace("each other opponent", "each opponent", StringComparison.Ordinal)
+                : line.Replace("each opponent", "each other opponent", StringComparison.Ordinal));
         }
         if (IsExpendOpponentDamage(node))
         {
