@@ -58,6 +58,7 @@ if ($Server) { & $shell -NoProfile -ExecutionPolicy Bypass -File $middle (Join-P
 Set-Content (Join-Path $work 'middle.ps1') @'
 param($PidFile, $Code)
 $child = Start-Process (Get-Process -Id $PID).Path -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile -Command `"$Code`""
+$child.PriorityClass = 'Normal'
 Set-Content $PidFile $child.Id
 '@
 
@@ -193,14 +194,25 @@ if ($Part -ne '2') {   # part 1: CI leg windows-slots-1
         'the others finish with exit code 0'
 
     Write-Host 'A run that finishes, or whose command is killed'
-    $u = Start-Holder 'u' @('-Slots', '1') $treeScript @('-Server')
+    $ci = $env:CI
+    $actions = $env:GITHUB_ACTIONS
+    try {
+        $env:CI = $env:GITHUB_ACTIONS = $null
+        $u = Start-Holder 'u' @('-Slots', '1') $treeScript @('-Server')
+    } finally {
+        $env:CI = $ci
+        $env:GITHUB_ACTIONS = $actions
+    }
     Assert (Wait-Until { Test-Running 'u' }) 'it runs'
     $grandchild = Get-Id 'u.grandchild'
     $server = Get-Id 'u.server'
+    Assert ((Get-Process -Id (Get-CommandId 'u')).PriorityClass -eq 'BelowNormal') 'a local command runs below normal priority'
+    Assert ((Get-Process -Id $grandchild).PriorityClass -eq 'BelowNormal') 'a grandchild that requested normal priority runs below normal'
     Release 'u'
     Assert ($u.WaitForExit(30000) -and $u.ExitCode -eq 0) 'it finishes with exit code 0'
     Assert (-not (Test-Alive $grandchild)) 'the grandchild it left is gone'
     Assert (Test-Alive $server) 'the compiler server is left running'
+    Assert ((Get-Process -Id $server).PriorityClass -eq 'BelowNormal') 'the surviving compiler server stays below normal priority'
     $v = Start-Holder 'v' @('-Slots', '1') $treeScript
     Assert (Wait-Until { Test-Running 'v' } 15) 'and does not hold the slot'
     $grandchild = Get-Id 'v.grandchild'
@@ -1106,7 +1118,26 @@ Set-Content (Join-Path $Dir "$Name.host") $child.Id
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
 </Project>
 '@
-    Set-Content (Join-Path $managedDir 'Program.cs') 'System.Threading.Thread.Sleep(int.Parse(args[0]));'
+    Set-Content (Join-Path $managedDir 'Program.cs') @'
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+
+var duration = int.Parse(args[0]);
+if (args.Length != 3 || args[1] != "--count")
+{
+    Thread.Sleep(duration);
+    return;
+}
+
+var clock = Stopwatch.StartNew();
+while (clock.ElapsedMilliseconds < duration)
+{
+    File.WriteAllText(args[2], GC.CollectionCount(2).ToString());
+    Thread.Sleep(100);
+}
+'@
     $built = & $wrapper -- dotnet build $managedProject --nologo 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Could not build the managed stand-in: $built" }
     $managedOutput = Join-Path $managedDir 'bin/Debug/net10.0'
@@ -1676,7 +1707,7 @@ param($Stub, $Dir)
         -RedirectStandardError (Join-Path $work 'inner.err') -RedirectStandardOutput (Join-Path $work 'inner.out')
     $null = $holder.Handle
     $started.Add($holder)
-    Assert (Wait-Until { Test-Running 'nested' } 15) 'a build asked for inside a test slot runs though every build slot is busy'
+    Assert (Wait-Until { Test-Running 'nested' }) 'a build asked for inside a test slot runs though every build slot is busy'
     Assert ((Get-Env 'nested') -ceq 'test=True build=False' -and (Get-Waiting 'inner').Count -eq 0) "in the test slot: $(Get-Env 'nested')"
     Release 'nested'
     Assert ($holder.WaitForExit(30000) -and $holder.ExitCode -eq 0) 'and the run ends'
@@ -1750,6 +1781,122 @@ param($Verb, $Stub, $Hold, $Dir)
             $env:GITHUB_ACTIONS = $ci
             $env:OSTYPE = $os
         }
+    }
+    Write-Host 'Compiler memory cleanup'
+    $compilerTool = Join-Path $PSScriptRoot 'test-slot-compiler.ps1'
+    Assert (Test-Path -LiteralPath $compilerTool) 'the compiler memory helper exists'
+    . $compilerTool
+    & {
+        $sdk = 'C:\fixture\sdk\10.0.104\Roslyn\bincore'
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        try { $owner = $identity.User.Value } finally { $identity.Dispose() }
+        $savedPipe = $env:SharedCompilationId
+        $env:SharedCompilationId = $null
+        try {
+            function Get-Process {
+                [pscustomobject]@{ Id = 1; PrivateMemorySize64 = 9GB; HasExited = $false }
+                [pscustomobject]@{ Id = 2; PrivateMemorySize64 = 10GB; HasExited = $false }
+                [pscustomobject]@{ Id = 3; PrivateMemorySize64 = 7GB; HasExited = $false }
+                [pscustomobject]@{ Id = 4; PrivateMemorySize64 = 11GB; HasExited = $false }
+                [pscustomobject]@{ Id = 5; PrivateMemorySize64 = 12GB; HasExited = $false }
+            }
+            function Get-CimInstance {
+                param($ClassName, $Filter)
+                switch ($Filter) {
+                    'ProcessId=1' { [pscustomobject]@{ Name = 'VBCSCompiler.exe'; ExecutablePath = "$sdk\VBCSCompiler.exe"; CommandLine = 'VBCSCompiler.exe -pipename:legacy'; Sid = $owner } }
+                    'ProcessId=2' { [pscustomobject]@{ Name = 'dotnet.exe'; CommandLine = ('dotnet "{0}\VBCSCompiler.dll" -pipename:fixture' -f $sdk); Sid = $owner } }
+                    'ProcessId=3' { throw 'The small compiler should not be queried.' }
+                    'ProcessId=4' { [pscustomobject]@{ Name = 'dotnet.exe'; CommandLine = ('dotnet "{0}\testhost.dll" -pipename:legacy' -f $sdk); Sid = $owner } }
+                    'ProcessId=5' { [pscustomobject]@{ Name = 'VBCSCompiler.exe'; ExecutablePath = "$sdk\VBCSCompiler.exe"; CommandLine = 'VBCSCompiler.exe -pipename:other'; Sid = 'other user' } }
+                }
+            }
+            function Invoke-CimMethod { param($InputObject, $MethodName) [pscustomobject]@{ Sid = $InputObject.Sid } }
+            Assert (@((Find-LargeCompiler @('build') 8GB).Id) -join ',' -eq '1,2') 'selects large SDK compilers owned by the current user'
+            $named = Find-LargeCompiler @('build', '-p:SharedCompilationId=fixture') 8GB
+            Assert (@($named.Id) -join ',' -eq '2') 'an isolated build targets its own compiler'
+        } finally { $env:SharedCompilationId = $savedPipe }
+    }
+
+    # The stand-in reports the count from inside the runtime that receives the request.
+    $collectionCount = Join-Path $work 'collections.count'
+    $collectorArgs = @('60000', '--count', ('"{0}"' -f $collectionCount))
+    $collector = Start-Process (Join-Path $managedOutput 'SlotProbe.exe') -PassThru -WindowStyle Hidden -ArgumentList $collectorArgs
+    $started.Add($collector)
+    Assert (Wait-Until { (Get-Content -LiteralPath $collectionCount -ErrorAction SilentlyContinue) -ceq '0' } 5) 'the managed stand-in starts with no full collections'
+    Invoke-CompilerCollection $collector.Id
+    Assert (Wait-Until { [int](Get-Content -LiteralPath $collectionCount -ErrorAction SilentlyContinue) -gt 0 } 5) 'the runtime request triggers a full collection'
+
+    # A busy compiler answers seconds later, after its collection: not a failure.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public static class MajikTestSlotPause
+{
+    [DllImport("ntdll.dll")] static extern int NtSuspendProcess(IntPtr process);
+    [DllImport("ntdll.dll")] static extern int NtResumeProcess(IntPtr process);
+
+    public static void For(IntPtr process, int milliseconds)
+    {
+        NtSuspendProcess(process);
+        var thread = new Thread(() => { Thread.Sleep(milliseconds); NtResumeProcess(process); });
+        thread.IsBackground = true;
+        thread.Start();
+    }
+}
+'@
+    [MajikTestSlotPause]::For($collector.Handle, 3000)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $failed = $null
+    try { Invoke-CompilerCollection $collector.Id } catch { $failed = $_.Exception.GetBaseException().Message }
+    Assert (-not $failed -and $clock.ElapsedMilliseconds -ge 2500) "a server that answers after three seconds is waited for: $failed"
+    if (-not $collector.HasExited) { $collector.Kill() }
+
+    # Observe both entry points without contacting a real compiler server.
+    $compilerFixture = Join-Path $work 'compiler wrapper'
+    [void][IO.Directory]::CreateDirectory($compilerFixture)
+    Copy-Item -LiteralPath $wrapper, $bashWrapper -Destination $compilerFixture
+    $fixtureWrapper = Join-Path $compilerFixture 'test-slot.ps1'
+    $fixtureBash = (Join-Path $compilerFixture 'test-slot.sh').Replace('\', '/')
+    Set-Content (Join-Path $compilerFixture 'test-slot-compiler.ps1') @'
+function Limit-CompilerMemory([string[]] $Arguments) {
+    if (Test-Path (Join-Path $PSScriptRoot 'fail')) { throw 'diagnostics unavailable' }
+    Set-Content (Join-Path $PSScriptRoot 'collected') $Arguments[0]
+}
+'@
+    $collected = Join-Path $compilerFixture 'collected'
+    $ci = $env:CI
+    $actions = $env:GITHUB_ACTIONS
+    $env:CI = $env:GITHUB_ACTIONS = $null
+    try {
+        $null = & $fixtureWrapper -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $collected)) 'PowerShell requests cleanup after a local build'
+        Remove-Item -LiteralPath $collected -ErrorAction SilentlyContinue
+        $null = & $gitBash $fixtureBash -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $collected)) 'Git Bash requests cleanup after a local build'
+        Remove-Item -LiteralPath $collected -ErrorAction SilentlyContinue
+        $null = & $fixtureWrapper -- $shell -NoProfile -File $fixtureWrapper -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $collected)) 'a build inside a normal slot also requests cleanup'
+        Remove-Item -LiteralPath $collected -ErrorAction SilentlyContinue
+
+        $null = & $fixtureWrapper -- dotnet run --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $collected)) 'a game run skips compiler cleanup'
+
+        Set-Content (Join-Path $compilerFixture 'fail') x
+        $said = & $fixtureWrapper -- dotnet build --help 2>&1
+        $warnings = @($said | Where-Object { $_ -match 'compiler memory cleanup unavailable' })
+        Assert ($LASTEXITCODE -eq 0 -and $warnings.Count -eq 1) 'a diagnostics failure warns once and preserves build success'
+        Remove-Item -LiteralPath (Join-Path $compilerFixture 'fail')
+
+        $env:GITHUB_ACTIONS = 'true'
+        $null = & $fixtureWrapper -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $collected)) 'the PowerShell entry point skips cleanup in GitHub Actions'
+        $null = & $gitBash $fixtureBash -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $collected)) 'the Git Bash entry point skips cleanup in GitHub Actions'
+    } finally {
+        $env:CI = $ci
+        $env:GITHUB_ACTIONS = $actions
     }
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 }   # end of part 2

@@ -81,6 +81,9 @@ public abstract record DurationDef
     /// <summary>CR 611.2b — "until your next turn".</summary>
     public static DurationDef UntilYourNextTurn { get; } = new UntilYourNextTurnDuration();
 
+    /// <summary>CR 611.2a — from the start to cleanup of a named player's next turn.</summary>
+    public static DurationDef DuringTheirNextTurn { get; } = new DuringTheirNextTurnDuration();
+
     /// <summary>CR 611.2a — no duration stated: until the game ends, or the
     /// objects it applies to are gone (CR 400.7).</summary>
     public static DurationDef Indefinite { get; } = new IndefiniteDuration();
@@ -120,6 +123,7 @@ public abstract record DurationDef
     private sealed record UntilEndOfTurnDuration : DurationDef;
     private sealed record UntilEndOfCombatDuration : DurationDef;
     private sealed record UntilYourNextTurnDuration : DurationDef;
+    private sealed record DuringTheirNextTurnDuration : DurationDef;
     private sealed record IndefiniteDuration : DurationDef;
     private sealed record UntilYouLoseControlDuration : DurationDef;
 }

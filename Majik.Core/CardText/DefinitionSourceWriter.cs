@@ -30,7 +30,10 @@ internal sealed class DefinitionSourceWriter(string cardName)
         if (duration == DurationDef.UntilEndOfTurn) return Using("Majik.Core.Layers", "DurationDef.UntilEndOfTurn");
         if (duration is not DurationDef.Conditional c) return null;
         var conditions = string.Join(", ", c.Conditions.Select(t =>
-            $"new DurationCondition(DurationObject.{t.Object}, DurationState.{t.State})"));
+            $"new DurationCondition(DurationObject.{t.Object}, DurationState.{t.State})"
+            + (t.Counter is { } counter
+                ? Using("Majik.Core.Counters", $" {{ Counter = new CounterType({DefinitionLiterals.Literal(counter.Name)}) }}")
+                : "")));
         var words = c.SourceWords is null ? "" : $", {Self(c.SourceWords)}";
         return Using("Majik.Core.Layers", $"new DurationDef.Conditional(Seq.Of({conditions}){words})");
     }

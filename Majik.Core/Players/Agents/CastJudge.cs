@@ -145,7 +145,7 @@ public static partial class CastJudge
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
-        if (GroupTapPolicy.HoldsSpell(game, card, definition)) return false;
+        if (GroupTapPolicy.HoldsSpell(game, card, definition) || AttackProtectionPolicy.HoldsSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
@@ -170,6 +170,10 @@ public static partial class CastJudge
     /// <summary>Hold a standalone group tap until it can change combat.</summary>
     public static bool WaitsToTapAGroup(GameContext game, ICard card, SpellDefinition definition) =>
         GroupTapPolicy.HoldsSpell(game, card, definition);
+
+    /// <summary>Hold a declaration restriction when there is no attack it would protect the caster from.</summary>
+    public static bool WaitsForAttackProtection(GameContext game, ICard card, SpellDefinition definition) =>
+        AttackProtectionPolicy.HoldsSpell(game, card, definition);
 
     /// <summary>CR 702.88a. Credit the chance of one more useful cast when comparing hand casts.
     /// The offer itself is judged again in the upkeep position.</summary>

@@ -37,6 +37,7 @@ WINDOWS_FILES = (
     "tools/test-slot.ps1",
     "tools/test-slot.sh",
     "tools/test-slot-times.ps1",
+    "tools/test-slot-compiler.ps1",
     "scripts/merge-rows.py",            # test-slot.sh --guards runs its self-test,
     "scripts/generated-tables.tsv",     # which reads these
     "scripts/card_records.py",          # and, for its --worse case, this one
@@ -48,7 +49,7 @@ WINDOWS_FILES = (
 )
 # The blocks of ci.yml that define the legs and decide whether they run.
 WINDOWS_JOBS = ("plan", "windows-slots")
-SCANNED = WINDOWS_FILES[:4]
+SCANNED = WINDOWS_FILES[:5]
 # Named by the wrapper or its suite in the text of a command, reason or message, never run by it.
 NAMED_ONLY = (
     "tools/card-guards.sh",
