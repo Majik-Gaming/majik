@@ -43,8 +43,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     // A paid instruction needs its own source form to retain the exact triggering spell (CR 608.2h).
     private static TriggerInstructionRow? Inner(EffectDef then) =>
-        then is EffectDef.MayPay or EffectDef.InsteadIf or EffectDef.Discover || then.CopiesTriggeringCast
-            ? null : TriggerProduct.InstructionOf(then);
+        then is EffectDef.MayPay or EffectDef.InsteadIf || then.CopiesTriggeringCast ? null : TriggerProduct.InstructionOf(then);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {

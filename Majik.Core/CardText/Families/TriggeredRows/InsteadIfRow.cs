@@ -20,7 +20,7 @@ internal sealed class InsteadIfRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.InsteadIf choice
         && choice.If is ConditionDef.YouControlAtLeast && IsStep(choice.Usually) && IsStep(choice.Instead);
 
-    private static bool IsStep(EffectDef step) => step is not (EffectDef.InsteadIf or EffectDef.Discover)
+    private static bool IsStep(EffectDef step) => step is not EffectDef.InsteadIf
         && TriggerProduct.InstructionOf(step) is { } row && row.Takes(step, []);
 
     internal override bool Joins(EffectDef effect) => false;

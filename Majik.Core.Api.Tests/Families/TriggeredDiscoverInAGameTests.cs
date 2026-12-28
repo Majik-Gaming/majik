@@ -66,12 +66,10 @@ public sealed class TriggeredDiscoverInAGameTests
     }
 
     [Theory]
-    [InlineData("Whenever you draw a card, discover 4.")]
     [InlineData("Whenever you draw your second card each turn, discover 04.")]
     [InlineData("Whenever you draw your second card each turn, discover 2147483648.")]
     [InlineData("Whenever you draw your second card each turn, you may discover 4.")]
     [InlineData("Whenever you draw your second card each turn, discover 4, then draw a card.")]
-    [InlineData("When this creature dies, you may pay {4}. If you do, discover 4.")]
     public void OnlyStandaloneFixedInstructionsOnProvedEventsAreAdmitted(string line) =>
         Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _));
 
@@ -260,6 +258,128 @@ public sealed class TriggeredDiscoverInAGameTests
         await game.ResolveAsync();
         Assert.Same(hit, Assert.Single(Assert.Single(completed).Objects));
     }
+
+    // CR 118.12, 608.2c: the payment comes first, and the free cast is a choice of its own.
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, false)]
+    [InlineData(4, true, true)]
+    public async Task APaidInstructionDiscoversOnceItIsPaid(int seats, bool pays, bool casts)
+    {
+        using var game = Seats(seats);
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        var source = PutFixture(game, CardDefinition.Creature("Fixture Source", "", 2, 2),
+            "When this creature dies", "you may pay {4}. If you do, discover 4");
+        var lands = Enumerable.Range(0, 4).Select(_ => (Permanent)game.Place(game.Alice, "Forest")).ToArray();
+        var hit = Top(game, "Grizzly Bears");
+        var completed = game.Record<KeywordActionEvent>();
+        game.Script(game.Alice).QueueYesNo(pays);
+        if (pays) game.Script(game.Alice).QueueYesNo(casts);
+
+        game.Leave(source, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal(pays ? 1 : 0, completed.Count);
+        Assert.Equal(pays ? 4 : 0, lands.Count(land => land.IsTapped));
+        Assert.Equal(!pays ? ZoneType.Library : casts ? ZoneType.Battlefield : ZoneType.Hand, hit.Zone);
+    }
+
+    // CR 608.2c, 608.2h: only one of the two discoveries happens, the second with two lands.
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(2, 2)]
+    [InlineData(4, 0)]
+    [InlineData(4, 2)]
+    public async Task AnInsteadInstructionDiscoversTheOneAmount(int seats, int lands)
+    {
+        using var game = Seats(seats);
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        var low = Top(game, "Gray Ogre");
+        var high = Top(game, "Air Elemental");
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, "Forest");
+        var completed = game.Record<KeywordActionEvent>();
+        game.Script(game.Alice).QueueYesNo(false);
+        var source = (Card)DefinitionBuild.Build(Fixture(CardDefinition.Creature("Fixture Source", "", 2, 2),
+            "When this creature enters", "discover 3. If you control two or more lands, discover 5 instead").Build(), game.Alice);
+
+        game.Enter(game.Alice, source);
+        await game.ResolveAsync();
+
+        Assert.Equal(lands >= 2 ? 5 : 3, Assert.Single(completed).Amount);
+        Assert.Equal(ZoneType.Hand, (lands >= 2 ? high : low).Zone);
+        Assert.Equal(ZoneType.Library, (lands >= 2 ? low : high).Zone);
+    }
+
+    // CR 104.4b, 701.57a: the free spell triggers the ability again. Each cast is a choice and takes a card out of the
+    // library, so the chain ends.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ADiscoveryAfterEachCastEndsWithTheLibrary(int seats)
+    {
+        using var game = Seats(seats);
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        PutFixture(game, CardDefinition.Enchantment("Fixture Source", ""), "Whenever you cast a spell", "discover 3");
+        for (var i = 0; i < 4; i++) Top(game, "Forest");
+        var hits = Enumerable.Range(0, 3).Select(_ => Top(game, "Ornithopter")).ToArray();
+        var spell = (Card)game.Place(game.Alice, "Memnite", ZoneType.Hand);
+        var completed = game.Record<KeywordActionEvent>();
+        for (var i = 0; i < 3; i++) game.Script(game.Alice).QueueYesNo(true);
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(4, completed.Count);
+        Assert.All(hits, hit => Assert.Equal(ZoneType.Battlefield, hit.Zone));
+        Assert.Equal(4, game.Alice.Zones.Library.Count);
+    }
+
+    // CR 118.12, 302.6, 508.1f: two untapped artifacts and/or creatures pay, summoning-sick ones included. A permanent
+    // that is both counts once. The attacking Caparocti is tapped unless it has vigilance.
+    [Theory]
+    [InlineData(2, "Grizzly Bears|Sol Ring", true, true)]
+    [InlineData(4, "Grizzly Bears|Sol Ring", true, true)]
+    [InlineData(2, "Grizzly Bears|Sol Ring", false, false)]
+    [InlineData(4, "Grizzly Bears|Grizzly Bears", true, true)]
+    [InlineData(2, "Sol Ring|Mind Stone", true, true)]
+    [InlineData(2, "Ornithopter|Forest", true, false)]
+    [InlineData(2, "Brave the Sands|Ornithopter", true, true)]
+    [InlineData(4, "Brave the Sands|Ornithopter", true, true)]
+    public async Task CaparoctisAttackPaysWithTwoUntappedArtifactsOrCreatures(int seats, string board, bool pays, bool discovers)
+    {
+        using var game = Seats(seats);
+        var hit = Top(game, "Gray Ogre");
+        var passed = Top(game, "Hill Giant");
+        Top(game, "Island");
+        var source = (Permanent)PutGenerated(game, game.Alice, "Caparocti Sunborn");
+        var others = board.Split('|').Select(name => (Permanent)game.Place(game.Alice, name)).ToArray();
+        var completed = game.Record<KeywordActionEvent>();
+        source.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(source, game.Bob)]));
+        if (board != "Ornithopter|Forest") game.Script(game.Alice).QueueYesNo(pays);
+        if (discovers) game.Script(game.Alice).QueueYesNo(false);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(discovers ? 1 : 0, completed.Count);
+        Assert.Equal(discovers ? ZoneType.Hand : ZoneType.Library, hit.Zone);
+        Assert.Equal(ZoneType.Library, passed.Zone);
+        var payers = others.Append(source)
+            .Where(permanent => permanent.Name is not ("Forest" or "Brave the Sands")).ToArray();
+        // The attacker without vigilance is tapped by its attack and pays nothing (CR 508.1f).
+        var vigilant = board.StartsWith("Brave the Sands", StringComparison.Ordinal);
+        Assert.Equal(discovers ? vigilant ? 2 : 3 : 1, payers.Count(permanent => permanent.IsTapped));
+        Assert.DoesNotContain(others, permanent => permanent.Name == "Forest" && permanent.IsTapped);
+    }
+
+    private static CardDefinitionBuilder Fixture(CardDefinitionBuilder card, string head, string words) =>
+        card.WithAbility(TriggerProductGame.Frame(head, words));
+
+    private static Permanent PutFixture(TestGame game, CardDefinitionBuilder card, string head, string words) =>
+        (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(Fixture(card, head, words).Build(), game.Alice));
 
     private static TestGame Seats(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
 
