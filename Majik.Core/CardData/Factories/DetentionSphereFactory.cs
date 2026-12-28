@@ -21,10 +21,10 @@ namespace Majik.Core.CardData.Factories;
 ///    to the battlefield under their owner's control."
 ///
 /// Detention Sphere is the same-name-sweep variant of the
-/// <see cref="BanishingLightFactory"/> "Oblivion Ring" backbone (exile on ETB
+/// Oblivion Ring pattern (exile on ETB
 /// until this leaves; return on LTB). The two differences from Banishing
 /// Light that force a dedicated factory rather than a call into
-/// <see cref="BanishingLightFactory.WireExileEnchantmentTriggers"/>:
+/// the two linked abilities:
 /// <list type="number">
 ///   <item>The ETB exiles the chosen target <i>and</i> every other permanent
 ///     with the same name (CR 201.2) — a list, not a single card — mirroring

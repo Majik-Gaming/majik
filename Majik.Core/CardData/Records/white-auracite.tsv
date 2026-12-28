@@ -1,0 +1,5 @@
+card	line	proved by	text
+White Auracite	hash	fefed933d4102722	
+White Auracite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Artifact
+White Auracite	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.
+White Auracite	2	family:tap-for-mana(W)	{T}: Add {W}.

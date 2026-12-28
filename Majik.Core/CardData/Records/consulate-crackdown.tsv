@@ -1,0 +1,4 @@
+card	line	proved by	text
+Consulate Crackdown	hash	4df514b7e3b4740b	
+Consulate Crackdown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Consulate Crackdown	1	family:triggered(watched-event;When ~ enters^ exile all artifacts your opponents control until ~ leaves the battlefield.)	When this enchantment enters, exile all artifacts your opponents control until this enchantment leaves the battlefield.

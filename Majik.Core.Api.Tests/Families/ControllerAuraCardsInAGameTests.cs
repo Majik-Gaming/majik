@@ -80,6 +80,7 @@ public sealed class ControllerAuraCardsInAGameTests
         var marksDamage = trigger?.Contains("deals 4 damage", StringComparison.Ordinal) == true;
         var stopsBlocking = trigger?.Contains("can't block this turn", StringComparison.Ordinal) == true;
         var hexproof = trigger?.Contains("gains hexproof until end of turn", StringComparison.Ordinal) == true;
+        var holdsEnemy = trigger?.StartsWith("When this Aura enters, exile target creature an opponent controls until ", StringComparison.Ordinal) == true;
         var bonus = Assert.Single(printed.Select(line => Bonus.Read(row, line)).OfType<LineReading>());
         var parts = StaticBonusFamily.Parse(bonus.Parameters)!;
 
@@ -103,7 +104,7 @@ public sealed class ControllerAuraCardsInAGameTests
         Assert.True(game.Alice.ManaPool.IsEmpty);
         Assert.Equal((3, 5), StaticBonusProof.Stats(host));
         Assert.All(parts.Keywords, keyword => Assert.False(host.HasEffectiveKeyword(keyword), keyword));
-        if (marksDamage || stopsBlocking) game.Script(game.Alice).QueueTargets([walker ?? enemy]);
+        if (marksDamage || stopsBlocking || holdsEnemy) game.Script(game.Alice).QueueTargets([walker ?? enemy]);
         if (hexproof)
         {
             await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(foe));
@@ -118,6 +119,7 @@ public sealed class ControllerAuraCardsInAGameTests
         Assert.Equal(ZoneType.Battlefield, aura.Zone);
         Assert.Same(host, aura.AttachedTo);
         Assert.Same(host, secondAura.AttachedTo);
+        Assert.Equal(holdsEnemy ? ZoneType.Exile : ZoneType.Battlefield, enemy.Zone);
         var (power, toughness) = parts.Change ?? (0, 0);
         Assert.Equal((3 + power, 5 + toughness), StaticBonusProof.Stats(host));
         Assert.All(parts.Keywords, keyword => Assert.True(host.HasEffectiveKeyword(keyword), keyword));
@@ -197,6 +199,7 @@ public sealed class ControllerAuraCardsInAGameTests
         game.CheckStateBasedActions();
         Assert.Same(foe, host.Controller);
         Assert.Equal(ZoneType.Graveyard, aura.Zone);
+        Assert.Equal(ZoneType.Battlefield, enemy.Zone);
         Assert.Equal(ZoneType.Battlefield, secondAura.Zone);
         Assert.Same(secondAura, Assert.Single(host.Attachments));
         Assert.Equal((3, 5), StaticBonusProof.Stats(host));

@@ -1,5 +1,8 @@
+using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Definitions;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
@@ -18,9 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///    At the beginning of your first main phase, sacrifice this enchantment
 ///    unless you pay {E}."
 ///
-/// The enters ability is declarative (<c>static-prison.json</c>): the shared
-/// <c>exile_until_leaves</c> verb (the Banishing Light family, with its linked
-/// return when this leaves, CR 610.3) and <c>gain_energy_self</c> (CR 107.14).
+/// The typed entry ability exiles with a departure duration and gives energy in order (CR 610.3, 107.14).
 /// The main-phase upkeep cost is added here: "your first main phase" is the
 /// precombat main phase (CR 505.1). Paying {E} is asked with a yes/no prompt
 /// until the shared resolution payment carries energy (#3992).
@@ -30,13 +31,16 @@ public static class StaticPrisonFactory
 {
     public const string CardName = "Static Prison";
     public const string PrintedManaCost = "{W}";
-    public const string Slug = "static-prison";
 
     /// <summary>Energy paid each first main phase to keep it.</summary>
     public const int KeepCost = 1;
 
-    private static readonly CardDefinition Definition =
-        CardDefinitionLoader.FromEmbeddedResource(Slug);
+    private static readonly TriggeredAbilityDef Entry = new(new TriggerDef.EntersSelf("this enchantment"),
+            new EffectDef.Sequence(Seq.Of<EffectDef>(
+                new EffectDef.Exile(new Affected.Target(0)) { UntilSourceLeaves = "this enchantment" },
+                new EffectDef.GainEnergy(2))),
+            Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(
+                !ObjectFilter.Is(CardType.Land) & ObjectFilter.Any & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None))));
 
     public static Enchantment Create(Player owner) =>
         Create(owner, triggers: null);
@@ -47,15 +51,11 @@ public static class StaticPrisonFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var built = CardDefinitionFactory.Build(Definition, owner);
-        if (built is not Enchantment card)
-        {
-            throw new InvalidOperationException(
-                $"Expected '{CardName}' to materialise as an Enchantment but got '{built.GetType().Name}'.");
-        }
+        var card = new Enchantment(CardName, PrintedManaCost);
         Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
+        card.AddAbility(Entry.Build(card, owner));
 
         // CR 505.1, 118.12 — "sacrifice this enchantment unless you pay {E}".
         var keepEffect = new Effect(

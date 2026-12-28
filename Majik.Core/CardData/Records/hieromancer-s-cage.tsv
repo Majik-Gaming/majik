@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hieromancer's Cage	hash	7428b32c76788667	
+Hieromancer's Cage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Hieromancer's Cage	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

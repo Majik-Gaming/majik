@@ -1,0 +1,5 @@
+card	line	proved by	text
+Annex Sentry	hash	ed0c0fed67103158	
+Annex Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Phyrexian Cleric 1/4
+Annex Sentry	1	family:toxic(1)	Toxic 1
+Annex Sentry	2	family:triggered(watched-event;When ~ enters^ exile target artifact or creature an opponent controls with mana value 3 or less until ~ leaves the battlefield.)	When this creature enters, exile target artifact or creature an opponent controls with mana value 3 or less until this creature leaves the battlefield.
