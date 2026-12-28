@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -24,6 +25,35 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
     private const string SpellName = "Fractured Identity";
     private const string Family = "line.spell-instruction";
     private const string Row = ExileThenCopySpellGame.Partition;
+
+    [Fact]
+    public async Task CopiesUseXZeroOnEntryAndInTheBotsForecast()
+    {
+        using var game = Table(2);
+        game.SetTurn(game.Bob);
+        var original = (Permanent)game.Place(game.Bob, "Walking Ballista", ZoneType.Hand);
+        await ScenarioKit.CastForX(game, game.Bob, original, 3, "6");
+        await game.ResolveAsync();
+        Assert.Equal(3, original.Counters.Count(CounterType.PlusOnePlusOne));
+
+        game.SetTurn(game.Alice);
+        var spell = (Card)game.Place(game.Alice, SpellName, ZoneType.Hand);
+        var instructions = Assert.IsType<EffectDef.ExileThenCopy>(Assert.Single(spell.Definition!.Faces).Spell!.Effect);
+        var worth = TokenCopyPolicy.Worth(instructions, game.Context(game.Alice), _ => [original]);
+        // CR 107.3m, 707.2: the shared forecast values removal of the 3/3 and a copy with printed power and mana value 0.
+        Assert.Equal(ModeJudge.BoardWorth(original) + 1, Assert.IsType<double>(worth), precision: 10);
+        var moves = game.Record<CardMovedEvent>();
+        game.AddMana(game.Alice, "3WU");
+        Assert.True(await game.CastAsync(game.Alice, spell, original));
+        await game.ResolveAsync();
+
+        var entry = Assert.Single(moves, move => move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } });
+        var copy = Assert.IsAssignableFrom<Permanent>(entry.Card);
+        Assert.Equal(0, CurrentCharacteristics.ManaValue(copy));
+        Assert.Equal(0, copy.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(ZoneType.Exile, original.Zone);
+        Assert.Empty(Tokens(game.Alice)); // CR 704.5f.
+    }
 
     [Theory]
     [InlineData(2)]

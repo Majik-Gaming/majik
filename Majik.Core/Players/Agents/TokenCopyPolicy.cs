@@ -71,14 +71,6 @@ public static class TokenCopyPolicy
             copy.Count.Evaluate(context), exiles: false, target, reference, controller);
     }
 
-    /// <summary>The visible payoff before activation costs, or null for a different kind of ability.</summary>
-    public static double? ActivationValue(IActivatedAbility ability, GameContext game) =>
-        ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source }
-        && Judges(frame.Effect) ? Worth(frame, source, game) : null;
-
-    private static double? Worth(ActivatedAbilityDef frame, Permanent source, GameContext game) =>
-        Worth(frame.Effect, game, frame.Targets.Count, slot => frame.Targets[slot], new TargetChooser(game.Self, source));
-
     /// <summary>Choose a creator or original for a spell, mode, or ability using its evaluated legal options.</summary>
     public static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {

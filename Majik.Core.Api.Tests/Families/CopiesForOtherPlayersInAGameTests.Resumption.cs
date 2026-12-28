@@ -76,6 +76,48 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
     }
 
     [Fact]
+    public async Task ACreatorWhoAlreadyChoseCanLeaveDuringTheNextCreatorsChoice()
+    {
+        using var game = Table(4);
+        var earlier = game.Carol;
+        var later = game.Players[3];
+        foreach (var creator in new[] { earlier, later })
+        {
+            await ScenarioKit.PutReplacement(game, creator, "Parallel Lives");
+            AddOneFor(game.Services.Replacements, creator);
+        }
+        game.Script(earlier).QueueReplacementOrder(0);
+        var original = game.Place(game.Bob, "Glorious Anthem");
+        await ScenarioKit.Cast(game, game.Alice, SpellName, "3WU", original);
+        var moves = game.Record<CardMovedEvent>();
+
+        var choice = new DeferredOrder();
+        game.SetAgent(later, choice);
+        var resolving = game.ResolveAsync();
+        try
+        {
+            Assert.Same(choice.Asked.Task, await Task.WhenAny(choice.Asked.Task, resolving).WaitAsync(HangGuard.Bound));
+            Assert.Contains(game.Services.Effects.RegisteredEffects, EarlierTokenEffect);
+            Assert.Empty(game.Players.SelectMany(Tokens));
+            _ = game.Game.ConcedeWhenNextChecked(earlier);
+        }
+        finally
+        {
+            choice.Answer.TrySetResult(0);
+        }
+        await resolving.WaitAsync(HangGuard.Bound);
+
+        Assert.True(earlier.HasLost);
+        Assert.DoesNotContain(moves, move => move.ToZone == ZoneType.Battlefield
+            && move.Card is Permanent { IsToken: true } token && token.Owner == earlier);
+        Assert.DoesNotContain(game.Services.Effects.RegisteredEffects, EarlierTokenEffect);
+        Assert.Single(Tokens(game.Alice));
+        Assert.NotEmpty(Tokens(later));
+
+        bool EarlierTokenEffect(ContinuousEffect effect) => effect.Source is { IsToken: true } token && token.Owner == earlier;
+    }
+
+    [Fact]
     public async Task ForksOfTheStackCanChooseDifferentReplacementOrders()
     {
         using var game = Table(4);

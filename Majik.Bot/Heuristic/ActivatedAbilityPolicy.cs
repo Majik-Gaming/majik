@@ -95,9 +95,6 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
-        if (TokenCopyPolicy.ActivationValue(ability, ctx) is { } copyValue)
-            return weights.BoardPower * copyValue + CostDelta(ability, self, weights);
-
         // Phasing out a permanent of its own that is about to be lost, or a creature it fights.
         if (PhaseOutPolicy.Judges(ability))
         {
