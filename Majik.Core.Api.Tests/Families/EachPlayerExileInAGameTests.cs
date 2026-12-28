@@ -330,7 +330,7 @@ public sealed partial class EachPlayerExileInAGameTests
     private static ActivatedAbilityDef ReadActivation(CardEntity row)
     {
         var line = Assert.Single(PrintedLines.Of(row), line => line.Text.StartsWith("{T}: ", StringComparison.Ordinal));
-        var family = Assert.Single(DefinitionGenerator.Readers.Where(family => family.Read(row, line) is not null));
+        var family = Assert.Single(DefinitionGenerator.Readers, family => family.Read(row, line) is not null);
         var reading = Assert.IsType<LineReading>(family.Read(row, line));
         Assert.Equal(line.Text, family.TryRender(reading));
         Assert.Equal(reading, family.Uncite(family.Cite(reading), row));
