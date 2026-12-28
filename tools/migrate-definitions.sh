@@ -17,7 +17,7 @@ case $1 in
 esac
 target=$(git rev-parse --verify --end-of-options "$target^{commit}")
 temp=$(mktemp -d)
-trap 'rm -rf -- "$temp"' EXIT
+trap 'rm -f -- "$temp/migrate-definitions.py" "$temp/card_definitions.py"; rmdir -- "$temp"' EXIT
 for module in migrate-definitions card_definitions; do
     git show "$target:scripts/$module.py" >"$temp/$module.py"
 done

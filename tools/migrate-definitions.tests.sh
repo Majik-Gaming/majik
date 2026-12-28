@@ -17,7 +17,7 @@ code() { printf '[CardName("%s")]\n// %s\n' "$2" "${3:-}" >"$folder/$1.cs"; }
 data() {
     printf '{"version":1,"classKey":"%s","name":"%s","definition":{"faces":[{"printed":{}}]}}\n' "$1" "$2" >"$folder/$1.def.json"
 }
-export -f data
+export -f code data
 export folder
 form() { printf 'internal const DefinitionForm ActiveForm = DefinitionForm.%s;\n' "$1" >"$output"; }
 commit() { git add -A; git commit -qm "$1"; }
@@ -68,11 +68,13 @@ while (($#)); do
         --card)
             case $2 in
                 'A Card to Edit') data Edit "$2" ;;
-                'Front // Back') data New "$2" ;;
+                'Front // Back')
+                    if [[ ${OMIT_NEW_CARD:-0} == 0 ]]; then data New "$2"; fi ;;
                 'The Renamed Card') data Renamed "$2" ;;
                 'A Card with a New Class')
                     data Relocated "$2"
                     rm -f "$folder/Relocate.def.json" ;;
+                'A Card on the Data Branch') code BranchCard "$2" ;;
                 *) exit 8 ;;
             esac
             shift ;;
@@ -100,6 +102,8 @@ test -z "$(git status --porcelain)"
 if runit switch; then echo 'accepted a source conflict' >&2; exit 1; fi
 git checkout --ours handwritten.cs
 git add handwritten.cs
+if OMIT_NEW_CARD=1 runit --continue >.git/log 2>&1; then echo 'accepted a missing card' >&2; exit 1; fi
+grep -q 'missing: Front // Back' .git/log
 runit --continue
 test "$(git rev-parse HEAD)" = "$head"
 test -f "$folder/New.def.json" -a -f "$folder/Renamed.def.json" -a -f "$folder/Main.def.json"
@@ -107,6 +111,17 @@ test ! -e "$folder/Drop.def.json" -a ! -e "$folder/Rename.def.json"
 test -f "$folder/Relocated.def.json" -a ! -e "$folder/Relocate.def.json"
 test -z "$(git ls-files -- "$folder/*.cs")"
 grep -q -- '--existing --check' .git/gates
+python=${PYTHON:-$(command -v python || command -v python3)}
+"$python" -EB -c '
+import pathlib, runpy, sys
+script = pathlib.Path(sys.argv[1])
+sys.path.insert(0, str(script.parent))
+changed_paths = runpy.run_path(str(script))["changed_paths"]
+paths, base = changed_paths(".", "switch")
+assert base == sys.argv[2], base
+assert any(path.endswith("/New.def.json") for path in paths), paths
+assert not any(path.endswith("/Main.def.json") or path.endswith(".cs") and "/Generated/" in path for path in paths), paths
+' "$here/../scripts/covering-tests.py" "$(git rev-parse switch)"
 tree=$(git write-tree)
 runit switch
 test "$tree" = "$(git write-tree)"
@@ -136,4 +151,20 @@ runit clean-switch
 test -f "$folder/Main.def.json"
 git commit -qm converted
 runit clean-switch
+
+git switch -qc rollback switch
+data Intervening 'A Card Added Before Rollback'
+commit 'add a card while data is active'
+git revert -n switch
+git checkout switch -- tools scripts
+rm "$folder/Intervening.def.json"
+code Intervening 'A Card Added Before Rollback'
+commit 'restore C# and carry the intervening card over'
+git switch -qc data-branch switch
+data BranchCard 'A Card on the Data Branch'
+commit 'add a card on a branch that already uses data'
+runit rollback
+test -f "$folder/Intervening.cs" -a -f "$folder/BranchCard.cs" -a ! -e "$folder/BranchCard.def.json"
+git commit -qm restored
+runit rollback
 echo 'migrate-definitions fixtures passed'

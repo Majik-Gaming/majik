@@ -166,6 +166,13 @@ def active_form(repo, tree):
     return forms[0].decode("ascii")
 
 
+def require_data_paths(repo, tree):
+    files = subprocess.check_output(["git", "-C", repo, "ls-tree", "-r", "-z", "--name-only", tree, "--", GENERATED])
+    for path in files.decode("utf-8").split("\0"):
+        if path and not DATA_PATH.fullmatch(path):
+            raise ValueError(f"{path}: the data revision {tree} still has a file outside the active definition form")
+
+
 def has_definition(repo, tree, name):
     names = {name, name.split(" // ", 1)[0]}
     needles = names | {json.dumps(n, ensure_ascii=False)[1:-1] for n in names}
@@ -195,7 +202,13 @@ if __name__ == "__main__":
         if command == "has-definition":
             sys.exit(not has_definition(repo, tree, value))
         if command == "same-form":
-            sys.exit(active_form(repo, tree) != active_form(repo, value))
+            actual = active_form(repo, tree)
+            if actual != active_form(repo, value):
+                sys.exit(1)
+            if actual == "Data":
+                require_data_paths(repo, tree)
+                require_data_paths(repo, value)
+            sys.exit(0)
         raise ValueError(f"unknown definition query {command}")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"card_definitions: {error}", file=sys.stderr)

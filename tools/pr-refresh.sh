@@ -515,6 +515,12 @@ define_cards() {
     return $status
 }
 
+stage_definitions() {
+    local wt=$1 folder=Majik.Core/CardData/Defined/Generated files
+    files=$(git -C "$wt" ls-files --cached --others --exclude-standard -- "$folder") || return 1
+    [[ -z $files ]] || git -C "$wt" add -A -- "$folder"
+}
+
 # built_from_text <worktree> <main commit> <cards, one a line> — a card with no
 # definition can still be whole: many are built from their printed text by the
 # binders. UnbuiltLineGuardTests judges that, over every playable card, as CI
@@ -564,7 +570,7 @@ regenerate() {
         local stage names
         # First: Majik.Core compiles them and the records are read from them.
         if [[ $status == 0 && $wanted == *" definitions "* ]]; then
-            write_tables "$wt" "$main" 1 " definitions " || status=1
+            write_tables "$wt" "$main" 1 " definitions " && stage_definitions "$wt" >>"$LOG" 2>&1 || status=1
         fi
         for stage in 1 2; do
             [[ $status == 0 ]] || break
@@ -576,7 +582,7 @@ regenerate() {
             [[ -n $completed ]] || continue
             newly=$completed
             define_cards "$wt" "$completed" || { status=1; break; }
-            git -C "$wt" add -A -- Majik.Core/CardData/Defined/Generated >>"$LOG" 2>&1 || { status=1; break; }
+            stage_definitions "$wt" >>"$LOG" 2>&1 || { status=1; break; }
             # The records and the tables that list cards, now that they are built this way.
             [[ $wanted == *" records "* ]] || wanted+="records "
             [[ $wanted == *" enters "* ]] || wanted+="enters "

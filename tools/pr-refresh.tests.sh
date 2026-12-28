@@ -45,7 +45,18 @@ definition_forms() (
     has_definition "$old" 'First // Second' && has_definition HEAD 'First // Second' &&
         has_definition HEAD First && ! has_definition HEAD Second && ! has_definition HEAD Unused &&
         definition_query same-form "$REPOSITORY" HEAD HEAD &&
-        { definition_query same-form "$REPOSITORY" "$old" HEAD; [[ $? == 1 ]]; }
+        { definition_query same-form "$REPOSITORY" "$old" HEAD; [[ $? == 1 ]]; } || exit 1
+
+    packed=$(git rev-parse HEAD)
+    ROOT=$REPOSITORY LOG=$T/definition-forms.log
+    fetch_tips() { head=$old; main=$packed; }
+    prepare_merge branch on
+    [[ $MERGE == conflict && $MERGE_WHAT == *migrate-definitions.sh* && -z $PREP_WT ]] || exit 1
+
+    mv "$local_folder/First.def.json" "$local_folder/Replaced.def.json" || exit 2
+    stage_definitions "$ROOT" || exit 2
+    staged=$(git diff --cached --name-status --no-renames) || exit 2
+    [[ $staged == *$'D\t'"$local_folder/First.def.json"* && $staged == *$'A\t'"$local_folder/Replaced.def.json"* ]]
 )
 if [[ ${1:-} == --definition-forms ]]; then
     definition_forms

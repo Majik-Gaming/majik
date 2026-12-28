@@ -6,8 +6,8 @@ import subprocess
 import sys
 from typing import NamedTuple
 
-from card_definitions import (DATA_PATH, DATA_SUFFIX, FORM_PATH, FORM_PATTERN, GENERATED,
-                              active_form, misplaced, parse, tree_blobs)
+from card_definitions import (DATA_PATH, FORM_PATH, FORM_PATTERN, GENERATED,
+                              active_form, misplaced, parse, require_data_paths, tree_blobs)
 
 
 class Entry(NamedTuple):
@@ -92,7 +92,7 @@ def plan(head, target, old_form, new_form):
     after_paths = changed_paths(switch, target)
     switched = inventory(switch, new_form, after_paths)
     after = inventory(target, new_form, after_paths)
-    conflicting = (differences(switched, after) & touched) | {
+    conflicting = {name for name in differences(switched, after) & touched if name in after or name in branch} | {
         name for name in differences(original, prior) & touched if prior.get(name) != branch.get(name)
     }
     if conflicting:
@@ -213,6 +213,9 @@ def main(target, action, bash):
         raise ValueError("start in a clean branch worktree with no merge in progress")
     old_form, new_form = active_form(".", head), active_form(".", target)
     if old_form == new_form:
+        if old_form == "Data":
+            require_data_paths(".", head)
+            require_data_paths(".", target)
         print(f"Both revisions use {new_form} definitions. No format migration needed.")
         return
     saved = plan(head, target, old_form, new_form)
