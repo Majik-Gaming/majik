@@ -1480,8 +1480,8 @@ public class Permanent : Card
     public void ClearWasDealtDamageThisTurn() => State.WasDealtDamageThisTurn = false;
 
     /// <summary>
-    /// Clear per-turn flags (loyalty-once-per-turn, attacked-this-turn,
-    /// summoning sickness). Called by the engine during the untap step.
+    /// Clear per-turn flags (loyalty-once-per-turn, summoning sickness).
+    /// Called by the engine as its controller's turn begins (CR 302.6).
     /// </summary>
     public virtual void ResetTurnState()
     {
