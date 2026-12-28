@@ -19,6 +19,9 @@ public abstract partial record ConditionDef
         internal static PlayerCount EveryHandEmpty { get; } =
             new(CountSubject.EachPlayer, CountMeasure.Hand, CountComparison.None, 0);
 
+        internal static PlayerCount ControllerHandEmpty { get; } =
+            new(CountSubject.You, CountMeasure.Hand, CountComparison.None, 0);
+
         internal override bool AsksTheEventObject =>
             Who is CountSubject.ThatPlayer or CountSubject.ThePlayer or CountSubject.TheOpposingPlayer;
 

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Surge of Thoughtweft	hash	1e2edffde9ea36d6	
-Surge of Thoughtweft	0	-	{1}{W} Kindred Instant — Kithkin
-Surge of Thoughtweft	1	-	Creatures you control get +1/+1 until end of turn. If you control a Kithkin, draw a card.
+Surge of Thoughtweft	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Kindred Instant — Kithkin
+Surge of Thoughtweft	1	family:ordered-steps-spell(creatures you control get +1/+1 until end of turn. If you control a Kithkin; draw a card)	Creatures you control get +1/+1 until end of turn. If you control a Kithkin, draw a card.

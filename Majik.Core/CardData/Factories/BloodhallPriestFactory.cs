@@ -7,6 +7,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using ConditionDef = Majik.Core.Definitions.ConditionDef;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -126,7 +127,7 @@ public static class BloodhallPriestFactory
 
         // CR 603.4 — "if you have no cards in hand", about the ability's
         // controller each time it is checked.
-        static bool Hellbent(Player you) => !you.Zones.Hand.GetCards().Any();
+        static bool Hellbent(Player you) => ConditionDef.PlayerCount.ControllerHandEmpty.Matches(you.Zones.Hand.Count);
 
         var effect = Effect.WithContext(label, rc =>
         {

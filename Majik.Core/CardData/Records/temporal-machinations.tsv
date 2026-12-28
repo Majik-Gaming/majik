@@ -1,4 +1,4 @@
 card	line	proved by	text
 Temporal Machinations	hash	116f2dd65d4879fa	
-Temporal Machinations	0	-	{2}{U} Sorcery
-Temporal Machinations	1	-	Return target creature to its owner's hand. If you control an artifact, draw a card.
+Temporal Machinations	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Temporal Machinations	1	family:ordered-steps-spell(return target creature to its owner's hand. If you control an artifact; draw a card)	Return target creature to its owner's hand. If you control an artifact, draw a card.

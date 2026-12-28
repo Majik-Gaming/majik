@@ -1,4 +1,4 @@
 card	line	proved by	text
 Failed Fording	hash	aec91282b6db9496	
-Failed Fording	0	-	{1}{U} Instant
-Failed Fording	1	-	Return target nonland permanent to its owner's hand. If you control a Desert, surveil 1.
+Failed Fording	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Failed Fording	1	family:ordered-steps-spell(return target nonland permanent to its owner's hand. If you control a Desert; surveil 1)	Return target nonland permanent to its owner's hand. If you control a Desert, surveil 1.

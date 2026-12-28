@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -116,9 +117,27 @@ public sealed partial class ConditionalStepInAGameTests
         if (dredge) Assert.Contains(active.Zones.Hand.CardsView, card => card.Name == "Stinkweed Imp");
     }
 
+    [Fact]
+    public async Task AReplacementThatDrawsTwoCardsCanReachTheThreshold()
+    {
+        using var game = Board(4);
+        var active = game.Players[^1];
+        game.Place(game.Alice, Visions);
+        var doubleDraw = new DrawReplacementDef(TriggerPlayer.You, new EffectDef.Draw(QuantityDef.Of(2)));
+        var definition = CardDefinition.Enchantment("Fixture Source", "{1}").WithAbility(doubleDraw).Build();
+        game.Place(active, (Card)DefinitionBuild.Build(definition, active));
+        FillHand(game, active, 2);
+        var before = active.LifeTotal;
+        game.SetTurn(active);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(4, active.Zones.Hand.Count);
+        Assert.Equal(before - 2, active.LifeTotal);
+    }
+
     [Theory]
     [InlineData("change control", 4, 2)]
     [InlineData("exile", 4, 2)]
+    [InlineData("blink", 4, 2)]
     [InlineData("copy", 5, 2)]
     [InlineData("concede", 3, 0)]
     public async Task TheStackKeepsThePlayerAndControllerOfTheFiring(string action, int cards, int damage)
@@ -143,6 +162,12 @@ public sealed partial class ConditionalStepInAGameTests
                     break;
                 case "exile":
                     game.Leave(source, ZoneType.Exile);
+                    break;
+                case "blink":
+                    var original = source.Ref;
+                    game.Leave(source, ZoneType.Exile);
+                    game.MoveOntoBattlefield(active, source);
+                    Assert.NotEqual(original, source.Ref);
                     break;
                 case "copy":
                     Assert.NotNull(OntoTheStack.TryCopyTrigger(game.Services.Stack, entry, active, game.Services.EventBus));
@@ -316,7 +341,8 @@ public sealed partial class ConditionalStepInAGameTests
 
     private static TestGame Board(int seats, ImmutableDictionary<int, int>? teams = null)
     {
-        var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null, seatTeams: teams);
+        var game = teams is null ? Table.New(atLeast: seats)
+            : new TestGame(carol: new(), dave: new(), seatTeams: teams);
         foreach (var player in game.Players)
             for (var i = 0; i < 12; i++) game.Place(player, "Island", ZoneType.Library);
         return game;

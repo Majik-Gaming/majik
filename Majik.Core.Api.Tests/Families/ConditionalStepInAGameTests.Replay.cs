@@ -6,8 +6,11 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -18,6 +21,40 @@ public sealed partial class ConditionalStepInAGameTests
     private const int ReplaySeed = 352462426;
     private const string Imp = "Stinkweed Imp";
     private const string Dredge = "Dredge 5? (mill 5 and return Stinkweed Imp from graveyard to hand)";
+
+    [Fact]
+    public async Task AStackForkUsesItsOwnHandCount()
+    {
+        using var live = Board(4);
+        var active = live.Players[^1];
+        live.Place(live.Alice, Visions);
+        FillHand(live, active, 3);
+        live.SetTurn(active);
+        var life = active.LifeTotal;
+        SandboxGame? fork = null;
+        live.Script(active).QueuePriorityAt(StepStateType.End, _ =>
+        {
+            fork = SandboxGame.From(live.Players, new GameRandom(ReplaySeed), _ => new ScriptedAgent { PlainAnswers = true },
+                live.Services.Stack, live.Services.TurnState, EmbeddedCardRepository.Shared);
+            return PriorityAction.Pass;
+        });
+        await live.BeginStepAsync(StepStateType.End);
+        Assert.Equal(life - 2, active.LifeTotal);
+
+        Assert.NotNull(fork);
+        Assert.Empty(fork.State.StackCopyIssues);
+        var simulated = fork.State.PlayerFor(active);
+        using (fork.Driver.Open())
+        {
+            var removed = simulated.Zones.Hand.CardsView[0];
+            fork.Game.Services.Zones.MoveCard(removed, ZoneType.Hand, ZoneType.Graveyard, simulated);
+            await fork.Driver.PriorityRoundAsync();
+        }
+        Assert.Equal(3, simulated.Zones.Hand.Count);
+        Assert.Equal(life, simulated.LifeTotal);
+        Assert.Equal(4, active.Zones.Hand.Count);
+        Assert.Equal(life - 2, active.LifeTotal);
+    }
 
     [Fact]
     public async Task ThePendingDrawCanReplayAndTakeADifferentReplacementAnswer()

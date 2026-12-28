@@ -114,8 +114,17 @@ internal static partial class TriggeredIfWitness
         }
 
         if (PlayerCountConditionGame.Expect(condition) is { } expected)
+        {
             PlayerCountConditionGame.PutAtThreshold(game,
                 expected.Who == ConditionDef.CountSubject.ThatPlayer ? game.Players.Last(p => p != you) : you, expected);
+            if (expected is { Who: ConditionDef.CountSubject.You, Measure: ConditionDef.CountMeasure.Hand }
+                && words.Trigger.Contains("attack", StringComparison.Ordinal))
+                game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+                {
+                    PlayerCountConditionGame.PutAtThreshold(game, you, expected);
+                    return PriorityAction.Pass;
+                });
+        }
         else if (TapStatus(condition) is { } tapped)
         {
             if (tapped && !source!.IsTapped) source.Tap();
