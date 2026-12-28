@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -23,7 +25,9 @@ public sealed class StaticPrisonInAGameTests
             new Seat(Battlefield: ["Grizzly Bears", "Mind Stone", "Ghostly Prison"]));
         t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, target).InstanceId);
         t.YesNoAnswer = payEnergy;
-        var prison = t.In(t.Alice, ZoneType.Hand, "Static Prison");
+        var prison = (Permanent)t.In(t.Alice, ZoneType.Hand, "Static Prison");
+        prison.GetEffectiveColors().Should().Equal(ManaColor.White);
+        prison.HasType(CardType.Enchantment).Should().BeTrue();
         await t.RunAsync(t.InMain(() => LiveTable.Cast(prison)), maxTurns: turns);
         t.Problems.Should().BeEmpty();
         return t;

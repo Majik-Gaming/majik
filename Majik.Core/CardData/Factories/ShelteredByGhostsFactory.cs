@@ -1,4 +1,6 @@
-using Majik.Core.CardData.Definitions;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -21,20 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// simultaneously O-Rings an opposing problem permanent for as long as it
 /// sticks around. Structurally it fuses three established shapes:
 ///
-/// - the JSON-driven Aura identity + static
-///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> boost/keyword-grant posture of
-///   <see cref="RancorFactory"/> / <see cref="DaybreakCoronetFactory"/>;
-/// - the ward {N} ability grant (<see cref="Majik.Core.Effects.GrantedAbility.Ward"/>);
-/// - the same exile-until-leaves ability as Banishing Light.
-///
-/// ## Implementation
-///
-/// - <b>Card identity</b> (Enchantment — Aura, {1}{W}, white color indicator)
-///   is materialised from the embedded JSON definition
-///   (<c>sheltered-by-ghosts.json</c>) via
-///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-///   <see cref="CardDefinitionFactory.Build"/>, matching the JSON-driven aura
-///   posture of <see cref="RancorFactory"/>.
+/// - the attached creature boost and ward (CR 613, 702.21a).
 /// The enters ability exiles its target until this permanent leaves. The card returns
 /// immediately under its owner's control (CR 610.3, 610.3c).
 /// - <b>Static "+1/+0 and has lifelink"</b> — a single
@@ -62,7 +51,6 @@ namespace Majik.Core.CardData.Factories;
 public static class ShelteredByGhostsFactory
 {
     public const string CardName = "Sheltered by Ghosts";
-    public const string Slug = "sheltered-by-ghosts";
     public const string Cost = "{1}{W}";
     public const int PowerBoost = 1;
     public const int ToughnessBoost = 0;
@@ -82,8 +70,10 @@ public static class ShelteredByGhostsFactory
     public static readonly IReadOnlyList<string> GrantedKeywords =
         new[] { "Lifelink" };
 
-    private static readonly CardDefinition Definition =
-        CardDefinitionLoader.FromEmbeddedResource(Slug);
+    private static readonly TriggeredAbilityDef Entry = new(new TriggerDef.EntersSelf("this Aura"),
+            new EffectDef.Exile(new Affected.Target(0)) { UntilSourceLeaves = "this Aura" },
+            Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(
+                !ObjectFilter.Is(CardType.Land) & ObjectFilter.Any & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None))));
 
     /// <summary>
     /// The card as a game builds it: "Enchanted creature gets +1/+0 and has
@@ -107,7 +97,11 @@ public static class ShelteredByGhostsFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        return (Enchantment)CardDefinitionFactory.Build(Definition, owner);
+        var card = new Enchantment(CardName, Cost, subtypes: [CardSubtype.Aura]);
+        card.SetOwner(owner);
+        card.SetController(owner);
+        card.AddAbility(Entry.Build(card, owner));
+        return card;
     }
 
     /// <summary>

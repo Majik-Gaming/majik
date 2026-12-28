@@ -1,11 +1,10 @@
 using Majik.Core.CardText.Families;
-using CostModifierDef = Majik.Core.Definitions.CostModifierDef;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Definitions;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Events;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData.Factories;
@@ -20,14 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///    When this enchantment enters, exile target nonland permanent an
 ///    opponent controls until this enchantment leaves the battlefield."
 ///
-/// The embedded definition supplies the same exile ability as Banishing Light.
-///
-/// ## Implemented (v1)
-/// - <b>Enchantment {5}{W}</b>. Base shape (name / Enchantment / cost)
-///   materialised from the embedded JSON definition via
-///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   <see cref="CastOutFactory"/> / <see cref="DetentionSphereFactory"/>.
+/// The typed entry ability carries the exile duration (CR 610.3).
 /// - <b>Flash</b> (CR 702.8) — <see cref="KeywordAbility"/> marker; the
 ///   spell-casting rules consult the marker to allow casting at instant
 ///   speed.
@@ -38,52 +30,39 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Leyline Binding")]
 public static class LeylineBindingFactory
 {
-    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(2,
-        "Domain — This spell costs {1} less to cast for each basic land type among lands you control.");
-
     public const string CardName = "Leyline Binding";
     public const string PrintedManaCost = "{5}{W}";
-    public const string Slug = "leyline-binding";
 
-    private static readonly CardDefinition Definition =
-        CardDefinitionLoader.FromEmbeddedResource(Slug);
+    private static readonly TriggeredAbilityDef Entry = new(new TriggerDef.EntersSelf("this enchantment"),
+            new EffectDef.Exile(new Affected.Target(0)) { UntilSourceLeaves = "this enchantment" },
+            Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(
+                !ObjectFilter.Is(CardType.Land) & ObjectFilter.Any & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None))));
 
     /// <summary>
     /// Build Leyline Binding with flash, domain cost reduction and its enters ability.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, triggers: null);
+        BuildFromPrinting(owner, EmbeddedCardRepository.Shared.GetByName(CardName));
 
-    /// <summary>
-    /// Register the enters ability with <paramref name="triggers"/> when supplied.
-    /// </summary>
-    public static Enchantment Create(Player owner, TriggerManager? triggers)
+    public static Enchantment Create(CardBuildContext context) =>
+        context.Entity is { } printing ? BuildFromPrinting(context.Owner, printing) : Create(context.Owner);
+
+    private static Enchantment BuildFromPrinting(Player owner, CardEntity? printing)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var built = CardDefinitionFactory.Build(Definition, owner);
-        if (built is not Enchantment card)
-        {
-            throw new InvalidOperationException(
-                $"Expected '{CardName}' to materialise as an Enchantment but got "
-                + $"'{built.GetType().Name}'.");
-        }
+        var card = new Enchantment(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
+        card.AddAbility(Entry.Build(card, owner));
 
         // CR 702.8 — Flash. Allows casting at instant speed.
         card.AddAbility(new KeywordAbility("Flash", card, owner));
 
-        CostModifierFamily.Materialize(card, Reduction);
-
-        // Register the enters ability built from the card definition.
-        if (triggers != null)
-        {
-            foreach (var ability in card.Abilities.OfType<ITriggeredAbility>())
-            {
-                triggers.RegisterTriggeredAbility(ability);
-            }
-        }
+        if (printing?.OracleText is { } text)
+            foreach (var (line, index) in text.Split('\n').Select((line, index) => (line.Trim(), index)))
+                if (CostModifierFamily.ReadDomainReduction(line) is { } reduction)
+                    CostModifierFamily.Materialize(card, reduction with { SourceParagraph = new FaceParagraph(index + 1, line) });
 
         return card;
     }

@@ -284,10 +284,8 @@ public sealed class TurnDriver
 
         // Rule 700.4: a creature dies only if the final destination is a graveyard.
         var wentToGraveyard = e.ToZone == ZoneType.Graveyard;
-        if (wentToGraveyard)
-        {
-            TurnState.RecordPermanentMovedToGraveyard(formerController, e.ArrivedCard);
-        }
+        if (wentToGraveyard && e.ArrivedCard is Card arrived and not Permanent { IsToken: true })
+            TurnState.RecordGraveyardArrival(arrived.Ref, e.FromZone);
 
         if (e.LkiHasType(CardType.Creature))
         {

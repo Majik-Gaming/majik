@@ -16,6 +16,7 @@ internal sealed class EffectDefExileCase : RecordCase<EffectDef.Exile>
         new EffectDef.Exile(Group(CardType.Land)),
         new EffectDef.Exile(new Affected.ThisObject()),
         new EffectDef.Exile(Group(CardType.Creature)) { ForLinked = true },
+        new EffectDef.Exile(Group(CardType.Creature)) { ForLinked = true, UntilSourceLeaves = "this enchantment" },
     ];
 }
 

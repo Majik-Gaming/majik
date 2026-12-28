@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aligned Hedron Network	hash	f46a2937457dbff3	
+Aligned Hedron Network	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Aligned Hedron Network	1	family:triggered(watched-event;When ~ enters^ exile all creatures with power 5 or greater until ~ leaves the battlefield.)	When this artifact enters, exile all creatures with power 5 or greater until this artifact leaves the battlefield.

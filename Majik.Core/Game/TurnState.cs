@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using System.Collections.Generic;
 
 namespace Majik.Core.Game;
@@ -238,18 +239,8 @@ public sealed class TurnState
     // An ability can still ask about its original source after it leaves.
     private readonly Dictionary<ObjectRef, Permanent> _permanentsEnteredThisTurn = new();
 
-    // Per-controller set of permanent CARDS that moved Battlefield → Graveyard
-    // this turn. Read by Faith's Reward (CR 121 — "return all permanent cards
-    // in your graveyard that were put there from the battlefield this turn")
-    // at spell resolution. Reference equality keyed on the card object so a
-    // creature that died, was reanimated, and died again is tracked correctly
-    // (HashSet semantics — the second death replaces the first entry but the
-    // identity stays the same; both deaths satisfy the rule). Tokens that
-    // ceased to exist via SBA 704.5d are recorded too — but the printed
-    // "permanent CARDS" filter excludes tokens at resolution (tokens are not
-    // cards in zones after SBA), so callers should re-check zone membership
-    // when returning.
-    private readonly Dictionary<Guid, HashSet<ICard>> _permanentsToGraveyardByController = new();
+    // One arrival per card that moved to a graveyard from a tracked zone this turn (CR 400.7, 404.1).
+    private readonly Dictionary<Guid, (int Incarnation, ZoneType Origin)> _graveyardArrivals = new();
 
     /// <summary>
     /// How many creatures controlled by <paramref name="player"/> died this turn.
@@ -343,50 +334,12 @@ public sealed class TurnState
         }
     }
 
-    /// <summary>
-    /// Called when a permanent card moves from the battlefield to a
-    /// graveyard. Records the card reference in the per-controller
-    /// "permanents moved to graveyard from battlefield this turn" set
-    /// (CR 121 — read by Faith's Reward at resolution). The recorded
-    /// controller is the card's former controller (the player whose
-    /// battlefield it left); their graveyard is where the card now sits
-    /// (CR 404.1 — graveyard ownership follows the owner, but Faith's
-    /// Reward's printed wording is "permanent cards in your graveyard
-    /// that were put there from the battlefield this turn", and a card
-    /// only ends up in the controller's graveyard when the controller
-    /// is also the owner — opponent-controlled cards return to their
-    /// owners' graveyards on death). v1 keys on the former controller
-    /// for the common single-deck case; cross-control transfers (e.g.
-    /// stolen creatures dying) end up in the OWNER's graveyard but the
-    /// owner is who casts Faith's Reward to retrieve them.
-    /// </summary>
-    public void RecordPermanentMovedToGraveyard(Player? formerController, ICard card)
-    {
-        if (formerController == null || card == null) return;
-        // Use OWNER (not former controller) so a stolen creature that
-        // dies back into its owner's graveyard is retrieved by the owner
-        // (CR 404.1 — graveyards are owner-scoped). Falls back to the
-        // former controller when Owner is null (shape tests).
-        var ownerId = card.Owner?.Id ?? formerController.Id;
-        if (!_permanentsToGraveyardByController.TryGetValue(ownerId, out var set))
-        {
-            set = new HashSet<ICard>();
-            _permanentsToGraveyardByController[ownerId] = set;
-        }
-        set.Add(card);
-    }
+    /// <summary>CR 400.7: only the resulting graveyard object inherits the move's origin.</summary>
+    internal void RecordGraveyardArrival(ObjectRef arrived, ZoneType origin) =>
+        _graveyardArrivals[arrived.CardId] = (arrived.Incarnation, origin);
 
-    /// <summary>
-    /// Snapshot of permanent cards that moved from the battlefield to
-    /// <paramref name="player"/>'s graveyard this turn. Read by Faith's
-    /// Reward (CR 121.1) at resolution to identify return candidates.
-    /// Callers must re-check current zone (CR 608.2b — illegal targets
-    /// / state-changed objects) before moving.
-    /// </summary>
-    public IReadOnlyCollection<ICard> PermanentsMovedToGraveyardThisTurn(Player player) =>
-        player != null && _permanentsToGraveyardByController.TryGetValue(player.Id, out var set)
-            ? set
-            : Array.Empty<ICard>();
+    internal bool WasPutIntoGraveyardThisTurn(ObjectRef card, ZoneType origin) =>
+        _graveyardArrivals.TryGetValue(card.CardId, out var arrival) && arrival == (card.Incarnation, origin);
 
     /// <summary>
     /// Called when a player draws a card.
@@ -710,20 +663,9 @@ public sealed class TurnState
             if (cardMap.TryGetValue(permanent.InstanceId, out var clonedCard) && clonedCard is Permanent clone)
                 _permanentsEnteredThisTurn.TryAdd(new ObjectRef(clone.InstanceId, entry.Incarnation), clone);
 
-        // ── Permanents moved to graveyard (Guid → HashSet<ICard>) ────────────
-        foreach (var (origOwnerId, cards) in src._permanentsToGraveyardByController)
-        {
-            var mappedOwnerId = idRemap.TryGetValue(origOwnerId, out var cId) ? cId : origOwnerId;
-            var clonedSet = new HashSet<ICard>();
-            foreach (var card in cards)
-            {
-                if (card is Card c && cardMap.TryGetValue(c.InstanceId, out var clonedCard2))
-                    clonedSet.Add(clonedCard2);
-                // else skip (card not tracked in cardMap)
-            }
-            if (clonedSet.Count > 0)
-                _permanentsToGraveyardByController[mappedOwnerId] = clonedSet;
-        }
+        // Forks preserve object references. The dictionaries remain independent after copying.
+        foreach (var (cardId, arrival) in src._graveyardArrivals)
+            if (cardMap.ContainsKey(cardId)) _graveyardArrivals[cardId] = arrival;
     }
 
     private static void CopyRemapCounters<T>(
@@ -754,7 +696,7 @@ public sealed class TurnState
         Keep(_cyclesByPlayer);
         Keep(_discardsByPlayer);
         var entered = _permanentsEnteredThisTurn.ToArray();
-        var buried = _permanentsToGraveyardByController.ToDictionary(seat => seat.Key, seat => new HashSet<ICard>(seat.Value));
+        Keep(_graveyardArrivals);
         return () =>
         {
             (CreaturesDiedThisTurn, NontokenCreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, nontokenDied, left);
@@ -768,8 +710,6 @@ public sealed class TurnState
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
             foreach (var (entry, permanent) in entered) _permanentsEnteredThisTurn.Add(entry, permanent);
-            _permanentsToGraveyardByController.Clear();
-            foreach (var (seat, cards) in buried) _permanentsToGraveyardByController[seat] = cards;
             // Counts only rise between a snapshot and its reversal, so an unchanged total is an unchanged count.
             if (counted) NonlandEntriesChanged?.Invoke();
         };
@@ -818,7 +758,7 @@ public sealed class TurnState
         _permanentsEnteredThisTurn.Clear();
         _cyclesByPlayer.Clear();
         _discardsByPlayer.Clear();
-        _permanentsToGraveyardByController.Clear();
+        _graveyardArrivals.Clear();
         // Last: the refresh reads the game. The turn was announced before this reset, so it needs its own (CR 500.1).
         if (_nonlandEntriesByController.Count > 0)
         {

@@ -200,6 +200,8 @@ internal static class LiveDefinition
         // CR 402.1, 401.1: the hands and the libraries of the players still in the game.
         ObjectFilter.EachHandIsEmpty => EveryHandIsEmpty(scope),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
+        ObjectFilter.GraveyardArrival f => obj is { Zone: ZoneType.Graveyard, Owner.Game: { } game }
+            && game.Services.TurnState.WasPutIntoGraveyardThisTurn(obj.Ref, f.Origin),
         // CR 120.3: what the turn's record says; an opponent who has left the game still counts for what they were dealt (CR 800.4i).
         ObjectFilter.AnOpponentWasDealtAtLeast f => scope.You is { Game: { } game } you
             && game.Services.TurnState.MostDamageDealtToOneOpponent(you) >= f.AtLeast,

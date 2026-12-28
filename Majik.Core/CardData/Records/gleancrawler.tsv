@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gleancrawler	hash	785b23ee9c26d4cd	
+Gleancrawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B/G}{B/G}{B/G} Creature — Insect Horror 6/6
+Gleancrawler	1	family:combat-keyword(trample)	Trample
+Gleancrawler	2	family:triggered(watched-event;At the beginning of your end step^ return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.)	At the beginning of your end step, return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.

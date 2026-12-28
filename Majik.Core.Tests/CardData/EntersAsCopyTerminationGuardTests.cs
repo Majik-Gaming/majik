@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Tests.Helpers;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -46,7 +47,10 @@ public sealed class EntersAsCopyTerminationGuardTests
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
         var holder = sources.From == CopyFrom.Opponent ? game.Alice : game.Bob;
-        var printed = game.Place(holder, name, sources.Zone);
+        var printed = sources.Filter is ObjectFilter.GraveyardArrival(ZoneType.Battlefield)
+            ? game.Place(holder, name, ZoneType.Battlefield)
+            : game.Place(holder, name, sources.Zone);
+        if (printed.Zone != sources.Zone) game.Leave(printed, sources.Zone);
         // The printed one is made one of the things its own line names.
         var kind = sources.AnyOf[0];
         if (printed is Permanent there && sources.Zone == ZoneType.Battlefield)

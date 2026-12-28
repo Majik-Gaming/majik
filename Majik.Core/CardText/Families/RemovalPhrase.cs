@@ -34,7 +34,8 @@ internal static class RemovalPhrase
     {
         if (who is Affected.Target { JoinedSource: null } target && renderer.Target(target.Slot) is var spec
             && target.Distributive == spec.Max > 1)
-            return (renderer.Render(NodeKind.Filter, spec), spec.Max > 1);
+            return (spec == TargetSpec.CreatureDefendingPlayerControls ? spec.Description
+                : renderer.Render(NodeKind.Filter, spec), spec.Max > 1);
         throw new InvalidOperationException($"\"Destroy\" and \"exile\" name chosen targets, not {who}.");
     }
 }
