@@ -129,11 +129,12 @@ public sealed class SelfOrAnotherEntrantInAGameTests(ITestOutputHelper output)
         // The token is a legendary noncreature permanent; it misses only "nontoken" (CR 111.1).
         TokenFactory.CreateCopies(monument, game.Alice, 1, game.Services.Zones);
         Assert.Equal(0, game.Services.Triggers.PendingCount);
+        await game.ResolveAsync(); // CR 704.5j
 
         var artifact = game.Place(game.Bob, "Darksteel Citadel");
         var destroyable = game.Place(game.Bob, "Ornithopter");
-        var food = Foods(game.Alice)[0];
-        game.Script(game.Alice).QueueFromBattlefield(food);
+        var food = Foods(game.Alice)[1];
+        game.Script(game.Alice).QueueChoice(_ => [food]);
         game.AddMana(game.Alice, "4");
         Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(spot.Abilities.OfType<ActivatedAbility>()), destroyable));
         Assert.DoesNotContain(food, Foods(game.Alice));
