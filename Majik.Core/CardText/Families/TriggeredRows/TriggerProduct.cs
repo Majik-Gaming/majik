@@ -84,7 +84,8 @@ internal enum TriggerOffer
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
     SpellManaValueAmount = Amount | 65536,
 
-    /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h).</summary>
+    /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h). No row declares it: the product adds it from
+    /// <see cref="TriggerDef.NamesExactCast"/>.</summary>
     ExactCast = 131072,
 
     /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
@@ -310,7 +311,7 @@ internal static class TriggerProduct
     /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
     internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
         !on.LooksBack && ConditionOf(condition) is { } row && row.AcceptsEvent(trigger)
-        && (row.Needs(condition) & ~on.Offers(trigger)) == 0;
+        && (row.Needs(condition) & ~OffersOf(on, trigger)) == 0;
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)
     {
@@ -324,17 +325,24 @@ internal static class TriggerProduct
         return found;
     }
 
-    internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger) =>
-        new(words, card, trigger.Referent)
+    internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger)
+    {
+        var offers = OffersOf(trigger);
+        return new(words, card, trigger.Referent)
         {
-            EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(OffersOf(trigger)) : TriggerAmountKind.None,
-            HasExactCast = trigger is TriggerDef.SpellCast,
+            EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(offers) : TriggerAmountKind.None,
+            HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None },
         };
+    }
 
     private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
-        ? TriggerOffer.SpellManaValueAmount : EventOf(trigger)?.Offers(trigger) ?? TriggerOffer.None;
+        ? TriggerOffer.SpellManaValueAmount : EventOf(trigger) is { } on ? OffersOf(on, trigger) : TriggerOffer.None;
+
+    // The trigger record alone says whether its event is a cast that a copy can name (CR 601.2i, 707.10).
+    private static TriggerOffer OffersOf(TriggerEventRow on, TriggerDef trigger) =>
+        on.Offers(trigger) | (trigger.NamesExactCast ? TriggerOffer.ExactCast : TriggerOffer.None);
 
     private static TriggerAmountKind AmountKind(TriggerOffer offers) => offers switch
     {
@@ -369,7 +377,7 @@ internal static class TriggerProduct
         targets ??= [];
         if (!on.AcceptsInstruction(effect) || !then.Takes(effect, targets)
             || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
-        var offers = on.Offers(trigger);
+        var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
             var row = ConditionOf(condition)!;
