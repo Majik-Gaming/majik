@@ -95,11 +95,12 @@ public sealed class StandingRegistrationsPerfTests(ITestOutputHelper output)
     {
         using var game = Board("heavy", 2);
 
-        var kilobytes = KilobytesPerFork(Forks(game));
+        var fork = Forks(game);
+        var kilobytes = AllocationMeasurement.MeasureBytes(fork)
+            .AtMost(BudgetKb * 1024 - 1) / 1024.0;
 
         output.WriteLine($"[PERF] a copy with standing registrations allocates {kilobytes:F1} KB");
-        kilobytes.Should().BeLessThan(BudgetKb);
     }
 
-    private const double BudgetKb = 520; // 260 KB measured at #5822
+    private const long BudgetKb = 520; // 260 KB measured at #5822
 }

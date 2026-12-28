@@ -56,6 +56,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Flicker of Fate"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         [CopyTriggeringCastInAGameTests.CardName] = nameof(CopyTriggeringCastInAGameTests.ACopiedBlinkAsksForTheSagasReadAheadChapter),
         [DemonstrateInAGameTests.Technique] = nameof(DemonstrateInAGameTests.EachSagaTokenAsksItsControllerForItsOwnReadAheadChapter),
+        ["Fractured Identity"] = nameof(CopiesForOtherPlayersInAGameTests.EachSagaCopyAsksItsCreatorForAChapter),
         ["Balance of Terror"] = nameof(BalanceOfTerrorInAGameTests.DelayedReturnAsksAReadAheadSagasOwnerForTheChapter),
         ["Displacer Kitten"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Felidar Guardian"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),

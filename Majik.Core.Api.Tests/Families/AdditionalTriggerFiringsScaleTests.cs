@@ -57,11 +57,13 @@ public sealed class AdditionalTriggerFiringsScaleTests(ITestOutputHelper output)
                 var source = new TriggerSourceAtMove(watcher.Ref, game.Alice, null);
                 var events = castEvents.ToArray();
                 ContinuousEffectsService.TriggerCountFor(trigger, events[0], source);
-                var bytes = GC.GetAllocatedBytesForCurrentThread();
                 var additions = 0;
-                foreach (var cause in events)
-                    additions += ContinuousEffectsService.TriggerCountFor(trigger, cause, source).Additional;
-                Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - bytes);
+                AllocationMeasurement.MeasureBytes(() =>
+                {
+                    additions = 0;
+                    foreach (var cause in events)
+                        additions += ContinuousEffectsService.TriggerCountFor(trigger, cause, source).Additional;
+                }).AtMost(0);
                 Assert.Equal(0, additions);
             }
 

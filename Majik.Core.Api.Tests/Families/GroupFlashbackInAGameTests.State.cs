@@ -223,12 +223,13 @@ public sealed partial class GroupFlashbackInAGameTests
         }
 
         for (var i = 0; i < 5; i++) ReadAll();
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
         var idle = 0;
-        for (var i = 0; i < 10; i++) idle += ReadAll();
-        var idleBytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            idle = 0;
+            for (var i = 0; i < 10; i++) idle += ReadAll();
+        }).AtMost(0);
         Assert.Equal(0, idle);
-        Assert.Equal(0, idleBytes);
 
         await CastPast(game);
         await game.ResolveAsync();

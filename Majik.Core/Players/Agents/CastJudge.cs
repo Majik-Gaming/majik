@@ -422,6 +422,7 @@ public static partial class CastJudge
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
         if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
+        if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
 
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)
