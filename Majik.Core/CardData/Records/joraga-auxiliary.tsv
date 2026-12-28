@@ -1,0 +1,4 @@
+card	line	proved by	text
+Joraga Auxiliary	hash	c3196d18413a2fe3	
+Joraga Auxiliary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Elf Soldier Ally 2/3
+Joraga Auxiliary	1	family:put-counters-activation({4}{G}{W};1;support 2)	{4}{G}{W}: Support 2.

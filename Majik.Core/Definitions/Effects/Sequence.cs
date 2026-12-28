@@ -139,6 +139,8 @@ public abstract partial record EffectDef
 
         internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
 
+        internal override bool HelpsEachWithCounters(int slot) => Steps.Any(step => step.HelpsEachWithCounters(slot));
+
         internal override IEnumerable<LinkDef> Links => Steps.SelectMany(step => step.Links);
 
         // "Gets +1/+0 and gains lifelink": one benefit when every step helps, or every step harms, the same recipients.

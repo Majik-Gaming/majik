@@ -1,0 +1,6 @@
+card	line	proved by	text
+Captured by Lagacs	hash	d8a27b7723c0521e	
+Captured by Lagacs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Enchantment — Aura
+Captured by Lagacs	1	family:enchant-creature(creature)	Enchant creature
+Captured by Lagacs	2	family:static-combat-restriction(Enchanted creature;attack or block)	Enchanted creature can't attack or block.
+Captured by Lagacs	3	family:triggered(watched-event;When ~ enters^ support 2.)	When this Aura enters, support 2.

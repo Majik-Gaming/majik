@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seven of Nine, Tertiary Adjunct	hash	02ecd4fd30576028	
+Seven of Nine, Tertiary Adjunct	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Artifact Creature — Borg 1/4
+Seven of Nine, Tertiary Adjunct	1	family:activated-loot(;1;1;That Is Irrelevant;When you discard a nonland card this way%2C put two charge counters on up to one target artifact.)	That Is Irrelevant — {T}: Draw a card, then discard a card. When you discard a nonland card this way, put two charge counters on up to one target artifact.

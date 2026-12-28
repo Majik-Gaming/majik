@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shoulder to Shoulder	hash	f0ad1654db9cfaec	
+Shoulder to Shoulder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Shoulder to Shoulder	1	family:put-counters-spell(support 2)	Support 2.
+Shoulder to Shoulder	2	family:draw-cards(1)	Draw a card.
