@@ -14,7 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class HandEntryHasteInAGameTests
 {
     private const string Entry = "You may put a creature card from your hand onto the battlefield";
-    private const string Watch = "Whenever a land you control enters, ";
+    private const string Watch = "Landfall — Whenever a land you control enters, ";
     private const string Haste = ". That creature gains haste";
 
     [Theory]
