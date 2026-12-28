@@ -120,6 +120,9 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         UntapStepRestrictions.MarkUntapCountCap(stone, 1, p => p.Controller == bob, () => stone.IsTapped);
         UntapStepRestrictions.MarkUntapsDuringOtherUntapSteps(stone, stone);
         UntapStepRestrictions.SkipNextUntapStepOf(bears, bob);
+        UntapStepRestrictions.SkipNextStep(alice);
+        UntapStepRestrictions.AddStepAfterNextUntap(alice);
+        UntapStepRestrictions.DepartedTurnPassed(bob);
         FlashGrantRegistry.AddGrant(stone, card => card.Owner == alice);
         IndestructibleGrantRegistry.AddGrant(stone, card => card == bears);
         SkipDrawRegistry.AddSkip(stone, player => player == bob);
