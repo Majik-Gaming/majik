@@ -85,7 +85,7 @@ def plan(head, target, old_form, new_form):
         raise ValueError("could not find the format change on the target's first-parent history")
     before = git("rev-parse", f"{switch}^1")
     if active_form(".", before) != old_form or active_form(".", switch) != new_form:
-        raise ValueError("the branch spans multiple format changes; reconcile its generated definitions first")
+        raise ValueError("the branch spans multiple format changes. Reconcile its generated definitions first")
     prior_paths = changed_paths(base, before) | branch_paths
     original = {name: entry for name, entry in base_cards.items() if entry.path in prior_paths}
     prior = inventory(before, old_form, prior_paths)
@@ -128,6 +128,11 @@ def check_inventory(saved):
         raise ValueError(f"generated card inventory differs (missing: {lost}; unexpected: {extra})")
 
 
+def stage_generated():
+    if git("ls-files", "--cached", "--others", "--exclude-standard", "--", GENERATED):
+        git("add", "-A", "--", GENERATED)
+
+
 def convert(saved, bash, state):
     def shell(*args, env=None):
         subprocess.run([bash, "-c", 'exec "$@"', "migrate-definitions", *args], check=True,
@@ -149,11 +154,14 @@ def convert(saved, bash, state):
         raise ValueError("the merge must use the target's active definition form")
     if saved["remove"]:
         git("--literal-pathspecs", "rm", "-qf", "--ignore-unmatch", "--", *saved["remove"])
-    if saved["write"]:
-        shell("tools/test-slot.sh", "--", "dotnet", "build", "Majik.Console", "-m:1", "-nodeReuse:false")
-        args = [arg for name in saved["write"] for arg in ("--card", name)]
-        shell("dotnet", "run", "--project", "Majik.Console", "--no-build", "--", "generate-definitions", *args)
-    git("add", "-A", "--", GENERATED)
+    try:
+        if saved["write"]:
+            shell("tools/test-slot.sh", "--", "dotnet", "build", "Majik.Console", "-m:1", "-nodeReuse:false")
+            args = [arg for name in saved["write"] for arg in ("--card", name)]
+            shell("dotnet", "run", "--project", "Majik.Console", "--no-build", "--", "generate-definitions", *args)
+    finally:
+        # A failed writer can leave files it completed before the failure.
+        stage_generated()
     check_inventory(saved)
     shell("tools/test-slot.sh", "--", "dotnet", "build", "Majik.Console", "-m:1", "-nodeReuse:false")
     shell("dotnet", "run", "--project", "Majik.Console", "--no-build", "--", "generate-definitions", "--existing", "--check")
@@ -171,7 +179,7 @@ def convert(saved, bash, state):
         # Keep the proof writers' tracked changes inside the abortable merge.
         git("add", "-u", "--", ".")
     shell("tools/card-guards.sh", target, env=env)
-    git("add", "-A", "--", GENERATED)
+    stage_generated()
     check_inventory(saved)
     saved["checked_tree"] = git("write-tree")
     save_state(state, saved)
@@ -200,11 +208,11 @@ def main(target, action, bash):
                 raise ValueError("finish the migration against its pinned target with --continue")
             if saved.get("checked_tree") and action != "--continue":
                 if git("write-tree") != saved["checked_tree"] or git("diff", "--name-only"):
-                    raise ValueError("the checked merge changed; run --continue to check it again")
+                    raise ValueError("the checked merge changed. Run --continue to check it again")
                 print("Migration already checked. Review and commit the pending merge.")
                 return
             if action != "--continue":
-                raise ValueError("a migration is in progress; use --continue or --abort")
+                raise ValueError("use --continue or --abort for the pending migration")
             convert(saved, bash, state)
             return
     if action in ("--continue", "--abort"):
@@ -221,10 +229,10 @@ def main(target, action, bash):
     saved = plan(head, target, old_form, new_form)
     backup = f"refs/migrate-definitions/{head}"
     git("update-ref", backup, head)
-    print(f"Branch head saved as {backup}; merge target is {target}", flush=True)
+    print(f"Branch head saved as {backup}. Merge target is {target}", flush=True)
     state.parent.mkdir(exist_ok=True)
     save_state(state, saved)
-    result = subprocess.run(["git", "-c", "merge.autostash=false", "merge", "--no-overwrite-ignore",
+    result = subprocess.run(["git", "-c", "merge.autostash=false", "-c", "rerere.enabled=false", "merge", "--no-overwrite-ignore",
                              "--no-ff", "--no-commit", target], stdin=subprocess.DEVNULL)
     if git("rev-parse", "--quiet", "--verify", "MERGE_HEAD", optional=True) != target:
         raise ValueError(f"Git did not start the pinned merge (exit {result.returncode})")
@@ -236,6 +244,9 @@ if __name__ == "__main__":
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
         main(*sys.argv[1:])
+    except KeyboardInterrupt:
+        print("migrate-definitions: interrupted. Use --continue or --abort for a pending migration", file=sys.stderr)
+        sys.exit(130)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print(f"migrate-definitions: {error}", file=sys.stderr)
         sys.exit(1)

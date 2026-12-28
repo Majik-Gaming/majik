@@ -17,7 +17,7 @@ git fetch origin main &&
 git show origin/main:tools/migrate-definitions.sh | bash -s -- origin/main
 ```
 
-The helper pins the target, prints a ref for the original head and lists changed generated cards by name. It merges locally, writes the branch's cards in the target form, checks for missing and unexpected names, then runs the generator check, release cohort and card guards. Review `git diff --cached` and `git diff`, stage the reviewed proof changes, run `git commit -s`, and push through the branch's normal review process.
+The helper pins the target, prints a ref for the original head and lists changed generated cards by name. It merges locally, writes the branch's cards in the target form, checks for missing and unexpected names, then runs the generator check, release cohort and card guards. Review `git diff --cached <printed target>` and `git diff`, stage any remaining proof changes, run `git commit -s`, and push through the branch's normal review process.
 
 For a source conflict, resolve and stage the named files and run the same streamed script with `--continue` in place of `origin/main`. It uses the same pinned target. If both sides changed a card differently before the merge, reconcile the named card with its builder before retrying. For a pending migration you can run the same script with `--abort` to restore the original branch tree, discarding in-progress merge resolutions. The printed ref keeps the original commit accessible after committing too.
 

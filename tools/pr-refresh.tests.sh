@@ -31,6 +31,7 @@ definition_forms() (
     REPOSITORY=$T/definition-forms
     git init -q "$REPOSITORY" || exit 2
     cd "$REPOSITORY" || exit 2
+    stage_definitions "$REPOSITORY" || exit 2
     local_folder=Majik.Core/CardData/Defined/Generated
     mkdir -p "$local_folder" Majik.Core/CardText
     printf '[CardName(CardName)]\nconst string CardName = "First // Second";\n' >"$local_folder/First.cs"
@@ -58,11 +59,27 @@ definition_forms() (
     staged=$(git diff --cached --name-status --no-renames) || exit 2
     [[ $staged == *$'D\t'"$local_folder/First.def.json"* && $staged == *$'A\t'"$local_folder/Replaced.def.json"* ]]
 )
+
+refused_definition_without_folder() (
+    source "$here/pr-refresh.sh"
+    local wt=$T/refused-definition
+    LOG=$T/refused-definition.log
+    git init -q "$wt" && git -C "$wt" commit -q --allow-empty -m 'empty generated folder' || exit 2
+    merged_completions() { echo 'A Card Built From Text'; }
+    write_tables() { :; }
+    writers_at() { :; }
+    define_cards() { REFUSED="$2: the text builds it"; }
+    built_from_text() { [[ $3 == 'A Card Built From Text' ]] && touch "$T/text-guard-ran"; }
+    check_tables() { :; }
+    regenerate "$wt" HEAD definitions && [[ -f $T/text-guard-ran ]]
+)
+
 if [[ ${1:-} == --definition-forms ]]; then
-    definition_forms
+    definition_forms && refused_definition_without_folder
     exit $?
 fi
 check 'definition lookup uses the named revision and the front of a packed card' definition_forms
+check 'a refused definition with no generated folder reaches the printed-text guard' refused_definition_without_folder
 
 # What in a tree is a generated table, or switches one on, and is not in the
 # list (#5085). Prints each; non-zero when there is one.

@@ -69,7 +69,8 @@ while (($#)); do
             case $2 in
                 'A Card to Edit') data Edit "$2" ;;
                 'Front // Back')
-                    if [[ ${OMIT_NEW_CARD:-0} == 0 ]]; then data New "$2"; fi ;;
+                    if [[ ${OMIT_NEW_CARD:-0} == 0 ]]; then data New "$2"; fi
+                    if [[ ${FAIL_AFTER_NEW_CARD:-0} == 1 ]]; then exit 9; fi ;;
                 'The Renamed Card') data Renamed "$2" ;;
                 'A Card with a New Class')
                     data Relocated "$2"
@@ -98,6 +99,13 @@ grep -q handwritten.cs .git/log
 grep -q '^rename: A Card with a New Class' .git/log
 runit --abort
 test "$(git rev-parse HEAD)" = "$head"
+test -z "$(git status --porcelain)"
+if runit switch; then echo 'accepted a source conflict' >&2; exit 1; fi
+git checkout --ours handwritten.cs
+git add handwritten.cs
+if FAIL_AFTER_NEW_CARD=1 runit --continue; then echo 'accepted a failed generator' >&2; exit 1; fi
+test -f "$folder/New.def.json"
+runit --abort
 test -z "$(git status --porcelain)"
 if runit switch; then echo 'accepted a source conflict' >&2; exit 1; fi
 git checkout --ours handwritten.cs

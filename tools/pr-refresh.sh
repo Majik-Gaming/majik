@@ -461,7 +461,7 @@ definition_query() {
     "${PYTHON:-$(command -v python || command -v python3)}" -EB "$SCRIPT_DIR/../scripts/card_definitions.py" "$@"
 }
 
-MIGRATION_REQUIRED='definition format changed; run tools/migrate-definitions.sh from the new main in the branch worktree'
+MIGRATION_REQUIRED='definition format changed. Run tools/migrate-definitions.sh from the new main in the branch worktree'
 
 # completed_cards <repository> <tree> <head> <main> — the cards, one a line, whose
 # record is complete in the tree and in neither parent, and that have no definition
