@@ -1,0 +1,6 @@
+card	line	proved by	text
+Starfleet Communicator	hash	6ae388812c24f1b4	
+Starfleet Communicator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Communicator Equipment
+Starfleet Communicator	1	family:triggered(watched-event;When you cast this spell^ copy it.)	When you cast this spell, copy it.
+Starfleet Communicator	2	family:static-grant(Equipped creature;;;Whenever this creature attacks%2C draw X cards%2C then you may put up to X land cards from your hand onto the battlefield tapped%2C where X is the number of other creatures you control with a Communicator attached to them.)	Equipped creature has "Whenever this creature attacks, draw X cards, then you may put up to X land cards from your hand onto the battlefield tapped, where X is the number of other creatures you control with a Communicator attached to them."
+Starfleet Communicator	3	family:equip({1})	Equip {1}

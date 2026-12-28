@@ -24,7 +24,10 @@ public abstract partial record EffectDef
     /// line states no bound.</param>
     public sealed record MayPutFromHand(CostSpellFilter What, QuantityDef? MaximumManaValue = null) : EffectDef
     {
-        internal override TriggerOffer EventAmountNeeds => MaximumManaValue?.EventAmountOffer ?? TriggerOffer.None;
+        internal override TriggerOffer EventAmountNeeds => (MaximumManaValue?.EventAmountOffer ?? TriggerOffer.None)
+            | (MaximumCount?.EventAmountOffer ?? TriggerOffer.None);
+
+        internal override bool ReadsAnnouncedX => MaximumManaValue is QuantityDef.X || MaximumCount is QuantityDef.X;
 
         /// <summary>The entry records the ability that made it, for a trigger that says "unless it was put onto the
         /// battlefield with this ability".</summary>
@@ -39,9 +42,9 @@ public abstract partial record EffectDef
         /// says it already.</summary>
         public bool EntersTapped { get; init; }
 
-        /// <summary>"... for each": any number of cards up to this many, read once as the instruction begins (CR 608.2h),
-        /// all put onto the battlefield at the same time (CR 101.4, 613.7m). Null for "a card". Such an entry neither
-        /// records its ability nor attacks.</summary>
+        /// <summary>"Up to ...": choose at most this many cards. A preceding "where X is" binding supplies X when the
+        /// surrounding instructions begin (CR 608.2h). The chosen cards enter together (CR 101.4, 613.7m).
+        /// Null for "a card". Such an entry neither records its ability nor attacks.</summary>
         public QuantityDef? MaximumCount { get; init; }
 
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
@@ -133,6 +136,7 @@ public abstract partial record EffectDef
 
         private async ValueTask PutSeveral(EffectContext context, int most, int? cap)
         {
+            if (most <= 0) return;
             var you = context.Controller;
             var resolution = context.Resolution;
             if (StampsEntry || EntersTappedAndAttacking)
@@ -156,9 +160,10 @@ public abstract partial record EffectDef
             if (you.HasLost || answer is null) return;
 
             // CR 400.7: only an object that is still the one offered enters.
-            var here = held.StillHere();
+            var here = new HashSet<ICard>(held.StillHere(), ReferenceEqualityComparer.Instance);
+            here.IntersectWith(hand.CardsView);
             await Enter(resolution, you, answer.OfType<Card>()
-                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && hand.CardsView.Contains(card) && IsEligible(card, you, cap)),
+                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && IsEligible(card, you, cap)),
                 putWith: null).ConfigureAwait(false);
         }
     }

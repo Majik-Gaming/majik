@@ -7,9 +7,12 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
@@ -207,7 +210,7 @@ public sealed class StaticGrantLinesInAGameTests
 
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
-        int Pumped, string Looks, bool CreatureEntered);
+        int Pumped, string Looks, bool CreatureEntered, bool DrewAndPutLand = false, bool Unblockable = false);
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
@@ -225,10 +228,12 @@ public sealed class StaticGrantLinesInAGameTests
             : Says("Saproling creature token") ? "Saproling" : "";
         // "Draw a card, then discard a card": the hand ends as it was, and one card left the library for good.
         var loots = Says("draw a card, then discard a card");
-        return new(Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
+        var lands = Says(WhereXInstructionGame.DrawThenLand);
+        return new(lands || Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
             (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") || loots ? 1 : surveilled, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
-            look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote));
+            look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote),
+            DrewAndPutLand: lands, Unblockable: Says(SelfAttackWithAnotherBearerEventGame.Effect));
     }
 
     // Makes the printed quote trigger on its bearer and resolves it.
@@ -236,6 +241,7 @@ public sealed class StaticGrantLinesInAGameTests
     {
         var (you, foe) = (table.You, table.Foe);
         var candidate = IsPrivateCreatureLook(quote) ? StockPrivateLook(game, you) : null;
+        var land = StockOtherBearer(game, you, foe, quote);
         var library = you.Zones.Library.Count;
         var looks = new List<string>();
         game.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(e =>
@@ -286,14 +292,37 @@ public sealed class StaticGrantLinesInAGameTests
 
         var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !tokens.Contains(p))
             .Select(p => p.Name.Replace(" Token", "", StringComparison.Ordinal).Split(' ')[^1]).ToArray();
-        var drawn = you.Zones.Hand.Count - hand;
+        var landEntered = land is { IsPresentOnBattlefield: true, IsTapped: true };
+        var drawn = you.Zones.Hand.Count - hand + (landEntered ? 1 : 0);
         var grown = Net(bearer) - counters;
         var pumped = bearer.Zone == ZoneType.Battlefield ? bearer.GetEffectivePower() - power - grown : 0;
         var entered = candidate?.Zone == ZoneType.Battlefield;
         return new(drawn, grown, you.LifeTotal - life,
             library - you.Zones.Library.Count - drawn - (entered ? 1 : 0), string.Join(',', made),
             other?.HasEffectiveKeyword("indestructible") ?? false, pumped,
-            string.Join(',', looks), entered);
+            string.Join(',', looks), entered, landEntered,
+            game.Services.Effects.HasRestriction(bearer, CombatRestriction.CannotBeBlocked));
+    }
+
+    private static Permanent? StockOtherBearer(TestGame game, Player you, Player foe, string quote)
+    {
+        var attachment = System.Text.RegularExpressions.Regex.Match(quote,
+            @" with an? (?<type>\w+) attached to (?:them|it)[.,]");
+        if (!attachment.Success) return null;
+        var other = (Permanent)game.Place(you, "Metallic Sliver");
+        var subtype = Enum.Parse<CardSubtype>(attachment.Groups["type"].Value);
+        CountedDrawThenHandEntryInAGameTests.Attach(game, foe, other, subtype);
+
+        if (!quote.Contains(WhereXInstructionGame.DrawThenLand, StringComparison.Ordinal)) return null;
+        var land = (Permanent)game.Place(you, "Forest", ZoneType.Library);
+        var library = you.Zones.Library;
+        library.RemoveCard(land);
+        library.InsertCardAt(0, land);
+        game.Script(you).OtherDeclarativeChoice = request =>
+            request is { Kind: ChoiceKind.PickN, Intent: BotIntent.CheatIntoPlay }
+                ? [Assert.Single(request.Candidates.OfType<Permanent>(), card => ReferenceEquals(card, land))]
+                : null;
+        return land;
     }
 
     private static bool IsPrivateCreatureLook(string quote)
