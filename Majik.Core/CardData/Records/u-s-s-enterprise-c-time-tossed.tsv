@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Enterprise-C, Time-Tossed	hash	f4fa227d0e68d8ed	
+U.S.S. Enterprise-C, Time-Tossed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact — Spacecraft 6/6
+U.S.S. Enterprise-C, Time-Tossed	1	family:triggered(watched-event;When ~ enters or dies^ you may discard your hand. If you do^ draw a card for each card discarded this way.)	When U.S.S. Enterprise-C enters or dies, you may discard your hand. If you do, draw a card for each card discarded this way.
+U.S.S. Enterprise-C, Time-Tossed	2	family:station()	Station
+U.S.S. Enterprise-C, Time-Tossed	3	family:station-symbol(3|6/6|1|family:combat-keyword(flying))	3+ | Flying

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tyrranax Rex	hash	023bedc8737e8d20	
+Tyrranax Rex	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Creature — Phyrexian Dinosaur 8/8
+Tyrranax Rex	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Tyrranax Rex	2	family:printed-mana-ward(Trample%2C ward {4}%2C haste)	Trample, ward {4}, haste
+Tyrranax Rex	3	family:toxic(4)	Toxic 4

@@ -11,7 +11,8 @@ internal sealed class UpToGoadInstructionGame : TriggerInstructionGame
     private const string TargetName = "Fixture Goad Target";
 
     internal override string Id => "up-to-goad";
-    internal override IReadOnlyList<string> Words => ["goad up to one target creature", Fixed];
+    internal override IReadOnlyList<string> Words => ["goad up to one target creature", Fixed, "goad up to one target creature you don't control",
+        "goad up to two target creatures an opponent controls"];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

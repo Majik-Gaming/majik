@@ -1,0 +1,6 @@
+card	line	proved by	text
+Trelane, Squire of Gothos	hash	34126218886153ad	
+Trelane, Squire of Gothos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Legendary Creature — Q 4/5
+Trelane, Squire of Gothos	1	family:combat-keyword(vigilance)	Vigilance
+Trelane, Squire of Gothos	2	family:printed-mana-ward(Ward {2})	Ward {2}
+Trelane, Squire of Gothos	3	family:blocking-restriction(unblockable)	Trelane can't be blocked.

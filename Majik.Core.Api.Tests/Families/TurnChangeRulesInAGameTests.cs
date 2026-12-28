@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -53,6 +54,34 @@ public sealed class TurnChangeRulesInAGameTests
         permanent.HasEffectiveKeyword("Hexproof") && permanent.HasEffectiveKeyword("Indestructible");
 
     private static bool There(Permanent permanent) => permanent.Zone == ZoneType.Battlefield;
+
+    [Fact]
+    public async Task AKeywordUntilEndOfTurnCanTargetAHistoricCreature()
+    {
+        using var game = Table(2);
+        const string text = "Target historic creature gains flying until end of turn.";
+        var row = new CardEntity
+        {
+            Name = "Turn Fixture", TypeLine = "Instant", Layout = "normal", ManaCost = "{G}", OracleText = text,
+        };
+        var family = InstructionSpellInAGameTests.Family;
+        var reading = family.Read(row, text);
+        reading.Should().NotBeNull();
+        var spell = family.DefineSpell(reading!)!;
+        var definition = CardDefinition.Instant(row.Name, "{G}")
+            .Spell(targets => targets.Target(Assert.Single(spell.Targets)), spell.Effect);
+        var card = game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice), ZoneType.Hand);
+        var legend = On(game, game.Alice, "Isamaru, Hound of Konda");
+        var ordinary = On(game, game.Alice, "Grizzly Bears");
+
+        await CannotBeCounteredGames.Cast(game, game.Alice, card, "{G}", legend);
+        await game.ResolveAsync();
+
+        legend.HasEffectiveKeyword("Flying").Should().BeTrue();
+        ordinary.HasEffectiveKeyword("Flying").Should().BeFalse();
+        await game.RunTurnAsync(game.Alice);
+        legend.HasEffectiveKeyword("Flying").Should().BeFalse();
+    }
 
     [Theory]
     [InlineData(2)]

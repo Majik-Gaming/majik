@@ -1,6 +1,12 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Keywords;
+using Majik.Core.Simulation;
+using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Primitives;
@@ -38,15 +44,10 @@ public sealed class ResolutionPaymentRoutingGuardTests
     /// the shared path, with the reason. Shrink-only.</summary>
     private static readonly Dictionary<string, string> NotRouted = new(StringComparer.Ordinal)
     {
-        ["Sleep-Cursed Faerie"] = "#4271: its ward is a keyword marker only; no ward trigger is attached",
         ["Combat Research"] = "#4271: the ward it grants is a keyword marker only",
         ["Hall of Storm Giants"] = "#4271: the animated land's ward is a keyword marker only",
         ["Lavaspur Boots"] = "#4271: the ward it grants is a keyword marker only",
         ["Static Prison"] = "pays {E}: nothing to choose; asked yes/no on the controller's own seat",
-        ["Abuelo, Ancestral Echo"] = "#4271: ward {2} is a keyword marker only",
-        ["Cackling Prowler"] = "#4271: ward {2} is a keyword marker only",
-        ["Spinewoods Armadillo"] = "#4271: ward {3} is a keyword marker only",
-        ["Voja, Jaws of the Conclave"] = "#4271: ward {3} is a keyword marker only",
     };
 
     private static readonly Lazy<HashSet<string>> Inventory =
@@ -67,15 +68,32 @@ public sealed class ResolutionPaymentRoutingGuardTests
         names.Should().HaveCountGreaterThan(30, "Mana Leak, Spell Pierce, ward, Reality Smasher and more");
         var sources = FactorySources();
 
+        using var game = new TestGame();
         var notRouted = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var name in names)
         {
-            if (!sources.TryGetValue(name, out var code) || !Routed.IsMatch(code)) notRouted.Add(name);
+            if (sources.TryGetValue(name, out var code) && Routed.IsMatch(code)) continue;
+            if (!BuildsPrintedManaWard(name, game)) notRouted.Add(name);
         }
 
         notRouted.Should().BeSubsetOf(NotRouted.Keys,
             "a payment asked while a spell or ability resolves goes through ResolutionPayment (which asks the payer which permanent or card), or is listed with its reason");
         NotRouted.Keys.Should().BeSubsetOf(notRouted, "a listed card that now uses the shared path must be removed from the list");
+    }
+
+    // A shared frame or the keyword binder installs the same resolution program without a factory call.
+    private static bool BuildsPrintedManaWard(string name, TestGame game)
+    {
+        if (Repo.GetByName(name) is not { } row || !KeywordBinder.PrintedKeywords(row).Any(keyword =>
+            PrintedManaWardDef.Read(keyword) is not null))
+            return false;
+
+        return game.Place(game.Alice, name, ZoneType.Hand).Abilities.OfType<TriggeredAbility>()
+            .Any(trigger => !trigger.IsGranted && trigger.Program is TriggerProgram.WardProgram
+            {
+                Kind: WardTriggerWiring.WardTriggerKind.SpellOrAbility,
+                Payment: WardTriggerWiring.WardPayment.Mana,
+            });
     }
 
     [Theory]

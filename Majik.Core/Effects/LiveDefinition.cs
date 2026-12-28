@@ -94,7 +94,7 @@ internal static class LiveDefinition
         ObjectFilter.Or f => ReadsNoSource(f.A) && ReadsNoSource(f.B),
         ObjectFilter.Not f => ReadsNoSource(f.A),
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
-        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
@@ -124,7 +124,7 @@ internal static class LiveDefinition
         ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule)
             && Supports(f.Condition, inAttackRule, liveOnlyConditions),
         ObjectFilter.ControlsGreatest => liveOnlyConditions,
-        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
             or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
@@ -179,6 +179,9 @@ internal static class LiveDefinition
         ObjectFilter.HasCardSubtype f => scope.BeforeTypeLayer
             ? ContinuousEffectsService.SeedHasSubtype(obj, f.Subtype)
             : CurrentCharacteristics.HasSubtype(obj, f.Subtype),
+        ObjectFilter.IsHistoricObject => scope.BeforeTypeLayer
+            ? HistoricCharacteristics.BeforeTypeLayer(obj)
+            : scope.AtDeclaration ? HistoricCharacteristics.AtDeclaration(obj) : HistoricCharacteristics.Matches(obj),
         ObjectFilter.HasCardSupertype f => scope.BeforeTypeLayer
             ? ContinuousEffectsService.SeedHasSupertype(obj, f.Supertype)
             : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),
@@ -369,7 +372,7 @@ internal static class LiveDefinition
         },
         ObjectFilter.Or f => SharingOf(f.A) == Sharing.Whole && SharingOf(f.B) == Sharing.Whole ? Sharing.Whole : Sharing.No,
         ObjectFilter.Not f => SharingOf(f.A) == Sharing.Whole ? Sharing.Whole : Sharing.No,
-        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
             or ObjectFilter.OwnedByTheController or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow => Sharing.Whole,
         _ => Sharing.No,

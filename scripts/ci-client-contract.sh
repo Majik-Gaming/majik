@@ -20,6 +20,8 @@ out() { if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then cat >> "$GITHUB_STEP_SUMMARY"
 usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 # "success", "failure" (or another conclusion), "pending" (not finished) or "unknown".
+# "skipped": the client doesn't repeat build-test on main when the pull request's green run
+# tested the same tree (its tools/ci-plan.py).
 client_ci_state() {
     local sha=$1 row
     row=$(gh api "repos/$CLIENT_REPO/commits/$sha/check-runs?per_page=100" \
@@ -74,6 +76,10 @@ case $cmd in
             failure | cancelled | timed_out | action_required)
                 title="CLIENT MAIN WAS ALREADY RED: client main $short $what, and its own CI is $state on that commit"
                 hint="This may not come from this engine change. Look at the client's failing run first; if the errors below also appear there, this change is not the cause."
+                ;;
+            skipped)
+                title="ENGINE CHANGE MAY BREAK THE CLIENT: client main $short $what; its pull request's run passed on the same tree"
+                hint="The client did not repeat build-test on main: that run tested this tree, against the engine of that time. Unless a later engine change on main already broke it, this change did. Fix the engine change, or land a client change that adapts to it first (the pull request must say its client impact)."
                 ;;
             pending)
                 title="CANNOT TELL YET WHICH SIDE BROKE: client main $short $what; its own CI on that commit has not finished"

@@ -86,8 +86,7 @@ public sealed class TriggeredLineEntryPowerWriterTests
             new(when ?? frame.When, effect ?? frame.Effect, frame.Targets);
 
         var grouped = Made(when: new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon));
-        var owner = Assert.IsType<GroupedDamageHandEntryRow>(TriggerProduct.OwnEventRowOf(grouped));
-        Assert.False(owner.Accepts(grouped));
+        Assert.Null(TriggerProduct.OwnEventRowOf(grouped));
         Assert.Null(writer.TryWriteAbility(grouped, row.Name));
 
         var changed = new Dictionary<string, TriggeredAbilityDef>

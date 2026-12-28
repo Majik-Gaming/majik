@@ -1,0 +1,181 @@
+using FluentAssertions;
+using Majik.Bot.Search;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Bot.Tests;
+
+/// <summary>A spell aimed at a permanent whose ward its caster can't pay is countered (CR 702.21a). Neither bot throws its
+/// removal away on one: it names another target, waits for the mana, and keeps the mana for a ward that is waiting to resolve.</summary>
+public sealed class BotWardPriceTests
+{
+    private static TestGame Table(int swamps, int seats = 2)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Plains", 20)]);
+        var game = new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
+        Lands(game, "Swamp", swamps);
+        game.SetTurn(game.Alice);
+        return game;
+    }
+
+    private static void Lands(TestGame game, string name, int count)
+    {
+        for (var i = 0; i < count; i++) game.Place(game.Alice, name);
+    }
+
+    private static async Task<bool> Casts(TestGame game, bool client, ICard spell)
+    {
+        var context = game.Context(game.Alice);
+        bool Wanted(PriorityAction action) => action is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, spell);
+        return client
+            ? LegalActionEnumerator.ForPriority(context, game.Alice).Any(Wanted)
+            : Wanted(await new HeuristicBotAgent().ChoosePriorityActionAsync(context));
+    }
+
+    private static void Seat(TestGame game, bool client) => game.SetAgent(game.Alice,
+        client ? new BotPlayerAgent(game.Alice, new BotConfig("Default")) : new HeuristicBotAgent());
+
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 3)]
+    [InlineData(false, 5)]
+    [InlineData(true, 5)]
+    public async Task TheBotNamesTheBiggestCreatureItCanPayFor(bool client, int lands)
+    {
+        using var game = Table(lands);
+        var dragon = game.Place(game.Bob, "Archive Dragon");
+        var bears = game.Place(game.Bob, "Grizzly Bears");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeTrue();
+
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var (dies, lives) = lands == 5 ? (dragon, bears) : (bears, dragon);
+        dies.Zone.Should().Be(ZoneType.Graveyard);
+        lives.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task TheBotHoldsItsRemovalUntilItCanPayTheWardToo(bool client, int seats)
+    {
+        using var game = Table(swamps: 3, seats);
+        game.Place(game.Players[^1], "Archive Dragon");
+        game.Place(game.Alice, "Grizzly Bears");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeFalse("the ward would counter it");
+
+        Lands(game, "Wastes", 1);
+        (await Casts(game, client, murder)).Should().BeFalse("one mana short of ward {2}");
+
+        Lands(game, "Wastes", 1);
+        (await Casts(game, client, murder)).Should().BeTrue("three for Murder and two for the ward");
+    }
+
+    // CR 605.3a: the ward is paid with any source the bot would activate, also one that auto-pay leaves to the player.
+    [Theory]
+    [InlineData(false, "Lotus Petal")]
+    [InlineData(true, "Lotus Petal")]
+    [InlineData(false, "Springleaf Drum")]
+    [InlineData(true, "Springleaf Drum")]
+    [InlineData(false, "Sunken Ruins")]
+    [InlineData(true, "Sunken Ruins")]
+    public async Task TheBotCountsTheManaItMakesByHand(bool client, string source)
+    {
+        using var game = Table(swamps: 4);
+        var dragon = game.Place(game.Bob, "Archive Dragon");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, source);
+        game.Alice.PaysManaAsABot = true;
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeTrue("three for Murder and two for the ward");
+
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        dragon.Zone.Should().Be(ZoneType.Graveyard, "the ward was paid");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBotDoesNotCountACreatureItWouldNotSacrificeForMana(bool client)
+    {
+        using var game = Table(swamps: 4);
+        game.Place(game.Bob, "Archive Dragon");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Phyrexian Altar");
+        game.Alice.PaysManaAsABot = true;
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        (await Casts(game, client, murder)).Should().BeFalse("the ward would counter it");
+    }
+
+    [Theory]
+    [InlineData(false, 5)]
+    [InlineData(true, 5)]
+    [InlineData(false, 7)]
+    [InlineData(true, 7)]
+    public async Task TheBotKeepsTheManaForAWardThatIsWaiting(bool client, int swamps)
+    {
+        using var game = Table(swamps);
+        var dragon = game.Place(game.Bob, "Archive Dragon");
+        var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, murder)).Should().BeTrue();
+
+        // The ward trigger goes on the stack, and the bot has priority with another removal in hand.
+        var giant = game.Place(game.Bob, "Hill Giant");
+        game.Place(game.Alice, "Cast Down", ZoneType.Hand);
+        await game.ResolveAsync();
+
+        dragon.Zone.Should().Be(ZoneType.Graveyard, "the ward was paid");
+        giant.Zone.Should().Be(swamps == 7 ? ZoneType.Graveyard : ZoneType.Battlefield, "Cast Down waits for two more mana");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASpellThatCantBeCounteredNeedsNoManaForTheWard(bool client)
+    {
+        using var game = Table(swamps: 1);
+        Lands(game, "Forest", 1);
+        var guard = game.Place(game.Bob, "Tomakul Honor Guard");
+        var decay = game.Place(game.Alice, "Abrupt Decay", ZoneType.Hand);
+        (await Casts(game, client, decay)).Should().BeTrue();
+
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, decay)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        guard.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATriggeredAbilityNamesTheCreatureWhoseWardIsPaid(bool client)
+    {
+        using var game = Table(swamps: 0);
+        Lands(game, "Island", 3);
+        var dragon = game.Place(game.Bob, "Archive Dragon");
+        var giant = game.Place(game.Bob, "Hill Giant");
+        var jellyfish = game.Place(game.Alice, "Man-o'-War", ZoneType.Hand);
+        Seat(game, client);
+        (await game.CastAsync(game.Alice, jellyfish)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        giant.Zone.Should().Be(ZoneType.Hand);
+        dragon.Zone.Should().Be(ZoneType.Battlefield);
+    }
+}

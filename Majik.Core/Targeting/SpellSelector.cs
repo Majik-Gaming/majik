@@ -42,6 +42,7 @@ internal sealed record SpellSelector : Selector
         ObjectFilter.HasCardType(var type) => CurrentCharacteristics.HasType(spell.Card, type),
         ObjectFilter.HasCardSubtype(var subtype) => CurrentCharacteristics.HasSubtype(spell.Card, subtype),
         ObjectFilter.HasCardSupertype(var supertype) => CurrentCharacteristics.HasSupertype(spell.Card, supertype),
+        ObjectFilter.IsHistoricObject => HistoricCharacteristics.Matches(spell.Card),
         ObjectFilter.HasColor(var color) => CardColors.GetColors(spell.Card).Contains(color),
         ObjectFilter.ColorsCounted counted => counted.Includes(Colors(spell)),
         // CR 109.5: a copy's controller is the player who put it on the stack, not its card's.
@@ -75,7 +76,7 @@ internal sealed record SpellSelector : Selector
         ObjectFilter.Or(var a, var b) => Describes(a) && Describes(b),
         ObjectFilter.Not(var a) => Describes(a),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
+            or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
             or ObjectFilter.SpellManaValue => true,
         _ => false,
     };

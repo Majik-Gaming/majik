@@ -136,6 +136,7 @@ internal sealed class StaticBonusGroupWorld
             {
                 case ObjectFilter.HasCardType t: effects.Register(TypeEffects.AddType(permanent, t.Type)); break;
                 case ObjectFilter.HasCardSubtype s: effects.Register(TypeEffects.AddSubtype(permanent, s.Subtype)); break;
+                case ObjectFilter.IsHistoricObject: effects.Register(TypeEffects.AddType(permanent, CardType.Artifact)); break;
                 case ObjectFilter.HasCardSupertype s: effects.Register(TypeEffects.AddSupertype(permanent, s.Supertype)); break;
                 case ObjectFilter.WithKeyword k:
                     effects.Register(AbilityEffects.AnimatedKeyword(permanent, k.Keyword, untilEndOfTurn: false));

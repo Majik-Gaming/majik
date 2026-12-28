@@ -30,7 +30,8 @@ internal sealed class GroupedOpponentModalPartition : TriggeredLinePartition
     internal override IReadOnlyList<string> Wordings => ["an opponent"];
 
     internal override bool Owns(TriggeredAbilityDef frame) =>
-        frame.When is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer { To: TriggerPlayer.AnOpponent };
+        frame.When is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer { To: TriggerPlayer.AnOpponent }
+        && frame.Effect is EffectDef.Modal;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 

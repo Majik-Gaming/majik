@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families.SpellInstructionRows;
+using Majik.Core.Definitions;
 using Majik.TestSupport;
 using Xunit;
 
@@ -10,7 +12,7 @@ namespace Majik.Core.Api.Tests;
 public sealed class PhasedBattlefieldGuardTests
 {
     [Fact]
-    public void PhasingLinesHaveNoDefinitionReader()
+    public void OnlyProvedPhasingInstructionsHaveDefinitionReaders()
     {
         var cohort = (from card in AbilityCatalog.Pool()
                       from line in PrintedLines.Of(card)
@@ -18,11 +20,20 @@ public sealed class PhasedBattlefieldGuardTests
                           @"\b(?:phases? (?:in|out)|phasing)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
                       select (card, line)).ToArray();
         Assert.NotEmpty(cohort);
-        var readings = from row in cohort
-                       from reader in DefinitionGenerator.Readers
-                       where reader.Read(row.card, row.line) is not null
-                       select $"{row.card.Name}, line {row.line.Number}: {reader.Id}";
-        Assert.Empty(readings);
+        foreach (var (card, line) in cohort)
+        {
+            var readings = DefinitionGenerator.Readers.Select(reader => (reader, reading: reader.Read(card, line)))
+                .Where(entry => entry.reading is not null).ToArray();
+            if (readings.Length == 0) continue;
+            var (reader, reading) = Assert.Single(readings);
+            var spell = reader.DefineSpell(reading!);
+            Assert.True(spell is not null && PhaseOutSpellRow.Phases(spell.Effect) is not null
+                || reader.DefineOn(card, reading!)?.Any(ability => ability is
+                    TriggeredAbilityDef { Effect: EffectDef.PhaseOut }
+                    or TriggeredAbilityDef { Effect: EffectDef.Instructions { Steps: [.., EffectDef.PhaseOut] } }
+                    or ActivatedAbilityDef { Effect: EffectDef.PhaseOut }) == true,
+                $"{card.Name}, line {line.Number}: {reader.Id}");
+        }
     }
 
     // Every use, declarations and comments included, so a new one in a file that has some is seen too.

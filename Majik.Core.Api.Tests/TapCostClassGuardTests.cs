@@ -145,6 +145,7 @@ public sealed class TapCostClassGuardTests
         .. TapAndUntapBoards(),
         new("Adaptive Gemguard", ["Memnite"], []),
         new("Ancestor's Prophet", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"]),
+        new("Captain Janeway, Endgame", ["Wastes", "Wastes"], ["Wastes"]),
         new("Crookclaw Elder", ["Woodland Changeling"], []),
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),

@@ -156,7 +156,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
-        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, LifeGain, Sacrifice, Unmeasured,
+        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -179,6 +179,14 @@ public sealed class TriggeredMayInventoryTests
 
     private static Drive DriveFor(string line)
     {
+        var comma = line.IndexOf(", ", StringComparison.Ordinal);
+        if (comma >= 0 && WholeHandRedrawPhrase.Starts(line[(comma + 2)..]))
+        {
+            var head = line[..comma];
+            if (head is "When this enters" or "When this enters or dies") return Drive.Cast;
+            if (head == "Whenever this attacks") return Drive.Battlefield;
+            if (head == "Whenever this deals combat damage to a player") return Drive.SelfHit;
+        }
         if (line.EndsWith(", " + RevealTopCastInstructionGame.Counted + ".", StringComparison.Ordinal)) return Drive.Cast;
         if (line.EndsWith(", " + RevealTopCastInstructionGame.Odd + ".", StringComparison.Ordinal)) return Drive.RevealOddOnAttack;
         // Self names become bare "this" here. Drive the entry or attack of a named source with a look-and-take choice.
@@ -224,7 +232,7 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line.StartsWith(LifeGainEventGame.Head + ", ", StringComparison.Ordinal)) return Drive.LifeGain;
         if (line.StartsWith(SacrificeTriggerFamily.Head, StringComparison.Ordinal)
-            && line.IndexOf(',') is var comma && comma > SacrificeTriggerFamily.Head.Length
+            && comma > SacrificeTriggerFamily.Head.Length
             && SacrificeTriggerFamily.ReadHead(line[..comma], null) is
                 { What: ObjectFilter.AnyObject or ObjectFilter.HasCardType { Type: CardType.Creature } })
             return Drive.Sacrifice;
@@ -371,6 +379,13 @@ public sealed class TriggeredMayInventoryTests
                 t.PreferTargets.Add(bears.InstanceId);
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Vindicate")); });
                 break;
+            case Drive.SelfHit:
+                // CR 508.1a: put the source in combat, including a Vehicle or Spacecraft that needs a creature effect.
+                if (card is Permanent attacker && !attacker.IsEffectivelyCreature())
+                    using (t.Facade.Game.EnterScope())
+                        TypeEffects.RegisterLandAnimation(t.Facade.Game.Services.Effects, attacker, null, 2, 4, grantsHaste: true);
+                t.Attack.Add(card.InstanceId);
+                break;
             case Drive.RevealOddOnAttack:
             case Drive.Battlefield:
                 // A land, an instant, a creature that is also an artifact, an
@@ -431,7 +446,7 @@ public sealed class TriggeredMayInventoryTests
             }, firstPlayerSlot: 1);
         }
         else
-            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.RevealOddOnAttack or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
+            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.RevealOddOnAttack or Drive.SelfHit or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
         if (drive == Drive.EquippedHit)
         {
             t.Problems.Should().BeEmpty();

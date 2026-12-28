@@ -109,6 +109,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = BecomeCopy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Token)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.NextCastCopy)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.PhaseOut)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -509,6 +510,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = CountedGainLife)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = BecomeCopy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Token)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.PhaseOut)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 

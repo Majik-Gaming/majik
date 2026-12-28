@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -15,7 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// attackers the noun names hit one player at one time, with one it does not name beside them.</summary>
 internal static partial class TriggeredLineGames
 {
-    [GeneratedRegex(@"^Whenever (?<many>one or more|an?) (?<noun>(?<before>.*?) ?(?<kind>[A-Za-z-]+?)s? you control(?<with> with [a-z]+)?)"
+    [GeneratedRegex(@"^Whenever (?<many>one or more|an?) (?<noun>(?<before>.*?) ?(?<kind>[A-Za-z-]+) you control(?<with> with [a-z]+)?)"
         + @" deals? combat damage to (?:a player|an opponent)$")]
     private static partial Regex Hits();
 
@@ -28,6 +29,7 @@ internal static partial class TriggeredLineGames
         var defender = incoming ? you : foe;
         var said = Hits().Match(words.Trigger);
         var (before_, kind, with) = (said.Groups["before"].Value, incoming ? "creature" : said.Groups["kind"].Value, said.Groups["with"].Value);
+        kind = kind switch { "creatures" => "creature", "tokens" => "token", _ => kind };
         var narrow = before_.Length > 0 || kind is not "creature" || with.Length > 0;
         var attackers = new List<Permanent> { Raider(before_, kind, with, true), Raider(before_, kind, with, true) };
         if (narrow) attackers.Add(Raider(before_, kind, with, false));
@@ -79,7 +81,7 @@ internal static partial class TriggeredLineGames
             {
                 case "creature" or "token": break;
                 default:
-                    if (counted) definition.WithSubtypes(Subtype(noun));
+                    if (counted) definition.WithSubtypes(AffectedGroupFamily.SubtypeByPlural(noun) ?? Subtype(noun));
                     break;
             }
 
@@ -90,7 +92,7 @@ internal static partial class TriggeredLineGames
             switch (adjective)
             {
                 case "": break;
-                case "artifact":
+                case "artifact" or "historic":
                     if (counted) definition.WithType(CardType.Artifact);
                     break;
                 case "creature" when noun == "token": break;

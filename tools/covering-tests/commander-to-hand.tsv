@@ -6,3 +6,5 @@ Majik.Core/Players/Agents/CommanderToHandPolicy.cs	Majik.Core.Api.Tests	class	Fa
 Majik.Core/Stack/Stack.cs	Majik.Core.Api.Tests	class	Families.CommanderToHandInAGameTests	-	CR 113.7a and 602.2b: a paid command-zone activation survives a fork
 Majik.Core/Definitions/Effects/PutOwnedCommander.cs	Majik.Core.Tests	class	Definitions.DefinitionPackGuardTests	-	Store the command-zone destination and optionality in the definition pack
 Majik.Core/Players/Agents/CommanderToHandPolicy.cs	Majik.Core.Api.Tests	class	Families.CommanderToHandBotTests	-	CR 903.8: a bot gives up the land only when it cannot pay the commander tax this turn
+Majik.Core/Definitions/Effects/PutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	Replay the suspended command-zone choice and its delayed return
+Majik.Core/Definitions/Effects/PutOwnedCommander.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Check the choice reaches the controller of the resolving entry trigger

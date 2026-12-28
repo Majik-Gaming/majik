@@ -196,7 +196,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             var frame = new TriggeredAbilityDef(trigger, opponentDamage);
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
         }
-        // A group's hit has one instruction, its own row's.
+        // A subtype group's hit uses the product after rows with their own complete wording have had a chance.
         if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
             return WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition);
         if (effect.EndsWith(PutOwnedCommanderEffectFamily.HasteAndReturn, StringComparison.Ordinal)
