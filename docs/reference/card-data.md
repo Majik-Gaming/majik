@@ -203,8 +203,9 @@ The named card catalog serves compiled declarations and the indexed definitions 
 `Majik.Core.CardData.definitions.pack` from the card data assembly. The pack currently
 ships with zero declarations. The catalog checks the index checksum and rejects names or
 class keys that overlap a compiled registration before serving cards. Names and class keys
-come from the index. A first lookup decodes its declaration and caches either the definition
-or the error. Builds use that shared declaration with the game's card build context.
+come from the index, which also holds a checksum of each text. A first lookup checks and
+decodes its declaration and caches either the definition or the error. A damaged index
+stops every card, a damaged text only its own. Builds use that shared declaration with the game's card build context.
 
 To exercise the packed route, set `MAJIK_TEST_PACKED_DEFINITIONS=1` in a fresh Core or API
 test process. Its initializer packs the generated declarations and installs a catalog that

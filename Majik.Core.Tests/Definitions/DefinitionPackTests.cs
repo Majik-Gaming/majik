@@ -39,6 +39,33 @@ public sealed class DefinitionPackTests
             Assert.Throws<FormatException>(() => DefinitionPack.Open(View(mapping, bytes.Length))).Message);
     }
 
+    /// <summary>Each byte of a pack of two cards, changed in turn. The texts need checksums of their own:
+    /// one with a 1 that became a 0 still reads.</summary>
+    [Fact]
+    public void AChangedByteAnywhereIsFoundWhenThePackIsOpenedOrTheCardIsRead()
+    {
+        var good = Fixture();
+        var firstText = Word(good, HeaderSize + 12);
+        var secondText = Word(good, HeaderSize + RowSize + 12);
+        for (var at = 0; at < good.Length; at++)
+        {
+            var bytes = good.ToArray();
+            bytes[at] ^= 1;
+            if (at < firstText)
+            {
+                Assert.Throws<FormatException>(() => DefinitionPack.Open(bytes));
+                continue;
+            }
+            var pack = DefinitionPack.Open(bytes, "damaged.pack");
+            var (broken, whole) = at < secondText ? ("Ada", "Eve") : ("Eve", "Ada");
+            var error = Assert.Throws<FormatException>(() => pack.Find(broken));
+            Assert.StartsWith(broken, error.Message, StringComparison.Ordinal);
+            Assert.Contains("checksum", error.Message, StringComparison.Ordinal);
+            Assert.Contains("damaged.pack", error.Message, StringComparison.Ordinal);
+            Assert.Equal(whole, pack.Find(whole)!.Name);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -227,6 +254,8 @@ public sealed class DefinitionPackTests
             case "wrong card":
                 var payload = bytes.AsSpan(firstText);
                 "Eve"u8.CopyTo(payload[(payload.IndexOf("\"Ada\""u8) + 1)..]);
+                ComputeTextChecksum(payload[..Word(bytes, HeaderSize + 16)],
+                    bytes.AsSpan(HeaderSize + TextChecksumOffset, TextChecksumSize));
                 break;
             default: throw new ArgumentException(damage);
         }

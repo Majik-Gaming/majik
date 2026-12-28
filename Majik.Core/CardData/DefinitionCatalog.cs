@@ -13,7 +13,7 @@ internal sealed class DefinitionCatalog
     private readonly FrozenDictionary<string, int>? _packedSlots;
 
     internal DefinitionCatalog(DefinitionPack pack, Func<string, CardDefinition?> compiled,
-        IEnumerable<(string Name, string Key, string Origin)> registrations,
+        IEnumerable<(string Name, string Key, string Kind, string Origin)> registrations,
         string[] definitions, string[] context, IReadOnlySet<string>? moved = null)
     {
         _pack = pack;
@@ -43,12 +43,12 @@ internal sealed class DefinitionCatalog
                 if (!packedNames.ContainsKey(name))
                     throw new InvalidOperationException($"Expected '{name}' in {pack.Origin}.");
 
-        foreach (var (name, key, origin) in registrations)
+        foreach (var (name, key, kind, origin) in registrations)
         {
             if (packedNames.TryGetValue(name, out var slot))
-                throw Overlap($"Card '{name}'", origin, name, entries[slot].ClassKey);
+                throw Overlap($"Card '{name}'", kind, origin, name, entries[slot].ClassKey);
             if (packedKeys.TryGetValue(key, out var otherName))
-                throw Overlap($"Class key '{key}' for '{name}'", origin, otherName, key);
+                throw Overlap($"Class key '{key}' for '{name}'", kind, origin, otherName, entries[packedNames[otherName]].ClassKey);
         }
 
         _packedSlots = packedNames.ToFrozenDictionary(StringComparer.Ordinal);
@@ -60,8 +60,8 @@ internal sealed class DefinitionCatalog
         string[] WithPackedNames(string[] names) => names.Length == 0 ? sortedNames
             : names.Union(sortedNames, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
-        InvalidOperationException Overlap(string identity, string origin, string name, string key) =>
-            new($"{identity} is registered in {origin} and in {pack.Origin} as '{name}' ({key}).");
+        InvalidOperationException Overlap(string identity, string kind, string origin, string name, string key) =>
+            new($"{identity} is registered as {kind} '{origin}' and in {pack.Origin} as '{name}' ({key}).");
     }
 
     internal ImmutableArray<string> PackedNames => _packedSlots?.Keys ?? [];

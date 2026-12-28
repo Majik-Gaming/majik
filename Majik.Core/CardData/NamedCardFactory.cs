@@ -1,6 +1,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
-using System.Globalization;
+using System.Text;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -49,32 +49,30 @@ public static partial class NamedCardFactory
         new(pack, CompiledDefinitionOf, pack.Count == 0 ? [] : CompiledRegistrations(moved),
             CompiledDefinitionNames, GeneratedContextCardNames, moved);
 
-    private static IEnumerable<(string Name, string Key, string Origin)> CompiledRegistrations(FrozenSet<string>? moved)
+    private static IEnumerable<(string Name, string Key, string Kind, string Origin)> CompiledRegistrations(FrozenSet<string>? moved)
     {
         foreach (var name in CardNameAliases.Names)
-            yield return (name, "", $"alias for '{CardNameAliases.Resolve(name)}'");
-        // Each row is a length-prefixed name followed by a key, origin and namespace
-        // terminated by NUL.
+            yield return (name, "", "alias for", CardNameAliases.Resolve(name));
         for (var offset = 0; offset < CompiledReservations.Length;)
         {
-            var colon = CompiledReservations.IndexOf(':', offset);
-            var nameStart = colon + 1;
-            var nameLength = int.Parse(CompiledReservations.AsSpan(offset, colon - offset), CultureInfo.InvariantCulture);
-            var keyStart = nameStart + nameLength;
-            var endOfKey = CompiledReservations.IndexOf('\0', keyStart);
-            var endOfOrigin = CompiledReservations.IndexOf('\0', endOfKey + 1);
-            var namespaceStart = endOfOrigin + 1;
-            var endOfNamespace = CompiledReservations.IndexOf('\0', namespaceStart);
-            offset = endOfNamespace + 1;
-            var name = CompiledReservations.Substring(nameStart, nameLength);
-            if (moved?.Contains(name) != true || !GeneratedCardInventory.IsGeneratedNamespace(
-                    CompiledReservations.AsSpan(namespaceStart, endOfNamespace - namespaceStart)))
-                yield return (name, CompiledReservations[keyStart..endOfKey], CompiledReservations[(endOfKey + 1)..endOfOrigin]);
+            var name = NextReservation(ref offset);
+            var type = NextReservation(ref offset);
+            var dot = type.LastIndexOf('.');
+            if (moved?.Contains(name) != true || !GeneratedCardInventory.IsGeneratedNamespace(type.AsSpan(0, Math.Max(dot, 0))))
+                yield return (name, type[(dot + 1)..], "compiled class", type);
         }
         foreach (var name in ImplementedCardNames.InlineFallbackNames)
-            yield return (name, "", $"inline fallback for '{name}'");
+            yield return (name, "", "inline fallback for", name);
         foreach (var name in GeneratedJsonCardNames)
-            yield return (name, "", $"legacy JSON registration for '{name}'");
+            yield return (name, "", "legacy JSON registration for", name);
+
+        static string NextReservation(ref int offset)
+        {
+            var rest = CompiledReservations[offset..];
+            var length = rest.IndexOf((byte)0);
+            offset += length + 1;
+            return Encoding.UTF8.GetString(rest[..length]);
+        }
     }
 
     // Test setup can read compiled values without starting the process catalog.
