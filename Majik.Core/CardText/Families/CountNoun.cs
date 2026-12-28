@@ -42,10 +42,13 @@ internal static partial class CountNoun
         var distinct = plural && words.StartsWith(DifferentlyNamed, StringComparison.Ordinal);
         var read = Parse(distinct ? words[DifferentlyNamed.Length..] : words, plural, asItResolves);
         if (distinct)
-            read = read is Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } selected }
-                ? Quantity.DistinctNamesAmong(selected) : null;
+            read = BattlefieldGroup(read) is { } selected ? Quantity.DistinctNamesAmong(selected) : null;
         return read is not null && Print(read, plural, asItResolves) == words ? read : null;
     }
+
+    /// <summary>The group <paramref name="count"/> counts, or null when it is no count of permanents on the battlefield.</summary>
+    internal static ZoneSelector? BattlefieldGroup(Quantity? count) =>
+        count is Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group } ? group : null;
 
     private static Quantity? Parse(string words, bool plural, bool asItResolves)
     {

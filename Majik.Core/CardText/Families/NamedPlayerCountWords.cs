@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -22,9 +21,8 @@ internal static class NamedPlayerCountWords
             if (!text.EndsWith(suffix, StringComparison.Ordinal)) continue;
             var noun = text[..^suffix.Length];
             var untapped = noun.StartsWith(Untapped, StringComparison.Ordinal);
-            if (CountNoun.Read((untapped ? noun[Untapped.Length..] : noun) + You, plural, asItResolves: true)
-                is not Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone }
-                || !zone.Filter.CanProjectMana) return null;
+            var counted = CountNoun.Read((untapped ? noun[Untapped.Length..] : noun) + You, plural, asItResolves: true);
+            if (CountNoun.BattlefieldGroup(counted) is not { Filter.CanProjectMana: true } zone) return null;
             return new(Quantity.Count(untapped ? Selector.Permanents(zone.Filter & !ObjectFilter.Tapped) : zone), player);
         }
         return null;
@@ -32,7 +30,7 @@ internal static class NamedPlayerCountWords
 
     internal static string? Print(QuantityDef.ControlledByNamedPlayer count, bool plural)
     {
-        if (count.Permanents is not Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone }) return null;
+        if (CountNoun.BattlefieldGroup(count.Permanents) is not { } zone) return null;
         var (basis, prefix) = zone.Filter is ObjectFilter.And(var other, ObjectFilter.Not(ObjectFilter.IsTappedNow))
             ? (Quantity.Count(Selector.Permanents(other)), Untapped) : (count.Permanents, "");
         var noun = CountNoun.Print(basis, plural, asItResolves: true);
