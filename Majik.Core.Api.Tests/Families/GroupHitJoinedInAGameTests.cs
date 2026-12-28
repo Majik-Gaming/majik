@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class GroupHitJoinedInAGameTests
+public sealed partial class GroupHitJoinedInAGameTests
 {
     private const string Janeway = "Captain Janeway, Endgame";
     private const string Tactics = "Invasion Tactics";
@@ -119,7 +119,7 @@ public sealed class GroupHitJoinedInAGameTests
 
         await game.RunTurnAsync(game.Alice);
 
-        Assert.Equal(1, source.Counters.Count(new CounterType("Quest")));
+        Assert.Equal(1, source.Counters.Count(CounterType.Quest));
         Assert.Single(game.Alice.Zones.Battlefield.GetCards(), card => card is Permanent { IsToken: true, Name: "Food Token" });
     }
 
@@ -129,21 +129,51 @@ public sealed class GroupHitJoinedInAGameTests
     public async Task InvasionTacticsBoostsTheTeamThenDrawsOnlyForAllies(int seats)
     {
         using var game = Seats(seats);
-        var first = Officer(game, "First ally", CardSubtype.Ally);
+        var first = Officer(game, "New ally", CardSubtype.Human);
         var second = Officer(game, "Second ally", CardSubtype.Ally);
         var other = Officer(game, "Unaligned officer");
+        game.Services.Effects.Register(TypeEffects.AddSubtype(first, CardSubtype.Ally));
         await game.EnterAsync(game.Alice, Tactics);
         await game.ResolveAsync();
         Assert.All(new[] { first, second, other }, creature => Assert.Equal((4, 4),
             (creature.GetEffectivePower(), creature.GetEffectiveToughness())));
         var foe = game.Players[^1];
-        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(first, game.Bob), new(second, game.Bob), new(other, foe)]));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(first, foe), new(second, game.Bob), new(other, foe)]));
 
         await game.RunTurnAsync(game.Alice);
 
-        Assert.Equal(seats == 4 ? 12 : 8, game.Bob.LifeTotal);
-        if (seats == 4) Assert.Equal(16, foe.LifeTotal);
-        Assert.Equal(2, game.Alice.Zones.Hand.GetCards().Count());
+        Assert.Equal(seats == 4 ? 16 : 8, game.Bob.LifeTotal);
+        if (seats == 4) Assert.Equal(12, foe.LifeTotal);
+        Assert.Equal(seats == 4 ? 3 : 2, game.Alice.Zones.Hand.GetCards().Count());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task WellspringScriesAndStoresOilForItsPaidDraw(int seats)
+    {
+        using var game = Seats(seats);
+        var you = game.Alice;
+        var wellspring = (Permanent)game.Place(you, "Norn's Wellspring");
+        var draw = Assert.Single(wellspring.Abilities.OfType<ActivatedAbility>());
+        var library = you.Zones.Library.GetCards().ToArray();
+        game.AddMana(you, "{1}");
+        Assert.False(await game.ActivateAsync(you, draw));
+        for (var i = 0; i < 2; i++)
+        {
+            var creature = Officer(game, $"Fixture creature {i}");
+            game.Script(you).QueueScryDecision(new([library[i]], []));
+            game.Leave(creature, ZoneType.Graveyard);
+            await game.ResolveAsync();
+            Assert.Equal(i + 1, wellspring.Counters.Count(CounterType.Oil));
+            Assert.Same(library[i + 1], you.Zones.Library.GetCards().First());
+        }
+
+        Assert.True(await game.ActivateAsync(you, draw));
+        await game.ResolveAsync();
+        Assert.True(wellspring.IsTapped);
+        Assert.Equal(0, wellspring.Counters.Count(CounterType.Oil));
+        Assert.Same(library[2], Assert.Single(you.Zones.Hand.GetCards()));
     }
 
     private static TestGame Seats(int seats) =>

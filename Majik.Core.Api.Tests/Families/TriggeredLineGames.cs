@@ -853,7 +853,8 @@ internal static partial class TriggeredLineGames
         var lifelink = permanentSource is not null && CombatAbilities.HasKeyword(permanentSource, "Lifelink");
         // A choice is made as the ability resolves: Compare reads what was picked.
         // A counter printed beside a token is on the source all the same.
-        if (words.Token is not null && words.Counter is null || words.Made is not null || words.Chooses > 0) return new(snap, [], lifelink);
+        if ((words.Token is not null || words.Made is not null) && words.Counter is null || words.Chooses > 0)
+            return new(snap, [], lifelink);
         // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
         if (words.Copies is var (_, ofEntrant))
             return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : permanentSource));
