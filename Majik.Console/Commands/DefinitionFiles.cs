@@ -35,7 +35,8 @@ internal sealed partial class DefinitionFiles(string folder, DefinitionForm form
                 && !file.EndsWith(DefinitionOutput.DataSuffix, StringComparison.OrdinalIgnoreCase))
                 continue;
             if (!file.EndsWith(DefinitionOutput.Suffix(form), StringComparison.Ordinal))
-                throw new FormatException($"{file}: expected only {DefinitionOutput.Suffix(form)} files; the folder has mixed or invalid forms");
+                throw new FormatException($"{file}: expected only {DefinitionOutput.Suffix(form)} files; the folder has mixed or invalid forms. "
+                    + "A branch from before a format switch is converted as docs/reference/definition-cutover.md says");
             var key = file[..^DefinitionOutput.Suffix(form).Length];
             if (!keys.Add(key)) throw new FormatException($"{file}: duplicate class key '{key}'");
             var data = File.ReadAllBytes(path);

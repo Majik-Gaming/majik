@@ -578,9 +578,12 @@ def changed_paths(root, base):
     """Every path that differs from the merge base of <base> and HEAD: committed, staged, unstaged,
     deleted, and (no renames) both sides of a move, plus new files git does not ignore."""
     base_sha = resolve_commit(root, base)
-    merge_base = git(root, "merge-base", base_sha, "HEAD", check=False)
-    mb = merge_base.stdout.decode().strip()
-    if merge_base.returncode != 0 or not mb:
+    # A pending merge already includes its target in the index and worktree.
+    # Its old merge base would report all of the target's own changes as branch work.
+    merge_head = git(root, "rev-parse", "--quiet", "--verify", "MERGE_HEAD", check=False)
+    mb = base_sha if merge_head.stdout.decode().strip() == base_sha else git(
+        root, "merge-base", base_sha, "HEAD", check=False).stdout.decode().strip()
+    if not mb:
         shallow = git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == b"true"
         hint = "; deepen this shallow clone or name a base in its available history" if shallow else ""
         raise Problem(f"base '{show(base)}' and HEAD have no common ancestor here{hint}", 2)
@@ -969,13 +972,18 @@ def definition_identities(root, changed, before, after):
     return old, new
 
 
+def migration_cards():
+    listing = os.environ.get("MAJIK_MIGRATION_CARDS")
+    return set(pathlib.Path(listing).read_text(encoding="utf-8").splitlines()) if listing else set()
+
+
 def changed_cards(root, mb, paths, notes, faces=None):
     """The cards the card files of a diff change, by their pool names, sorted. A card JSON or definition
     may name one face of a card (CR 712, 709): it is that card. A card JSON whose name is no card at all
     (a token, a fixture) is left out with a note. Unknown packed names are errors. The test filter
     rejects other unknown names."""
     root = pathlib.Path(root)
-    found, from_json = set(), set()
+    found, from_json = migration_cards(), set()
     files = card_files(paths)
     before = texts_at(root, mb, files)
     after = {p: card_source(root, p) for p in files}
@@ -1369,7 +1377,11 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, li
             raise Problem(f"this is WSL, where there is no test slot wrapper: run {CARDS_COMMAND} from Git Bash", 2)
         rows, projects = load_table(root)
         paths, mb = changed_paths(root, base)
-        if not card_files(paths):
+        migration = "MAJIK_MIGRATION_CARDS" in env
+        if not card_files(paths) and not migration_cards():
+            if migration:
+                print("# No cards changed during the migration", file=out)
+                return 0
             raise Problem(f"no card file changed since {mb[:12]}: there is no card to run")
         notes = []
         faces = set()
@@ -1397,11 +1409,11 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, li
         if errors:
             raise Problem("\n".join(errors))
         stale = stale_builds(root, sorted(selection))
-        if stale and all(definitions.DATA_PATH.fullmatch(path) for path in paths):
+        if stale and (migration or all(definitions.DATA_PATH.fullmatch(path) for path in paths)):
             # An ordinary incremental build updates the pack and its consumer copy.
             # The pack's reference assembly is unchanged by resource edits.
             for project in sorted(selection):
-                print(f"# refreshing {project} for changed definition data", file=out, flush=True)
+                print(f"# refreshing {project} for changed card inputs", file=out, flush=True)
                 if runner(root, ["dotnet", "build", project, "--nologo", "-v", "quiet"], env):
                     raise Problem(f"{project} did not build")
             stale = stale_builds(root, sorted(selection))

@@ -101,6 +101,10 @@ public static partial class NamedCardFactory
     static partial void AddPackedNames(bool includeContextFactories, ref string[] names) =>
         names = includeContextFactories ? Catalog.ContextNames : Catalog.DefinitionNames;
 
+    /// <summary>Whether this is the instance registered under its name. It reads no stored text: the generator builds
+    /// a card anew while its old text still names a record that was renamed or removed.</summary>
+    internal static bool IsDeclared(CardDefinition definition) => Catalog.IsRegistered(definition);
+
     /// <summary>A complete L5 definition. Legacy cards may carry their print without executable frames.</summary>
     public static CardDefinition? DefinitionOf(string name) =>
         DeclaredDefinitionOf(name) is { } authored ? EmbeddedCardRepository.Shared.GetByName(name)?.Print ?? authored : null;

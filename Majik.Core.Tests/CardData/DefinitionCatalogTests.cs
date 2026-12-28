@@ -80,6 +80,25 @@ public sealed class DefinitionCatalogTests
         Assert.Contains("byte ", first.Message);
     }
 
+    // The generator writes a card anew while its old text still names a record that was renamed (#7375).
+    [Fact]
+    public void WhetherACardIsTheRegisteredOne_IsAnsweredWithoutReadingItsText()
+    {
+        var fresh = NamedCardFactory.CompiledDeclaration(First)!;
+        var bytes = DefinitionPackWriter.Write([Compiled(First)]);
+        bytes[^1] = (byte)'!';
+        var broken = NamedCardFactory.WithPack(DefinitionPack.Open(bytes, Resource), Moved(First));
+        Assert.False(broken.IsRegistered(fresh));
+        Assert.Throws<FormatException>(() => broken.Find(First));
+        Assert.False(broken.IsRegistered(fresh));
+
+        var good = NamedCardFactory.WithPack(Pack(Compiled(First)), Moved(First));
+        Assert.True(good.IsRegistered(good.Find(First)!));
+        Assert.False(good.IsRegistered(fresh));
+        Assert.True(NamedCardFactory.IsDeclared(NamedCardFactory.DeclaredDefinitionOf(First)!));
+        Assert.False(NamedCardFactory.IsDeclared(good.Find(First)!));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
