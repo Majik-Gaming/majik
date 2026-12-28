@@ -38,8 +38,7 @@ public static partial class NamedCardFactory
     private static DefinitionCatalog Catalog => CatalogCache.Value;
 
     internal static DefinitionCatalog WithPack(DefinitionPack pack) =>
-        new(pack, CompiledDefinitionOf, pack.Count == 0 ? [] : CompiledRegistrations(),
-            CompiledDefinitionNames, GeneratedContextCardNames);
+        new(pack, CompiledDefinitionOf, CompiledRegistrations(), CompiledDefinitionNames, GeneratedContextCardNames);
 
     private static IEnumerable<(string Name, string Key, string Kind, string Origin)> CompiledRegistrations()
     {

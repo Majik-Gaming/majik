@@ -10,7 +10,7 @@ internal sealed class DefinitionCatalog
 {
     private readonly DefinitionPack _pack;
     private readonly Func<string, CardDefinition?> _compiled;
-    private readonly FrozenDictionary<string, int>? _packedSlots;
+    private readonly FrozenDictionary<string, int> _packedSlots;
 
     internal DefinitionCatalog(DefinitionPack pack, Func<string, CardDefinition?> compiled,
         IEnumerable<(string Name, string Key, string Kind, string Origin)> registrations,
@@ -18,13 +18,6 @@ internal sealed class DefinitionCatalog
     {
         _pack = pack;
         _compiled = compiled;
-
-        if (pack.Count == 0)
-        {
-            DefinitionNames = definitions;
-            ContextNames = context;
-            return;
-        }
 
         var entries = pack.Entries().ToArray();
         var packedNames = new Dictionary<string, int>(pack.Count, StringComparer.Ordinal);
@@ -59,19 +52,19 @@ internal sealed class DefinitionCatalog
             new($"{identity} is registered as {kind} '{origin}' and in {pack.Origin} as '{name}' ({key}).");
     }
 
-    internal ImmutableArray<string> PackedNames => _packedSlots?.Keys ?? [];
+    internal ImmutableArray<string> PackedNames => _packedSlots.Keys;
     internal IEnumerable<(string Name, string ClassKey)> PackedEntries => _pack.Entries();
     internal string[] DefinitionNames { get; }
     internal string[] ContextNames { get; }
 
     /// <summary>Whether this is the registered instance itself, answered without reading a packed text.</summary>
     internal bool IsRegistered(CardDefinition definition) =>
-        _packedSlots?.TryGetValue(definition.Name, out var slot) == true
+        _packedSlots.TryGetValue(definition.Name, out var slot)
             ? _pack.HasPublished(slot, definition)
             : ReferenceEquals(_compiled(definition.Name), definition);
 
     internal CardDefinition? Find(string name) =>
-        name is not null && _packedSlots?.TryGetValue(name, out var slot) == true
+        name is not null && _packedSlots.TryGetValue(name, out var slot)
             ? _pack.DefinitionAt(slot, name)
             : _compiled(name!);
 }

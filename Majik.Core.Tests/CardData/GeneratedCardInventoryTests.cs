@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Majik.Core.CardData;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -6,10 +8,16 @@ namespace Majik.Core.Tests.CardData;
 [Trait("Category", "Guard")]
 public sealed class GeneratedCardInventoryTests
 {
+    /// <summary>The files say what is expected. The inventory reads the pack, which the build makes of them.</summary>
     [Fact]
-    public void EveryPackedDefinitionHasAnInventoryEntry()
+    public void EveryDefinitionFileHasItsInventoryEntry()
     {
-        var expected = NamedCardFactory.PackedEntries.ToDictionary(row => row.Name, row => row.ClassKey, StringComparer.Ordinal);
+        var expected = Directory.EnumerateFiles(GeneratedDefinitionTestFiles.Folder).Select(path =>
+        {
+            using var file = JsonDocument.Parse(File.ReadAllBytes(path));
+            return (Name: file.RootElement.GetProperty("name").GetString()!,
+                ClassKey: file.RootElement.GetProperty("classKey").GetString()!);
+        }).ToDictionary(row => row.Name, row => row.ClassKey, StringComparer.Ordinal);
         Assert.NotEmpty(expected);
         var context = NamedCardFactory.ContextEntryPointNames.ToHashSet(StringComparer.Ordinal);
         Assert.Equal(expected.Count, GeneratedCardInventory.Entries.Length);
@@ -18,6 +26,7 @@ public sealed class GeneratedCardInventoryTests
             Assert.Equal(expected[entry.Name], entry.ClassKey);
             Assert.True(entry.UsesContext && context.Contains(entry.Name));
         }
+        Assert.True(expected.Keys.ToHashSet(StringComparer.Ordinal).IsSubsetOf(ImplementedCardNames.All));
     }
 
     // The source may become a list that names no compiled class.
@@ -31,5 +40,4 @@ public sealed class GeneratedCardInventoryTests
         Assert.Throws<InvalidOperationException>(() => index["No Class Has This Name"].Declaration);
         Assert.Throws<ArgumentException>(() => GeneratedCardInventory.Index([("Tarmogoyf", "One"), ("Tarmogoyf", "Two")]));
     }
-
 }

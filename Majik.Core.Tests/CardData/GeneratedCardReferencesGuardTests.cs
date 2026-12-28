@@ -68,7 +68,7 @@ public sealed class GeneratedCardReferencesGuardTests
                     };
                     if (reference is null) continue;
                     var key = (tree.FilePath, reference);
-                    if (key is ("Majik.Core/CardData/GeneratedCardInventory.cs", "GeneratedNamespace" or "CardName reflection"))
+                    if (key is ("Majik.Core/CardData/GeneratedCardInventory.cs", "CardName reflection"))
                         continue;
                     var count = seen[key] = seen.GetValueOrDefault(key) + 1;
                     if (count > exceptions.GetValueOrDefault(key))

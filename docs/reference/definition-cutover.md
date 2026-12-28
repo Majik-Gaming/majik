@@ -6,9 +6,18 @@ The cutover changes the generated files in `Majik.Core/CardData/Defined/Generate
 
 The main session runs the day, a builder prepares the switch and a reviewer approves it. The watcher has no pause of its own: what stops it is the label `hold`, put on after an approval.
 
-1. **Before the day.** The switch is a complete draft pull request: the written part (constant, build inputs, guards, documents) and the generated files of that day's `main`, green and reviewed. Other pull requests go on landing.
+1. **Before the day.** The switch is a complete draft pull request: the written part (constant, build inputs, guards, documents) and the generated files of that day's `main`, green and reviewed. Other pull requests go on landing. Do step 3 a first time shortly before the stop: the helper takes 20 to 30 minutes for 20 to 30 new cards, most of it for their proofs, and after the stop only the last cards are left.
 2. **Stop card landings.** The main session tells the running builders and reviewers, and runs the loop below. It lets what is already queued land. A pull request that touches no generated definition can land at any time.
-3. **Bring the switch up to date.** On a new branch from `main`, run the helper below with the reviewed switch commit as its target. It writes the cards `main` gained since as data. Commit, and push the result to the pull request (its old head is a parent, so this is an ordinary push).
+3. **Bring the switch up to date.** On a new branch from `main`, run the helper with the reviewed switch commit as its target:
+
+   ```bash
+   reviewed="<the reviewed head of the pull request>"
+   git fetch origin main chore/definitions-are-data &&
+   git switch -C carry/definitions --no-track origin/main &&
+   git show "$reviewed:tools/migrate-definitions.sh" | bash -s -- "$reviewed"
+   ```
+
+   It writes the cards `main` gained since as data and settles the C# files `main` edited. Then `git commit -s` and `git push origin HEAD:chore/definitions-are-data` (the old head is a parent, so this is an ordinary push). If something still lands before the approval, do the same once more with the pushed commit as `reviewed`.
 4. **Approve.** The reviewer checks that everything outside `Generated/` differs from `main` exactly as reviewed, that the card names are those of `main`, and that `generate-definitions --existing --check` reports no difference. The approval names the new head. The watcher queues it once it is green.
 5. **Afterwards** the main session tells the builders to convert their branches. A converted branch needs fresh checks and a new review of its new head. An approval of the old head stays stopped by the label.
 
@@ -16,7 +25,9 @@ The loop for step 2 takes `hold` off and puts it on again, because a hold older 
 
 ```bash
 repo=Majik-Gaming/majik
+switch=7392
 for pr in $(gh pr list -R $repo --limit 100 --json number --jq '.[].number'); do
+    [[ $pr != "$switch" ]] || continue  # it removes the C# files itself
     gh api --paginate "repos/$repo/pulls/$pr/files" --jq '.[].filename' |
         grep '^Majik.Core/CardData/Defined/Generated/.*\.cs$' >/dev/null || continue
     gh pr merge "$pr" -R $repo --disable-auto || true
@@ -53,4 +64,28 @@ For a branch with more than 2,000 changed cards the helper leaves out the releas
 
 ## Rolling back after landing
 
-Stop card landings as above and let the queue drain again. Revert the format switch as one unit. Compare the names that changed after the switch, recreate the intervening cards with the restored C# writer, and apply their reviewed removals before committing the rollback. Rebuild the resulting catalog, rerun the inventory, game, save and package checks, and use the same branch helper for still-open data branches after the rollback lands.
+Stop card landings as above and let the queue drain again. Write every card as C# **before** the revert, while `main` still builds. The C# files the revert brings back are those of the day of the switch: after a later change to a builder they don't compile, and then the generator that would rewrite them doesn't run either.
+
+As a script from Git Bash, on a new branch from `main`, with `out` a new empty folder outside the repository:
+
+```bash
+set -euo pipefail
+folder=Majik.Core/CardData/Defined/Generated
+switch="<the commit of the switch on main>"
+out="<new folder>"
+tools/test-slot.sh -- dotnet build Majik.Console
+python - >"$out.cards" <<'PY'
+import json, pathlib, sys
+for path in sorted(pathlib.Path("Majik.Core/CardData/Defined/Generated").glob("*.def.json")):
+    sys.stdout.buffer.write(f"--card\0{json.loads(path.read_bytes())['name']}\0".encode())
+PY
+xargs -0 -n 400 dotnet run --project Majik.Console --no-build -- generate-definitions --form cs --out "$out" <"$out.cards"
+test "$(ls "$out" | wc -l)" -eq "$(ls "$folder" | wc -l)"
+git revert --no-commit "$switch" || true   # cards edited since then conflict, the next line settles them
+rm -r "$folder" && mkdir "$folder" && cp "$out"/*.cs "$folder/" && git add -A -- "$folder"
+git diff --name-only --diff-filter=U       # a file named here has a source conflict: resolve it
+tools/test-slot.sh -- dotnet build Majik.Console
+dotnet run --project Majik.Console --no-build -- generate-definitions --existing --check
+```
+
+Rerun the inventory, game, save and package checks, and use the same branch helper for still-open data branches after the rollback lands. The C# writer stays in the engine as long as this way back is wanted.
