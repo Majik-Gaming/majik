@@ -23,9 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// materialised from the embedded JSON definition (<c>hulking-raptor.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>. Ward {2} and the
-/// first-main-phase mana trigger are layered on here (same posture as
-/// <see cref="KlothysGodOfDestinyFactory"/> for the first-main-phase trigger
-/// and <see cref="KappaCannoneerFactory"/> for Ward).
+/// first-main-phase mana trigger are layered on here.
 ///
 /// ## Implemented
 ///
@@ -44,9 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="StepStateType.PreCombatMain"/> (the precombat / "first" main
 ///   phase — CR 505.1a), restricted to this creature's controller's own
 ///   turns. Resolution adds {G}{G} to the controller's mana pool via
-///   <see cref="Fx.AddMana"/> (CR 106.4). No target — same trigger seam as
-///   Klothys God of Destiny's first-main-phase ability, minus the target /
-///   branch logic. The mana is added on every precombat main phase the
+///   <see cref="Fx.AddMana"/> (CR 106.4). The mana is added on every precombat main phase the
 ///   creature is on the battlefield under the controller's turn (the printed
 ///   "your first main phase" denotes the precombat main, distinct from a
 ///   postcombat second main — CR 505.1a).
