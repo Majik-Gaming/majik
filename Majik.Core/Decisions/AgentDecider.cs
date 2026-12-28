@@ -155,6 +155,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
         if (Agent is ICastJudgingAgent)
         {
+            if (decision is YesNo { ContinuesChoiceCircle: true })
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, bool>(Task.FromResult(false));
+            }
             if (decision is ChooseOne<ICard> { Options: DiscardReflexivePolicy.Choices options } discard)
             {
                 ct.ThrowIfCancellationRequested();
@@ -215,7 +220,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             }
 
             case PromptMethod.ChooseTargets:
-                return As<TAnswer, IReadOnlyList<object>>(Agent.ChooseTargetsAsync(view, ((ChooseTargets)d).Request, ct));
+            {
+                var targets = (ChooseTargets)d;
+                var request = Agent is ICastJudgingAgent ? BotChoiceCircle.BeforeTargets(targets) : targets.Request;
+                return As<TAnswer, IReadOnlyList<object>>(Agent.ChooseTargetsAsync(view, request, ct));
+            }
 
             case PromptMethod.Choose when d is DeclarativeChoice declarative:
                 return As<TAnswer, IReadOnlyList<object>>(Agent.ChooseAsync(view, declarative.Request, ct));

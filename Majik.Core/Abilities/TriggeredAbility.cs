@@ -1459,7 +1459,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                         {
                             Intent = question.Intent,
                             SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
-                        }) { AbilityKey = RememberKey(may, question) }, ct).ConfigureAwait(false)))
+                        })
+                        {
+                            AbilityKey = RememberKey(may, question),
+                            ContinuesChoiceCircle = BotChoiceCircle.Decline(this, rc.ChosenTargets),
+                        }, ct).ConfigureAwait(false)))
             {
                 _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
                 ForgetChoices();

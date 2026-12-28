@@ -845,6 +845,7 @@ public sealed class TurnDriver
     private void SetPhase(StepStateType phase)
     {
         EndStep();
+        TurnState.ChoiceStep++;
         _currentPhase = phase;
         _stepInProgress = true;
         // CR 500 — emit StepStartedEvent so binders for "at the beginning
@@ -988,6 +989,7 @@ public sealed class TurnDriver
     internal void SetPosition(Player activePlayer, int turnNumber, StepStateType step)
     {
         SetTurnSeat(activePlayer, turnNumber);
+        TurnState.ChoiceStep++;
         _currentPhase = step;
         _stepInProgress = true;
         Majik.Core.Rules.CastingRestrictions.SetActivePlayer(activePlayer);
