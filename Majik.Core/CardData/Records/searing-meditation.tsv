@@ -1,0 +1,4 @@
+card	line	proved by	text
+Searing Meditation	hash	9812a2efa4c80f6a	
+Searing Meditation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Enchantment
+Searing Meditation	1	family:triggered(watched-event;Whenever you gain life^ you may pay {2}. If you do^ ~ deals 2 damage to any target.)	Whenever you gain life, you may pay {2}. If you do, this enchantment deals 2 damage to any target.

@@ -943,6 +943,12 @@ Set `AllowsNonpermanentHost` for a head read on an instant or sorcery. The route
 grammar or another row claims. The tests take one new file each: `RecordCase<T>` in
 `Definitions/Cases`, `FrameTriggersInAForkTests.[Record].cs` and the Api tests' `TriggerEventGame`.
 
+“Whenever you gain life” binds the existing positive life-change event to the permanent's controller at the time
+of the gain (CR 119.9, 603.3a). One source dealing lifelink damage to multiple recipients at once produces one
+gain, and several lifelink sources produce separate gains (CR 702.15e). The firing retains the amount after
+replacement (CR 119.10, 614.6). Returning to the battlefield gives the source a new identity, so an earlier
+firing cannot put counters on the returned permanent (CR 400.7).
+
 A pair the game cannot play declares why in its `TriggerInstructionGame.Excludes` override, beside its example words in `Majik.Core.Api.Tests/Families/TriggeredRows/`. Put a reason that applies across instructions in the corresponding `TriggerEventGame` file. Cite the applicable rule and narrow the exclusion to the heads and words that need it. `OnlyWhatTheEventCannotGiveIsLeftOut` checks both directions against the parsed product and identifies the fixture file for each mismatch. For example, an instruction played only after the source's own attack declares `at is SelfAttackEventGame ? null : "CR 508.3a: ..."`, and one that changes its source returns `at.CannotChangeSource`. A new event says what it supplies, and the instructions already there read it: `NamesPlayer` ("that player"), `ItNamesSource` ("it"), `CannotChangeSource` (the source is no permanent to change), `CopyEntersAgain` (a new copy would be the next event) and `NoCombatDamageAmount` (null when one hit supplies its damage). `TriggerProductInAGameTests` itself is not edited. `TriggerOffer` uses flags in the matching path. Give a new flag an unused bit in `TriggerProduct.cs`. `TriggerOfferGuardTests` checks the values as part of `tools/full-check.sh`.
 
 A type that creates a spell cast during resolution declares `[CastsWhileResolving]` on the type (CR 608.2g). `CastPermissionGuardTests` checks that each use of the resolving cast permission has a declaration and that each declaration has a use.

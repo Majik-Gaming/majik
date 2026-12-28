@@ -154,7 +154,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
-        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, Unmeasured,
+        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, LifeGain, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -212,6 +212,7 @@ public sealed class TriggeredMayInventoryTests
         if (line == "Whenever this attacks, " + ExileTopOfEachLibraryAndCastSpellsEffectFamily.Words + ".") return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
+        if (line.StartsWith(LifeGainEventGame.Head + ", ", StringComparison.Ordinal)) return Drive.LifeGain;
         if (line.StartsWith(AttachedCombatDamageEventGame.Equipped + ", you gain ", StringComparison.Ordinal)
             && line.EndsWith(AttachedHitLifeReturnEffectGame.Return + ".", StringComparison.Ordinal))
             return Drive.EquippedHit;
@@ -249,6 +250,7 @@ public sealed class TriggeredMayInventoryTests
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
+        if (drive == Drive.LifeGain) hand.Add("Sacred Nectar");
         if (drive == Drive.FirstInstantOrSorcery) hand.Add("Lightning Strike");
         if (ownCast is not null) hand.Add(ownCast);
         // Something for "you may put a Soldier creature card from your hand" to choose.
@@ -380,6 +382,9 @@ public sealed class TriggeredMayInventoryTests
             case Drive.FirstInstantOrSorcery:
                 t.PreferTargets.Add(t.Bob.Id);
                 steps.Add(() => LiveTable.Cast(H("Lightning Strike")));
+                break;
+            case Drive.LifeGain:
+                steps.Add(() => LiveTable.Cast(H("Sacred Nectar")));
                 break;
             case Drive.EquipmentEnters:
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });

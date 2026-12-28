@@ -1,0 +1,4 @@
+card	line	proved by	text
+Epicure of Blood	hash	dd3fc112e7832585	
+Epicure of Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire 4/4
+Epicure of Blood	1	family:triggered(watched-event;Whenever you gain life^ each opponent loses 1 life.)	Whenever you gain life, each opponent loses 1 life.

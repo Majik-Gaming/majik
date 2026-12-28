@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trudge Garden	hash	5571e05a99b4ba11	
+Trudge Garden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Trudge Garden	1	family:triggered(watched-event;Whenever you gain life^ you may pay {2}. If you do^ create a 4/4 green Fungus Beast creature token with trample.)	Whenever you gain life, you may pay {2}. If you do, create a 4/4 green Fungus Beast creature token with trample.

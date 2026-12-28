@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawn of Hope	hash	9da7c2cf9bb62c2e	
+Dawn of Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Dawn of Hope	1	family:triggered(watched-event;Whenever you gain life^ you may pay {2}. If you do^ draw a card.)	Whenever you gain life, you may pay {2}. If you do, draw a card.
+Dawn of Hope	2	family:simple-activation(creature-token;{3}{W}: Create a 1/1 white Soldier creature token with lifelink.)	{3}{W}: Create a 1/1 white Soldier creature token with lifelink.
