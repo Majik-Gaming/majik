@@ -15,7 +15,7 @@ internal sealed class CommanderCountedTapManaSecondEffects : ISecondEffectGames
 
     private static SecondEffectGame Case(string property, string form, int expected) =>
         new(new("tap-for-mana", "operand/count", property, ReadTime.Mana), CommanderCountedTapManaInAGameTests.Chair,
-            $"family:tap-for-mana({CommanderCountedTapManaInAGameTests.CountWords})", "ability[2].Counted",
+            $"family:tap-for-mana({CommanderCountedTapManaInAGameTests.CountWords})", "ability[0].Counted",
             new CountedTapManaDef(new QuantityDef.InView(Quantity.GreatestManaValue(
                 Selector.Permanents(new ObjectFilter.IsCommander() & ObjectFilter.YouControl)))),
             typeof(CommanderCountedTapManaInAGameTests),
