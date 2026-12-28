@@ -225,7 +225,7 @@ public sealed class CostRowActivationInAGameTests
         }
 
         // Twice the permanents must cost less than a search that builds their pairs.
-        var baseline = allocations[0].RequireClean("Payment check with 50 permanents.");
+        var baseline = allocations[0].ForGrowthBaseline("Payment check with 50 permanents.");
         allocations[1].AtMost(baseline * 3 - 1,
             $"Payment check with 100 permanents against {baseline:N0} bytes for 50.");
     }

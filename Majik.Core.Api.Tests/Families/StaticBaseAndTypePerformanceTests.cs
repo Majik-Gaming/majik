@@ -16,7 +16,7 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
     [Fact]
     public void SettingBaseSizeAndTypeScalesWhenCreaturesDouble()
     {
-        var half = Measure(20).RequireClean("Base type and size for 20 creatures.");
+        var half = Measure(20).ForGrowthBaseline("Base type and size for 20 creatures.");
         Measure(40).AtMost(half * 23 / 10, $"Base type and size for 40 creatures against {half:N0} bytes for 20.");
     }
 

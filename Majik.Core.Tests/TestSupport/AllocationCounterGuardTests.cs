@@ -15,7 +15,7 @@ public sealed class AllocationCounterGuardTests
     {
         ["Majik.Core.Api.Tests/Families/SupertypeReadPerformanceTests.cs"] = (1, "Types-only cost sets the combined budget."),
         ["Majik.Core.Tests/Layers/GreatestPowerQuantityTests.cs"] = (1, "One creature is the baseline for a hundred."),
-        ["Majik.Core.Tests/TestSupport/AllocationMeasurementTests.cs"] = (10, "Direct tests of the measurement API and its clean-pass behavior."),
+        ["Majik.Core.Tests/TestSupport/AllocationMeasurementTests.cs"] = (8, "Direct tests of the measurement API and its clean-pass behavior."),
     };
 
     [Fact]

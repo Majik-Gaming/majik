@@ -9,9 +9,10 @@ public static class AllocationMeasurement
     private static readonly TimeSpan TimeBudget = TimeSpan.FromSeconds(2);
     private static readonly object FallbackLogLock = new();
 
-    public sealed class Samples(long? clean, long? disturbed, int attempts)
+    public sealed class Samples(long? clean, long? disturbed, int attempts, bool disturbedAgrees = false)
     {
         private bool HasCleanSample => clean.HasValue;
+        private bool HasBaseline => clean.HasValue || disturbedAgrees;
         private int Attempts => attempts;
 
         /// <summary>The best observation for diagnostics without an assertion.</summary>
@@ -22,19 +23,33 @@ public static class AllocationMeasurement
         {
             long total = 0;
             var allClean = true;
+            var allHaveBaselines = true;
             var attempts = 0;
             foreach (var batch in batches)
             {
                 total += batch.ObservedBytes;
                 allClean &= batch.HasCleanSample;
+                allHaveBaselines &= batch.HasBaseline;
                 attempts += batch.Attempts;
             }
-            return allClean ? new Samples(total, null, attempts) : new Samples(null, total, attempts);
+            return allClean ? new Samples(total, null, attempts) : new Samples(null, total, attempts, allHaveBaselines);
         }
 
-        /// <summary>Require a clean result, as for the denominator of a growth check.</summary>
+        /// <summary>Require a result from a collection-free window.</summary>
         public long RequireClean(string? context = null) =>
             clean ?? throw NotMeasured(attempts, disturbed, context);
+
+        /// <summary>Use a clean growth baseline or the minimum of agreeing disturbed samples.</summary>
+        public long ForGrowthBaseline(string? context = null, [CallerMemberName] string test = "")
+        {
+            if (clean is long bytes)
+                return bytes;
+            if (!disturbedAgrees || disturbed is not long baseline)
+                throw NotMeasured(attempts, disturbed, context);
+
+            LogFallback("Disturbed baseline", test, context);
+            return baseline;
+        }
 
         /// <summary>A disturbed sample can prove an upper bound when it already meets the budget.</summary>
         public long AtMost(long budget, string? context = null, [CallerMemberName] string test = "")
@@ -50,30 +65,26 @@ public static class AllocationMeasurement
             if (disturbed is not long upperBound || upperBound > budget)
                 throw NotMeasured(attempts, disturbed, $"{context} Limit {budget:N0} bytes.");
 
-            if (Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_FALLBACK_OUT") is { Length: > 0 } path)
-            {
-                lock (FallbackLogLock)
-                    File.AppendAllText(path, $"{test}: {context}{Environment.NewLine}");
-            }
+            LogFallback("Disturbed upper bound", test, context);
             return upperBound;
         }
     }
 
     /// <summary>Warm up a synchronous, repeatable batch on the calling thread, then return
-    /// the smallest allocation delta from up to five passes without a garbage collection.
+    /// the smallest clean allocation, or an agreeing disturbed baseline.
     /// Repeat the operation many times in <paramref name="runBatch"/> to expose allocations
     /// that happen less than once per call. <paramref name="beforeEachPass"/> can reset the
     /// input before each pass. Its bytes are excluded.</summary>
     public static long MinimumBytes(Action runBatch, Action? beforeEachPass = null) =>
-        MeasureBytes(runBatch, beforeEachPass).RequireClean();
+        MeasureBytes(runBatch, beforeEachPass).ForGrowthBaseline(test: runBatch.Method.Name);
 
     /// <summary>Measure a synchronous batch and keep the best clean and disturbed samples.</summary>
     public static Samples MeasureBytes(Action runBatch, Action? beforeEachPass = null)
     {
         RequireSynchronous(runBatch);
-        var (clean, disturbed, attempts) = Minimum(() => Read(runBatch), static bytes => bytes,
+        var (clean, disturbed, attempts, agrees) = Minimum(() => Read(runBatch), static bytes => bytes,
             beforeEachPass, runBatch.Method.Name);
-        return new Samples(clean, disturbed, attempts);
+        return new Samples(clean, disturbed, attempts, agrees);
     }
 
     /// <summary>Refuse task-returning callbacks before they can start work off the calling thread.</summary>
@@ -92,9 +103,9 @@ public static class AllocationMeasurement
     {
         RequireSynchronous(runBatch);
         RequireSynchronous(warmEachPass);
-        var (clean, disturbed, attempts) = Minimum(() => Read(runBatch), static bytes => bytes,
+        var (clean, disturbed, attempts, agrees) = Minimum(() => Read(runBatch), static bytes => bytes,
             beforeEachPass: null, runBatch.Method.Name, warmEachPass);
-        return new Samples(clean, disturbed, attempts);
+        return new Samples(clean, disturbed, attempts, agrees);
     }
 
     /// <summary>Measure a change and its baseline within the same collection-free pass.
@@ -107,7 +118,7 @@ public static class AllocationMeasurement
         if (beforeCandidate is not null)
             RequireSynchronous(beforeCandidate);
 
-        var (clean, disturbed, attempts) = Minimum(() =>
+        var (clean, disturbed, attempts, _) = Minimum(() =>
         {
             var control = Read(baseline);
             beforeCandidate?.Invoke();
@@ -123,7 +134,7 @@ public static class AllocationMeasurement
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
-    private static (T? Clean, T? Disturbed, int Attempts) Minimum<T>(
+    private static (T? Clean, T? Disturbed, int Attempts, bool DisturbedAgrees) Minimum<T>(
         Func<T> measure, Func<T, long> bytes, Action? beforeEachPass, string label, Action? warmEachPass = null) where T : struct
     {
         if (beforeEachPass is not null)
@@ -137,6 +148,8 @@ public static class AllocationMeasurement
         var accepted = 0;
         T? clean = null;
         T? disturbed = null;
+        var smallestDisturbed = new long[WantedPasses];
+        Array.Fill(smallestDisturbed, long.MaxValue);
         var exerciseRetry = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
         var timingPath = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_TIMING_OUT");
         var fastest = TimeSpan.MaxValue;
@@ -171,17 +184,38 @@ public static class AllocationMeasurement
                 if (clean is null || bytes(sample) < bytes(clean.Value))
                     clean = sample;
             }
-            else if (disturbed is null || bytes(sample) < bytes(disturbed.Value))
-                disturbed = sample;
+            else
+            {
+                var amount = bytes(sample);
+                if (disturbed is null || amount < smallestDisturbed[0])
+                    disturbed = sample;
+                if (amount < smallestDisturbed[^1])
+                {
+                    smallestDisturbed[^1] = amount;
+                    Array.Sort(smallestDisturbed);
+                }
+            }
         }
-        while (accepted < WantedPasses && attempts < MaxAttempts && retryBudgetRemains());
+        while (accepted < WantedPasses && attempts < MaxAttempts
+            && (attempts < WantedPasses || retryBudgetRemains()));
 
         if (timingPath is not null && fastest < TimeSpan.MaxValue)
         {
             lock (FallbackLogLock)
                 File.AppendAllText(timingPath, FormattableString.Invariant($"{fastest.TotalMilliseconds:F3}\t{label}{Environment.NewLine}"));
         }
-        return (clean, disturbed, attempts);
+        var agrees = smallestDisturbed[^1] != long.MaxValue
+            && smallestDisturbed[^1] - smallestDisturbed[0] <= smallestDisturbed[0] / 50;
+        return (clean, disturbed, attempts, agrees);
+    }
+
+    private static void LogFallback(string kind, string test, string? context)
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_FALLBACK_OUT") is not { Length: > 0 } path)
+            return;
+
+        lock (FallbackLogLock)
+            File.AppendAllText(path, $"{kind}: {test}: {context}{Environment.NewLine}");
     }
 
     private static InvalidOperationException NotMeasured(int attempts, long? disturbed, string? context) =>

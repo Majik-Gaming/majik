@@ -347,7 +347,7 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
     [Fact]
     public void ManyDoubledTokensCostTheSameEach()
     {
-        var few = MeasureTokens(50).RequireClean("Creating 200 doubled tokens.") / 200;
+        var few = MeasureTokens(50).ForGrowthBaseline("Creating 200 doubled tokens.") / 200;
         var many = MeasureTokens(100).AtMost(few * 3 / 2 * 400 - 1,
             $"Creating 400 doubled tokens against {few:N0} bytes per token for 200.") / 400;
 

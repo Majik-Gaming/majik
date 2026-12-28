@@ -95,8 +95,8 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
     [InlineData(Bonus.Subtype)]
     public void DefinitionBonusesScaleWhenSourcesDouble(Bonus bonus)
     {
-        var none = Measure(0, bonus).RequireClean("Board with no bonus sources.");
-        var half = Measure(20, bonus).RequireClean("Board with 20 bonus sources.");
+        var none = Measure(0, bonus).ForGrowthBaseline("Board with no bonus sources.");
+        var half = Measure(20, bonus).ForGrowthBaseline("Board with 20 bonus sources.");
         var full = Measure(40, bonus).AtMost(none + 2 * (half - none) + none / 10,
             $"Board with 40 bonus sources against {none:N0} bytes for zero and {half:N0} for 20.");
         output.WriteLine($"0 / 20 / 40 sources: {none:N0} / {half:N0} / {full:N0} bytes");
@@ -145,9 +145,9 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
         }
 
         var (noneTime, noneSamples) = Run(0);
-        var none = noneSamples.RequireClean("Board with no group bonus sources.");
+        var none = noneSamples.ForGrowthBaseline("Board with no group bonus sources.");
         var (halfTime, halfSamples) = Run(5);
-        var half = halfSamples.RequireClean("Board with 5 group bonus sources.");
+        var half = halfSamples.ForGrowthBaseline("Board with 5 group bonus sources.");
         var (fullTime, fullSamples) = Run(10);
         var full = fullSamples.AtMost(none + 2 * (half - none) + none / 10,
             $"Board with 10 group bonus sources against {none:N0} bytes for zero and {half:N0} for 5.");

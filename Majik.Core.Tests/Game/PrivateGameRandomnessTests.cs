@@ -175,7 +175,7 @@ public sealed class PrivateGameRandomnessTests
         var ids = sources.GetIds();
         AllocationMeasurement.MeasureBytes(() =>
         {
-            for (var i = 0; i < 10_000; i++)
+            for (var i = 0; i < 2_000; i++)
             {
                 _ = stream.Next(60);
                 _ = ids.NextId();

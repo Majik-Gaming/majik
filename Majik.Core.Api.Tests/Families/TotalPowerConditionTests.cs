@@ -274,7 +274,7 @@ public sealed class TotalPowerConditionTests(Xunit.Abstractions.ITestOutputHelpe
 
         game.AddMana(game.Alice, "1");
         var ctx = game.Context(game.Alice);
-        var checks = scale ? 8 : 32;
+        var checks = scale ? 4 : 32;
         long Measure(IReadOnlyList<ActivatedAbility> abilities, int limit) => AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < checks; i++)

@@ -131,7 +131,7 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
             });
         }
 
-        var half = Bytes(20).RequireClean("20 changelings.");
+        var half = Bytes(20).ForGrowthBaseline("20 changelings.");
         var full = Bytes(40).AtMost(half * 204 / 100, $"40 changelings against {half:N0} bytes for 20.");
         output.WriteLine($"20 changelings: {half:N0} bytes, 40 changelings: {full:N0} bytes");
     }

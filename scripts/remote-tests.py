@@ -402,7 +402,7 @@ def render(result):
                  f"(build {result['build_seconds']}s, test {result['test_seconds']}s)")
     if result.get("repeats", 1) > 1:
         lines.append(f"  Green allocation pressure runs: {result['completed']}/{result['repeats']}")
-        lines.extend(f"  Disturbed upper bound: {clean(name)}" for name in result.get("allocation_fallbacks", []))
+        lines.extend(f"  {clean(name)}" for name in result.get("allocation_fallbacks", []))
         lines.extend(f"  Allocation pass: {elapsed:.3f} ms {clean(name)}"
                      for name, elapsed in result.get("allocation_timings", []))
     if result["code"] and result["why"] != "failed":

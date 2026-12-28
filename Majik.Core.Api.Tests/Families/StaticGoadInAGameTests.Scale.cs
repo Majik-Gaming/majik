@@ -9,7 +9,7 @@ public sealed partial class StaticGoadInAGameTests
     [Fact]
     public void CachedGroupGoadScalesWhenAttackersDouble()
     {
-        var hundred = Measure(100).RequireClean("Static goad with 100 attackers.");
+        var hundred = Measure(100).ForGrowthBaseline("Static goad with 100 attackers.");
         var twoHundred = Measure(200).AtMost(hundred * 23 / 10,
             $"Static goad with 200 attackers. 100 attackers allocated {hundred:N0} bytes.");
 

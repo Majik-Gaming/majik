@@ -484,7 +484,7 @@ public sealed class TappedForManaAdversarialTests
             return AllocationMeasurement.MeasureBytes(() => Payment.Propose(cost, context));
         }
 
-        var half = Measure(6).RequireClean("Payment with 6 sources.");
+        var half = Measure(6).ForGrowthBaseline("Payment with 6 sources.");
         Measure(12).AtMost(half * 2, $"Payment with 12 sources against {half:N0} bytes for 6.");
     }
 

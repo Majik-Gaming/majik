@@ -39,7 +39,7 @@ public sealed class DefinitionWriterMeasurements
             var sample = rows.Select(row => DefinitionGenerator.Generate(row).Card).OfType<GeneratedCard>()
                 .Take(sampleSize).ToArray();
             Assert.Equal(sampleSize, sample.Length);
-            AssertWriterGrowth(WriterSamples(sample).RequireClean(), WriterSamples([.. sample, .. sample]));
+            AssertWriterGrowth(WriterSamples(sample).ForGrowthBaseline(), WriterSamples([.. sample, .. sample]));
             return;
         }
 
@@ -55,7 +55,7 @@ public sealed class DefinitionWriterMeasurements
         var twice = samples.Select(s => s.Twice).Order().ElementAt(2);
         var onceSamples = WriterSamples(written);
         var twiceSamples = WriterSamples(doubled);
-        var onceBytes = Benchmark.Enabled ? onceSamples.RequireClean() : onceSamples.ObservedBytes;
+        var onceBytes = Benchmark.Enabled ? onceSamples.ForGrowthBaseline() : onceSamples.ObservedBytes;
         var twiceBytes = Benchmark.Enabled ? AssertWriterGrowth(onceBytes, twiceSamples) : twiceSamples.ObservedBytes;
 
         var report = new StringBuilder()

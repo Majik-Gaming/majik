@@ -72,7 +72,7 @@ public sealed class BrightcapBadgerPaymentBoundTests(ITestOutputHelper output)
         var whole = Measure(100);
 
         // Linear growth is a ratio of about 2; a pass that reads the board for each permanent is about 4.
-        var baseline = half.Pass.RequireClean("Layer pass with 50 Saprolings.");
+        var baseline = half.Pass.ForGrowthBaseline("Layer pass with 50 Saprolings.");
         var full = whole.Pass.AtMost(baseline * 3 - 1, $"Layer pass with 100 Saprolings against {baseline:N0} bytes for 50.");
         // Room for the list enumerator of each read and incidental runtime work, as in the layer cache's own test.
         var cached = whole.Cached.AtMost(16 * 1024 - 1, "Cached layer reads with 100 Saprolings.");

@@ -159,7 +159,7 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
             return spent;
         }
 
-        var half = Bytes(50).RequireClean("Offer with 50 flash cards.");
+        var half = Bytes(50).ForGrowthBaseline("Offer with 50 flash cards.");
         var full = Bytes(100).AtMost(half * 5 / 2, $"Offer with 100 flash cards against {half:N0} bytes for 50.");
         output.WriteLine($"offer allocation: 50 cards {half} bytes, 100 cards {full} bytes");
     }

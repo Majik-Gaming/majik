@@ -602,9 +602,9 @@ public sealed class GoddricInAGameTests
     [Fact]
     public void ALayerPassGrowsNoFasterThanTheAnimations()
     {
-        var baseline = Measure(0).RequireClean();
+        var baseline = Measure(0).ForGrowthBaseline();
         _ = Measure(1);
-        var small = Measure(10).RequireClean();
+        var small = Measure(10).ForGrowthBaseline();
         Measure(40).AtMost(baseline + (small - baseline) * 4 * 11 / 10,
             $"40 animations against {small} bytes for 10 and {baseline} bytes without any.");
 

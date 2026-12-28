@@ -192,7 +192,7 @@ public sealed partial class LandfallCreatureTokenInAGameTests
             }
         }
 
-        var few = (await Cost(50)).RequireClean("50 Eggs dying together.") / 50;
+        var few = (await Cost(50)).ForGrowthBaseline("50 Eggs dying together.") / 50;
         (await Cost(100)).AtMost(few * 2 * 100 + 99, $"100 Eggs dying together against {few:N0} bytes per Egg for 50.");
     }
 

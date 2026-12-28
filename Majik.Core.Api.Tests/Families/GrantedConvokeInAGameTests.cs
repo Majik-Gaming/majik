@@ -195,7 +195,7 @@ public sealed class GrantedConvokeInAGameTests
     [Fact]
     public async Task ReadingTheGrantDoesNotReadTheLibraries()
     {
-        var small = (await Allocated(library: 200)).RequireClean("Convoke with 200 cards in the library.");
+        var small = (await Allocated(library: 200)).ForGrowthBaseline("Convoke with 200 cards in the library.");
         (await Allocated(library: 400)).AtMost(small * 3 / 2 - 1,
             $"Convoke with 400 cards in the library against {small:N0} bytes for 200.");
 

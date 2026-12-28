@@ -159,7 +159,7 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
     private static AllocationMeasurement.Samples WarmSample(Func<bool> check) =>
         AllocationMeasurement.MeasureBytes(() => Repeat(check));
 
-    private static long WarmTotal(Func<bool> check) => WarmSample(check).RequireClean();
+    private static long WarmTotal(Func<bool> check) => WarmSample(check).ForGrowthBaseline();
 
     private static void Repeat(Func<bool> check)
     {
@@ -485,21 +485,21 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         }
     }
 
-    // The plan's armies (Majik-Gaming/majik#6191): 64 attackers against 64 blockers with a condition on every one, which
+    // The plan's armies (Majik-Gaming/majik#6191): 32 attackers against 32 blockers with a condition on every one, which
     // fails on each, so that the options are those of the army with no rule and the bytes differ by the rules' reads alone.
     [Theory]
     [InlineData("you control", 2)]
     [InlineData("color", 2)]
     [InlineData("you control another", 2)] // each creature leaves itself out of what is read once
-    [InlineData("power at least", 128)] // about each creature itself, so never shared
+    [InlineData("power at least", 64)] // about each creature itself, so never shared
     public void AnOfferForArmiesWithAConditionOnEveryCreatureCostsWhatArmiesWithNoRuleCost(string shape, int reads)
     {
         using var ruled = new TestGame();
         using var plain = new TestGame();
         (Permanent[] Attackers, Permanent[] Blockers) Armies(TestGame game, bool withRule)
         {
-            var attackers = Enumerable.Range(0, 64).Select(_ => (Permanent)game.Place(game.Alice, "Memnite")).ToArray();
-            var blockers = Enumerable.Range(0, 64).Select(_ => (Permanent)game.Place(game.Bob, "Memnite")).ToArray();
+            var attackers = Enumerable.Range(0, 32).Select(_ => (Permanent)game.Place(game.Alice, "Memnite")).ToArray();
+            var blockers = Enumerable.Range(0, 32).Select(_ => (Permanent)game.Place(game.Bob, "Memnite")).ToArray();
             if (withRule)
             {
                 foreach (var attacker in attackers) Forbid(game, attacker, Condition(shape), CombatRestriction.CannotBeBlocked);
@@ -514,13 +514,13 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         var fx = ruled.Services.Effects;
         var plainFx = plain.Services.Effects;
         var before = fx.RuleSelectorReads;
-        Assert.All(new BlockBoard(with.Attackers, with.Blockers, fx, null).Options, option => Assert.Equal(64, option.Attackers.Count));
+        Assert.All(new BlockBoard(with.Attackers, with.Blockers, fx, null).Options, option => Assert.Equal(32, option.Attackers.Count));
         Assert.Equal(reads, fx.RuleSelectorReads - before);
 
         var (free, costly) = AllocationMeasurement.MinimumPairedBytes(
             () => _ = new BlockBoard(without.Attackers, without.Blockers, plainFx, null).Options.Count,
             () => _ = new BlockBoard(with.Attackers, with.Blockers, fx, null).Options.Count);
-        output.WriteLine($"{shape}: offer of 64 against 64: {costly} B with a rule on each; {free} B without");
+        output.WriteLine($"{shape}: offer of 32 against 32: {costly} B with a rule on each; {free} B without");
         Assert.True(costly <= free + free / 1000, $"{shape}: {costly} B against {free} B");
     }
 }

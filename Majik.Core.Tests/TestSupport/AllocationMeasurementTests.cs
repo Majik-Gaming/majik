@@ -1,9 +1,11 @@
+using System.Runtime.CompilerServices;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Tests.TestSupportGuards;
 
-public sealed class AllocationMeasurementTests
+public sealed class AllocationMeasurementTests(ITestOutputHelper output)
 {
     [Fact]
     public void AOneOffAllocationDuringMeasurementStillAllowsAZeroBytePass()
@@ -100,7 +102,7 @@ public sealed class AllocationMeasurementTests
     public void IfEveryPassCollectsTheMeasurementReportsTheAttemptCount()
     {
         var error = Assert.Throws<InvalidOperationException>(
-            () => AllocationMeasurement.MinimumBytes(() => GC.Collect(0)));
+            () => AllocationMeasurement.MeasureBytes(() => GC.Collect(0)).RequireClean());
 
         Assert.Contains("Allocation not measured: 0 of 5 clean passes", error.Message);
         Assert.Contains("Smallest disturbed sample: 0 bytes", error.Message);
@@ -163,14 +165,98 @@ public sealed class AllocationMeasurementTests
             second = new byte[512];
         }
 
-        var expected = AllocationMeasurement.MinimumBytes(Allocate);
+        var expected = AllocationMeasurement.MeasureBytes(Allocate).RequireClean();
         Assert.True(expected >= 640);
         collect = true;
         var disturbed = AllocationMeasurement.MeasureBytes(Allocate);
         Assert.Throws<InvalidOperationException>(() => disturbed.RequireClean());
+        var actual = disturbed.ForGrowthBaseline();
+        Assert.Equal(expected, actual);
         Assert.Equal(expected, disturbed.AtMost(expected));
+        output.WriteLine($"Known allocations measured {expected} bytes without collection and {actual} with collection.");
         GC.KeepAlive(first);
         GC.KeepAlive(second);
+    }
+
+    [Fact]
+    public void AgreeingDisturbedPassesProvideTheSmallestBaseline()
+    {
+        byte[]? held = null;
+        var call = 0;
+        var known = AllocationMeasurement.MeasureBytes(() => held = new byte[1024]).RequireClean();
+        var samples = AllocationMeasurement.MeasureBytes(() =>
+        {
+            held = new byte[++call % 2 == 0 ? 1024 : 1032];
+            GC.Collect(0);
+        });
+
+        Assert.Equal(known, samples.ForGrowthBaseline());
+        GC.KeepAlive(held);
+    }
+
+    [Fact]
+    public void DisagreeingDisturbedPassesDoNotProvideABaseline()
+    {
+        byte[]? held = null;
+        var size = 0;
+        var samples = AllocationMeasurement.MeasureBytes(() =>
+        {
+            held = new byte[size += 1024];
+            GC.Collect(0);
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => samples.ForGrowthBaseline());
+        Assert.Contains("Allocation not measured", error.Message);
+        GC.KeepAlive(held);
+    }
+
+    [Fact]
+    public void ADeadWeakCacheCanInflateEveryDisturbedSampleByTheSameAmount()
+    {
+        var cache = new WeakReference<byte[]>(null!);
+        byte[]? rebuilt = null;
+        var collect = false;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        void Warm() => cache.SetTarget(new byte[4096]);
+
+        void Read()
+        {
+            if (collect)
+                GC.Collect();
+            if (!cache.TryGetTarget(out _))
+            {
+                rebuilt = new byte[4096];
+                cache.SetTarget(rebuilt);
+            }
+        }
+
+        var clean = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm).RequireClean();
+        var refill = AllocationMeasurement.MeasureBytes(() => rebuilt = new byte[4096]).RequireClean();
+        collect = true;
+        var samples = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm);
+
+        Assert.Equal(0, clean);
+        var disturbed = samples.ForGrowthBaseline();
+        Assert.Equal(refill, disturbed);
+        output.WriteLine($"Weak cache measured {clean} bytes when retained and {disturbed} bytes when rebuilt.");
+        GC.KeepAlive(rebuilt);
+    }
+
+    [Fact]
+    public void LargeAllocationGrowthFailsAgainstAnAgreeingDisturbedBaseline()
+    {
+        byte[]? held = null;
+        var small = AllocationMeasurement.MeasureBytes(() =>
+        {
+            held = new byte[1024];
+            GC.Collect(0);
+        }).ForGrowthBaseline();
+        var large = AllocationMeasurement.MeasureBytes(() => held = new byte[4096]);
+
+        Assert.Contains("Allocation budget exceeded",
+            Assert.Throws<InvalidOperationException>(() => large.AtMost(small * 2)).Message);
+        GC.KeepAlive(held);
     }
 
     [Fact]

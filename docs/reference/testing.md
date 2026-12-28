@@ -290,10 +290,14 @@ when a change has a baseline that must be sampled in the same pass.
 
 The sampler prefers clean passes. A collection can add work by clearing warmed caches.
 If no pass is clean, a disturbed
-pass can prove the bound by fitting within it. A growth check must use `RequireClean()` for
-its smaller input, and may use `AtMost` for the larger input. Retries are limited by attempts
-and elapsed time. The guard lists the few remaining direct calls to `MinimumBytes` for clean
-baselines and measurement self-tests.
+pass can prove the bound by fitting within it. For a growth check, use `ForGrowthBaseline()`
+for the smaller input and `AtMost` for the larger input. The baseline prefers a clean pass.
+It can use the smallest disturbed sample when five disturbed samples are within 2% of it.
+Agreement establishes repeatability and can include a consistently rebuilt weak cache.
+Use a clean window when the assertion needs to exclude that rebuild. Retries are limited
+by attempts and elapsed time, with an initial five attempts to establish agreement.
+The guard lists the remaining direct calls to `MinimumBytes` for comparison baselines and
+measurement self-tests.
 
 Tests that still count bytes directly are listed in
 `Majik.Core.Tests/TestSupport/legacy-allocation-counters.tsv`. Remove the row after its last
