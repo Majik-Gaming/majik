@@ -1,7 +1,8 @@
+import { dailyBars, groupDays } from './completed-days.mjs';
 // The status page's progress section: what the graphs hold, their text summaries and their tables. The graphs
 // themselves are drawn in the browser (progress-charts.js) from the data returned here; without JavaScript the
 // figures, summaries and tables still show. Everything comes from checked numbers and times.
-import { DAY, estimate, pace } from './estimate.mjs';
+import { DAY, estimate } from './estimate.mjs';
 
 const halfDay = DAY / 2;
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
@@ -78,20 +79,14 @@ const panel = (id, title, summary, legend, numbers) => `<div class="panel chart-
 const legend = items => `<ul class="chart-legend">${items.map(([key, label]) =>
   `<li><span class="key ${key}" aria-hidden="true"></span>${label}</li>`).join('')}</ul>`;
 
-function cardsPart(readings, openOneOff) {
+function cardsPart(readings, openOneOff, completed, asOf) {
   const first = readings[0];
   const last = readings.at(-1);
   const result = estimate({ readings, openOneOff });
   const words = estimateWords(result);
-  const week = pace(readings, 7);
-  const steps = bars(readings);
-  const tile = (value, label) => `<li class="panel"><strong>${value}</strong><span>${label}</span></li>`;
-  const stats = `<ul class="progress-stats">
-      ${tile(fmt(last.playable), `of ${fmt(last.total)} cards playable (${(100 * last.playable / last.total).toFixed(1)}%)`)}
-      ${tile(week === null ? '—' : fmt(week), 'cards added a day, last 7 days')}
-      ${tile(words.value, result.state === 'range' ? 'rough estimate for the whole pool' : 'for the whole pool')}
-    </ul>
-    <p class="estimate-note">${words.note}</p>`;
+  // The same days as the list of completed changes; in a browser both are counted again in the reader's own zone.
+  const lastDays = completed ? dailyBars(groupDays(completed, asOf ?? last.time, 'UTC')) : null;
+  const steps = lastDays ?? bars(readings);
   // Two readings of one day are told apart by their times.
   const when = shortDate(first.time) === shortDate(last.time) ? stamp : shortDate;
   const trend = readings.length > 1
@@ -105,51 +100,22 @@ function cardsPart(readings, openOneOff) {
       readings.toReversed().map(r => [stamp(r.time), fmt(r.playable), fmt(r.total)])));
   const latest = steps.at(-1);
   const added = panel('chart-added', 'Cards added per day',
-    steps.length
+    lastDays ? 'Net cards added each day, in UTC. The last bar is today so far.' : steps.length
       ? `About ${fmt(latest.perDay)} cards a day up to ${shortDate(latest.to)}. Each bar covers the time between two readings, so a missed day makes a wider bar.`
       : 'A bar needs two readings on different days.',
     '',
-    steps.length ? table('Cards added between readings', ['From (UTC)', 'To (UTC)', 'Added', 'Per day'],
+    lastDays ? table('Cards added on each day', ['Day (UTC)', 'Net cards added'],
+      steps.toReversed().map(s => [s.label, fmt(s.added)])) : steps.length ? table('Cards added between readings', ['From (UTC)', 'To (UTC)', 'Added', 'Per day'],
       steps.toReversed().map(s => [stamp(s.from), stamp(s.to), fmt(s.added), fmt(s.perDay)])) : '');
   return {
-    stats,
     panels: [playable, added],
     data: {
       readings: readings.map(r => ({ ...r, label: stamp(r.time) })),
-      bars: steps.map(s => ({ ...s, label: `${shortDate(s.from)} to ${shortDate(s.to)}` })),
+      bars: steps.map(s => ({ ...s, label: s.label ?? `${shortDate(s.from)} to ${shortDate(s.to)}` })),
       estimate: result,
+      wholeDays: Boolean(lastDays),
       range: result.state === 'range' ? words.value : '',
     },
-  };
-}
-
-/**
- * The graph of one deck, and the net change in the 24 hours before the page or its last reading, whichever is later:
- * readings are published only when a count changes, so the last one can be days old. A run of equal readings is
- * drawn and listed once.
- */
-export function renderCurrentDeckChart(all, now = 0) {
-  const readings = all.filter((r, i) => i === 0 || i === all.length - 1 || r.left !== all[i - 1].left);
-  if (!readings.length) return { html: '', readings: [], daily: undefined };
-  const first = readings[0];
-  const last = readings.at(-1);
-  const label = reading => reading.current ? 'Current page' : stamp(reading.time);
-  const before = all.findLast(r => r.time <= Math.max(now, last.time) - DAY);
-  const daily = before ? before.left - last.left : undefined;
-  const summary = readings.length > 1
-    ? `From ${fmt(first.left)} on ${shortDate(first.time)} to ${fmt(last.left)} on ${shortDate(last.time)}.`
-    : `${fmt(last.left)} left on ${shortDate(last.time)}.`;
-  const numbers = table('Cards left in this deck each time the number changed', ['Reading (UTC)', 'Cards left'],
-    readings.toReversed().map(r => [label(r), fmt(r.left)]));
-  return {
-    daily,
-    readings: readings.map(r => ({ ...r, label: label(r) })),
-    html: `<div class="current-deck-chart">
-      <h4>Cards left in this deck</h4>
-      <p id="chart-current-deck-summary">${summary}</p>
-      <div id="chart-current-deck" class="chart"></div>
-      ${numbers}
-    </div>`,
   };
 }
 
@@ -169,7 +135,7 @@ function deckPart(readings, missingCards) {
   return {
     panels: [
       panel('chart-missing', `Cards still missing from the ${last.decks} target decks`, missingSummary, '',
-        numbers('Cards still missing at each reading, added up deck by deck', 'Cards missing', 'missing', true)),
+        numbers('Cards still missing at each reading, added up deck by deck', 'Cards missing', 'missing')),
       panel('chart-finished', 'Commander decks finished',
         change(first.finished, last.finished, ` of ${last.decks} decks finished`), '',
         numbers('Decks finished at each reading', 'Decks finished', 'finished')),
@@ -182,19 +148,17 @@ function deckPart(readings, missingCards) {
  * The section and the data its graphs are drawn from, or {html: '', data: null} when there are no readings.
  * `catalog` is {readings, openOneOff}, `decks` the Commander readings; either can be missing.
  */
-export function renderProgress({ catalog, decks, missingCards }) {
-  const cards = catalog?.readings.length ? cardsPart(catalog.readings, catalog.openOneOff) : null;
+export function renderProgress({ catalog, decks, missingCards, completed, asOf }) {
+  const cards = catalog?.readings.length ? cardsPart(catalog.readings, catalog.openOneOff, completed, asOf) : null;
   const commander = decks?.length ? deckPart(decks, missingCards) : null;
-  if (!cards && !commander) return { html: '', data: null };
-  const html = `<section id="progress" class="section" aria-labelledby="progress-title">
+  const html = cards ? `<section id="progress" class="section" aria-labelledby="progress-title">
     <div class="section-heading">
       <div>
         <h2 id="progress-title">Progress over time</h2>
-        <p class="section-copy">How far the card pool and the Commander decks have come. Times are UTC.</p>
+        <p class="section-copy">Whole card pool. Readings are dated in UTC.</p>
       </div>
     </div>
-    ${cards ? cards.stats + cards.panels.join('\n') : ''}
-    ${commander ? `<div class="chart-pair">${commander.panels.join('\n')}</div>` : ''}
-  </section>`;
-  return { html, data: { cards: cards?.data ?? null, decks: commander?.data ?? null } };
+    ${cards.panels.join('\n')}
+  </section>` : '';
+  return { html, commander: commander ? `<div class="chart-pair">${commander.panels.join('\n')}</div>` : '', data: !cards && !commander ? null : { cards: cards?.data ?? null, decks: commander?.data ?? null } };
 }

@@ -13,13 +13,13 @@ internal sealed class EffectDefPutCountedCountersCase : RecordCase<EffectDef.Put
         [new EffectDef.PutCountedCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, QuantityDef.Of(1))];
 }
 
-internal sealed class EffectDefConditionalDrawCase : RecordCase<EffectDef.ConditionalDraw>
+internal sealed class EffectDefConditionalCase : RecordCase<EffectDef.Conditional>
 {
-    protected override EffectDef.ConditionalDraw Make() =>
+    protected override EffectDef.Conditional Make() =>
         new(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power), new EffectDef.Draw(QuantityDef.Of(2)));
 
     internal override IEnumerable<object> Different() =>
-        [new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power), new EffectDef.Draw(QuantityDef.Of(1)))];
+        [new EffectDef.Conditional(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power), new EffectDef.Draw(QuantityDef.Of(1)))];
 }
 
 internal sealed class ConditionDefYouControlGreatestCase : RecordCase<ConditionDef.YouControlGreatest>

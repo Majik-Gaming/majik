@@ -107,7 +107,8 @@ internal static partial class OrderedSteps
                 var afterYou = previous is not null && IsYours(previous);
                 var key = (start, end, afterYou, words.Referent);
                 if (!probes.TryGetValue(key, out var probe))
-                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), afterYou, reader)?.Step;
+                    probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), afterYou, reader,
+                        AllowsConditional(start, end))?.Step;
                 if (probe is null) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count)
@@ -130,7 +131,8 @@ internal static partial class OrderedSteps
         foreach (var (from, to) in found[0])
         {
             // A step that is one only with the first target slot is none after another target.
-            if (ReadStep(WordsOf(from, to, named), grammar, lastYours, reader) is not { } read) return null;
+            if (ReadStep(WordsOf(from, to, named), grammar, lastYours, reader,
+                    AllowsConditional(from, to)) is not { } read) return null;
             if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
@@ -144,12 +146,18 @@ internal static partial class OrderedSteps
             Subjects = subjects.All(subject => subject == EffectDef.StepSubject.Usual)
                 ? default : new Seq<EffectDef.StepSubject>(subjects),
         };
+
+        // A conditional governs the rest of its sentence. Splitting at an inner comma or "and" could
+        // otherwise make its last clause unconditional (CR 608.2c).
+        bool AllowsConditional(int start, int end) => start > 0
+            && text[cuts[start - 1].Index] == '.'
+            && (end == cuts.Count || text[cuts[end].Index] == '.');
     }
 
     /// <summary>What "it" means after <paramref name="step"/> (CR 608.2c): the one object the step changed, or what it meant
     /// before a step that names no object. A target, a group, a card in a hand or library, or a new token gives no safe reading.</summary>
-    internal static Referent Antecedent(EffectDef step, Referent before) => step is EffectDef.Draw or EffectDef.GainLife
-        or EffectDef.LoseLife or EffectDef.LibraryLook ? before : step.NextReferent;
+    internal static Referent Antecedent(EffectDef step, Referent before) => step is EffectDef.Draw or EffectDef.PlayersDraw
+        or EffectDef.GainLife or EffectDef.LoseLife or EffectDef.LibraryLook ? before : step.NextReferent;
 
     // "You" does it: a following bare verb has the same subject.
     private static bool IsYours(EffectDef step) =>
@@ -158,9 +166,12 @@ internal static partial class OrderedSteps
             or EffectDef.CreatePredefinedTokens or EffectDef.CreateCreatureTokens;
 
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
-        Phrase phrase, IGrammar grammar, bool afterYou, IStepReader reader)
+        Phrase phrase, IGrammar grammar, bool afterYou, IStepReader reader, bool allowsConditional)
     {
         var piece = phrase.Text;
+        if (allowsConditional && piece.StartsWith("if ", StringComparison.Ordinal)
+            && ConditionalStep.Read(phrase, grammar, reader) is { } conditional)
+            return (conditional, EffectDef.StepSubject.Usual);
         var subject = EffectDef.StepSubject.Usual;
         if (piece.StartsWith(YouDraw, StringComparison.Ordinal))
             (piece, subject) = (piece[You.Length..], EffectDef.StepSubject.Named);
@@ -186,7 +197,9 @@ internal static partial class OrderedSteps
         var text = new System.Text.StringBuilder();
         for (var i = 0; i < node.Steps.Count; i++)
         {
-            if (reader.Render(node.Steps[i], renderer) is not { } words) return null;
+            var printed = node.Steps[i] is EffectDef.Conditional conditional
+                ? ConditionalStep.Render(conditional, renderer, reader) : reader.Render(node.Steps[i], renderer);
+            if (printed is not { } words) return null;
             var subject = node.Subjects.Count == 0 ? EffectDef.StepSubject.Usual : node.Subjects[i];
             words = subject switch
             {

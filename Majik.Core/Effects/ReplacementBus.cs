@@ -20,7 +20,7 @@ namespace Majik.Core.Effects;
 /// <c>Tag</c>; a copy-entry ability by its <see cref="CopyEntryAbility"/>,
 /// which the copy of it that a copied object brings shares).
 /// </summary>
-public sealed class ReplacementBus
+public sealed partial class ReplacementBus
 {
     /// <summary>The steps one event may take besides one for each registered replacement. No
     /// real event comes near it: one past it is a replacement that returns under a new identity
@@ -555,6 +555,11 @@ public sealed class ReplacementBus
                 // CR 104.3a, 800.4a: they can concede at that question. As in ApplyAsync, stop before
                 // spending a shield on what has gone.
                 if (Abandoned(step.Event, recipient, asked)) return null;
+                if (step.Event is LifeGainIntent && departures != asked.Game?.DepartureCount)
+                {
+                    step.AskAgain();
+                    continue;
+                }
             }
             // CR 614.5, 615.5: used up when it applies, before it acts, so what it causes is a new event.
             UsedUp? used = null;
@@ -783,6 +788,8 @@ public sealed class ReplacementBus
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history,
         ref object? entryKeywords, Services.EntryBatch? stateCheck = null) where TIntent : class
     {
+        // CR 119.10, 614.6: zero and a replacement loss are no longer gains.
+        if (intent is LifeGainIntent { Amount: <= 0 }) return null;
         var damage = intent as DamageIntent;
         var unpreventable = damage is not null && CantBePrevented(damage);
         List<IReplacementEffect<TIntent>>? result = null;
@@ -899,6 +906,9 @@ public sealed class ReplacementBus
         // arbitrary instructions and fresh questions, so there is no outcome tree to preview.
         if (intent is DrawCardIntent draw)
             return DrawChoices(draw, eligible);
+
+        if (intent is LifeGainIntent gain && LifeGainChoices(gain, eligible) is { } lifeChoices)
+            return lifeChoices;
 
         // PreviewOrders stops at an optional entry question.
         if (eligible[^1] is UnleashReplacement or RiotReplacement)
@@ -1169,11 +1179,7 @@ public sealed class ReplacementBus
         return loss;
     }
 
-    private int? MinimumLifeGain(LifeGainIntent gain)
-    {
-        var (orders, complete) = PreviewOrders(gain, Array.Empty<object>(), maxOrders: 120);
-        return complete && orders.Count > 0 ? orders.Min(order => Math.Max(0, order.Result?.Amount ?? 0)) : null;
-    }
+    private int? MinimumLifeGain(LifeGainIntent gain) => PreviewLifeGain(gain.Target, gain.Amount, minimum: true);
 
     private (IReadOnlyList<ReplacementOrder<TIntent>> Orders, bool Complete) PreviewOrders<TIntent>(
         TIntent intent, IReadOnlyList<object> prior, int? maxOrders, bool preserveUseOrder = false,

@@ -1,6 +1,4 @@
 using FluentAssertions;
-using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -11,22 +9,7 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Unit tests for <see cref="BoonReflectionFactory"/>.
-///
-/// Card: Boon Reflection — Enchantment {4}{W} (Tenth Edition).
-///   "If you would gain life, you gain twice that much life instead."
-///
-/// Covers:
-///   - Identity (name, type, mana cost, owner/controller).
-///   - <see cref="NamedCardFactory"/> dispatch.
-///   - Single-arg shape path: no replacement registered.
-///   - Asymmetric life-gain doubling: controller's gains double; opponent's
-///     gains unaffected.
-///   - Battlefield gate: doubling only fires while the card is on the
-///     battlefield.
-///   - Stacking: two copies of Boon Reflection quadruple a single gain.
-/// </summary>
+/// <summary>Checks the printed shape and gain replacement of Boon Reflection in a game.</summary>
 [Trait("Color", "W")]
 public class BoonReflectionFactoryTests
 {
@@ -47,19 +30,6 @@ public class BoonReflectionFactoryTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
     }
-    [Fact]
-    public void BoonReflection_SingleArgPath_DoesNotRegisterReplacement()
-    {
-        var bus = _game.Services.Replacements;
-        _ = BoonReflectionFactory.Create(_alice);
-
-        var intent = new LifeGainIntent(_alice, 3);
-        bus.Apply(intent)!.Amount.Should().Be(3,
-            "single-arg dispatcher path never registers on the bus");
-    }
-
-    // ── Life-gain doubling ──────────────────────────────────────────────
-
     [Fact]
     public void BoonReflection_DoublesControllersLifeGain_OnBattlefield()
     {

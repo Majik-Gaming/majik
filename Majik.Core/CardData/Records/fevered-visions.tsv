@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fevered Visions	hash	b8d8e291fd59bba3	
+Fevered Visions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Enchantment
+Fevered Visions	1	family:triggered(watched-event;At the beginning of each player's end step^ that player draws a card. If the player is your opponent and has four or more cards in hand^ ~ deals 2 damage to that player.)	At the beginning of each player's end step, that player draws a card. If the player is your opponent and has four or more cards in hand, this enchantment deals 2 damage to that player.
