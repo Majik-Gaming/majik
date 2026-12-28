@@ -282,7 +282,7 @@ public sealed class CharacteristicSetGuardTests
         var observed = filter is ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             ? Read(Select, probePower: 2, sourcePower: 3) | Read(Select, probePower: 3, sourcePower: 3) | Read(Select, probePower: 4, sourcePower: 3)
             : filter is ObjectFilter.IsHistoricObject ? Read(Select, probeSubtype: CardSubtype.Saga, probeType: CardType.Artifact)
-            : filter is ObjectFilter.IsPermanentCard ? Read(Select, probeType: CardType.Artifact)
+            : filter == ObjectFilter.PermanentCard ? Read(Select, probeType: CardType.Artifact)
             : filter is ObjectFilter.GraveyardQuantity ? Read(Select, probeInGraveyard: true)
             : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached, probeIsExiled: filter is ObjectFilter.ExiledWithIt);
         // At strength 2, changing only the type cannot reveal a threshold of 3.

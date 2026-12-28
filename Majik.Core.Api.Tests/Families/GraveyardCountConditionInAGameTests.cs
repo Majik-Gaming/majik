@@ -18,13 +18,18 @@ public sealed class GraveyardCountConditionInAGameTests
     private const string Threshold =
         "Threshold — This creature gets +2/+2 as long as there are seven or more cards in your graveyard.";
 
+    private const string ThresholdYouHave =
+        "This creature gets +2/+2 as long as you have seven or more cards in your graveyard.";
+
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public void TheSeventhCardChangesTheCreatureUntilItLeaves(int seats)
+    [InlineData(2, Threshold)]
+    [InlineData(4, Threshold)]
+    [InlineData(2, ThresholdYouHave)]
+    [InlineData(4, ThresholdYouHave)]
+    public void TheSeventhCardChangesTheCreatureUntilItLeaves(int seats, string line)
     {
         using var game = NewGame(seats);
-        var creature = Creature(game, game.Alice, Threshold);
+        var creature = Creature(game, game.Alice, line);
         for (var i = 0; i < 6; i++) game.Place(game.Alice, "Forest", ZoneType.Graveyard);
         game.Place(game.Bob, "Island", ZoneType.Graveyard);
         StaticBonusProof.Stats(creature).Should().Be((3, 5));

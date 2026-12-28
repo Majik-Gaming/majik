@@ -60,7 +60,7 @@ public sealed class GraveyardCountConditionFamily : INodeFamily<GraveyardCount>
     private static bool UsesAndOr(string words) => words.Contains(" and/or ", StringComparison.Ordinal);
 
     private static Quantity? ReadNoun(string words, bool plural) =>
-        CountNoun.Read(words, plural, andOr: UsesAndOr(words)) is { } count && CountNoun.GraveyardGroup(count) is not null
+        CountNoun.Read(words, plural, andOr: UsesAndOr(words)) is { } count && GraveyardCount.CardsOf(count) is not null
             ? count : null;
 
     public string Render(GraveyardCount node, IRenderer renderer)

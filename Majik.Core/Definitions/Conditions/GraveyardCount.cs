@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -14,6 +15,27 @@ public abstract partial record ConditionDef
     public sealed record GraveyardCount(Quantity Measure, CountComparison Comparison, int Count,
         GraveyardWording Wording = GraveyardWording.There, bool AndOr = false) : ConditionDef
     {
+        public Quantity Measure { get; } = CardsOf(Measure) is { } cards && IsCardGroup(cards.Filter)
+            ? Measure : throw new ArgumentException("A graveyard count needs a group of cards described by owner and type.", nameof(Measure));
+
+        internal ZoneSelector Cards => CardsOf(Measure)!;
+
+        internal static ZoneSelector? CardsOf(Quantity? measure) => measure switch
+        {
+            Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => zone,
+            Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => zone,
+            Quantity.ManaValuesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => zone,
+            _ => null,
+        };
+
+        // Restrict the measure to immutable selector data, with no callbacks or live game objects.
+        private static bool IsCardGroup(ObjectFilter filter) => filter switch
+        {
+            ObjectFilter.AnyObject or ObjectFilter.OwnedByTheController => true,
+            ObjectFilter.And { A: ObjectFilter.OwnedByTheController } owned => ZoneSelector.IsCardNoun(owned.B),
+            _ => ZoneSelector.IsCardNoun(filter),
+        };
+
         internal override bool AsksOnlyPlayers => true;
 
         internal override ObjectFilter AsFilter() => new ObjectFilter.GraveyardQuantity(this);

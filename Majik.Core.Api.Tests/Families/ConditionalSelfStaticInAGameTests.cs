@@ -444,7 +444,7 @@ public sealed class ConditionalSelfStaticInAGameTests
     [Theory]
     [InlineData("As long as you control your commander, creatures you control have flying.")]
     [InlineData("As long as you control your commander, this creature gets +2/+2 and other creatures you control have flying.")]
-    [InlineData("This creature gets +2/+2 as long as you have seven or more cards in your graveyard.")]
+    [InlineData("This creature gets +2/+2 as long as you have exactly seven cards in your graveyard.")]
     [InlineData("As long as its power is 4 or greater, this creature has flying.")]
     [InlineData("As long as you control a creature with flying, this creature gets +2/+2.")]
     [InlineData("As long as you control a snow land, this creature has trample.")]

@@ -43,6 +43,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
         Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types"]);
         return filter switch
         {
+            _ when filter == ObjectFilter.PermanentCard => "ObjectFilter.PermanentCard",
             ObjectFilter.AnyObject => "ObjectFilter.Any",
             ObjectFilter.HasName n => $"ObjectFilter.Named({Self(n.Name)})",
             ObjectFilter.WithAttached w => Filter(w.Attachment) is { } worn ? $"ObjectFilter.HasAttached({worn})" : null,
@@ -52,7 +53,6 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.HasCardType t => $"ObjectFilter.Is(CardType.{t.Type})",
             ObjectFilter.HasCardSubtype t => $"ObjectFilter.Is(CardSubtype.{t.Subtype})",
             ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
-            ObjectFilter.IsPermanentCard => "ObjectFilter.PermanentCard",
             ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
             ObjectFilter.GraveyardArrival g => Using("Majik.Core.Zones", $"new ObjectFilter.GraveyardArrival(ZoneType.{g.Origin})"),
             ObjectFilter.CardManaValue m => $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(m.AtMost)})",

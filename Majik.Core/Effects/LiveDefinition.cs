@@ -124,6 +124,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule)
             && Supports(f.Condition, inAttackRule, liveOnlyConditions),
+        ObjectFilter.GraveyardQuantity count => Supports(count.Condition.Cards.Filter, inAttackRule, liveOnlyConditions),
         ObjectFilter.ControlsGreatest => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
@@ -138,7 +139,7 @@ internal static class LiveDefinition
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
             or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed
             or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown or ObjectFilter.YouHoldTheBlessing
-            or ObjectFilter.NonlandEntriesForYou or ObjectFilter.GraveyardQuantity or ObjectFilter.IsPermanentCard => true,
+            or ObjectFilter.NonlandEntriesForYou => true,
         _ => false,
     };
 
@@ -199,7 +200,6 @@ internal static class LiveDefinition
         // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
         ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players),
         ObjectFilter.GraveyardQuantity count => count.Condition.Meets(scope),
-        ObjectFilter.IsPermanentCard => CurrentCharacteristics.IsPermanentCard(obj),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
         ObjectFilter.GraveyardArrival f => obj is { Zone: ZoneType.Graveyard, Owner.Game: { } game }
             && game.Services.TurnState.WasPutIntoGraveyardThisTurn(obj.Ref, f.Origin),
@@ -380,7 +380,7 @@ internal static class LiveDefinition
         ObjectFilter.Or f => SharingOf(f.A) == Sharing.Whole && SharingOf(f.B) == Sharing.Whole ? Sharing.Whole : Sharing.No,
         ObjectFilter.Not f => SharingOf(f.A) == Sharing.Whole ? Sharing.Whole : Sharing.No,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
-            or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.IsPermanentCard
+            or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
             or ObjectFilter.OwnedByTheController or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow => Sharing.Whole,
         _ => Sharing.No,
     };

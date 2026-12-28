@@ -22,7 +22,7 @@ internal static class GraveyardCountArrangement
     {
         if (condition.Comparison == ConditionDef.CountComparison.None)
         {
-            var group = CountNoun.GraveyardGroup(condition.Measure)!;
+            var group = condition.Cards;
             using var scope = game.Game.EnterScope();
             var scopeForCount = new LiveScope(null, you, null);
             var affected = you.Zones.Graveyard.CardsView.OfType<Card>()

@@ -48,6 +48,7 @@ public abstract record ObjectFilter
         YouControlOne(var filter) => filter.CanProjectMana,
         YouControlSeveral(_, var filter) => filter.CanProjectMana,
         AnyOnTheBattlefield(var filter) => filter.CanProjectMana,
+        GraveyardQuantity count => count.Condition.Cards.CanProjectMana,
         ReadAs(var player, var filter) => player != PlayerRef.DefendingPlayer && filter.CanProjectMana,
         _ => true,
     };
@@ -59,7 +60,15 @@ public abstract record ObjectFilter
     public static ObjectFilter Historic { get; } = new IsHistoricObject();
 
     /// <summary>A card with at least one permanent type (CR 110.4a).</summary>
-    public static ObjectFilter PermanentCard { get; } = new IsPermanentCard();
+    public static ObjectFilter PermanentCard { get; } = PermanentTypes();
+
+    private static ObjectFilter PermanentTypes()
+    {
+        var types = CurrentCharacteristics.PermanentCardTypes;
+        var filter = Is(types[0]);
+        foreach (var type in types[1..]) filter |= Is(type);
+        return filter;
+    }
 
     public static ObjectFilter Is(CardType type) => new HasCardType(type);
 
@@ -363,24 +372,14 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Subtypes;
     }
 
-    internal sealed record IsPermanentCard : ObjectFilter
-    {
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
-        {
-            foreach (var type in CurrentCharacteristics.PermanentCardTypes)
-                if (now.Types.Contains(type)) return true;
-            return false;
-        }
-
-        internal override CharacteristicSet Reads => CharacteristicSet.Types;
-    }
-
     internal sealed record GraveyardQuantity(ConditionDef.GraveyardCount Condition) : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
-            Condition.Matches(Condition.Measure.Evaluate(scope, obj.Ref));
+            (!scope.View.Board.IsManaProjection || Condition.Measure.CanProjectMana(scope.View.Board))
+            && Condition.Matches(Condition.Measure.Evaluate(scope, obj.Ref));
 
-        internal override CharacteristicSet Reads => Condition.Measure.Reads;
+        [DefinitionDerived("The constructor captures the graveyard measure's characteristic reads.")]
+        internal override CharacteristicSet Reads { get; } = Condition?.Measure.Reads ?? CharacteristicSet.None;
     }
 
     internal sealed record IsHistoricObject : ObjectFilter

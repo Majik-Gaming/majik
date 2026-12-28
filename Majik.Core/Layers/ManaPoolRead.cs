@@ -1,3 +1,4 @@
+using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Layers;
@@ -28,6 +29,8 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         ObjectFilter.AnyOnTheBattlefield f => Of(f.Matching),
         ObjectFilter.WithCounters f when f.AtLeast > 1 => Number(f.AtLeast),
         ObjectFilter.ReadAs f => Of(f.Condition),
+        ObjectFilter.GraveyardQuantity f => Of(f.Condition),
+        ConditionDef.GraveyardCount f => Of(f.Measure),
         ObjectFilter.WithAttached f => Of(f.Attachment),
         ObjectFilter.ExiledWithIt f => Of(f.Card),
         ObjectFilter.And f => Of(f.A) + Of(f.B),
@@ -55,6 +58,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         Quantity.GreatestPowerOf q => Of(q.Selector),
         Quantity.GreatestManaValueOf q => Of(q.Selector),
         Quantity.CardTypesOf q => Of(q.Selector),
+        Quantity.ManaValuesOf q => Of(q.Selector),
         Quantity.DistinctOf q => Of(q.Selector),
         Quantity.Constant q => Number(q.Value),
         Quantity.BandedByCounters q => q.Bands.Aggregate(default(ManaPoolRead),

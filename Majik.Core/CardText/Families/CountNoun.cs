@@ -60,14 +60,6 @@ internal static partial class CountNoun
     internal static ZoneSelector? BattlefieldGroup(Quantity? count) =>
         count is Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group } ? group : null;
 
-    internal static ZoneSelector? GraveyardGroup(Quantity count) => count switch
-    {
-        Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => zone,
-        Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => zone,
-        Quantity.ManaValuesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => zone,
-        _ => null,
-    };
-
     private static Quantity? Parse(string words, bool plural, bool asItResolves)
     {
         if (asItResolves && ReadOtherBearer(words, plural ? OtherBearers : OtherBearer, plural) is { } bearer)
@@ -137,7 +129,7 @@ internal static partial class CountNoun
     internal static string? Print(Quantity quantity, bool plural, bool asItResolves = false, bool andOr = false)
     {
         if (quantity == Domain) return DomainWords(plural);
-        if (quantity is Quantity.CardTypesOf or Quantity.ManaValuesOf && GraveyardGroup(quantity) is { } among)
+        if (quantity is Quantity.CardTypesOf or Quantity.ManaValuesOf && ConditionDef.GraveyardCount.CardsOf(quantity) is { } among)
         {
             var distinct = quantity is Quantity.CardTypesOf ? "card types" : "mana values";
             return plural && WhereOf(among.Filter, out var rest) is { } whose && rest is null
@@ -268,9 +260,9 @@ internal static partial class CountNoun
 
     private static string? CardNounWords(ObjectFilter noun, bool andOr) => noun switch
     {
+        _ when noun == ObjectFilter.PermanentCard => "permanent",
         ObjectFilter.Or(ObjectFilter.HasCardType { Type: var first }, ObjectFilter.HasCardType { Type: var second }) =>
             $"{first.ToString().ToLowerInvariant()} {(andOr ? "and/or" : "and")} {second.ToString().ToLowerInvariant()}",
-        ObjectFilter.IsPermanentCard => "permanent",
         ObjectFilter.IsHistoricObject => HistoricNoun.Word,
         ObjectFilter.HasCardType t => t.Type.ToString().ToLowerInvariant(),
         ObjectFilter.HasCardSubtype s => s.Subtype.ToString(),

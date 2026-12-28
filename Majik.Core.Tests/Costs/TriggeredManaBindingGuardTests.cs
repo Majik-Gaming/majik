@@ -157,7 +157,8 @@ public sealed class TriggeredManaBindingGuardTests
     public void EveryExpressionThatCanContainAPoolReaderIsTraversed()
     {
         Type[] expressions = [typeof(Majik.Core.Layers.Quantity), typeof(Majik.Core.Targeting.ObjectFilter), typeof(Majik.Core.Targeting.Selector),
-            typeof(Majik.Core.Layers.LayerPart), typeof(Majik.Core.Layers.PtFormula), typeof(Majik.Core.Layers.ContinuousEffectDef)];
+            typeof(Majik.Core.Layers.LayerPart), typeof(Majik.Core.Layers.PtFormula), typeof(Majik.Core.Layers.ContinuousEffectDef),
+            typeof(Majik.Core.Definitions.ConditionDef.GraveyardCount)];
         bool IsOperand(Type type) => expressions.Any(t => t.IsAssignableFrom(type)) ||
             type.IsGenericType && type.GetGenericArguments().Any(t => expressions.Any(e => e.IsAssignableFrom(t)));
         var composites = typeof(Majik.Core.Layers.Quantity).Assembly.GetTypes().Where(t =>
