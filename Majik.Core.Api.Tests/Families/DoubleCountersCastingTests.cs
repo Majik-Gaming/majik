@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -141,6 +142,45 @@ public sealed class DoubleCountersCastingTests
         await game.ResolveAsync();
 
         Assert.Equal(initial * 2, target.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Fact]
+    public async Task HeuristicBotLeavesBattlewingMysticsAdditionalCostsUnset()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        game.SetTurn(you);
+        game.Place(you, "Island");
+        game.Place(you, "Island");
+        game.Place(you, "Mountain");
+        var card = game.Place(you, "Battlewing Mystic", ZoneType.Hand);
+        var agent = InstallBot(game, client: false);
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+
+        Assert.Same(card, cast.Card);
+        Assert.Null(cast.AdditionalCosts);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsKeepDeepglowSkateOffTheirOwnSiege(bool client)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        game.SetTurn(you);
+        game.Script(you).QueueChoice(_ => [game.Bob]);
+        var siege = await game.EnterAsync(you, new Battle("Siege fixture", "{2}{R}", 5, subtypes: [CardSubtype.Siege]));
+        var creature = (Permanent)game.Place(you, "Grizzly Bears");
+        using (game.Game.EnterScope()) CountersService.Add(creature, CounterType.PlusOnePlusOne);
+        InstallBot(game, client);
+
+        await game.EnterAsync(you, "Deepglow Skate");
+        await game.ResolveAsync();
+
+        Assert.Equal(2, creature.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(5, siege.Counters.Count(CounterType.Defense));
     }
 
     [Theory]

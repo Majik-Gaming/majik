@@ -182,6 +182,37 @@ public sealed class DoubleCountersLifecycleTests
     }
 
     [Fact]
+    public async Task DeepglowSkateAndOrdinaryPlacementUseBothPlayersReplacements()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        var ours = (Permanent)game.Place(you, "Grizzly Bears");
+        var theirs = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var oursComparison = (Permanent)game.Place(you, "Hill Giant");
+        var theirsComparison = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var kind = CounterType.PlusOnePlusOne;
+        using (game.Game.EnterScope())
+            foreach (var permanent in new[] { ours, theirs, oursComparison, theirsComparison })
+                CountersService.Add(permanent, kind, 4);
+
+        await ScenarioKit.PutReplacement(game, you, "Doubling Season");
+        await ScenarioKit.PutReplacement(game, game.Bob, "Vorinclex, Monstrous Raider");
+        using (game.Game.EnterScope())
+            CountersService.AddTogether([oursComparison, theirsComparison], kind, 4, you);
+        game.Script(you).QueueTargets([ours, theirs]);
+        var placements = game.Record<CounterAddedEvent>();
+        await game.EnterAsync(you, "Deepglow Skate");
+        await game.ResolveAsync();
+
+        Assert.Equal(8, ours.Counters.Count(kind));
+        Assert.Equal(6, theirs.Counters.Count(kind));
+        Assert.Equal(oursComparison.Counters.Count(kind), ours.Counters.Count(kind));
+        Assert.Equal(theirsComparison.Counters.Count(kind), theirs.Counters.Count(kind));
+        Assert.Equal(2, placements.Count);
+        Assert.Contains(placements, placed => placed.Target == theirs && placed.CounterType == kind && placed.Amount == 2);
+    }
+
+    [Fact]
     public async Task AKindIntroducedByAReplacementIsNotDoubled()
     {
         using var game = Table.New(deck: ScenarioKit.Library);

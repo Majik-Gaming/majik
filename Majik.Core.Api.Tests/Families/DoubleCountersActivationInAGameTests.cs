@@ -5,10 +5,13 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -38,6 +41,46 @@ public sealed class DoubleCountersActivationInAGameTests
     {
         await Play(name, 2);
         await Play(name, 4);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(false, 4)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(true, 4)]
+    public async Task BothBotsTradeATokenToDoubleFourCounters(bool client, int counters)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var cabinet = (Permanent)game.Place(you, "Arcade Cabinet");
+        var target = (Permanent)game.Place(you, "Grizzly Bears");
+        var fodder = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1, [CardSubtype.Soldier]),
+            you, game.Services.Zones);
+        using (game.Game.EnterScope())
+            CountersService.Add(target, CounterType.PlusOnePlusOne, counters);
+        game.AddMana(you, "CC");
+        var ability = Assert.Single(cabinet.Abilities.OfType<IActivatedAbility>());
+        Assert.Equal(counters == 4, CreatureSacrificeActivationPolicy.WorthActivating(ability, you, game.Players) == true);
+        IPlayerAgent bot = client
+            ? new Majik.Bot.BotPlayerAgent(you, new Majik.Bot.BotConfig("Default", Strategy: "heuristic", RandomSeed: 1))
+            : new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+        if (counters == 4)
+        {
+            var activate = Assert.IsType<PriorityAction.ActivateAbility>(action);
+            Assert.Same(cabinet, activate.Ability.Source);
+            Assert.True(await game.ActAsync(you, activate));
+            await game.ResolveAsync();
+        }
+        else Assert.IsNotType<PriorityAction.ActivateAbility>(action);
+
+        Assert.Equal(counters == 4 ? 8 : counters, target.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(counters != 4, fodder.Zone == ZoneType.Battlefield);
     }
 
     private static async Task Play(string name, int seats)

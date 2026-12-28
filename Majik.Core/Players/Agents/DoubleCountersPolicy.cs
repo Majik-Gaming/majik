@@ -20,6 +20,8 @@ internal static class DoubleCountersPolicy
         if (ability is not ActivatedAbility
             { Definition: ActivatedAbilityDef { Effect: EffectDef.DoubleCounters effect } frame, Source: ICard source })
             return null;
+        if (SacrificeTarget(frame) is not null && ability.Costs.Any(cost => cost is ISacrificeChoiceCost))
+            return null; // The sacrifice trade weighs this doubling with its payment.
         var price = frame.Costs.OfType<CostDef.Mana>().Sum(cost => ManaCost.Parse(cost.Cost).CheapestTotal);
         return Evaluate(effect, new TargetChooser(game.Self, source), game,
             effect.Who is Affected.Target target ? frame.Targets[target.Slot] : null, price);
@@ -36,7 +38,7 @@ internal static class DoubleCountersPolicy
         var kicked = printed.Kicked!;
         var chooser = new TargetChooser(game.Self, source, SourceIsSpell: true);
         var extras = Doublings(kicked.Effect).Except(Doublings(printed.Effect)).ToArray();
-        if (extras.Length == 0) return kicked.Effect is EffectDef.DoubleCounters ? false : null;
+        if (extras.Length == 0) return null;
         if (kicked.Effect is EffectDef.Sequence sequence
             && !sequence.Steps.Where(step => step is not EffectDef.DoubleCounters).SequenceEqual(OtherSteps(printed.Effect)))
             return null;
@@ -112,6 +114,26 @@ internal static class DoubleCountersPolicy
     internal static double WorthCandidates(IEnumerable<object> candidates, int minimum, int maximum, Player self, CounterType? kind) =>
         candidates.Select(candidate => Value(candidate, self, kind)).OrderDescending().Take(maximum)
             .Select((value, index) => index < minimum ? value : Math.Max(0, value)).Sum();
+
+    internal static (EffectDef.DoubleCounters Effect, TargetSpec Spec)? SacrificeTarget(ActivatedAbilityDef frame) =>
+        frame is { Effect: EffectDef.DoubleCounters { Who: Affected.Target { Slot: 0 } } doubling,
+            Targets: [{ Max: 1 } spec] } ? (doubling, spec) : null;
+
+    internal static double BestTargetValue(EffectDef.DoubleCounters doubling, TargetSpec spec, TargetChooser chooser,
+        GameContext game, Predicate<Permanent> sacrificed, out object? aim)
+    {
+        var best = 0.0;
+        aim = null;
+        foreach (var candidate in TargetEvaluator.Candidates(spec, game, chooser))
+        {
+            if (candidate is not Permanent permanent || sacrificed(permanent)) continue;
+            var worth = Value(permanent, game.Self, doubling.Counter);
+            if (worth <= best) continue;
+            best = worth;
+            aim = permanent;
+        }
+        return best;
+    }
 
     internal static double Group(GameContext game, Player self, Affected.Each group, CounterType? kind)
     {
