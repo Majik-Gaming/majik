@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed class PhasingAurasInAGameTests
 {
     internal static bool Selects(CardEntity card) =>

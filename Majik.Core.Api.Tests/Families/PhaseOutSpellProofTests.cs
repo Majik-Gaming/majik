@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed class PhaseOutSpellProofTests
 {
     private const string Family = "line." + InstructionSpellFamily.FamilyName;
