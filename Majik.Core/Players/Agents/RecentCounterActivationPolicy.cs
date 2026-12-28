@@ -5,7 +5,6 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Services;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
@@ -17,8 +16,8 @@ internal static class RecentCounterActivationPolicy
     internal static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame } activation
-            || CountersOf(frame.Effect) is not { Count: > 0 } put || put.Counter != CounterType.PlusOnePlusOne
-            || !ReadsEntries(put.Who, frame)) return true;
+            || frame.Effect.CountersPlaced is not { Count: > 0 } put || put.Counter != CounterType.PlusOnePlusOne
+            || !put.Who.ReadsEntryHistory(frame.Targets)) return true;
         if (!game.Stack.IsEmpty) return false;
 
         var (own, others) = (0, 0);
@@ -31,19 +30,4 @@ internal static class RecentCounterActivationPolicy
         }
         return put.Who is Affected.Each ? own > others : own > 0;
     }
-
-    private static EffectDef.PutCounters? CountersOf(EffectDef effect) => effect switch
-    {
-        EffectDef.PutCounters put => put,
-        EffectDef.Sequence { Steps: [EffectDef.PutCounters put, EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }] }
-            when count.Follows(put) => put,
-        _ => null,
-    };
-
-    private static bool ReadsEntries(Affected who, ActivatedAbilityDef frame) => who switch
-    {
-        Affected.Each { Filter: ZoneSelector { Filter.ReadsEntryHistory: true } } => true,
-        Affected.Target { Slot: 0 } => frame.Targets is [{ Filter: ZoneSelector { Filter.ReadsEntryHistory: true } }],
-        _ => false,
-    };
 }

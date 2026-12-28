@@ -191,4 +191,8 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>Whether resolving the instruction on its source now would change something, for bot activation choices.</summary>
     internal virtual Func<Game.GameContext, object, bool>? WouldChangeSource => null;
+
+    /// <summary>The counter placement this is, with or without a follow-up that counts what it placed, or null: for bot
+    /// activation choices.</summary>
+    internal virtual PutCounters? CountersPlaced => null;
 }
