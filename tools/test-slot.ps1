@@ -59,6 +59,10 @@ default) and a mini dump, unless the caller gives its own --blame-hang options:
 when no test finishes for that long, the project's TestResults folder keeps the
 tests that were running and the dump.
 
+By default direct "dotnet test" and "dotnet vstest" fail if no test runs.
+Discovery and callers that set RunConfiguration.TreatNoTestsAsError keep
+their own behavior. A solution is checked across all its projects.
+
 One solution can start several testhosts. Direct "dotnet test" solution
 runs require -m:1 or its MSBuild equivalent before the run settings separator.
 This applies to explicit solutions and to directories where dotnet selects a solution.
@@ -783,7 +787,8 @@ public static class MajikTestSlotJob
     // processes in this job, and match the entry assembly, not later arguments.
     static bool IsManagedHost(int id, HashSet<string> hosts)
     {
-        using (var search = new ManagementObjectSearcher("SELECT CommandLine FROM Win32_Process WHERE ProcessId=" + id))
+        using (var search = new ManagementObjectSearcher(
+            "SELECT CommandLine FROM Win32_Process WHERE Name='dotnet.exe' AND ProcessId=" + id))
         using (var results = search.Get())
         foreach (ManagementObject result in results)
         using (result)
@@ -1259,13 +1264,12 @@ $valueOptions = @(
     '--test-adapter-path', '-v', '--verbosity'
 )
 
-# Whether a run settings file narrows the run: a filter too long for a command line is written there.
-function Test-SettingsFilter([string] $Path) {
-    if (-not $Path) { return $false }
+function Read-RunConfiguration([string] $Path) {
+    if (-not $Path) { return }
     try {
         [xml]$settings = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop
-        return -not [string]::IsNullOrWhiteSpace($settings.SelectSingleNode('/RunSettings/RunConfiguration/TestCaseFilter').InnerText)
-    } catch { return $false }
+        return $settings.SelectSingleNode('/RunSettings/RunConfiguration')
+    } catch { }
 }
 
 # Refuses a "dotnet test" that may start several testhosts, or runs a whole large
@@ -1275,7 +1279,8 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
     $solution = $false
     $serial = $false
     $parallel = $false
-    $filtered = $false
+    $filter = $null
+    $settingsPath = $null
     $listing = $false
     $targets = @()
     $end = [Array]::IndexOf([object[]]$Arguments, '--')
@@ -1287,16 +1292,10 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
     for ($i = 0; $i -lt $end; $i++) {
         $argument = $Arguments[$i]
         if ($argument -in '-?', '-h', '--help', '/?') { return }
-        if ($argument -eq '--filter' -and $i + 1 -lt $end -and $Arguments[$i + 1]) { $filtered = $true }
-        if ($argument -match '^--filter[:=].') { $filtered = $true; continue }
-        if ($argument -in '-s', '--settings') {
-            if ($i + 1 -lt $end -and (Test-SettingsFilter $Arguments[$i + 1])) { $filtered = $true }
-            $i++; continue
-        }
-        if ($argument -match '^(?:-s|--settings)[:=](.+)$') {
-            if (Test-SettingsFilter $Matches[1]) { $filtered = $true }
-            continue
-        }
+        if ($argument -eq '--filter' -and $i + 1 -lt $end) { $filter = $Arguments[$i + 1] }
+        if ($argument -match '^--filter[:=](.+)$') { $filter = $Matches[1]; continue }
+        if ($argument -in '-s', '--settings' -and $i + 1 -lt $end) { $settingsPath = $Arguments[$i + 1] }
+        if ($argument -match '^(?:-s|--settings)[:=](.+)$') { $settingsPath = $Matches[1]; continue }
         if ($argument -in '-t', '--list-tests') { $listing = $true; continue }
         if ($argument -in $valueOptions) { $i++; continue }
         if ($argument -match '^(?:--?|/)(?:m|maxcpucount)(?::(.*))?$') {
@@ -1332,13 +1331,16 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
         }
     }
 
-    if (($solution -or (-not $explicit -and (Test-SolutionDirectory '.'))) -and (-not $serial -or $parallel)) {
+    $solution = $solution -or (-not $explicit -and (Test-SolutionDirectory '.'))
+    if ($solution -and (-not $serial -or $parallel)) {
         Stop-Usage 'dotnet test on a solution requires -m:1 before -- and no conflicting MSBuild parallelism; or name one test project' 2
     }
 
     if ($listing) { return }
     if (-not $targets) { $targets = @('.') }
-    if (-not $filtered) {
+    $configuration = Read-RunConfiguration $settingsPath
+    if (-not $filter -and $configuration) { $filter = $configuration.SelectSingleNode('TestCaseFilter').InnerText }
+    if ([string]::IsNullOrWhiteSpace($filter)) {
         $suites = @($targets | ForEach-Object { Get-LargeSuite $_ } | Sort-Object -Unique)
         if ($suites) {
             if (-not $FullReason) {
@@ -1348,7 +1350,22 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
             [Console]::Error.WriteLine("test-slot: full run of $($suites -join ', '), reason: $FullReason")
         }
     }
-    return @{ Filtered = $filtered; Target = if (-not $solution -and $targets.Count -eq 1) { $targets[0] } }
+    return @{
+        Filter = $filter
+        Solution = $solution
+        Configuration = $configuration
+        Target = if (-not $solution -and $targets.Count -eq 1) { $targets[0] }
+    }
+}
+
+function Get-VSTestInput([string[]] $Arguments) {
+    $settingsPath = $null
+    foreach ($argument in $Arguments) {
+        if ($argument -eq '--') { break }
+        if ($argument -match '^(?:--?|/)(?:lt|list[\w-]*|h|help|\?)(?::|$)') { return }
+        if ($argument -match '^(?:--?|/)settings:(.+)$') { $settingsPath = $Matches[1] }
+    }
+    return @{ Configuration = (Read-RunConfiguration $settingsPath) }
 }
 
 # Resolve one suite and its effective filter. Only ordinary VSTest options
@@ -1456,12 +1473,16 @@ if ($build) {
 
 $dotnetTest = $false
 $testInput = $null
+$runInput = $null
 if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
     $verbAt = Get-DotnetVerbIndex $rest
     $dotnetTest = $verbAt -ge 0 -and $rest[$verbAt] -eq 'test'
     if ($dotnetTest) {
         $testArguments = @($rest | Select-Object -Skip ($verbAt + 1))
         $testInput = Assert-TestArguments $testArguments $fullReason
+        $runInput = $testInput
+    } elseif ($verbAt -ge 0 -and $rest[$verbAt] -eq 'vstest') {
+        $runInput = Get-VSTestInput @($rest | Select-Object -Skip ($verbAt + 1))
     }
 }
 
@@ -1498,7 +1519,7 @@ function Get-Category {
 }
 
 function Test-Filtered {
-    if ($testInput.Filtered -or $rest -contains '--guards-held') { return $true }
+    if ($testInput.Filter -or $rest -contains '--guards-held') { return $true }
     foreach ($argument in $rest) {
         if ($argument -eq '--') { break }
         if ($argument -match '^(--|/)(filter|testcasefilter)([:=]|$)') { return $true }
@@ -1592,15 +1613,64 @@ if ([IO.Path]::GetExtension($command.Source) -eq '.sh') {
 
 # A hang in "dotnet test" leaves evidence, before the limit stops the run.
 $passed = $rest
-if (-not $gitBash -and $dotnetTest -and -not @($rest -like '--blame-hang*')) {
+$at = [Array]::IndexOf([object[]]$rest, '--')
+$aggregate = $false
+if ($runInput -and -not ($at -ge 0 -and
+        @($rest | Select-Object -Skip ($at + 1)) -match '^RunConfiguration\.TreatNoTestsAsError\s*=') -and
+        -not ($runInput.Configuration -and $runInput.Configuration.SelectSingleNode('TreatNoTestsAsError'))) {
+    if ($runInput.Solution) {
+        # The SDK runs VSTest separately for each project in a solution.
+        $aggregate = $true
+    } else {
+        if ($at -lt 0) { $passed += '--' }
+        $passed += 'RunConfiguration.TreatNoTestsAsError=true'
+    }
+}
+if ($dotnetTest -and $testInput -and -not @($rest -like '--blame-hang*')) {
     $hang = [Math]::Max(1, [int][Math]::Floor($limit / 3))
     # Before "--": what follows it is run settings.
-    $at = [Array]::IndexOf([object[]]$rest, '--')
-    if ($at -lt 0) { $at = $rest.Count }
-    $passed = @($rest | Select-Object -First $at) +
+    $at = [Array]::IndexOf([object[]]$passed, '--')
+    if ($at -lt 0) { $at = $passed.Count }
+    $passed = @($passed | Select-Object -First $at) +
         @('--blame-hang', '--blame-hang-timeout', "${hang}s", '--blame-hang-dump-type', 'mini') +
-        @($rest | Select-Object -Skip $at)
+        @($passed | Select-Object -Skip $at)
 }
+
+# Runs a program, passing its stdout on line by line, so that the caller can read
+# it; its stderr stays where it is. Not a PowerShell pipeline: that ends only when
+# every process holding stdout is gone, so a build server or a child a test left
+# would keep the slot until the time limit (#5795).
+function Invoke-Observed([string] $Program, [string[]] $Arguments) {
+    $start = New-Object Diagnostics.ProcessStartInfo $Program
+    # Windows PowerShell 5.1 has no ArgumentList: quote as CommandLineToArgvW reads.
+    $start.Arguments = @($Arguments | ForEach-Object {
+        if ($_ -and $_ -notmatch '[\s"]') { $_ }
+        else { '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' }
+    }) -join ' '
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.WorkingDirectory = (Get-Location).ProviderPath
+    $process = [Diagnostics.Process]::Start($start)
+    $read = $process.StandardOutput.ReadLineAsync()
+    $ended = $null
+    $quiet = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        if ($read.Wait(100)) {
+            if ($null -eq $read.Result) { break }
+            $read.Result
+            $read = $process.StandardOutput.ReadLineAsync()
+            $quiet.Restart()
+        }
+        if (-not $process.HasExited) { continue }
+        # What the program wrote before it ended is here at once: the rest is from
+        # what it left behind, which Stop-RunLeftover ends.
+        if (-not $ended) { $ended = [Diagnostics.Stopwatch]::StartNew(); $quiet.Restart() }
+        if ($quiet.Elapsed.TotalSeconds -ge 2 -or $ended.Elapsed.TotalSeconds -ge 30) { break }
+    }
+    $process.WaitForExit()
+    $global:LASTEXITCODE = $process.ExitCode
+}
+
 $slot = $null
 $inJob = $false
 $code = 1
@@ -1712,7 +1782,35 @@ try {
     $PSNativeCommandUseErrorActionPreference = $false
     $global:LASTEXITCODE = 0
     try {
-        if ($command.CommandType -eq 'ExternalScript') {
+        if ($aggregate) {
+            # VSTest's console summaries and the SDK terminal logger report
+            # totals in different formats, both in English here.
+            $language = $env:DOTNET_CLI_UI_LANGUAGE
+            $env:DOTNET_CLI_UI_LANGUAGE = 'en-US'
+            $matched = $false
+            $program = $command.Source
+            $words = $passed
+            if ($command.CommandType -eq 'ExternalScript') {
+                $program = (Get-Process -Id $PID).Path
+                $words = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $command.Source) + $passed
+            }
+            try {
+                Invoke-Observed $program $words | ForEach-Object {
+                    $line = $_ -replace '\x1b\[[0-9;]*m', ''
+                    if ($line -match '^\s*(?:(?:Passed!|Skipped!).*?Total:|Total tests:|Test summary: total:)\s*[1-9][0-9]*\b') {
+                        $matched = $true
+                    }
+                    $_
+                }
+            } finally {
+                $env:DOTNET_CLI_UI_LANGUAGE = $language
+            }
+            if ($global:LASTEXITCODE -eq 0 -and -not $matched) {
+                $selection = if ($testInput.Filter) { " for filter '$($testInput.Filter)'" }
+                [Console]::Error.WriteLine("test-slot: no tests ran in the solution$selection")
+                $global:LASTEXITCODE = 1
+            }
+        } elseif ($command.CommandType -eq 'ExternalScript') {
             # A child shell, so the script's -Name options bind as parameters.
             & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $command.Source @passed
         } elseif ($gitBash) {

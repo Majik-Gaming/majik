@@ -184,11 +184,13 @@ For `Majik.Core.Tests`, `Majik.Core.Api.Tests` and `Majik.Bot.Tests`, a local fi
 
 ### Light runs
 
-A run that starts no `testhost` (the `pr-shepherd` and `pr-refresh` suites, script self-tests) takes `--light` (#6286). Light slots are a second class with their own count (4; `-Slots` or `MAJIK_TEST_SLOTS_LIGHT`), so a light run never leaves fewer slots for `dotnet test`, and both wrappers share them as they share the normal ones. The limit of 3 test runs is unchanged, and `--light` does not get round it:
+A run that starts no test host (the `pr-shepherd` and `pr-refresh` suites, script self-tests) takes `--light` (#6286). Light slots are a second class with their own count (4; `-Slots` or `MAJIK_TEST_SLOTS_LIGHT`), so a light run never leaves fewer slots for `dotnet test`, and both wrappers share them as they share the normal ones. The limit of 3 test runs is unchanged, and `--light` does not get round it:
 
 - the wrapper refuses it (exit 2) for `dotnet test`, `dotnet vstest`, a `VSTest` build target and a shell handed one of those as text;
-- on Windows, a `--light` run is stopped with exit 2 if a process in its own Windows job starts a `testhost` outside a normal slot;
+- on Windows, both wrappers stop a `--light` run with exit 2 when its job starts a test host outside a normal slot, including `testhost.dll` under `dotnet.exe`;
 - a normal call made inside a light run takes a normal slot of its own. A call made inside a normal run, light or not, runs in the slot that run holds.
+
+Both wrappers on Windows fail direct `dotnet test` and `dotnet vstest` runs that execute zero tests across the whole invocation, except for discovery or when the caller sets `RunConfiguration.TreatNoTestsAsError`.
 
 A light run has the same time limit as any other. In Linux GitHub Actions, the bash wrapper checks the command and runs it directly on the runner, as it does for `--guards`. A checkout whose wrapper has no `--light` fails on the option; merge `main` into it.
 
