@@ -109,7 +109,8 @@ internal static partial class OrderedSteps
                 if (!probes.TryGetValue(key, out var probe))
                     probes[key] = probe = ReadStep(words, Grammar.Engine.Start(card), afterYou, reader,
                         AllowsConditional(start, end))?.Step;
-                if (probe is null) continue;
+                if (probe is null || probe is EffectDef.Conditional { Condition: ConditionDef.CountersPutThisWay count }
+                    && !count.Follows(previous)) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count)
                 {

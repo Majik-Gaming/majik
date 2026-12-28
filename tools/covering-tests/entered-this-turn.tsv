@@ -1,5 +1,6 @@
 Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Api.Tests	class	Families.EnteredThisTurnInAGameTests	-	Recent targets and groups use the current permanent
 Majik.Core/Game/TurnState.cs	Majik.Core.Api.Tests	class	Families.EnteredThisTurnInAGameTests	-	Entry incarnations across phasing, turn boundaries, copies and reversal
+Majik.Core/Definitions/Conditions/CountersPutThisWay.cs	Majik.Core.Api.Tests	class	Families.ActivatedCounterFollowUpInAGameTests	-	Counts of placements after replacements and through copied activations
 Majik.Core/CardText/Families/RecentEntrantDrawActivationFamily.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantDrawInAGameTests	-	Draw for the current nontoken entrants
 Majik.Core/CardText/Families/RecentEntryManaFamily.cs	Majik.Core.Api.Tests	class	Families.RecentEntryManaInAGameTests	-	Entry and control as alternatives to activate mana
 Majik.Core/CardText/Families/RecentEntrantPowerManaFamily.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantPowerManaInAGameTests	-	Mana from the greatest current power of recent entrants

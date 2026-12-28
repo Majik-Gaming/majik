@@ -114,6 +114,15 @@ public abstract partial record EffectDef
             }
         }
 
+        internal override Func<Game.GameContext, object, bool>? WouldChangeSource => Steps is
+        [
+            PutCounters { Who: Affected.Each { Filter: Targeting.ZoneSelector
+                { Filter: Targeting.ObjectFilter.And(Targeting.ObjectFilter.And(_, Targeting.ObjectFilter.ControlledByYou),
+                    Targeting.ObjectFilter.EnteredThisTurn) } group } } put,
+            Conditional { Condition: ConditionDef.CountersPutThisWay count },
+        ] && count.Follows(put)
+            ? (game, source) => RecentCounterActivationPolicy.CanImprove(game, source, group, put) : null;
+
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
 
         internal override bool CopiesTriggeringCast
@@ -175,6 +184,15 @@ public abstract partial record EffectDef
             for (var index = 0; index < Steps.Count; index++)
             {
                 var step = Steps[index];
+                if (step is PutCounters put && index + 1 < Steps.Count && Steps[index + 1] is Conditional
+                    { Condition: ConditionDef.CountersPutThisWay counters, Then: var followUp } && counters.Follows(put))
+                {
+                    who = null;
+                    var placed = put.Apply(context, countOnCreatures: true);
+                    if (placed >= counters.Minimum) await followUp.Resolve(context).ConfigureAwait(false);
+                    index++;
+                    continue;
+                }
                 // A new paragraph is another instruction: what its subject names is fixed when it begins (CR 608.2c, 611.2c).
                 if (index > 0 && joins?[index - 1] == StepJoin.Paragraph) who = null;
                 // "Creatures you control with power 2 or less get +1/+1 and gain trample": what one subject names is fixed once for

@@ -199,6 +199,7 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()),
             new ConditionDef.SourceEnteredThisTurn("this land"),
             new ConditionDef.EntryOrControl(new("this land"), new(ObjectFilter.Is(CardType.Land))),
+            new ConditionDef.CountersPutThisWay(CounterType.PlusOnePlusOne, 2),
             ObjectFilter.Historic,
             new ObjectFilter.IsMonstrous(),
             new ObjectFilter.IsSuspected(),

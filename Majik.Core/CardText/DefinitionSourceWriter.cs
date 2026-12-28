@@ -111,6 +111,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.AttackedWithTotalPower c => $"new ConditionDef.AttackedWithTotalPower({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.HasLinkedExiledCards => "new ConditionDef.HasLinkedExiledCards()",
             ConditionDef.SourceWasCastByYou => "new ConditionDef.SourceWasCastByYou()",
+            ConditionDef.CountersPutThisWay counters => Using("Majik.Core.Counters", $"new ConditionDef.CountersPutThisWay("
+                + $"{Families.PutCountersEffectFamily.SourceOf(counters.Kind)}, {DefinitionLiterals.Number(counters.Minimum)})"),
             ConditionDef.SourceEnteredThisTurn entry => $"new ConditionDef.SourceEnteredThisTurn({Self(entry.Subject)}, "
                 + $"{(entry.SpellsOutBattlefield ? "true" : "false")})",
             ConditionDef.EntryOrControl either when Condition(either.Entry) is { } entry && Condition(either.Control) is { } control =>
