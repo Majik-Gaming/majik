@@ -195,7 +195,7 @@ internal static class TableAttacks
             if (mine.Count > 0 && KillsThroughBlocks(opponent, mine, UntappedCreatures(opponent), memo, sent)) continue;
 
             var able = opponent.Zones.Battlefield.GetCards().Creatures()
-                .Where(c => !BlockLegality.DefenderStopsAttack(c)).ToList();
+                .Where(c => OpponentThreat.CanAttackSeat(c, self)).ToList();
             var returned = AttackerPumpForecast.For(opponent)?.Project(able);
             var attackers = able.Where(c => AttackerPumpForecast.UnblockedDamage(c, returned) > 0)
                 .OrderByDescending(c => AttackerPumpForecast.UnblockedDamage(c, returned))

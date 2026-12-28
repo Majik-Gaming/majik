@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -400,8 +401,16 @@ public sealed partial class DecisionChannel : IDecisions
             try
             {
                 var id = Begin(decision, decider, refusals + 1, Game.DeparturePhase.Attempt, limit?.Token ?? ct, out var token);
-                try { answer = await Dispatch(decider, decision, token).ConfigureAwait(false); }
-                finally { Finish(decision, id, ct); }
+                try
+                {
+                    TriggeredAbility.SeatStartedAnswering();
+                    answer = await Dispatch(decider, decision, token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    TriggeredAbility.SeatFinishedAnswering();
+                    Finish(decision, id, ct);
+                }
                 answer = decision.Read(answer);
             }
             catch (UnansweredDecisionException)
@@ -460,8 +469,16 @@ public sealed partial class DecisionChannel : IDecisions
         try
         {
             var id = Begin(decision, decider, attempt, Game.DeparturePhase.Correction, limit?.Token ?? ct, out var token);
-            try { answer = await interactive.Correct(correction, token).ConfigureAwait(false); }
-            finally { Finish(decision, id, ct); }
+            try
+            {
+                TriggeredAbility.SeatStartedAnswering();
+                answer = await interactive.Correct(correction, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                TriggeredAbility.SeatFinishedAnswering();
+                Finish(decision, id, ct);
+            }
             answer = decision.Read(answer);
         }
         catch (DecisionInterrupted interrupted)

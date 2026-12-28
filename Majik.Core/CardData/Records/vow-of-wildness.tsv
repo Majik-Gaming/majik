@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vow of Wildness	hash	6ba33c83c84f1f7a	
+Vow of Wildness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Vow of Wildness	1	family:enchant-creature(creature)	Enchant creature
+Vow of Wildness	2	family:static-attack-protection(Enchanted creature gets +3/+3%2C has trample%2C and can't attack you or planeswalkers you control)	Enchanted creature gets +3/+3, has trample, and can't attack you or planeswalkers you control.

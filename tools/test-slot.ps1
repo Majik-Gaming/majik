@@ -147,7 +147,7 @@ function Get-TypedArgument([object[]] $ScriptArgs) {
 }
 
 # The job object of this run. The wrapper is in it, so everything it starts is.
-function Enter-RunJob([string] $Name) {
+function Enter-RunJob([string] $Name, [bool] $BelowNormal) {
     $references = @([Management.ManagementObjectSearcher].Assembly.Location)
     if ($PSVersionTable.PSEdition -eq 'Core') {
         $references += 'System.Runtime.dll', 'System.Collections.dll', 'System.ComponentModel.Primitives.dll',
@@ -547,6 +547,7 @@ public static class MajikTestSlotJob
 
     static readonly object Gate = new object();
     static IntPtr job;
+    static bool belowNormal;
 
     // The record of this run's wait and run time (test-slot-times.ps1). Each
     // file holds at most MaxLog bytes; there are two.
@@ -651,16 +652,22 @@ public static class MajikTestSlotJob
     {
         var limits = new ExtendedLimits();
         limits.LimitFlags = on ? 0x2000u : 0u;
+        if (belowNormal)
+        {
+            limits.LimitFlags |= 0x20u; // JOB_OBJECT_LIMIT_PRIORITY_CLASS
+            limits.PriorityClass = (uint)ProcessPriorityClass.BelowNormal;
+        }
         if (!SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(limits))) throw new Win32Exception();
     }
 
     // A normal run's job has a name, so that a --light run around it can tell
     // its testhosts from ones that have no slot.
-    public static void Enter(string name)
+    public static void Enter(string name, bool lowerPriority)
     {
         // PowerShell passes a null name as "".
         job = CreateJobObjectW(IntPtr.Zero, String.IsNullOrEmpty(name) ? null : name);
         if (job == IntPtr.Zero) throw new Win32Exception();
+        belowNormal = lowerPriority;
         KillOnClose(true);
         if (!AssignProcessToJobObject(job, Process.GetCurrentProcess().Handle)) throw new Win32Exception();
     }
@@ -956,7 +963,7 @@ public static class MajikTestSlotJob
     }
 }
 '@
-    [MajikTestSlotJob]::Enter($Name)
+    [MajikTestSlotJob]::Enter($Name, $BelowNormal)
 }
 
 # The processes whose death stops the run: the parent, the shells above it, and
@@ -1671,15 +1678,17 @@ function Invoke-Observed([string] $Program, [string[]] $Arguments) {
     $global:LASTEXITCODE = $process.ExitCode
 }
 
+$localRun = -not $env:CI -and $env:GITHUB_ACTIONS -ne 'true'
 $slot = $null
 $inJob = $false
 $code = 1
+$ranBuild = $false
 $finished = $false
 try {
     if (-not $held) {
         # Before waiting: a caller that dies while we wait wants no run.
         $jobName = if (-not $light -and -not $build) { "majik-test-slot-$PID-$([DateTime]::UtcNow.Ticks)" }
-        Enter-RunJob $jobName
+        Enter-RunJob $jobName $localRun
         $inJob = $true
         Watch-Caller
         Start-Record
@@ -1828,6 +1837,7 @@ try {
             & $command.Source @passed
         }
         $code = $global:LASTEXITCODE
+        $ranBuild = $build -and [IO.Path]::GetFileName($command.Source) -eq 'dotnet.exe'
         # Git Bash reports death by signal n as n * 256, which a calling Git
         # Bash reads as 0: exit 128+n, as bash itself does.
         if ($gitBash -and $code -gt 255 -and -not ($code -band 0xFF)) { $code = 128 + ($code -shr 8) }
@@ -1849,6 +1859,18 @@ try {
         # An empty slot file means "released"; see Get-OrphanedCommand.
         $slot.SetLength(0)
         $slot.Dispose()
+    }
+    # A finished build has its exit code already. Collection takes no slot.
+    if ($localRun -and $ranBuild) {
+        try {
+            & {
+                $ErrorActionPreference = 'Stop'
+                . (Join-Path $PSScriptRoot 'test-slot-compiler.ps1')
+                Limit-CompilerMemory $rest
+            }
+        } catch {
+            [Console]::Error.WriteLine('test-slot: compiler memory cleanup unavailable')
+        }
     }
     # Reading TRX and publishing the table happen after the slot is free.
     if ($reportPath) {
