@@ -184,7 +184,7 @@ public static class ResolutionPayment
                     question with { Reason = DecisionReason.X, Prompt = $"How much {pip} will you pay?" })
                 {
                     Suggested = least,
-                    CanPayAmount = amount => available.CanProceed(Probe(amount)),
+                    CanPayAmount = amount => amount <= least || available.CanProceed(Probe(amount)),
                 }, context.Ct).ConfigureAwait(false);
                 if (amount == 0) return 0;
                 var offer = PaymentOffer.MayPay(payer, ManaCost.OfColor(color, amount), source, benefit, intent);

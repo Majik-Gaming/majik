@@ -170,7 +170,8 @@ public sealed partial class ManaPaymentResolver
             optionsPerSource.Add(activatable);
         }
 
-        var assigned = FindPayment(payer.ManaPool, optionsPerSource, matchCost, spend, everySource: true, reservedLife: reservedLife);
+        var assigned = FindPayment(payer.ManaPool, optionsPerSource, matchCost, spend, everySource: true, out _,
+            reservedLife: reservedLife, namedSources: true);
         // #4384 — a named source pays with its mana that affects the spell.
         return assigned is null || reservedLife > 0 || NeedsOrderedSearch(optionsPerSource, spend)
             ? assigned : PreferRiderAbilities(payer, matchCost, optionsPerSource, spend, assigned);

@@ -17,18 +17,21 @@ namespace Majik.Core.Api.Tests;
 public sealed class InterruptedManaPaymentInAGameTests
 {
     [Theory]
-    [InlineData("activate", "pay")]
-    [InlineData("activate", "cancel")]
-    [InlineData("activate", "impossible")]
-    [InlineData("suspend", "pay")]
-    [InlineData("suspend", "cancel")]
-    [InlineData("suspend", "impossible")]
-    [InlineData("resolve", "pay")]
-    [InlineData("resolve", "cancel")]
-    [InlineData("resolve", "decline")]
-    [InlineData("resolve", "impossible")]
+    [InlineData("activate", "pay", false)]
+    [InlineData("activate", "cancel", false)]
+    [InlineData("activate", "impossible", false)]
+    [InlineData("suspend", "pay", false)]
+    [InlineData("suspend", "cancel", false)]
+    [InlineData("suspend", "impossible", false)]
+    [InlineData("resolve", "pay", false)]
+    [InlineData("resolve", "cancel", false)]
+    [InlineData("resolve", "decline", false)]
+    [InlineData("resolve", "impossible", false)]
+    [InlineData("activate", "pay", true)]
+    [InlineData("suspend", "pay", true)]
+    [InlineData("resolve", "pay", true)]
     [ExpectsContainedFault]
-    public async Task AStoppedSearchLetsTheRemoteSeatPayOrBackOut(string action, string answer)
+    public async Task AStoppedSearchLetsTheRemoteSeatPayOrBackOut(string action, string answer, bool fourSeats)
     {
         using var cap = ManaPaymentResolver.WithStateCap(0);
         var suspend = action == "suspend";
@@ -36,9 +39,9 @@ public sealed class InterruptedManaPaymentInAGameTests
         var outlet = suspend ? "Phyrexian Altar" : "Phyrexian Tower";
         var possible = answer != "impossible";
         var hostName = action == "resolve" ? "Ornithopter" : "Wastes";
-        var table = LiveTable.Create(
-            new Seat(Hand: suspend ? ["Rift Bolt"] : [],
-                Battlefield: possible ? [hostName, outlet, "Grizzly Bears"] : [hostName]), new Seat());
+        var alice = new Seat(Hand: suspend ? ["Rift Bolt"] : [],
+            Battlefield: possible ? [hostName, outlet, "Grizzly Bears"] : [hostName]);
+        var table = fourSeats ? LiveTable.Create(alice, new Seat(), new Seat(), new Seat()) : LiveTable.Create(alice, new Seat());
         using var facade = table.Facade;
         var host = (Permanent)table.In(table.Alice, ZoneType.Battlefield, hostName);
         var bolt = suspend ? (Card)table.In(table.Alice, ZoneType.Hand, "Rift Bolt") : null;
@@ -59,9 +62,9 @@ public sealed class InterruptedManaPaymentInAGameTests
             asked++;
             p.ManaPayment!.AutoPayAvailable.Should().BeFalse();
             if (activation) p.ManaPayment.Abilities!.Should().NotContain(a => a.PermanentId == host.InstanceId);
-            return answer == "cancel" ? new CancelCastCommand() : NameOutput(p, twice: true);
+            return answer == "cancel" ? new CancelCastCommand() : new ChooseManaCommand([source!.InstanceId, source.InstanceId]);
         };
-        table.ManaAnswerAfterRefusal = p => NameOutput(p, twice: false);
+        table.ManaAnswerAfterRefusal = _ => new ChooseManaCommand([source!.InstanceId]);
         await table.RunAsync(p =>
         {
             if (sent || !table.AliceTurn || !table.IsMain) return null;
@@ -97,13 +100,6 @@ public sealed class InterruptedManaPaymentInAGameTests
         host.IsTapped.Should().Be(activation && paid);
         table.Alice.ManaPool.Total.Should().Be(0);
 
-        ChooseManaCommand NameOutput(PromptDto prompt, bool twice)
-        {
-            var output = prompt.ManaPayment!.Abilities!.Single(a =>
-                a.PermanentId == source!.InstanceId && a.Produces == (suspend ? "{R}" : "{B}{B}"));
-            var use = new ManaAbilityUseDto(output.PermanentId, output.Ability);
-            return new ChooseManaCommand([], Plan: new PaymentPlanDto(twice ? [use, use] : [use]));
-        }
     }
 
     private sealed class ProbeEffect(Player payer, bool optional, Action paid) : IEffect

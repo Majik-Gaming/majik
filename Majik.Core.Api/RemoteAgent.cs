@@ -403,7 +403,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     var life = PhyrexianLifeColors(mp.PhyrexianLifePips)
                         ?? (_pendingPhyrexianPips.Count > 0 ? Array.Empty<Majik.Core.ValueObjects.ManaColor>() : null);
                     problem = request?.CheckSources(sources, life);
-                    answer = request is null || (sources.Count == 0 && life is null)
+                    answer = problem is not null || request is null || (sources.Count == 0 && life is null)
                         ? Majik.Core.Payments.PaymentAnswer.Proposed
                         : request.AnswerFrom(sources, life);
                 }
@@ -1353,7 +1353,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         Judge<int>(asked.Check);
         var label = number is { UseGivenBounds: true, Context.Prompt.Length: > 0 } described
             ? described.Context.Prompt : null;
-        var affordableX = number?.UseGivenBounds == true ? null : AffordableMaxX(ctx, source);
+        var affordableX = number switch
+        {
+            { UseGivenBounds: true } => null,
+            { Max: not null, CanPayAmount: not null } => number.Suggested, // Spell with a hard target-count bound.
+            _ => AffordableMaxX(ctx, source),
+        };
         _pendingPayload = new PromptPayload(MinX: number?.Min ?? 0, MaxX: number?.Max is { } most
             ? Math.Min(most, affordableX ?? most) : affordableX, Label: label);
         try
@@ -1397,19 +1402,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             var mana = new Majik.Core.Payments.ManaAvailability(new Majik.Core.Payments.PaymentContext(_player, Layers));
             var cast = ctx?.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Card, card));
             var spend = Majik.Core.Game.CastSpend.ForChoosingX(card, _player, cast);
-            var stopped = false;
             var largest = Majik.Core.Costs.CostReduction.LargestAffordableX(
-                card, _player, ctx?.AllPlayers, Probe, upTo: mana.Potential,
-                alternative: cast?.Alternative, additional: cast?.Additional, activePlayer: ctx?.ActivePlayer);
+                card, _player, ctx?.AllPlayers, total => mana.CanPayWithAnySource(total, spend, card),
+                upTo: mana.Potential, alternative: cast?.Alternative, additional: cast?.Additional,
+                activePlayer: ctx?.ActivePlayer, out var stopped);
             return stopped ? null : largest ?? 0;
-
-            bool Probe(ManaCost total)
-            {
-                if (stopped) return false; // This maximum will be discarded.
-                var answer = mana.CanPayWithAnySource(total, spend, card);
-                stopped = answer == ManaAffordability.Stopped;
-                return answer == ManaAffordability.Payable;
-            }
         }
         catch (InvalidOperationException)
         {
@@ -1703,7 +1700,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingPayload = new PromptPayload(ManaPayment: new ManaPaymentViewDto(
             request.StackEntryId, request.Source is { } paying ? StateSnapshotter.IdFor(paying, _player) : Guid.Empty,
             request.Source is { } source ? StateSnapshotter.DisplayName(source, _player) : request.Cost.What,
-            cost.ToBraceString(), cost.RemainingAfter(payer.ManaPool.Counts), request.AutoPayAvailable && options.AutoPayUnavailable is null,
+            cost.ToBraceString(), cost.RemainingAfter(payer.ManaPool.Counts), request.AutoPayAvailable && (options.AutoPayUnavailable is null
+                || options.AutoPayUnavailable == Majik.Core.Costs.ManaPaymentResolver.ListIncomplete),
             options.Sources.Select(o => new ManaSourceOptionDto(
                 StateSnapshotter.IdFor(o.Source, _player), StateSnapshotter.DisplayName(o.Source, _player),
                 o.Produces, o.SpendsPermanent, o.CostNote)

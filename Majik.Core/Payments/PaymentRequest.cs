@@ -3,6 +3,7 @@ using Majik.Core.Costs;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using static Majik.Core.Costs.ManaPaymentResolver;
 
 namespace Majik.Core.Payments;
 
@@ -20,9 +21,6 @@ public sealed class PaymentRequest
 
     internal ManaAffordability Affordability => _affordability ??=
         Payment.Availability(Cost, Context, new ManaAvailability(Context), Source);
-
-    private static readonly ManaPaymentProblem SearchStopped = new(ManaPaymentProblemKind.NeedsChoice, [],
-        "Automatic mana search reached its limit. Choose mana abilities to pay by hand.");
 
     /// <param name="cost">The cost to pay.</param>
     /// <param name="context">Who pays, in which game.</param>
@@ -186,7 +184,7 @@ public sealed class PaymentRequest
             && Affordability == ManaAffordability.Stopped) return SearchStopped;
         return RefusalFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer),
             new SourceChoice(sources) { PhyrexianLife = phyrexianLife }, Context.Exclude, Cost.Spend, Context.Search,
-            EmptyAnswerPays, Cost.What);
+            sources.Count == 0 && EmptyAnswerPays, Cost.What);
     }
 
     /// <summary>The plan <paramref name="sources"/> stand for

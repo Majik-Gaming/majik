@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -311,18 +312,29 @@ public static class CostReduction
         IAlternativeCost? alternative = null,
         IReadOnlyList<IAdditionalCost>? additional = null,
         Player? activePlayer = null) =>
-        LargestAffordableX(card, caster, allPlayers, canPay, upTo, alternative, additional, activePlayer, int.MaxValue);
+        LargestAffordableX(card, caster, allPlayers,
+            total => canPay(total) ? ManaAffordability.Payable : ManaAffordability.Impossible,
+            upTo, alternative, additional, activePlayer, out _);
 
+    // Null when the largest payable X has not been established (CR 601.2b, 601.2f).
     internal static int? LargestAffordableX(
-        ICard card, Player caster, IEnumerable<Player>? allPlayers, Func<ManaCost, bool> canPay,
-        int upTo, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, Player? activePlayer, int maximum)
+        ICard card, Player caster, IEnumerable<Player>? allPlayers, Func<ManaCost, ManaAffordability> canPay,
+        int upTo, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, Player? activePlayer,
+        out bool stopped, int maximum = int.MaxValue)
     {
         ArgumentNullException.ThrowIfNull(canPay);
+        stopped = false;
         // CR 601.2f — a cost that reduces the total pays for that much more X.
         if (additional is not null) upTo += additional.OfType<IReducesTotalCost>().Sum(cost => Math.Max(0, cost.ReductionAmount));
         for (var x = Math.Clamp(upTo, 0, maximum); x >= 0; x--)
-            if (IsXAllowed(card, caster, x, alternative)
-                && canPay(TotalCost(card, caster, allPlayers, alternative, additional, xValue: x, activePlayer: activePlayer))) return x;
+        {
+            if (!IsXAllowed(card, caster, x, alternative)) continue;
+            var answer = canPay(TotalCost(card, caster, allPlayers, alternative, additional, xValue: x, activePlayer: activePlayer));
+            if (answer == ManaAffordability.Payable) return x;
+            if (answer != ManaAffordability.Stopped) continue;
+            stopped = true;
+            break;
+        }
         return null;
     }
 

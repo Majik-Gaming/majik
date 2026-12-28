@@ -302,12 +302,13 @@ internal sealed class ManaAvailability
         var start = ManaPaymentState.Start(_payer);
         var splits = cost.PhyrexianSplits().Where(split => split.Count == 0
             || start.CanFinish(spend, 2 * split.Count, _payer.NeverPaysLastLifeForMana)).ToArray();
+        if (splits.Any(split => pool.CanPay(cost.PayPhyrexian(split)))) return ManaAffordability.Payable;
+
         ManaPaymentResolver.OrderedSearchStop interrupted = default;
         for (var i = 0; i < splits.Length; i++)
         {
             var split = splits[i];
             var match = cost.PayPhyrexian(split);
-            if (pool.CanPay(match)) return Answer(cost, true, interrupted);
             var payable = Search(match, spend, options, 2 * split.Count, new(i, splits.Length), out var stop);
             if (stop.Reached)
                 interrupted = new(stop.Reason, interrupted.States + stop.States, interrupted.Work + stop.Work);
@@ -326,6 +327,7 @@ internal sealed class ManaAvailability
     {
         if (stop.Reached) ManaPaymentResolver.ReportOrderedLimit(_payer, cost, stop, payable);
         if (payable) return ManaAffordability.Payable;
+        StoppedAtSearchLimit |= stop.Reached;
         return stop.Reached ? ManaAffordability.Stopped : ManaAffordability.Impossible;
     }
 
@@ -336,10 +338,6 @@ internal sealed class ManaAvailability
     internal bool CanProceed(ManaAffordability result) =>
         result == ManaAffordability.Payable || result == ManaAffordability.Stopped && PaysByHand;
 
-    internal bool CanPayOrAnnounceManually(ManaCost cost, ManaSpendContext spend)
-    {
-        var result = CanPayWithAnySource(cost, spend);
-        StoppedAtSearchLimit |= result == ManaAffordability.Stopped;
-        return CanProceed(result);
-    }
+    internal bool CanPayOrAnnounceManually(ManaCost cost, ManaSpendContext spend) =>
+        CanProceed(CanPayWithAnySource(cost, spend));
 }

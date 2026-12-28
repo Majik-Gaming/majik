@@ -26,7 +26,7 @@ public sealed partial class ManaPaymentResolver
         ManaCost cost, ManaSpendContext? spend, bool everySource, out OrderedSearchStop stop,
         int required = -1, bool manual = false, bool keepLastLife = false, int reservedLife = 0,
         bool anyWitness = false, int stateLimit = int.MaxValue, bool sourcesOnly = false,
-        SearchLimitStatus? limitStatus = null, AvailabilityShare availabilityShare = default)
+        SearchLimitStatus? limitStatus = null, AvailabilityShare availabilityShare = default, bool namedSources = false)
     {
         stop = default;
         // The suffix table is the compact form of the same search when no order
@@ -46,7 +46,7 @@ public sealed partial class ManaPaymentResolver
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
                 out stop, anyWitness, stateLimit: stateLimit, sourcesOnly: sourcesOnly, limitStatus: limitStatus,
-                availabilityShare: availabilityShare);
+                availabilityShare: availabilityShare, namedSources: namedSources);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         var fixedDamage = interleavesDamage ? FixedTriggeredDamage(options, spend, countsDamage) : null;
         var reads = OpeningReadProof(options);
@@ -143,7 +143,7 @@ public sealed partial class ManaPaymentResolver
                     return null;
             }
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
-                out interrupted, anyWitness, fixedDamage, reads, stateLimit, sourcesOnly, status, share);
+                out interrupted, anyWitness, fixedDamage, reads, stateLimit, sourcesOnly, status, share, namedSources);
         }
     }
 
@@ -423,7 +423,7 @@ public sealed partial class ManaPaymentResolver
         bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, out OrderedSearchStop stop,
         bool anyWitness = false, DamageBudget? fixedDamage = null, OpeningReads? openingReads = null,
         int stateLimit = int.MaxValue, bool sourcesOnly = false, SearchLimitStatus? limitStatus = null,
-        AvailabilityShare availabilityShare = default)
+        AvailabilityShare availabilityShare = default, bool namedSources = false)
     {
         stop = default;
         LastSearchStates = 0;
@@ -433,7 +433,8 @@ public sealed partial class ManaPaymentResolver
         var undecided = false;
         void LeaveUndecided() => undecided = true;
         Action leaveUndecided = LeaveUndecided;
-        stateLimit = Math.Min(stateLimit, StateCap.Value ?? int.MaxValue);
+        // A list of named sources has its own bounded question, independent of discovery.
+        if (!namedSources) stateLimit = Math.Min(stateLimit, StateCap.Value ?? int.MaxValue);
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
             return null;
         openingReads ??= OpeningReadProof(options);
@@ -458,7 +459,8 @@ public sealed partial class ManaPaymentResolver
                 : group with { Abilities = [.. group.Abilities.OrderByDescending(ability => ProjectedManaAbility.CountsOf(ability).Total)] })];
 
         var payer = groups[0].Abilities[0].Controller;
-        var orderedLimit = Math.Min(payer.Game?.Options.OrderedManaSearchStateLimit ?? int.MaxValue,
+        var discoveryLimit = namedSources ? int.MaxValue : payer.Game?.Options.OrderedManaSearchStateLimit ?? int.MaxValue;
+        var orderedLimit = Math.Min(discoveryLimit,
             NoGrouping ? int.MaxValue : OrderedStateLimit);
         orderedLimit = availabilityShare.Of(orderedLimit);
         var workLimit = availabilityShare.Of(OrderedWorkLimit);
@@ -759,16 +761,17 @@ public sealed partial class ManaPaymentResolver
             }
             Visit(start);
         }
-        if (exhausted is not null || availabilityShare.IsAvailability && LastSearchStates >= stateLimit)
+        if (exhausted is not null || best is null && LastSearchStates >= stateLimit)
         {
             stop = new(exhausted ?? "state budget", orderedStates, work);
-            if (!availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, best is not null);
             // CR 601.2g-h. A payment found before the limit is legal. Only a
             // cheaper one can have been missed. Without one, ask for any legal
             // payment, as the offer did: that search merges more positions.
             if (best is null && !firstWitness)
                 return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
-                    out stop, anyWitness: true, fixedDamage, openingReads, stateLimit, sourcesOnly, limitStatus);
+                    out stop, anyWitness: true, fixedDamage, openingReads, stateLimit, sourcesOnly, limitStatus,
+                    namedSources: namedSources);
+            if (!availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, best is not null);
             if (best is null)
             {
                 if (limitStatus is not null) limitStatus.Reached = true;
@@ -863,7 +866,7 @@ public sealed partial class ManaPaymentResolver
             if (Stopped() || !CanImprove(path.Count, state)) return;
             var counts = Count(state.Pool);
             var pays = counts.CanPay(cost);
-            if (pays && pending.Values.All(n => n == 0) && state.CanFinish(spend, reservedLife, keepLastLife))
+            if (pays && pending.Values.All(n => n == 0) && state.CanFinish(spend, reservedLife, keepLastLife, leaveUndecided))
             {
                 if (!manual || AllCanHelp()) (best, bestRank) = (path.ToList(), Rank(path.Count, state));
                 return;
@@ -962,7 +965,13 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
                 if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
-                if (MayEnableLaterRead(path[i]) && !CanPayWithout(i, 0, initial) && exhausted is null) continue;
+                if (MayEnableLaterRead(path[i]))
+                {
+                    var unprojected = false;
+                    if (!CanPayWithout(i, 0, initial, () => unprojected = true) && !Stopped() && !unprojected)
+                        continue;
+                    if (unprojected) LeaveUndecided();
+                }
                 return false;
             }
             return true;
@@ -970,17 +979,18 @@ public sealed partial class ManaPaymentResolver
 
         // CR 106.4, 605.3a. A named activation can leave all of its mana floating
         // and still be necessary for another activation's condition or production.
-        bool CanPayWithout(int omitted, int at, ManaPaymentState state)
+        bool CanPayWithout(int omitted, int at, ManaPaymentState state, Action markUndecided)
         {
             if (at == omitted) at++;
             if (at == path.Count)
-                return Count(state.Pool).CanPay(cost) && state.CanFinish(spend, reservedLife, keepLastLife);
+                return Count(state.Pool).CanPay(cost) && state.CanFinish(spend, reservedLife, keepLastLife, markUndecided);
             if (!CanContinue()) return false;
             var step = path[at];
             var objects = (step as ProjectedManaAbility)?.CostObjects;
             foreach (var (_, next) in state.Advance(step, spend, objects: objects, keepLastLife: keepLastLife,
-                         reservedLife: reservedLife, demand: cost.MaximumManaPayment, anySource: true, recomputeOutput: true, canContinue: withinBudget))
-                if (CanPayWithout(omitted, at + 1, next)) return true;
+                         reservedLife: reservedLife, demand: cost.MaximumManaPayment, anySource: true, recomputeOutput: true,
+                         canContinue: withinBudget, undecided: markUndecided))
+                if (CanPayWithout(omitted, at + 1, next, markUndecided)) return true;
             return false;
         }
 
@@ -1125,7 +1135,7 @@ public sealed partial class ManaPaymentResolver
                 && (!ability.TapsAsCost || SummoningSicknessTapGate.CanTapForAbility(ability.Source))
                 && price.Energy <= ability.Controller.EnergyCounters
                 && (price.Life == 0 || price.DamageToController > 0 || Rules.LifePayment.CanPay(ability.Controller, price.Life))
-                && (ability.Source is not Permanent p || ((!ability.TapsAsCost || !p.IsTapped) && p.Zone == Zones.ZoneType.Battlefield));
+                && (ability.Source is not Permanent p || ((!ability.TapsAsCost || !p.IsTapped) && p.IsPresentOnBattlefield));
         try { return ability.CanActivate(); }
         catch (InvalidOperationException) { return false; }
     }
