@@ -27,6 +27,8 @@ Solution: `Majik.sln`.
 |---|---|
 | `Majik.Core` | The engine library: turns, stack, priority, state-based actions, abilities, effects, zones, cards, card data. Embeds the card pool. |
 | `Majik.Core.Api` | The engine's public surface: `GameFacade`, DTOs, prompts, events and commands shared with clients. |
+| `Majik.DefinitionPack` | Card data without code: the proof records, the admission lists and the pack of definitions. Changing one of those files compiles only this project. |
+| `Majik.DefinitionPack.Tool` | The program the build starts to write the pack of definitions. Not shipped. |
 | `Majik.Core.SourceGen` | Roslyn source generator that builds the `[CardName]` to factory dispatch table. |
 | `Majik.Bot` | The game-playing bot (heuristic and search strategies, decision policies, opponent model). `BotSeat` is the one place a bot seat is built. |
 | `Majik.Bot.Probes` | Strength-probe heads and ladder panel used by `Majik.Console probe`. |

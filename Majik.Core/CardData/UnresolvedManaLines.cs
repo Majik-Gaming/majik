@@ -27,7 +27,7 @@ internal static class UnresolvedManaLines
 
     private static Index Load()
     {
-        using var stream = typeof(UnresolvedManaLines).Assembly.GetManifestResourceStream(ResourceName)
+        using var stream = CardDataResources.Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"Missing embedded mana inventory {ResourceName}.");
         using var reader = new StreamReader(stream);
         var rows = new List<Gap>();

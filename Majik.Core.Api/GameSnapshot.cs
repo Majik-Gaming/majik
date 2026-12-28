@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Majik.Core.Game;
+using Majik.Core.CardData;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 
@@ -72,9 +73,10 @@ public sealed record GameSnapshot(
     [JsonConverter(typeof(SaveValueConverter<string?>))]
     public string? EngineBuildId { get; init; }
 
-    /// <summary>Compiler-assigned module IDs cover the rules, embedded pool and replay implementation.</summary>
+    /// <summary>Compiler-assigned module IDs cover the rules, embedded card data and replay implementation.</summary>
     public static string CurrentEngineBuildId { get; } =
-        $"{typeof(Majik.Core.Game.Game).Module.ModuleVersionId:N}/{typeof(GameFacade).Module.ModuleVersionId:N}";
+        $"{typeof(Majik.Core.Game.Game).Module.ModuleVersionId:N}/{typeof(GameFacade).Module.ModuleVersionId:N}/" +
+        $"{CardDataResources.Assembly.ManifestModule.ModuleVersionId:N}";
 
     /// <summary>Read from a two-seat snapshot saved before <see cref="SeatIds"/>;
     /// never written.</summary>

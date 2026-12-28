@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Majik.Core/Definitions/Storage/DefinitionPackWriter.cs" Link="DefinitionPackWriter.cs" />
+  </ItemGroup>
+</Project>
