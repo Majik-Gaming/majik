@@ -17,12 +17,17 @@ public static class DayboundNightbound
     public static bool HasDaybound(Card card) => HasKeyword(card, DayboundKeyword);
     public static bool HasNightbound(Card card) => HasKeyword(card, NightboundKeyword);
 
-    private static bool HasKeyword(Card card, string keyword) =>
-        card is Permanent { IsPresentOnBattlefield: true } permanent
-            // Every check of state-based actions asks this of every permanent, twice.
-            ? permanent.ActiveEffects?.ContainsKeyword(permanent, keyword, null) ?? permanent.HasEffectiveKeyword(keyword)
-            : card.Abilities.OfType<KeywordAbility>()
-                .Any(k => string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase));
+    private static bool HasKeyword(Card card, string keyword)
+    {
+        if (card is Permanent { IsPresentOnBattlefield: true } permanent)
+            return permanent.ActiveEffects?.ContainsKeyword(permanent, keyword, null) ?? permanent.HasEffectiveKeyword(keyword);
+
+        var abilities = card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is KeywordAbility ability && string.Equals(ability.Keyword, keyword, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
 
     public static void OnDayNightChanged(IEnumerable<Card> permanents, DayNightDesignation designation) =>
         Transforming.ForDayNight(permanents.OfType<Permanent>(), designation);
@@ -49,19 +54,54 @@ public static class DayboundNightbound
     // the effective keywords, independently of changes to the designation.
     internal static void Reconcile(Game.Game game, bool designationChanged = false)
     {
-        var permanents = Services.ApnapOrdering.By(game.Players
-            .SelectMany(player => player.Zones.Battlefield.GetCards()).OfType<Permanent>(),
-            card => card.Controller, game.Players, game.Services.Effects.ActivePlayer).ToList();
         var state = game.DayNight;
         if (state.IsNeither)
         {
-            if (permanents.Any(HasDaybound)) state.BecomeDay();
-            else if (permanents.Any(HasNightbound)) state.BecomeNight();
+            SetFirstDesignation(game);
             return;
         }
 
+        if (!designationChanged && !HasFaceToTurn(game, state.Designation)) return;
+
+        var permanents = Services.ApnapOrdering.By(game.Players
+            .SelectMany(player => player.Zones.Battlefield.GetCards()).OfType<Permanent>(),
+            static card => card.Controller, game.Players, game.Services.Effects.ActivePlayer);
         Transforming.ForDayNight(permanents, state.Designation);
         if (designationChanged) game.Services.EventBus.Publish(new DayNightChangedEvent(state.Designation));
+    }
+
+    private static void SetFirstDesignation(Game.Game game)
+    {
+        var nightbound = false;
+        var players = game.Players;
+        for (var seat = 0; seat < players.Count; seat++)
+        {
+            var cards = players[seat].Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Permanent permanent) continue;
+                if (HasDaybound(permanent))
+                {
+                    game.DayNight.BecomeDay();
+                    return;
+                }
+                nightbound = nightbound || HasNightbound(permanent);
+            }
+        }
+        if (nightbound) game.DayNight.BecomeNight();
+    }
+
+    private static bool HasFaceToTurn(Game.Game game, DayNightDesignation designation)
+    {
+        var players = game.Players;
+        for (var seat = 0; seat < players.Count; seat++)
+        {
+            var cards = players[seat].Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Permanent permanent && Transforming.CanTurnForDayNight(permanent, designation))
+                    return true;
+        }
+        return false;
     }
 }
 
