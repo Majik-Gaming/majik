@@ -9,9 +9,9 @@ internal sealed class ConditionDefAnOpponentWasDealtDamageCase : RecordCase<Cond
 
     internal override IEnumerable<object> Different() => [new ConditionDef.AnOpponentWasDealtDamage(5)];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new ConditionDef.AnOpponentWasDealtDamage(0),
-        () => _ = new ConditionDef.AnOpponentWasDealtDamage(-1),
+        Refuse(() => new ConditionDef.AnOpponentWasDealtDamage(0)),
+        Refuse(() => new ConditionDef.AnOpponentWasDealtDamage(-1)),
     ];
 }

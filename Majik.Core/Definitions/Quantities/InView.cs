@@ -11,6 +11,8 @@ public abstract partial record QuantityDef
     /// <summary>A quantity from the current characteristics, read as the instruction resolves (CR 608.2h).</summary>
     internal sealed record InView(Quantity Expression) : QuantityDef
     {
+        internal override Game.DamageDivisionSpec DivideAtAnnouncement(int targetSlot) => new(0, targetSlot) { AnnouncementAmount = Expression };
+
         internal override int Evaluate(EffectContext context) => LiveDefinition.Evaluate(Expression, context.PermanentScope);
 
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);

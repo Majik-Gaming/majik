@@ -12,9 +12,9 @@ internal sealed class MillCase : RecordCase<EffectDef.Mill>
         new EffectDef.Mill(Millers.You, QuantityDef.Of(3)),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.Mill((Millers)9, QuantityDef.Of(1)),
-        () => _ = new EffectDef.Mill(Millers.You, null!),
+        Refuse(() => new EffectDef.Mill((Millers)9, QuantityDef.Of(1))),
+        Refuse(() => new EffectDef.Mill(Millers.You, null!)),
     ];
 }

@@ -26,13 +26,13 @@ internal sealed class EffectDefRestrictCombatCase : RecordCase<EffectDef.Restric
     ];
 
     // A group is judged each time it is asked, which this record does not do (CR 611.2c); the other lists are no printed wording.
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.RestrictCombat(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature))), Seq.Of(CombatRestriction.CannotBlock)),
-        () => _ = new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of<CombatRestriction>()),
-        () => _ = new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotAttack)),
-        () => _ = new EffectDef.RestrictCombat(new Affected.Target(0),
-            Seq.Of(CombatRestriction.CannotBlock, CombatRestriction.CannotAttack)),
-        () => _ = new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBeBlocked), Remains),
+        Refuse(() => new EffectDef.RestrictCombat(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature))), Seq.Of(CombatRestriction.CannotBlock))),
+        Refuse(() => new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of<CombatRestriction>())),
+        Refuse(() => new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotAttack))),
+        Refuse(() => new EffectDef.RestrictCombat(new Affected.Target(0),
+            Seq.Of(CombatRestriction.CannotBlock, CombatRestriction.CannotAttack))),
+        Refuse(() => new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBeBlocked), Remains)),
     ];
 }

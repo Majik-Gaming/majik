@@ -1,4 +1,5 @@
 using Majik.Core.Game;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -45,7 +46,8 @@ public sealed record TimingDef : IDefinitionData
     private static TimingDef YourTurnOnce { get; } = new(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn);
 
     /// <summary>The timing with a condition. Without one it is the shared instance of <see cref="Of(ActivationWindow, ActivationLimit)"/>.</summary>
-    public static TimingDef Of(ActivationWindow window, ActivationLimit limit, ConditionDef? condition, bool conditionFirst = false)
+    [DefinitionConstructor]
+    public static TimingDef Of(ActivationWindow window, ActivationLimit limit, [DefinitionMember(nameof(If))] ConditionDef? condition = null, bool conditionFirst = false)
     {
         if (condition is null) return Of(window, limit);
         if (!Enum.IsDefined(window)) throw new ArgumentOutOfRangeException(nameof(window));

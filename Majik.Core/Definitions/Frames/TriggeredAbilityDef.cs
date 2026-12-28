@@ -14,6 +14,7 @@ using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -712,11 +713,14 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     private readonly EffectDef _effect = null!;
 
+    [DefinitionDerived("The Effect initializer projects the cast mana requirement from the instruction.")]
     internal bool ReadsTriggeringCastManaSpent { get; private init; }
+    [DefinitionDerived("The Effect initializer projects the cast type requirement from the instruction.")]
     internal bool ReadsTriggeringCastTypes { get; private init; }
 
     /// <summary>Whether the effect names the object that granted the ability (CR 201.5a). Only a static ability's grant
     /// can give that object, so no card can print such a frame.</summary>
+    [DefinitionDerived("The constructor checks whether the effect names the granter.")]
     internal bool NamesGranter { get; }
 
     public Seq<TargetSpec> Targets { get; }

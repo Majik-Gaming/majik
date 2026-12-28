@@ -8,9 +8,9 @@ internal sealed class TriggerDefExpendCase : RecordCase<TriggerDef.Expend>
 
     internal override IEnumerable<object> Different() => [new TriggerDef.Expend(5), new TriggerDef.Expend(1)];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new TriggerDef.Expend(0),
-        () => _ = new TriggerDef.Expend(-4),
+        Refuse(() => new TriggerDef.Expend(0)),
+        Refuse(() => new TriggerDef.Expend(-4)),
     ];
 }

@@ -6,6 +6,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.CardData.MDFCs;
 
@@ -300,10 +301,23 @@ public sealed class MdfcFace
 
     internal sealed record PrintedBackSpell : IDefinitionData
     {
-        internal PrintedBackSpell(string name, string cost, IReadOnlyList<CardType> types, IReadOnlyList<CardSubtype> subtypes) =>
-            Face = new(name, ValueObjects.ManaCost.Parse(cost), new Seq<CardType>(types),
-                new Seq<CardSubtype>(subtypes), FaceSelection.Back);
+        internal PrintedBackSpell(string name, string cost, IReadOnlyList<CardType> types, IReadOnlyList<CardSubtype> subtypes)
+            : this(name, ValueObjects.ManaCost.Parse(cost), new Seq<CardType>(types), new Seq<CardSubtype>(subtypes)) { }
 
+        [DefinitionConstructor]
+        private PrintedBackSpell(string name, ValueObjects.ManaCost cost, Seq<CardType> types, Seq<CardSubtype> subtypes) =>
+            Face = new(name, cost, types, subtypes, FaceSelection.Back);
+
+        [DefinitionMember]
+        private string Name => Face.Name;
+        [DefinitionMember]
+        private ValueObjects.ManaCost Cost => Face.ManaCost;
+        [DefinitionMember]
+        private Seq<CardType> Types => (Seq<CardType>)Face.CardTypes;
+        [DefinitionMember]
+        private Seq<CardSubtype> Subtypes => (Seq<CardSubtype>)Face.Subtypes;
+
+        [DefinitionDerived("The constructor assembles the spell face from its name, mana cost and types.")]
         internal SpellFace Face { get; }
     }
 

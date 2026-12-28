@@ -247,7 +247,13 @@ public sealed class DefinitionCaseRegistryTests
 
     private sealed class PlantedRefused(Action construct) : RecordCase<PlantedRecord>
     {
-        internal override IEnumerable<Action> Refused() => [construct];
+        internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => Run())];
+
+        private object Run()
+        {
+            construct();
+            return Make();
+        }
 
         protected override PlantedRecord Make() => new(1);
     }

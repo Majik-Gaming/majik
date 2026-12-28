@@ -1,5 +1,6 @@
 using Majik.Core.Layers;
 using Majik.Core.Rules;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -16,6 +17,7 @@ public sealed record ProtectionGrantDef : AbilityDef
     }
 
     public string Text { get; }
+    [DefinitionDerived("The constructor parses the single protection quality from Text.")]
     public ProtectionQuality Quality { get; }
 
     internal static ProtectionGrantDef? Read(string text) => ReadQuality(text) is { } quality ? new(text, quality) : null;

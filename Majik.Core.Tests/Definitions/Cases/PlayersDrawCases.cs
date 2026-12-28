@@ -13,10 +13,10 @@ internal sealed class DrawersEachCase : RecordCase<Drawers.Each>
 {
     internal override IEnumerable<object> Different() => [new Drawers.Each(DamagedPlayers.Opponents)];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new Drawers.Each(DamagedPlayers.None),
-        () => _ = new Drawers.Each(DamagedPlayers.OpponentsExceptTriggeringPlayer),
+        Refuse(() => new Drawers.Each(DamagedPlayers.None)),
+        Refuse(() => new Drawers.Each(DamagedPlayers.OpponentsExceptTriggeringPlayer)),
     ];
 
     protected override Drawers.Each Make() => new(DamagedPlayers.Each);

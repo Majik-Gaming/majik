@@ -3,6 +3,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -12,6 +13,7 @@ public abstract partial record EffectDef
     /// happens if either has left the battlefield or is no longer a creature (CR 400.7, 701.14b).</summary>
     internal sealed record FightGranter : EffectDef, INamedFight
     {
+        [DefinitionDerived("Every FightGranter has the same granter reference.")]
         private readonly Affected.Granter _granter = new();
 
         internal override BotIntent Intent => BotIntent.Removal;

@@ -5,6 +5,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions.Metadata;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -57,6 +58,8 @@ public sealed class LayerEngineContractTests
         [
             "System.Collections.Immutable", "Majik.Core.Cards", "Majik.Core.Cards.Types", "Majik.Core.Counters",
             "Majik.Core.Players", "Majik.Core.Targeting", "Majik.Core.ValueObjects", "Majik.Core.Zones",
+            // Attributes only, with no schema behavior.
+            "Majik.Core.Definitions.Metadata",
         ];
         var files = Ratchet.Working.Files("Majik.Core/Layers")
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) && !f.Contains("/Legacy/", StringComparison.Ordinal))
@@ -72,6 +75,7 @@ public sealed class LayerEngineContractTests
             // A sibling namespace is visible without a using (Effects.X, Game.Game), so the
             // code itself, comments apart, must not name one either.
             var code = Regex.Replace(text, @"^\s*//.*$", string.Empty, RegexOptions.Multiline);
+            DefinitionStorageReferences(code).Should().BeEmpty($"{file} must not reach the definition schema");
             Regex.Matches(code, @"(?<![\w.])(?:Majik\.Core\.)?(Effects|Game|Services|Events|Simulation|Stack|Rules|Spells|Combat|StateMachine|Domain|CardData|Costs)\.[A-Z]\w*")
                 .Select(m => m.Value)
                 .Should().BeEmpty($"{file} must not reach a service or a game");
@@ -81,6 +85,26 @@ public sealed class LayerEngineContractTests
                 .Should().BeEmpty($"{file} must not name a card, a player or a game object");
         }
     }
+
+    [Fact]
+    public void TheDefinitionMetadataNamespace_ContainsOnlyAttributes()
+    {
+        var marker = typeof(DefinitionDerivedAttribute);
+        marker.Assembly.GetTypes().Where(type => type.Namespace == marker.Namespace)
+            .Should().NotBeEmpty().And.OnlyContain(type => type.IsSealed && typeof(Attribute).IsAssignableFrom(type));
+    }
+
+    [Theory]
+    [InlineData("using Majik.Core.Definitions.Storage;")]
+    [InlineData("using Schema = Majik.Core.Definitions.Storage.DefinitionSchema;")]
+    [InlineData("var schema = global::Majik.Core.Definitions.Storage.DefinitionSchema.Shared;")]
+    [InlineData("var schema = Definitions.Storage.DefinitionSchema.Shared;")]
+    public void TheEngineGuard_FindsPlantedSchemaReferences(string code) =>
+        DefinitionStorageReferences(code).Should().ContainSingle();
+
+    private static IEnumerable<string> DefinitionStorageReferences(string code) =>
+        Regex.Matches(code, @"(?<![\w.])(?:Majik\s*\.\s*Core\s*\.\s*)?Definitions\s*\.\s*Storage\b")
+            .Select(match => match.Value);
 
     /// <summary>No member of the engine's types holds, takes or returns a card, a player, a game
     /// or anything of a service's namespace: what goes in and comes out is values.</summary>

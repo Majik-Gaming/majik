@@ -9,10 +9,10 @@ internal sealed class AffectedTargetGroupCase : RecordCase<Affected.TargetGroup>
     internal override IEnumerable<object> Different() =>
         [new Affected.TargetGroup(Seq.Of(1, 0)), new Affected.TargetGroup(Seq.Of(0, 2))];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new Affected.TargetGroup(Seq.Of(0)),
-        () => _ = new Affected.TargetGroup(Seq.Of(-1, 0)),
-        () => _ = new Affected.TargetGroup(Seq.Of(0, 0)),
+        Refuse(() => new Affected.TargetGroup(Seq.Of(0))),
+        Refuse(() => new Affected.TargetGroup(Seq.Of(-1, 0))),
+        Refuse(() => new Affected.TargetGroup(Seq.Of(0, 0))),
     ];
 }
