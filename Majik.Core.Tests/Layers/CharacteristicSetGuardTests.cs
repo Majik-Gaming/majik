@@ -228,6 +228,8 @@ public sealed class CharacteristicSetGuardTests
         { "tapped", ObjectFilter.Tapped, (int)(CharacteristicSet.None) },
         { "monstrous", ObjectFilter.Monstrous, (int)CharacteristicSet.None },
         { "attacking", ObjectFilter.Attacking, (int)(CharacteristicSet.None) },
+        { "entered this turn", new ObjectFilter.EnteredThisTurn(), (int)CharacteristicSet.None },
+        { "source entered this turn", new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()), (int)CharacteristicSet.None },
         { "attacking alone", new ObjectFilter.IsAttackingAlone(), (int)CharacteristicSet.None },
         { "blocking the source", new ObjectFilter.BlocksSource(), (int)CharacteristicSet.None },
         { "commander", new ObjectFilter.IsCommander(), (int)CharacteristicSet.None },

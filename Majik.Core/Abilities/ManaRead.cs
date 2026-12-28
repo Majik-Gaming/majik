@@ -278,6 +278,7 @@ internal static class ManaRead
         ObjectFilter.Or(var first, var second) => InputsOf(first) | InputsOf(second),
         ObjectFilter.Not(var inner) => InputsOf(inner),
         ObjectFilter.WithAttached(var attachment) => InputsOf(attachment),
+        ObjectFilter.SourceMatches(var condition) => InputsOf(condition),
         ObjectFilter.ExiledWithIt(var card) => InputsOf(card),
         ObjectFilter.YouControlOne(var matching) => InputsOf(matching),
         ObjectFilter.YouControlSeveral(_, var matching) => InputsOf(matching),

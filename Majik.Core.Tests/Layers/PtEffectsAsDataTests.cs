@@ -57,6 +57,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Tapped,
         ObjectFilter.Monstrous,
         ObjectFilter.Attacking,
+        new ObjectFilter.EnteredThisTurn(),
+        new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()),
         new ObjectFilter.Blocking(),
         ObjectFilter.Blocked,
         ObjectFilter.Named("Goblin"),
@@ -135,7 +137,7 @@ public sealed class PtEffectsAsDataTests
     public void EveryFilterAndQuantity_ReadsTheSameFromTheGameAsFromTheView()
     {
         using var game = new TestGame();
-        var elf = game.Place(game.Alice, Creature("Elf", CardSubtype.Elf));
+        var elf = game.Enter(game.Alice, Creature("Elf", CardSubtype.Elf));
         var other = game.Place(game.Alice, Creature("Other Elf", CardSubtype.Elf, power: 1));
         var theirs = game.Place(game.Bob, Creature("Goblin", CardSubtype.Goblin, power: 5));
         theirs.IsMonstrous = true;
@@ -169,6 +171,9 @@ public sealed class PtEffectsAsDataTests
         var legend = (Permanent)game.Place(game.Alice, "Isamaru, Hound of Konda");
         var saga = game.Place(game.Alice, new Enchantment("Saga", "{2}", subtypes: [CardSubtype.Saga]));
         game.Services.Effects.Register(TypeEffects.AddType(theirs, CardType.Artifact));
+        var recent = Selector.Permanents(new ObjectFilter.EnteredThisTurn());
+        var readsEntries = ContinuousEffectDef.Of(recent, new LayerPart.PtModify(new PtFormula(0, 0)));
+        game.Services.Effects.Register(new DefinedStaticEffect(readsEntries, Layer.PT_Modify, source));
         var capture = LegacyBoard.Capture(game.Game);
         var view = capture.Compute();
         GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)

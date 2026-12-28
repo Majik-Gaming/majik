@@ -29,6 +29,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         ObjectFilter.WithCounters f when f.AtLeast > 1 => Number(f.AtLeast),
         ObjectFilter.ReadAs f => Of(f.Condition),
         ObjectFilter.WithAttached f => Of(f.Attachment),
+        ObjectFilter.SourceMatches f => Of(f.Condition),
         ObjectFilter.ExiledWithIt f => Of(f.Card),
         ObjectFilter.And f => Of(f.A) + Of(f.B),
         ObjectFilter.Or f => Of(f.A) + Of(f.B),

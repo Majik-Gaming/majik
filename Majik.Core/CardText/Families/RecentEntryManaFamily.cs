@@ -12,8 +12,8 @@ public sealed class RecentEntryManaFamily : WholeLineFamily, IAbilitySourceWrite
     private const string Prefix = "{T}: Add ";
     private const string Restriction = " Activate only if ";
     private const string Alternative = " or if ";
-    private static readonly TapForManaFamily Tap = new();
-    private static readonly CardEntity Land = new() { TypeLine = "Land" };
+    private readonly TapForManaFamily _tap = new();
+    private readonly CardEntity _land = new() { TypeLine = "Land" };
 
     public RecentEntryManaFamily() : base(FamilyName, "CR 400.7", "CR 602.5", "CR 605.3a")
         => Info = Info with
@@ -34,31 +34,31 @@ public sealed class RecentEntryManaFamily : WholeLineFamily, IAbilitySourceWrite
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         PrintLine(reading) is { } text && ReadFrame(text) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 
-    private static TapManaDef? ReadFrame(string text)
+    private TapManaDef? ReadFrame(string text)
     {
         if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith('.')) return null;
         var at = text.IndexOf(Restriction, StringComparison.Ordinal);
-        if (at < 0 || Tap.Read(null, text[..at]) is not { } reading
-            || Tap.Define(reading) is not [TapManaDef { IsPlainTap: true } tap]) return null;
+        if (at < 0 || _tap.Read(null, text[..at]) is not { } reading
+            || _tap.Define(reading) is not [TapManaDef { IsPlainTap: true } tap]) return null;
 
         var conditions = text[(at + Restriction.Length)..^1].Split(Alternative);
         if (conditions.Length is not (1 or 2)
-            || ConditionPhrases.Condition(conditions[0], Land) is not ConditionDef.SourceEnteredThisTurn entry) return null;
+            || ConditionPhrases.Condition(conditions[0], _land) is not ConditionDef.SourceEnteredThisTurn entry) return null;
         var condition = conditions.Length == 1 ? (ConditionDef)entry
-            : ConditionPhrases.Condition(conditions[1], Land) is ConditionDef.YouControl control
+            : ConditionPhrases.Condition(conditions[1], _land) is ConditionDef.YouControl control
                 ? new ConditionDef.EntryOrControl(entry, control) : null;
         if (condition is null) return null;
         var frame = tap with { ActivationCondition = condition };
         return Words(frame) == text ? frame : null;
     }
 
-    private static string? Words(TapManaDef frame)
+    private string? Words(TapManaDef frame)
     {
         var plain = frame with { ActivationCondition = null };
         if (!plain.IsPlainTap || plain.SacrificeSelf) return null;
         var outputs = frame.Outputs.Select(LineText.Letters).ToArray();
         var options = outputs.SequenceEqual(TapForManaFamily.AnyColor) ? "any color" : string.Join(" or ", outputs);
-        if (Tap.TryRender(new LineReading(Tap.Name, options)) is not { } mana) return null;
+        if (_tap.TryRender(new LineReading(_tap.Name, options)) is not { } mana) return null;
 
         var renderer = Grammar.Engine.Start();
         string Clause(ConditionDef condition) => SliceInfo.Lower(renderer.Render(NodeKind.Condition, condition));
