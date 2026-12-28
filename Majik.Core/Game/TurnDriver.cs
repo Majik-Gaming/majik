@@ -530,6 +530,9 @@ public sealed class TurnDriver
         _controlRegistry?.PlayerLeft(player);
         // CR 800.4a — and that player's next untap step never comes.
         Majik.Core.Effects.UntapStepRestrictions.PlayerLeft(player);
+        // CR 702.26n — roots due on that turn wait for the next untap step that happens.
+        if (UntapPhasing.AnyBattlefieldMayHoldPhasedOutCards(_players))
+            Majik.Core.Effects.UntapStepRestrictions.DepartedTurnPassed(player);
     }
 
     // -----------------------------------------------------------------
@@ -545,20 +548,27 @@ public sealed class TurnDriver
     {
         // Beginning phase (CR 501-504: Untap, Upkeep, Draw).
         SetTurnState(PhaseStateType.TurnBeginning);
-        // CR 502.3-4, 611.2a. A restriction made during this step waits
-        // for the next one, even if it precedes the untap action.
-        var mark = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
-        SetPhase(StepStateType.Untap);
+        var extra = Majik.Core.Effects.UntapStepRestrictions.TakeAdditionalSteps(activePlayer);
+        for (var step = 0; step <= extra; step++)
+        {
+            // CR 500.11, 702.26m. A skipped step doesn't begin or consume returns.
+            if (Majik.Core.Effects.UntapStepRestrictions.SkipStep(activePlayer)) continue;
 
-        // CR 502.2, 732.2. Count the previous active player's spells for
-        // day/night. Zero ends day and at least two end night. This runs
-        // before untap proper (order among untap turn-based actions is
-        // immaterial — none interact). On the very first turn there is no
-        // previous active player, so the snapshot is 0 and the game (still
-        // "neither" until a daybound permanent/effect cares) is unaffected.
-        CheckDayNightUntapTransition();
+            // CR 502.3-4, 611.2a. A restriction made during this step waits
+            // for the next one, even if it precedes the untap action.
+            var mark = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
+            SetPhase(StepStateType.Untap);
+            UntapPhasing.Apply(activePlayer, _players,
+                Majik.Core.Effects.UntapStepRestrictions.TakeDepartedReturnSeats());
+            CheckDayNightUntapTransition();
+            await UntapStep(activePlayer, mark, ct).ConfigureAwait(false);
+        }
 
-        await UntapStep(activePlayer, mark, ct).ConfigureAwait(false);
+        // CR 302.6. Reset for the turn even if the untap step was skipped.
+        // Returned permanents have been continuously controlled while phased out.
+        var present = activePlayer.Zones.Battlefield.CardsView;
+        for (var i = 0; i < present.Count; i++)
+            if (present[i] is Permanent permanent) permanent.ResetTurnState();
 
         await RunBeginningStepsAsync(activePlayer, turnNumber, StepStateType.Upkeep, ct);
     }
@@ -936,14 +946,6 @@ public sealed class TurnDriver
         candidates.AddRange(step.ExtraUntaps());
         Majik.Core.Primitives.Fx.UntapTogether(candidates, _continuousEffects);
         Majik.Core.Effects.UntapStepRestrictions.UntapStepHappened(step);
-
-        foreach (var card in permanents)
-        {
-            // CR 502 — clears summoning sickness, loyalty-once-per-turn,
-            // and any other turn-scoped per-permanent flags. Always runs,
-            // even for permanents whose untap was gated by a skip or cap.
-            card.ResetTurnState();
-        }
 
     }
 

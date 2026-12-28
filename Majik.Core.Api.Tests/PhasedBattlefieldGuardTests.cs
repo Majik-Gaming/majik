@@ -33,7 +33,8 @@ public sealed class PhasedBattlefieldGuardTests
               1. Which permanents are there under the rules? A phased-out one is not (CR 702.26b).
                  Use CardsView, GetCards, Count, ContainsCard or Game.TryGet. Nearly every read is this one.
               2. Which objects does the zone hold? Only what copies the game, takes an action back (CR 734.1),
-                 cleans up (CR 514.2) or removes or exiles objects on departure (CR 702.26k,n, 800.4a,c) asks this.
+                 cleans up (CR 514.2), phases objects in (CR 502.1, 702.26n)
+                 or removes or exiles objects on departure (CR 702.26k,n, 800.4a,c) asks this.
                  Use RetainedCardsView or Game.TryGetRetained, cite the rule there and change the count here.
             """,
             [
@@ -41,6 +42,7 @@ public sealed class PhasedBattlefieldGuardTests
                 ("Majik.Core/Game/Game.Leaving.cs", 2),
                 ("Majik.Core/Game/Proposals/PaidCosts.cs", 3),
                 ("Majik.Core/Game/TurnDriver.cs", 1),
+                ("Majik.Core/Game/UntapPhasing.cs", 1),
                 ("Majik.Core/Simulation/GameStateCloner.cs", 2),
                 ("Majik.Core/Simulation/StandingRegistrations.cs", 2),
                 ("Majik.Core/Zones/IZone.cs", 1),

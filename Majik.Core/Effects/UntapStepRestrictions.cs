@@ -103,6 +103,10 @@ public static class UntapStepRestrictions
         // other player's untap step", CR 502.1 + the printed static).
         // Keyed by source token for per-source removability.
         internal readonly List<(object Token, Permanent Target, Permanent? Source)> ExtraUntaps = new();
+        // CR 500.9, 614.10a: whole steps, distinct from effects on what untaps.
+        internal Dictionary<Guid, (int Skips, int Extras)>? ScheduledSteps;
+        // CR 702.26n: their turns have been passed since the last actual untap step.
+        internal HashSet<Guid>? DepartedReturnSeats;
         internal readonly object Gate = new();
 
         /// <summary>#5824 — a copy of the game untaps as the game does (CR 502.3).</summary>
@@ -122,6 +126,8 @@ public static class UntapStepRestrictions
                 foreach (var (token, subtype, source) in SubtypeSkips) copy.SubtypeSkips.Add((rebinder.Bound(token), subtype, Of(source)));
                 foreach (var cap in CountCaps) copy.CountCaps.Add(rebinder.Bound(cap));
                 foreach (var (token, target, source) in ExtraUntaps) copy.ExtraUntaps.Add((rebinder.Bound(token), rebinder.Bound(target), Of(source)));
+                if (ScheduledSteps is not null) copy.ScheduledSteps = new(ScheduledSteps);
+                if (DepartedReturnSeats is not null) copy.DepartedReturnSeats = new(DepartedReturnSeats);
             }
         }
     }
@@ -161,6 +167,69 @@ public static class UntapStepRestrictions
     private static readonly AmbientRegistryStore<Store> _ambient = new();
 
     private static Store Current => _ambient.Current;
+
+    internal static void SkipNextStep(Player player) => ScheduleStep(player, skips: 1, extras: 0);
+
+    internal static void AddStepAfterNextUntap(Player player) => ScheduleStep(player, skips: 0, extras: 1);
+
+    private static void ScheduleStep(Player player, int skips, int extras)
+    {
+        var store = Current;
+        lock (store.Gate)
+        {
+            var schedule = store.ScheduledSteps ??= [];
+            var pending = schedule.GetValueOrDefault(player.Id);
+            schedule[player.Id] = (pending.Skips + skips, pending.Extras + extras);
+        }
+    }
+
+    internal static int TakeAdditionalSteps(Player player)
+    {
+        var store = Current;
+        if (store.ScheduledSteps is not { } schedule) return 0;
+        lock (store.Gate)
+        {
+            if (!schedule.TryGetValue(player.Id, out var pending)) return 0;
+            SaveSchedule(schedule, player.Id, pending.Skips, 0);
+            return pending.Extras;
+        }
+    }
+
+    internal static bool SkipStep(Player player)
+    {
+        var store = Current;
+        if (store.ScheduledSteps is not { } schedule) return false;
+        lock (store.Gate)
+        {
+            if (!schedule.TryGetValue(player.Id, out var pending) || pending.Skips == 0) return false;
+            SaveSchedule(schedule, player.Id, pending.Skips - 1, pending.Extras);
+            return true;
+        }
+    }
+
+    private static void SaveSchedule(Dictionary<Guid, (int Skips, int Extras)> schedule, Guid seat, int skips, int extras)
+    {
+        if (skips == 0 && extras == 0) schedule.Remove(seat);
+        else schedule[seat] = (skips, extras);
+    }
+
+    internal static void DepartedTurnPassed(Player player)
+    {
+        var store = Current;
+        lock (store.Gate) (store.DepartedReturnSeats ??= []).Add(player.Id);
+    }
+
+    internal static IReadOnlySet<Guid>? TakeDepartedReturnSeats()
+    {
+        var store = Current;
+        if (store.DepartedReturnSeats is null) return null;
+        lock (store.Gate)
+        {
+            var seats = store.DepartedReturnSeats;
+            store.DepartedReturnSeats = null;
+            return seats;
+        }
+    }
 
     /// <summary>
     /// Install a fresh per-game store as the ambient store for the current
@@ -481,6 +550,8 @@ public static class UntapStepRestrictions
             store.SubtypeSkips.Clear();
             store.CountCaps.Clear();
             store.ExtraUntaps.Clear();
+            store.ScheduledSteps?.Clear();
+            store.DepartedReturnSeats = null;
         }
     }
 
@@ -614,6 +685,7 @@ public static class UntapStepRestrictions
         var store = Current;
         lock (store.Gate)
         {
+            store.ScheduledSteps?.Remove(player.Id);
             for (var i = store.NextUntapSkips.Count - 1; i >= 0; i--)
             {
                 if (ReferenceEquals(store.NextUntapSkips[i].Of, player)) store.NextUntapSkips.RemoveAt(i);
