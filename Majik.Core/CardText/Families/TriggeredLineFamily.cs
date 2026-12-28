@@ -22,9 +22,12 @@ namespace Majik.Core.CardText.Families;
 /// that name the source replaced by the mark (CR 201.5) and each comma written "^", since a record's proofs are separated
 /// by commas. The words themselves are <see cref="LineReading.Self"/>. A line that names its source two ways is not read.
 /// </remarks>
-public sealed partial class TriggeredLineFamily : WholeLineFamily
+public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 {
     public const string FamilyName = "triggered";
+
+    // The instruction says whether it reads the linked cards, so a new row needs nothing here (CR 607.2a).
+    bool IReadsExiled.ReadsExiled(LineReading reading) => Frame(reading) is { Effect.ReadsExiled: true };
 
     internal const string Enters = "enters";
     internal const string Dies = "dies";

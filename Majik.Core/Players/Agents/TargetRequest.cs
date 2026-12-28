@@ -113,7 +113,7 @@ public record TargetRequest(
     internal int EstimatedDamage { get; init; }
 
     internal bool IsEquipTarget { get; init; }
-    internal bool EquipRewardsAttacking { get; init; }
+    internal Permanent? AttackRewardingEquipment { get; init; }
 
     /// <summary>The source is not a candidate although the phrase does not say
     /// "another" ("up to one other target creature",
@@ -302,7 +302,8 @@ public record TargetRequest(
         return this with
         {
             Description = $"{name}: {Description}",
-            EquipRewardsAttacking = IsEquipTarget && source is Permanent equipment && AttackRewardPolicy.RewardsEquip(equipment),
+            AttackRewardingEquipment = IsEquipTarget && source is Permanent equipment && AttackRewardPolicy.RewardsEquip(equipment)
+                ? equipment : null,
         };
     }
 }
