@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// request (CR 601.2c). On resolution:
 ///   1. CR 122 — place a single <see cref="CounterType.PlusOnePlusOne"/>
 ///      counter on the target (same placement path as
-///      <see cref="LightOfHopeFactory"/> / <see cref="HeliodSunCrownedFactory"/>).
+///      <see cref="LightOfHopeFactory"/>).
 ///   2. CR 613.1f Layer 6 — grant the target "Lifelink" (CR 702.15) and
 ///      "Indestructible" (CR 702.12) until end of turn, each registered as a
 ///      <see cref="AbilityEffects.GrantUntilEndOfTurn"/> on the target's

@@ -442,6 +442,7 @@ Portable Hole	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTarg
 Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Each player draws X cards.
 Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_EachOpponentLosesOneForYourDraw	Whenever you draw a card, each opponent loses 1 life.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
+Purphoros, God of the Forge	3	each opponent	PurphorosDevotionThreeSeatTests.PurphorosDamagesEveryOpponentWhileHeIsAnEnchantment	Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
 Questing Beast	4	an opponent	ThreeSeatAnOpponentTests.QuestingBeast_DamagesAPlaneswalkerOfTheOpponentItHit	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
 Quiet Contemplation	1	an opponent	ThreeSeatMayPayTests.QuietContemplationOffersBothOpponentsAndHoldsOnlyTheChosenCreature	Whenever you cast a noncreature spell, you may pay {1}. If you do, tap target creature an opponent controls and it doesn't untap during its controller's next untap step.
 Quirion Explorer	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.

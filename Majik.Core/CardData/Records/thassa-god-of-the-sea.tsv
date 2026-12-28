@@ -1,0 +1,7 @@
+card	line	proved by	text
+Thassa, God of the Sea	hash	154fe607e73ada2c	
+Thassa, God of the Sea	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Enchantment Creature — God 5/5
+Thassa, God of the Sea	1	family:indestructible(this)	Indestructible
+Thassa, God of the Sea	2	family:conditional-noncreature(your devotion to blue is less than five)	As long as your devotion to blue is less than five, Thassa isn't a creature.
+Thassa, God of the Sea	3	family:triggered(watched-event;At the beginning of your upkeep^ scry 1.)	At the beginning of your upkeep, scry 1.
+Thassa, God of the Sea	4	family:combat-restriction-this-turn(activated;{1}{U};target creature you control;can't be blocked)	{1}{U}: Target creature you control can't be blocked this turn.

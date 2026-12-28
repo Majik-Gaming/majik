@@ -15,11 +15,16 @@ internal sealed class YourStepEventGame : TriggerEventGame
         ["At the beginning of your upkeep", "At the beginning of your end step", "At the beginning of combat on your turn"];
 
     // The same step of an opponent's turn comes first: the ability does not trigger in it (CR 603.2).
-    internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
         var step = head.EndsWith("upkeep", StringComparison.Ordinal) ? StepStateType.Upkeep
             : head.EndsWith("end step", StringComparison.Ordinal) ? StepStateType.End
             : StepStateType.BeginningOfCombat;
+        return AtStep(game, you, step, watch);
+    }
+
+    internal static async Task AtStep(TestGame game, Player you, StepStateType step, Func<Action<int>> watch)
+    {
         game.SetTurn(game.Players.Last(seat => seat != you));
         await game.BeginStepAsync(step);
         Assert.Equal(0, game.Services.Stack.Count);

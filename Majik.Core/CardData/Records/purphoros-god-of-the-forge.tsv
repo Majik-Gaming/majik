@@ -1,0 +1,7 @@
+card	line	proved by	text
+Purphoros, God of the Forge	hash	49dbce473e65fe51	
+Purphoros, God of the Forge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Enchantment Creature — God 6/5
+Purphoros, God of the Forge	1	family:indestructible(this)	Indestructible
+Purphoros, God of the Forge	2	family:conditional-noncreature(your devotion to red is less than five)	As long as your devotion to red is less than five, Purphoros isn't a creature.
+Purphoros, God of the Forge	3	family:triggered(watched-event;Whenever another creature you control enters^ ~ deals 2 damage to each opponent.)	Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
+Purphoros, God of the Forge	4	family:pump-until-end-of-turn(team;1;0;{2}{R})	{2}{R}: Creatures you control get +1/+0 until end of turn.

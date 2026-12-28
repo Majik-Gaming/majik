@@ -34,8 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   multi-type stamping: the base <see cref="Creature"/> registers
 ///   <see cref="CardType.Creature"/>; the factory additively stamps
 ///   <see cref="CardType.Enchantment"/> via
-///   <see cref="Card.AddCardType"/> (same shape used by
-///   <see cref="HeliodSunCrownedFactory"/>).
+///   <see cref="Card.AddCardType"/>.
 /// - <b>ETB triggered ability</b> (CR 603.6a / CR 701.21):
 ///   <list type="bullet">
 ///     <item>Single 1..1 "target opponent" <see cref="TargetRequest"/>.

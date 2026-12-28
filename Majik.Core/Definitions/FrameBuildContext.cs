@@ -344,13 +344,16 @@ public sealed class FrameBuildContext
         var onItself = ability.Effect.Affects is SourceSelector;
         if (changesType && onItself)
         {
-            if (givesAbilities > 1 || parts.Length != 3 + givesAbilities
+            // CR 205.3d, 613.1d: the source can lose just the creature type, without changing base power or toughness.
+            var losesCreature = parts is
+                [LayerPart.Type { Change: TypeChange.RemoveTypes { Types: [CardType.Creature], Subtypes.IsEmpty: true, Supertypes.IsEmpty: true } }];
+            if (!losesCreature && (givesAbilities > 1 || parts.Length != 3 + givesAbilities
                 || parts is not [LayerPart.Type { Change: TypeChange.RemoveTypes removed },
                     LayerPart.Type { Change: TypeChange.AddTypes given }, ..]
                 || !removed.Types.IsEmpty || !removed.Supertypes.IsEmpty
                 || !removed.Subtypes.SequenceEqual(CreatureTypes.AllSubtypes)
                 || !given.Types.IsEmpty || !given.Supertypes.IsEmpty || !given.Subtypes.All(CreatureTypes.IsCreatureType)
-                || parts.Count(p => p is LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }) != 1)
+                || parts.Count(p => p is LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }) != 1))
                 throw new NotSupportedException(
                     $"{_card.Name}: a static animation of its source replaces its creature types and sets a fixed base power and "
                     + "toughness (CR 205.1a, 613.6).");

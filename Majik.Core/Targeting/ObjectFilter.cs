@@ -877,17 +877,8 @@ public abstract record ObjectFilter
 
         public override int GetHashCode() => HashCode.Combine(Threshold, Colors.IsDefault ? -1 : Colors.Length);
 
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
-        {
-            var devotion = 0;
-            foreach (var index in scope.View.Board.ExistingBattlefield())
-            {
-                var row = scope.View.Row(index);
-                if (row.Controller != scope.You || string.IsNullOrEmpty(row.ManaCost)) continue;
-                devotion += Game.Devotion.Symbols(ManaCost.Parse(row.ManaCost), Colors.AsSpan());
-            }
-            return devotion < Threshold;
-        }
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            Game.Devotion.To(scope, Colors.AsSpan()) < Threshold;
 
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost | CharacteristicSet.Controller;
     }
