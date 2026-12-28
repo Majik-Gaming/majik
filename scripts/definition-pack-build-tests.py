@@ -80,6 +80,8 @@ def fixture(root):
     """, '<Import Project="DefinitionPack.targets" />')
     project(root, "Library", f'<ProjectReference Include="../{LEAF}/{LEAF}.csproj" />')
     write(root / "Library/Reader.cs", f"""using Majik.Core.CardData;
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 public static class Reader
 {{
     public static void Read()
@@ -91,9 +93,17 @@ public static class Reader
             if (name == "{PACK}")
             {{
                 using var reader = new BinaryReader(resource);
-                reader.ReadBytes(8);
-                Console.WriteLine(reader.ReadInt32());
-                Console.WriteLine(Convert.ToBase64String(reader.ReadBytes((int)resource.Length - 12)));
+                var prefix = reader.ReadBytes(20);
+                var checksum = reader.ReadBytes(32);
+                var indexEnd = BinaryPrimitives.ReadInt32LittleEndian(prefix.AsSpan(16));
+                var body = reader.ReadBytes((int)resource.Length - 52);
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                hash.AppendData(prefix);
+                hash.AppendData(body.AsSpan(0, indexEnd - 52));
+                if (!hash.GetHashAndReset().AsSpan().SequenceEqual(checksum))
+                    throw new FormatException("Invalid definition pack index checksum.");
+                Console.WriteLine(BinaryPrimitives.ReadInt32LittleEndian(prefix.AsSpan(8)));
+                Console.WriteLine(Convert.ToBase64String(body));
             }}
             else
             {{
