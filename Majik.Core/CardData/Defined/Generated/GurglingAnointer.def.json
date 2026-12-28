@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "GurglingAnointer", "name": "Gurgling Anointer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "another target creature card with mana value less than or equal to this creature's power from your graveyard",
+          "filter": {"$type": "GraveyardManaValueSelector",
+            "basis": {
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]},
+              "zone": "Graveyard"
+            },
+            "maximum": {"$type": "SourcePower", "printedReference": "this creature"},
+            "inline": true
+          }
+        }]
+      }
+    ]
+  }]}
+}

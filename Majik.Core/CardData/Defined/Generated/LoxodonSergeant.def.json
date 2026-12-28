@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "LoxodonSergeant", "name": "Loxodon Sergeant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou", "NotTheSource"]
+          }}},
+          "keywords": [{"name": "Vigilance"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

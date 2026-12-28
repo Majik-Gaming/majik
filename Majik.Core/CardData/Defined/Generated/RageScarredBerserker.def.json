@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "RageScarredBerserker", "name": "Rage-Scarred Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Minotaur", "Berserker"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

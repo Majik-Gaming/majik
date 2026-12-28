@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Devastation", "name": "Devastation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Land"}
+      ]}
+    }}}}
+  }]}
+}

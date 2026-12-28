@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "DragonlordAtarka", "name": "Dragonlord Atarka",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{G}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 8, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Dragonlord Atarka"},
+        "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 5},
+        "targets": [{
+          "description": "any number of target creatures and/or planeswalkers your opponents control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]},
+            "ControlledByAnOpponent"
+          ]}},
+          "min": 0, "max": 2147483647
+        }]
+      }
+    ]
+  }]}
+}

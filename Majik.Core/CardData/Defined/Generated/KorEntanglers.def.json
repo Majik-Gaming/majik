@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "KorEntanglers", "name": "Kor Entanglers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Kor", "Soldier", "Ally"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Ally"},
+        "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }],
+      "word": "Rally"
+    }]
+  }]}
+}

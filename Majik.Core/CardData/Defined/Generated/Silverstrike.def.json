@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Silverstrike", "name": "Silverstrike",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

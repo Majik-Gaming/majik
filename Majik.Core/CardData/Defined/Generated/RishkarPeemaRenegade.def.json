@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "RishkarPeemaRenegade", "name": "Rishkar, Peema Renegade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "up to two target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 2
+        }]
+      },
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou",
+          {"$type": "WithCounters", "kind": null}
+        ]},
+        "granted": {"outputs": ["{G}"]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ZodiacDog", "name": "Zodiac Dog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "Keyword", "name": "Mountainwalk"}]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WindurstFederationCenter", "name": "Windurst, Federation Center",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]}]
+  }]}
+}

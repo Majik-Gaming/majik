@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SacredFire", "name": "Sacred Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{4}{R}{W}"}]}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

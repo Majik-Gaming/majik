@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ChaosWarp", "name": "Chaos Warp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ShufflePermanentAndReveal", "who": {"slot": 0}},
+      "targets": [{"description": "target permanent"}]
+    }
+  }]}
+}

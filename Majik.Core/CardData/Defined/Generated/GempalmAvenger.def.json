@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "GempalmAvenger", "name": "Gempalm Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}{W}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardSubtype", "subtype": "Soldier"}
+              ]
+            }}},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardSubtype", "subtype": "Soldier"}
+              ]
+            }}},
+            "keywords": [{"name": "First strike"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

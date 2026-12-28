@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ElspethsDevotee", "name": "Elspeth's Devotee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Elspeth, Undaunted Hero"},
+        "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+      },
+      "optional": true
+    }]
+  }]}
+}

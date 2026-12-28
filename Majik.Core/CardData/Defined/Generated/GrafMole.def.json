@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GrafMole", "name": "Graf Mole",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Mole", "Beast"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "Sacrifices", "what": {"$type": "HasCardSubtype", "subtype": "Clue"}},
+      "effect": {"$type": "GainLife", "amount": 3}
+    }]
+  }]}
+}

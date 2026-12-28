@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "OrcSureshot", "name": "Orc Sureshot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Orc", "Archer"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

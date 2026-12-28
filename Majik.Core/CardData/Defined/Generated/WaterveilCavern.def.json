@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WaterveilCavern", "name": "Waterveil Cavern",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"], "holdsSource": true}
+    ]
+  }]}
+}

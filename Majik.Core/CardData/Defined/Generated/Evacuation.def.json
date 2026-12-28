@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Evacuation", "name": "Evacuation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {
+      "$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Creature"}
+    }}}}
+  }]}
+}

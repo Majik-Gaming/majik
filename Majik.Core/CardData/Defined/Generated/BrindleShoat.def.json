@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BrindleShoat", "name": "Brindle Shoat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Boar"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+        "subtypes": ["Boar"], "keywords": []
+      }
+    }]
+  }]}
+}

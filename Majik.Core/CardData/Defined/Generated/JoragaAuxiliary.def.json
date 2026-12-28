@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "JoragaAuxiliary", "name": "Joraga Auxiliary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Elf", "Soldier", "Ally"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}{G}{W}"}],
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "+1/+1"},
+        "count": 1, "isSupport": true
+      },
+      "targets": [{
+        "description": "up to two other target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2,
+        "rules": {"notItsSource": true}
+      }]
+    }]
+  }]}
+}

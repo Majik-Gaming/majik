@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Artillerize", "name": "Artillerize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "PrintedSacrificeDef", "cost": {
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "count": 1, "noun": "an artifact or creature"
+    }}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

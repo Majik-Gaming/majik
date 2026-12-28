@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RazorkinHordecaller", "name": "Razorkin Hordecaller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Clown", "Berserker"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Gremlin"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "GrimStrider", "name": "Grim Strider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "Product",
+          "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+            "zone": "Hand"
+          }},
+          "times": -1
+        },
+        "toughness": {"$type": "Product",
+          "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+            "zone": "Hand"
+          }},
+          "times": -1
+        }
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

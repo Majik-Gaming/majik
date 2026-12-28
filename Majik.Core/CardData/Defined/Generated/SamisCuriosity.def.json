@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SamisCuriosity", "name": "Sami's Curiosity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": 2}},
+      {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Lander"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

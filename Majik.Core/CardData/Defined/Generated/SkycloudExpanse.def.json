@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SkycloudExpanse", "name": "Skycloud Expanse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}{U}"], "price": {"cost": "{1}"}}]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BiliousSkulldweller", "name": "Bilious Skulldweller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Insect"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Toxic", "value": 1}
+    ]
+  }]}
+}

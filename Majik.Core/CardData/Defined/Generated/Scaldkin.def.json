@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Scaldkin", "name": "Scaldkin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{R}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

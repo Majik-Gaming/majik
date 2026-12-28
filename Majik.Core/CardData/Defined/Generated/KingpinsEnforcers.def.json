@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KingpinsEnforcers", "name": "Kingpin's Enforcers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Villain"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "count": 1, "noun": "an artifact or creature"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

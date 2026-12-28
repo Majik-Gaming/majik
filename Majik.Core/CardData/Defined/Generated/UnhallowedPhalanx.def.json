@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "UnhallowedPhalanx", "name": "Unhallowed Phalanx",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Soldier"], "power": 1,
+      "toughness": 13
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

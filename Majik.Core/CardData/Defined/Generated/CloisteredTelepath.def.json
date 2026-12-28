@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CloisteredTelepath", "name": "Cloistered Telepath",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Talosian", "Advisor"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      }
+    ]
+  }]}
+}

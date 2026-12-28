@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GoblinWardriver", "name": "Goblin Wardriver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Battle cry"}]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PiousInterdiction", "name": "Pious Interdiction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 2}},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantAttack", "CantBlock"]
+      }
+    ]
+  }]}
+}

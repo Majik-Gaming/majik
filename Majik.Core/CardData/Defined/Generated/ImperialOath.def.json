@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ImperialOath", "name": "Imperial Oath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 2, "toughness": 2,
+        "colors": ["White"], "subtypes": ["Samurai"], "keywords": ["Vigilance"]
+      }},
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 3}, "join": "Sentence"}
+    ]}}
+  }]}
+}

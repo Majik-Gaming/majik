@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThornOfTheBlackRose", "name": "Thorn of the Black Rose",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Assassin"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": "BecomeMonarch"
+      }
+    ]
+  }]}
+}

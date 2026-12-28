@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WindSail", "name": "Wind Sail",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "one or two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "max": 2
+      }]
+    }
+  }]}
+}

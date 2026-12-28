@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ExpeditionSkulker", "name": "Expedition Skulker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [{"$type": "HasCardSubtype", "subtype": "Rogue"}, "NotTheSource"]
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Deathtouch"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

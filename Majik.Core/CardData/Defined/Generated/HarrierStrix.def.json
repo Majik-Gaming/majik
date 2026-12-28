@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "HarrierStrix", "name": "Harrier Strix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "Discard", "count": 1}
+        ]}
+      }
+    ]
+  }]}
+}

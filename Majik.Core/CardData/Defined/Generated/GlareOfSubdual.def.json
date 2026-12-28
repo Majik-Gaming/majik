@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GlareOfSubdual", "name": "Glare of Subdual",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1}],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

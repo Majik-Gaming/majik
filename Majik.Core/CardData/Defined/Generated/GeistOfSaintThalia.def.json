@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GeistOfSaintThalia", "name": "Geist of Saint Thalia",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Spirit", "Cleric"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}}
+      }
+    ]
+  }]}
+}

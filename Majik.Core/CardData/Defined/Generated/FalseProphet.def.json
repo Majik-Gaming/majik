@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FalseProphet", "name": "False Prophet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Creature"
+      }}}}
+    }]
+  }]}
+}

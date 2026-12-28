@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SinsOfTheFather", "name": "Sins of the Father",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{R}", "types": ["Enchantment"], "subtypes": ["Saga"]},
+    "abilities": [
+      {"$type": "ChapterDef", "chapters": [1],
+        "effect": {"$type": "OpponentsSacrifice", "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": "IsAToken"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      },
+      {"$type": "ChapterDef", "chapters": [2],
+        "effect": {"$type": "CreateCreatureTokens", "count": "Opponents", "power": 2, "toughness": 1,
+          "colors": ["Red"], "subtypes": ["Klingon", "Warrior"], "keywords": ["Haste"],
+          "opponentWording": "BeforeYouCreate"
+        }
+      },
+      {"$type": "ChapterDef", "chapters": [3],
+        "effect": {"$type": "ExileGraveyard", "targetSlot": 0,
+          "then": {"$type": "LoseLife", "who": "EachOpponent",
+            "amount": {"$type": "ExiledGraveyardCount", "filter": "Creature"}
+          }
+        },
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

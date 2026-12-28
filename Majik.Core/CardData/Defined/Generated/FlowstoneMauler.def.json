@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FlowstoneMauler", "name": "Flowstone Mauler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

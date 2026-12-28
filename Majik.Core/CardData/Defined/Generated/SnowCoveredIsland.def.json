@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SnowCoveredIsland", "name": "Snow-Covered Island",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Island"], "supertypes": ["Basic", "Snow"]
+  }}]}
+}

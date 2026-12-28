@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DiscipleOfTheOldWays", "name": "Disciple of the Old Ways",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "First strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ChancellorGorkon", "name": "Chancellor Gorkon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{B}", "types": ["Creature"], "subtypes": ["Klingon", "Noble"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Chancellor Gorkon"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "up to two target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 2
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WorthyKnight", "name": "Worthy Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Subtype", "value": "Knight"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Human"], "keywords": []
+      }
+    }]
+  }]}
+}

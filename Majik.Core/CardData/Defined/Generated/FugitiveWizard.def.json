@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "FugitiveWizard", "name": "Fugitive Wizard",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+  }}]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CanopySpider", "name": "Canopy Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

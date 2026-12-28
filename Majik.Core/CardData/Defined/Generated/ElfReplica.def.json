@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ElfReplica", "name": "Elf Replica",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Elf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{G}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+      }]
+    }]
+  }]}
+}

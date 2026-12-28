@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VoyagerQuickwelder", "name": "Voyager Quickwelder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Artificer"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Type", "value": "Artifact"}
+    }]
+  }]}
+}

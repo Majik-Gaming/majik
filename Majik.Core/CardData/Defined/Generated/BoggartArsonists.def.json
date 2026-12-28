@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BoggartArsonists", "name": "Boggart Arsonists",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Plainswalk"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{R}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Scarecrow or Plains",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Scarecrow"},
+            {"$type": "HasCardSubtype", "subtype": "Plains"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

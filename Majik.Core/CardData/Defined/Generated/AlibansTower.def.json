@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AlibansTower", "name": "Aliban's Tower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 3, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target blocking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "Blocking",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

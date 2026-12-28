@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "YennettCrypticSovereign", "name": "Yennett, Cryptic Sovereign",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}{B}", "types": ["Creature"], "subtypes": ["Sphinx"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Yennett"},
+        "effect": {"$type": "RevealTopCast", "limit": "OddCard", "fallback": "DrawIfNotCast"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FemerefArchers", "name": "Femeref Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Archer"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{
+        "description": "target attacking creature with flying",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}}
+      }]
+    }]
+  }]}
+}

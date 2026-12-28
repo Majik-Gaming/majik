@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PulsatingIllusion", "name": "Pulsating Illusion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Discard", "count": 1}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 4, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+        },
+        "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+      }
+    ]
+  }]}
+}

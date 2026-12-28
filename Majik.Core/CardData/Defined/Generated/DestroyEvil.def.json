@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "DestroyEvil", "name": "Destroy Evil",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target creature with toughness 4 or greater.",
+          "targets": [{
+            "description": "target creature with toughness 4 or greater",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "ToughnessCompared", "value": 4, "atLeast": true}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Firebolt", "name": "Firebolt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{4}{R}"}]}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

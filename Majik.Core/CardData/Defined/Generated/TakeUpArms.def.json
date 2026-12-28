@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TakeUpArms", "name": "Take Up Arms",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Warrior"], "keywords": []
+    }}
+  }]}
+}

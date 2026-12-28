@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "WaxenShapethief", "name": "Waxen Shapethief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "EntersAsCopyDef", "origin": "Waxen Shapethief", "zone": "Battlefield", "from": "You",
+        "anyOf": [{"type": "Artifact"}, {"type": "Creature"}]
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

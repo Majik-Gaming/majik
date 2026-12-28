@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Shackles", "name": "Shackles",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this Aura"}
+      }
+    ]
+  }]}
+}

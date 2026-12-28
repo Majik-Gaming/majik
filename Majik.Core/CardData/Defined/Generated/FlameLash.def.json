@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FlameLash", "name": "Flame Lash",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

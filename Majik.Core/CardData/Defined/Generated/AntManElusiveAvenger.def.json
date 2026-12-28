@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AntManElusiveAvenger", "name": "Ant-Man, Elusive Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue", "Hero"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "HigherPowerThanSource"
+          ]}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Ant-Man"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": "TriggeringCombatDamage", "token": "Treasure"}
+      }
+    ]
+  }]}
+}

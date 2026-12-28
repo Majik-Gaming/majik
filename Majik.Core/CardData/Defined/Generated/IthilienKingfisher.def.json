@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "IthilienKingfisher", "name": "Ithilien Kingfisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "DiesSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

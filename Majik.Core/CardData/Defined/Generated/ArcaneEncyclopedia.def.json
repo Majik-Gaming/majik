@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ArcaneEncyclopedia", "name": "Arcane Encyclopedia",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

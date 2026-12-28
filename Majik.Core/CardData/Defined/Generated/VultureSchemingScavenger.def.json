@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "VultureSchemingScavenger", "name": "Vulture, Scheming Scavenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U/B}", "types": ["Creature"], "subtypes": ["Human", "Artificer", "Villain"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Vulture"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Villain"}, "ControlledByYou", "NotTheSource"]
+          }}},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "BodyDouble", "name": "Body Double",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Body Double", "zone": "Graveyard", "from": "Anyone",
+      "anyOf": [{"type": "Creature"}]
+    }]
+  }]}
+}

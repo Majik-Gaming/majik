@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GroveRumbler", "name": "Grove Rumbler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 2, "toughness": 2,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

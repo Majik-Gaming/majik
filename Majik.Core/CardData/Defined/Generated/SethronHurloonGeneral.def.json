@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "SethronHurloonGeneral", "name": "Sethron, Hurloon General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Minotaur"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "another": true, "orSelf": true, "printedReference": "Sethron"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 3, "colors": ["Red"],
+          "subtypes": ["Minotaur"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B/R}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Minotaur"}, "ControlledByYou"]
+            }}},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Minotaur"}, "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Menace"}, {"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

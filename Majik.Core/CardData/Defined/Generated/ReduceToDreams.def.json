@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ReduceToDreams", "name": "Reduce to Dreams",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {
+      "$type": "ZoneSelector",
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Enchantment"}
+      ]}
+    }}}}
+  }]}
+}

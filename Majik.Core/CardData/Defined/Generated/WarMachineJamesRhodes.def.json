@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "WarMachineJamesRhodes", "name": "War Machine, James Rhodes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W/U}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "War Machine"},
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

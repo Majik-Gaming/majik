@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "VithianRenegades", "name": "Vithian Renegades",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

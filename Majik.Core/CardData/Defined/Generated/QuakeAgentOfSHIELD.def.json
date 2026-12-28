@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "QuakeAgentOfSHIELD", "name": "Quake, Agent of S.H.I.E.L.D.",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Inhuman", "Spy", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }],
+      "word": "Seismic Takedown"
+    }]
+  }]}
+}

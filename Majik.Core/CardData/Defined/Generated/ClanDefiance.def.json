@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "ClanDefiance", "name": "Clan Defiance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 3,
+      "modes": [
+        {
+          "text": "Clan Defiance deals X damage to target creature with flying.",
+          "targets": [{
+            "description": "target creature with flying",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Clan Defiance deals X damage to target creature without flying.",
+          "targets": [{
+            "description": "target creature without flying",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Clan Defiance deals X damage to target player or planeswalker.",
+          "targets": [{"description": "target player or planeswalker"}],
+          "effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

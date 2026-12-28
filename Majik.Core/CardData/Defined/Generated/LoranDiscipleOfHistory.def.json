@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "LoranDiscipleOfHistory", "name": "Loran, Disciple of History",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSupertype", "supertype": "Legendary"}
+        ]},
+        "another": true, "orSelf": true, "printedReference": "Loran"
+      },
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target artifact card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Artifact"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

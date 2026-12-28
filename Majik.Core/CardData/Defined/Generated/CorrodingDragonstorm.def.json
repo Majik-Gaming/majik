@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CorrodingDragonstorm", "name": "Corroding Dragonstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"},
+          {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}, "join": "Sentence"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Dragon"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this enchantment"}
+      }
+    ]
+  }]}
+}

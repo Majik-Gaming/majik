@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "YoshimaruScrappyStray", "name": "Yoshimaru, Scrappy Stray",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Dog"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Yoshimaru"},
+        "effect": {"$type": "Fight", "first": 0, "second": 1},
+        "targets": [
+          {
+            "description": "another target creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}
+          },
+          {
+            "description": "up to one target creature an opponent controls",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByAnOpponent"
+            ]}},
+            "min": 0
+          }
+        ]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}"}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target nonlegendary creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Legendary"}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AvacynsPilgrim", "name": "Avacyn's Pilgrim",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}"]}]
+  }]}
+}

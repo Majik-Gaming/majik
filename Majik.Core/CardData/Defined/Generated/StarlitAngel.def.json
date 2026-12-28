@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "StarlitAngel", "name": "Starlit Angel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

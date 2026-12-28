@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Trailblazer", "name": "Trailblazer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotBeBlocked"]
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

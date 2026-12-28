@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "CrashAndBurn", "name": "Crash and Burn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target Vehicle.",
+          "targets": [{
+            "description": "target Vehicle",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Vehicle"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Crash and Burn deals 6 damage to target creature or planeswalker.",
+          "targets": [{
+            "description": "target creature or planeswalker",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 6, "recipient": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

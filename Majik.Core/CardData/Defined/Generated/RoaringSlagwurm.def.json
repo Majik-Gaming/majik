@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RoaringSlagwurm", "name": "Roaring Slagwurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 6, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Artifact"
+      }}}}
+    }]
+  }]}
+}

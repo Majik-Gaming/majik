@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CavesOfKoilos", "name": "Caves of Koilos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}"], "damageToController": 1}
+    ]
+  }]}
+}

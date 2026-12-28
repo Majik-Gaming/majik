@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ScaldingDevil", "name": "Scalding Devil",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{R}"}],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "target player or planeswalker"}]
+    }]
+  }]}
+}

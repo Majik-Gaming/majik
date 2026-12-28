@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GhostlyPrison", "name": "Ghostly Prison",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "AttackTaxDef", "attackers": null, "planeswalkers": false, "generic": 2}]
+  }]}
+}

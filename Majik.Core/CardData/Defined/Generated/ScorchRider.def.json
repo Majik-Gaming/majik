@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ScorchRider", "name": "Scorch Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{R}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Scorch Rider"}
+      }
+    ]
+  }]}
+}

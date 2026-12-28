@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RenownedWeaver", "name": "Renowned Weaver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{G}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 3, "colors": ["Green"],
+        "subtypes": ["Spider"], "keywords": ["Reach"], "extraTypes": ["Enchantment"]
+      }
+    }]
+  }]}
+}

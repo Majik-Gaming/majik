@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "YoungWolf", "name": "Young Wolf",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Undying"}]
+  }]}
+}

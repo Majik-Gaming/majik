@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RalsReinforcements", "name": "Ral's Reinforcements",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": []
+    }}
+  }]}
+}

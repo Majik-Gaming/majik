@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ViashinoBranchrider", "name": "Viashino Branchrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{G}"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": null,
+        "linkedCardName": "Viashino Branchrider"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

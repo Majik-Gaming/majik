@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "DuskRoseReliquary", "name": "Dusk Rose Reliquary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "PrintedSacrificeDef", "cost": {
+        "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "count": 1, "noun": "an artifact or creature"
+      }},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this artifact"
+        },
+        "targets": [{
+          "description": "target artifact or creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

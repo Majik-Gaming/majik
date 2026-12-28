@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "RedcapRaiders", "name": "Redcap Raiders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "TapPermanents", "noun": "non-Human creature", "count": 1},
+        "then": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    }]
+  }]}
+}

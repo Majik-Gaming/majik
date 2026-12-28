@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MagneticFlux", "name": "Magnetic Flux",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GrantKeywords",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Artifact"},
+        "ControlledByYou"
+      ]}}},
+      "keywords": [{"name": "Flying"}],
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

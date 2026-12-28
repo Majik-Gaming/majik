@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "TrokinHighGuard", "name": "Trokin High Guard",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 3
+  }}]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TurbulentFen", "name": "Turbulent Fen",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Forest"]},
+    "abilities": [{"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled",
+      "whose": "YourOpponents", "count": 8,
+      "filter": {"$type": "HasCardType", "type": "Land"}
+    }}]
+  }]}
+}

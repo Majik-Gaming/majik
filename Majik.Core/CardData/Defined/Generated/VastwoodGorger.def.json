@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "VastwoodGorger", "name": "Vastwood Gorger",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 5, "toughness": 6
+  }}]}
+}

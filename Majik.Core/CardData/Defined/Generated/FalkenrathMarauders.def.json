@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FalkenrathMarauders", "name": "Falkenrath Marauders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }
+      }
+    ]
+  }]}
+}

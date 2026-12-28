@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BorosSwiftblade", "name": "Boros Swiftblade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Double strike"}]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LlanowarCavalry", "name": "Llanowar Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Vigilance"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

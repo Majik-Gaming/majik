@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ExpressiveIteration", "name": "Expressive Iteration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 3,
+      "destinations": ["Hand", "Bottom", "ExileForPlay"]
+    }}
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GoldmeadowHarrier", "name": "Goldmeadow Harrier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target creature"}]
+    }]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "MistvaultBridge", "name": "Mistvault Bridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}
+    ]
+  }]}
+}

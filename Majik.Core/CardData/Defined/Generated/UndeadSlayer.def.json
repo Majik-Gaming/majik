@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "UndeadSlayer", "name": "Undead Slayer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Skeleton, Vampire, or Zombie",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Skeleton"},
+          {"$type": "HasCardSubtype", "subtype": "Vampire"},
+          {"$type": "HasCardSubtype", "subtype": "Zombie"}
+        ]}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ChivalricAlliance", "name": "Chivalric Alliance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks",
+          "with": {"$type": "HasCardType", "type": "Creature"},
+          "atLeast": 2
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White", "Blue"], "subtypes": ["Knight"], "keywords": ["Vigilance"]
+        }
+      }
+    ]
+  }]}
+}

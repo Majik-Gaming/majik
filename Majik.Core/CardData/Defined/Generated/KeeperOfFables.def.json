@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KeeperOfFables", "name": "Keeper of Fables",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourCreaturesHitAPlayer", "creatures": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Human"}}
+      ]}},
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

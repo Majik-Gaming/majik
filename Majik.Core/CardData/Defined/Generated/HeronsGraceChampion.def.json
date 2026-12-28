@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "HeronsGraceChampion", "name": "Heron's Grace Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Human"}, "ControlledByYou", "NotTheSource"]
+            }}},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Human"}, "ControlledByYou", "NotTheSource"]
+            }}},
+            "keywords": [{"name": "Lifelink"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ThrillingEncore", "name": "Thrilling Encore",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ReturnFromGraveyard",
+      "who": {"$type": "AllGraveyardCards", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "GraveyardArrival", "origin": "Battlefield"}
+      ]}},
+      "to": "Battlefield"
+    }}
+  }]}
+}

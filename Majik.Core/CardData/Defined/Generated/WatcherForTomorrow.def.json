@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WatcherForTomorrow", "name": "Watcher for Tomorrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Hideaway", "value": 4},
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef", "when": "LeavesSelf", "effect": "ReturnExiledToHand"}
+    ]
+  }]}
+}

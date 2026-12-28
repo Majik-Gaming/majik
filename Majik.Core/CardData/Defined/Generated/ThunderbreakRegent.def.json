@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ThunderbreakRegent", "name": "Thunderbreak Regent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTarget", "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}},
+        "effect": {"$type": "DealDamage", "amount": 3, "recipient": "TriggeringPlayer",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BrightwoodTracker", "name": "Brightwood Tracker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{G}"}, "TapSelf"],
+      "effect": {"$type": "LookAndTakeToHand", "count": 4, "what": {"$type": "Type", "value": "Creature"}}
+    }]
+  }]}
+}

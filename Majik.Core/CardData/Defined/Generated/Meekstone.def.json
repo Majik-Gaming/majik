@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Meekstone", "name": "Meekstone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "PowerCompared", "value": 3, "atLeast": true}
+      ]}},
+      "changes": ["CantUntapDuringStep"]
+    }]
+  }]}
+}

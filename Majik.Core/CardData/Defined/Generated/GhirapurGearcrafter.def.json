@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GhirapurGearcrafter", "name": "Ghirapur Gearcrafter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

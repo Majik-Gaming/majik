@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Thoughtcast", "name": "Thoughtcast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+        "filter": {"$type": "Type", "value": "Artifact"}
+      },
+      "printedKeyword": "Affinity"
+    }],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

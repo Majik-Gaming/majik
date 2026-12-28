@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AIMSynthoids", "name": "A.I.M. Synthoids",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Villain"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}
+    }]
+  }]}
+}

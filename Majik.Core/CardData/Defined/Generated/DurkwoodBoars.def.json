@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "DurkwoodBoars", "name": "Durkwood Boars",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Boar"], "power": 4, "toughness": 4
+  }}]}
+}

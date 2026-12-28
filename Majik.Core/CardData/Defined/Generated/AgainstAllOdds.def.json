@@ -1,0 +1,50 @@
+{
+  "version": 1, "classKey": "AgainstAllOdds", "name": "Against All Odds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Exile target artifact or creature you control, then return it to the battlefield under its owner's control.",
+          "targets": [{
+            "description": "target artifact or creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Creature"}
+              ]},
+              "ControlledByYou"
+            ]}}
+          }],
+          "effect": {"$type": "ExileThenReturn",
+            "who": {"$type": "Target", "slot": 0},
+            "when": "Now", "under": "Owner"
+          }
+        },
+        {
+          "text": "Return target artifact or creature card with mana value 3 or less from your graveyard to the battlefield.",
+          "targets": [{
+            "description": "target artifact or creature card with mana value 3 or less from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "And", "operands": [
+                  {"$type": "Or", "operands": [
+                    {"$type": "HasCardType", "type": "Artifact"},
+                    {"$type": "HasCardType", "type": "Creature"}
+                  ]},
+                  {"$type": "CardManaValue", "atMost": 3}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "Target", "slot": 0},
+            "to": "Battlefield"
+          }
+        }
+      ]
+    }}
+  }]}
+}

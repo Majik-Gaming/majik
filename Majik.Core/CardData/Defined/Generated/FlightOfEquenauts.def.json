@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FlightOfEquenauts", "name": "Flight of Equenauts",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SentinelSpider", "name": "Sentinel Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

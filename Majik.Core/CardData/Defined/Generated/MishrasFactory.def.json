@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "MishrasFactory", "name": "Mishra's Factory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 2, "subtypes": ["AssemblyWorker"],
+          "colors": [], "keywords": [], "addedTypes": ["Artifact"], "replaceCreatureSubtypes": true,
+          "retainedType": "Land", "durationLast": true
+        }
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target Assembly-Worker creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "AssemblyWorker"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

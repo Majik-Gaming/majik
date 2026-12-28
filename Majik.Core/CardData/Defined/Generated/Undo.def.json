@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Undo", "name": "Undo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

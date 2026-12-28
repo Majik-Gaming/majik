@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Nourish", "name": "Nourish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": 6}}
+  }]}
+}

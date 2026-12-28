@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Exploration", "name": "Exploration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": ["StaticAdditionalLandPlayDef"]
+  }]}
+}

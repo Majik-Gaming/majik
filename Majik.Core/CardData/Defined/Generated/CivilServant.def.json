@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CivilServant", "name": "Civil Servant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Cat", "Citizen"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "TapPermanents", "noun": "Citizen", "count": 1, "excludeSource": true},
+        "then": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Lifelink"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    }]
+  }]}
+}

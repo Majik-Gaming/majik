@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ReturnToDust", "name": "Return to Dust",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile",
+        "who": {"$type": "TargetGroup", "slots": [0, 1]},
+        "mayExileSecondInOwnMain": true
+      },
+      "targets": [
+        {
+          "description": "target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}}
+        },
+        {
+          "description": "up to one other target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}},
+          "min": 0,
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

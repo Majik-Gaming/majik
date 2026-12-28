@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "KraulForagers", "name": "Kraul Foragers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Insect", "Scout"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }}},
+        "multiplier": 1
+      }},
+      "word": "Undergrowth"
+    }]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FaerieSquadron", "name": "Faerie Squadron",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}{U}"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": "Flying",
+        "linkedCardName": "Faerie Squadron"
+      }
+    ]
+  }]}
+}

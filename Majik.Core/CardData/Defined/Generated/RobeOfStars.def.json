@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RobeOfStars", "name": "Robe of Stars",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "PhaseOut", "who": {"$type": "AttachedHost", "attachment": "Equipped"}},
+        "flavorWord": "Astral Projection"
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TimeStop", "name": "Time Stop",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "EndThePeriod", "period": "Turn"}}
+  }]}
+}

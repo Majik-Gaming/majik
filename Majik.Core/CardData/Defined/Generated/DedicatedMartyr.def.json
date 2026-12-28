@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DedicatedMartyr", "name": "Dedicated Martyr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{W}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "GainLife", "amount": 3}
+    }]
+  }]}
+}

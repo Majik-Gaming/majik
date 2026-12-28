@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ThrummingHivepool", "name": "Thrumming Hivepool",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+          "filter": {"$type": "Subtype", "value": "Sliver"}
+        },
+        "printedKeyword": "Affinity"
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Sliver"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Double strike"},
+          {"$type": "Keyword", "name": "Haste"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Sliver"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GroundshakerSliver", "name": "Groundshaker Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Trample"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

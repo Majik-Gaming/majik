@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ViciousConquistador", "name": "Vicious Conquistador",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Vampire", "Soldier"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+    }]
+  }]}
+}

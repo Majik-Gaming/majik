@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HandOfHonor", "name": "Hand of Honor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Black"},
+      {"$type": "Keyword", "name": "Bushido", "value": 1}
+    ]
+  }]}
+}

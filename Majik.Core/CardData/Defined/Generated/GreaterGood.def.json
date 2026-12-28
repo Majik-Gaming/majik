@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GreaterGood", "name": "Greater Good",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": "SacrificedPower"},
+        {"$type": "Discard", "count": 3}
+      ]}
+    }]
+  }]}
+}

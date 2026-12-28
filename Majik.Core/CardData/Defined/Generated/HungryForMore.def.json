@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "HungryForMore", "name": "Hungry for More",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{B}{R}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 1,
+      "colors": ["Black", "Red"], "subtypes": ["Vampire"], "keywords": ["Trample", "Lifelink", "Haste"],
+      "fate": {"action": "Sacrifice", "timing": "NextEndStep", "reference": "It"}
+    }}
+  }]}
+}

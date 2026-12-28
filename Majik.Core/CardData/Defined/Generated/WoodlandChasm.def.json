@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WoodlandChasm", "name": "Woodland Chasm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Forest"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SkitteringHeartstopper", "name": "Skittering Heartstopper",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Deathtouch"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

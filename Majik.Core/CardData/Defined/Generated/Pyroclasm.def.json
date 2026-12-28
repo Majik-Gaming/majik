@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Pyroclasm", "name": "Pyroclasm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

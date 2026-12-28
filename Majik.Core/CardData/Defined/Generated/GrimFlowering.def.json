@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GrimFlowering", "name": "Grim Flowering",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "zone": "Graveyard"
+      }}},
+      "multiplier": 1
+    }}}
+  }]}
+}

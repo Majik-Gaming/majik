@@ -11,7 +11,6 @@ using System.Runtime.InteropServices;
 using Majik.Core.Counters;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
-using Majik.Core.Tests.CardData;
 using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
@@ -26,33 +25,30 @@ public sealed class DefinitionPackGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryGeneratedDeclarationRoundTripsThroughOnePack()
     {
-        var declarations = CompiledDefinitionDump.CompiledDeclarations().OrderBy(row => row.Name, StringComparer.Ordinal).ToArray();
+        var declarations = GeneratedCardInventory.Entries.OrderBy(row => row.Name, StringComparer.Ordinal).ToArray();
         Assert.NotEmpty(declarations);
         var repository = EmbeddedCardRepository.Shared;
-        var export = Environment.GetEnvironmentVariable("MAJIK_EXPORT_DEFINITION_TEXTS");
-        if (export is not null) Directory.CreateDirectory(export);
         var inputs = new List<DefinitionPackWriter.Input>(declarations.Length);
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (var (name, key, declaration) in declarations)
+        foreach (var entry in declarations)
         {
+            var (name, key, declaration) = (entry.Name, entry.ClassKey, entry.Declaration);
             var row = repository.GetByName(name);
             Assert.Equal(name, row?.Name);
             var result = DefinitionGenerator.Generate(row!);
             Assert.True(result.Card is not null, $"{name}: {string.Join("; ", result.Refusals)}");
             var fresh = result.Card!;
             Assert.Equal(key, fresh.ClassName);
-            Assert.True(declaration.Equals(fresh.Definition), $"{name}: the compiled and fresh declarations differ");
+            Assert.True(declaration.Equals(fresh.Definition), $"{name}: the packed and fresh declarations differ");
             var text = DefinitionOutput.Bytes(fresh, DefinitionForm.Data);
             Assert.True(text.AsSpan().SequenceEqual(DefinitionText.Write(key, declaration)), $"{name}: the canonical dumps differ");
-            if (export is not null)
-            {
-                var path = Path.Combine(export, key + DefinitionOutput.DataSuffix);
-                File.WriteAllBytes(path, text);
-                text = File.ReadAllBytes(path);
-            }
+            var checkedIn = File.ReadAllBytes(Path.Combine(GeneratedDefinitionTestFiles.Folder,
+                GeneratedDefinitionTestFiles.FileName(key)));
+            Assert.True(text.AsSpan().SequenceEqual(checkedIn), $"{name}: the committed text differs from the generated text");
             digest.AppendData(text);
             inputs.Add(new(key, name, text));
         }
+        Assert.Equal(declarations.Length, Directory.GetFiles(GeneratedDefinitionTestFiles.Folder, "*.def.json").Length);
         var bytes = DefinitionPackWriter.Write(inputs);
         Assert.True(bytes.AsSpan().SequenceEqual(DefinitionPackWriter.Write(inputs.AsEnumerable().Reverse())),
             "pack bytes must be independent of the file iteration order");
@@ -66,7 +62,8 @@ public sealed class DefinitionPackGuardTests(ITestOutputHelper output)
         var problems = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var i = 0; i < declarations.Length; i++)
         {
-            var (name, key, original) = declarations[i];
+            var entry = declarations[i];
+            var (name, key, original) = (entry.Name, entry.ClassKey, entry.Declaration);
             var decoded = Assert.IsType<CardDefinition>(pack.Find(name));
             Assert.True(original.Equals(decoded), $"Packed declaration changed '{name}'.");
             Assert.True(inputs[i].Text.AsSpan().SequenceEqual(DefinitionText.Write(key, decoded)), $"{name}: canonical text drift");
@@ -80,7 +77,6 @@ public sealed class DefinitionPackGuardTests(ITestOutputHelper output)
             $"pack {bytes.Length} bytes, sha256 {Convert.ToHexString(digest.GetHashAndReset()).ToLowerInvariant()}");
         Assert.True(problems.Count == 0, string.Join("\n", problems.Values.Order(StringComparer.Ordinal).Take(40)));
     }
-
 
     [Fact]
     public void AResolvedAttackRestrictionKeepsTheCounterDurationAndProtectedKindsInAPack()

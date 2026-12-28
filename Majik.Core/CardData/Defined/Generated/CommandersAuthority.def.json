@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CommandersAuthority", "name": "Commander's Authority",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "YourStep", "step": "Upkeep"},
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["White"], "subtypes": ["Human"], "keywords": []
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

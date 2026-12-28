@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "CrumblingNecropolis", "name": "Crumbling Necropolis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{U}", "{B}", "{R}"]}]
+  }]}
+}

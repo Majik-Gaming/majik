@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TrumpetingHerd", "name": "Trumpeting Herd",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+      "colors": ["Green"], "subtypes": ["Elephant"], "keywords": []
+    }}
+  }]}
+}

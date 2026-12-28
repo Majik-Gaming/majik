@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Hush", "name": "Hush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Enchantment"}
+    }}}}
+  }]}
+}

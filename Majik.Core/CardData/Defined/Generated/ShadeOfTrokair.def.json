@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ShadeOfTrokair", "name": "Shade of Trokair",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Shade"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "SuspendDef", "timeCounters": 3, "mana": "{W}"}
+    ]
+  }]}
+}

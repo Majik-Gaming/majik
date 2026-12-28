@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LlanowarDead", "name": "Llanowar Dead",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Zombie", "Elf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}"]}]
+  }]}
+}

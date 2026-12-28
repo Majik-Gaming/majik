@@ -168,11 +168,9 @@ public sealed class SacrificeChoiceEffectGuardTests
     private static readonly Lazy<IReadOnlyList<string>> CoreFiles = new(() =>
     {
         var root = RepoRoot();
-        var generated = Path.GetFullPath(Path.Combine(root, DefinitionOutput.DirectoryPath)) + Path.DirectorySeparatorChar;
         return Directory.GetFiles(Path.Combine(root, "Majik.Core"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.StartsWith(generated, StringComparison.OrdinalIgnoreCase))
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToList();
     });
 

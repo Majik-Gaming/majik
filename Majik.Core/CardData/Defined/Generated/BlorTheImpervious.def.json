@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BlorTheImpervious", "name": "Blor the Impervious",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Frog", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "Keyword", "name": "Indestructible"}
+    ]
+  }]}
+}

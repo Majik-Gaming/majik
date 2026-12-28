@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FurybornHellkite", "name": "Furyborn Hellkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 6},
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

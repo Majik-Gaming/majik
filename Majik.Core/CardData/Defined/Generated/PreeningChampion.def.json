@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PreeningChampion", "name": "Preening Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Bird", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

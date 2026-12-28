@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PlaneboundAccomplice", "name": "Planebound Accomplice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}],
+      "effect": {"$type": "HandEntryWithEndStep",
+        "entry": {"what": {"$type": "Type", "value": "Planeswalker"}},
+        "delayed": {"$type": "Sacrifice", "subject": "It"}
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LordOfChange", "name": "Lord of Change",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{U}", "types": ["Creature"], "subtypes": ["Demon"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{3}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 3},
+        "word": "Architect of Deception"
+      }
+    ]
+  }]}
+}

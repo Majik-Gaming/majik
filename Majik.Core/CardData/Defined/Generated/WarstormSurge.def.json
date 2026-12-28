@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WarstormSurge", "name": "Warstorm Surge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "DealDamage", "amount": "TriggeringCreaturePower",
+        "recipient": {"$type": "Target", "slot": 0},
+        "dealer": "TriggeringPermanent"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

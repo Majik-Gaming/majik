@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "NorwoodArchers", "name": "Norwood Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Archer"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

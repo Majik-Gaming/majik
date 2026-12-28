@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StaunchCrewmate", "name": "Staunch Crewmate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 4,
+        "what": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Artifact"},
+          "right": {"$type": "Subtype", "value": "Pirate"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

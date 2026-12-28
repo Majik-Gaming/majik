@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DarkwatchElves", "name": "Darkwatch Elves",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Black"},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

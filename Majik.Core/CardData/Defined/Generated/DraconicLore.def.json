@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DraconicLore", "name": "Draconic Lore",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+        "filter": {"$type": "Subtype", "value": "Dragon"},
+        "atLeast": 1
+      }
+    }],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

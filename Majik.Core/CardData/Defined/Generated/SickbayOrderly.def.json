@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SickbayOrderly", "name": "Sickbay Orderly",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Caitian", "Doctor"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

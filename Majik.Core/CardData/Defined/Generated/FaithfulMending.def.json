@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FaithfulMending", "name": "Faithful Mending",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{W}{U}"}]}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": 2}},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "Comma"},
+      {"effect": {"$type": "Discard", "count": 2}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

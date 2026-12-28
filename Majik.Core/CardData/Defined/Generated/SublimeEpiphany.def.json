@@ -1,0 +1,53 @@
+{
+  "version": 1, "classKey": "SublimeEpiphany", "name": "Sublime Epiphany",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 5,
+      "modes": [
+        {
+          "text": "Counter target spell.",
+          "targets": [{
+            "description": "target spell",
+            "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Counter target activated or triggered ability.",
+          "targets": [{
+            "description": "target activated or triggered ability",
+            "filter": {"$type": "StackObjectSelector", "kinds": "Ability"}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Return target nonland permanent to its owner's hand.",
+          "targets": [{
+            "description": "target nonland permanent",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+              "AnyObject"
+            ]}}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Create a token that's a copy of target creature you control.",
+          "targets": [{
+            "description": "target creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}
+          }],
+          "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1}
+        },
+        {
+          "text": "Target player draws a card.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 1}
+        }
+      ]
+    }}
+  }]}
+}

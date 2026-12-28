@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WreakHavoc", "name": "Wreak Havoc",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Uncounterable"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }
+  }]}
+}

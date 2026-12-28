@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DomrisNodorog", "name": "Domri's Nodorog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Domri, City Smasher"},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

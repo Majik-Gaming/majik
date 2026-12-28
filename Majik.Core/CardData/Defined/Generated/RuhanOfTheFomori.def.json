@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RuhanOfTheFomori", "name": "Ruhan of the Fomori",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}{W}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "ChooseRandomOpponent", "then": {"$type": "AttackChosenPlayerThisCombat", "who": {
+        "$type": "ThisObject", "printedReference": "Ruhan"
+      }}}
+    }]
+  }]}
+}

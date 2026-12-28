@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MysticMonastery", "name": "Mystic Monastery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{U}", "{R}", "{W}"]}]
+  }]}
+}

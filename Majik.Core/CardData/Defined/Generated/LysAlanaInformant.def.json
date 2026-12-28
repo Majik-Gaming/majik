@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "LysAlanaInformant", "name": "Lys Alana Informant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+    }]
+  }]}
+}

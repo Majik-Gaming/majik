@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StarnheimCourser", "name": "Starnheim Courser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Pegasus"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Artifact"},
+          "right": {"$type": "Type", "value": "Enchantment"},
+          "usesAnd": true
+        }
+      }
+    ]
+  }]}
+}

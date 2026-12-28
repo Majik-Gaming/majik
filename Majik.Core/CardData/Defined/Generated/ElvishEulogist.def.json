@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ElvishEulogist", "name": "Elvish Eulogist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardSubtype", "subtype": "Elf"}
+          ]},
+          "zone": "Graveyard"
+        }}},
+        "multiplier": 1
+      }}
+    }]
+  }]}
+}

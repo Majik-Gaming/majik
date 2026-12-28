@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LongbowArcher", "name": "Longbow Archer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Archer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}, {"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

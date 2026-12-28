@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Anarchy", "name": "Anarchy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasColor", "color": "White"}]}
+    }}}}
+  }]}
+}

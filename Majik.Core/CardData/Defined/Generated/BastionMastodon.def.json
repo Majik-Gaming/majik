@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BastionMastodon", "name": "Bastion Mastodon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Elephant"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Vigilance"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

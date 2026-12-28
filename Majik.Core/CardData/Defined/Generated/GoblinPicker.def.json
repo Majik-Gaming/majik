@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GoblinPicker", "name": "Goblin Picker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

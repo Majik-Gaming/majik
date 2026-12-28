@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RoninCavekeeper", "name": "Ronin Cavekeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bushido", "value": 2}]
+  }]}
+}

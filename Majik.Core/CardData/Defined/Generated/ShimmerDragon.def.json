@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "ShimmerDragon", "name": "Shimmer Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 4,
+          "matching": {"$type": "HasCardType", "type": "Artifact"}
+        }},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "artifacts", "count": 2}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

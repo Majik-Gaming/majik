@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "StrawSoldiers", "name": "Straw Soldiers",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Scarecrow", "Soldier"], "power": 1,
+    "toughness": 3
+  }}]}
+}

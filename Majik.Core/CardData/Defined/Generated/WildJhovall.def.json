@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WildJhovall", "name": "Wild Jhovall",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Cat"], "power": 3, "toughness": 3
+  }}]}
+}

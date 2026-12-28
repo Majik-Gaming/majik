@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FemerefEnchantress", "name": "Femeref Enchantress",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Enchantment"},
+        "to": "PutIntoGraveyard"
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

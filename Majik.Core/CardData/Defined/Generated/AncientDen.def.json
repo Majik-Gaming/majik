@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AncientDen", "name": "Ancient Den",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}"]}]
+  }]}
+}

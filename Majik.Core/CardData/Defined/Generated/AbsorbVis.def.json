@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AbsorbVis", "name": "Absorb Vis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef",
+      "price": {"$type": "Mana", "cost": "{1}{B}"},
+      "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+    }],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 4}},
+        {"effect": {"$type": "GainLife", "amount": 4}, "join": "And"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "IceOver", "name": "Ice Over",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "ArtifactOrCreature"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

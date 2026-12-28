@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DruidOfTheSpade", "name": "Druid of the Spade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Rabbit", "Druid"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": "IsAToken"}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

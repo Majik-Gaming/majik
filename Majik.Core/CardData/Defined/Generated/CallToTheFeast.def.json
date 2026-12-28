@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CallToTheFeast", "name": "Call to the Feast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Vampire"], "keywords": ["Lifelink"]
+    }}
+  }]}
+}

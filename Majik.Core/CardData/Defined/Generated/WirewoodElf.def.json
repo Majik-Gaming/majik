@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WirewoodElf", "name": "Wirewood Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}"]}]
+  }]}
+}

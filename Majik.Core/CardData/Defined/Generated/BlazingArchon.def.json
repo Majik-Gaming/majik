@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "BlazingArchon", "name": "Blazing Archon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Archon"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Player",
+          "when": "AnyObject", "protects": "You"
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

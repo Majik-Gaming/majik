@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "IntroductionToProphecy", "name": "Introduction to Prophecy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Sorcery"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

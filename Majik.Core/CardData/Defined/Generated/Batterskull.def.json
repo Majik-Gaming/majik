@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Batterskull", "name": "Batterskull",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Living weapon"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 4, "toughness": 4}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "Vigilance"},
+            {"$type": "Keyword", "name": "Lifelink"}
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this Equipment"}
+      },
+      {"$type": "EquipDef", "cost": "{5}"}
+    ]
+  }]}
+}

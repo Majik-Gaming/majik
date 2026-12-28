@@ -1,0 +1,49 @@
+{
+  "version": 1, "classKey": "ShuttlecraftGalileo", "name": "Shuttlecraft Galileo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Officer"], "keywords": []
+        },
+        "word": "Landfall"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 6,
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksSelf", "printedReference": "Shuttlecraft Galileo"},
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+              "keywords": [{"name": "Flying"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "targets": [{
+              "description": "up to seven target attacking creatures",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                "IsAttackingNow",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]}},
+              "min": 0, "max": 7
+            }]
+          }
+        ],
+        "creature": {"power": 3, "toughness": 3}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "JadeAvenger", "name": "Jade Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Frog", "Samurai"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bushido", "value": 2}]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "LeopardSpottedJiao", "name": "Leopard-Spotted Jiao",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 1
+  }}]}
+}

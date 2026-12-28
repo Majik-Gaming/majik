@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "LoreholdPledgemage", "name": "Lorehold Pledgemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R/W}{R/W}", "types": ["Creature"], "subtypes": ["Kor", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        }},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Magecraft"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Thoughtbind", "name": "Thoughtbind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell with mana value 4 or less",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "SpellManaValue", "value": 4,
+          "atLeast": false
+        }}
+      }]
+    }
+  }]}
+}

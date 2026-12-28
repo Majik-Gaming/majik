@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "CoastalPeak", "name": "Coastal Peak",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Island", "Mountain"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

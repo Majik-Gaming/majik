@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MirarisWake", "name": "Mirari's Wake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TappedForManaDef", "wording": "YouTap",
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "forColorless": false, "adds": null, "additional": false
+      }
+    ]
+  }]}
+}

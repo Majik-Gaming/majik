@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "DreadReturn", "name": "Dread Return",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Creature"}]},
+      "count": 3, "noun": "three creatures"
+    }]}],
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target creature card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

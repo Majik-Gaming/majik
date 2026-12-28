@@ -16,8 +16,6 @@ namespace Majik.Core.Tests.CardText;
 [Trait("Category", "Guard")]
 public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 {
-    private static string Folder => GeneratedDefinitionTestFiles.Folder;
-
     private static string DeclaredSource(CardEntity row) => DefinitionSource.Write(WriterTestKit.Written(row) with
     {
         Definition = RequiredCard.Definition(row.Name),
@@ -27,22 +25,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Trait("ReleaseCohort", "check")]
     public void GeneratedDefinitionsContainOnlyBuilderData()
     {
-        if (GeneratedDefinitionTestFiles.UsesData)
-        {
-            var entries = GeneratedCardInventory.Entries;
-            Assert.NotEmpty(entries);
-            foreach (var entry in entries)
-                Assert.Empty(GeneratedDataReview.Problems(WriterTestKit.Pool(entry.Name), entry.Declaration));
-            return;
-        }
-
-        var files = Directory.GetFiles(Folder, "*.cs");
-        Assert.NotEmpty(files);
-        var problems = files.SelectMany(path => UnexpectedFile(File.ReadAllText(path), path)
-            .Select(problem => $"{Path.GetFileName(path)}:{problem}")).ToArray();
-        Assert.True(problems.Length == 0,
-            "Generated definitions must use builder data; keep printed rules text and reminder text out of the source writer.\n"
-            + string.Join("\n", problems.Take(20)));
+        var entries = GeneratedCardInventory.Entries;
+        Assert.NotEmpty(entries);
+        foreach (var entry in entries)
+            Assert.Empty(GeneratedDataReview.Problems(WriterTestKit.Pool(entry.Name), entry.Declaration));
     }
 
     [Theory]
@@ -358,7 +344,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void TheCommittedAndCurrentWriterOutputPassTheSameReview(string name, string printed, string invalid)
     {
         var row = WriterTestKit.Pool(name);
-        var file = Path.Combine(Folder, DefinitionGenerator.ClassName(name) + ".cs");
+        var file = DefinitionGenerator.ClassName(name) + ".cs";
         var committed = DeclaredSource(row);
         var written = WriterTestKit.FileOf(row);
 

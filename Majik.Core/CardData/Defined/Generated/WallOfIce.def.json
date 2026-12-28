@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WallOfIce", "name": "Wall of Ice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 7
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}]
+  }]}
+}

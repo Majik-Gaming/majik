@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "RiteOfOblivion", "name": "Rite of Oblivion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "PrintedSacrificeDef", "cost": {
+        "filter": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "count": 1, "noun": "a nonland permanent"
+      }},
+      {"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{W}{B}"}]}
+    ],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target nonland permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

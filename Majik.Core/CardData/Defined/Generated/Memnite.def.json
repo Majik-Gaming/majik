@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Memnite", "name": "Memnite",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{0}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+    "toughness": 1
+  }}]}
+}

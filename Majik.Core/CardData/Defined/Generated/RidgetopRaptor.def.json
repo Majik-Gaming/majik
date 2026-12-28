@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RidgetopRaptor", "name": "Ridgetop Raptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Dinosaur", "Beast"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Double strike"}]
+  }]}
+}

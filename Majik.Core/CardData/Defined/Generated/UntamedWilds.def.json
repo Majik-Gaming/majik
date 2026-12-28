@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "UntamedWilds", "name": "Untamed Wilds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefield", "saysCard": true
+    }}
+  }]}
+}

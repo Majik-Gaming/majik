@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ShuFootSoldiers", "name": "Shu Foot Soldiers",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 3
+  }}]}
+}

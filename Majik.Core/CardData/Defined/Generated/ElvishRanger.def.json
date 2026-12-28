@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ElvishRanger", "name": "Elvish Ranger",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Ranger"], "power": 4, "toughness": 1
+  }}]}
+}

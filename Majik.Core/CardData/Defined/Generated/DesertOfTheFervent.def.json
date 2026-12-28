@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DesertOfTheFervent", "name": "Desert of the Fervent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{R}"}}
+    ]
+  }]}
+}

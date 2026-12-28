@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RakkaMar", "name": "Rakka Mar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Elemental"], "keywords": ["Haste"]
+        }
+      }
+    ]
+  }]}
+}

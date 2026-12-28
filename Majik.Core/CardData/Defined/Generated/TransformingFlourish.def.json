@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TransformingFlourish", "name": "Transforming Flourish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Demonstrate"}],
+    "spell": {
+      "effect": {"$type": "DestroyThenExileUntilNonland", "who": {"slot": 0}},
+      "targets": [{
+        "description": "target artifact or creature you don't control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          {"$type": "Not", "a": "ControlledByYou"}
+        ]}}
+      }]
+    }
+  }]}
+}

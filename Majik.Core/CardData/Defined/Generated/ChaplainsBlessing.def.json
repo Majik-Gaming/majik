@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ChaplainsBlessing", "name": "Chaplain's Blessing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": 5}}
+  }]}
+}

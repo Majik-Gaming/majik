@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PunkFrogs", "name": "Punk Frogs",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G/U}{G/U}", "types": ["Creature"], "subtypes": ["Frog", "Mutant", "Rebel"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "PrintedManaWardDef", "price": {"cost": "{3}"}}]
+  }]}
+}

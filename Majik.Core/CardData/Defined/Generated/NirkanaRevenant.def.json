@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "NirkanaRevenant", "name": "Nirkana Revenant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Shade"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TappedForManaDef", "wording": "YouTap",
+        "what": {"$type": "HasCardSubtype", "subtype": "Swamp"},
+        "forColorless": false, "adds": "{B}", "additional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "JaniceRandEssentialAide", "name": "Janice Rand, Essential Aide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "WatchedEntersOrAttacks", "whose": "You", "what": "IsCommander"},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "PutCounters",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "RevealFirstLandTapped"
+      ]}
+    }]
+  }]}
+}

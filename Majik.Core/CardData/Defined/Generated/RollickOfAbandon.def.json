@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RollickOfAbandon", "name": "Rollick of Abandon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "power": 2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

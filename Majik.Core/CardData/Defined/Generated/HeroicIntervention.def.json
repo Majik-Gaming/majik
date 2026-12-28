@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HeroicIntervention", "name": "Heroic Intervention",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GrantKeywords",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject", "ControlledByYou"
+      ]}}},
+      "keywords": [{"name": "Hexproof"}, {"name": "Indestructible"}],
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

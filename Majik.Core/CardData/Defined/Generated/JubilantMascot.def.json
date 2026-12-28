@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "JubilantMascot", "name": "Jubilant Mascot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Homunculus"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{3}{W}"},
+        "then": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "counter": {"name": "+1/+1"},
+          "count": 1, "isSupport": true
+        }
+      },
+      "targets": [{
+        "description": "up to two other target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2,
+        "rules": {"notItsSource": true}
+      }]
+    }]
+  }]}
+}

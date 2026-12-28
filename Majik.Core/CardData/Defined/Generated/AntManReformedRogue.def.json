@@ -1,0 +1,50 @@
+{
+  "version": 1, "classKey": "AntManReformedRogue", "name": "Ant-Man, Reformed Rogue",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G/U}", "types": ["Creature"], "subtypes": ["Human", "Rogue", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Green"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "Ant-Man"},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "Ant-Man"},
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Blue"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "Ant-Man"},
+            "power": -1,
+            "toughness": {"$type": "Negated", "inner": 0},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "RestrictCombat",
+            "who": {"$type": "ThisObject", "printedReference": "Ant-Man"},
+            "restrictions": ["CannotBeBlocked"]
+          }
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Ant-Man"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

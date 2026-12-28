@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RainOfRevelation", "name": "Rain of Revelation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 1}
+    ]}}
+  }]}
+}

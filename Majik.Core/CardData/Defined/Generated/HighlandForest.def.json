@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HighlandForest", "name": "Highland Forest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Forest"], "supertypes": ["Snow"]
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KrosanWayfarer", "name": "Krosan Wayfarer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}}
+    }]
+  }]}
+}

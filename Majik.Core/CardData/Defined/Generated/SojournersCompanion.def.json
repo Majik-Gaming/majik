@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SojournersCompanion", "name": "Sojourner's Companion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Salamander"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+          "filter": {"$type": "Type", "value": "Artifact"}
+        },
+        "printedKeyword": "Affinity"
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Type", "value": "Artifact"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

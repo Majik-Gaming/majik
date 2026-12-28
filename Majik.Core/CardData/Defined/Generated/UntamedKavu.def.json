@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "UntamedKavu", "name": "Untamed Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "KickedEntryCountersDef", "count": 3, "grantedKeyword": null, "linkedCardName": "Untamed Kavu"
+      }
+    ]
+  }]}
+}

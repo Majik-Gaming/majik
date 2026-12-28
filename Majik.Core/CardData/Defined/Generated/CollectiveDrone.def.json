@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CollectiveDrone", "name": "Collective Drone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Borg"], "toughness": 2,
+      "printedPower": "*", "printedToughness": "2"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByYou"
+        ]
+      }}},
+      "toughness": null
+    }]
+  }]}
+}

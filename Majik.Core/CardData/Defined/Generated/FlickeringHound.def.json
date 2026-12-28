@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FlickeringHound", "name": "Flickering Hound",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "Now", "under": "Owner", "noun": "ThatCard"
+      },
+      "targets": [{
+        "description": "up to one other target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "min": 0,
+        "rules": {"notItsSource": true}
+      }]
+    }]
+  }]}
+}

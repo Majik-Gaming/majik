@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BlossomingWreath", "name": "Blossoming Wreath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "InView", "expression": {"$type": "CountOf",
+      "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "zone": "Graveyard"
+      }
+    }}}}
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SylvokExplorer", "name": "Sylvok Explorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "set": {"$type": "CouldProduce", "lands": "OpponentControls", "colorsOnly": true}
+    }]
+  }]}
+}

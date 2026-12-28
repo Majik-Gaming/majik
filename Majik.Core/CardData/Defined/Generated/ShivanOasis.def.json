@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ShivanOasis", "name": "Shivan Oasis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]}]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SeveredLegion", "name": "Severed Legion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Fear"}]
+  }]}
+}

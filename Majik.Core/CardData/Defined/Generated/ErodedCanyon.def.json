@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ErodedCanyon", "name": "Eroded Canyon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}"]}
+    ]
+  }]}
+}

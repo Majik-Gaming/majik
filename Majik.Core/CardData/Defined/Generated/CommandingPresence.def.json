@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CommandingPresence", "name": "Commanding Presence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "Keyword", "name": "First strike"},
+            {"$type": "TriggeredAbilityDef",
+              "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+              "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+                "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+              }
+            }
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

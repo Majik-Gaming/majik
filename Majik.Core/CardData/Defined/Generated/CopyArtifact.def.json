@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CopyArtifact", "name": "Copy Artifact",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Copy Artifact", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Artifact"}],
+      "except": {"addTypes": ["Enchantment"]}
+    }]
+  }]}
+}

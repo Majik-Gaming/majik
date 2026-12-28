@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "QueenMotherRamonda", "name": "Queen Mother Ramonda",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Noble"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Queen Mother Ramonda"},
+        "effect": "BecomeMonarch"
+      },
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 2, "atLeast": false}
+        ]}},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Player",
+          "when": "YouHoldTheCrown", "protects": "You"
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

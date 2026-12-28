@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "HeadlessHorseman", "name": "Headless Horseman",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Knight"], "power": 2, "toughness": 2
+  }}]}
+}

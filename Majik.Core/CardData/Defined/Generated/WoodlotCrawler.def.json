@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WoodlotCrawler", "name": "Woodlot Crawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Forestwalk"},
+      {"$type": "ColorProtectionDef", "color": "Green"}
+    ]
+  }]}
+}

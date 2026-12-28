@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "StarCompass", "name": "Star Compass",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": [],
+        "set": {"$type": "CouldProduce", "lands": "BasicYouControl", "colorsOnly": true}
+      }
+    ]
+  }]}
+}

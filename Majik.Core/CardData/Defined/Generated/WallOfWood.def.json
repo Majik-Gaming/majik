@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WallOfWood", "name": "Wall of Wood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 3},
+    "abilities": [{"$type": "Keyword", "name": "Defender"}]
+  }]}
+}

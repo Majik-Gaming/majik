@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "HedronRover", "name": "Hedron Rover",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 2, "toughness": 2,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

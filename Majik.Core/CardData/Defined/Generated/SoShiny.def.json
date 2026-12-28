@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SoShiny", "name": "So Shiny",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}},
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}, "join": "CommaThen"}
+        ]},
+        "if": {"$type": "YouControl", "filter": "IsAToken"}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DaringPiracy", "name": "Daring Piracy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+        "subtypes": ["Pirate"], "keywords": ["Menace", "Haste"],
+        "fate": {"action": "Exile", "timing": "NextEndStep", "reference": "It"}
+      }
+    }]
+  }]}
+}

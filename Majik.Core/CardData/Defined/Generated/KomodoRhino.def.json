@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KomodoRhino", "name": "Komodo Rhino",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Rhino"], "power": 5, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

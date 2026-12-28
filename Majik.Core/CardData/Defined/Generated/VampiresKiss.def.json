@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VampiresKiss", "name": "Vampire's Kiss",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Blood"}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

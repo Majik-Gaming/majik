@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AvenTrailblazer", "name": "Aven Trailblazer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 2,
+      "printedPower": "2", "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CountedPowerToughnessDef", "power": null,
+        "toughness": {"$type": "BasicLandTypesOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+        }}}
+      }
+    ]
+  }]}
+}

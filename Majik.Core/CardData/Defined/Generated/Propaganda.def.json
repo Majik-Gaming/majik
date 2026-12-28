@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Propaganda", "name": "Propaganda",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "AttackTaxDef", "attackers": null, "planeswalkers": false, "generic": 2}]
+  }]}
+}

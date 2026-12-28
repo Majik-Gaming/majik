@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AkroanMastiff", "name": "Akroan Mastiff",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target creature"}]
+    }]
+  }]}
+}

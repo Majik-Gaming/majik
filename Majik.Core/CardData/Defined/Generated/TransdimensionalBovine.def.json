@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "TransdimensionalBovine", "name": "Transdimensional Bovine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Ox", "Avatar"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TapManaDef", "outputs": ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"]}
+    ]
+  }]}
+}
