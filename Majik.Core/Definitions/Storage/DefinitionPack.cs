@@ -134,7 +134,7 @@ internal sealed class DefinitionPack
     {
         var key = ReadKey(row);
         if (_openResource is null)
-            return ReadText(_block.Span.Slice(row.TextOffset, row.TextLength), key, name, row.TextOffset);
+            return ReadText(_block.Span.Slice(row.TextOffset, row.TextLength), key, name, row);
 
         var rented = ArrayPool<byte>.Shared.Rent(row.TextLength);
         try
@@ -145,7 +145,7 @@ internal sealed class DefinitionPack
                 resource.Position = row.TextOffset;
                 resource.ReadExactly(text);
             }
-            return ReadText(text, key, name, row.TextOffset);
+            return ReadText(text, key, name, row);
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException)
         {
@@ -159,12 +159,18 @@ internal sealed class DefinitionPack
         }
     }
 
-    private CardDefinition ReadText(ReadOnlySpan<byte> text, string key, string name, int offset)
+    private CardDefinition ReadText(ReadOnlySpan<byte> text, string key, string name, Row row)
     {
+        // A changed byte can leave a text that reads well and says something else ("draw 2" for "draw 1").
+        Span<byte> checksum = stackalloc byte[TextChecksumSize];
+        ComputeTextChecksum(text, checksum);
+        if (BinaryPrimitives.ReadInt64LittleEndian(checksum) != row.TextChecksum)
+            throw new FormatException($"{name} ({key}): the text does not match its checksum in the index. " +
+                $"Resource '{Origin}', text starts at byte {row.TextOffset}.");
         try { return DefinitionText.Read(text, key, name); }
         catch (FormatException error)
         {
-            throw new FormatException($"{error.Message} Resource '{Origin}', text starts at byte {offset}.", error);
+            throw new FormatException($"{error.Message} Resource '{Origin}', text starts at byte {row.TextOffset}.", error);
         }
     }
 
@@ -243,10 +249,12 @@ internal sealed class DefinitionPack
     private static Row ReadRow(ReadOnlySpan<byte> bytes, int i)
     {
         var at = HeaderSize + i * RowSize;
-        return new(Word(bytes, at), Word(bytes, at + 4), Word(bytes, at + 8), Word(bytes, at + 12), Word(bytes, at + 16));
+        return new(Word(bytes, at), Word(bytes, at + 4), Word(bytes, at + 8), Word(bytes, at + 12), Word(bytes, at + 16),
+            BinaryPrimitives.ReadInt64LittleEndian(bytes[(at + TextChecksumOffset)..]));
     }
 
-    private readonly record struct Row(int NameOffset, int NameLength, int KeyLength, int TextOffset, int TextLength)
+    private readonly record struct Row(int NameOffset, int NameLength, int KeyLength, int TextOffset, int TextLength,
+        long TextChecksum)
     {
         internal ReadOnlySpan<byte> Name(ReadOnlySpan<byte> index) => index.Slice(NameOffset, NameLength);
     }
