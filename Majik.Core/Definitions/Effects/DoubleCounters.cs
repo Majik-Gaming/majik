@@ -25,7 +25,8 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            CountersService.DoubleTogether(Who.Resolve(context), Counter, context.Controller, Who.OnlyWhileACreature);
+            CountersService.DoubleTogether(Who.Resolve(context), Counter, context.Controller,
+                Who is Affected.AttachedHost { OnlyWhileACreature: true });
             return ValueTask.CompletedTask;
         }
     }

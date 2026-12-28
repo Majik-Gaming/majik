@@ -15,10 +15,14 @@ internal sealed class DoubleCountersRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         DoubleCountersEffectFamily.Takes((EffectDef.DoubleCounters)effect, targets);
 
-    internal override TriggerOffer Needs(EffectDef effect) => ((EffectDef.DoubleCounters)effect).Who switch
+    internal override TriggerOffer Needs(EffectDef effect)
     {
-        Affected.ThisObject self => Named(self.PrintedReference, TriggerOffer.SourcePermanent),
-        Affected.TriggeringPermanent => TriggerOffer.Object,
-        _ => TriggerOffer.None,
-    };
+        var who = ((EffectDef.DoubleCounters)effect).Who;
+        return who.AsAntecedent switch
+        {
+            Referent.Source => Changes(who),
+            Referent.TriggeringPermanent => TriggerOffer.Object,
+            _ => TriggerOffer.None,
+        };
+    }
 }

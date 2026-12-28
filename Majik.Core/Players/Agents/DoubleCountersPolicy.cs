@@ -12,21 +12,30 @@ namespace Majik.Core.Players.Agents;
 internal static class DoubleCountersPolicy
 {
     internal static bool? Worth(IActivatedAbility ability, GameContext game) =>
-        ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
-            ? Worth(frame.Effect, slot => frame.Targets[slot], new TargetChooser(game.Self, source), game)
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.DoubleCounters effect } frame, Source: ICard source }
+            ? Evaluate(effect, game, source, target => ForTarget(effect, frame.Targets[target.Slot], new TargetChooser(game.Self, source), game))
             : null;
 
     internal static bool? Worth(EffectDef? effect, Func<int, TargetSpec> spec, TargetChooser chooser, GameContext game)
     {
-        if (effect is not EffectDef.DoubleCounters doubleCounters) return null;
-        return doubleCounters.Who switch
-        {
-            Affected.Target target => WorthCandidates(TargetEvaluator.Candidates(spec(target.Slot), game, chooser),
-                spec(target.Slot).Min, spec(target.Slot).Max, game.Self, doubleCounters.Counter) > 0,
-            Affected.ThisObject => Value(chooser.Source, game.Self, doubleCounters.Counter) > 0,
-            Affected.Each each => Group(game, game.Self, each, doubleCounters.Counter) > 0,
-            _ => null,
-        };
+        if (effect is not EffectDef.DoubleCounters doubling) return null;
+        return Evaluate(doubling, game, chooser.Source, target => ForTarget(doubling, spec(target.Slot), chooser, game));
+    }
+
+    private static double ForTarget(EffectDef.DoubleCounters effect, TargetSpec spec, TargetChooser chooser, GameContext game) =>
+        WorthCandidates(TargetEvaluator.Candidates(spec, game, chooser), spec.Min, spec.Max, game.Self, effect.Counter);
+
+    private static bool? Evaluate(EffectDef.DoubleCounters effect, GameContext game, object? source,
+        Func<Affected.Target, double> worthTarget) =>
+        Forecast(effect, game, game.Self, source, worthTarget) is { } worth ? worth > 0 : null;
+
+    internal static double? Forecast(EffectDef.DoubleCounters effect, GameContext game, Player self, object? source,
+        Func<Affected.Target, double> worthTarget)
+    {
+        if (effect.Who is Affected.Target target) return worthTarget(target);
+        if (effect.Who is Affected.Each group) return Group(game, self, group, effect.Counter);
+        if (effect.Who is Affected.AttachedHost) return Value((source as Permanent)?.AttachedTo, self, effect.Counter);
+        return effect.Who.AsAntecedent == Referent.Source ? Value(source, self, effect.Counter) : null;
     }
 
     internal static IReadOnlyList<object>? Pick(Player self, TargetRequest request)

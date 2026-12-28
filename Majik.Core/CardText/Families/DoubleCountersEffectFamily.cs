@@ -63,16 +63,9 @@ public sealed class DoubleCountersEffectFamily : INodeFamily<EffectDef.DoubleCou
     {
         var kind = node.Counter is null ? EveryKind
             : (CounterWords.Of(node.Counter)?.Word ?? NameOf(node.Counter)) + NamedKind;
-        var subject = node.Who switch
-        {
-            Affected.Target target => (target.Distributive && !target.NoEach ? EachOf : "")
-                + renderer.Render(NodeKind.Filter, renderer.Target(target.Slot)),
-            Affected.ThisObject self => renderer.Render(NodeKind.Filter, self),
-            Affected.Each group => renderer.Render(NodeKind.Filter, group),
-            Affected.AttachedHost attached => renderer.Render(NodeKind.Filter, attached),
-            Affected.TriggeringPermanent => "it",
-            _ => throw new InvalidOperationException($"{Id} does not write {node.Who}."),
-        };
+        var subject = node.Who is Affected.Target target
+            ? (target.Distributive && !target.NoEach ? EachOf : "") + renderer.Render(NodeKind.Filter, renderer.Target(target.Slot))
+            : renderer.Render(NodeKind.Filter, node.Who);
         return Prefix + kind + On + subject;
     }
 
