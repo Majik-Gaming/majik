@@ -86,8 +86,9 @@ public sealed class ContainmentPriestExileReplacementEffect
         // register/unregister cycles so the same object reference is
         // used for both Register and Unregister.
         _effect = new LambdaReplacement<ZoneMoveIntent>(
-            applies: static (intent, _) =>
-                intent.ToZone == ZoneType.Battlefield
+            applies: (intent, _) =>
+                _source.IsPresentOnBattlefield
+                && intent.ToZone == ZoneType.Battlefield
                 && intent.EntersWithType(CardType.Creature)
                 && (intent.Card is not Permanent p || !p.IsToken)
                 && !intent.WasCast,

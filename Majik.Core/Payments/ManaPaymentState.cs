@@ -114,7 +114,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect, intrinsicSubtype)) continue;
             if (knownDepartures is not null && UnchangedDuringPayment(effect, knownDepartures)) continue;
-            if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
+            if (effect.StaticAbilityOf is { IsPresentOnBattlefield: true } || effect.IsLive()) return true;
         }
         return false;
     }
@@ -182,12 +182,12 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         {
             if (!effect.ChangesCharacteristics || effect.Layer > Layer.Type) continue;
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
-            if (effect.StaticAbilityOf is { } source && source.Zone != ZoneType.Battlefield && !effect.IsLive()) continue;
+            if (effect.StaticAbilityOf is { } source && !source.IsPresentOnBattlefield && !effect.IsLive()) continue;
             var data = effect as IDefinedEffect;
             var definition = data?.Def ?? effect.PaymentDefinition;
             if (definition is null)
             {
-                if (effect.IsLive() || effect.StaticAbilityOf is { Zone: ZoneType.Battlefield }) return false;
+                if (effect.IsLive() || effect.StaticAbilityOf is { IsPresentOnBattlefield: true }) return false;
                 continue;
             }
             var sourceCard = effect.StaticAbilityOf ?? data?.Anchor ?? effect.Source;
@@ -619,7 +619,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             var effect = effects[i];
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics || KeepsTreasures(effect)) continue;
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
-            if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
+            if (effect.StaticAbilityOf is { IsPresentOnBattlefield: true } || effect.IsLive()) return true;
         }
         return false;
 

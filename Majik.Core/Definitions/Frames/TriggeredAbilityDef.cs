@@ -68,6 +68,9 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>What "it" in the effect of an ability that triggers on this event is.</summary>
     internal virtual Referent Referent => Referent.None;
 
+    /// <summary>Whether the event can supply the actual spell cast to a copy instruction (CR 601.2i, 707.10).</summary>
+    internal virtual bool NamesExactCast => false;
+
     /// <summary>Choices this trigger reads from the object it belongs to (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Links => [];
 
@@ -570,6 +573,8 @@ public abstract partial record TriggerDef : IDefinitionData
         // CR 603.2: "that player" is the caster named by the other-caster heads.
         internal override Referent Referent => Who == TriggerPlayer.You ? Referent.None : Referent.TriggeringPlayer;
 
+        internal override bool NamesExactCast => true;
+
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor)
@@ -660,7 +665,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
-        if (effect.CopiesTriggeringCast && when is not (TriggerDef.SpellCast or TriggerDef.SpellCastOfChosenCreatureType))
+        if (effect.CopiesTriggeringCast && !when.NamesExactCast)
             throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
         if (when is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
             && (TriggerProduct.AmountNeeds(effect, targets) & TriggerOffer.SpellManaValueAmount) == TriggerOffer.SpellManaValueAmount)

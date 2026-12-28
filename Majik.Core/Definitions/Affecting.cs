@@ -12,7 +12,7 @@ internal static class Affecting
     internal static ContinuousEffectsService.SimultaneousChange? ChangeTogether(IReadOnlyList<object> group)
     {
         for (var i = 0; i < group.Count; i++)
-            if (group[i] is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects })
+            if (group[i] is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects })
                 return effects.ChangeTogether();
         return null;
     }
@@ -23,7 +23,7 @@ internal static class Affecting
     /// (CR 613.4c: a land animated into a creature is one); an illegal object is not affected
     /// (CR 608.2b). An object the words name is affected whatever its types (CR 611.2c).</summary>
     public static Permanent? Permanent(object affected, Affected who) =>
-        affected is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: not null } permanent
+        affected is Permanent { IsPresentOnBattlefield: true, ActiveEffects: not null } permanent
         && (!who.OnlyWhileACreature || permanent.IsEffectivelyCreature())
             ? permanent
             : null;

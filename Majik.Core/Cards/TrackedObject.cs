@@ -99,7 +99,7 @@ public sealed class TrackedObject
 
     /// <summary>CR 400.7. Only the named permanent can be acted on, including after a choice or a move.</summary>
     internal static Permanent? OnBattlefield(Card card, ObjectRef reference) =>
-        card is Permanent { Zone: ZoneType.Battlefield } permanent && StillNames(permanent, reference)
+        card is Permanent { IsPresentOnBattlefield: true } permanent && StillNames(permanent, reference)
             ? permanent : null;
 
     /// <summary>The object named is gone for good: its card has changed zones

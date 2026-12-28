@@ -198,8 +198,15 @@ public sealed partial class BecomesTappedInAGameTests
                 .WithAbility(new EntersTappedDef()).WithAbility(frame).Build(), game.Alice));
         Assert.True(source.IsTapped);
         source.SetPhasedStatus(new(game.Alice.Id));
+        Assert.False(Fx.Untap(source));
         source.SetPhasedStatus(null);
         Assert.True(source.IsTapped);
+
+        Assert.True(Fx.Untap(source));
+        source.SetPhasedStatus(new(game.Alice.Id));
+        Assert.False(Fx.Tap(source, game.Bob));
+        source.SetPhasedStatus(null);
+        Assert.False(source.IsTapped);
         Assert.Equal(0, game.Services.Triggers.PendingCount);
 
         var explored = game.Record<CreatureExploredEvent>();

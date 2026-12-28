@@ -210,10 +210,10 @@ internal static class LiveDefinition
         ObjectFilter.HasColor f => scope.AtDeclaration ? LiveRead.HasSettledColor(obj, f.Color) : LiveRead.Colors(obj).Contains(f.Color),
         ObjectFilter.WithKeyword f => obj is Permanent permanent
             && (scope.AtDeclaration ? LiveRead.HasSettledKeyword(permanent, f.Keyword) : permanent.HasEffectiveKeyword(f.Keyword)),
-        ObjectFilter.PermanentManaValue f => obj is Permanent { Zone: ZoneType.Battlefield } permanent
+        ObjectFilter.PermanentManaValue f => obj is Permanent { IsPresentOnBattlefield: true } permanent
             && f.Includes(permanent.GetEffectiveManaValue()),
         // CR 202.3, 202.3e: a card that is no permanent on the battlefield has its printed cost, with X as 0.
-        ObjectFilter.CardManaValue f => (obj is Permanent { Zone: ZoneType.Battlefield } onBattlefield
+        ObjectFilter.CardManaValue f => (obj is Permanent { IsPresentOnBattlefield: true } onBattlefield
             ? onBattlefield.GetEffectiveManaValue() : obj.ManaValueForPrintInspection) <= f.Value,
         ObjectFilter.ColorsCounted f => f.Includes(CountColors(obj, scope.AtDeclaration)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
@@ -238,7 +238,7 @@ internal static class LiveDefinition
         ObjectFilter.Not f => !Matches(f.A, scope, obj, counts),
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
-        ObjectFilter.IsMonstrous => obj is Permanent { Zone: ZoneType.Battlefield, IsMonstrous: true },
+        ObjectFilter.IsMonstrous => obj is Permanent { IsPresentOnBattlefield: true, IsMonstrous: true },
         ObjectFilter.IsAttackingNow => obj is Permanent permanent && permanent.IsAttacking(),
         ObjectFilter.Blocking => obj is Permanent blocker && blocker.IsBlocking(),
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
@@ -302,7 +302,7 @@ internal static class LiveDefinition
     {
         var attachments = bearer.LiveState.AttachmentList;
         for (var i = 0; i < attachments.Count; i++)
-            if (attachments[i].Current is Permanent { Zone: ZoneType.Battlefield } attached
+            if (attachments[i].Current is Permanent { IsPresentOnBattlefield: true } attached
                 && Matches(filter, scope, attached)) return true;
         return false;
     }

@@ -96,13 +96,13 @@ public class StaticActivationRestriction
     private void OnEvent(CardMovedEvent e)
     {
         if (_source != null && !ReferenceEquals(e.Card, _source)) return;
-        // CR 604.1 — a write made from a later event is still this permanent's static ability.
-        using var standing = StandingSource.Of(_source);
         Sync();
     }
 
     private void Sync()
     {
+        // CR 604.1 — attached to a source already in play or written by a later event, it is this permanent's ability.
+        using var standing = StandingSource.Of(_source);
         if (_source == null || _source.Zone == ZoneType.Battlefield) Add();
         else Remove();
     }
@@ -130,10 +130,10 @@ public class StaticActivationRestriction
     private bool IsBlockedSource(object? source)
     {
         // CR 604.2: the static applies only while its source is on the battlefield.
-        if (_source != null && _source.Zone != ZoneType.Battlefield) return false;
+        if (_source is { IsPresentOnBattlefield: false }) return false;
         if (source is not ICard card) return false;
         // Only permanents on the battlefield: the text is about permanents, not cards in other zones.
-        if (card is Permanent perm && perm.Zone != ZoneType.Battlefield) return false;
+        if (card is Permanent { IsPresentOnBattlefield: false }) return false;
         return _matches(card, _source);
     }
 

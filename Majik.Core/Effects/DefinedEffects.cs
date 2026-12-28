@@ -78,7 +78,7 @@ internal readonly record struct LiveScope(
 internal static class LiveRead
 {
     public static bool HasType(Card card, CardType type) =>
-        type == CardType.Creature && card is Permanent { Zone: ZoneType.Battlefield } permanent
+        type == CardType.Creature && card is Permanent { IsPresentOnBattlefield: true } permanent
             ? ContinuousEffect.IsCreatureForLaterLayer(permanent)
             : CurrentCharacteristics.HasType(card, type);
 
@@ -353,8 +353,13 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     public override bool IsActive() =>
         EndsOnLossOfControl
             ? StillUnderControl()
-            : (!_whileOnBattlefield || _anchor!.Zone == ZoneType.Battlefield) && (Condition is not { } duration
+            : (!_whileOnBattlefield || _anchor!.IsPresentOnBattlefield) && (Condition is not { } duration
                 || (_service is null ? duration.Holds(_anchor?.ActiveEffects) : !duration.Ended));
+
+    // CR 702.26d,f. Absence alone does not end a created effect on this object.
+    public override bool HasEnded() => _whileOnBattlefield && !EndsOnLossOfControl && _anchor is { IsPhasedOut: true }
+        ? Condition is { Ended: true }
+        : base.HasEnded();
 
     /// <summary>"Until you lose control of it": over once another player controls
     /// the object, even if control comes back. The effect is created while the
@@ -543,10 +548,12 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     public override bool IsActive() =>
         (SelfGrant is { } own
-            ? own.WorksFrom(_bearer.Zone) && _bearer.HasStaticSelfGrant(own)
-            : _bearer.Zone == StaticSourceZone
-                && (StaticSourceZone != ZoneType.Graveyard || ReferenceEquals(_bearer.HeldBy, _bearer.Owner?.Zones.Graveyard)))
-        && (_def.Affects is not AttachedToSelector || _bearer.AttachedTo is { Zone: ZoneType.Battlefield })
+            ? !_bearer.IsPhasedOut && own.WorksFrom(_bearer.Zone) && _bearer.HasStaticSelfGrant(own)
+            : StaticSourceZone == ZoneType.Battlefield
+                ? _bearer.IsPresentOnBattlefield
+                : _bearer.Zone == StaticSourceZone
+                    && (StaticSourceZone != ZoneType.Graveyard || ReferenceEquals(_bearer.HeldBy, _bearer.Owner?.Zones.Graveyard)))
+        && (_def.Affects is not AttachedToSelector || _bearer.AttachedTo is { IsPresentOnBattlefield: true })
         && Grant?.While?.Invoke(_bearer) is not false;
 
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);

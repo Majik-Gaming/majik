@@ -128,23 +128,62 @@ public class UntapStaxTests : IDisposable
         _alice.Zones.Battlefield.AddCard(aliceLand);
         aliceLand.Tap();
 
-        SeedLibrary(_alice, 3);
-        var driver = NewDriver();
-        await driver.RunTurnAsync(_alice, turnNumber: 2);
-
-        aliceBear.IsTapped.Should().BeTrue("Stasis skips the entire untap step");
-        aliceLand.IsTapped.Should().BeTrue("Stasis skips the entire untap step");
-
-        // Bob's turn — same gate applies to Bob.
         var bobBear = new Creature("Bear", "1G", 2, 2)
             { Owner = _bob, Controller = _bob, Zone = ZoneType.Battlefield };
         _bob.Zones.Battlefield.AddCard(bobBear);
         bobBear.Tap();
         bobBear.HasSummoningSickness = false;
 
+        SeedLibrary(_alice, 3);
         SeedLibrary(_bob, 3);
-        await driver.RunTurnAsync(_bob, turnNumber: 3);
-        bobBear.IsTapped.Should().BeTrue("Stasis is symmetric — Bob's untap step is also skipped");
+        var driver = NewDriver();
+
+        // Both players encounter Stasis before Alice's unpaid upkeep. The entry
+        // event registers its upkeep trigger even though the factory's manager is null.
+        await driver.RunTurnAsync(_bob, turnNumber: 2);
+        bobBear.IsTapped.Should().BeTrue("Stasis applies to an opponent");
+
+        await driver.RunTurnAsync(_alice, turnNumber: 3);
+        aliceBear.IsTapped.Should().BeTrue("Stasis applies to its controller");
+        aliceLand.IsTapped.Should().BeTrue("Stasis applies to every permanent");
+        stasis.Zone.Should().Be(ZoneType.Graveyard, "Alice could not pay during upkeep");
+
+        await driver.RunTurnAsync(_bob, turnNumber: 4);
+        bobBear.IsTapped.Should().BeFalse("Stasis has left the battlefield");
+    }
+
+    [Fact]
+    public async Task ACapAttachedToAPresentSourcePausesAndResumesForBothPlayers()
+    {
+        var source = new Enchantment("Fixture cap", "2") { Owner = _alice, Controller = _alice };
+        var aliceBear = new Creature("Bear", "1G", 2, 2) { Owner = _alice, Controller = _alice };
+        var bobBear = new Creature("Bear", "1G", 2, 2) { Owner = _bob, Controller = _bob };
+        PutOnBattlefield(source, _alice);
+        PutOnBattlefield(aliceBear, _alice);
+        PutOnBattlefield(bobBear, _bob);
+        new UntapCountCapStaticEffect(source, maxCount: 0, filter: _ => true, isActive: () => true, eventBus: _bus).Attach();
+
+        SeedLibrary(_alice, 4);
+        SeedLibrary(_bob, 4);
+        var driver = NewDriver();
+        var turn = 2;
+        await CheckBothUntaps(tapped: true);
+
+        source.SetPhasedStatus(new(_alice.Id));
+        await CheckBothUntaps(tapped: false);
+
+        source.SetPhasedStatus(null);
+        await CheckBothUntaps(tapped: true);
+
+        async Task CheckBothUntaps(bool tapped)
+        {
+            if (!aliceBear.IsTapped) aliceBear.Tap();
+            if (!bobBear.IsTapped) bobBear.Tap();
+            await driver.RunTurnAsync(_alice, turn++);
+            aliceBear.IsTapped.Should().Be(tapped);
+            await driver.RunTurnAsync(_bob, turn++);
+            bobBear.IsTapped.Should().Be(tapped);
+        }
     }
 
     [Fact]

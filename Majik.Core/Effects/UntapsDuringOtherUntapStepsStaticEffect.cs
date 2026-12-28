@@ -64,13 +64,13 @@ public sealed class UntapsDuringOtherUntapStepsStaticEffect
     private void OnEvent(CardMovedEvent e)
     {
         if (!ReferenceEquals(e.Card, _source)) return;
-        // CR 604.1 — a write made from a later event is still this permanent's static ability.
-        using var standing = StandingSource.Of(_source);
         Sync();
     }
 
     private void Sync()
     {
+        // CR 604.1 — attached to a source already in play or written by a later event, it is this permanent's ability.
+        using var standing = StandingSource.Of(_source);
         if (_source.Zone == ZoneType.Battlefield)
         {
             if (_registered) return;
