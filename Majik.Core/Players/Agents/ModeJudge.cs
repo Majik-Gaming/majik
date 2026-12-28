@@ -25,15 +25,18 @@ public static class ModeJudge
         IReadOnlyList<BotIntent>? intents = null)
     {
         if (player is null) return null;
-        var replacement = options.SequenceEqual(Zones.LibraryRevealUntil.DrawOrReveal);
+        var replacement = ReferenceEquals(options, Zones.LibraryRevealUntil.DrawOrReveal);
         if (!replacement && !options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
         if (replacement && intents is [_, BotIntent.BenefitsOpponent, _]) return 0;
-        return (WantsLand(player) ? 0 : 1) + (replacement ? 1 : 0);
+        var hasLandInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));
+        var lands = player.Zones.Battlefield.CardsView.Count(static card => CurrentCharacteristics.HasType(card, CardType.Land));
+        var needsLand = !hasLandInHand && lands < 4;
+        if (replacement) return needsLand || WantsMissingColor(player) ? 1 : 2;
+        return needsLand ? 0 : 1;
     }
 
-    private static bool WantsLand(Player player)
+    private static bool WantsMissingColor(Player player)
     {
-        var hasLandInHand = false;
         var heldLandColors = ManaTypes.None;
         var wanted = ManaTypes.None;
         foreach (var card in player.Zones.Hand.CardsView)
@@ -43,13 +46,11 @@ public static class ModeJudge
                 wanted |= ManaCouldProduce.TypesOf(ManaCost.Parse(card.ManaCost ?? "")) & ManaTypes.Colors;
                 continue;
             }
-            hasLandInHand = true;
             foreach (var ability in card.Abilities.OfType<Abilities.IManaAbility>())
                 heldLandColors |= ManaCouldProduce.TypesOf(ability.ManaGenerated);
         }
-        var lands = player.Zones.Battlefield.CardsView.Count(static card => CurrentCharacteristics.HasType(card, CardType.Land));
-        return !hasLandInHand && lands < 4
-            || (wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true))) != 0;
+        return wanted != ManaTypes.None
+            && (wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true))) != 0;
     }
 
     // Worth less than any effect known to do good.
