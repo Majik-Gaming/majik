@@ -311,8 +311,11 @@ public sealed class CombatKeywordLinesInAGameTests
                 CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantBlockAloneKeyword)
                     ? [(card, crow), (Other(g, You(g), "Giant Spider"), crow)]
                     : [(card, crow)];
+            // CR 508.1b: a player-only shield still lets their planeswalker be attacked and defended.
+            var target = g.Services.Effects.ForbiddenAttack(crow, You(g)) is not null
+                ? Other(g, You(g), "Jace Beleren") : null;
             PayAnyAttackTax(g, Foe(g), crow);
-            var fought = await Fight(g, Foe(g), [crow], blocks);
+            var fought = await FightAt(g, Foe(g), [crow], target, castDamageToEachOpponent: 0, blocks);
             if (subject.RemovedFlying || !subject.BlocksFlyers)
                 fought.AcknowledgeFlyingRefusal(You(g), name, crow.Name);
             subject.Check(g, () =>
@@ -1004,8 +1007,12 @@ public sealed class CombatKeywordLinesInAGameTests
         TestGame g, Player attacker, IReadOnlyList<Permanent> attackers, params (Permanent Blocker, Permanent Attacker)[] blocks) =>
         Fight(g, attacker, attackers, castDamageToEachOpponent: 0, blocks);
 
-    private static async Task<Fought> Fight(TestGame g, Player attacker, IReadOnlyList<Permanent> attackers,
-        int castDamageToEachOpponent, params (Permanent Blocker, Permanent Attacker)[] blocks)
+    private static Task<Fought> Fight(TestGame g, Player attacker, IReadOnlyList<Permanent> attackers,
+        int castDamageToEachOpponent, params (Permanent Blocker, Permanent Attacker)[] blocks) =>
+        FightAt(g, attacker, attackers, null, castDamageToEachOpponent, blocks);
+
+    private static async Task<Fought> FightAt(TestGame g, Player attacker, IReadOnlyList<Permanent> attackers,
+        Permanent? attacked, int castDamageToEachOpponent, (Permanent Blocker, Permanent Attacker)[] blocks)
     {
         var defender = attacker == You(g) ? Foe(g) : You(g);
         var attacks = g.Record<CreatureAttacksEvent>();
@@ -1013,7 +1020,7 @@ public sealed class CombatKeywordLinesInAGameTests
         var damage = g.Record<CombatDamageDealtEvent>();
         // With no attackers named, the caller declares them during the turn.
         if (attackers.Count > 0)
-            g.Script(attacker).QueueAttackers(new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToList()));
+            g.Script(attacker).QueueAttackers(new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, (object?)attacked ?? defender)).ToList()));
         g.Script(defender).QueueBlockers(new BlockPlan(blocks.Select(b => new BlockerDeclaration(b.Blocker, b.Attacker)).ToList()));
         // The seats that are in neither side of the combat (CR 802.1); none at two seats.
         var bystanders = Table.Of(g).Bystanders.ToList();
