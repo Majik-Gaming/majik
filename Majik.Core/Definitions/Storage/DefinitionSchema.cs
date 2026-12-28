@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Reflection;
+using System.Reflection.Metadata;
 using System.Text.Json;
 using Majik.Core.ValueObjects;
 using Majik.Core.Definitions.Metadata;
@@ -13,13 +14,9 @@ internal sealed class DefinitionSchema
     private static readonly Assembly EngineAssembly = typeof(CardDefinition).Assembly;
     private static readonly Lazy<DefinitionSchema> Engine = new(() => new(EngineAssembly.GetTypes()));
     private static readonly Lazy<DefinitionSchema> Reader = new(static () => new());
-    // Most variants live with their slot. These namespaces also contain variants used across slots.
-    // The roster guard checks this lookup against every declared slot and tag.
-    private static readonly string[] VariantNamespaces =
-    [
-        "Majik.Core.Definitions", "Majik.Core.CardData", "Majik.Core.CardData.MDFCs", "Majik.Core.CardText.Families",
-        "Majik.Core.Effects", "Majik.Core.Tokens",
-    ];
+    // Most variants live with their slot or with the definitions. For the others, every namespace of the engine is tried.
+    private static readonly string Home = typeof(CardDefinition).Namespace!;
+    private static readonly Lazy<string[]> Namespaces = new(ReadNamespaces);
 
     private sealed record ReadTag(byte[] Name, Type Type);
     private readonly FrozenSet<Type>? _types;
@@ -33,6 +30,9 @@ internal sealed class DefinitionSchema
     internal static DefinitionSchema Shared => Engine.Value;
     internal static DefinitionSchema ForRead => Reader.Value;
     internal FrozenSet<Type> Types => _types ?? throw new InvalidOperationException("This schema binds definitions on demand.");
+
+    /// <summary>The audited type set, for the writer and the guards. A reader's schema binds what a text uses.</summary>
+    internal bool IsFull => _types is not null;
 
     internal DefinitionSchema() { }
 
@@ -188,14 +188,29 @@ internal sealed class DefinitionSchema
             return local;
         if (slot.IsSealed)
             return null;
-        foreach (var other in VariantNamespaces)
-            if (other != ns && Find(string.Concat(other, ".", tag)) is { } variant)
+        if (ns != Home && Find(string.Concat(Home, ".", tag)) is { } definition)
+            return definition;
+        foreach (var other in Namespaces.Value)
+            if (other != ns && other != Home && Find(string.Concat(other, ".", tag)) is { } variant)
                 return variant;
         return null;
 
         Type? Find(string fullName) => EngineAssembly.GetType(fullName) is { } type && type.FullName == fullName
             && slot.IsAssignableFrom(type) && IsRecord(type)
             && (type == slot || slot.IsAbstract || slot.IsInterface || typeof(IDefinitionData).IsAssignableFrom(type)) ? type : null;
+    }
+
+    /// <summary>The engine's namespaces from its metadata, which loads no type.</summary>
+    private static unsafe string[] ReadNamespaces()
+    {
+        if (!EngineAssembly.TryGetRawMetadata(out var blob, out var length))
+            return []; // The full type list then answers.
+        var metadata = new MetadataReader(blob, length);
+        var names = new HashSet<StringHandle>();
+        foreach (var type in metadata.TypeDefinitions)
+            if (metadata.GetTypeDefinition(type).Namespace is { IsNil: false } name)
+                names.Add(name);
+        return [.. names.Select(metadata.GetString)];
     }
 
     internal Type Resolve(Type slot, string tag)

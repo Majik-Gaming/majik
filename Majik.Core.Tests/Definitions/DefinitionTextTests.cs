@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
@@ -27,11 +28,15 @@ public sealed class DefinitionTextTests
     {
         var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
         var first = DefinitionText.Read(bytes, "Fixture", name);
-        for (var i = 0; i < 4; i++)
-            DefinitionText.Read(bytes, "Fixture", name);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var second = DefinitionText.Read(bytes, "Fixture", name);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var second = first;
+        var allocated = long.MaxValue;
+        // The least of several reads: a collection in between makes one read build its calls again.
+        for (var i = 0; i < 12; i++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            second = DefinitionText.Read(bytes, "Fixture", name);
+            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
 
         Assert.InRange(allocated, 1, budget);
         Assert.Equal(first, second);
@@ -146,6 +151,30 @@ public sealed class DefinitionTextTests
             if (i >= cards.Length)
                 Assert.NotSame(results[i - cards.Length], results[i]);
         }
+    }
+
+    [Fact]
+    public void AReadersShapeHoldsNoReflectionObjectAndReadsOnAfterACollection()
+    {
+        // Such an object keeps all members of its type: 5 MB for the records of every card (item 359007826).
+        const string name = "Cathar Commando";
+        var card = NamedCardFactory.RequireDefinition(name);
+        var bytes = DefinitionText.Write("Fixture", card);
+        var schema = new DefinitionSchema();
+        Assert.Equal(card, DefinitionText.Read(bytes, "Fixture", name, schema));
+        var shape = schema.Get(typeof(PrintedFace));
+        Assert.All(shape.Members, member => Assert.Null(member.Property));
+        foreach (var field in typeof(DefinitionShape).GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            var type = field.FieldType.GetElementType() ?? field.FieldType;
+            Assert.False(typeof(MemberInfo).IsAssignableFrom(type) && type != typeof(Type) || type == typeof(ParameterInfo)
+                || type == typeof(MethodInvoker) || type == typeof(ConstructorInvoker), $"{field.Name} keeps the members of a record's type.");
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.Equal(card, DefinitionText.Read(bytes, "Fixture", name, schema));
     }
 
     [Fact]
