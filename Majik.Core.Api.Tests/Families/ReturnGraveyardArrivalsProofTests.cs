@@ -35,6 +35,14 @@ public sealed class ReturnGraveyardArrivalsProofTests(ITestOutputHelper output)
     [Fact, ProvesFamily(Family, Scenario.Replacement, Partition = Row)]
     public Task ExileInsteadOfGraveyard() => BattlefieldGraveyardReturnInAGameTests.ExileReplacement(4);
 
+    [Theory]
+    [InlineData("cards")]
+    [InlineData("artifact and creature cards")]
+    [InlineData("artifact, creature, enchantment, and land cards")]
+    public void TheNounRoundTripsIndependentlyOfTheArrivalClause(string noun) =>
+        Assert.Equal(noun, GraveyardArrivalGroup.PrintNoun(Assert.IsAssignableFrom<Majik.Core.Targeting.ObjectFilter>(
+            GraveyardArrivalGroup.ReadNoun(noun))));
+
     private Task Sweep(Variant variant) =>
         new InstructionSpellProof().Sweep(Row, variant, (name, scenario) => Game.PlayCard(name, scenario), output);
 }

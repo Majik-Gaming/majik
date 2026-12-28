@@ -137,4 +137,62 @@ public sealed partial class GraveyardArrivalStateInAGameTests
 
         Assert.Equal(sendToCommand ? ZoneType.Command : ZoneType.Battlefield, commander.Zone);
     }
+
+    [Fact]
+    public async Task SecondSunriseMakesEntryChoicesInTurnOrderBeforeTheGroupEnters()
+    {
+        using var game = Table(4);
+        game.SetTurn(game.Carol);
+        var aliceCopy = game.Place(game.Alice, "Ezri Dax, Newly Joined");
+        var aliceBody = game.Place(game.Alice, "Grizzly Bears");
+        var carolCopy = game.Place(game.Carol, "Ezri Dax, Newly Joined");
+        var carolBody = game.Place(game.Carol, "Hill Giant");
+        var aura = game.Place(game.Bob, "Pacifism");
+        var last = game.Players[^1];
+        var clone = game.Place(last, "Clone");
+        foreach (var card in new[] { aliceCopy, aliceBody, carolCopy, carolBody, aura, clone })
+            ScenarioKit.Leave(game, card);
+
+        var choices = new List<Guid>();
+        game.Script(game.Alice).QueueFromPile(options =>
+        {
+            Assert.Contains(aliceBody, options);
+            choices.Add(game.Alice.Id);
+            return aliceBody;
+        });
+        game.Script(game.Carol).QueueFromPile(options =>
+        {
+            Assert.Contains(carolBody, options);
+            choices.Add(game.Carol.Id);
+            return carolBody;
+        });
+        game.Script(last).QueueFromPile(_ => throw new InvalidOperationException("Clone has no battlefield choices"));
+
+        await ScenarioKit.Cast(game, game.Alice, "Second Sunrise", "1WW");
+        await game.ResolveAsync();
+
+        Assert.Equal(new[] { game.Carol.Id, game.Alice.Id }, choices);
+        Assert.Equal(2, ((Permanent)aliceCopy).GetEffectivePower());
+        Assert.Equal(3, ((Permanent)carolCopy).GetEffectivePower());
+        Assert.Equal(ZoneType.Battlefield, aliceBody.Zone);
+        Assert.Equal(ZoneType.Battlefield, carolBody.Zone);
+        Assert.Equal(ZoneType.Graveyard, aura.Zone);
+        Assert.Equal(ZoneType.Graveyard, clone.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APrintedBodyCanDeclineAWeakerBattlefieldCopy(bool clientBot)
+    {
+        using var game = Table(2);
+        game.SetAgent(game.Alice, Bot(game.Alice, clientBot));
+        game.Place(game.Alice, "Ornithopter");
+
+        var sakashima = await ScenarioKit.Cast(game, game.Alice, "Sakashima of a Thousand Faces", "3U");
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, sakashima.Zone);
+        Assert.Equal(3, ((Permanent)sakashima).GetEffectivePower());
+    }
 }

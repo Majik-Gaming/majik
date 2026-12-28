@@ -18,7 +18,7 @@ public abstract partial record Affected
         {
             List<object>? cards = null;
             var excluded = ExceptSacrificed ? context.Resolution.SacrificePaymentObject?.Result : null;
-            AddGraveyardCards(context.Controller, Filter, excluded, ref cards, context.Source);
+            AddGraveyardCards(context.Controller, Filter, excluded, ScopeOf(context), ref cards);
             return cards is null ? [] : cards;
         }
 
@@ -38,12 +38,13 @@ public abstract partial record Affected
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {
             List<object>? cards = null;
+            var scope = ScopeOf(context);
             if (context.Controller.Game is { } game)
             {
                 foreach (var player in game.Players)
-                    if (!player.HasLost) AddGraveyardCards(player, Filter, null, ref cards);
+                    if (!player.HasLost) AddGraveyardCards(player, Filter, null, scope, ref cards);
             }
-            else AddGraveyardCards(context.Controller, Filter, null, ref cards);
+            else AddGraveyardCards(context.Controller, Filter, null, scope, ref cards);
             return cards is null ? [] : cards;
         }
 
@@ -51,10 +52,13 @@ public abstract partial record Affected
             writer.Filter(Filter) is { } filter ? $"new Affected.AllGraveyardCards({filter})" : null;
     }
 
+    // CR 109.5: "you" is the controller even when the card lies in a different player's graveyard.
+    private static LiveScope ScopeOf(EffectContext context) =>
+        new(context.Source, context.Controller, context.Controller.Game?.Services.Effects);
+
     private static void AddGraveyardCards(Players.Player player, ObjectFilter filter, ObjectRef? excluded,
-        ref List<object>? cards, Permanent? source = null)
+        in LiveScope scope, ref List<object>? cards)
     {
-        var scope = new LiveScope(source, player, player.Game?.Services.Effects);
         foreach (var candidate in player.Zones.Graveyard.CardsView)
             if (candidate is Card card && card.Ref != excluded && MatchesGraveyardCard(card, filter, scope))
                 (cards ??= []).Add(card);

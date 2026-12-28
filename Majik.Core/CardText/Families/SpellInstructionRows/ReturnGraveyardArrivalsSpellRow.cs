@@ -33,7 +33,7 @@ internal sealed class ReturnGraveyardArrivalsSpellRow : SpellInstructionRow
         if (zone.Length == 0 || !text.EndsWith(zone + GraveyardArrivalPhrase.Plural, StringComparison.Ordinal)) return null;
         var nounEnd = text.Length - zone.Length - GraveyardArrivalPhrase.Plural.Length;
         if (nounEnd <= head.Length
-            || GraveyardArrivalGroup.Read(text[head.Length..nounEnd] + GraveyardArrivalPhrase.Plural) is not { } filter)
+            || GraveyardArrivalGroup.ReadNoun(text[head.Length..nounEnd]) is not { } filter)
             return null;
 
         Affected cards = head == Yours ? new Affected.YourGraveyardCards(filter) : new Affected.AllGraveyardCards(filter);
@@ -54,7 +54,7 @@ internal sealed class ReturnGraveyardArrivalsSpellRow : SpellInstructionRow
             (Affected.AllGraveyardCards all, false) => (UnderYourControl, AllGraveyards, all.Filter),
             _ => ("", "", null),
         };
-        if (filter is null || GraveyardArrivalGroup.Print(filter) is not { } phrase) return null;
-        return head + phrase[..^GraveyardArrivalPhrase.Plural.Length] + zone + GraveyardArrivalPhrase.Plural;
+        if (filter is null || GraveyardArrivalGroup.PrintNoun(filter) is not { } noun) return null;
+        return head + noun + zone + GraveyardArrivalPhrase.Plural;
     }
 }

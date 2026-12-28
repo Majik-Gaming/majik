@@ -115,7 +115,8 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
                         ? BotIntent.EntersAsCopy
                         : BotIntent.None,
             },
-            _line.Except.CountedSize is not null || _line.Sources.Filter is not null
+            _line.Except.CountedSize is not null || _card is Permanent { PrintedPowerToughness: { Toughness: > 0 } } body
+                && body.CardTypes.Contains(CardType.Creature)
                 ? new ScoredChoices(candidates, (Permanent)_card, _line.Except.CountedSize) : candidates,
             Optional: true)
         {

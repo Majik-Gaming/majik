@@ -25,15 +25,20 @@ internal static partial class CopyExceptionPhrase
     private const string NotLegendary = "it isn't legendary";
     private const string Has = "it has ";
     private const string CountedSize = "it has \"This creature's power and toughness are each equal to the number of ";
-    private const string HerLegendarySubtype = "she's a legendary ";
-    private const string HerOtherTypes = " in addition to her other types";
+    [GeneratedRegex(@"\A(?<subject>it|he|she)'s a legendary (?<subtype>.+) in addition to (?<owner>its|his|her) other types\z",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex LegendarySubtypeClause();
 
-    internal static CardSubtype? ReadLegendarySubtype(string clause) =>
-        clause.Length > HerLegendarySubtype.Length + HerOtherTypes.Length
-        && clause.StartsWith(HerLegendarySubtype, StringComparison.Ordinal)
-        && clause.EndsWith(HerOtherTypes, StringComparison.Ordinal)
-        && SubtypeNames.TryParse(clause[HerLegendarySubtype.Length..^HerOtherTypes.Length], out var subtype)
-        && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
+    internal static CardSubtype? ReadLegendarySubtype(string clause)
+    {
+        if (LegendarySubtypeClause().Match(clause) is not { Success: true } match) return null;
+        var subject = match.Groups["subject"].Value;
+        var wording = new CopyExceptionWording(His: subject == "he", Her: subject == "she");
+        var printed = match.Groups["subtype"].Value;
+        return match.Groups["owner"].Value == wording.Possessive
+            && SubtypeNames.TryParse(printed, out var subtype) && SubtypeNames.Printed(subtype) == printed
+            && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
+    }
 
     private const string EndQuote = ".\"";
 
@@ -67,7 +72,7 @@ internal static partial class CopyExceptionPhrase
     {
         var rest = Canonical(words);
         var name = ownName.Length > 0 && Take(ref rest, $"{wording?.Possessive ?? "its"} name is {ownName}") ? ownName : null;
-        if (wording is { Her: true, His: false } && name is not null && ReadLegendarySubtype(rest) is { } added)
+        if (name is not null && ReadLegendarySubtype(rest) is { } added)
         {
             var special = new CopyExceptionsDef(name, AddSubtypes: Seq.Of(added),
                 AddSupertypes: Seq.Of(CardSupertype.Legendary));
@@ -146,14 +151,17 @@ internal static partial class CopyExceptionPhrase
             || except.AddSupertypes.Count > 0)) return null;
         if (except.AddSupertypes.Count > 0 && except.AddSupertypes != Seq.Of(CardSupertype.Legendary)) return null;
 
-        if (wording?.Her == true)
-            return wording is { His: false, NotLegendaryFirst: false }
-                && except is { Name: not null, PowerToughness: null, CountedSize: null,
+        if (except is { Name: not null, PowerToughness: null, CountedSize: null,
                     AddTypes.Count: 0, RemoveSupertypes.Count: 0, AddKeywords.Count: 0,
                     AddSubtypes: [var subtype], AddSupertypes: [CardSupertype.Legendary] }
-                && CreatureTypes.IsCreatureType(subtype)
-                ? $"her name is {ownName} and {HerLegendarySubtype}{SubtypeNames.Printed(subtype)}{HerOtherTypes}"
-                : null;
+            && CreatureTypes.IsCreatureType(subtype))
+        {
+            if (wording is { Her: true, His: true } or { NotLegendaryFirst: true }) return null;
+            var possessive = wording?.Possessive ?? "its";
+            var subject = wording?.Subject ?? "it";
+            return $"{possessive} name is {ownName} and {subject}'s a legendary {SubtypeNames.Printed(subtype)} in addition to {possessive} other types";
+        }
+        if (wording?.Her == true) return null;
 
         var clauses = new List<string>(3);
         var sized = except.PowerToughness is not null;

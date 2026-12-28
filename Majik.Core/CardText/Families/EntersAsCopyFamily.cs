@@ -170,11 +170,11 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
                     new CopyExceptionWording(NotLegendaryFirst: except.RemoveSupertypes.Count > 0))
                 : null;
 
-        if (shape.Pronoun == "she" && except.AddSupertypes.Count > 0)
-            return CopyExceptionPhrase.Write(new CopyExceptionsDef(self, except.PowerToughness, except.AddTypes, except.AddSubtypes,
-                except.AddSupertypes, except.RemoveSupertypes, except.AddKeywords, except.CountedSize), self, new CopyExceptionWording(Her: true));
+        var wording = new CopyExceptionWording(His: shape.Pronoun == "he", Her: shape.Pronoun == "she");
+        if (except.AddSupertypes.Count > 0)
+            return CopyExceptionPhrase.Write(except with { Name = except.Name is null ? null : self }, self, wording);
 
-        var possessive = shape.Pronoun switch { "he" => "his", "she" => "her", _ => "its" };
+        var possessive = wording.Possessive;
         var clauses = new List<string>(3);
         if (except.Name is not null) clauses.Add($"{possessive} name is {self}");
         var words = except.AddSubtypes.Select(SubtypeNames.Printed)
@@ -199,7 +199,6 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             clauses.Add($"{shape.Pronoun} isn't legendary");
         }
 
-        if (except.AddSupertypes.Count > 0) return null;
         return clauses.Count switch
         {
             1 => clauses[0],

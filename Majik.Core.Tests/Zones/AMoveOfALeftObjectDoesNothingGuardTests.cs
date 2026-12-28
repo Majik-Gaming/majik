@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Game;
@@ -28,6 +29,13 @@ namespace Majik.Core.Tests.Zones;
 [Trait("Category", "Guard")]
 public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper output)
 {
+    [Fact]
+    public async Task GleancrawlerMayReturnItsNewGraveyardObject()
+    {
+        var scenario = Scenarios.Single(s => s.Name == "end step on the battlefield, put into the graveyard");
+        (await RunAsync("Gleancrawler", scenario)).Should().BeNull();
+    }
+
     [Fact]
     public async Task NoAbilityMovesItsCardAfterTheCardHasMovedOn()
     {
@@ -338,6 +346,17 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                     game.Place(card.Owner!, card, from);
                     if (game.Services.Stack.Top is TriggeredAbility { Definition: { Optional: false, If: null } frame } sweep)
                         ReentrySweep = SweepDestination(frame.Effect, card, sweep.Controller);
+                }
+                else if (from == ZoneType.Battlefield && card.Zone == ZoneType.Graveyard
+                    && game.Services.Stack.Top is TriggeredAbility
+                    {
+                        Definition: { Optional: false, If: null, Effect: EffectDef.ReturnFromGraveyard
+                            { Who: Affected.YourGraveyardCards { ExceptSacrificed: false } yours, To: ReturnTo.Hand, MayReturn: false } }
+                    } returnGroup && card.Owner == returnGroup.Controller
+                    && yours.Matches(card, new LiveScope(returnGroup.Source as Permanent, returnGroup.Controller, game.Services.Effects)))
+                {
+                    // CR 400.7, 608.2h: this effect selects the new graveyard object at resolution.
+                    ReentrySweep = ZoneType.Hand;
                 }
                 Answered = card.Ref;
             }

@@ -68,7 +68,7 @@ public static class CopyActivationPolicy
         var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
         if (count is not null) return options.OfType<Permanent>().MaxBy(Score);
 
-        // A graveyard copy with a printed body can decline a worse creature. Score each visible choice once.
+        // A copy with a printed body can decline a worse creature. Score each visible choice once.
         var printed = CopyEffects.CopiableValuesOf(candidates.Entrant).Spec.Values;
         var currentBody = Fighting(printed.Power ?? 0, printed.Toughness ?? 0, printed.HasKeyword("Defender"), attacking);
         Permanent? best = null;

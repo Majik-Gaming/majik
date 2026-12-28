@@ -6,9 +6,11 @@ namespace Majik.Core.Definitions;
 /// what lets a definition print its line back.</summary>
 /// <param name="NotLegendaryFirst">"Except it isn't legendary and it's ..." instead of last.</param>
 /// <param name="His">"His name is ..." rather than "its".</param>
+/// <param name="Her">"Her name is ..." rather than "its".</param>
 internal sealed record CopyExceptionWording(bool NotLegendaryFirst = false, bool His = false, bool Her = false) : IDefinitionData
 {
     internal string Possessive => Her ? "her" : His ? "his" : "its";
+    internal string Subject => Her ? "she" : His ? "he" : "it";
 
     /// <summary>The C# that makes this record, in a generated definition.</summary>
     internal string SourceIn(DefinitionSourceWriter writer)

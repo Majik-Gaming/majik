@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText;
 
@@ -9,35 +10,63 @@ namespace Majik.Core.CardText;
 internal static class GraveyardArrivalGroup
 {
     private static readonly ObjectFilter PermanentCards = OfTypes(CurrentCharacteristics.PermanentCardTypes.ToArray());
-    private static readonly CardType[] ListedTypes = [CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Land];
-    private static readonly ObjectFilter ListedCards = OfTypes(ListedTypes);
-
-    internal static ObjectFilter? Read(string words)
+    internal static ObjectFilter? ReadNoun(string noun)
     {
-        if (GraveyardArrivalPhrase.Take(ref words, plural: true) is not { } arrived) return null;
-        var kind = words switch
+        var kind = noun switch
         {
+            "cards" => ObjectFilter.Any,
             "permanent cards" => PermanentCards,
-            "creature cards" => ObjectFilter.Is(CardType.Creature),
-            "artifact, creature, enchantment, and land cards" => ListedCards,
-            _ => null,
+            _ => ReadTypes(noun),
         };
-        return kind is null ? null : kind & arrived;
+        return kind is null ? null : kind & new ObjectFilter.GraveyardArrival(ZoneType.Battlefield);
     }
 
-    internal static string? Print(ObjectFilter filter)
+    internal static string? PrintNoun(ObjectFilter filter)
     {
-        if (filter is not ObjectFilter.And(var kind, var history)
-            || GraveyardArrivalPhrase.Print(history, plural: true) is not { } arrived) return null;
-        var noun = kind switch
-        {
-            ObjectFilter.HasCardType(CardType.Creature) => "creature cards",
-            _ when kind == PermanentCards => "permanent cards",
-            _ when kind == ListedCards => "artifact, creature, enchantment, and land cards",
-            _ => null,
-        };
-        return noun is null ? null : noun + arrived;
+        if (filter is not ObjectFilter.And(var kind, ObjectFilter.GraveyardArrival(ZoneType.Battlefield))) return null;
+        if (kind == ObjectFilter.Any) return "cards";
+        if (kind == PermanentCards) return "permanent cards";
+        var types = new List<string>();
+        return TakeTypes(kind, types) && types.Distinct(StringComparer.Ordinal).Count() == types.Count
+            ? PrintTypes(types) : null;
     }
+
+    private static ObjectFilter? ReadTypes(string noun)
+    {
+        const string cards = " cards";
+        if (!noun.EndsWith(cards, StringComparison.Ordinal)) return null;
+        var names = noun[..^cards.Length].Replace(", and ", ", ", StringComparison.Ordinal)
+            .Replace(" and ", ", ", StringComparison.Ordinal).Split(", ", StringSplitOptions.None);
+        if (PrintTypes(names) != noun || names.Distinct(StringComparer.Ordinal).Count() != names.Length) return null;
+        var types = new List<CardType>(names.Length);
+        foreach (var name in names)
+        {
+            if (!Enum.TryParse<CardType>(name, ignoreCase: true, out var type)
+                || !Enum.IsDefined(type) || type.ToString().ToLowerInvariant() != name) return null;
+            types.Add(type);
+        }
+        return OfTypes(types);
+    }
+
+    private static bool TakeTypes(ObjectFilter filter, List<string> names)
+    {
+        if (filter is ObjectFilter.Or(var left, ObjectFilter.HasCardType(var right)))
+        {
+            if (!TakeTypes(left, names)) return false;
+            names.Add(right.ToString().ToLowerInvariant());
+            return true;
+        }
+        if (filter is not ObjectFilter.HasCardType(var type)) return false;
+        names.Add(type.ToString().ToLowerInvariant());
+        return true;
+    }
+
+    private static string PrintTypes(IReadOnlyList<string> names) => names.Count switch
+    {
+        1 => names[0] + " cards",
+        2 => $"{names[0]} and {names[1]} cards",
+        _ => $"{string.Join(", ", names.Take(names.Count - 1))}, and {names[^1]} cards",
+    };
 
     private const string ReturnToHand = "return to your hand all ";
     private const string InYours = " in your graveyard";
@@ -50,7 +79,7 @@ internal static class GraveyardArrivalGroup
         var into = group.EndsWith(IntoYours, StringComparison.Ordinal);
         var ending = into ? IntoYours : InYours + GraveyardArrivalPhrase.Plural;
         if (!group.EndsWith(ending, StringComparison.Ordinal)
-            || Read(group[..^ending.Length] + GraveyardArrivalPhrase.Plural) is not { } filter) return null;
+            || ReadNoun(group[..^ending.Length]) is not { } filter) return null;
         return new(new Affected.YourGraveyardCards(filter) { NamesDestinationInArrival = into }, new ReturnTo.Hand());
     }
 
@@ -58,9 +87,9 @@ internal static class GraveyardArrivalGroup
     {
         if (effect is not EffectDef.ReturnFromGraveyard
             { Who: Affected.YourGraveyardCards { ExceptSacrificed: false } yours, To: ReturnTo.Hand, MayReturn: false }
-            || Print(yours.Filter) is not { } phrase) return null;
+            || PrintNoun(yours.Filter) is not { } noun) return null;
         var ending = yours.NamesDestinationInArrival ? IntoYours : InYours + GraveyardArrivalPhrase.Plural;
-        return ReturnToHand + phrase[..^GraveyardArrivalPhrase.Plural.Length] + ending;
+        return ReturnToHand + noun + ending;
     }
 
     private static ObjectFilter OfTypes(IEnumerable<CardType> types) =>
