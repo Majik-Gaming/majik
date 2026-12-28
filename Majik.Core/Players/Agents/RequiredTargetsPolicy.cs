@@ -87,6 +87,7 @@ public static class RequiredTargetsPolicy
     /// A single pass compares worthwhile permanents, including the target a copy can retain.</summary>
     public static IReadOnlyList<object>? ChooseForOpponent(GameContext game, TargetRequest request)
     {
+        if (GroupTapPolicy.ChooseTarget(game, request) is { } group) return group;
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
         return BestOpposingPermanent(game, request, change);

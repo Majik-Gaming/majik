@@ -39,6 +39,7 @@ internal sealed partial class PrintedModeOutcome
         ["Glorious Anthem"] = new(["enchantment"], "white", 0, 0, 3),
         ["Jace Beleren"] = new(["planeswalker", "Jace"], "blue", 0, 0, 3),
         ["Sky Skiff"] = new(["artifact", "Vehicle"], "", 2, 3, 2, Flying: true),
+        ["Cloud Spirit"] = new(["creature", "Spirit"], "blue", 3, 1, 3, Flying: true),
         ["Hill Giant"] = new(["creature", "Giant"], "red", 3, 3, 4),
         ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
         ["Divination"] = new(["sorcery"], "blue", 0, 0, 3),
@@ -190,6 +191,7 @@ internal sealed partial class PrintedModeOutcome
     {
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
         if (FollowOpponentSacrifice(words)) return;
+        if (FollowGroupTap(words, picks, offered, ref slot)) return;
         if (words == "It can't be regenerated") return;
         // The permission to play them shows nothing on the table.
         if (words is "You may play those cards until your next end step"

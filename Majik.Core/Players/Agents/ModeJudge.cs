@@ -216,7 +216,8 @@ public static class ModeJudge
             || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)) return new(index, Never);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
-        var view = new View(ctx, self, mode.Targets, pools, pricedSweep);
+        var view = new View(ctx, self, mode.Targets, pools, pricedSweep, CurrentCharacteristics.HasType(card, CardType.Sorcery),
+            mode.Effect is EffectDef.CounterSpell && modal.Modes.Any(static option => GroupTapPolicy.IsGroup(option.Effect)));
         if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
             return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
@@ -254,7 +255,7 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved)
+        bool trackRemoved, bool sorcery = false, bool comparesAgainstTap = false)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -263,6 +264,9 @@ public static class ModeJudge
 
         /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
         public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
+
+        internal double GroupTap(EffectDef.Tap tap) =>
+            Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
 
         private static readonly EffectDef.RecipientChange GivenUp = new(new Affected.Target(0), Helps: false, Temporary: false);
 
@@ -320,7 +324,9 @@ public static class ModeJudge
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
             : pools[slot].OfType<IStackObject>().Select(target =>
                 ctx.Stack.IsResolving(target) || !TargetPoolDefaults.IsCounterable(target) ? 0
-                    : ReferenceEquals(target.Controller, self) ? -1 : 1).DefaultIfEmpty(0).Max();
+                    : ReferenceEquals(target.Controller, self) ? -1
+                    : comparesAgainstTap && target is Spells.Spell spell && CurrentCharacteristics.ManaValue(spell.Card) >= 3 ? 2.5
+                    : 1).DefaultIfEmpty(0).Max();
     }
 
     // Good when an effect that helps reaches the bot's own, or one that harms reaches another's.

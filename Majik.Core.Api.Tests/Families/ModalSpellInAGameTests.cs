@@ -64,6 +64,9 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Graveyard) game.Place(player, name, ZoneType.Graveyard);
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
+        if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("all Spirits", StringComparison.Ordinal))
+            foreach (var player in game.Players) game.Place(player, "Cloud Spirit");
+
         if (several)
         {
             // Another effect is in play for every release in this cohort: the spell costs {1} more (CR 601.2f).

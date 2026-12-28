@@ -1152,6 +1152,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || !CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
+                || CastJudge.WaitsToTapAGroup(ctx, card, definition)
                 || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
                 || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback

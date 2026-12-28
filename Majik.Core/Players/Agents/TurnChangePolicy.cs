@@ -42,7 +42,7 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect));
+        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect) || GroupTapPolicy.IsGroup(frame.Effect));
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
@@ -52,6 +52,8 @@ public static class TurnChangePolicy
         var activation = (ActivatedAbility)ability;
         var frame = (ActivatedAbilityDef)activation.Definition!;
         if (BriefTokenPolicy.Judges(frame.Effect)) return BriefTokenPolicy.ServesNow(game);
+        if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
+            return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
         var change = TurnChangeRows.Of(frame.Effect)!;
         var shrinks = Shrinks(change);
@@ -137,8 +139,8 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(game);
         var effect = game.SpellDefinitions?.Invoke(card, game.Self)?.Effect;
         return effect is EffectDef.Modal modal
-            ? modal.Modes.Any(mode => TurnChangeRows.Of(mode.Effect) is not null)
-            : effect is not null && TurnChangeRows.Of(effect) is not null;
+            ? modal.Modes.Any(mode => GroupTapPolicy.IsGroup(mode.Effect) || TurnChangeRows.Of(mode.Effect) is not null)
+            : GroupTapPolicy.IsGroup(effect) || effect is not null && TurnChangeRows.Of(effect) is not null;
     }
 
     /// <summary>Whether <paramref name="candidate"/> is a permanent of the bot's own that the change asking for
