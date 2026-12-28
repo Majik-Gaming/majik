@@ -138,7 +138,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                     for (var index = 0; index < actual.Length; index++)
                         ExileCreatedTokensEffectGame.TokenOf(words, payments[index])!.Compare(you, [actual[index]], 1);
                 }
-                ExileCreatedTokensEffectGame.Finish(game, you, words).GetAwaiter().GetResult();
+                Assert.All(delayed, ability => ExileCreatedTokensEffectGame.CheckTiming(ability, words));
             };
         }
         Permanent[] Tokens() =>
@@ -185,4 +185,5 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         };
     }
 
+    internal override Task Finish(TestGame game, Player you) => ExileCreatedTokensEffectGame.FinishWaiting(game, you);
 }

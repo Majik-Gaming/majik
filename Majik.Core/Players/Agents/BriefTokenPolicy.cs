@@ -16,12 +16,15 @@ internal static class BriefTokenPolicy
 
     internal static bool ServesNow(GameContext game, EffectDef? effect)
     {
-        if (game.CurrentPhase is not { } step) return true;
-        if (effect is EffectDef.CreateCreatureTokens { Fate.Timing: TokenFateTiming.YourNextEndStep }
-            && game.Self != game.ActivePlayer) return true;
-        if (effect is EffectDef.CreateCreatureTokens { Fate.Timing: TokenFateTiming.EndOfCombat, TappedAndAttacking: true })
+        if (effect is not EffectDef.CreateCreatureTokens { Fate: { } fate } tokens || game.CurrentPhase is not { } step)
+            return true;
+        if (fate.Timing == TokenFateTiming.YourNextEndStep && game.Self != game.ActivePlayer) return true;
+        if (fate.Timing == TokenFateTiming.EndOfCombat && tokens.TappedAndAttacking)
             return game.Combat is { CombatDamageDealt: false, AttackingPlayerId: var attacker } && attacker == game.Self.Id;
-        if (game.Self == game.ActivePlayer) return game.CanPrepareForCombat;
+        if (game.Self == game.ActivePlayer)
+            return game.CanPrepareForCombat && (tokens.TappedAndAttacking || !tokens.EntersTapped
+                && !tokens.Keywords.Contains("Defender") && (tokens.GrantedHaste is not null || tokens.Keywords.Contains("Haste")));
+        if (tokens.EntersTapped || tokens.TappedAndAttacking) return false;
         return step switch
         {
             StepStateType.DeclareAttackers => CombatStatus.Of(game.Self) is { } combat

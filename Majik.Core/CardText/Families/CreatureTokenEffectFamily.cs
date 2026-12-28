@@ -58,7 +58,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     private const string Color = "(?:white|blue|black|red|green)";
 
-    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many|X)) (?<attacking>tapped and attacking |)(?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment|land) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?(?: named (?<aftername>" + NamePattern + @"))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many|X)) (?<attacking>tapped and attacking )?(?<tapped>tapped )?(?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment|land) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?(?: named (?<aftername>" + NamePattern + @"))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -140,7 +140,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var number = match.Groups["count"].Value;
         var eventCount = number == "that many";
         var tapped = match.Groups["tapped"].Success;
-        var attackingPrefix = !match.Groups["attacking"].ValueSpan.IsEmpty;
+        var attackingPrefix = match.Groups["attacking"].Success;
         if (attackWording is not null && (attackingPrefix || historical || tapped)
             || namedEntrant is not null && namedEntrant != legendaryName
             || attackWording == TokenAttackWording.AfterToken && pluralAttack != match.Groups["plural"].Success

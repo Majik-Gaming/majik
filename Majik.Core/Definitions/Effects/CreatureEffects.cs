@@ -194,7 +194,7 @@ public abstract partial record EffectDef
                     : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution, EntersTapped)
                         .ConfigureAwait(false);
                 if (batch.Entrants.Count > 0)
-                    FinishEntrants(context, batch.Entrants.Select(static entry => new TriggeringObject(entry.Card, entry.Object)));
+                    FinishEntrants(context, batch.Entrants);
                 return;
             }
 
@@ -209,22 +209,25 @@ public abstract partial record EffectDef
         }
 
         // CR 400.7, 614.6: both instructions use the exact committed objects, including replacement entrants.
-        private void FinishEntrants(EffectContext context, IEnumerable<TriggeringObject> entrants)
+        private void FinishEntrants(EffectContext context, IReadOnlyList<TokenFactory.TokenEntrant> entrants)
         {
             if (GrantedHaste is { } haste)
             {
                 using var change = Fx.ChangeTogether(context.Controller);
-                foreach (var entrant in entrants)
-                    if (entrant.Card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } card
-                        && TrackedObject.StillNames(card, entrant.Object))
+                for (var i = 0; i < entrants.Count; i++)
+                {
+                    var (card, reference) = entrants[i];
+                    if (card is { IsPresentOnBattlefield: true, ActiveEffects: { } effects }
+                        && TrackedObject.StillNames(card, reference))
                         effects.Register(haste.UntilEndOfTurn ? AbilityEffects.GrantUntilEndOfTurn(card, "Haste")
                             : AbilityEffects.Grant(card, "Haste"));
+                }
             }
 
             if (Fate is { } fate && context.Controller.IsInGame)
                 fate.Schedule(context.Resolution, context.SourceCard
                     ?? throw new InvalidOperationException("A delayed token instruction requires its creating source."),
-                    About.Objects(entrants));
+                    TokenFactory.AboutEntrants(entrants));
         }
 
         internal TokenFactory.TokenSpec TokenSpec(int? size = null)

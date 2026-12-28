@@ -1,11 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -72,6 +74,7 @@ public sealed partial class CreatedTokenFateInAGameTests
     }
 
     [Theory]
+    [InlineData(0)]
     [InlineData(1)]
     [InlineData(100)]
     public async Task OneRegistrationAndOneMoveBatchForEveryEntrant(int count)
@@ -82,11 +85,153 @@ public sealed partial class CreatedTokenFateInAGameTests
         var moves = game.Record<CardsMovedTogetherEvent>();
         await game.BeginStepAsync(StepStateType.BeginningOfCombat);
         Assert.Equal(count, Tokens(game).Length);
+        if (count == 0)
+        {
+            Assert.Empty(Waiting(game));
+            Assert.Empty(moves);
+            return;
+        }
         Assert.Equal(count, Assert.Single(Waiting(game)).About.Named.Count);
         await game.BeginStepAsync(StepStateType.End);
         var result = Assert.Single(moves, move => move.Moves.Moves.Any(item => item.ToZone == ZoneType.Graveyard));
         Assert.Equal(count, result.Moves.Moves.Count(item => item.ToZone == ZoneType.Graveyard));
         Assert.Empty(Tokens(game));
+        Assert.Empty(Waiting(game));
+    }
+
+    [Fact]
+    public async Task ACopyGetsItsOwnBatchEvenWhenThoseTokensCannotAttack()
+    {
+        using var game = TableWithDeck(4);
+        var source = (Permanent)game.Place(game.Alice, Geist);
+        game.SetTurn(game.Alice);
+        await ScenarioKit.PutReplacement(game, game.Alice, "Divine Visitation");
+        AttackWith(game, source);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            var stack = game.Services.Stack;
+            var entry = Assert.Single(stack.TargetableEntries().OfType<StackEntry>());
+            Assert.NotNull(OntoTheStack.TryCopyTrigger(stack, entry, game.Bob, game.Services.EventBus));
+            return PriorityAction.Pass;
+        });
+        Permanent? first = null;
+        Permanent? second = null;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            first = Assert.Single(Tokens(game), card => card.Controller == game.Alice);
+            second = Assert.Single(Tokens(game), card => card.Controller == game.Bob);
+            Assert.True(first.HasEffectiveKeyword("Vigilance"));
+            Assert.False(second.HasEffectiveKeyword("Vigilance"));
+            Assert.NotNull(game.Game.Combat!.AttackOf(first));
+            Assert.Null(game.Game.Combat.AttackOf(second));
+            Assert.True(second.IsTapped);
+            var waiting = Waiting(game).ToArray();
+            Assert.Equal(2, waiting.Length);
+            Assert.All(waiting, ability => Assert.Same(source, ability.Source));
+            Assert.Same(first, Assert.Single(Assert.Single(waiting, ability => ability.Controller == game.Alice).About.StillThere));
+            Assert.Same(second, Assert.Single(Assert.Single(waiting, ability => ability.Controller == game.Bob).About.StillThere));
+            return PriorityAction.Pass;
+        });
+        var moves = game.Record<CardMovedEvent>();
+        await game.RunTurnAsync(game.Alice);
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.Contains(moves, move => move.Card == first && move.ToZone == ZoneType.Exile);
+        Assert.Contains(moves, move => move.Card == second && move.ToZone == ZoneType.Exile);
+    }
+
+    [Fact]
+    public async Task ATokenWithoutALegalDefenderStillEntersAndExpires()
+    {
+        using var game = TableWithDeck(4);
+        var source = (Permanent)game.Place(game.Alice, Geist);
+        game.Place(game.Carol, "Blazing Archon");
+        game.Place(game.Players[3], "Blazing Archon");
+        game.SetTurn(game.Alice);
+        AttackWith(game, source);
+        Task? departure = null;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            departure = game.Game.ConcedeWhenNextChecked(game.Bob);
+            return PriorityAction.Pass;
+        });
+        Permanent? token = null;
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move is not { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } entrant }) return;
+            Assert.False(game.Bob.IsInGame);
+            Assert.True(entrant.IsTapped);
+            Assert.Null(game.Game.Combat?.AttackOf(entrant));
+            token = entrant;
+        });
+        var moves = game.Record<CardMovedEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.NotNull(departure);
+        await departure.WaitAsync(HangGuard.Bound);
+        Assert.NotNull(token);
+        Assert.Contains(moves, move => move.Card == token && move.ToZone == ZoneType.Exile);
+    }
+
+    [Fact]
+    public async Task EachCombatExpiresItsOwnBatchBeforeTheNextCombatBegins()
+    {
+        using var game = TableWithDeck(4);
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, Geist);
+        var assault = game.Place(you, "Relentless Assault", ZoneType.Hand);
+        var script = game.Script(you);
+        game.SetTurn(you);
+        script.QueuePriorityAt(StepStateType.PostCombatMain, _ =>
+        {
+            game.AddMana(you, "2RR");
+            return new PriorityAction.CastSpell(assault, []);
+        });
+        AttackWith(game, source);
+        script.QueueAttackers(new CombatPlan([new(source, game.Carol)]));
+        var arrived = new List<Permanent>();
+        var expired = new List<Permanent>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card is not Permanent { IsToken: true } entrant) return;
+            if (move.ToZone == ZoneType.Battlefield)
+            {
+                Assert.Equal(arrived, expired);
+                arrived.Add(entrant);
+            }
+            if (move.ToZone != ZoneType.Exile) return;
+            Assert.Equal(StepStateType.EndOfCombat, game.Game.CurrentStep);
+            expired.Add(entrant);
+        });
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(2, expired.Count);
+        Assert.Equal(arrived, expired);
+        Assert.Empty(Waiting(game));
+    }
+
+    [Theory]
+    [InlineData(TokenFateTiming.NextEndStep)]
+    [InlineData(TokenFateTiming.YourNextEndStep)]
+    public async Task TokensCreatedDuringAnEndStepStayUntilAnEligibleLaterEndStep(TokenFateTiming timing)
+    {
+        using var game = TableWithDeck(4);
+        var you = game.Alice;
+        var source = PlaceTrigger(game, StepStateType.End, MakeBatch(1, TokenFateAction.Exile, timing));
+        game.SetTurn(you, StepStateType.PostCombatMain);
+        await game.BeginStepAsync(StepStateType.End);
+        var token = Assert.Single(Tokens(game));
+        game.Leave(source, ZoneType.Graveyard);
+
+        game.SetTurn(game.Bob, StepStateType.PostCombatMain);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(timing == TokenFateTiming.YourNextEndStep, token.IsPresentOnBattlefield);
+
+        game.SetTurn(you, StepStateType.PostCombatMain, turn: 2);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.False(token.IsPresentOnBattlefield);
         Assert.Empty(Waiting(game));
     }
 

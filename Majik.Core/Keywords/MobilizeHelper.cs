@@ -72,7 +72,7 @@ public static class MobilizeHelper
         var tokens = await EntersAttacking.CreateTokenEntrantsAsync(ctx, controller, WarriorTokenSpec, count)
             .ConfigureAwait(false);
         if (triggers is not null && tokens.Count != 0)
-            NextEndStep.Sacrifice(ctx, source, controller, About.Objects(tokens), triggers);
+            NextEndStep.Sacrifice(ctx, source, controller, TokenFactory.AboutEntrants(tokens), triggers);
     }
 
     /// <summary>

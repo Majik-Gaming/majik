@@ -44,6 +44,27 @@ public sealed partial class CreatedTokenFateInAGameTests
     internal const string Stargazer = "U.S.S. Stargazer, Here and There";
     internal const string StargazerToken = "create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat";
 
+    [Theory]
+    [InlineData("it", TokenFateReference.It, true)]
+    [InlineData("that token", TokenFateReference.ThatToken, true)]
+    [InlineData("the token", TokenFateReference.TheToken, true)]
+    [InlineData("them", TokenFateReference.Them, false)]
+    [InlineData("those tokens", TokenFateReference.ThoseTokens, false)]
+    [InlineData("the tokens", TokenFateReference.TheTokens, false)]
+    public void TheFateKeepsThePrintedReferenceAndItsNumber(string reference, TokenFateReference wording, bool singular)
+    {
+        const string one = "create a 1/1 red Elemental creature token";
+        const string two = "create two 1/1 red Elemental creature tokens";
+        var rider = $". Sacrifice {reference} at the beginning of your next end step";
+        var text = (singular ? one : two) + rider;
+        var grammar = Grammar.Engine.Start();
+        var effect = grammar.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, new Phrase(text));
+        Assert.NotNull(effect);
+        Assert.Equal(new TokenFate(TokenFateAction.Sacrifice, TokenFateTiming.YourNextEndStep, wording), effect.Fate);
+        Assert.Equal(text, grammar.Render(NodeKind.Effect, effect));
+        Assert.Null(grammar.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, new Phrase((singular ? two : one) + rider)));
+    }
+
     [Fact]
     public void StargazerReadsAndWritesItsBandedAttack()
     {
@@ -60,10 +81,7 @@ public sealed partial class CreatedTokenFateInAGameTests
         Assert.Equal(line.Body, session.Render(NodeKind.Ability, trigger));
         Assert.NotNull(TriggeredLineFamily.ProofOf(trigger));
         Assert.Equal(line.Body.Replace("U.S.S. Stargazer", "~", StringComparison.Ordinal), SelfReference.Normalise(line.Body, own));
-        var reading = new TriggeredLineFamily().Read(own, PrintedLines.Of(own)[1]);
-        Assert.True(reading is not null, string.Join(" | ", DefinitionGenerator.Readers.Select(family =>
-            (family.Name, Read: family.GetType() == typeof(TriggeredLineFamily) ? null : family.Read(own, PrintedLines.Of(own)[1])))
-            .Where(pair => pair.Read is not null)));
+        Assert.NotNull(new TriggeredLineFamily().Read(own, PrintedLines.Of(own)[1]));
         Assert.NotNull(StationSymbolFamily.ReadInner(card, sections, line));
         var generated = DefinitionGenerator.Generate(card);
         Assert.True(generated.Card is not null, string.Join("; ", generated.Refusals));

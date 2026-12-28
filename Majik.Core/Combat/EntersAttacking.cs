@@ -38,20 +38,22 @@ public static class EntersAttacking
     /// Token-creation replacements apply, and every token made attacks.</summary>
     /// <param name="against">"… attacking that player or a planeswalker they
     /// control": the controller chooses among that player's only.</param>
-    public static async ValueTask<IReadOnlyList<Creature>> CreateTokensAsync(
+    public static ValueTask<IReadOnlyList<Creature>> CreateTokensAsync(
         ResolutionContext ctx,
         Player controller,
         TokenFactory.TokenSpec spec,
         int count = 1,
         bool tapped = true,
-        Player? against = null)
-    {
-        var committed = await CreateTokenEntrantsAsync(ctx, controller, spec, count, tapped, against).ConfigureAwait(false);
-        return committed.Count == 0 ? [] : [.. committed.Select(entry => (Creature)entry.Card)];
-    }
+        Player? against = null) => CreateTokenBatchAsync<Creature>(ctx, controller, spec, count, tapped, against,
+            static committed => [.. committed.Select(entry => (Creature)entry.Card)]);
 
-    internal static async ValueTask<IReadOnlyList<TriggeringObject>> CreateTokenEntrantsAsync(
-        ResolutionContext ctx, Player controller, TokenFactory.TokenSpec spec, int count, bool tapped = true, Player? against = null)
+    internal static ValueTask<IReadOnlyList<TokenFactory.TokenEntrant>> CreateTokenEntrantsAsync(
+        ResolutionContext ctx, Player controller, TokenFactory.TokenSpec spec, int count, bool tapped = true, Player? against = null) =>
+        CreateTokenBatchAsync<TokenFactory.TokenEntrant>(ctx, controller, spec, count, tapped, against, static committed => committed);
+
+    private static async ValueTask<IReadOnlyList<T>> CreateTokenBatchAsync<T>(ResolutionContext ctx, Player controller,
+        TokenFactory.TokenSpec spec, int count, bool tapped, Player? against,
+        Func<IReadOnlyList<TokenFactory.TokenEntrant>, IReadOnlyList<T>> collect)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(controller);
@@ -61,7 +63,8 @@ public static class EntersAttacking
         if (entries.Length == 0) return [];
         var zones = ResolvingGame.Zones(ctx, ZoneServiceRegistry.Get(entries[0].Controller))
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        return await PutBatchAsync(ctx, zones, entries, tapped, against, originalOpponents: null).ConfigureAwait(false);
+        var committed = await PutBatchAsync(ctx, zones, entries, tapped, against, originalOpponents: null).ConfigureAwait(false);
+        return committed.Count == 0 ? [] : collect(committed);
     }
 
     /// <summary>CR 702.116a. Each accepted opponent's token creation is replaced for that
@@ -92,7 +95,7 @@ public static class EntersAttacking
             var committed = await PutBatchAsync(ctx, zones, entries, tapped: true, against: null, originalOpponents)
                 .ConfigureAwait(false);
             if (committed.Count > 0)
-                ExileAtEndOfCombat(ctx, source, controller, About.Objects(committed));
+                ExileAtEndOfCombat(ctx, source, controller, TokenFactory.AboutEntrants(committed));
         }
         finally
         {
@@ -102,14 +105,14 @@ public static class EntersAttacking
 
     // CR 508.4, 603.6a. Ask for the replacement-adjusted entries, then attach their attacks
     // once the whole battlefield is in place and before any arrival is announced.
-    private static async ValueTask<IReadOnlyList<TriggeringObject>> PutBatchAsync(ResolutionContext ctx, ZoneService zones,
+    private static async ValueTask<IReadOnlyList<TokenFactory.TokenEntrant>> PutBatchAsync(ResolutionContext ctx, ZoneService zones,
         IReadOnlyList<ZoneService.NewEntry> entries, bool tapped, Player? against, Dictionary<ICard, Player>? originalOpponents)
     {
         if (entries.Count == 0) return [];
         var members = entries.Select(entry => entry.Object).ToHashSet();
         var choices = new Dictionary<Permanent, (CombatState Combat, EntryDestination Destination)>();
         var pendingDamage = new Dictionary<object, int>();
-        var committed = new List<TriggeringObject>();
+        var committed = new List<TokenFactory.TokenEntrant>();
         var validator = new CombatValidator();
         await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, tapped, auraEntry: null,
             onSettledEntry: (entrant, reference) =>

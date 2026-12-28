@@ -64,7 +64,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         };
     }
 
-    internal override Task Finish(TestGame game, Player you) => Task.CompletedTask;
+    internal override Task Finish(TestGame game, Player you) => ExileCreatedTokensEffectGame.FinishWaiting(game, you);
 
     private static string Paid(string words) => words[(words.IndexOf(IfYouDo, StringComparison.Ordinal) + IfYouDo.Length)..];
 
