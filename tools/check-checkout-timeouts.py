@@ -6,19 +6,20 @@ import sys
 
 
 CHECKOUT = re.compile(r"""['"]?actions/checkout@[^\s'"]+['"]?""", re.I)
-RETRY_WORKFLOWS = {"ci.yml", "client-contract.yml"}
+# A slow checkout in a merge queue run can remove a pull request from the queue,
+# so these workflows retry it. A pull-request-only workflow is left alone: there
+# it only delays that one pull request.
+MERGE_QUEUE = re.compile(r"^(?:on:.*|  (?:- )?)\bmerge_group\b", re.M)
 
 
 def checkout_retry_errors(name, text):
-    if name not in RETRY_WORKFLOWS:
+    if not MERGE_QUEUE.search(text):
         return
     jobs = re.split(r"^  ([\w-]+):[ \t]*$", text.partition("\njobs:\n")[2], flags=re.M)
     for job, body in zip(jobs[1::2], jobs[2::2]):
-        if name == "ci.yml" and job == "build-test":
-            # This job checks out the summary scripts only after a failure.
-            continue
         steps = [
-            dict(re.findall(r"^(?:        )?([\w-]+):[ \t]*([^\n]*)", step, re.M))
+            # A trailing comment is not part of a value (`uses: action@sha # v7`).
+            dict(re.findall(r"^(?:        )?([\w-]+):[ \t]*([^\n]*?)(?:[ \t]+#[^\n]*)?[ \t]*$", step, re.M))
             for step in re.split(r"^      - ", body, flags=re.M)[1:]
         ]
         index = 0
@@ -26,7 +27,8 @@ def checkout_retry_errors(name, text):
             first = steps[index]
             index += 1
             action = first.get("uses", "")
-            if not CHECKOUT.fullmatch(action):
+            # A checkout that only runs after a failure holds up no passing run.
+            if not CHECKOUT.fullmatch(action) or first.get("if", "").startswith("failure()"):
                 continue
             step_id = first.get("id", "")
             retry = steps[index] if index < len(steps) else {}
