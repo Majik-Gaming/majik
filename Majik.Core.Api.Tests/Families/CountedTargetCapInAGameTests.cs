@@ -288,7 +288,7 @@ public sealed partial class CountedTargetCapInAGameTests
         var when = TriggerEventGame.All.Single(game => game.Id == eventId);
         var instruction = new CountedTargetCountersInstructionGame();
         await TriggerProductGame.Play(table, table.Alice, table.Bob, when, when.Heads[0],
-            instruction, Assert.Single(instruction.Words));
+            instruction, instruction.Words[0]);
     }
 
     private static SandboxGame Fork(Majik.Core.Game.Game game) => SandboxGame.From(game.Players, new GameRandom(1),

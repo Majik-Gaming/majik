@@ -54,6 +54,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     /// <summary>Whether the counter is a keyword counter (CR 122.1b): the permanent has the keyword while it has one.</summary>
     internal static bool IsKeyword(CounterType counter) => CounterWords.Of(counter) is { Kind: CounterWordKind.Keyword };
 
+    internal static bool IsBoundedCounter(CounterType counter) => NameOf(counter) is not null || counter == CounterType.Stun;
+
     // The counters the source itself is given by a named reference: +1/+1, -1/-1 and the markers.
     private static bool NamesSource(CounterType counter) =>
         counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne
@@ -65,22 +67,25 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
 
     // The caller decides whether markers are permitted on the recipient. A word alone makes no claim on an ability.
-    internal static (CounterType Counter, int Count)? ReadCounter(string words, bool onSource)
+    internal static (CounterType Counter, int Count)? ReadCounter(string words, bool onSource, bool bounded = false)
     {
         var parts = words.Split(' ');
         if (parts.Length < 3) return null;
         var (number, noun) = (parts[0], parts[^1]);
         var kind = string.Join(' ', parts[1..^1]);
-        var counter = !onSource ? CounterOf(kind)
+        var counter = bounded && CounterWords.Of(kind) is { } fixedKind && IsBoundedCounter(fixedKind.Counter)
+            ? fixedKind.Counter : !onSource ? CounterOf(kind)
             : CounterWords.Of(kind) is { } row && row.Counter != CounterType.Stun ? row.Counter : null;
         var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
         return counter is not null && count is >= 1 and <= Largest && Number(count, kind) == number
             && noun == (count == 1 ? "counter" : "counters") ? (counter, count) : null;
     }
 
-    internal static string? PrintCounter(CounterType counter, int count, bool onSource)
+    internal static string? PrintCounter(CounterType counter, int count, bool onSource, bool bounded = false)
     {
-        var kind = onSource && CounterWords.Of(counter) is { Kind: CounterWordKind.Marker } marker ? marker.Word : NameOf(counter);
+        var kind = CounterWords.Of(counter) is { } word
+            && (onSource && word.Kind == CounterWordKind.Marker || bounded && counter == CounterType.Stun)
+            ? word.Word : NameOf(counter);
         return kind is not null && Number(count, kind) is { } number
             ? $"{number} {kind} {(count == 1 ? "counter" : "counters")}" : null;
     }
@@ -96,6 +101,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     private static EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar, bool namedTargets, bool optionalNamedTarget = false)
     {
         var text = phrase.Text;
+        if (text.StartsWith(SupportCounters.Prefix, StringComparison.Ordinal))
+            return SupportCounters.Read(phrase, grammar);
         if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
         if (text == StunSelf)
             return EffectPhrases.Subject(grammar, phrase, "it") is Affected.ThisObject { PrintedReference: "it" } source
@@ -104,9 +111,10 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         if (on <= Put.Length) return null;
         // "<number> <kind> counter(s)": the noun agrees with the number, so a node renders back to the words it was read from.
         // A kind may be two words ("double strike").
-        if (ReadCounter(text[Put.Length..on], onSource: true) is not { } amount) return null;
-        var (counter, count) = amount;
         var subject = text[(on + On.Length)..];
+        var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
+        if (ReadCounter(text[Put.Length..on], onSource: true, bounded: distributive) is not { } amount) return null;
+        var (counter, count) = amount;
         if (counter == CounterType.PlusOnePlusOne && subject == "it" && phrase.Referent == Referent.TriggeringPermanent
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.TriggeringPermanent entrant)
             return new EffectDef.PutCounters(entrant, counter, count);
@@ -115,15 +123,16 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
         var marker = CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
-        if (marker ? !namedTargets : NameOf(counter) is null) return null;
+        if (marker ? !namedTargets : distributive ? !IsBoundedCounter(counter) : NameOf(counter) is null) return null;
         if (counter == CounterType.PlusOnePlusOne && Untargeted(phrase, subject, grammar) is { } untargeted)
             return new EffectDef.PutCounters(untargeted, counter, count);
 
-        var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         var target = distributive ? subject[EachOf.Length..] : subject;
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = target }) is not { } spec
             || marker && !IsNamedCounterTarget(optionalNamedTarget ? spec with { Min = 1 } : spec)
             || distributive != (spec.Max > 1) || TargetPhraseFamily.Print(spec) != target) return null;
+        // Stun counters are read on a fixed number of chosen permanents only.
+        if (counter == CounterType.Stun && spec is not { Min: 0, Max: <= 10, MaximumQuantity: null }) return null;
         return new EffectDef.PutCounters(new Affected.Target(grammar.DeclareTarget(spec), distributive), counter, count);
     }
 
@@ -149,13 +158,15 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     private static string Render(EffectDef.PutCounters node, IRenderer renderer, bool namedTargets)
     {
+        if (node.IsSupport) return SupportCounters.Render(node, renderer);
         if (node is { Who: Affected.ThisObject { PrintedReference: "it" }, Count: 1 } && node.Counter == CounterType.Stun)
             return StunSelf;
         var namedRecipient = node.Who is Affected.ThisObject { PrintedReference: not null }
             || namedTargets && node.Who is Affected.Target { JoinedSource: null, Distributive: false } target
                 && CounterWords.Of(node.Counter) is { Kind: CounterWordKind.Marker }
                 && IsNamedCounterTarget(renderer.Target(target.Slot));
-        if (PrintCounter(node.Counter, node.Count, onSource: namedRecipient) is not { } counters)
+        if (PrintCounter(node.Counter, node.Count, onSource: namedRecipient,
+                bounded: node.Who is Affected.Target { Distributive: true }) is not { } counters)
             throw new InvalidOperationException($"{FamilyId} does not write {node}.");
         string subject;
         if (node.Who is Affected.ThisObject { PrintedReference: not null } self && NamesSource(node.Counter))

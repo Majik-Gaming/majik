@@ -1,5 +1,5 @@
 card	line	proved by	text
 Arcade Cabinet	hash	a0a069faac4503fc	
 Arcade Cabinet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
-Arcade Cabinet	1	family:triggered(enters;When ~ enters^ put a +1/+1 counter on each of up to four target creatures.)	When this artifact enters, put a +1/+1 counter on each of up to four target creatures.
+Arcade Cabinet	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each of up to four target creatures.)	When this artifact enters, put a +1/+1 counter on each of up to four target creatures.
 Arcade Cabinet	2	family:double-counters-activation(double-counters;{2}%2C {T}%2C Sacrifice a token: Double the number of each kind of counter on target creature.)	{2}, {T}, Sacrifice a token: Double the number of each kind of counter on target creature.
