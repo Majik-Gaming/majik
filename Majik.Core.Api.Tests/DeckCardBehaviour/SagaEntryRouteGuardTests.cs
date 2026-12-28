@@ -80,6 +80,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Will of the Temur"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
         ["Oblivion Ring"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Leonin Relic-Warder"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Worldgorger Dragon"] = nameof(GroupRemovalTriggerCardsInAGameTests.WorldgorgerAsksTheReturningSagasOwnerForAChapter),
     };
 
     /// <summary>Playable cards the text search names although no Saga can take their route, and why.</summary>

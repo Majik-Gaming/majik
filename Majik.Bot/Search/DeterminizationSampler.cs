@@ -150,7 +150,7 @@ internal static class DeterminizationSampler
                     Math.Max(counts.GetValueOrDefault(name), oc + Boost));
         }
 
-        foreach (var visible in VisibleCardNames(self, opp))
+        foreach (var visible in SeatLibrary.VisibleDeckNames(self, opp))
         {
             if (counts.TryGetValue(visible, out var c) && c > 0)
                 counts[visible] = c - 1;
@@ -206,25 +206,4 @@ internal static class DeterminizationSampler
         foreach (var c in cards)
             lib.AddCard(c);
     }
-
-    /// <summary>
-    /// The opponent's publicly-visible card names: battlefield + graveyard + exile.
-    /// These are subtracted from the decklist to form the unknown multiset so a
-    /// known on-board permanent is never double-counted into a hidden zone. A card lying
-    /// face down that <paramref name="self"/> may not look at is not known (CR 708.5, 406.3).
-    /// </summary>
-    private static IEnumerable<string> VisibleCardNames(Player self, Player opp)
-        // CR 108.3 — owned by them, on whichever side of the battlefield.
-        => (opp.Game?.Players ?? [opp])
-            .SelectMany(p => p.Zones.Battlefield.GetCards())
-            .Where(c => ReferenceEquals(c.Owner, opp))
-            .Concat(opp.Zones.Graveyard.GetCards())
-            .Concat(opp.Zones.GetZone(ZoneType.Exile).GetCards())
-            .Where(c => SeatCardView.Of(self, c).TryGetFace(out _))
-            .Select(DecklistName);
-
-    /// <summary>The name a decklist has <paramref name="card"/> under: a
-    /// transforming card is named after the face that is up (CR 712.6c-d).</summary>
-    internal static string DecklistName(ICard card) =>
-        card is Card { MdfcState.BackFaceCharacteristics: not null } transforming ? transforming.PrintedName : card.Name;
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Subjugator Angel	hash	b63dbf59fb515f19	
+Subjugator Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 4/3
+Subjugator Angel	1	family:combat-keyword(flying)	Flying
+Subjugator Angel	2	family:triggered(watched-event;When ~ enters^ tap all creatures your opponents control.)	When this creature enters, tap all creatures your opponents control.

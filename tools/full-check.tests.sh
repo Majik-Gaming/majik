@@ -338,10 +338,11 @@ mutants='FullyQualifiedName=Majik.Core.Api.Tests.Families.FamilyMutantCountTests
 taps='FullyQualifiedName=Majik.Core.Api.Tests.TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed'
 offers='FullyQualifiedName=Majik.Core.Api.Tests.Families.TriggerOfferGuardTests.EveryOfferHasADistinctValue'
 pips='FullyQualifiedName=Majik.Core.Api.Tests.OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue'
-mkdir -p Majik.Core Majik.Core.Api.Tests
+mkdir -p Majik.Core Majik.Core.Api.Tests Majik.DefinitionPack
 echo "$project" >Majik.Core/Majik.Core.csproj
 echo "$project" >Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
-dotnet sln Fixture.sln add Majik.Core.Api.Tests >/dev/null
+echo "$project" >Majik.DefinitionPack/Majik.DefinitionPack.csproj
+dotnet sln Fixture.sln add Majik.Core.Api.Tests Majik.DefinitionPack >/dev/null
 git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m guards
 git update-ref refs/remotes/origin/main HEAD
@@ -384,6 +385,15 @@ for data in Cards/card.json three-seat-proofs.tsv; do
     check "a change to CardData/$data can fail the characteristic size list" 1 "$(guard_run "$stars")"
     rm "Majik.Core/CardData/$data"
 done
+
+# The API build refreshes its copy through the normal Pack project reference.
+mkdir -p Majik.Core/CardData/Defined/Generated
+data=Majik.Core/CardData/Defined/Generated/Card.def.json
+echo '{}' >"$data"
+check "a packed definition runs the quick guards" 0 "$(guard_run)"
+check "a packed definition refreshes the test output incrementally" \
+    "Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj" "$(cat "$work/guard-builds")"
+rm "$data"
 
 # The families' node types are definitions, whose fields the mutant count walks.
 mkdir -p Majik.Core/Definitions

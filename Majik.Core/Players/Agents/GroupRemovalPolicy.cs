@@ -53,13 +53,92 @@ public static class GroupRemovalPolicy
         return Favourable(leaving, game, paid);
     }
 
+    /// <summary>The sweep a permanent makes without being asked, as it enters or in its controller's own step
+    /// (CR 603.6a, 603.2b), or null.</summary>
+    internal static TriggeredAbilityDef? SweepAfterEntry(IAbility ability) =>
+        ability is TriggeredAbility { Definition: { Optional: false, When: TriggerDef.EntersSelf or TriggerDef.YourStep } frame }
+            && GroupOf(frame.Effect) is not null ? frame : null;
+
+    /// <summary>CR 603.6a, 608.2h. Compare the public permanents the entrant would remove with the same valuation used
+    /// for other group removal. An even trade still puts a permanent into play, unless the entrant is in its own group.
+    /// Linked exile counts in full: the group is away for as long as the entrant lives (CR 607.2a).</summary>
+    internal static bool WorthEntering(TriggeredAbilityDef sweep, Permanent entrant, Player self, IReadOnlyList<Player> players)
+    {
+        var loss = LossFrom(sweep.Effect, entrant, self, players);
+        // On the battlefield it is another object with another status than the one that enters (CR 110.5b, 400.7).
+        if (!entrant.IsPresentOnBattlefield && GroupOf(sweep.Effect)!.IncludesItsSource(entrant, self)
+            && !Survives(sweep.Effect, entrant))
+            loss += SacrificeTradePolicy.GiveUpValue(entrant);
+        return loss <= 0;
+    }
+
+    /// <summary>What <paramref name="source"/>'s controller gains, less what they lose, from the groups it removes as it
+    /// dies (CR 603.6c, 603.10a). It is not in the group: it is in the graveyard by then.</summary>
+    internal static double DeathPoints(TriggeredAbilityDef frame, Permanent source, Player you) =>
+        frame is { When: TriggerDef.DiesSelf, If: null, Optional: false } && GroupOf(frame.Effect) is not null
+            && you.Game is { } game ? -LossFrom(frame.Effect, source, you, game.Players) : 0;
+
+    /// <summary>Leaves at home each attacker whose own attack removes more of the bot's side than of the others'
+    /// (CR 508.3a), unless its damage ends the game. A creature that must attack is put back by the declaration's judge
+    /// (CR 508.1d).</summary>
+    public static CombatPlan KeepHome(GameContext game, CombatPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(plan);
+        List<AttackerDeclaration>? kept = null;
+        for (var i = 0; i < plan.Attackers.Count; i++)
+        {
+            var attack = plan.Attackers[i];
+            if (AttackIsALoss(attack, game)) kept ??= [.. plan.Attackers.Take(i)];
+            else kept?.Add(attack);
+        }
+        return kept is null ? plan : new CombatPlan(kept);
+    }
+
+    private static bool AttackIsALoss(AttackerDeclaration attack, GameContext game)
+    {
+        var abilities = attack.Attacker.EffectiveAbilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility { Definition:
+                    { When: TriggerDef.AttacksSelf { While: null }, If: null, Optional: false } frame }
+                && GroupOf(frame.Effect) is not null
+                && LossFrom(frame.Effect, attack.Attacker, game.Self, game.AllPlayers) > 0
+                && !EndsTheGame(attack, game)) return true;
+        return false;
+    }
+
+    private static bool EndsTheGame(AttackerDeclaration attack, GameContext game) =>
+        attack.DefendingPlayerOrPlaneswalker is Player defender
+        && OpponentThreat.HarmOf(attack.Attacker, attack.Attacker.CombatDamagePower()).Kills(defender)
+        && game.AllPlayers.All(player => player.HasLost || player == game.Self || player == defender);
+
+    // The source is left out: it is asked for separately where it can be in its own group.
+    private static double LossFrom(EffectDef effect, Permanent source, Player self, IReadOnlyList<Player> players)
+    {
+        var loss = 0.0;
+        var group = GroupOf(effect)!;
+        foreach (var player in players)
+            foreach (var held in player.Zones.Battlefield.CardsView)
+                if (held is Permanent { IsPresentOnBattlefield: true } permanent && !ReferenceEquals(source, permanent)
+                    && group.Includes(permanent, self) && !Survives(effect, permanent))
+                    loss += Loss(permanent, self);
+        return loss;
+    }
+
+    // CR 701.19a, 702.12b: what survives a destruction is not lost.
+    private static bool Survives(EffectDef effect, Permanent permanent) => effect is EffectDef.Destroy destroy
+        && (CombatAbilities.HasIndestructible(permanent) || !destroy.CantBeRegenerated && permanent.HasRegenerationShield);
+
     private static bool Favourable(IEnumerable<Permanent> leaving, GameContext game, double paid = 0)
     {
         foreach (var permanent in leaving)
-            paid += permanent.Controller == game.Self ? SacrificeTradePolicy.GiveUpValue(permanent)
-                : -SacrificeTradePolicy.Value(permanent);
+            paid += Loss(permanent, game.Self);
         return paid < 0;
     }
+
+    private static int Loss(Permanent permanent, Player self) => permanent.Controller == self
+        ? SacrificeTradePolicy.GiveUpValue(permanent)
+        : -SacrificeTradePolicy.Value(permanent);
 
     // The record says which group it removes; a sequence that only holds a removal is not judged here, nor a group the
     // announced X sizes, which is not known before it is announced (EffectDef.DescribeXGroup).

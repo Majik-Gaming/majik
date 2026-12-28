@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/TriggeredRows/GroupRemovalRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Group removal across the trigger product
+Majik.Core/CardText/Families/TriggeredRows/GroupRemovalRow.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalTriggerCardsInAGameTests	-	Resolve the printed group on the current battlefield
+Majik.Core/CardText/Families/GroupRemovalFamily.cs	Majik.Core.Tests	class	CardText.Families.GroupRemovalWriterTests	-	Round-trip the spell wording through the shared reader
+Majik.Core/CardText/Families/TriggeredRows/GroupRemovalRow.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	Death of an original or copied group-removal source

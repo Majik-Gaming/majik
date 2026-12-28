@@ -295,6 +295,9 @@ def self_test():
                                       ("the legs' job", [CI], legs, True)):
         if bool(windows_reason(changed, ci, head)) != runs:
             errors.append(f"windows, {name}: expected {runs}")
+    generated = "Majik.Core/CardData/Defined/Generated/Card"
+    if windows_reason([generated + ".cs"], ci, ci) != windows_reason([generated + ".def.json"], ci, ci):
+        errors.append("windows: generated C# and packed definition changes must select the same legs")
     if other == ci or legs == ci:
         errors.append("the self-test's edits of ci.yml change nothing")
     if not pull_request_windows("no-such-commit")[0]:

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Child of Alara	hash	e30d4dd1149248c3	
+Child of Alara	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B}{R}{G} Legendary Creature — Avatar 6/6
+Child of Alara	1	family:combat-keyword(trample)	Trample
+Child of Alara	2	family:triggered(watched-event;When ~ dies^ destroy all nonland permanents. They can't be regenerated.)	When Child of Alara dies, destroy all nonland permanents. They can't be regenerated.

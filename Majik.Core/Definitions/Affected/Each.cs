@@ -39,6 +39,12 @@ public abstract partial record Affected
             LiveDefinition.Picks(Filter, new LiveScope(null, caster, null), permanent)
             && (ManaValue?.Value.Printed is not { } printed || Within(permanent, ManaValue!.AtLeast, printed));
 
+        /// <summary>Whether the group of <paramref name="entrant"/>'s own ability would include it, asked before it enters.</summary>
+        internal bool IncludesItsSource(Permanent entrant, Players.Player controller) =>
+            Filter is ZoneSelector { Filter: var filter }
+            && LiveDefinition.Matches(filter, new LiveScope(entrant, controller, null), entrant)
+            && (ManaValue?.Value.Printed is not { } printed || Within(entrant, ManaValue!.AtLeast, printed));
+
         /// <summary>Whether the group of a spell <paramref name="caster"/> would cast now has any permanent, at this
         /// <paramref name="x"/>.</summary>
         internal bool PicksAny(Players.Player caster, int x)
@@ -95,11 +101,13 @@ public abstract partial record Affected
         /// <remarks>Every group a definition picks is picked here, so phasing, when the engine has it, needs its one check here:
         /// a phased-out permanent is treated as though it does not exist (702.26b of the phasing rules; written without a
         /// citation marker so the rules map does not count phasing, which the engine does not model, as implemented).</remarks>
-        internal override IReadOnlyList<object> Resolve(EffectContext context)
+        internal override IReadOnlyList<object> Resolve(EffectContext context) => Resolve(context, context.Controller);
+
+        internal IReadOnlyList<object> Resolve(EffectContext context, Players.Player relativeTo)
         {
             // What the source was attached to when it has left is what "enchanted creature" names (CR 608.2h).
             // Which objects are affected is fixed now, once (CR 611.2c), from the characteristics they have now.
-            var scope = context.PermanentScope;
+            var scope = context.PermanentScope with { You = relativeTo };
             var picked = scope.Players
                 .SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
                 .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent));

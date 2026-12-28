@@ -1,6 +1,10 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+using System.Text;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData;
@@ -30,6 +34,73 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static partial class NamedCardFactory
 {
+    private static Lazy<DefinitionCatalog>? _catalog;
+    private static DefinitionCatalog Catalog =>
+        (Volatile.Read(ref _catalog) ?? PublishCatalog()).Value;
+
+    private static Lazy<DefinitionCatalog> PublishCatalog()
+    {
+        var catalog = new Lazy<DefinitionCatalog>(() => WithPack(DefinitionPack.OpenResource(
+            CardDataResources.Assembly, CardDataResources.DefinitionPackName)));
+        return Interlocked.CompareExchange(ref _catalog, catalog, null) ?? catalog;
+    }
+
+    internal static DefinitionCatalog WithPack(DefinitionPack pack, FrozenSet<string>? moved = null) =>
+        new(pack, CompiledDefinitionOf, pack.Count == 0 ? [] : CompiledRegistrations(moved),
+            CompiledDefinitionNames, GeneratedContextCardNames, moved);
+
+    private static IEnumerable<(string Name, string Key, string Kind, string Origin)> CompiledRegistrations(FrozenSet<string>? moved)
+    {
+        foreach (var name in CardNameAliases.Names)
+            yield return (name, "", "alias for", CardNameAliases.Resolve(name));
+        for (var offset = 0; offset < CompiledReservations.Length;)
+        {
+            var name = NextReservation(ref offset);
+            var type = NextReservation(ref offset);
+            var dot = type.LastIndexOf('.');
+            if (moved?.Contains(name) != true || !GeneratedCardInventory.IsGeneratedNamespace(type.AsSpan(0, Math.Max(dot, 0))))
+                yield return (name, type[(dot + 1)..], "compiled class", type);
+        }
+        foreach (var name in ImplementedCardNames.InlineFallbackNames)
+            yield return (name, "", "inline fallback for", name);
+        foreach (var name in GeneratedJsonCardNames)
+            yield return (name, "", "legacy JSON registration for", name);
+
+        static string NextReservation(ref int offset)
+        {
+            var rest = CompiledReservations[offset..];
+            var length = rest.IndexOf((byte)0);
+            offset += length + 1;
+            return Encoding.UTF8.GetString(rest[..length]);
+        }
+    }
+
+    // Test setup can read compiled values without starting the process catalog.
+    internal static CardDefinition? CompiledDeclaration(string name) => CompiledDefinitionOf(name);
+
+    internal static void UseTestCatalog(DefinitionCatalog catalog)
+    {
+        if (Interlocked.CompareExchange(ref _catalog, new Lazy<DefinitionCatalog>(() => catalog), null) is not null)
+            throw new InvalidOperationException("The process definition catalog has already been set.");
+    }
+
+    internal static ImmutableArray<string> PackedNames => Catalog.PackedNames;
+    internal static IEnumerable<(string Name, string ClassKey)> PackedEntries => Catalog.PackedEntries;
+
+    static partial void ResolveDefinition(string name, ref CardDefinition? result, ref bool handled)
+    {
+        result = Catalog.Find(name);
+        handled = true;
+    }
+
+    static partial void BuildDeclaration(CardDefinition definition, string name, Player owner, CardBuildContext? ctx,
+        ref ICard? built) => built = ctx is null
+            ? DefinitionBuild.BuildDeclared(definition, name, owner)
+            : DefinitionBuild.BuildDeclared(definition, name, ctx);
+
+    static partial void AddPackedNames(bool includeContextFactories, ref string[] names) =>
+        names = includeContextFactories ? Catalog.ContextNames : Catalog.DefinitionNames;
+
     /// <summary>A complete L5 definition. Legacy cards may carry their print without executable frames.</summary>
     public static CardDefinition? DefinitionOf(string name) =>
         DeclaredDefinitionOf(name) is { } authored ? EmbeddedCardRepository.Shared.GetByName(name)?.Print ?? authored : null;
@@ -79,7 +150,7 @@ public static partial class NamedCardFactory
     }
 
     /// <summary>Names whose factory declares <c>Create(CardBuildContext)</c>.</summary>
-    public static IReadOnlyList<string> ContextEntryPointNames => GeneratedContextCardNames;
+    public static IReadOnlyList<string> ContextEntryPointNames => DefinitionNames(includeContextFactories: true);
 
     /// <summary>
     /// Effects-aware dispatch. When <paramref name="effects"/> is supplied and
@@ -112,6 +183,7 @@ public static partial class NamedCardFactory
         //    build skips lands).
         if (effects != null)
         {
+            _ = Catalog;
             ICard? withEffects = CreateGeneratedWithEffects(name, owner, effects);
             if (withEffects != null)
             {

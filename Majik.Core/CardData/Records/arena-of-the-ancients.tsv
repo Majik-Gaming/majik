@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arena of the Ancients	hash	c61dddea89860830	
+Arena of the Ancients	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Arena of the Ancients	1	family:static-does-not-untap(Legendary creatures)	Legendary creatures don't untap during their controllers' untap steps.
+Arena of the Ancients	2	family:triggered(watched-event;When ~ enters^ tap all legendary creatures.)	When this artifact enters, tap all legendary creatures.

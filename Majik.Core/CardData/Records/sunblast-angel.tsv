@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunblast Angel	hash	11ce37e9b0e8e76a	
+Sunblast Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 4/5
+Sunblast Angel	1	family:combat-keyword(flying)	Flying
+Sunblast Angel	2	family:triggered(watched-event;When ~ enters^ destroy all tapped creatures.)	When this creature enters, destroy all tapped creatures.

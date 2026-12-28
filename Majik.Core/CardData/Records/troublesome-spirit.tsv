@@ -1,0 +1,5 @@
+card	line	proved by	text
+Troublesome Spirit	hash	701d7c57d8968860	
+Troublesome Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Spirit 3/4
+Troublesome Spirit	1	family:combat-keyword(flying)	Flying
+Troublesome Spirit	2	family:triggered(watched-event;At the beginning of your end step^ tap all lands you control.)	At the beginning of your end step, tap all lands you control.

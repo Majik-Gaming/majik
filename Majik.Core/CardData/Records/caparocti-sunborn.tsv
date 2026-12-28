@@ -1,0 +1,4 @@
+card	line	proved by	text
+Caparocti Sunborn	hash	5bd624a1359a016f	
+Caparocti Sunborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Creature — Human Soldier 4/4
+Caparocti Sunborn	1	family:triggered(watched-event;Whenever ~ attacks^ you may tap two untapped artifacts and/or creatures you control. If you do^ discover 3.)	Whenever Caparocti Sunborn attacks, you may tap two untapped artifacts and/or creatures you control. If you do, discover 3.

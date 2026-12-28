@@ -104,6 +104,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         @"^When(?:ever)?\s+(?:~|this\s+[a-z]+(?:\s+[a-z]+)?)\s+enters\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
     private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
+    private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
 
     public static IEnumerable<string> Candidates()
     {
@@ -139,7 +140,7 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
-    private static string Snapshot(LiveTable t, ICard self, bool kicked, bool trackGoad)
+    private static string Snapshot(LiveTable t, ICard self, bool kicked, bool trackGoad, bool trackGroupTap, bool tapsOwnLands)
     {
         static string KickedChanges(Permanent permanent)
         {
@@ -157,7 +158,10 @@ public sealed class EntersTriggerLookBackInventoryTests
                 .Select(pair => $"[{pair.Key}{pair.Value}]"));
             var changes = kicked ? KickedChanges(permanent) : "";
             var goad = trackGoad ? $":goad={Game.Game.GoadersOf(permanent)}" : "";
-            return $"{permanent.Name}{counters}{changes}{goad}";
+            // Ignore Alice's mana payments, except when the effect taps all her lands in both games.
+            var tap = trackGroupTap && (tapsOwnLands || permanent.Controller == t.Bob || !permanent.HasType(CardType.Land))
+                ? $":tapped={permanent.IsTapped}" : "";
+            return $"{permanent.Name}{counters}{changes}{goad}{tap}";
         }
 
         string Side(Player p)
@@ -186,6 +190,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
+        var trackGroupTap = EntryTapsGroup.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
+        var tapsOwnLands = trackGroupTap && row.OracleText!.Contains("tap all lands you control", StringComparison.OrdinalIgnoreCase);
         var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
             ?? PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
@@ -193,6 +199,12 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        string[] oppositeBoard = printedKickedEntry ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
+        if (trackGroupTap)
+        {
+            board = [.. board, "Isamaru, Hound of Konda", "Hill Giant"];
+            oppositeBoard = [.. oppositeBoard, "Isamaru, Hound of Konda", "Hill Giant"];
+        }
         string[] hand = row.OracleText?.Contains("you may behold a Dragon.", StringComparison.Ordinal) == true
             ? [name, Bounce, .. Hand, "Dragon Whelp"] : [name, Bounce, .. Hand];
         // Every opening shuffle leaves a match in the look. Keep the card it takes so the snapshot can see it.
@@ -200,7 +212,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         var t = LiveTable.Create(
             new Seat(Hand: hand, Battlefield: board, Graveyard: GraveyardFor(name, Graveyard), Library: library,
                 Wastes: witness is null ? 20 : 0),
-            new Seat(Hand: Hand, Battlefield: printedKickedEntry ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board],
+            new Seat(Hand: Hand, Battlefield: oppositeBoard,
                 Graveyard: Graveyard, Library: Library));
         t.KeepOpeningHands = witness is not null;
         var card = t.In(t.Alice, ZoneType.Hand, name);
@@ -210,12 +222,22 @@ public sealed class EntersTriggerLookBackInventoryTests
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked)
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
+        if (trackGroupTap) t.PreferTargets.Add(t.Bob.Id);
         string? before = null, after = null;
         var moved = false;
 
+        var sweepsTapped = row.OracleText?.Contains(", destroy all tapped creatures.", StringComparison.Ordinal) == true;
         var steps = t.InMain(
-            () => { before = Snapshot(t, card, kicked, trackGoad); return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null }; },
-            () => { after = Snapshot(t, card, kicked, trackGoad); return null; });
+            () =>
+            {
+                // Tap after the turn's untap step so either arm gives the resolving sweep a group to act on.
+                if (sweepsTapped)
+                    foreach (var seat in t.Facade.Seats)
+                        ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
+                before = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands);
+                return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
+            },
+            () => { after = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands); return null; });
         GameCommand? Alice(PromptDto p)
         {
             if (leaveAtOnce && !moved && t.StackCount > 0

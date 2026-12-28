@@ -1,5 +1,5 @@
 family	partition	scenario	result	games	exclusions
-triggered	entry-reselect-attack	Baseline	passed	ReselectAttackProofTests.EveryReadingMovesTheAttackToTheChosenPermanent	-
+triggered	entry-reselect-attack	Baseline	passed	ReselectAttackProofTests.EveryReadingMovesAnAttackToTheChosenPermanent	-
 triggered	entry-reselect-attack	ControlChange	passed	ReselectAttackProofTests.EveryCardAsksWhoeverControlsItAsItEnters	-
 triggered	entry-reselect-attack	LastKnownInformation	passed	ReselectAttackProofTests.TheAttackMovesAfterItsSourceHasLeft	-
 triggered	entry-reselect-attack	ThreeSeats	passed	ReselectAttackProofTests.EveryCardMovesTheAttackForTheThirdSeat	-

@@ -84,11 +84,16 @@ public static class RequiredTargetsPolicy
         effect is EffectDef.Sequence && ChangeTo(effect, slot) is { LeavesTapped: true }
         && EffectDef.DivideDamage.In(effect) is not null;
 
-    /// <summary>Choose the opponent for a paired draw, or a permanent for an announced opponent seat
-    /// (CR 601.2c). Both use the visible, legal pool.</summary>
+    /// <summary>Choose a player for a paired draw or group tap, or a permanent for an announced opponent seat
+    /// (CR 601.2c). These choices use the visible, legal pool.</summary>
     public static IReadOnlyList<object>? ChooseForOpponent(GameContext game, TargetRequest request)
     {
-        if (PairedDrawPolicy.Pick(game, request) is { } drawer) return drawer;
+        if (request.LegalCandidates is [Player, ..])
+        {
+            var (instruction, slot) = TargetEffect.PlayerInstruction(game, request);
+            if (PairedDrawPolicy.Pick(game, request, instruction, slot) is { } drawer) return drawer;
+            if (GroupTapPolicy.ChooseTarget(game, request, instruction, slot) is { } group) return group;
+        }
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
         return BestOpposingPermanent(game, request, change);
