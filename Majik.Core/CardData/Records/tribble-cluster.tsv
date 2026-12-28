@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tribble Cluster	hash	cd124a101ec4ff48	
+Tribble Cluster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Tribble 1/1
+Tribble Cluster	1	family:triggered(watched-event;At the beginning of combat on your turn^ put a +1/+1 counter on ~.)	At the beginning of combat on your turn, put a +1/+1 counter on this creature.
+Tribble Cluster	2	family:triggered(watched-event;When ~ dies^ create X 1/1 white Tribble creature tokens with "This token can't block^" where X is ~'s power.)	When this creature dies, create X 1/1 white Tribble creature tokens with "This token can't block," where X is this creature's power.

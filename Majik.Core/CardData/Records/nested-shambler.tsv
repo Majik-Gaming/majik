@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nested Shambler	hash	6993167c451bd350	
+Nested Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/1
+Nested Shambler	1	family:triggered(watched-event;When ~ dies^ create X tapped 1/1 green Squirrel creature tokens^ where X is ~'s power.)	When this creature dies, create X tapped 1/1 green Squirrel creature tokens, where X is this creature's power.

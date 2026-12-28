@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chasm Skulker	hash	c62295971e023057	
+Chasm Skulker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Squid Horror 1/1
+Chasm Skulker	1	family:triggered(watched-event;Whenever you draw a card^ put a +1/+1 counter on ~.)	Whenever you draw a card, put a +1/+1 counter on this creature.
+Chasm Skulker	2	family:triggered(watched-event;When ~ dies^ create X 1/1 blue Squid creature tokens with islandwalk^ where X is the number of +1/+1 counters on ~.)	When this creature dies, create X 1/1 blue Squid creature tokens with islandwalk, where X is the number of +1/+1 counters on this creature.

@@ -1,0 +1,8 @@
+# CR 603.10a, 608.2h: each dying creature's token batch uses the count its instruction specifies.
+Chasm Skulker
+Elenda, the Dusk Rose
+Elenda's Hierophant
+Hallowed Spiritkeeper
+Nested Shambler
+Stratagem Emulator
+Tribble Cluster

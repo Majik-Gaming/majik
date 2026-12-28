@@ -85,6 +85,9 @@ public abstract partial record EffectDef
         /// <summary>The tokens enter tapped and attacking (CR 110.5b, 508.4).</summary>
         public bool TappedAndAttacking { get; init; }
 
+        /// <summary>The tokens enter tapped without joining combat (CR 110.5b).</summary>
+        public bool EntersTapped { get; init; }
+
         /// <summary>Each player creates the stated batch simultaneously (CR 101.4, 111.2, 701.7a).</summary>
         public bool EachPlayer { get; init; }
 
@@ -131,6 +134,7 @@ public abstract partial record EffectDef
             if (HasteUntilEndOfTurn is { } haste) properties.Add($"HasteUntilEndOfTurn = CreatedTokenHasteReference.{haste}");
             if (OpponentWording is { } wording) properties.Add($"OpponentWording = OpponentTokenWording.{wording}");
             if (TappedAndAttacking) properties.Add("TappedAndAttacking = true");
+            if (EntersTapped) properties.Add("EntersTapped = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
             if (Abilities.Count != 0)
@@ -176,7 +180,7 @@ public abstract partial record EffectDef
 
             if (!EachPlayer)
             {
-                await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
+                await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution, EntersTapped)
                     .ConfigureAwait(false);
                 return;
             }

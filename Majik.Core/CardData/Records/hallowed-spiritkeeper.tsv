@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hallowed Spiritkeeper	hash	ee7cfa19aeffecf0	
+Hallowed Spiritkeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Avatar 3/2
+Hallowed Spiritkeeper	1	family:combat-keyword(vigilance)	Vigilance
+Hallowed Spiritkeeper	2	family:triggered(watched-event;When ~ dies^ create X 1/1 white Spirit creature tokens with flying^ where X is the number of creature cards in your graveyard.)	When this creature dies, create X 1/1 white Spirit creature tokens with flying, where X is the number of creature cards in your graveyard.
