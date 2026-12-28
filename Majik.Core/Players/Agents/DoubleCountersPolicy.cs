@@ -20,7 +20,7 @@ internal static class DoubleCountersPolicy
         if (ability is not ActivatedAbility
             { Definition: ActivatedAbilityDef { Effect: EffectDef.DoubleCounters effect } frame, Source: ICard source })
             return null;
-        var price = frame.Costs.OfType<CostDef.Mana>().Sum(cost => ManaCost.Parse(cost.Cost).TotalValue);
+        var price = frame.Costs.OfType<CostDef.Mana>().Sum(cost => ManaCost.Parse(cost.Cost).CheapestTotal);
         return Evaluate(effect, new TargetChooser(game.Self, source), game,
             effect.Who is Affected.Target target ? frame.Targets[target.Slot] : null, price);
     }
