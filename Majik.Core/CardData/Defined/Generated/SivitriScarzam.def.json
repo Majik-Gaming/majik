@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SivitriScarzam", "name": "Sivitri Scarzam",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{5}{U}{B}", "types": ["Creature"], "subtypes": ["Human"], "supertypes": ["Legendary"],
+    "power": 6, "toughness": 4
+  }}]}
+}

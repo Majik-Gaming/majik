@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "SafeholdDuo", "name": "Safehold Duo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G/W}", "types": ["Creature"], "subtypes": ["Elf", "Warrior", "Shaman"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Green"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "White"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "Vigilance"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

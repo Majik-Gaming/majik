@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ThroneOfTheGodPharaoh", "name": "Throne of the God-Pharaoh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "LoseLife", "who": "EachOpponent",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "IsTappedNow", "ControlledByYou"
+          ]}
+        }}}
+      }
+    }]
+  }]}
+}

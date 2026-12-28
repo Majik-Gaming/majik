@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GibberingKami", "name": "Gibbering Kami",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Soulshift", "value": 3}
+    ]
+  }]}
+}

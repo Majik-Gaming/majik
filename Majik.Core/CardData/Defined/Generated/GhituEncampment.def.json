@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GhituEncampment", "name": "Ghitu Encampment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 1, "subtypes": ["Warrior"],
+          "colors": ["Red"], "keywords": ["First strike"], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land", "durationLast": true
+        }
+      }
+    ]
+  }]}
+}

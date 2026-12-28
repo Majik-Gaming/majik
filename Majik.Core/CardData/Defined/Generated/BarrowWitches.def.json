@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "BarrowWitches", "name": "Barrow Witches",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Warlock"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target Knight card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardSubtype", "subtype": "Knight"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

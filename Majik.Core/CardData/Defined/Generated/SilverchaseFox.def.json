@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SilverchaseFox", "name": "Silverchase Fox",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Fox"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{W}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+      }]
+    }]
+  }]}
+}

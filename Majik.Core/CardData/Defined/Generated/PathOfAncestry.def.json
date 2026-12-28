@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PathOfAncestry", "name": "Path of Ancestry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": [], "set": "CommanderIdentity",
+        "rider": {"$type": "ScryWhenCreatureSharesType", "count": 1}
+      }
+    ]
+  }]}
+}

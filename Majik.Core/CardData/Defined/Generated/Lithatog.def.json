@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "Lithatog", "name": "Lithatog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Atog"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        }],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Land"},
+          "count": 1, "noun": "a land"
+        }],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

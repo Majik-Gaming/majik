@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RegalImperiosaur", "name": "Regal Imperiosaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Dinosaur"},
+        "ControlledByYou", "NotTheSource"
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

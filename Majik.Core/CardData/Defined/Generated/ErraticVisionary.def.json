@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ErraticVisionary", "name": "Erratic Visionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{U}"}, "TapSelf"],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 1},
+        {"$type": "Discard", "count": 1}
+      ]}
+    }]
+  }]}
+}

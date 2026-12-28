@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "UnyieldingKrumar", "name": "Unyielding Krumar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Orc", "Warrior"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "First strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

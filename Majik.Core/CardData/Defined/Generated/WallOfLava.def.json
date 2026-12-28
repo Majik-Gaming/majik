@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WallOfLava", "name": "Wall of Lava",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Wall"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

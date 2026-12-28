@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CloudheathDrake", "name": "Cloudheath Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Drake"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Vigilance"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

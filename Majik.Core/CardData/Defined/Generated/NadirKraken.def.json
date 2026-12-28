@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "NadirKraken", "name": "Nadir Kraken",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Kraken"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["Blue"], "subtypes": ["Tentacle"], "keywords": []
+            },
+            "join": "And"
+          }
+        ]}
+      }
+    }]
+  }]}
+}

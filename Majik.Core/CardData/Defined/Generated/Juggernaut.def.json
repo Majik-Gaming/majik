@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Juggernaut", "name": "Juggernaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Juggernaut"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "HasCardSubtype", "subtype": "Wall"}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

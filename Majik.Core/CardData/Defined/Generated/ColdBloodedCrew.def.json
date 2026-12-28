@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "ColdBloodedCrew", "name": "Cold-Blooded Crew",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Gorn", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "PowerCompared", "value": 2, "atLeast": false}
+          ]}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

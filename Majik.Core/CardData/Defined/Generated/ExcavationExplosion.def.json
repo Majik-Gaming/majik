@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ExcavationExplosion", "name": "Excavation Explosion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Powerstone", "tapped": true},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

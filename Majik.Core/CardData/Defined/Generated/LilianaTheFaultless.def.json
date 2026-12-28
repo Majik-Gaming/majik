@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "LilianaTheFaultless", "name": "Liliana the Faultless",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]},
+          "another": true
+        },
+        "effect": {"$type": "GainLife", "amount": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Hexproof"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "another target creature or planeswalker you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

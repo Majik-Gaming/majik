@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ClockOfOmens", "name": "Clock of Omens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "artifacts", "count": 2}],
+      "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

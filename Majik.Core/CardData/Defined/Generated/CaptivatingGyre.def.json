@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CaptivatingGyre", "name": "Captivating Gyre",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to three target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

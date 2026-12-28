@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "TuraKennerudSkyknight", "name": "Tura Kennerüd, Skyknight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

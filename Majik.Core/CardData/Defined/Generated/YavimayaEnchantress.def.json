@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "YavimayaEnchantress", "name": "Yavimaya Enchantress",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+          "type": "Enchantment"
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "HasCardType", "type": "Enchantment"
+        }}}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

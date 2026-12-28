@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GreatTeachersDecree", "name": "Great Teacher's Decree",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

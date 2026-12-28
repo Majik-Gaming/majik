@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FlowstoneCharger", "name": "Flowstone Charger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "power": 3, "toughness": -3, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "InertiaBubble", "name": "Inertia Bubble",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Artifact"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

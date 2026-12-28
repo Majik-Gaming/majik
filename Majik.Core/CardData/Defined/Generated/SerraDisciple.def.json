@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SerraDisciple", "name": "Serra Disciple",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Bird", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": "Historic", "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

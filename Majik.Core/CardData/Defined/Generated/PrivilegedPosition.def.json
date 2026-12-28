@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PrivilegedPosition", "name": "Privileged Position",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G/W}{G/W}{G/W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject", "ControlledByYou", "NotTheSource"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Hexproof"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StirringWildwood", "name": "Stirring Wildwood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}{W}"}],
+        "effect": {"$type": "AnimateSelf", "power": 3, "toughness": 4, "subtypes": ["Elemental"],
+          "colors": ["Green", "White"], "keywords": ["Reach"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      }
+    ]
+  }]}
+}

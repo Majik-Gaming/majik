@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "NightstalkerEngine", "name": "Nightstalker Engine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Nightstalker"], "toughness": 3,
+      "printedPower": "*", "printedToughness": "3"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "zone": "Graveyard"
+      }},
+      "toughness": null
+    }]
+  }]}
+}

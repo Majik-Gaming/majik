@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RummagingGoblin", "name": "Rummaging Goblin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

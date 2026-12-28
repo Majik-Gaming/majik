@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TolarianSentinel", "name": "Tolarian Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LlanowarElite", "name": "Llanowar Elite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{8}"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "KickedEntryCountersDef", "count": 5, "grantedKeyword": null,
+        "linkedCardName": "Llanowar Elite"
+      }
+    ]
+  }]}
+}

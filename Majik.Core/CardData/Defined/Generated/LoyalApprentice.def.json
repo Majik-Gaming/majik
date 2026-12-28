@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LoyalApprentice", "name": "Loyal Apprentice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"],
+          "hasteUntilEndOfTurn": "ThatToken"
+        },
+        "if": "YouControlYourCommander", "word": "Lieutenant"
+      }
+    ]
+  }]}
+}

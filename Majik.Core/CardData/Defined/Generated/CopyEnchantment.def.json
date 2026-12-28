@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CopyEnchantment", "name": "Copy Enchantment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Copy Enchantment", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Enchantment"}]
+    }]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TomakulHonorGuard", "name": "Tomakul Honor Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}}]
+  }]}
+}

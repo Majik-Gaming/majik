@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CuriousInquiry", "name": "Curious Inquiry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "TriggeredAbilityDef",
+            "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

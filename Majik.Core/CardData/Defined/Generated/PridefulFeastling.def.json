@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PridefulFeastling", "name": "Prideful Feastling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W/B}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}, {"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

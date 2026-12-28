@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WanderOff", "name": "Wander Off",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

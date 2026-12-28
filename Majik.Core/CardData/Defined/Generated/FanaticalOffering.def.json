@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FanaticalOffering", "name": "Fanatical Offering",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "PrintedSacrificeDef", "cost": {
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "count": 1, "noun": "an artifact or creature"
+    }}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Map"}, "join": "And"}
+    ]}}
+  }]}
+}

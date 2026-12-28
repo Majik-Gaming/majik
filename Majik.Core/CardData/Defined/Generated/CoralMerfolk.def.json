@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "CoralMerfolk", "name": "Coral Merfolk",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 2, "toughness": 1
+  }}]}
+}

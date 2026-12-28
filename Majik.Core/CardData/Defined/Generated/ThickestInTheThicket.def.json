@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ThickestInTheThicket", "name": "Thickest in the Thicket",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "PutCountedCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": {"$type": "TargetPower", "slot": 0}
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "ConditionalDraw",
+          "condition": {"$type": "YouControlGreatest", "of": "Creature", "by": "Power"},
+          "then": {"count": 2}
+        }
+      }
+    ]
+  }]}
+}

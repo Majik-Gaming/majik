@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "MirrorImage", "name": "Mirror Image",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Mirror Image", "zone": "Battlefield", "from": "You",
+      "anyOf": [{"type": "Creature"}]
+    }]
+  }]}
+}

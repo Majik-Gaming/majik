@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AbbeyGriffin", "name": "Abbey Griffin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

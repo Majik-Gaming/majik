@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "HauntedLibrary", "name": "Haunted Library",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "AnOpponent",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+          "subtypes": ["Spirit"], "keywords": ["Flying"]
+        }
+      }
+    }]
+  }]}
+}

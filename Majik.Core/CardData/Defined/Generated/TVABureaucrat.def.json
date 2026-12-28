@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "TVABureaucrat", "name": "TVA Bureaucrat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Advisor"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      ]}
+    }]
+  }]}
+}

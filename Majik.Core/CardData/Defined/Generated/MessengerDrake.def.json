@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MessengerDrake", "name": "Messenger Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "DiesSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

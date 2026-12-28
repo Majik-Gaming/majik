@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TempleOfPlenty", "name": "Temple of Plenty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      },
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]}
+    ]
+  }]}
+}

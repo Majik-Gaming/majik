@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Braingeyser", "name": "Braingeyser",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": "X"},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

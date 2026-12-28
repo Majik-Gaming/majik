@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "BalduvianBears", "name": "Balduvian Bears",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 2, "toughness": 2
+  }}]}
+}

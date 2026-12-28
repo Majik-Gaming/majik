@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "TrainedJackal", "name": "Trained Jackal",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Jackal"], "power": 1, "toughness": 2
+  }}]}
+}

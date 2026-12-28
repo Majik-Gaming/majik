@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SarkhansCatharsis", "name": "Sarkhan's Catharsis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

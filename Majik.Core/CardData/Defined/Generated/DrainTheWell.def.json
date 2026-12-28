@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DrainTheWell", "name": "Drain the Well",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B/G}{B/G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

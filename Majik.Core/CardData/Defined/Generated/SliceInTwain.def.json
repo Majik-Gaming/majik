@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SliceInTwain", "name": "Slice in Twain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

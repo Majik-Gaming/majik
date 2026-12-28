@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FurnaceCelebration", "name": "Furnace Celebration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "Sacrifices", "what": "AnyObject", "another": true},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this enchantment"
+        }
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

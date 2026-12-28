@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LarderZombie", "name": "Larder Zombie",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 3},
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creatures", "count": 3}],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

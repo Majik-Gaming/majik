@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Opportunity", "name": "Opportunity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 4},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

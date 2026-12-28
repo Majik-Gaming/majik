@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OffBalance", "name": "Off Balance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotAttack", "CannotBlock"]
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

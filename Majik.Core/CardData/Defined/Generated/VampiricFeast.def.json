@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VampiricFeast", "name": "Vampiric Feast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 4}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

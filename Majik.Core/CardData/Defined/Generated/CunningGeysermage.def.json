@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CunningGeysermage", "name": "Cunning Geysermage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{U}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one other target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Cunning Geysermage"}
+      }
+    ]
+  }]}
+}

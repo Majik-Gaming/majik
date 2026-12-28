@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WeldfastMonitor", "name": "Weldfast Monitor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Lizard"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Menace"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

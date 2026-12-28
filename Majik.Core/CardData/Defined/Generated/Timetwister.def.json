@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Timetwister", "name": "Timetwister",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ShuffleRedraw",
+      "who": {"$type": "Each", "group": "Each"},
+      "from": "HandAndGraveyard", "count": 7
+    }}
+  }]}
+}

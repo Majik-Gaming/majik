@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "BoggartPrankster", "name": "Boggart Prankster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target attacking Goblin you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

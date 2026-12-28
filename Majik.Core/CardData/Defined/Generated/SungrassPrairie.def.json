@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SungrassPrairie", "name": "Sungrass Prairie",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}{W}"], "price": {"cost": "{1}"}}]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VitalizingWind", "name": "Vitalizing Wind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "power": 7, "toughness": 7, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

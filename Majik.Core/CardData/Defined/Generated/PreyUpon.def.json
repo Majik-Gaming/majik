@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "PreyUpon", "name": "Prey Upon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Fight", "first": 0, "second": 1},
+      "targets": [
+        {
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "target creature you don't control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "ControlledByYou"}
+          ]}}
+        }
+      ]
+    }
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FeastOfDreams", "name": "Feast of Dreams",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target enchanted creature or enchantment creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "And", "operands": [
+            {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Enchantment"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "JhessianInfiltrator", "name": "Jhessian Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

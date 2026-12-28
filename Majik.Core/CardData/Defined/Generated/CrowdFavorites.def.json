@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "CrowdFavorites", "name": "Crowd Favorites",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 0, "toughness": 5, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

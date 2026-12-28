@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WallOfHeat", "name": "Wall of Heat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Wall"], "power": 2, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}]
+  }]}
+}

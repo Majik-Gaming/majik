@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CoastalDrake", "name": "Coastal Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}"}, "TapSelf"],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Kavu",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Kavu"}}
+        }]
+      }
+    ]
+  }]}
+}

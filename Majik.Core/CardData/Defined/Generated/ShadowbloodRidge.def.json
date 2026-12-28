@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ShadowbloodRidge", "name": "Shadowblood Ridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}{R}"], "price": {"cost": "{1}"}}]
+  }]}
+}

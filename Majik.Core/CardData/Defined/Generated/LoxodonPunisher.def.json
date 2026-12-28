@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "LoxodonPunisher", "name": "Loxodon Punisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "Product",
+          "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Equipment"}, "IsAttachedToTheSource"]
+          }}},
+          "times": 2
+        },
+        "toughness": {"$type": "Product",
+          "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Equipment"}, "IsAttachedToTheSource"]
+          }}},
+          "times": 2
+        }
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

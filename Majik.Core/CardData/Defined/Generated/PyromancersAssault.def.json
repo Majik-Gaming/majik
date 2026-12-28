@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PyromancersAssault", "name": "Pyromancer's Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this enchantment"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

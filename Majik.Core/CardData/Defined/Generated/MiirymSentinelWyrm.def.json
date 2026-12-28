@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "MiirymSentinelWyrm", "name": "Miirym, Sentinel Wyrm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{U}{R}", "types": ["Creature"], "subtypes": ["Dragon", "Spirit"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Dragon"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "another": true
+        },
+        "effect": {"$type": "CreateTokenCopies",
+          "of": {"$type": "TriggeringPermanent", "words": "it"},
+          "count": 1,
+          "except": {"removeSupertypes": ["Legendary"]}
+        }
+      }
+    ]
+  }]}
+}

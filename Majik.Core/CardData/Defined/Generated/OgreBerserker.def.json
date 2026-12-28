@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "OgreBerserker", "name": "Ogre Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Berserker"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

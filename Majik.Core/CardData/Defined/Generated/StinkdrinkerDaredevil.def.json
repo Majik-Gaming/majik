@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "StinkdrinkerDaredevil", "name": "Stinkdrinker Daredevil",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "filter": {"$type": "Subtype", "value": "Giant"}
+    }]
+  }]}
+}

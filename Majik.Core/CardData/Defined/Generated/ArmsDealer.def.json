@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ArmsDealer", "name": "Arms Dealer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{R}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          "count": 1, "noun": "a Goblin"
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

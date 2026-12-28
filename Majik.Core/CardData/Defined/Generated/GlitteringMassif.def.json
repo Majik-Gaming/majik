@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GlitteringMassif", "name": "Glittering Massif",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Plains"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

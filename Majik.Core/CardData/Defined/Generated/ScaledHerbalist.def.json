@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ScaledHerbalist", "name": "Scaled Herbalist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Lizard", "Druid"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}}
+    }]
+  }]}
+}

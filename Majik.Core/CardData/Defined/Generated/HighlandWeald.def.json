@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "HighlandWeald", "name": "Highland Weald",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]}]
+  }]}
+}

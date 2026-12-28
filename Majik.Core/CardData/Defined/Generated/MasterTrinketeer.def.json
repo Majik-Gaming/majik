@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "MasterTrinketeer", "name": "Master Trinketeer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Dwarf", "Artificer"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Servo"},
+            {"$type": "HasCardSubtype", "subtype": "Thopter"}
+          ]},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Servo"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      }
+    ]
+  }]}
+}

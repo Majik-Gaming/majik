@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BloodChinRager", "name": "Blood-Chin Rager",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Warrior"},
+          "ControlledByYou"
+        ]}}},
+        "keywords": [{"name": "Menace"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

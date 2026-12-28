@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "EtherealElk", "name": "Ethereal Elk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Elk", "Spirit"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Vivien, Nature's Avenger"},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

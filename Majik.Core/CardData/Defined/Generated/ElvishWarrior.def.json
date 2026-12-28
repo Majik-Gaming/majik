@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ElvishWarrior", "name": "Elvish Warrior",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 2, "toughness": 3
+  }}]}
+}

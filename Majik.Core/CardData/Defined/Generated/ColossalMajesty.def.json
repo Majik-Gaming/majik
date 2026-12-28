@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ColossalMajesty", "name": "Colossal Majesty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Draw", "count": 1},
+      "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "PowerCompared", "value": 4, "atLeast": true}
+      ]}}
+    }]
+  }]}
+}

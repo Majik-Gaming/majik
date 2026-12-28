@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Vandalize", "name": "Vandalize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Destroy target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target land.",
+          "targets": [{
+            "description": "target land",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

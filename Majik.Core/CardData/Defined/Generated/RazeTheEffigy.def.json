@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "RazeTheEffigy", "name": "Raze the Effigy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Target attacking creature gets +2/+2 until end of turn.",
+          "targets": [{
+            "description": "target attacking creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              "IsAttackingNow",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

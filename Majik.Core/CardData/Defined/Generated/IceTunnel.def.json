@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "IceTunnel", "name": "Ice Tunnel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Island", "Swamp"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

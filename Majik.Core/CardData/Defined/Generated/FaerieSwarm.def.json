@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FaerieSwarm", "name": "Faerie Swarm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Faerie"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": ["AnyObject", {"$type": "HasColor", "color": "Blue"}, "ControlledByYou"]
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": ["AnyObject", {"$type": "HasColor", "color": "Blue"}, "ControlledByYou"]
+        }}}
+      }
+    ]
+  }]}
+}

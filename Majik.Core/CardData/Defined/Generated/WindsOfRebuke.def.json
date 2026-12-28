@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "WindsOfRebuke", "name": "Winds of Rebuke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "Mill", "who": "EachPlayer", "count": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target nonland permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

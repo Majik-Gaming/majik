@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "VictorysHerald", "name": "Victory's Herald",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsAttackingNow"]
+          }}},
+          "keywords": [{"name": "Flying"}, {"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

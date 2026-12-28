@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "InkmothNexus", "name": "Inkmoth Nexus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "AnimateSelf", "power": 1, "toughness": 1, "subtypes": ["Phyrexian", "Blinkmoth"],
+          "colors": [], "keywords": ["Flying", "Infect"], "addedTypes": ["Artifact"],
+          "replaceCreatureSubtypes": true, "retainedType": "Land", "durationLast": true
+        }
+      }
+    ]
+  }]}
+}

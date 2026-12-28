@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EmberHauler", "name": "Ember Hauler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "It"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

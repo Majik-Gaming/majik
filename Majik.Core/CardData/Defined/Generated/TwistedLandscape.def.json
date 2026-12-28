@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TwistedLandscape", "name": "Twisted Landscape",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this land"}],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Basic"},
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Swamp"},
+              {"$type": "HasCardSubtype", "subtype": "Mountain"},
+              {"$type": "HasCardSubtype", "subtype": "Forest"}
+            ]}
+          ]},
+          "to": "OntoTheBattlefieldTapped"
+        }
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{B}{R}{G}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AvacynsMemorial", "name": "Avacyn's Memorial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}{W}{W}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "HasCardSupertype", "supertype": "Legendary"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Indestructible"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

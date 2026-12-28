@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WrathOfGod", "name": "Wrath of God",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "cantBeRegenerated": true
+    }}
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "KamiOfTheCrescentMoon", "name": "Kami of the Crescent Moon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "Draw"},
+      "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 1, "additional": true}
+    }]
+  }]}
+}

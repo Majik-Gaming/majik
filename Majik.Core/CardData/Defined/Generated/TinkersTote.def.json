@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TinkersTote", "name": "Tinker's Tote",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Gnome"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{W}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      }
+    ]
+  }]}
+}

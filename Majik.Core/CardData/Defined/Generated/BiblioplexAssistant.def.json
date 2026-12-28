@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BiblioplexAssistant", "name": "Biblioplex Assistant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Gargoyle"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "LibraryTop"},
+        "targets": [{
+          "description": "up to one target instant or sorcery card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

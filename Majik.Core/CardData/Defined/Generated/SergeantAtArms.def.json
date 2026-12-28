@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SergeantAtArms", "name": "Sergeant-at-Arms",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{W}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        },
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Sergeant-at-Arms"}
+      }
+    ]
+  }]}
+}

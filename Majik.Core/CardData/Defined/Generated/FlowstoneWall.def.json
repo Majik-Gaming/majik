@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "FlowstoneWall", "name": "Flowstone Wall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

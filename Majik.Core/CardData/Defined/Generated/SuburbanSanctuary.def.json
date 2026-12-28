@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SuburbanSanctuary", "name": "Suburban Sanctuary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

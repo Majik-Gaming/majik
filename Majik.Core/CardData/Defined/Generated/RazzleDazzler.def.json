@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RazzleDazzler", "name": "Razzle-Dazzler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {
+          "effect": {"$type": "RestrictCombat",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "restrictions": ["CannotBeBlocked"]
+          },
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

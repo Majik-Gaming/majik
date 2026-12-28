@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RevivingDose", "name": "Reviving Dose",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": 3}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ArcanisTheOmnipotent", "name": "Arcanis the Omnipotent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Wizard"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"], "effect": {"$type": "Draw", "count": 3}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}{U}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "Arcanis"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DeemWorthy", "name": "Deem Worthy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}{R}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 7, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TheFabulousFrogMan", "name": "The Fabulous Frog-Man",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

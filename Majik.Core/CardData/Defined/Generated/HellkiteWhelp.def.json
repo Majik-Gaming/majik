@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HellkiteWhelp", "name": "Hellkite Whelp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature defending player controls",
+          "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+        }]
+      }
+    ]
+  }]}
+}

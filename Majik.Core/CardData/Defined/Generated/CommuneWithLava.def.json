@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "CommuneWithLava", "name": "Commune with Lava",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ExileTopForPlay", "count": "X", "expiry": "EndOfYourNextTurn"}}
+  }]}
+}

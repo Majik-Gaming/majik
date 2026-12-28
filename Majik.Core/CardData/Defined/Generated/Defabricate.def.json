@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "Defabricate", "name": "Defabricate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Counter target artifact or enchantment spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+          "targets": [{
+            "description": "target artifact or enchantment spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]}}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0, "destination": "Exile"}
+        },
+        {
+          "text": "Counter target activated or triggered ability.",
+          "targets": [{
+            "description": "target activated or triggered ability",
+            "filter": {"$type": "StackObjectSelector", "kinds": "Ability"}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        }
+      ]
+    }}
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SkylineScout", "name": "Skyline Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}{W}"},
+        "then": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    }]
+  }]}
+}

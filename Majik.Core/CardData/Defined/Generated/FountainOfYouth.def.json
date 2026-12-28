@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FountainOfYouth", "name": "Fountain of Youth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ValkyriorSkyrider", "name": "Valkyrior Skyrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["God", "Warrior", "Hero"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 4}}
+    ]
+  }]}
+}

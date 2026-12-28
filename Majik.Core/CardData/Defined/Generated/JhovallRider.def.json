@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "JhovallRider", "name": "Jhovall Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

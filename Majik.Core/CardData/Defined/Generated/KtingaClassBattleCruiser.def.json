@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "KtingaClassBattleCruiser", "name": "K't'inga-Class Battle Cruiser",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this Spacecraft"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "one or two target Klingons and/or Warriors you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Klingon"},
+              {"$type": "HasCardSubtype", "subtype": "Warrior"}
+            ]},
+            "ControlledByYou"
+          ]}},
+          "max": 2
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 4,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 5, "toughness": 5}
+      }
+    ]
+  }]}
+}

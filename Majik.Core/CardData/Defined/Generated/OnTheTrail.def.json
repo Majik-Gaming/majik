@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "OnTheTrail", "name": "On the Trail",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}, "entersTapped": true}
+    }]
+  }]}
+}

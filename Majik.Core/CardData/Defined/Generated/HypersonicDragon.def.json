@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HypersonicDragon", "name": "Hypersonic Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "StaticFlashPermissionDef", "spells": {"$type": "Type", "value": "Sorcery"}}
+    ]
+  }]}
+}

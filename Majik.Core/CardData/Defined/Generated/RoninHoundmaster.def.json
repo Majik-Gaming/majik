@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RoninHoundmaster", "name": "Ronin Houndmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Bushido", "value": 1}]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ViashinoFirstblade", "name": "Viashino Firstblade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Lizard", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

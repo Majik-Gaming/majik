@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ChatterOfTheSquirrel", "name": "Chatter of the Squirrel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{G}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Squirrel"], "keywords": []
+    }}
+  }]}
+}

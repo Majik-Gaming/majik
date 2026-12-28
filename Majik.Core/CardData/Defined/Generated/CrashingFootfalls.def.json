@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CrashingFootfalls", "name": "Crashing Footfalls",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Sorcery"], "colorIndicator": ["Green"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 4, "mana": "{G}"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 4, "toughness": 4,
+      "colors": ["Green"], "subtypes": ["Rhino"], "keywords": ["Trample"]
+    }}
+  }]}
+}

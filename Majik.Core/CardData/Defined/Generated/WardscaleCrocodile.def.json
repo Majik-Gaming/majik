@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WardscaleCrocodile", "name": "Wardscale Crocodile",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Crocodile"], "power": 5, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

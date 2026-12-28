@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ClearTheMind", "name": "Clear the Mind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ShuffleRedraw",
+          "who": {"$type": "Target", "slot": 0},
+          "from": "Graveyard", "count": 0
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

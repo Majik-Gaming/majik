@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MetathranElite", "name": "Metathran Elite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Metathran", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+        "$type": "HasCardSubtype", "subtype": "Aura"
+      }}},
+      "changes": ["CantBeBlocked"]
+    }]
+  }]}
+}

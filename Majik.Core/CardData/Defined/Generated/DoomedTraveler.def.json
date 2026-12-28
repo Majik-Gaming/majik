@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DoomedTraveler", "name": "Doomed Traveler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Spirit"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

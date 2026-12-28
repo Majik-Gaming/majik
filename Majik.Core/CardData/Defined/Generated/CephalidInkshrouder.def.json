@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CephalidInkshrouder", "name": "Cephalid Inkshrouder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Octopus"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Shroud"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      ]}
+    }]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KolaghanWarmonger", "name": "Kolaghan Warmonger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 6, "what": {"$type": "Subtype", "value": "Dragon"}}
+      }
+    ]
+  }]}
+}

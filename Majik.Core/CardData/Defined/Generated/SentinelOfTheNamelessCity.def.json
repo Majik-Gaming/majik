@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SentinelOfTheNamelessCity", "name": "Sentinel of the Nameless City",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Warrior", "Scout"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Map"}
+      }
+    ]
+  }]}
+}

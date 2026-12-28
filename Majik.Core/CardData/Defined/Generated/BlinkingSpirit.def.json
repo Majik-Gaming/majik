@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BlinkingSpirit", "name": "Blinking Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{0}"}],
+      "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+    }]
+  }]}
+}

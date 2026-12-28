@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Lifeblood", "name": "Lifeblood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped",
+        "what": {"$type": "HasCardSubtype", "subtype": "Mountain"},
+        "whose": "AnOpponent"
+      },
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

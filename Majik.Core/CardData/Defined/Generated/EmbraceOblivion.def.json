@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EmbraceOblivion", "name": "Embrace Oblivion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "PrintedSacrificeDef", "cost": {
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "count": 1, "noun": "an artifact or creature"
+    }}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or Spacecraft",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Spacecraft"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AetherFigment", "name": "Aether Figment",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": null,
+        "linkedCardName": "Aether Figment"
+      },
+      {"$type": "Keyword", "name": "Unblockable"}
+    ]
+  }]}
+}

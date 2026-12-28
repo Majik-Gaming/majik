@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KnightOfTheStampede", "name": "Knight of the Stampede",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "filter": {"$type": "Subtype", "value": "Dinosaur"}
+    }]
+  }]}
+}

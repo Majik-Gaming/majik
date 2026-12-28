@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TyrranaxRex", "name": "Tyrranax Rex",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Dinosaur"], "power": 8,
+      "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{4}"}},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Keyword", "name": "Toxic", "value": 4}
+    ]
+  }]}
+}

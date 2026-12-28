@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MountainGoat", "name": "Mountain Goat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goat"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Mountainwalk"}]
+  }]}
+}

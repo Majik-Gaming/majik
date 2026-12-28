@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "HappyHoganDauntlessDriver", "name": "Happy Hogan, Dauntless Driver",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Pilot"], "supertypes": ["Legendary"],
+    "power": 2, "toughness": 1
+  }}]}
+}

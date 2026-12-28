@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RakdosGuildmage", "name": "Rakdos Guildmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B/R}{B/R}", "types": ["Creature"], "subtypes": ["Zombie", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{B}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{R}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Goblin"], "keywords": ["Haste"], "exileAtNextEndStep": "It"
+        }
+      }
+    ]
+  }]}
+}

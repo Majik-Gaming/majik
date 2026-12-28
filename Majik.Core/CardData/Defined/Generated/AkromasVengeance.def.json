@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AkromasVengeance", "name": "Akroma's Vengeance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}],
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Enchantment"}
+      ]}
+    }}}}
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PeregrineMask", "name": "Peregrine Mask",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Defender"},
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "Keyword", "name": "First strike"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

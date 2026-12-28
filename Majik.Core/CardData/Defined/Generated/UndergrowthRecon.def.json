@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "UndergrowthRecon", "name": "Undergrowth Recon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0},
+        "to": {"$type": "Battlefield", "tapped": true}
+      },
+      "targets": [{
+        "description": "target land card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MentalDiscipline", "name": "Mental Discipline",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{U}"}, {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

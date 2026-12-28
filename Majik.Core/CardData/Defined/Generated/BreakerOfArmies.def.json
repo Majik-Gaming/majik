@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BreakerOfArmies", "name": "Breaker of Armies",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 10, "toughness": 8
+    },
+    "abilities": [{"$type": "Keyword", "name": "MustBeBlockedByAllAble"}]
+  }]}
+}

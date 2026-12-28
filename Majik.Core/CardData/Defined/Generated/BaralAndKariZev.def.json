@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BaralAndKariZev", "name": "Baral and Kari Zev",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Human"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": 1, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CastLesserSharedTypeFromHand", "otherwise": {
+          "count": 1, "power": 2, "toughness": 1, "colors": ["Red"], "subtypes": ["Monkey", "Pirate"],
+          "keywords": [], "hasteUntilEndOfTurn": "It", "legendary": true, "named": "First Mate Ragavan"
+        }}
+      }
+    ]
+  }]}
+}

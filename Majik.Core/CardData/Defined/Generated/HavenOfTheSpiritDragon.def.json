@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "HavenOfTheSpiritDragon", "name": "Haven of the Spirit Dragon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "spendOnly": {"spells": {"$type": "Both",
+          "left": {"$type": "Subtype", "value": "Dragon"},
+          "right": {"$type": "Type", "value": "Creature"}
+        }}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "ReturnCardFromGraveyard", "targetSlot": 0},
+        "targets": [{
+          "description": "target Dragon creature card or Ugin planeswalker card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "And", "operands": [
+                  {"$type": "HasCardSubtype", "subtype": "Dragon"},
+                  {"$type": "HasCardType", "type": "Creature"}
+                ]},
+                {"$type": "And", "operands": [
+                  {"$type": "HasCardSubtype", "subtype": "Ugin"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

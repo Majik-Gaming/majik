@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SteelSabotage", "name": "Steel Sabotage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Counter target artifact spell.",
+          "targets": [{
+            "description": "target artifact spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Return target artifact to its owner's hand.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

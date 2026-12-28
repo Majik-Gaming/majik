@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ShamblingGhoul", "name": "Shambling Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 3
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

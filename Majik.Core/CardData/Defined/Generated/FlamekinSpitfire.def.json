@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FlamekinSpitfire", "name": "Flamekin Spitfire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Shaman"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{R}"}],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

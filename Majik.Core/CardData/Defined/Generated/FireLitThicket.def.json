@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FireLitThicket", "name": "Fire-Lit Thicket",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}{R}", "{R}{G}", "{G}{G}"], "price": {"cost": "{R/G}"}}
+    ]
+  }]}
+}

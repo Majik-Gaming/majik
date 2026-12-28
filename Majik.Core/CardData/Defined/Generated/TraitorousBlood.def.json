@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TraitorousBlood", "name": "Traitorous Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainControl", "targetSlot": 0, "duration": "UntilEndOfTurnDuration"}},
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}, "join": "Sentence"},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Trample"}, {"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "RollingHamsphere", "name": "Rolling Hamsphere",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Hamster"}, "ControlledByYou"]
+          }}},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Hamster"}, "ControlledByYou"]
+          }}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1, "colors": ["Red"],
+            "subtypes": ["Hamster"], "keywords": []
+          },
+          {"$type": "DealDamage",
+            "amount": {"$type": "CountOf", "group": {"filter": {"$type": "ZoneSelector", "filter": {
+              "$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Hamster"}, "ControlledByYou"]
+            }}}},
+            "recipient": {"$type": "Target", "slot": 0}
+          }
+        ]},
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 3, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

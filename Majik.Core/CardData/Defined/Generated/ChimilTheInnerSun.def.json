@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ChimilTheInnerSun", "name": "Chimil, the Inner Sun",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "SpellsCannotBeCounteredDef", "filter": "Any", "yoursOnly": true},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "Discover", "amount": 5}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LeoninSkyhunter", "name": "Leonin Skyhunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

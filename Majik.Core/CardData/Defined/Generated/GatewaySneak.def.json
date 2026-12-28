@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "GatewaySneak", "name": "Gateway Sneak",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Rogue"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Gate"}
+        },
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

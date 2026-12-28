@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "IncursionSpecialist", "name": "Incursion Specialist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      ]}
+    }]
+  }]}
+}

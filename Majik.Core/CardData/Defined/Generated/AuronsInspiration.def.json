@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "AuronsInspiration", "name": "Auron's Inspiration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{W}{W}"}]}],
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "IsAttackingNow"
+      ]}}},
+      "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

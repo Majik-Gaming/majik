@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CurseOfDisturbance", "name": "Curse of Disturbance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura", "Curse"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Player"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "againstEnchantedPlayer": true},
+        "effect": {"$type": "AttackedPlayerRewards", "creation": {"$type": "CreateCreatureTokens", "count": 1,
+          "power": 2, "toughness": 2, "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+        }}
+      }
+    ]
+  }]}
+}

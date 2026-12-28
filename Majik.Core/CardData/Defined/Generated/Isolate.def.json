@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Isolate", "name": "Isolate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent with mana value 1",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "PermanentManaValue", "value": 1, "atLeast": null}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TemporalTribulation", "name": "Temporal Tribulation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{U}"}]}],
+    "spell": {
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "when": "NextEndStep", "under": "Owner", "noun": "ThoseCards"
+      },
+      "targets": [{
+        "description": "two target permanents you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "ControlledByYou"
+        ]}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

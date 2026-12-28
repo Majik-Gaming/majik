@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KnightOfThePilgrimsRoad", "name": "Knight of the Pilgrim's Road",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Renown", "value": 1}]
+  }]}
+}

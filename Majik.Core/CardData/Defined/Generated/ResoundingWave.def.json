@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ResoundingWave", "name": "Resounding Wave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{5}{W}{U}{B}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true
+        }},
+        "targets": [{
+          "description": "two target permanents",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"},
+          "min": 2, "max": 2
+        }]
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

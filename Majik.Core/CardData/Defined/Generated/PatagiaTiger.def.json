@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PatagiaTiger", "name": "Patagia Tiger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 3, "toughness": 4},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target Human you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Human"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

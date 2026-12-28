@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AzamiLadyOfScrolls", "name": "Azami, Lady of Scrolls",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Wizard", "count": 1}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

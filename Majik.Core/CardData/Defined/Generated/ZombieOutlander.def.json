@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ZombieOutlander", "name": "Zombie Outlander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Green"}]
+  }]}
+}

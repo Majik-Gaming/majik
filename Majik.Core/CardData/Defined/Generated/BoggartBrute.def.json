@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BoggartBrute", "name": "Boggart Brute",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

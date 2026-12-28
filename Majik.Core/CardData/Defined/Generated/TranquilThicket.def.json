@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TranquilThicket", "name": "Tranquil Thicket",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{G}"}}
+    ]
+  }]}
+}

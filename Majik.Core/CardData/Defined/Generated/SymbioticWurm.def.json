@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SymbioticWurm", "name": "Symbiotic Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 7, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Insect"], "keywords": []
+      }
+    }]
+  }]}
+}

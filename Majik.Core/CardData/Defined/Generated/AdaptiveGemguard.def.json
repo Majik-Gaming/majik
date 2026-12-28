@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AdaptiveGemguard", "name": "Adaptive Gemguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Gnome"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "artifacts and/or creatures", "count": 2}],
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WatchfulAutomaton", "name": "Watchful Automaton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+      "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+    }]
+  }]}
+}

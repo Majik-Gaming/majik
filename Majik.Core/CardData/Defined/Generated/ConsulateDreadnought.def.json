@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ConsulateDreadnought", "name": "Consulate Dreadnought",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 7, "toughness": 11
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapTotalPower", "power": 6, "crews": true}],
+      "effect": "BecomeCrewed"
+    }]
+  }]}
+}

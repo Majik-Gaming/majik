@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GiantAdephage", "name": "Giant Adephage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "this creature"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

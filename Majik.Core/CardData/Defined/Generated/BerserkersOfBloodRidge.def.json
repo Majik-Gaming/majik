@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BerserkersOfBloodRidge", "name": "Berserkers of Blood Ridge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

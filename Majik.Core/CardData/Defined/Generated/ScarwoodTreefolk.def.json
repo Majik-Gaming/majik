@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ScarwoodTreefolk", "name": "Scarwood Treefolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 3, "toughness": 5
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

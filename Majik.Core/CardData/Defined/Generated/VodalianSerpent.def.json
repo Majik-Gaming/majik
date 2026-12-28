@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "VodalianSerpent", "name": "Vodalian Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}"},
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardSubtype",
+              "subtype": "Island"
+            }}
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "KickedEntryCountersDef", "count": 4, "grantedKeyword": null,
+        "linkedCardName": "Vodalian Serpent"
+      }
+    ]
+  }]}
+}

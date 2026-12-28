@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FeralProwler", "name": "Feral Prowler",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 3},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "DiesSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ViolentUltimatum", "name": "Violent Ultimatum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}{R}{R}{R}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "three target permanents",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"},
+        "min": 3, "max": 3
+      }]
+    }
+  }]}
+}

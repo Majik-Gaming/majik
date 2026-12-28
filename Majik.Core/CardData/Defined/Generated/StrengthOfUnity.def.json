@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "StrengthOfUnity", "name": "Strength of Unity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "BasicLandTypesOf", "selector": {"$type": "ZoneSelector", "filter": {
+            "$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+          }}},
+          "toughness": {"$type": "BasicLandTypesOf", "selector": {"$type": "ZoneSelector", "filter": {
+            "$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+          }}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

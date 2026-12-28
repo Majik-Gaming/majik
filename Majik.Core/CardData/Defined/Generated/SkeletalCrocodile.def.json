@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SkeletalCrocodile", "name": "Skeletal Crocodile",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Crocodile", "Skeleton"], "power": 5,
+    "toughness": 1
+  }}]}
+}

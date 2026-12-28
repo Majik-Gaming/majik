@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TamiyosLogbook", "name": "Tamiyo's Logbook",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{U}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1},
+      "costsLess": {
+        "genericEach": 1,
+        "count": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Artifact"}, "ControlledByYou", "NotTheSource"]
+        }}}
+      }
+    }]
+  }]}
+}

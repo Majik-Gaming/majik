@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TheSpiritOasis", "name": "The Spirit Oasis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Shrine"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "The Spirit Oasis"},
+        "effect": {"$type": "Draw", "count": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Shrine"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        }}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Shrine"},
+          "another": true
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

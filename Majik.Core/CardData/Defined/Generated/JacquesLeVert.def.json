@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "JacquesLeVert", "name": "Jacques le Vert",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasColor", "color": "Green"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

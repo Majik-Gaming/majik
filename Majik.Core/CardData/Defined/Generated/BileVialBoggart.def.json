@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BileVialBoggart", "name": "Bile-Vial Boggart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Goblin", "Assassin"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "DiesSelf",
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "-1/-1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "up to one target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0
+      }]
+    }]
+  }]}
+}

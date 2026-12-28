@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RimeshieldFrostGiant", "name": "Rimeshield Frost Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "PrintedManaWardDef", "price": {"cost": "{3}"}}]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "UnnaturalGrowth", "name": "Unnatural Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EachCombat",
+      "effect": {"$type": "DoublePowerAndToughness", "who": {
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "distributive": true
+      }}
+    }]
+  }]}
+}

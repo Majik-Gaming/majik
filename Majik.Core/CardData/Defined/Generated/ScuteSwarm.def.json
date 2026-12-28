@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ScuteSwarm", "name": "Scute Swarm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "InsteadIf",
+        "if": {"$type": "YouControlAtLeast", "count": 6, "filter": {"$type": "HasCardType", "type": "Land"}},
+        "usually": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Insect"], "keywords": []
+        },
+        "instead": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "this creature"},
+          "count": 1
+        }
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

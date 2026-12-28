@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TrainedCaracal", "name": "Trained Caracal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

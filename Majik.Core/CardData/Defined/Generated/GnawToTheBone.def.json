@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GnawToTheBone", "name": "Gnaw to the Bone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{G}"}]}],
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "zone": "Graveyard"
+      }}},
+      "multiplier": 2
+    }}}
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SavageVentmaw", "name": "Savage Ventmaw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{G}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "AddFixedMana", "mana": "{R}{R}{R}{G}{G}{G}", "lasts": "Turn"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WaywardGiant", "name": "Wayward Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FeralLightning", "name": "Feral Lightning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 3, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Elemental"], "keywords": ["Haste"], "exileAtNextEndStep": "Them"
+    }}
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DeathmarkPrelate", "name": "Deathmark Prelate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{B}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          "count": 1, "noun": "a Zombie"
+        }
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}, "cantBeRegenerated": true},
+      "targets": [{
+        "description": "target non-Zombie creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Zombie"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

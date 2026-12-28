@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "HowltoothHollow", "name": "Howltooth Hollow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Hideaway", "value": 4},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+        "effect": {"$type": "PlayExiledCard", "if": "EachPlayerHasNoCardsInHand"}
+      }
+    ]
+  }]}
+}

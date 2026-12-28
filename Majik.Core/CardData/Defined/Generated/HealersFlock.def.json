@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HealersFlock", "name": "Healer's Flock",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}{W}", "types": ["Creature"], "subtypes": ["Bird"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

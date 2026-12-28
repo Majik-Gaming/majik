@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "LocthwainLancer", "name": "Locthwain Lancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Knight"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And", "subject": "Named"}
+        ]}
+      }
+    ]
+  }]}
+}

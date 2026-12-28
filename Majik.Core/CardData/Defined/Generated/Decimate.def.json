@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "Decimate", "name": "Decimate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "TargetGroup", "slots": [0, 1, 2, 3]}},
+      "targets": [
+        {
+          "description": "target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+        },
+        {
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        },
+        {
+          "description": "target enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+        },
+        {
+          "description": "target land",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+        }
+      ]
+    }
+  }]}
+}

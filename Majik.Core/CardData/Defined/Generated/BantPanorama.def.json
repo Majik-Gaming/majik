@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BantPanorama", "name": "Bant Panorama",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Basic"},
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Forest"},
+              {"$type": "HasCardSubtype", "subtype": "Plains"},
+              {"$type": "HasCardSubtype", "subtype": "Island"}
+            ]}
+          ]},
+          "to": "OntoTheBattlefieldTapped"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RotlungReanimator", "name": "Rotlung Reanimator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardSubtype", "subtype": "Cleric"},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Black"],
+        "subtypes": ["Zombie"], "keywords": []
+      }
+    }]
+  }]}
+}

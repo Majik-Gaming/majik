@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DanithaCapashenParagon", "name": "Danitha Capashen, Paragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Aura"},
+          "right": {"$type": "Subtype", "value": "Equipment"},
+          "usesAnd": true
+        }
+      }
+    ]
+  }]}
+}

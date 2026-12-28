@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "GrilkaWidowedWarrior", "name": "Grilka, Widowed Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "Grilka"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainControl", "targetSlot": 0, "duration": "UntilEndOfTurnDuration"}},
+        {"effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}}, "join": "Sentence"},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Trample"}, {"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        },
+        {
+          "effect": {"$type": "GrantTriggeredThisTurn",
+            "ability": {
+              "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+              "effect": {"$type": "CreatePredefinedTokens", "count": "TriggeringCombatDamage",
+                "token": "Treasure", "tapped": true
+              }
+            },
+            "target": {"slot": 0}
+          },
+          "join": "CommaAnd"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }]
+    }]
+  }]}
+}

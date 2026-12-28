@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "BelloBardOfTheBrambles", "name": "Bello, Bard of the Brambles",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Raccoon", "Bard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "InYourTurn", "ControlledByYou",
+        {"$type": "PermanentManaValue", "value": 4, "atLeast": true},
+        {"$type": "Or", "operands": [
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Equipment"}}
+          ]},
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Enchantment"},
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+          ]}
+        ]}
+      ]}},
+      "parts": [
+        {"$type": "Type", "change": {"$type": "AddTypes", "types": ["Creature"], "subtypes": ["Elemental"],
+          "supertypes": []
+        }},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Indestructible"},
+          {"$type": "Keyword", "name": "Haste"},
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+            "effect": {"$type": "Draw", "count": 1}
+          }
+        ]}},
+        {"$type": "PtSet", "formula": {"power": 4, "toughness": 4}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

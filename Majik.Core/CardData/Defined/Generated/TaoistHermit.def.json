@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TaoistHermit", "name": "Taoist Hermit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Mystic"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

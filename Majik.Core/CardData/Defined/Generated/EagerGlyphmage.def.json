@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EagerGlyphmage", "name": "Eager Glyphmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Cat", "Cleric"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+        "colors": ["White", "Black"], "subtypes": ["Inkling"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

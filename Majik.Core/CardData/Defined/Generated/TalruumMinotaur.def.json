@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalruumMinotaur", "name": "Talruum Minotaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Berserker"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

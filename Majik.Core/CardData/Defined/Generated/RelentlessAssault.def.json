@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RelentlessAssault", "name": "Relentless Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Untap", "who": "CreaturesThatAttackedThisTurn"},
+      {"$type": "AdditionalCombat", "combatAndMainAfterThisMain": true}
+    ]}}
+  }]}
+}

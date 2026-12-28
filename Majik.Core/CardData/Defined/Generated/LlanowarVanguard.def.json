@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "LlanowarVanguard", "name": "Llanowar Vanguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Dryad"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 0, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

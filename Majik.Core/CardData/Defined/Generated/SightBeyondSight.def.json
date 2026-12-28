@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "SightBeyondSight", "name": "Sight Beyond Sight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 2, "destinations": ["Hand", "Bottom"]}}
+  }]}
+}

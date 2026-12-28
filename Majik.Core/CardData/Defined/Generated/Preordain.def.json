@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Preordain", "name": "Preordain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

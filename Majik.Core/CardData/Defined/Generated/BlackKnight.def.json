@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BlackKnight", "name": "Black Knight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "ColorProtectionDef", "color": "White"}
+    ]
+  }]}
+}

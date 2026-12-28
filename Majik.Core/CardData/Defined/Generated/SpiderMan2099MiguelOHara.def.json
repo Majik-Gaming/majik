@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SpiderMan2099MiguelOHara", "name": "Spider-Man 2099, Miguel O'Hara",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Spider", "Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Spider-Man 2099"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreaturesHitAPlayer", "creatures": {"$type": "HasCardType", "type": "Creature"
+        }},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "IrrigatedFarmland", "name": "Irrigated Farmland",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Island"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "WerefoxBodyguard", "name": "Werefox Bodyguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Elf", "Fox", "Knight"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this creature"
+        },
+        "targets": [{
+          "description": "up to one other target non-Fox creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Fox"}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{W}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 2}
+      }
+    ]
+  }]}
+}

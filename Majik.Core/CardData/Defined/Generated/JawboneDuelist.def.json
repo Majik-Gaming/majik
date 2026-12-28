@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "JawboneDuelist", "name": "Jawbone Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "Keyword", "name": "Toxic", "value": 1}
+    ]
+  }]}
+}

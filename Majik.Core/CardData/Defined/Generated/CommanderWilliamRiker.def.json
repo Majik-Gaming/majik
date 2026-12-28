@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "CommanderWilliamRiker", "name": "Commander William Riker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "PlayersDraw",
+          "who": {"$type": "YouAnd", "others": {"$type": "Target", "slot": 0}},
+          "count": 2
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

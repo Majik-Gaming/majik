@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GhoulcallersBell", "name": "Ghoulcaller's Bell",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Mill", "who": "EachPlayer", "count": 1}
+    }]
+  }]}
+}

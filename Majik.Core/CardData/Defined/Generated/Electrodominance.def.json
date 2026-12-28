@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Electrodominance", "name": "Electrodominance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "CastFromHandForFree", "maximum": "X"}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

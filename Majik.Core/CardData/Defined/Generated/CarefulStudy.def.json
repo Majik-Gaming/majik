@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CarefulStudy", "name": "Careful Study",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 2},
+      {"$type": "Discard", "count": 2}
+    ]}}
+  }]}
+}

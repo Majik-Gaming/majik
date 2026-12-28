@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SulfurousMire", "name": "Sulfurous Mire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Mountain"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

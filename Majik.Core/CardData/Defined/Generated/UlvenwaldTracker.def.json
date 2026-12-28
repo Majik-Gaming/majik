@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "UlvenwaldTracker", "name": "Ulvenwald Tracker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{G}"}, "TapSelf"],
+      "effect": {"$type": "Fight", "first": 0, "second": 1},
+      "targets": [
+        {
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        },
+        {
+          "description": "another target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }]
+  }]}
+}

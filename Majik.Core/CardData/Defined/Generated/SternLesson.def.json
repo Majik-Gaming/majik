@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SternLesson", "name": "Stern Lesson",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"},
+      {
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Powerstone", "tapped": true},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

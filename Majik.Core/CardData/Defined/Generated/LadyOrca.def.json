@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "LadyOrca", "name": "Lady Orca",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{5}{B}{R}", "types": ["Creature"], "subtypes": ["Demon"], "supertypes": ["Legendary"],
+    "power": 7, "toughness": 4
+  }}]}
+}

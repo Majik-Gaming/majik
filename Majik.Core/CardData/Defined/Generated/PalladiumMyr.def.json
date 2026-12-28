@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PalladiumMyr", "name": "Palladium Myr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"]}]
+  }]}
+}

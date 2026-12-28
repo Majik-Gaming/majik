@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TurnToMist", "name": "Turn to Mist",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W/U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

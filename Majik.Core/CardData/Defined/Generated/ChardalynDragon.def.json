@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ChardalynDragon", "name": "Chardalyn Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

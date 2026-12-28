@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CentaursHerald", "name": "Centaur's Herald",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 0, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{G}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+        "subtypes": ["Centaur"], "keywords": []
+      }
+    }]
+  }]}
+}

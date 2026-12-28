@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TeamTransmitter", "name": "Team Transmitter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Hero"}
+        },
+        "effect": {"$type": "GainLife", "amount": 1}
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

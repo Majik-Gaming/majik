@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Magnify", "name": "Magnify",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

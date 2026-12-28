@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OwnTheDay", "name": "Own the Day",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1, "amount": "OpponentsAttackedThisTurn"
+    }],
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Untap", "who": "CreaturesThatAttackedThisTurn"},
+      {"$type": "AdditionalCombat", "combatAndMainAfterThisMain": true}
+    ]}}
+  }]}
+}

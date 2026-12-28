@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ClifftopLookout", "name": "Clifftop Lookout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Frog", "Scout"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": "RevealFirstLandTapped"
+      }
+    ]
+  }]}
+}

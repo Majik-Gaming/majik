@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GalecasterColossus", "name": "Galecaster Colossus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Giant", "Wizard"], "power": 5,
+      "toughness": 6
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Wizard", "count": 1}],
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target nonland permanent you don't control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject",
+          {"$type": "Not", "a": "ControlledByYou"}
+        ]}}
+      }]
+    }]
+  }]}
+}

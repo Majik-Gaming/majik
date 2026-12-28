@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MoggFlunkies", "name": "Mogg Flunkies",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantAttackAlone"},
+      {"$type": "Keyword", "name": "CantBlockAlone"}
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StormbloodBerserker", "name": "Stormblood Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 2},
+      {"$type": "Keyword", "name": "Menace"}
+    ]
+  }]}
+}
