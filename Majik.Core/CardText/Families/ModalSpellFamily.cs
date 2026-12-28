@@ -145,6 +145,17 @@ public class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override SpellDef? DefineSpell(LineReading reading)
     {
+        if (LineReadingCache.Current is not { } cache) return DefineUncached(reading);
+        // Claiming a modal line already validates its spell. Reuse it when the generator builds the card.
+        var definitions = cache.ModalDefinitions ??= [];
+        if (definitions.TryGetValue(reading, out var known)) return known;
+        var spell = DefineUncached(reading);
+        definitions[reading] = spell;
+        return spell;
+    }
+
+    private SpellDef? DefineUncached(LineReading reading)
+    {
         if (Parse(reading, out var cited) is not { } header || ModesOf(reading, cited) is not { } modes) return null;
         var built = new List<ModeDef>(modes.Count);
         foreach (var (words, spell) in modes)
