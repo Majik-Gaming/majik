@@ -1,6 +1,5 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
@@ -10,7 +9,7 @@ internal static class KeepPermanentPolicy
     {
         if (offer.AtStake is not Card { IsPresentOnBattlefield: true } permanent
             || !ReferenceEquals(permanent.Controller, offer.Payer)) return false;
-        var value = PaymentOfferPolicy.PrintedCost(permanent).TotalValue;
+        var value = PaymentOfferPolicy.ManaValue(permanent);
         if (discards > 0 && discards == offer.OtherCosts.Count)
             return hand >= discards && mana <= value + 1;
         if (hasOther) return false;

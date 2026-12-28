@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [CatalogOwner(typeof(EchoKeywordFamily))]
 [PlaysFamily("echo")]
+[Trait("Category", "Guard")]
 public sealed class EchoLinesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();

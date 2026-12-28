@@ -125,9 +125,9 @@ public static class PaymentOfferPolicy
     /// <summary>Whether a bot pays this much mana to keep a spell, or an ability when <paramref name="spell"/> is null.</summary>
     internal static bool KeepsFromCounter(int mana, ICard? spell) => mana <= (spell is null ? 0 : ManaValue(spell)) + 2;
 
-    private static int ManaValue(ICard card) => PrintedCost(card).TotalValue;
+    internal static int ManaValue(ICard card) => PrintedCost(card).TotalValue;
 
-    internal static ManaCost PrintedCost(ICard card)
+    private static ManaCost PrintedCost(ICard card)
     {
         try { return ManaCost.Parse(card.ManaCost ?? ""); }
         catch (FormatException) { return ManaCost.Zero; }

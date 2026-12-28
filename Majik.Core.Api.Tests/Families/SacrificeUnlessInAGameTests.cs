@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed class SacrificeUnlessInAGameTests
 {
     [Theory]
