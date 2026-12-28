@@ -8,12 +8,45 @@ using Majik.Core.Layers;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Sdk;
 
 namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class ProtectedAttackPairsInAGameTests
 {
+    private const string ActivationLine = "{W}: " + Shield;
+
     public static IPlaysLine LineGame => new CardLineGame(PlayActivationLines);
+
+    [Fact]
+    public async Task TheActivationUsesItsResolvingControllerAfterTheSourceLeaves()
+    {
+        var definition = ActivationFixture();
+        var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(definition.Faces[0].Abilities));
+        await PlayActivationFixture(definition, frame);
+    }
+
+    internal static async Task FixtureRejectsActivationRemoval()
+    {
+        var definition = ActivationFixture();
+        var face = Assert.Single(definition.Faces);
+        var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(face.Abilities));
+        await PlayActivationFixture(definition, frame);
+
+        var stripped = new CardDefinition(definition.Name, definition.Layout,
+            Seq.Of(new FaceDef(face.Printed, spell: face.Spell)), definition.DefinitionKey);
+        await Assert.ThrowsAsync<SingleException>(() => PlayActivationFixture(stripped, frame));
+    }
+
+    private static CardDefinition ActivationFixture() =>
+        Definition("Shield Adept", "Creature — Human Wizard", ActivationLine);
+
+    private static async Task PlayActivationFixture(CardDefinition definition, ActivatedAbilityDef frame)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        await PlayActivation(game, source, frame, ActivationLine, removeSource: true);
+    }
 
     private static async Task PlayActivationLines(string name, IReadOnlyList<FoundLine> lines)
     {

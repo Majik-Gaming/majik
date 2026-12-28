@@ -183,17 +183,6 @@ public sealed partial class ProtectedAttackPairsInAGameTests
         Assert.Null(game.Services.Effects.ForbiddenAttack(attacker, game.Alice));
     }
 
-    [Fact]
-    public async Task TheActivationUsesItsResolvingControllerAfterTheSourceLeaves()
-    {
-        using var game = new TestGame();
-        var line = "{W}: " + Shield;
-        var definition = Definition("Shield Adept", "Creature — Human Wizard", line);
-        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
-        var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(definition.Faces[0].Abilities));
-        await PlayActivation(game, source, frame, line, removeSource: true);
-    }
-
     private static CardDefinition Definition(string name, string type, string words)
     {
         var generated = DefinitionGenerator.Generate(new CardEntity

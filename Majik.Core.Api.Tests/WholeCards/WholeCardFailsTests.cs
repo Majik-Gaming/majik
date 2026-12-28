@@ -45,6 +45,11 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
             await SpellCannotBeCopiedInAGameTests.FixtureRejectsRemoval();
             return;
         }
+        if (family == ForbidAttackActivationFamily.FamilyName && candidates.Count == 0)
+        {
+            await ProtectedAttackPairsInAGameTests.FixtureRejectsActivationRemoval();
+            return;
+        }
 
         var reader = FamilyRegistry.LineFamily(family);
         if (candidates.Count == 0 && reader.ClaimsNoCardYet
