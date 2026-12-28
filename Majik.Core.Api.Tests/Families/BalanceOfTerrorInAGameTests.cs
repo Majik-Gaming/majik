@@ -1,0 +1,233 @@
+using FluentAssertions;
+using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardData.Sagas;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.Services;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed class BalanceOfTerrorInAGameTests
+{
+    private const string Name = "Balance of Terror";
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void APlayersGameAdmitsTheSaga(int seats) =>
+        CardPlayability.RefusedIn([Name], EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheChaptersDestroyThenExileTwoSeparateTargetsAndReturnOnlyTheCard(int seats)
+    {
+        using var game = NewGame(seats);
+        var artifact = game.Place(game.Bob, "Ornithopter");
+        var creature = ScenarioKit.Steal(game, game.Bob, game.Alice, "Elvish Visionary");
+        var aura = await ScenarioKit.Cast(game, game.Alice, "Holy Strength", "W", creature);
+        await game.ResolveAsync();
+        var equipment = (Permanent)game.Place(game.Alice, "Bonesplitter");
+        game.AddMana(game.Alice, "1");
+        (await game.ActivateAsync(game.Alice, equipment.Abilities.OfType<IActivatedAbility>().Single(), creature)).Should().BeTrue();
+        await game.ResolveAsync();
+        creature.Attachments.Should().BeEquivalentTo(new[] { aura, equipment });
+        var drawn = game.Place(game.Bob, "Forest", ZoneType.Library);
+        var before = creature.Ref;
+        using (game.Game.EnterScope()) CountersService.Add(creature, CounterType.PlusOnePlusOne, 1);
+        await ScenarioKit.Cast(game, game.Alice, "Raise the Alarm", "1W");
+        await game.ResolveAsync();
+        var token = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().First(card => card.IsToken);
+        game.Script(game.Alice).QueueTargets([artifact]);
+        var saga = await Cast(game);
+        artifact.Zone.Should().Be(ZoneType.Graveyard);
+        ChapterSagaGame.Lore(saga).Should().Be(1);
+
+        game.Script(game.Alice).QueueTriggerOrder(chapters => chapters.OrderBy(chapter =>
+            (seats == 2 ? 1 : -1) * ((SagaChapter)chapter.Condition).Number).ToArray());
+        game.Script(game.Alice).QueueTargets([creature]);
+        game.Script(game.Alice).QueueTargets([token]);
+        var moves = game.Record<CardMovedEvent>();
+        ChapterSagaGame.Change(game, saga, 2);
+        await CounterAbilityGame.PutPending(game, game.Alice);
+        game.Services.Stack.GetAll().OfType<TriggeredAbility>().Select(chapter => chapter.Condition)
+            .Should().BeEquivalentTo(new[] { new SagaChapter(2), new SagaChapter(3) });
+        game.Script(game.Alice).TargetRequestsSeen.TakeLast(2).Should().OnlyContain(request =>
+            !request.LegalCandidates.Contains(saga) && request.LegalCandidates.Contains(creature)
+                && request.LegalCandidates.Contains(token));
+        saga.IsPresentOnBattlefield.Should().BeTrue();
+        await game.ResolveAsync();
+
+        moves.Where(move => move.ToZone == ZoneType.Exile || move.Card == saga)
+            .Select(move => move.Card).Should().Equal(token, creature, saga);
+        creature.Zone.Should().Be(ZoneType.Exile);
+        aura.Zone.Should().Be(ZoneType.Graveyard);
+        equipment.IsPresentOnBattlefield.Should().BeTrue();
+        equipment.AttachedTo.Should().BeNull();
+        saga.Zone.Should().Be(ZoneType.Graveyard);
+
+        await game.BeginStepAsync(StepStateType.End);
+        creature.IsPresentOnBattlefield.Should().BeTrue();
+        creature.Controller.Should().BeSameAs(game.Bob);
+        creature.Ref.Should().NotBe(before);
+        creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        creature.Attachments.Should().BeEmpty();
+        drawn.Zone.Should().Be(ZoneType.Hand);
+        moves.Should().NotContain(move => move.Card == token && move.ToZone == ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheAnnouncedChaptersRecheckControlAndTheTargetIncarnation(int seats)
+    {
+        using var game = NewGame(seats);
+        var first = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var second = game.Place(game.Alice, "Forest");
+        var saga = await Cast(game);
+        game.Script(game.Alice).QueueTargets([first]);
+        game.Script(game.Alice).QueueTargets([second]);
+        ChapterSagaGame.Change(game, saga, 2);
+        await CounterAbilityGame.PutPending(game, game.Alice);
+        using (game.Game.EnterScope()) first.ChangeController(game.Bob);
+        game.Leave(second, ZoneType.Hand);
+        await game.EnterAsync(game.Alice, second);
+        var moves = game.Record<CardMovedEvent>();
+
+        await game.ResolveAsync();
+        await game.BeginStepAsync(StepStateType.End);
+
+        moves.Should().NotContain(move => move.ToZone == ZoneType.Exile);
+        first.Controller.Should().BeSameAs(game.Bob);
+        second.IsPresentOnBattlefield.Should().BeTrue();
+        saga.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EmptyChoicesStillStackAndRecrossingTheFinalThresholdTriggersAgain(int seats)
+    {
+        using var game = NewGame(seats);
+        var target = game.Place(game.Alice, "Forest");
+        var artifact = game.Place(game.Bob, "Ornithopter");
+        game.Script(game.Alice).QueueTargets([]);
+        var saga = await Cast(game);
+        artifact.IsPresentOnBattlefield.Should().BeTrue();
+
+        game.Script(game.Alice).QueueTargets([]);
+        game.Script(game.Alice).QueueTargets([]);
+        ChapterSagaGame.Change(game, saga, 2);
+        await CounterAbilityGame.PutPending(game, game.Alice);
+        game.Services.Stack.Count.Should().Be(2);
+        using (game.Game.EnterScope()) CountersService.Remove(saga, CounterType.Lore, 1);
+        await game.ResolveAsync();
+        saga.IsPresentOnBattlefield.Should().BeTrue();
+        target.IsPresentOnBattlefield.Should().BeTrue();
+
+        game.Script(game.Alice).QueueTargets([target]);
+        ChapterSagaGame.Change(game, saga, 1);
+        await game.ResolveAsync();
+        target.Zone.Should().Be(ZoneType.Exile);
+        saga.Zone.Should().Be(ZoneType.Graveyard);
+        await game.BeginStepAsync(StepStateType.End);
+        target.IsPresentOnBattlefield.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASagaCopyUsesItsOwnControllerAndTheOriginalsChapterOutlivesIt(int seats)
+    {
+        using var game = NewGame(seats);
+        var original = await Cast(game);
+        Permanent copy;
+        using (game.Game.EnterScope())
+            copy = TokenFactory.CreateCopies(original, game.Bob, 1, game.Services.Zones).Single();
+        game.Script(game.Bob).QueueTargets([]);
+        await game.ResolveAsync();
+        ChapterSagaGame.Lore(copy).Should().Be(1);
+
+        var island = game.Place(game.Bob, "Island");
+        var forest = game.Place(game.Alice, "Forest");
+        using (game.Game.EnterScope()) original.ChangeController(game.Bob);
+        game.Script(game.Bob).QueueTargets([island]);
+        ChapterSagaGame.Change(game, original, 1);
+        await CounterAbilityGame.PutPending(game, game.Bob);
+        game.Script(game.Bob).TargetRequestsSeen.Last().LegalCandidates
+            .Should().Contain(island).And.Contain(copy).And.NotContain(original).And.NotContain(forest);
+        await ScenarioKit.Cast(game, game.Alice, "Disenchant", "1W", original);
+        await game.ResolveAsync();
+        original.Zone.Should().Be(ZoneType.Graveyard);
+        island.Zone.Should().Be(ZoneType.Exile);
+
+        var swamp = game.Place(game.Bob, "Swamp");
+        game.Script(game.Bob).QueueTargets([]);
+        ChapterSagaGame.Change(game, copy, 1);
+        var cloneRequestCount = game.Script(game.Bob).TargetRequestsSeen.Count;
+        await CounterAbilityGame.PutPending(game, game.Bob);
+        var cloneRequest = game.Script(game.Bob).TargetRequestsSeen[cloneRequestCount];
+        cloneRequest.LegalCandidates.Should().Contain(swamp).And.NotContain(copy);
+        await game.ResolveAsync();
+        await game.BeginStepAsync(StepStateType.End);
+        copy.IsPresentOnBattlefield.Should().BeTrue();
+        island.IsPresentOnBattlefield.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsTakeWorthwhileTargetsAndDeclineTheRest(bool clientBot)
+    {
+        using var game = NewGame(4);
+        var own = game.Place(game.Alice, "Mind Stone");
+        var foe = game.Place(game.Bob, "Sol Ring");
+        var creature = game.Place(game.Alice, "Elvish Visionary");
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+        await ScenarioKit.Cast(game, game.Alice, "Raise the Alarm", "1W");
+        await game.ResolveAsync();
+        game.SetAgent(game.Alice, clientBot ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+        var saga = (Permanent)game.Place(game.Alice, Name, ZoneType.Hand);
+        game.AddMana(game.Alice, "2W");
+        await game.ResolveAsync();
+        saga.IsPresentOnBattlefield.Should().BeTrue();
+        foe.Zone.Should().Be(ZoneType.Graveyard);
+        own.IsPresentOnBattlefield.Should().BeTrue();
+
+        var moves = game.Record<CardMovedEvent>();
+        ChapterSagaGame.Change(game, saga, 1);
+        await game.ResolveAsync();
+        creature.Zone.Should().Be(ZoneType.Exile);
+        ChapterSagaGame.Change(game, saga, 1);
+        await game.ResolveAsync();
+        moves.Where(move => move.ToZone == ZoneType.Exile).Should().ContainSingle().Which.Card.Should().BeSameAs(creature);
+        saga.Zone.Should().Be(ZoneType.Graveyard);
+        await game.BeginStepAsync(StepStateType.End);
+        creature.IsPresentOnBattlefield.Should().BeTrue();
+    }
+
+    private static TestGame NewGame(int seats)
+    {
+        var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        game.SetTurn(game.Alice);
+        return game;
+    }
+
+    private static async Task<Permanent> Cast(TestGame game)
+    {
+        var saga = (Permanent)game.Place(game.Alice, Name, ZoneType.Hand);
+        game.AddMana(game.Alice, "2W");
+        (await game.CastAsync(game.Alice, saga)).Should().BeTrue();
+        await game.ResolveAsync();
+        return saga;
+    }
+}

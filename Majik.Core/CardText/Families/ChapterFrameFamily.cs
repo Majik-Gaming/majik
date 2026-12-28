@@ -42,14 +42,23 @@ public sealed partial class ChapterFrameFamily : INodeFamily<ChapterDef>
             return null;
         var body = ChapterName().Replace(m.Groups["body"].Value, "");
         var words = SelfReference.Normalise(body, phrase.Card);
-        var effect = grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = words })
-            ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(words) });
+        var effect = ReadEffect(phrase with { Text = words }, grammar)
+            ?? ReadEffect(phrase with { Text = SliceInfo.Lower(words) }, grammar);
         if (effect is null) return null;
         return new ChapterDef(ChapterDef.NumbersOf(m.Groups["numbers"].Value), effect, new Seq<TargetSpec>(grammar.Targets))
         {
             PrintedReference = ReferenceIn(words, body),
         };
     }
+
+    // The delayed-return instruction uses the same phrase as a spell or another triggered ability (CR 603.7).
+    internal static EffectDef? ReadEffect(Phrase phrase, IGrammar grammar) =>
+        grammar.Read<EffectDef>(NodeKind.Effect, phrase) ?? ExileReturnPhrase.Read(phrase, grammar);
+
+    internal static string RenderEffect(EffectDef effect, IRenderer renderer) => effect is EffectDef.ExileThenReturn returns
+        ? ExileReturnPhrase.Write(returns, renderer)
+            ?? throw new InvalidOperationException("The chapter's exile and return has no printed form.")
+        : renderer.Render(NodeKind.Effect, effect);
 
     /// <summary>What <paramref name="printed"/> has where <paramref name="normalised"/> has the self-reference mark, or
     /// null when it has no one mark.</summary>
@@ -68,6 +77,6 @@ public sealed partial class ChapterFrameFamily : INodeFamily<ChapterDef>
     {
         if (node.Effect is not { } effect) return node.Text!;
         renderer.UseTargets([.. node.Targets]);
-        return $"{ChapterDef.LabelOf(node.Chapters)} — {SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect))}.";
+        return $"{ChapterDef.LabelOf(node.Chapters)} — {SliceInfo.Sentence(RenderEffect(effect, renderer))}.";
     }
 }

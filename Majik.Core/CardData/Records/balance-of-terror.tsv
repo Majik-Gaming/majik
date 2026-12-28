@@ -1,0 +1,5 @@
+card	line	proved by	text
+Balance of Terror	hash	af3cac1962f24001	
+Balance of Terror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Saga
+Balance of Terror	1	family:chapter(I;destroy up to one other target artifact or enchantment)	I — Destroy up to one other target artifact or enchantment.
+Balance of Terror	2	family:chapter(II+III;exile up to one other target permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step)	II, III — Exile up to one other target permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.

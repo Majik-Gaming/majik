@@ -30,6 +30,7 @@ internal static class ExileReturnPhrase
     /// <summary>The instruction of <paramref name="words"/>, its target declared in <paramref name="grammar"/>, or null.</summary>
     internal static EffectDef.ExileThenReturn? Read(Phrase words, IGrammar grammar)
     {
+        if (!words.Text.StartsWith("exile ", StringComparison.Ordinal)) return null;
         var match = Words.Match(words.Text);
         if (!match.Success) return null;
         var join = match.Groups["join"].Value;

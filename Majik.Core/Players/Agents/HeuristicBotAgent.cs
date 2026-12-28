@@ -829,6 +829,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (FightPolicy.Pick(ctx.Self, request) is { } fighters) return Task.FromResult(fighters);
         if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
+        if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return Task.FromResult(optionalOther);
         if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);
         if (request.CopyRetarget is { } retarget)
         {

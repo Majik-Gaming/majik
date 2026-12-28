@@ -29,6 +29,7 @@ public static class TargetPolicy
         if (ShuffleTargetPolicy.Pick(ctx, self, request) is { } shuffler) return shuffler;
         if (request.CopyRetarget is { } copy)
             return SpellCopyPolicy.Choose(ctx, request) ?? PickNewTargets(ctx, self, request, copy, sink);
+        if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return optionalOther;
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
         if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
         if (GoadTargetPolicy.Pick(ctx, self, request) is { } goaded) return goaded;

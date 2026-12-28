@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Majik.Bot.Heuristic;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -138,28 +137,10 @@ internal static class EmptySpellRule
         IsOwnedOrControlledBy(candidate, self)
         && candidate is Permanent permanent && returns.ComesBackUnder(permanent, self)
         && (Threatened(ctx, self, candidate) || InCombat(ctx, candidate)
-            || (HasAnEntersAbility(candidate) && EntryReturnPolicy.WorthEnteringAgain(permanent, self, ctx.AllPlayers)
-                && permanent.Counters.Count(CounterType.PlusOnePlusOne) == 0));
+            || EntryReturnPolicy.HasEntryWorthRepeating(permanent, self, ctx.AllPlayers));
 
     private static bool IsOwnedOrControlledBy(object candidate, Player self) =>
         candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, self);
-
-    // A trigger's condition is a predicate, so the printed line is what says a permanent has one.
-    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b", RegexOptions.CultureInvariant);
-
-    private static bool HasAnEntersAbility(object candidate)
-    {
-        if (candidate is not Permanent { IsToken: false } permanent) return false;
-        var row = SharedCardData.Repo.GetByName(permanent.Name);
-        // CR 712.11: a card of two faces comes back with its front face up, and its text is on that face.
-        var (name, text) = row?.Faces is [var front, ..] ? (front.Name, front.OracleText) : (permanent.Name, row?.OracleText);
-        foreach (Match line in EntersLine.Matches(text ?? ""))
-        {
-            var who = line.Groups["who"].Value;
-            if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0]) return true;
-        }
-        return false;
-    }
 
     // An opposing ability, an opposing spell with no target (a sweeper), or one that targets it.
     private static bool Threatened(GameContext ctx, Player self, object candidate)
