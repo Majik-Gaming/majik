@@ -464,12 +464,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var reading = new TriggeredLineFamily().Read(card, PrintedLines.Of(card).Single(line => line.Number == number));
-        return reading is not null && Frame(reading, card) is { } frame
+        return reading is not null && FrameOn(card, reading) is { } frame
             ? frame : throw new InvalidOperationException($"{name}, line {number} has no trigger frame.");
     });
 
     /// <summary>The frame a reading stands for, or null when it is not one this family reads.</summary>
-    internal static TriggeredAbilityDef? Frame(LineReading reading, CardEntity? card = null) => Reread(reading, card)?.Frame;
+    internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
+
+    /// <summary>Read the frame against the row that supplied its printed ability.</summary>
+    internal static TriggeredAbilityDef? FrameOn(CardEntity card, LineReading reading) => Reread(reading, card)?.Frame;
 
     // The words that name the source are the card's, not the citation's: it is read back off the card's own lines.
     protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
@@ -485,7 +488,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => DefineFrame(reading, card);
 
     private static Seq<AbilityDef>? DefineFrame(LineReading reading, CardEntity? card) =>
-        Frame(reading, card) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
+        Reread(reading, card)?.Frame is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
 
     private static (string Printed, TriggeredAbilityDef Frame)? Reread(LineReading reading, CardEntity? card = null)
     {

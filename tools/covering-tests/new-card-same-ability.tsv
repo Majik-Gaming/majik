@@ -4,4 +4,5 @@ Majik.Core.Api.Tests/Definitions/CardReadingVariants.cs	Majik.Core.Api.Tests	cla
 Majik.Core.Api.Tests/Definitions/fixed-reader-values.tsv	Majik.Core.Api.Tests	class	GeneratedDefinitions.NewCardDefinitionGuardTests	-	Project item 359484337: falling inventory
 Majik.Core/CardText/SelfReference.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.NewCardDefinitionGuardTests	-	Project item 359484337: exact name independence
 Majik.Core/CardText/Families/TriggeredLineFamily*.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.NewCardDefinitionGuardTests	-	Project item 359484337: contextual linked kicker and variants
+Majik.Core/CardText/Families/TriggeredLineFamily*.cs	Majik.Core.Tests	class	CardText.Families.DragonstormEntryReaderTests	-	Project item 359484337: retain the single-argument frame reader
 Majik.Core.Api.Tests/Catalog/CatalogReportExport.cs	Majik.Core.Api.Tests	class	Catalog.CatalogReportExport	-	Project item 359484337: reusable text metric
