@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hero in Training	hash	953b1db7048d98ec	
+Hero in Training	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Hero 2/2
+Hero in Training	1	family:triggered(watched-event;When ~ enters^ draw a card. If you control another Hero^ you gain 2 life.)	When this creature enters, draw a card. If you control another Hero, you gain 2 life.

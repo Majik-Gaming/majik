@@ -36,5 +36,6 @@ public static class Registry
         new TokenNames(),
         new CurrentTypeReads(),
         new PresentOnBattlefield(),
+        new DispatchBotTargets(),
     ];
 }

@@ -21,6 +21,12 @@ public static class LifePayment
             || (player.LifeTotal >= amount
                 && player.Replacements?.Prohibits(new Effects.LifeLossIntent(player, amount)) != true));
 
+    /// <summary>CR 119.7, 614.17b — whether a gain can be performed as part of a cost or exchange.
+    /// A replacement that changes an allowed gain can still be applied when the event occurs.</summary>
+    public static bool CanGain(Player player, int amount) =>
+        !player.HasLost && (amount == 0 || amount > 0
+            && player.Replacements?.Prohibits(new Effects.LifeGainIntent(player, amount)) != true);
+
     /// <summary>
     /// True when paying <paramref name="amount"/> life leaves
     /// <paramref name="player"/> at 0 or less, so the payment loses the game

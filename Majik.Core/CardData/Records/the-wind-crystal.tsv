@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Wind Crystal	hash	2909e57e4cab2aff	
+The Wind Crystal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Artifact
+The Wind Crystal	1	family:spell-cost-reduction(1;white)	White spells you cast cost {1} less to cast.
+The Wind Crystal	2	family:life-gain-replacement(double)	If you would gain life, you gain twice that much life instead.
+The Wind Crystal	3	family:pump-activation(group;{4}{W}{W}%2C {T}: Creatures you control gain flying and lifelink until end of turn.)	{4}{W}{W}, {T}: Creatures you control gain flying and lifelink until end of turn.

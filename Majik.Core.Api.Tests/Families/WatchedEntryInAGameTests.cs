@@ -34,7 +34,7 @@ public sealed class WatchedEntryInAGameTests
     [InlineData("Whenever an artifact you control enters, this creature deals 1 damage to each opponent.", true)]
     [InlineData("Whenever another creature you control enters, each opponent loses 1 life.", true)]
     [InlineData("Whenever another creature enters under an opponent's control, that player loses 1 life.", false)]
-    [InlineData("Whenever an artifact you control enters, if you have 10 or more life, investigate.", false)]
+    [InlineData("Whenever an artifact you control enters, if you have 10 or more life, investigate.", true)]
     [InlineData("When a creature enters, investigate.", false)]
     [InlineData("Whenever a creature you control enters from a graveyard, investigate.", false)]
     [InlineData("Whenever a creature you control of the chosen type enters, investigate.", false)]

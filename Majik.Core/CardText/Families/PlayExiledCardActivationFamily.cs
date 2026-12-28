@@ -74,7 +74,8 @@ public sealed class PlayExiledCardActivationFamily : WholeLineFamily, IAbilitySo
         ConditionDef.CreaturesYouControlTotalPower => TotalPower,
         ConditionDef.AnOpponentWasDealtDamage => OpponentDamage,
         ConditionDef.YouAttackedWithAtLeast => Attacked,
-        ConditionDef.EachPlayerHasNoCardsInHand => NoCardsInHand,
+        ConditionDef.PlayerCount { Who: ConditionDef.CountSubject.EachPlayer, Measure: ConditionDef.CountMeasure.Hand,
+            Comparison: ConditionDef.CountComparison.None } => NoCardsInHand,
         ConditionDef.ALibraryHasAtMost => LibrarySize,
         ConditionDef.YouControlAtLeast => Controls,
         _ => null,
@@ -146,8 +147,8 @@ public sealed class PlayExiledCardActivationFamily : WholeLineFamily, IAbilitySo
                 return $"new ConditionDef.AnOpponentWasDealtDamage({DefinitionLiterals.Number(damage.AtLeast)})";
             case ConditionDef.YouAttackedWithAtLeast attacked:
                 return $"new ConditionDef.YouAttackedWithAtLeast({DefinitionLiterals.Number(attacked.Creatures)})";
-            case ConditionDef.EachPlayerHasNoCardsInHand:
-                return "new ConditionDef.EachPlayerHasNoCardsInHand()";
+            case ConditionDef.PlayerCount count:
+                return new DefinitionSourceWriter("").Condition(count);
             case ConditionDef.ALibraryHasAtMost library:
                 return $"new ConditionDef.ALibraryHasAtMost({DefinitionLiterals.Number(library.AtMost)})";
             case ConditionDef.YouControlAtLeast controls when TargetSpecSource.WriteFilter(controls.Filter) is { } filter:

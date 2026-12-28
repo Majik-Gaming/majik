@@ -7,6 +7,8 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using ConditionDef = Majik.Core.Definitions.ConditionDef;
+using TriggerDef = Majik.Core.Definitions.TriggerDef;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -27,15 +29,12 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - <b>Enters-or-attacks trigger (CR 603.1 ETB + CR 508.1f attack) with a
-///   hellbent intervening-if (CR 603.4)</b>: two <see cref="TriggeredAbility"/>
-///   instances — one gated on <see cref="Triggers.OnEnterBattlefieldSelf"/>,
-///   one on <see cref="Triggers.OnAttackSelf"/> (same dual-trigger scaffold as
-///   <see cref="OverlordOfTheBoilerbilgesFactory"/>). Each carries a single
+///   hellbent intervening-if (CR 603.4)</b>: one <see cref="TriggeredAbility"/>
+///   with the shared <see cref="TriggerDef.EntersOrAttacksSelf"/> condition. It carries a single
 ///   1..1 "any target" <see cref="TargetRequest"/> and an intervening-if that
 ///   re-checks "you have no cards in hand" — the controller's hand is empty —
 ///   both when the trigger would be put on the stack (CanBePutOnStack) and on
-///   resolution (CR 603.4), cribbed from <see cref="AsylumVisitorFactory"/>'s
-///   hellbent gate. On resolution each reads its chosen target and routes
+///   resolution (CR 603.4). On resolution it reads its chosen target and routes
 ///   through <see cref="Fx.DealDamageAny"/> so all three legal target classes
 ///   resolve correctly: Player → life loss (CR 119.3), Creature → marked damage
 ///   (CR 120.3), Planeswalker → loyalty removal (CR 306.7). Illegal-on-
@@ -67,7 +66,7 @@ public static class BloodhallPriestFactory
 
     /// <summary>
     /// Construct Bloodhall Priest with no trigger-manager wiring. The
-    /// enters-or-attacks triggers are attached for shape observability. This is
+    /// enters-or-attacks trigger is attached for shape observability. This is
     /// the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) => Create(owner, triggers: null);
@@ -77,7 +76,7 @@ public static class BloodhallPriestFactory
     /// wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="triggers">When supplied, the ETB + attack triggers register
+    /// <param name="triggers">When supplied, the enters-or-attacks trigger registers
     /// so the matching events land their abilities on the stack
     /// automatically.</param>
     public static Creature Create(Player owner, TriggerManager? triggers)
@@ -91,21 +90,11 @@ public static class BloodhallPriestFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ETB trigger — CR 603.1.
-        var etbTrigger = BuildDamageTrigger(
-            card, owner,
-            Triggers.OnEnterBattlefieldSelf(card),
-            $"{CardName}: enters — if hellbent, deal {DamageAmount} damage to any target");
-        card.AddAbility(etbTrigger);
-        triggers?.RegisterTriggeredAbility(etbTrigger);
-
-        // Attack trigger — CR 508.1f.
-        var attackTrigger = BuildDamageTrigger(
-            card, owner,
-            Triggers.OnAttackSelf(card),
-            $"{CardName}: attacks — if hellbent, deal {DamageAmount} damage to any target");
-        card.AddAbility(attackTrigger);
-        triggers?.RegisterTriggeredAbility(attackTrigger);
+        // CR 603.2, 603.6a, 508.3a: entry and attack are two events of one ability.
+        var ability = BuildDamageTrigger(card, owner, new TriggerDef.EntersOrAttacksSelf().Bind(card, owner),
+            $"{CardName}: enters or attacks — if hellbent, deal {DamageAmount} damage to any target");
+        card.AddAbility(ability);
+        triggers?.RegisterTriggeredAbility(ability);
 
         return card;
     }
@@ -126,7 +115,7 @@ public static class BloodhallPriestFactory
 
         // CR 603.4 — "if you have no cards in hand", about the ability's
         // controller each time it is checked.
-        static bool Hellbent(Player you) => !you.Zones.Hand.GetCards().Any();
+        static bool Hellbent(Player you) => ConditionDef.PlayerCount.ControllerHandEmpty.Matches(you.Zones.Hand.Count);
 
         var effect = Effect.WithContext(label, rc =>
         {

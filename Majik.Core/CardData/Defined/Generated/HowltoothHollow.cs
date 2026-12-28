@@ -15,5 +15,5 @@ public static partial class HowltoothHollow
         .WithAbility(new TapManaDef(Seq.Of("{B}")))
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{B}"), new CostDef.TapSelf()),
             Seq<TargetSpec>.Empty,
-            new EffectDef.PlayExiledCard(new ConditionDef.EachPlayerHasNoCardsInHand()), TimingDef.AnyTime));
+            new EffectDef.PlayExiledCard(new ConditionDef.PlayerCount(ConditionDef.CountSubject.EachPlayer, ConditionDef.CountMeasure.Hand, ConditionDef.CountComparison.None, 0)), TimingDef.AnyTime));
 }

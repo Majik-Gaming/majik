@@ -35,12 +35,11 @@ public sealed class PlayerReplacementWiringGuardTests
     /// <summary>Factories whose player replacement the live game never registers, with the item that tracks each.</summary>
     private static readonly Dictionary<string, string> NotWired = new(StringComparer.Ordinal)
     {
-        ["SulfuricVortexFactory.cs"] = "not in the card data (not legal in Modern): no game builds it",
         ["SuncleanserFactory.cs"] = "#3977: the enters trigger's lock reaches the bus only through an overload the dispatcher never calls",
     };
 
     private static readonly Regex PlayerReplacement = new(
-        @"Register<(LifeGainIntent|PlayerCounterAddIntent)>|LambdaReplacement<(LifeGainIntent|PlayerCounterAddIntent)>|new\s+CantGainLife\(|CantGainLife\.WhileOnBattlefield|new\s+LifeGainLock\(|new\s+(\w+\.)?SkullcrackLifeGainBlocker\(|new\s+\w+PlayerCounterAddReplacement\(|new\s+\w+PlayerLockReplacement\(");
+        @"Register<(LifeGainIntent|PlayerCounterAddIntent)>|LambdaReplacement<(LifeGainIntent|PlayerCounterAddIntent)>|new\s+(CantGainLife|LifeGainReplacement)\(|CantGainLife\.WhileOnBattlefield|new\s+LifeGainLock\(|new\s+(\w+\.)?SkullcrackLifeGainBlocker\(|new\s+\w+PlayerCounterAddReplacement\(|new\s+\w+PlayerLockReplacement\(");
 
     private static readonly Regex LivePath = new(
         @"static\s+\w+\s+Create\(CardBuildContext\s|static\s+SpellDefinition\s+Definition\([\w.]*SpellBindContext\s|\.Replacements\s+is\s+\{\s*\}\s+\w+|\.Replacements\?\.Register");

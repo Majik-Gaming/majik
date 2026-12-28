@@ -46,12 +46,12 @@ public sealed class LifePaymentGateGuardTests
     private static readonly HashSet<string> NotAPayment = new(StringComparer.Ordinal)
     {
         "CardData/Factories/BloodghastFactory.cs",                 // an opponent has 10 or less life
-        "CardData/Factories/GatherTheTownsfolkFactory.cs",         // fateful hour (5 or less)
         "CardData/Factories/PreacherOfTheSchismFactory.cs",        // most life
         "CardData/Factories/SerraAscendantFactory.cs",             // 30 or more life
         "CardData/Factories/TimelyReinforcementsFactory.cs",       // less life than an opponent
         "Costs/ManaPaymentCostedSources.cs",                       // #4023: auto-pay declines the last life; payable is CanActivate's
         "Players/Agents/AttackReselectionPolicy.cs",               // lethal combat damage, not a payment
+        "Players/Agents/BotPolicies/EngineXChoice.cs",                 // exact lethal X against an opponent
         "Players/Agents/DividedDamagePolicy.cs",                  // the bot ranks opponents by life and checks for lethal damage
         "Players/Agents/GraveyardExileTargetPolicy.cs",           // the exile's life loss would take an opponent's last life
         "Players/Agents/ModeJudge.cs",                             // a mode whose life loss would lose the game, not a payment
@@ -59,11 +59,13 @@ public sealed class LifePaymentGateGuardTests
         "Definitions/Costs/Discard.cs",                            // the bot's life floor, not a payment
         "Definitions/PrintedFlipFaces.cs",                         // state trigger life threshold
         "Effects/EntersUntappedCondition.cs",                      // #6489: life threshold
+        "Effects/LifeGainReplacement.cs",                          // life threshold for replacing a gain
         "Players/Agents/HeuristicBotAgent.cs",                     // bot evaluation
         "Players/Agents/LifeLossRule.cs",                          // bot evaluation: what a cast or activation takes
         "Players/Agents/OpponentThreat.cs",                        // bot evaluation: lethal damage
         "Players/Agents/SacrificeGain.cs",                         // bot evaluation: what a sacrifice kills
         "Players/Player.cs",                                       // life bookkeeping
+        "Primitives/Fx.cs",                                        // lives exchanged by the two players
         "Rules/LifePayment.cs",                                    // the rule itself
         "Rules/Sba/Checks/PlayerLifeCheck.cs",                     // CR 704.5a
         "ValueObjects/LifeTotal.cs",                               // the value type

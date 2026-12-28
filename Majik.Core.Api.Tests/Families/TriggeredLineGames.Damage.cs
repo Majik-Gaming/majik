@@ -20,6 +20,8 @@ internal static partial class TriggeredLineGames
     private static object? StruckBy(TestGame game, Player you, TriggeredWords words) => words.Dealt!.Value.To switch
     {
         "you" => you,
+        "that player" when words.Trigger is EachPlayerStepEventGame.Draw or EachPlayerStepEventGame.End =>
+            game.Players.Last(seat => seat != you),
         // The player this turn's attack or hit is against: the other seat of these games.
         "that player" or "defending player" => Foe(game, you),
         _ => Struck.TryGetValue(game, out var chosen) ? chosen : null,

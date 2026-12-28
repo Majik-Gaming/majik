@@ -6,6 +6,7 @@ using Majik.Core.Game;
 using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -103,7 +104,7 @@ internal static class LegalActionEnumerator
                     break;
                 case PriorityAction.CastSpell cast:
                     if (!CastJudge.WorthKicking(ctx, cast.Card, cast.AdditionalCosts)) continue;
-                    if (CastJudge.WaitsForAttackedOpponentDiscount(ctx, cast.Card, cast.AlternativeCost, cast.AdditionalCosts)) continue;
+                    if (CastHold.Any(ClientBotPolicies.CastHoldList.Client, new(ctx, self, cast.Card, cast.AlternativeCost, cast.AdditionalCosts))) continue;
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // Not a permanent whose entry could only return itself.
                     if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx)) continue;
@@ -114,92 +115,16 @@ internal static class LegalActionEnumerator
                     // sweeper with nothing to sweep, X damage at X = 0).
                     if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
                     break;
-                // #3981 — not an activation whose resolution would change
-                // nothing now (the gate's no-change rule, applied before
-                // choosing): the ability declares what it acts on.
-                case PriorityAction.ActivateAbility { Ability: ActivatedAbility idle }
-                    when !idle.WouldChangeAnythingNow(ctx) || !TapCostPolicy.WorthActivating(idle, ctx):
-                    continue;
-                case PriorityAction.ActivateAbility { Ability: var setup }
-                    when SpellCopyPolicy.IsNextCastCopyActivation(setup) && !CastJudge.WorthActivatingNextCastCopy(setup, ctx):
-                    continue;
-                // Nor a group sized by X that no X it could pay is worth (XSweep).
-                case PriorityAction.ActivateAbility { Ability: ActivatedAbility sizing }
-                    when !XCastRule.WorthActivating(ctx, self, sizing):
-                    continue;
-                // Nor one whose costs take what the bot would rather keep.
-                case PriorityAction.ActivateAbility { Ability: var costly }
-                    when !ObjectCostActivationPolicy.WorthActivating(costly, self, ctx):
-                    continue;
-                // Nor one that would draw or mill the bot out (CR 704.5b).
-                case PriorityAction.ActivateAbility { Ability: var emptying }
-                    when DrawRule.RefusesActivation(ctx, self, emptying):
+                case PriorityAction.ActivateAbility { Ability: var ability }
+                    when !ActivationCheck.AllAllow(ClientBotPolicies.ActivationCheckList.Client, ctx, self, ability):
                     continue;
                 case PriorityAction.ActivateLoyaltyAbility { Ability: var walker }
                     when DrawRule.RefusesActivation(ctx, self, walker) || !HandRedrawPolicy.WorthActivating(walker, ctx):
-                    continue;
-                // Nor one that throws away a hand better than what it draws.
-                case PriorityAction.ActivateAbility { Ability: var redrawing }
-                    when !HandRedrawPolicy.WorthActivating(redrawing, ctx):
-                    continue;
-                // Nor a return to hand that could only take back its own permanents for nothing.
-                case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
-                    when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx)
-                        || !PhaseOutPolicy.WorthActivating(returning, ctx):
-                    continue;
-                // The trigger on a cycling cost has a visible trade of its own (CR 702.29c).
-                case PriorityAction.ActivateAbility { Ability: var cycling }
-                    when GroupRemovalPolicy.IsCyclingSweep(cycling) && !GroupRemovalPolicy.WorthActivating(cycling, ctx):
-                    continue;
-                // Nor a removal that could only take its own permanents, or nothing.
-                case PriorityAction.ActivateAbility { Ability: var removing }
-                    when !TargetedRemovalActivationPolicy.WorthActivating(removing, ctx):
-                    continue;
-                // Nor damage that could only hit its own, or a source sacrificed for nothing.
-                case PriorityAction.ActivateAbility { Ability: var damaging }
-                    when !TargetedDamageActivationPolicy.WorthActivating(damaging, ctx):
-                    continue;
-                case PriorityAction.ActivateAbility { Ability: var back }
-                    when GraveyardReturnPolicy.Gain(back, ctx) is <= 0:
-                    continue;
-                // Nor a harm that must have more targets than opponents have to lose.
-                case PriorityAction.ActivateAbility { Ability: var several }
-                    when !RequiredTargetsPolicy.WorthActivating(several, ctx):
-                    continue;
-                // #3895 — nor an equip or other attach it would aim at the
-                // permanent already wearing the Equipment: nothing happens
-                // (CR 701.3b) and the cost is paid.
-                case PriorityAction.ActivateAbility { Ability: ActivatedAbility { AttachesSourceToTarget: true } attach }
-                    when AimsAtTheCurrentBearer(attach, ctx):
                     continue;
                 // #3898 — nor a loyalty ability whose "you may ... when you do"
                 // the bot would decline: only its cost would remain.
                 case PriorityAction.ActivateLoyaltyAbility { Ability: LoyaltyAbility optional }
                     when !optional.WouldChangeAnythingNow(ctx):
-                    continue;
-                // CR 701.34 — an ability that only proliferates is offered only
-                // when it is worth its cost (ProliferateActivationPolicy): never
-                // a card discarded for a lone +1/+1 counter.
-                case PriorityAction.ActivateAbility { Ability: var proliferating }
-                    when ProliferateActivationPolicy.OnlyProliferates(proliferating)
-                        && !ProliferateActivationPolicy.WorthActivating(proliferating, self, ctx.AllPlayers):
-                    continue;
-                // No mill, and no scry or surveil of an empty library.
-                case PriorityAction.ActivateAbility { Ability: var look }
-                    when !LibraryActivationPolicy.WorthActivating(look, self)
-                        || RevealDamageActivationPolicy.Worth(look, ctx) is false
-                        || LinkedGraveyardExilePolicy.Worth(look, ctx) is false
-                        || TreasureExileActivationPolicy.Worth(look, ctx) is false:
-                    continue;
-                // #4219 — graveyard hate (Relic of Progenitus, Tormod's Crypt)
-                // is held until there is a graveyard threat to answer.
-                case PriorityAction.ActivateAbility { Ability: var hate }
-                    when !GraveyardHateActivationPolicy.WorthActivating(hate, self, ctx.AllPlayers, ctx.Stack):
-                    continue;
-                // #3699 — not when the only target left is a permanent its
-                // own cost sacrifices (Ghost Quarter aimed at itself).
-                case PriorityAction.ActivateAbility { Ability: ActivatedAbility sacrificing }
-                    when !TargetPoolDefaults.HasTargetSurvivingCosts(sacrificing, ctx):
                     continue;
             }
             result.Add(action);
@@ -213,7 +138,7 @@ internal static class LegalActionEnumerator
     /// source is already attached to. Activating stays legal (CR 602.2), so the
     /// engine still offers it to a person.
     /// </summary>
-    private static bool AimsAtTheCurrentBearer(ActivatedAbility attach, GameContext ctx) =>
+    internal static bool AimsAtTheCurrentBearer(ActivatedAbility attach, GameContext ctx) =>
         attach.Source is Permanent { AttachedTo: { } bearer }
         && ActivationTargetPreview.Single(attach, ctx, LayersOf(ctx)) is { } prompt
         && Heuristic.TargetPolicy.Pick(ctx, ctx.Self, prompt) is [var aim, ..]

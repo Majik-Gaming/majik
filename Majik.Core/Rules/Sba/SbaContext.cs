@@ -7,7 +7,9 @@ using Majik.Core.Services;
 
 namespace Majik.Core.Rules.Sba;
 
-/// <summary>Shared views of the unchanged game for one discovery pass (CR 704.3, 704.8).</summary>
+/// <summary>Shared views of the unchanged game for one discovery pass (CR 704.3, 704.8).
+/// These views may be refilled or released when the pass ends.
+/// </summary>
 public sealed class SbaContext(
     IReadOnlyList<Player> players, IReadOnlyList<ICard> cards, IEventBus? eventBus,
     ZoneService? zoneService, TriggerManager? triggerManager, ReplacementBus? replacements)
@@ -17,6 +19,7 @@ public sealed class SbaContext(
     public IReadOnlyList<ICard> Cards { get; private set; } = cards;
     public IReadOnlyList<Permanent> Permanents => _permanents ??= BuildPermanents();
 
+    internal List<Permanent>? PermanentBuffer { private get; init; }
     internal IEventBus? EventBus { get; } = eventBus;
     internal ZoneService? Zones { get; } = zoneService;
     internal ReplacementBus? Replacements { get; } = replacements;
@@ -35,9 +38,10 @@ public sealed class SbaContext(
 
     private List<Permanent> BuildPermanents()
     {
-        var result = new List<Permanent>();
-        foreach (var card in Cards)
-            if (card is Permanent permanent) result.Add(permanent);
+        var result = PermanentBuffer ?? new List<Permanent>();
+        result.Clear();
+        for (var i = 0; i < Cards.Count; i++)
+            if (Cards[i] is Permanent permanent) result.Add(permanent);
         return result;
     }
 }

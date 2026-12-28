@@ -1,0 +1,4 @@
+card	line	proved by	text
+Razor Pendulum	hash	8864ef07b3de1547	
+Razor Pendulum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Razor Pendulum	1	family:triggered(watched-event;At the beginning of each player's end step^ if that player has 5 or less life^ ~ deals 2 damage to that player.)	At the beginning of each player's end step, if that player has 5 or less life, this artifact deals 2 damage to that player.

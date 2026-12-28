@@ -32,14 +32,19 @@ public static class ApnapOrdering
     /// player list. With no active player (before the first turn) it is the
     /// turn order as it stands.
     /// </summary>
-    public static IReadOnlyList<Player> Players(IReadOnlyList<Player> inTurnOrder, Player? activePlayer)
+    public static IReadOnlyList<Player> Players(IReadOnlyList<Player> inTurnOrder, Player? activePlayer) =>
+        Players(inTurnOrder, activePlayer, null);
+
+    internal static IReadOnlyList<Player> Players(
+        IReadOnlyList<Player> inTurnOrder, Player? activePlayer, List<Player>? buffer)
     {
         ArgumentNullException.ThrowIfNull(inTurnOrder);
         if (activePlayer is null) return inTurnOrder;
 
         var first = SeatOf(inTurnOrder, activePlayer);
         if (first <= 0) return inTurnOrder;
-        var ordered = new List<Player>(inTurnOrder.Count);
+        var ordered = buffer ?? new List<Player>(inTurnOrder.Count);
+        ordered.Clear();
         for (var i = 0; i < inTurnOrder.Count; i++) ordered.Add(inTurnOrder[(first + i) % inTurnOrder.Count]);
         return ordered;
     }
@@ -108,14 +113,20 @@ public static class ApnapOrdering
 
         var all = items as IReadOnlyList<T> ?? items.ToList();
         if (all.Count < 2) return all;
-        var ranked = new List<(int Rank, int Index, T Item)>(all.Count);
+        return OrderInto(all, playerOf, apnap, new(all.Count), new(all.Count));
+    }
+
+    internal static IReadOnlyList<T> OrderInto<T>(IReadOnlyList<T> all, Func<T, Player?> playerOf,
+        IReadOnlyList<Player> apnap, List<(int Rank, int Index, T Item)> ranked, List<T> ordered)
+    {
+        ranked.Clear();
+        ordered.Clear();
         for (var i = 0; i < all.Count; i++)
         {
             var seat = playerOf(all[i]) is { } player ? SeatOf(apnap, player) : -1;
             ranked.Add((seat < 0 ? int.MaxValue : seat, i, all[i]));
         }
         ranked.Sort(static (a, b) => a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : a.Index.CompareTo(b.Index));
-        var ordered = new List<T>(ranked.Count);
         foreach (var entry in ranked) ordered.Add(entry.Item);
         return ordered;
     }

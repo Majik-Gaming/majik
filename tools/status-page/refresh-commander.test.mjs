@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { assemble, changes, format, refresh } from './refresh-commander.mjs';
 import { manifestSetId } from './commander-acceptance.mjs';
-import { arrange, parseFocus, priorityNames } from './commander-progress.mjs';
+import { priorityNames } from './commander-progress.mjs';
 import { figures, isBuild, isCall, pwshCall } from './test-stubs.mjs';
 
 const head = 'b'.repeat(40);
@@ -121,10 +121,7 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     }
     assert.equal(command, 'pwsh');
     if (pwshCall(args, unknown) === 'build') return ok();
-    const work = args.includes('-WorkNames') ? {
-      checkedNames: [], deckChecking: Object.fromEntries(rows.map(row => [row.name, 0])),
-    } : {};
-    fs.writeFileSync(value('-Out'), JSON.stringify({ rows, missingCards, ...work }));
+    fs.writeFileSync(value('-Out'), JSON.stringify({ rows, missingCards }));
     return ok();
   };
   const api = {
@@ -154,8 +151,7 @@ const oneFewer = name => rows => {
 const dispatch = ['gh', 'workflow', 'run', 'status-page.yml', '--repo', 'Majik-Gaming/majik', '--ref', 'main'];
 /** The data branch as a first publication leaves it: the figures main has. */
 const onBranch = (progress = current()) => {
-  const override = parseFocus(fs.readFileSync(new URL('focus-decks.json', import.meta.url), 'utf8'), progress);
-  return [format({ ...progress, focus: arrange(progress, override).focus,
+  return [format({ ...progress,
     beingChecked: { revision: progress.other.revision, measured: progress.other.measured, count: 0, names: [],
       currentDeckCount: 0 } })];
 };
@@ -172,7 +168,7 @@ test('an unchanged result publishes nothing, removes the worktree and is not mea
   assert.deepEqual(fs.readdirSync(w.stateDir).sort(), ['refresh.log', 'state.json'], 'no worktree or scratch is left');
 
   assert.equal(w.run([], now + 30 * 60 * 1000), 0);
-  assert.match(w.said.at(-1), /Nothing that can change a count/);
+  assert.match(w.said.at(-1), /Already measured/);
   assert.equal(w.built(), 1);
 });
 
@@ -205,14 +201,13 @@ test('a fetch of main that another fetch crossed is made again', () => {
   assert.equal(w.ran('git', '+refs/heads/main:refs/remotes/origin/main'), 2);
 });
 
-test('a merge that cannot change a count is not measured', () => {
-  const w = world({ diff: 'docs/reference/proofs.md\ntools/pr-shepherd.sh\nMajik.Core.Tests/A.cs\n' });
-  assert.equal(w.run(), 0);
-  assert.match(w.text(), /Nothing that can change a count merged/);
-  assert.equal(w.ran('dotnet') + w.ran('pwsh'), 0);
-  assert.equal(w.ran('gh'), 0);
+test('a documentation merge and the scheduled run both refresh open work', () => {
+  const w = world({ data: onBranch(), diff: 'docs/reference/proofs.md' });
+  assert.equal(w.run(['--after-merge']), 0, w.text());
+  assert.equal(w.run(['--timed']), 0, w.text());
+  assert.equal(w.built(), 2);
+  assert.equal(w.ran('gh', 'pr', 'list'), 2);
 });
-
 test('a changed count is pushed to the data branch and the page rebuilt, with no pull request', () => {
   const w = world({ edit: oneFewer('Temur Roar'), data: onBranch() });
   assert.equal(w.run(['--after-merge']), 0, w.text());
@@ -566,9 +561,9 @@ test('a timed run that fails leaves its last success to grow old, and a later on
 
 test('a run with nothing to do keeps the need for a person until the result is published', () => {
   for (const [main, person] of [[current, 1], [published18, 0]]) {
-    const w = world({ diff: '', main });
+    const w = world({ state: { revision: head }, main });
     fs.writeFileSync(path.join(w.stateDir, 'health'), 'succeeded 1\nperson 1\n');
-    assert.equal(w.run(['--timed']), 0, w.text());
+    assert.equal(w.run(), 0, w.text());
     assert.equal(health(w), `succeeded ${now / 1000}\nperson ${person}\n`);
   }
 });
@@ -682,6 +677,6 @@ test('a failed work reading clears the old list and publishes the deck figures',
   assert.equal(w.branch.length, 2);
   assert.match(w.text(), /Work being checked is unavailable/);
   assert.equal(w.published().beingChecked, undefined);
-  assert.equal(w.published().focus.current.deck, w.published().focus.override.deck);
+  assert.equal(w.published().focus, undefined);
   assert.equal(w.ran(...dispatch), 1);
 });
