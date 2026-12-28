@@ -133,7 +133,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     // "each [group]" on the battlefield, or the creature the source is attached to. A plural group ("creatures you control")
     // is not a recipient of counters in print, and a subject beginning "each of" names targets.
-    private static Affected? Untargeted(Phrase phrase, string subject, IGrammar grammar)
+    internal static Affected? Untargeted(Phrase phrase, string subject, IGrammar grammar)
     {
         if (subject is "enchanted creature" or "equipped creature")
             return grammar.Read<Affected.AttachedHost>(NodeKind.Filter, phrase with { Text = subject });

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deepglow Skate	hash	63c378f9cae21f1e	
+Deepglow Skate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Fish 3/3
+Deepglow Skate	1	family:triggered(watched-event;When ~ enters^ double the number of each kind of counter on any number of target permanents.)	When this creature enters, double the number of each kind of counter on any number of target permanents.

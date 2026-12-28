@@ -270,6 +270,12 @@ public static class ModeJudge
         /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
         public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
 
+        internal double DoubleCounters(EffectDef.DoubleCounters effect) =>
+            DoubleCountersPolicy.Forecast(effect, ctx, self, null, target => (uint)target.Slot < pools.Count
+                ? DoubleCountersPolicy.WorthCandidates(pools[target.Slot], specs[target.Slot].Min, specs[target.Slot].Max,
+                    self, effect.Counter)
+                : 0) ?? 0;
+
         internal double GroupTap(EffectDef.Tap tap) =>
             Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
 

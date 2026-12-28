@@ -23,6 +23,7 @@ public static class NamedCounterTargetPolicy
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(game);
+        if (DoubleCountersPolicy.Worth(ability, game) is { } doubled) return doubled;
         if (DiscardReflexivePolicy.Worth(ability, game) is { } reflexive) return reflexive;
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [var target] } frame, Source: ICard source }
             || MarkerAt(frame.Effect, 0) is not { } put) return null;
@@ -49,6 +50,7 @@ public static class NamedCounterTargetPolicy
     /// <summary>Rank the legal candidates from public battlefield abilities, for either bot.</summary>
     public static IReadOnlyList<object>? Pick(Player self, TargetRequest request)
     {
+        if (DoubleCountersPolicy.Pick(self, request) is { } doubled) return doubled;
         if (MarkerAt(request.Effect, request.RequirementIndex) is not { } put) return null;
         Permanent? best = null;
         var bestValue = 0;
@@ -70,6 +72,7 @@ public static class NamedCounterTargetPolicy
     internal static int Value(object candidate, int count, CounterType kind, Player self)
     {
         if (count <= 0 || candidate is not Permanent permanent || permanent.Controller != self) return 0;
+        if (CounterWords.HolderValue(permanent, kind) <= 0) return 0;
         var value = 0;
         var before = permanent.Counters.Count(kind);
         if (kind == CounterType.Charge && StationPolicy.NextSymbol(permanent, before) is { } station)

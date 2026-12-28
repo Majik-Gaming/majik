@@ -39,6 +39,7 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
     private static partial Regex Change();
 
     internal override string Row => "turn-change";
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "up to two target creatures each get +2/+2 and gain flying until end of turn";
     internal override IEnumerable<string> OtherWords =>
     [

@@ -445,6 +445,9 @@ public static partial class CastJudge
         if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
         if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
 
+        if (game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
+            && DoubleCountersPolicy.WorthKicker(printed, card, game) is { } doubling) return doubling;
+
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)
         {
@@ -465,8 +468,9 @@ public static partial class CastJudge
         if (frame.Effect.CardsTakenFromLibrary(probe, game.Self) > game.Self.Zones.Library.Count) return false;
 
         if (!HandRedrawPolicy.WorthDoing(game, card, frame.Effect, frame.Targets, entering: true)) return false;
-        if (frame.Targets.Count == 0) return true;
         var chooser = new TargetChooser(game.Self, card);
+        if (DoubleCountersPolicy.Worth(frame.Effect, slot => frame.Targets[slot], chooser, game) is { } doubled) return doubled;
+        if (frame.Targets.Count == 0) return true;
         foreach (var spec in frame.Targets)
             if (spec.Min > 0 && spec.Filter is ZoneSelector { Zone: not ZoneType.Battlefield }
                 && TargetEvaluator.Candidates(spec, game, chooser).Take(spec.Min).Count() < spec.Min)
