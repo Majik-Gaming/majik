@@ -8,6 +8,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -49,6 +50,35 @@ public sealed partial class HandEntrySacrificeInAGameTests
         await game.RunTurnAsync(you);
         Assert.Same(entrant, Assert.Single(attacks).Attacker);
         Assert.Equal(ZoneType.Graveyard, entrant.Zone);
+    }
+
+    [Theory]
+    [InlineData("Sneak Attack", "Llanowar Elves", 1, true, false, false)]
+    [InlineData("Sneak Attack", "Llanowar Elves", 1, false, true, false)]
+    [InlineData("Sneak Attack", "Hill Giant", 1, false, true, false)]
+    [InlineData("Sneak Attack", "Hill Giant", 1, false, false, true)]
+    [InlineData("Sneak Attack", "Hill Giant", 4, false, false, false)]
+    [InlineData("Arms Race", "Ornithopter", 4, true, false, false)]
+    [InlineData("Arms Race", "Sol Ring", 4, true, false, false)]
+    [InlineData("Planebound Accomplice", "Chandra, Torch of Defiance", 1, true, false, false)]
+    [InlineData("Planebound Accomplice", "Chandra, Torch of Defiance", 1, false, false, true)]
+    [InlineData("Planebound Accomplice", "Chandra, Torch of Defiance", 4, false, false, false)]
+    public async Task TheShippedBotGivesUpACardOnlyForWhatItDoesThisTurn(string name, string card, int mountains,
+        bool opponentsTurn, bool blocker, bool gives)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var you = game.Alice;
+        ((Permanent)game.Place(you, name)).ClearSummoningSickness();
+        for (var i = 0; i < mountains; i++) game.Place(you, "Mountain");
+        if (blocker) game.Place(game.Bob, "Grizzly Bears");
+        var held = game.Place(you, card, ZoneType.Hand);
+        game.SetAgent(you, BotSeat.Create(you, "Default", 407, "heuristic"));
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+
+        await game.RunTurnAsync(opponentsTurn ? game.Bob : you);
+
+        Assert.Equal(gives ? 1 : 0, sacrifices.Count);
+        Assert.Equal(gives ? ZoneType.Graveyard : mountains == 4 && !opponentsTurn ? ZoneType.Battlefield : ZoneType.Hand, held.Zone);
     }
 
     [Theory]

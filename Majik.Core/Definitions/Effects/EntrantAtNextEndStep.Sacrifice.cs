@@ -34,6 +34,8 @@ public abstract partial record EntrantAtNextEndStep
 
         internal override string Source => $"new EntrantAtNextEndStep.Sacrifice(EntrantAtNextEndStep.SacrificeSubject.{Subject})";
 
-        internal override TriggerProgram.NextEndStepProgram Program(DateTime created) => new TriggerProgram.NextEndStepSacrificeProgram(created);
+        // The ability on the stack reads as the card's own sentence.
+        internal override TriggerProgram.NextEndStepProgram Program(DateTime created) =>
+            new TriggerProgram.NextEndStepSacrificeProgram(created, Rider[". ".Length..]);
     }
 }

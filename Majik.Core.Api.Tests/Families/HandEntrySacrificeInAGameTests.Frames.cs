@@ -77,6 +77,8 @@ public sealed partial class HandEntrySacrificeInAGameTests
             var delayed = Assert.IsType<Abilities.DelayedTriggeredAbility>(triggers[0]);
             Assert.IsType<TriggerProgram.NextEndStepSacrificeProgram>(delayed.Program);
             Assert.Equal(count, delayed.About.Named.Count);
+            Assert.Equal($"Sacrifice {(count == 1 ? "it" : "them")} at the beginning of the next end step",
+                EventPayloadBuilder.TriggerText(delayed));
         }
         var sacrifices = game.Record<PermanentSacrificedEvent>();
         await game.BeginStepAsync(StepStateType.End);

@@ -4,8 +4,7 @@ namespace Majik.Core.Simulation;
 
 internal abstract partial record TriggerProgram
 {
-    internal sealed record NextEndStepSacrificeProgram(DateTime Created)
-        : NextEndStepProgram(Created, "Sacrifice those permanents at the beginning of the next end step")
+    internal sealed record NextEndStepSacrificeProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
     {
         protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
             Primitives.NextEndStep.SacrificeTracked(about, ctx);

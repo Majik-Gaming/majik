@@ -71,6 +71,41 @@ public sealed partial class HandEntrySacrificeInAGameTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ControlIsReadAsTheSacrificeResolves(bool givenBack)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var source = game.Place(you, "Sneak Attack");
+        var entrant = (Permanent)game.Place(you, "Hill Giant", ZoneType.Hand);
+        await Activate(game, source, entrant);
+        entrant.ChangeController(game.Bob);
+        string? text = null;
+        game.Script(you).QueuePriorityAt(StepStateType.End, _ =>
+        {
+            var entry = Assert.IsType<StackEntry>(Assert.Single(game.Services.Stack.TargetableEntries()));
+            text = EventPayloadBuilder.TriggerText(Assert.IsAssignableFrom<ITriggeredAbility>(entry.Object));
+            if (givenBack) entrant.ChangeController(you);
+            return PriorityAction.Pass;
+        });
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+
+        await game.BeginStepAsync(StepStateType.End);
+
+        Assert.Equal("Sacrifice the creature at the beginning of the next end step", text);
+        Assert.Equal(givenBack ? 1 : 0, sacrifices.Count);
+        Assert.Equal(givenBack ? ZoneType.Graveyard : ZoneType.Battlefield, entrant.Zone);
+
+        // CR 603.7b: the ability is used up, so a creature that comes back later stays.
+        if (!givenBack) entrant.ChangeController(you);
+        game.SetTurn(game.Bob, turn: 2);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(!givenBack, entrant.IsPresentOnBattlefield);
+    }
+
+    [Theory]
     [InlineData(2)]
     [InlineData(4)]
     public async Task TwoActivationsInAnEndStepWaitForTheNextEndStepAndEachKeepsItsOwnEntrant(int seats)

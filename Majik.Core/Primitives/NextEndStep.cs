@@ -35,7 +35,8 @@ internal static class NextEndStep
     {
         if (!controller.IsInGame || about.Named.Count == 0) return;
         Register(ctx, source, controller, about,
-            new TriggerProgram.NextEndStepSacrificeProgram(LogicalClockScope.Current.NextTimestamp()), triggers);
+            new TriggerProgram.NextEndStepSacrificeProgram(LogicalClockScope.Current.NextTimestamp(),
+                $"Sacrifice {(about.Named.Count == 1 ? "it" : "them")} at the beginning of the next end step"), triggers);
     }
 
     private static void Register(ResolutionContext ctx, ICard source, Player controller, About about,
