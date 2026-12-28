@@ -14,14 +14,14 @@
     }
   },
   "other": {
-    "revision": "f36f423b49168e35b7334e6f0ec0b167f2af82c6",
-    "measured": "2026-12-28T12:14Z",
+    "revision": "578772ed968e3aafa46d0c297e40674817015193",
+    "measured": "2026-12-28T12:39Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
-      {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":29,"deckProblems":0},"fourSeats":{"refusedCards":29,"deckProblems":0}},
+      {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":28,"deckProblems":0},"fourSeats":{"refusedCards":28,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":37,"deckProblems":0},"fourSeats":{"refusedCards":37,"deckProblems":0}},
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1258,
+  "missingCards": 1257,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"f36f423b49168e35b7334e6f0ec0b167f2af82c6","measured":"2026-12-28T12:14Z","count":69,"names":["Aboshan, Cephalid Emperor","Aether Shockwave","Archive Dragon","Arena of the Ancients","Aya of Alexandria","Blinding Light","Blink Dog","Blue Marvel, Adam Brashear","Cactusfolk Sureshot","Cetacean Ops","Clever Concealment","Crystal Golem","Curse of Marit Lage","Dawnglare Invoker","Deluge","Dictate of Kruphix","Font of Mythos","Forced Fruition","Githzerai Monk","Guardian of Faith","Guardians of Koilos","Gulf Squid","Harmonious Grovestrider","Haystack","Howling Mine","Humpback Whales","Ivory Giant","Kami of the Crescent Moon","Lionheart Glimmer","Lord of Change","Marauding Brinefang","Metal Fatigue","Miirym, Sentinel Wyrm","Nekusar, the Mindrazer","Nim Abomination","On the Shoulders of Giants","Patchwork Automaton","Punk Frogs","Rainbow Efreet","Reality Ripple","Red Ghost, Intangible Genius","Rimeshield Frost Giant","Riptide","Roaring Slagwurm","Robe of Stars","Samwise Gamgee","Shrieking Mogg","Silt Crawler","Slip Out the Back","Spider-Rex, Daring Dino","Spiteful Visions","Subjugator Angel","Tempest Caller","Thoughtweft Gambit","Thundermare","Toadstool Admirer","Tomakul Honor Guard","Trelane, Squire of Gothos","Troublesome Spirit","Tyrranax Rex","U.S.S. Defiant, Mirror Migrant","U.S.S. Enterprise-A, Free Spirit","Ultimecia, Temporal Threat","Unflinching Hortimancer","Vanishing","Vodalian Illusionist","Waterfall Aerialist","Wrath of Marit Lage","Wrecking Gecko"],"currentDeckCount":1}
+  "beingChecked": {"revision":"578772ed968e3aafa46d0c297e40674817015193","measured":"2026-12-28T12:39Z","count":50,"names":["Archive Dragon","Aya of Alexandria","Blink Dog","Blue Marvel, Adam Brashear","Cactusfolk Sureshot","Captain Janeway, Endgame","Cetacean Ops","Clever Concealment","Crystal Golem","Dictate of Kruphix","Font of Mythos","Forced Fruition","Guardian of Faith","Guardians of Koilos","Harmonious Grovestrider","Haystack","Howling Mine","Humpback Whales","Invasion Tactics","Kami of the Crescent Moon","Lionheart Glimmer","Lord of Change","Marauding Brinefang","Miirym, Sentinel Wyrm","Nekusar, the Mindrazer","Nim Abomination","Norn's Wellspring","On the Shoulders of Giants","Patchwork Automaton","Punk Frogs","Rainbow Efreet","Reality Ripple","Red Ghost, Intangible Genius","Rimeshield Frost Giant","Robe of Stars","Samwise Gamgee","Slip Out the Back","Spider-Rex, Daring Dino","Spiteful Visions","Toadstool Admirer","Tomakul Honor Guard","Trelane, Squire of Gothos","Tyrranax Rex","U.S.S. Defiant, Mirror Migrant","U.S.S. Enterprise-A, Free Spirit","Unflinching Hortimancer","Vanishing","Vodalian Illusionist","Waterfall Aerialist","Wrecking Gecko"],"currentDeckCount":1}
 }
