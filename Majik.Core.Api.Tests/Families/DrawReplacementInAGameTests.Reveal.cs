@@ -110,17 +110,19 @@ public sealed partial class DrawReplacementInAGameTests
         var drawn = game.Record<CardDrawnEvent>();
         game.Script(game.Alice).QueueMode(1);
         game.Script(game.Alice).QueueMode(2);
+        game.Script(game.Alice).QueueMode(0);
 
-        await CastDraw(game, game.Alice, new EffectDef.Draw(QuantityDef.Of(2)));
+        await CastDraw(game, game.Alice, new EffectDef.Draw(QuantityDef.Of(3)));
 
         var questions = log.Entries.Where(e => e.Decision.Context.Reason is DecisionReason.May or DecisionReason.Modes);
         Assert.Collection(questions,
             first => Assert.Equal(3, Assert.IsType<ChooseOption>(first.Decision).Options.Count),
-            second => Assert.Equal(3, Assert.IsType<ChooseOption>(second.Decision).Options.Count));
+            second => Assert.Equal(3, Assert.IsType<ChooseOption>(second.Decision).Options.Count),
+            third => Assert.Equal(3, Assert.IsType<ChooseOption>(third.Decision).Options.Count));
         Assert.Equal(new[] { "Forest", "Grizzly Bears" }, revealed.Select(e => e.Card.Name));
-        Assert.Equal(new[] { "Forest", "Grizzly Bears" }, game.Alice.Zones.Hand.CardsView.Select(card => card.Name));
-        Assert.Empty(drawn);
-        Assert.Equal(0, game.Alice.CardsDrawnThisTurn);
+        Assert.Equal(new[] { "Forest", "Grizzly Bears", "Island" }, game.Alice.Zones.Hand.CardsView.Select(card => card.Name));
+        Assert.Equal(1, Assert.Single(drawn).Ordinal);
+        Assert.Equal(1, game.Alice.CardsDrawnThisTurn);
     }
 
     [Theory]
