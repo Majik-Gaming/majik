@@ -68,9 +68,7 @@ public sealed class GeneratedCardReferencesGuardTests
                     };
                     if (reference is null) continue;
                     var key = (tree.FilePath, reference);
-                    // The compiled adapter and the independent test witness are the two intentional readers.
-                    if (key is ("Majik.Core/CardData/GeneratedCardInventory.cs", "GeneratedNamespace" or "CardName reflection")
-                        or ("Majik.Core.Tests/CardData/CompiledDefinitionDump.cs", "namespace literal" or "Definition reflection"))
+                    if (key is ("Majik.Core/CardData/GeneratedCardInventory.cs", "GeneratedNamespace" or "CardName reflection"))
                         continue;
                     var count = seen[key] = seen.GetValueOrDefault(key) + 1;
                     if (count > exceptions.GetValueOrDefault(key))

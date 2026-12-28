@@ -1,5 +1,4 @@
 using Majik.Core.CardData;
-using Majik.Core.Definitions;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -8,18 +7,17 @@ namespace Majik.Core.Tests.CardData;
 public sealed class GeneratedCardInventoryTests
 {
     [Fact]
-    public void EveryCompiledDefinitionHasTheSameInventoryEntry()
+    public void EveryPackedDefinitionHasAnInventoryEntry()
     {
-        var expected = CompiledDefinitionDump.Capture();
+        var expected = NamedCardFactory.PackedEntries.ToDictionary(row => row.Name, row => row.ClassKey, StringComparer.Ordinal);
         Assert.NotEmpty(expected);
         var context = NamedCardFactory.ContextEntryPointNames.ToHashSet(StringComparer.Ordinal);
-        var actual = GeneratedCardInventory.Entries.Select(entry =>
+        Assert.Equal(expected.Count, GeneratedCardInventory.Entries.Length);
+        foreach (var entry in GeneratedCardInventory.Entries)
         {
-            Assert.Equal(context.Contains(entry.Name), entry.UsesContext);
-            return new CompiledDefinitionDump.Row(entry.Name, entry.ClassKey, entry.Declaration,
-                NamedCardFactory.DefinitionOf(entry.Name)!);
-        });
-        Assert.Empty(CompiledDefinitionDump.Differences(expected, actual));
+            Assert.Equal(expected[entry.Name], entry.ClassKey);
+            Assert.True(entry.UsesContext && context.Contains(entry.Name));
+        }
     }
 
     // The source may become a list that names no compiled class.
@@ -34,23 +32,4 @@ public sealed class GeneratedCardInventoryTests
         Assert.Throws<ArgumentException>(() => GeneratedCardInventory.Index([("Tarmogoyf", "One"), ("Tarmogoyf", "Two")]));
     }
 
-    [Fact]
-    public void TheDumpReportsMissingExtraAndChangedRows()
-    {
-        static CompiledDefinitionDump.Row Row(string name)
-        {
-            var definition = CardDefinition.Land(name).Build();
-            return new(name, name, definition, definition);
-        }
-
-        var before = Row("Changed");
-        var changed = before with { ClassKey = "ChangedKey" };
-        Assert.Equal(["changed: Changed", "extra: Extra", "missing: Missing"],
-            CompiledDefinitionDump.Differences([Row("Missing"), before], [changed, Row("Extra")]));
-        var different = Row("Different").Declaration;
-        Assert.Equal(["changed: Changed"],
-            CompiledDefinitionDump.Differences([before], [before with { Declaration = different }]));
-        Assert.Equal(["changed: Changed"],
-            CompiledDefinitionDump.Differences([before], [before with { Print = different }]));
-    }
 }

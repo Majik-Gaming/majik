@@ -7,7 +7,7 @@ namespace Majik.Console.Commands;
 /// <summary>
 /// <c>generate-definitions</c> (#4625): writes, checks and regenerates the files under
 /// <c>Majik.Core/CardData/Defined/Generated/</c>, one for each card. The files are what
-/// <see cref="DefinitionGenerator"/> and <see cref="DefinitionSource"/> make of the embedded card data.
+/// <see cref="DefinitionGenerator"/> and <see cref="DefinitionOutput"/> make of the embedded card data.
 /// </summary>
 public static partial class GenerateDefinitionsCommand
 {
@@ -16,7 +16,7 @@ public static partial class GenerateDefinitionsCommand
         generate-definitions (--card <name>... | --family <id> --awaiting | --line0 --awaiting | --existing)
                              [--check] [--form cs|data] [--out <folder>] [--report <file>]
 
-          Writes the card definition of each selected card to Majik.Core/CardData/Defined/Generated/<Class>.cs,
+          Writes the card definition of each selected card to Majik.Core/CardData/Defined/Generated/<Class>.def.json,
           and reports the cards written and the cards refused, with the reasons.
 
           --card <name>   One card of the pool; repeatable.
@@ -25,7 +25,7 @@ public static partial class GenerateDefinitionsCommand
           --awaiting      The new cards that have no definition yet.
           --existing      Every file already there; a card that no longer generates loses its file.
           --check         Write and delete nothing; exit 1 when a file differs from what would be written.
-          --form cs|data  Choose C# or canonical definition text. Data requires --out outside the repository.
+          --form cs|data  Choose canonical definition text or a C# export. C# requires --out outside the repository.
           --out <folder>  Another folder for the files.
           --report <file> Also write the report to this file.
         """;

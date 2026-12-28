@@ -14,12 +14,12 @@ internal sealed class DefinitionCatalog
 
     internal DefinitionCatalog(DefinitionPack pack, Func<string, CardDefinition?> compiled,
         IEnumerable<(string Name, string Key, string Kind, string Origin)> registrations,
-        string[] definitions, string[] context, IReadOnlySet<string>? moved = null)
+        string[] definitions, string[] context)
     {
         _pack = pack;
         _compiled = compiled;
 
-        if (pack.Count == 0 && (moved is null || moved.Count == 0))
+        if (pack.Count == 0)
         {
             DefinitionNames = definitions;
             ContextNames = context;
@@ -37,11 +37,6 @@ internal sealed class DefinitionCatalog
                 throw new InvalidOperationException(
                     $"Class key '{key}' is registered for '{packedKeys[key]}' and '{name}' in {pack.Origin}.");
         }
-
-        if (moved is not null)
-            foreach (var name in moved)
-                if (!packedNames.ContainsKey(name))
-                    throw new InvalidOperationException($"Expected '{name}' in {pack.Origin}.");
 
         foreach (var (name, key, kind, origin) in registrations)
         {

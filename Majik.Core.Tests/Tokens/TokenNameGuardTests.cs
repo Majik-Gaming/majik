@@ -58,9 +58,6 @@ public sealed class TokenNameGuardTests
             .SelectMany(file => Names.Matches(file.Text).Select(m => (file.Path, m.Value)))
             // A field or constant called Named is no token name.
             .Where(found => !(found.Path.EndsWith("EntersTappedFamily.cs", StringComparison.Ordinal)))
-            // GeneratedSourceReviewGuardTests checks these names against the exact printed creation.
-            .Where(found => !found.Path.StartsWith("Majik.Core/CardData/Defined/Generated/", StringComparison.Ordinal)
-                || !found.Value.StartsWith("Named = \"", StringComparison.Ordinal))
             .Distinct().ToList();
 
         written.Except(Listed.Select(l => (l.File, l.Written))).Should().BeEmpty(

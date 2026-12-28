@@ -17,7 +17,7 @@ internal static class GeneratedCardInventory
     private sealed record CompiledCards(Type[] Types, ImmutableArray<(Type Type, string Name)> Registrations);
 
     private static readonly Lazy<CompiledCards> Compiled = new(DiscoverCompiled);
-    private static readonly Lazy<FrozenDictionary<string, Entry>> Generated = new(() => Index(Source()));
+    private static readonly Lazy<FrozenDictionary<string, Entry>> Generated = new(() => Index(NamedCardFactory.PackedEntries));
     private static readonly Lazy<ImmutableArray<Type>> OtherTypes = new(() =>
         [.. Compiled.Value.Types.Where(type => !IsGenerated(type))]);
 
@@ -33,20 +33,8 @@ internal static class GeneratedCardInventory
     {
         var packed = NamedCardFactory.PackedNames;
         var compiled = Compiled.Value.Registrations.Select(registration => registration.Name);
-        return packed.IsEmpty ? compiled : compiled.Except(packed, StringComparer.Ordinal).Concat(packed);
+        return compiled.Concat(packed);
     }
-
-    private static IEnumerable<(string Name, string ClassKey)> Source()
-    {
-        var packed = NamedCardFactory.PackedNames;
-        return packed.IsEmpty ? CompiledGenerated()
-            : CompiledGenerated().ExceptBy(packed, card => card.Name, StringComparer.Ordinal)
-                .Concat(NamedCardFactory.PackedEntries);
-    }
-
-    internal static IEnumerable<(string Name, string ClassKey)> CompiledGenerated() =>
-        Compiled.Value.Registrations.Where(registration => IsGenerated(registration.Type))
-            .Select(registration => (registration.Name, registration.Type.Name));
 
     /// <summary>The index over a list of generated cards. A name listed twice is an error.</summary>
     internal static FrozenDictionary<string, Entry> Index(IEnumerable<(string Name, string ClassKey)> source) =>

@@ -3,6 +3,7 @@ using Majik.Console.Commands;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -27,19 +28,21 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         var first = Run("--card", "Balduvian Bears");
         first.Exit.Should().Be(0, first.Output);
         first.Output.Should().Contain("Balduvian Bears").And.Contain("1 written");
-        var text = Read("BalduvianBears.cs");
+        var file = GeneratedDefinitionTestFiles.FileName("BalduvianBears");
+        var text = Read(file);
 
         var again = Run("--card", "Balduvian Bears");
 
         again.Exit.Should().Be(0, again.Output);
         again.Output.Should().Contain("0 written").And.Contain("1 unchanged");
-        Read("BalduvianBears.cs").Should().Be(text);
+        Read(file).Should().Be(text);
         Run("--existing", "--check").Exit.Should().Be(0);
     }
 
     private const string DataFile = "BalduvianBears.def.json";
 
     private (int Exit, string Output) RunData(params string[] args) => Run(["--form", "data", .. args]);
+    private (int Exit, string Output) RunCSharp(params string[] args) => Run(["--form", "cs", .. args]);
 
     [Fact]
     public void DataCanBeWrittenCheckedAndRewritten()
@@ -148,7 +151,8 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     public void TheAlternateFormRequiresAnOutputOutsideTheRepository()
     {
         using var output = new StringWriter();
-        var request = new[] { "--card", "Balduvian Bears", "--form", "data" };
+        var alternate = DefinitionOutput.ActiveForm == DefinitionForm.Data ? "cs" : "data";
+        var request = new[] { "--card", "Balduvian Bears", "--form", alternate };
         GenerateDefinitionsCommand.Run(request, output).Should().Be(2);
         GenerateDefinitionsCommand.Run([.. request, "--out", Majik.TestSupport.Ratchet.RepoRoot()], output).Should().Be(2);
         output.ToString().Should().Contain("--out outside the repository");
@@ -194,7 +198,7 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     {
         const string name = "Zz Fixture Gone Card";
         const string key = "ZzFixtureGoneCard";
-        Func<string[], (int Exit, string Output)> run = data ? RunData : Run;
+        Func<string[], (int Exit, string Output)> run = data ? RunData : RunCSharp;
         run(["--card", "Balduvian Bears"]);
         var declaration = CardDefinition.Creature(name, "{1}{G}", 2, 2).Build();
         var path = Path.Combine(_folder, key + (data ? DefinitionOutput.DataSuffix : ".cs"));
@@ -241,18 +245,18 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     [Fact]
     public void AnEditedFile_FailsTheCheck_NamingTheCard_AndExistingRestoresIt()
     {
-        Run("--card", "Balduvian Bears");
+        RunCSharp("--card", "Balduvian Bears");
         var written = Read("BalduvianBears.cs");
         var path = Path.Combine(_folder, "BalduvianBears.cs");
         File.WriteAllText(path, written.Replace(", 2, 2)", ", 3, 3)", StringComparison.Ordinal));
 
-        var check = Run("--existing", "--check");
+        var check = RunCSharp("--existing", "--check");
 
         check.Exit.Should().Be(1);
         check.Output.Should().Contain("Balduvian Bears");
         Read("BalduvianBears.cs").Should().Contain(", 3, 3)", "--check writes nothing");
 
-        Run("--existing").Exit.Should().Be(0);
+        RunCSharp("--existing").Exit.Should().Be(0);
         Read("BalduvianBears.cs").Should().Be(written);
     }
 
@@ -263,11 +267,11 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         var declaration = CardDefinition.Land("Polluted Delta").Build();
         File.WriteAllBytes(path, DefinitionSource.WriteBytes(new("Polluted Delta", "PollutedDelta", declaration, [])));
 
-        var check = Run("--existing", "--check");
+        var check = RunCSharp("--existing", "--check");
         check.Exit.Should().Be(1);
         File.Exists(path).Should().BeTrue("--check deletes nothing");
 
-        var run = Run("--existing");
+        var run = RunCSharp("--existing");
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("Polluted Delta").And.Contain("1 deleted");

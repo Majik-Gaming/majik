@@ -1,6 +1,5 @@
 Majik.Core/CardData/GeneratedCardInventory.cs	Majik.Core.Tests	class	CardData.GeneratedCardInventoryTests	-	Project item 359007826: compare the compiled witness with the inventory
 Majik.Core/CardData/SeedFaces.cs	Majik.Core.Tests	class	CardData.GeneratedCardInventoryTests	-	Project item 359007826: compare print with the independent declaration lookup
-Majik.Core.Tests/CardData/CompiledDefinitionDump.cs	Majik.Core.Tests	class	CardData.GeneratedCardInventoryTests	-	Project item 359007826: exercise witness changes
 Majik.Bot.Tests/BotDefinitionCards.cs	Majik.Bot.Tests	class	BotRequiredTargetsTests	-	Project item 359007826: preserve the cohort of the targeting guards
 Majik.Bot.Tests/BotDefinitionCards.cs	Majik.Bot.Tests	class	Heuristic.AbilityTargetsAreJudgedTests	-	Project item 359007826: preserve the cohort of the targeting guards
 Majik.Bot.Tests/BotDefinitionCards.cs	Majik.Bot.Tests	class	Heuristic.PumpSpellsAreJudgedTests	-	Project item 359007826: preserve the cohort of the targeting guards

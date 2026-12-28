@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Text;
 using Majik.Core.Cards;
@@ -34,22 +33,15 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static partial class NamedCardFactory
 {
-    private static Lazy<DefinitionCatalog>? _catalog;
-    private static DefinitionCatalog Catalog =>
-        (Volatile.Read(ref _catalog) ?? PublishCatalog()).Value;
+    private static readonly Lazy<DefinitionCatalog> CatalogCache = new(() => WithPack(DefinitionPack.OpenResource(
+        CardDataResources.Assembly, CardDataResources.DefinitionPackName)));
+    private static DefinitionCatalog Catalog => CatalogCache.Value;
 
-    private static Lazy<DefinitionCatalog> PublishCatalog()
-    {
-        var catalog = new Lazy<DefinitionCatalog>(() => WithPack(DefinitionPack.OpenResource(
-            CardDataResources.Assembly, CardDataResources.DefinitionPackName)));
-        return Interlocked.CompareExchange(ref _catalog, catalog, null) ?? catalog;
-    }
+    internal static DefinitionCatalog WithPack(DefinitionPack pack) =>
+        new(pack, CompiledDefinitionOf, pack.Count == 0 ? [] : CompiledRegistrations(),
+            CompiledDefinitionNames, GeneratedContextCardNames);
 
-    internal static DefinitionCatalog WithPack(DefinitionPack pack, FrozenSet<string>? moved = null) =>
-        new(pack, CompiledDefinitionOf, pack.Count == 0 ? [] : CompiledRegistrations(moved),
-            CompiledDefinitionNames, GeneratedContextCardNames, moved);
-
-    private static IEnumerable<(string Name, string Key, string Kind, string Origin)> CompiledRegistrations(FrozenSet<string>? moved)
+    private static IEnumerable<(string Name, string Key, string Kind, string Origin)> CompiledRegistrations()
     {
         foreach (var name in CardNameAliases.Names)
             yield return (name, "", "alias for", CardNameAliases.Resolve(name));
@@ -58,8 +50,7 @@ public static partial class NamedCardFactory
             var name = NextReservation(ref offset);
             var type = NextReservation(ref offset);
             var dot = type.LastIndexOf('.');
-            if (moved?.Contains(name) != true || !GeneratedCardInventory.IsGeneratedNamespace(type.AsSpan(0, Math.Max(dot, 0))))
-                yield return (name, type[(dot + 1)..], "compiled class", type);
+            yield return (name, type[(dot + 1)..], "compiled class", type);
         }
         foreach (var name in ImplementedCardNames.InlineFallbackNames)
             yield return (name, "", "inline fallback for", name);
@@ -73,15 +64,6 @@ public static partial class NamedCardFactory
             offset += length + 1;
             return Encoding.UTF8.GetString(rest[..length]);
         }
-    }
-
-    // Test setup can read compiled values without starting the process catalog.
-    internal static CardDefinition? CompiledDeclaration(string name) => CompiledDefinitionOf(name);
-
-    internal static void UseTestCatalog(DefinitionCatalog catalog)
-    {
-        if (Interlocked.CompareExchange(ref _catalog, new Lazy<DefinitionCatalog>(() => catalog), null) is not null)
-            throw new InvalidOperationException("The process definition catalog has already been set.");
     }
 
     internal static ImmutableArray<string> PackedNames => Catalog.PackedNames;
