@@ -37,6 +37,9 @@ public sealed class ObjectEntersReaderTests
     [InlineData("Whenever a creature you control with power 4 or greater enters, target creature gets +1/+1 until end of turn.")]
     [InlineData("Whenever a nontoken creature you control enters, target creature gets +1/+1 until end of turn.")]
     [InlineData("Whenever an artifact you control enters, target creature gets +1/+1 until end of turn.")]
+    [InlineData("Whenever this creature or another nontoken legendary permanent you control enters, create a Food token.")]
+    [InlineData("Whenever this creature or another creature you control with power 4 or greater enters, put a +1/+1 counter on each creature you control.")]
+    [InlineData("Whenever this creature or another nontoken Doctor or Human creature you control enters, put a +1/+1 counter on each creature you control.")]
     public void AnEntersLine_IsReadAndRendersBackAsPrinted(string line)
     {
         var frame = Read(line);

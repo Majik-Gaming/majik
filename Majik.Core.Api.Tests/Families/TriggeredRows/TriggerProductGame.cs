@@ -102,6 +102,10 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     /// ability is put on the stack (CR 603.3d).</summary>
     internal virtual void Arrange(TestGame game, Player you, Permanent source, string head, string words) { }
 
+    /// <summary>Arranges a pair when the fixture needs the event's referent as well as the instruction's words.</summary>
+    internal virtual void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words) =>
+        Arrange(game, you, source, head, words);
+
     /// <summary>Queues the refusal of an instruction whose "you may" is its own choice and no yes or no (CR 603.5).</summary>
     internal virtual void Decline(TestGame game, Player you) { }
 
@@ -205,7 +209,7 @@ internal static class TriggerProductGame
         if (words.StartsWith(May, StringComparison.Ordinal))
             for (var i = 0; i < 16; i++) game.Script(you).QueueYesNo(accepts);
         var looked = 0;
-        then.Arrange(game, you, source, head, words);
+        then.ArrangeFor(on, game, you, source, head, words);
         if (!accepts) then.Decline(game, you);
 
         await on.CauseHalf(half, game, you, source, head, () =>

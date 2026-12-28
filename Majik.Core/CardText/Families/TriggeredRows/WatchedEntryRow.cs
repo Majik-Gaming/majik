@@ -4,21 +4,23 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Another permanent enters, one by one or once for those that move together (CR 603.6a, 603.2c). An entry spelled
+/// <summary>A permanent enters, including the source when the words name it, one by one or once for those that move
+/// together (CR 603.6a, 603.2c). A source the words name gives one firing for its own entry, also when it matches the noun;
+/// every other entrant is matched by its settled characteristics on the battlefield. An entry spelled
 /// "When", and one that asks how the permanent entered, are not watched.</summary>
 internal sealed class WatchedEntryRow : TriggerEventRow
 {
     internal override string Id => "entry";
 
-    // "One or more" names no one entrant (CR 603.2c). A head that says "nontoken" sees no token, so it hands Once.
+    // "One or more" names no one entrant (CR 603.2c). A copy with its own ability still sees its own entry.
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | (trigger is TriggerDef.ObjectEnters { OneOrMore: false } entry
-            ? TriggerOffer.Object | (NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None) : TriggerOffer.None)
+            ? TriggerOffer.Object | (!entry.OrSelf && NoToken(entry.What) ? TriggerOffer.Once : TriggerOffer.None) : TriggerOffer.None)
         // "One or more nontoken" sees no token either.
         | (trigger is TriggerDef.ObjectEnters seen && NoToken(seen.What) ? TriggerOffer.NewToken : TriggerOffer.None)
         // A creature token is no land either.
         | (trigger is TriggerDef.ObjectEnters land && LandOnly(land.What)
-            ? TriggerOffer.NoLandToken | TriggerOffer.NoLandCopy : TriggerOffer.None);
+            ? TriggerOffer.NoLandToken | (land.OrSelf ? TriggerOffer.None : TriggerOffer.NoLandCopy) : TriggerOffer.None);
 
     private static bool LandOnly(ObjectFilter filter) => filter switch
     {
