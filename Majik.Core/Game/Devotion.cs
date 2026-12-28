@@ -51,8 +51,7 @@ public static class Devotion
         {
             if (_live is { } live) return (live[index] as Permanent)?.CopiableManaCost;
             var row = _scope.View.Row(_indexes[index]);
-            return row.Controller == _scope.You && !string.IsNullOrEmpty(row.ManaCost)
-                ? ManaCost.Parse(row.ManaCost) : null;
+            return row.Controller == _scope.You ? ManaCost.Parse(row.ManaCost ?? "") : null;
         }
     }
 

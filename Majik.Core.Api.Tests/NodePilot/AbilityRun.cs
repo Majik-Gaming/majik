@@ -242,18 +242,23 @@ public sealed partial class AbilityRun
         return copy;
     }
 
-    private static Traits TraitsOf(Permanent p) => new()
+    private static Traits TraitsOf(Permanent p)
     {
-        Type = p.IsEffectivelyCreature() ? CardType.Creature : p.CardTypes.FirstOrDefault(),
-        Extra = new HashSet<CardType>(p.CardTypes.Where(t => t != CardType.Creature || !p.IsEffectivelyCreature())),
-        Colors = p.GetEffectiveColors(),
-        Subtypes = p.GetEffectiveSubtypes(),
-        Supertypes = p.GetEffectiveSupertypes(),
-        Token = p.IsToken,
-        PrintedKeywords = Vocabulary.Where(p.HasEffectiveKeyword).ToHashSet(StringComparer.OrdinalIgnoreCase),
-        Power = p.IsEffectivelyCreature() ? p.GetEffectivePower() : 0,
-        Toughness = p.IsEffectivelyCreature() ? p.GetEffectiveToughness() : 0,
-    };
+        var types = CurrentCharacteristics.Types(p);
+        var creature = types.Contains(CardType.Creature);
+        return new()
+        {
+            Type = creature ? CardType.Creature : types.FirstOrDefault(),
+            Extra = types.Where(type => type != CardType.Creature).ToHashSet(),
+            Colors = p.GetEffectiveColors(),
+            Subtypes = p.GetEffectiveSubtypes(),
+            Supertypes = p.GetEffectiveSupertypes(),
+            Token = p.IsToken,
+            PrintedKeywords = Vocabulary.Where(p.HasEffectiveKeyword).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            Power = creature ? p.GetEffectivePower() : 0,
+            Toughness = creature ? p.GetEffectiveToughness() : 0,
+        };
+    }
 
     /// <summary>The source is the card the caller builds (a card by name), not a definition made from the tree.</summary>
     public AbilityRun WithSource(Traits traits, Func<AbilityRun, ActivatedAbilityDef, Permanent> build)
