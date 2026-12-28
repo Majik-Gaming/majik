@@ -88,6 +88,32 @@ public sealed class PrintedManaWardLineGames
         Assert.Empty(mismatches);
     }
 
+    // A face that prints a mana ward the engine doesn't build keeps its card out of play (CR 712.6, 716.3).
+    [Fact]
+    public void ACardWithSeveralFacesIsOnlyPlayableWithTheWardsItsFacesPrint()
+    {
+        using var game = new TestGame();
+        var seen = 0;
+        var wrong = new List<string>();
+        foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(row => row.Faces.Count > 0))
+        {
+            var prices = row.Faces.SelectMany(face => PrintedKeywordLines.Parse(face.OracleText))
+                .Select(PrintedManaWardDef.Read).OfType<PrintedManaWardDef>().Select(ward => ManaCost.Parse(ward.Price.Cost).ToBraceString())
+                .Order(StringComparer.Ordinal).ToArray();
+            if (prices.Length == 0) continue;
+            seen++;
+            if (!row.IsImplemented) continue;
+            var built = game.Place(game.Bob, row.Name, ZoneType.Hand).AbilitiesOfEveryFace.OfType<TriggeredAbility>()
+                .Select(trigger => (trigger.Program as TriggerProgram.WardProgram)?.Mana?.ToBraceString()).OfType<string>()
+                .Order(StringComparer.Ordinal);
+            if (!prices.SequenceEqual(built)) wrong.Add($"{row.Name}: printed {string.Join(", ", prices)}, built {string.Join(", ", built)}");
+        }
+
+        Assert.True(seen > 5, $"{seen} cards print a mana ward on a face");
+        Assert.Empty(wrong);
+    }
+
     [Theory]
     [InlineData("Creature", "Flying, ward {2}{U}", "{2}{U}")]
     [InlineData("Artifact", "Ward {C}{S}", "{C}{S}")]

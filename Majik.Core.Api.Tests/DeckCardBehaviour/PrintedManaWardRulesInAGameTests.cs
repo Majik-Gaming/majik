@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -183,6 +184,68 @@ public sealed class PrintedManaWardRulesInAGameTests(ITestOutputHelper output)
         Assert.Equal(2, fired.Count(e => e.Ability is TriggeredAbility { KeywordName: "Ward" }));
         Assert.Equal(2, warded.Damage);
     }
+
+    // Aboleth Spawn's ward is bound to its factory's card, Archive Dragon's is in its definition.
+    [Theory]
+    [InlineData("Aboleth Spawn")]
+    [InlineData("Archive Dragon")]
+    public async Task ACopyHasTheWardOnceAndOnlyWhileItIsACopy(string name)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Island", 10)]);
+        using var game = new TestGame(seat, seat);
+        var original = (Permanent)game.Place(game.Bob, name);
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var warded = (Permanent)game.Place(game.Bob, name);
+        CopyEffects.RegisterCopy(game.Services.Effects, bears, original, expiresAtEndOfTurn: true);
+        CopyEffects.RegisterCopy(game.Services.Effects, warded, (Permanent)game.Place(game.Bob, "Hill Giant"), expiresAtEndOfTurn: true);
+        Assert.Equal(["{2}"], Wards(bears));
+        Assert.Empty(Wards(warded));
+
+        var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        game.AddMana(game.Alice, "{R}");
+        var countered = game.Record<SpellCounteredEvent>();
+        game.SetTurn(game.Alice);
+        Assert.True(await game.CastAsync(game.Alice, shock, bears));
+        await game.ResolveAsync();
+        Assert.Same(shock, Assert.Single(countered).CounteredSpell.Card);
+
+        await game.RunTurnAsync(game.Alice);
+        Assert.Empty(Wards(bears));
+        Assert.Equal(["{2}"], Wards(warded));
+    }
+
+    [Theory]
+    [InlineData("Aboleth Spawn")]
+    [InlineData("Archive Dragon")]
+    public async Task APermanentThatLosesItsAbilitiesGetsItsOneWardBack(string name)
+    {
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Island", 10)]);
+        using var game = new TestGame(seat, seat);
+        var warded = (Permanent)game.Place(game.Bob, name);
+        var trickster = game.Place(game.Alice, "Merfolk Trickster", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{2}{U}{U}");
+        game.Script(game.Alice).QueueTargets([warded]);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        Assert.True(await game.CastAsync(game.Alice, trickster));
+        await game.ResolveAsync();
+        Assert.True(warded.IsTapped);
+        Assert.Empty(Wards(warded));
+
+        var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        game.AddMana(game.Alice, "{R}");
+        Assert.True(await game.CastAsync(game.Alice, shock, warded));
+        await game.ResolveAsync();
+        Assert.Equal(2, ((Creature)warded).Damage);
+
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(["{2}"], Wards(warded));
+    }
+
+    private static string[] Wards(Permanent permanent) =>
+        [.. permanent.Abilities.OfType<TriggeredAbility>().Where(ability => ability.KeywordName == "Ward")
+            .Select(ability => (ability.Program as TriggerProgram.WardProgram)?.Mana?.ToBraceString() ?? "not mana")];
 
     [Fact]
     public async Task APhasedPermanentCannotBeTargetedAndKeepsItsWardAfterPhasingIn()
