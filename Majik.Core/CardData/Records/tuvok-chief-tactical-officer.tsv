@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tuvok, Chief Tactical Officer	hash	f35969d3db3a8b61	
+Tuvok, Chief Tactical Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Vulcan Officer 2/3
+Tuvok, Chief Tactical Officer	1	family:flash(this)	Flash
+Tuvok, Chief Tactical Officer	2	family:triggered(entry-reselect-attack;When ~ enters during the declare attackers step^ choose up to two target attacking creatures. For each of them^ you may reselect which player or permanent that creature is attacking.)	When Tuvok enters during the declare attackers step, choose up to two target attacking creatures. For each of them, you may reselect which player or permanent that creature is attacking.

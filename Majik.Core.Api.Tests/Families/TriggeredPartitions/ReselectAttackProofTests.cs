@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -17,7 +18,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The declare-attackers entry that moves one attack (CR 508.7), in the six scenarios.</summary>
+/// <summary>The declare-attackers entry that reselects attacks (CR 508.7), in the six scenarios.</summary>
 [Trait("NotAGuard", "the proof games of one trigger partition")]
 public sealed class ReselectAttackProofTests(ITestOutputHelper output)
 {
@@ -29,7 +30,7 @@ public sealed class ReselectAttackProofTests(ITestOutputHelper output)
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
-    public Task EveryReadingMovesTheAttackToTheChosenPermanent(LineReading reading) =>
+    public Task EveryReadingMovesAnAttackToTheChosenPermanent(LineReading reading) =>
         ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
 
     [Fact]
@@ -96,7 +97,7 @@ public sealed class ReselectAttackProofTests(ITestOutputHelper output)
     }
 
     // The foe attacks you; the source enters in that step and you move the attack onto your planeswalker.
-    private static async Task Verify(TestGame game, Player you, Player foe, Func<Permanent> enter, Permanent? leaves = null)
+    private static async Task Verify(TestGame game, Player you, Player foe, Func<Permanent> enter, bool targeted = true, Permanent? leaves = null)
     {
         var wurm = (Permanent)game.Place(foe, "Craw Wurm");
         var idle = (Permanent)game.Place(foe, "Grizzly Bears");
@@ -109,9 +110,8 @@ public sealed class ReselectAttackProofTests(ITestOutputHelper output)
         game.Script(foe).QueueAttackers(new CombatPlan([new(wurm, you)]));
         game.Script(foe).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
-            var source = enter();
-            var targets = new List<object> { wurm };
-            script.QueueTargets(targets);
+            if (targeted) script.QueueTargets([wurm]);
+            enter();
             script.QueueChoice(request =>
             {
                 asked++;
@@ -134,7 +134,8 @@ public sealed class ReselectAttackProofTests(ITestOutputHelper output)
         await game.PlayOnAsync(foe, 5, 5);
 
         asked.Should().Be(1);
-        script.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Equal(wurm);
+        if (targeted) script.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Equal(wurm);
+        else script.TargetRequestsSeen.Should().BeEmpty();
         changes.Should().ContainSingle().Which.DefendingPlayerOrPlaneswalker.Should().BeSameAs(walker);
         walker.Zone.Should().Be(ZoneType.Graveyard);
         you.LifeTotal.Should().Be(life);
@@ -144,22 +145,29 @@ public sealed class ReselectAttackProofTests(ITestOutputHelper output)
     {
         internal override string Id => Partition;
 
-        internal override Task Play(TestGame game, TriggeredAbilityDef? frame)
+        internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame)
         {
             var definition = CardDefinition.Creature("Signpost witness", "", 2, 2);
             if (frame is not null) definition.WithAbility(frame);
             var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice), ZoneType.Hand);
-            return Verify(game, game.Alice, game.Bob, () => Move(game, game.Alice, source));
+            var targeted = TriggeredLineFamily.Frame(printed)!.Targets.Count > 0;
+            return Verify(game, game.Alice, game.Bob, () => Move(game, game.Alice, source), targeted);
         }
 
-        internal override Task PlayCard(TestGame game, Table table, string card) =>
-            Verify(game, table.You, table.Foe, () => TriggeredLineProofTests.Entry(game, table, card));
+        internal override Task PlayCard(TestGame game, Table table, string card)
+        {
+            var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+            var line = Assert.Single(new TriggeredLineFamily().LinesOf(card), l =>
+                l.Reading.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal));
+            var targeted = TriggeredLineFamily.FrameOn(row, line.Reading)!.Targets.Count > 0;
+            return Verify(game, table.You, table.Foe, () => TriggeredLineProofTests.Entry(game, table, card), targeted);
+        }
 
         internal override IEnumerable<string> Mutations(string line)
         {
             yield return line.Replace("declare attackers step", "declare blockers step", StringComparison.Ordinal);
             yield return line.Replace(" during the declare attackers step", "", StringComparison.Ordinal);
-            yield return line.Replace("target attacking creature", "target creature", StringComparison.Ordinal);
+            yield return line.Replace("attacking creature", "creature", StringComparison.Ordinal);
             yield return line.Replace("you may reselect", "reselect", StringComparison.Ordinal);
         }
     }

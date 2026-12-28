@@ -386,6 +386,17 @@ public sealed class CombatState
         return RecordedAttackOf(creature.Ref);
     }
 
+    // Reselection may know a record's position from the batch that found it. A departure can move that position.
+    internal Attack? AttackOf(Permanent creature, int attackIndex)
+    {
+        var attacks = _data.Attacks;
+        if (!AttackAt(attacks, creature.Ref, attackIndex)) return AttackOf(creature);
+        return creature.IsPresentOnBattlefield ? attacks[attackIndex] : null;
+    }
+
+    private static bool AttackAt(ImmutableList<Attack> attacks, ObjectRef attacker, int index) =>
+        index >= 0 && index < attacks.Count && attacks[index].Attacker == attacker;
+
     private Attack? RecordedAttackOf(ObjectRef attacker)
     {
         foreach (var attack in _data.Attacks)
@@ -630,11 +641,17 @@ public sealed class CombatState
     /// declaration applies (CR 508.7b): the caller offers the targets of CR 508.7c. False when it is not attacking or
     /// already attacks that.
     /// </summary>
-    internal bool Reselect(ObjectRef attacker, AttackTarget target)
+    internal bool Reselect(ObjectRef attacker, AttackTarget target) =>
+        OnBattlefield(attacker) is { } creature && Reselect(creature, target, -1);
+
+    internal bool Reselect(Permanent creature, AttackTarget target, int attackIndex)
     {
+        if (!creature.IsPresentOnBattlefield) return false;
+        var attacker = creature.Ref;
         var data = _data;
-        var at = data.Attacks.FindIndex(a => a.Attacker == attacker);
-        if (at < 0 || data.Attacks[at].Target == target || OnBattlefield(attacker) is null) return false;
+        var at = AttackAt(data.Attacks, attacker, attackIndex)
+            ? attackIndex : data.Attacks.FindIndex(a => a.Attacker == attacker);
+        if (at < 0 || data.Attacks[at].Target == target) return false;
         Current = data with
         {
             Attacks = data.Attacks.SetItem(at, data.Attacks[at] with { Target = target }),
@@ -852,7 +869,7 @@ public sealed class CombatState
         return result;
     }
 
-    private object? Resolve(AttackTarget target)
+    internal object? Resolve(AttackTarget target)
     {
         if (target.Permanent is not { } reference) return PlayerOf(target.DefendingPlayer);
         if (OnBattlefield(reference) is not { } permanent) return null;

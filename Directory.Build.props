@@ -15,6 +15,13 @@
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
   </PropertyGroup>
 
+  <!-- A commit alone should not invalidate a local build. CI and callers that
+       need revision evidence keep the SDK's version and Source Link stamp. -->
+  <PropertyGroup Condition="'$(MajikStampCommit)' != 'true' And '$(GITHUB_ACTIONS)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true'">
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+
   <!-- Keep the test assembly, NuGet state and compiler intermediates of each
        selection in this project. References keep their regular output paths. -->
   <PropertyGroup Condition="'$(MAJIK_FOCUS_PROJECT)' == '$(MSBuildProjectName)' And '$(MAJIK_FOCUS_KEY)' != ''">
