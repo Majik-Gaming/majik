@@ -23,13 +23,22 @@ internal sealed class GroupRemovalRow : TriggerInstructionRow
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => condition is null;
 
+    // CR 107.3m: only an event that supplies the spell's announced X can read this bound.
+    internal static bool MayBindX(string body) => body.Contains(" with mana value X or ", StringComparison.Ordinal);
+
+    internal static bool BindsAnnouncedX(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.Destroy or EffectDef.Exile && ReadsAnnouncedX(frame.Effect) && WatchedEventPartition.Matches(frame);
+
     internal override TriggerOffer Needs(EffectDef effect) =>
-        effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None;
+        ReadsAnnouncedX(effect) ? TriggerOffer.AnnouncedX : TriggerOffer.None;
+
+    private static bool ReadsAnnouncedX(EffectDef effect) => effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var words = phrase.Text;
-        if (!words.StartsWith("destroy ", StringComparison.Ordinal) && !words.StartsWith("exile ", StringComparison.Ordinal))
+        if (!words.StartsWith("destroy all ", StringComparison.Ordinal) && !words.StartsWith("destroy each ", StringComparison.Ordinal)
+            && !words.StartsWith("exile all ", StringComparison.Ordinal) && !words.StartsWith("exile each ", StringComparison.Ordinal))
             return null;
         return GroupRemovalFamily.ReadRemoval(SliceInfo.Sentence(words) + ".");
     }

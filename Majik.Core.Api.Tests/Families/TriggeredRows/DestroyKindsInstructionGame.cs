@@ -36,7 +36,6 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
         var foe = game.Players.Last(player => player != you);
         var survivor = words == Opposing ? you : foe;
         var victim = Creature(game, foe, Victim, "{2}");
-        if (words == Tapped) victim.Tap();
         if (words == CannotRegenerate) ((Creature)victim).AddRegenerationShield();
         if (words is Tapped or Opposing or Bounded) Creature(game, survivor, Survivor, "{3}");
     }
@@ -67,6 +66,8 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
         {
             var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).OfType<Permanent>().ToArray();
             var victim = Assert.Single(board, card => card.Name == Victim);
+            // An attacking seat may have untapped since Arrange. Tap the witness at the resolution boundary.
+            if (words == Tapped) victim.Tap();
             var survivor = board.SingleOrDefault(card => card.Name == Survivor);
             var destination = words is Exile or Bounded ? ZoneType.Exile : ZoneType.Graveyard;
             return times =>

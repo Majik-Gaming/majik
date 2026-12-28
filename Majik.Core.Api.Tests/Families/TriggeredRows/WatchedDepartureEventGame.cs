@@ -21,17 +21,15 @@ internal sealed class WatchedDepartureEventGame : TriggerEventGame
         var happened = watch();
         var actor = Actor(game, you, head);
         var other = actor == you ? game.Players.First(seat => seat != you) : you;
-        var (first, second, exiled, miss) =
-            (Creature(game, actor), Creature(game, actor), Creature(game, actor), Creature(game, other));
-        foreach (var died in new[] { first, second })
+        for (var death = 0; death < 2; death++)
         {
-            DiesDrawProof.Kill(game, died);
+            DiesDrawProof.Kill(game, Creature(game, actor));
             await game.ResolveAsync();
         }
 
-        game.Leave(exiled, ZoneType.Exile);
+        game.Leave(Creature(game, actor), ZoneType.Exile);
         await game.ResolveAsync();
-        DiesDrawProof.Kill(game, miss);
+        DiesDrawProof.Kill(game, Creature(game, other));
         await game.ResolveAsync();
         happened(head.EndsWith("dies", StringComparison.Ordinal) ? 2 : 3);
     }

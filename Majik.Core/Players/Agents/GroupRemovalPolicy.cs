@@ -57,8 +57,7 @@ public static class GroupRemovalPolicy
     /// for other group removal. An even trade still puts a permanent into play. Linked exile can give the group back.</summary>
     internal static bool WorthEntering(EffectDef effect, Permanent entrant, Player self, IReadOnlyList<Player> players)
     {
-        if (effect is EffectDef.Exile { ForLinked: true } || GroupOf(effect) is not { } group
-            || group.ManaValue?.Value == QuantityDef.AnnouncedX)
+        if (effect is EffectDef.Exile { ForLinked: true } || GroupOf(effect) is not { } group)
             return true;
 
         var loss = 0.0;

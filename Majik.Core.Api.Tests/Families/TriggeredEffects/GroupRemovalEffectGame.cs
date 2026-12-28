@@ -20,9 +20,7 @@ internal sealed class GroupRemovalEffectGame : TriggeredEffectGame
     internal override string Id => "group-removal";
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "destroy all tapped creatures");
 
-    internal override TriggeredWords? Read(string trigger, string effect) => ReadGroup(trigger, effect, this);
-
-    internal static TriggeredWords? ReadGroup(string trigger, string effect, GroupRemovalEffectGame? game = null)
+    internal override TriggeredWords? Read(string trigger, string effect)
     {
         var verb = effect.StartsWith(Destroy, StringComparison.Ordinal) ? Destroy
             : effect.StartsWith(Exile, StringComparison.Ordinal) ? Exile : null;
@@ -32,7 +30,7 @@ internal sealed class GroupRemovalEffectGame : TriggeredEffectGame
             : effect.EndsWith(It, StringComparison.Ordinal) ? It : "";
         return new(trigger, effect[verb.Length..^suffix.Length], 0, 0, [], null, 0, [])
         {
-            Own = game ?? new GroupRemovalEffectGame(),
+            Own = this,
             Destroys = true,
             Exiles = removal is EffectDef.Exile,
         };

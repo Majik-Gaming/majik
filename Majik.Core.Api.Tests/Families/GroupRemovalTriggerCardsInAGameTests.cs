@@ -1,10 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -35,7 +33,8 @@ public sealed partial class GroupRemovalTriggerCardsInAGameTests
         phased.SetPhasedStatus(new(opponent.Id));
 
         var ship = await game.EnterAsync(game.Alice, Enterprise);
-        Assert.Equal(1, game.Services.Triggers.PendingCount);
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
         toUntap.Untap();
         toTap.Tap();
         await game.ResolveAsync();
