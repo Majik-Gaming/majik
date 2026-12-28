@@ -2356,6 +2356,17 @@ at 93 "$(draft 142 "$CI_CHECK_RED" "$DONE_TEXT")"
 check "RED once" lacks "142 RED "
 check "then the quiet wake as before" has "142 DRAFT-RED red draft, no activity for 46 min"
 
+# A rollup for the previous commit cannot start the current head's clock.
+NOW=1800000000
+fresh
+world "$(draft 147 "$CI_RUNNING" '"body":"<!-- builder:working -->","committed":10800,"check_sha":"previous"')"
+loop 1
+check "a previous commit's age cannot wake for the current head" events_are ""
+world "$(draft 147 "$CI_GREEN" '"body":"<!-- builder:working -->","committed":10800')"
+loop 2
+check "the current head can still wake once when its own commit is old enough" events_are \
+    "WAKE 147 its text still says that the builder is at work, last commit 180 min ago"
+
 # A builder that died: one wake for each head, three hours after its commit.
 NOW=1800000000
 fresh

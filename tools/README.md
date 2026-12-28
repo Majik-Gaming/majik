@@ -317,9 +317,11 @@ new commit or comment, unless the failing client contract has its own wake. The 
 
 <a id="builder-at-work"></a>**A builder at work.** A builder opens its draft early with `<!-- builder:working -->` in
 the first line of its text and takes the line out when it is done. A draft with the line gets no `READY`, `RED` or
-`DRAFT-RED` line, and nothing is recorded as said: the first pass without the line reports the head, also one that was
-held back. `HUNG`, the conflict refresh, `needs-agent` and `hold` are unchanged. Three hours after the head commit a
-draft that still has the line wakes the session once for that head, so that a builder that died is noticed.
+`DRAFT-RED` line. The watcher records none of those events while the line stands. Once the line is gone, it reports
+the head as soon as the usual conditions are met, including a head whose checks finished earlier. A red draft's
+quiet time starts when the watcher first sees it red without the line. `HUNG`, the conflict refresh, `needs-agent`
+and `hold` are unchanged. Three hours after the head commit a draft that still has the line wakes the session once
+for that head, so that a builder that died is noticed.
 
 <a id="hung-checks"></a>**Hung checks.** When at most three checks on the head are unfinished, the watcher compares
 each running job's `startedAt` with its time limit in the local workflows (20 minutes for an unknown check).

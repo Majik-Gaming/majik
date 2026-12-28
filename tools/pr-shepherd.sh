@@ -1613,8 +1613,8 @@ for pr in (node for page in prs for node in page['nodes']):
     # Said below, unless the watch's own red triage or NOT-ENQUEUED names the failure.
     red_why, red_legs, red_only_if_limit = '', '', ''
     red_noted = any(k.startswith('approval-note:red') and k.endswith(':%d:%s' % (num, sha)) for k in state)
-    # A builder that died leaves its line in; nothing else would say so.
-    if working and commit and 'still-working:%d:%s' % (num, sha) not in state:
+    # A builder that died leaves its line in. Time only the commit that is still the head.
+    if working and commit and commit['oid'] == sha and 'still-working:%d:%s' % (num, sha) not in state:
         silent = now - epoch(commit['committedDate'])
         if silent >= WORKING_AFTER:
             why = 'its text still says that the builder is at work, last commit %d min ago' % (silent // 60)
