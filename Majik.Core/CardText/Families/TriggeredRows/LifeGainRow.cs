@@ -3,7 +3,8 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>One positive life gain by the firing's controller (CR 119.9, 603.3a).</summary>
+/// <summary>One positive life gain by the firing's controller (CR 119.9, 603.3a). It offers the amount of that gain, never
+/// the life total, and names no player, since "you" is the controller already.</summary>
 internal sealed class LifeGainRow : WatchedTriggerEventRow<TriggerDef.LifeGain>
 {
     internal override string Id => "life-gain";

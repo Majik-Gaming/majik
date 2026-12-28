@@ -155,6 +155,56 @@ public sealed class LifeGainTriggerRulesTests
         Assert.Equal(0, Growth(source));
     }
 
+    // CR 510.2, 702.4b, 702.15b: one combat damage step is one gain for its lifelink source, whatever it hits, and double
+    // strike deals damage in two of them.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task ADoubleStrikerGainsOnceInEachCombatDamageStep(int seats, bool blocked)
+    {
+        using var game = New(seats);
+        var source = Witness(game, game.Alice);
+        var opposing = Witness(game, game.Bob);
+        var attacker = (Creature)game.Place(game.Alice, "Drogskol Reaver");
+        var gains = game.Record<LifeChangedEvent>();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
+        if (blocked)
+        {
+            // Both die in the first step, and the attacker stays blocked without a creature to hit (CR 509.1h).
+            var one = (Creature)game.Place(game.Bob, "Birds of Paradise");
+            var two = (Creature)game.Place(game.Bob, "Birds of Paradise");
+            game.Script(game.Bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(one, attacker), new BlockerDeclaration(two, attacker)]));
+            game.Script(game.Alice).QueueCombatDamage(2, 1);
+        }
+
+        await game.RunTurnAsync(game.Alice);
+
+        var steps = blocked ? 1 : 2;
+        Assert.Equal(Enumerable.Repeat(3, steps), gains.Where(gain => gain.Player == game.Alice)
+            .Select(gain => gain.NewLife - gain.PreviousLife));
+        Assert.Equal(2 * steps, Growth(source));
+        Assert.Equal(0, Growth(opposing));
+    }
+
+    // CR 104.4b, 704.5a, 800.4a: the gain and the loss feed each other until no opponent is left.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AGainAndALossThatFeedEachOtherEndWithTheLastOpponent(int seats)
+    {
+        using var game = New(seats);
+        game.Place(game.Alice, "Epicure of Blood");
+        game.Place(game.Alice, "Exquisite Blood");
+
+        LifeGainEventGame.Gain(game, game.Alice, 1);
+        await game.ResolveAsync();
+
+        Assert.All(game.Players.Skip(1), player => Assert.True(player.HasLost));
+        Assert.False(game.Alice.HasLost);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
