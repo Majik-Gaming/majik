@@ -13,5 +13,5 @@ public static partial class FaithsReward
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{3}{W}")
         .Spell(static _ => { },
-            new EffectDef.ReturnFromGraveyard(new Affected.YourGraveyardCards(((((((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Battle)) | ObjectFilter.Is(CardType.Creature)) | ObjectFilter.Is(CardType.Enchantment)) | ObjectFilter.Is(CardType.Land)) | ObjectFilter.Is(CardType.Planeswalker)) & new ObjectFilter.GraveyardArrival(ZoneType.Battlefield))), new ReturnTo.Battlefield()));
+            new EffectDef.ReturnFromGraveyard(new Affected.YourGraveyardCards((ObjectFilter.PermanentCard & new ObjectFilter.GraveyardArrival(ZoneType.Battlefield))), new ReturnTo.Battlefield()));
 }

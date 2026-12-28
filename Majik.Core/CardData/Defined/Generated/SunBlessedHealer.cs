@@ -18,6 +18,6 @@ public static partial class SunBlessedHealer
         .WithKeyword("Lifelink")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
             new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield()),
-            Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & (((((((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Battle)) | ObjectFilter.Is(CardType.Creature)) | ObjectFilter.Is(CardType.Enchantment)) | ObjectFilter.Is(CardType.Land)) | ObjectFilter.Is(CardType.Planeswalker)) & !ObjectFilter.Is(CardType.Land)) & ObjectFilter.CardManaValueAtMost(2)))), 1, 1, new TargetRules()))))
+            Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ((ObjectFilter.PermanentCard & !ObjectFilter.Is(CardType.Land)) & ObjectFilter.CardManaValueAtMost(2)))), 1, 1, new TargetRules()))))
         { If = new ConditionDef.SourceWasKicked(CardName) });
 }
