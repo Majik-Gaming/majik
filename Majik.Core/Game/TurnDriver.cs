@@ -421,6 +421,11 @@ public sealed class TurnDriver
         // even though the previous turn ended in TurnEnding.
         _currentTurnState = null;
 
+        // CR 302.6, 606.3, 702.26d. What the player controls as the turn begins, phased out or not. It goes with
+        // the turn, not with its untap step: that can be skipped, and control gained during it comes too late.
+        var controlled = activePlayer.Zones.Battlefield.RetainedCardsView;
+        for (var i = 0; i < controlled.Count; i++)
+            if (controlled[i] is Permanent permanent) permanent.ResetTurnState();
 
         await RunBeginningPhaseAsync(activePlayer, turnNumber, ct);
         await RunRemainingPhasesAsync(activePlayer, PhaseStateType.PreCombatMain, ct);
@@ -548,30 +553,21 @@ public sealed class TurnDriver
     {
         // Beginning phase (CR 501-504: Untap, Upkeep, Draw).
         SetTurnState(PhaseStateType.TurnBeginning);
-        var extra = Majik.Core.Effects.UntapStepRestrictions.TakeAdditionalSteps(activePlayer);
-        List<Permanent>? lastUntapPermanents = null;
-        for (var step = 0; step <= extra; step++)
+        // CR 500.11, 702.26m. A skipped step doesn't begin, so nothing phases in or out in it.
+        if (!Majik.Core.Effects.UntapStepRestrictions.SkipStep(activePlayer))
         {
-            // CR 500.11, 702.26m. A skipped step doesn't begin or consume returns.
-            if (Majik.Core.Effects.UntapStepRestrictions.SkipStep(activePlayer)) continue;
-
             // CR 502.3-4, 611.2a. A restriction made during this step waits
             // for the next one, even if it precedes the untap action.
             var mark = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
             SetPhase(StepStateType.Untap);
+
+            // CR 502.1-3, in this order. A permanent that phases in is there for the day and night check and untaps.
             UntapPhasing.Apply(activePlayer, _players,
                 Majik.Core.Effects.UntapStepRestrictions.TakeDepartedReturnSeats(), _continuousEffects);
+            // CR 502.2, 732.2. By the spells the previous turn's active player cast. The first turn has no such player.
             CheckDayNightUntapTransition();
-            lastUntapPermanents = activePlayer.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
-            await UntapStep(activePlayer, lastUntapPermanents, mark, ct).ConfigureAwait(false);
+            await UntapStep(activePlayer, mark, ct).ConfigureAwait(false);
         }
-
-        // CR 302.6. Reset for the turn even if the untap step was skipped.
-        // Returned permanents have been continuously controlled while phased out.
-        IReadOnlyList<ICard> present = lastUntapPermanents is not null
-            ? lastUntapPermanents : activePlayer.Zones.Battlefield.CardsView;
-        for (var i = 0; i < present.Count; i++)
-            if (present[i] is Permanent permanent) permanent.ResetTurnState();
 
         await RunBeginningStepsAsync(activePlayer, turnNumber, StepStateType.Upkeep, ct);
     }
@@ -915,8 +911,9 @@ public sealed class TurnDriver
         _eventBus?.Publish(new Majik.Core.Events.PhaseStateChangedEvent(previous, turnState));
     }
 
-    private async Task UntapStep(Player active, IReadOnlyList<Permanent> permanents, long mark, CancellationToken ct)
+    private async Task UntapStep(Player active, long mark, CancellationToken ct)
     {
+        var permanents = active.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
         var step = Majik.Core.Effects.UntapStepRestrictions.DetermineUntapStep(active, mark);
 
         // CR 502.3. Determine which of the active player's permanents would untap

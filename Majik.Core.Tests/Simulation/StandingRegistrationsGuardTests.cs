@@ -121,7 +121,6 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         UntapStepRestrictions.MarkUntapsDuringOtherUntapSteps(stone, stone);
         UntapStepRestrictions.SkipNextUntapStepOf(bears, bob);
         UntapStepRestrictions.SkipNextStep(alice);
-        UntapStepRestrictions.AddStepAfterNextUntap(alice);
         UntapStepRestrictions.DepartedTurnPassed(bob);
         FlashGrantRegistry.AddGrant(stone, card => card.Owner == alice);
         IndestructibleGrantRegistry.AddGrant(stone, card => card == bears);

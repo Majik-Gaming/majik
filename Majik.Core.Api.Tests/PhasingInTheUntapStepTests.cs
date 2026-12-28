@@ -192,28 +192,102 @@ public sealed class PhasingInTheUntapStepTests(ITestOutputHelper output)
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task AWholeStepCanBeSkippedAndEachExtraStepRunsPhasing(int seats)
+    public async Task ASkippedUntapStepPhasesNothingInOrOut(int seats)
     {
         using var size = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame(alice: new(Deck: ["Plains", "Plains"]));
-        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        game.Services.Effects.Register(AbilityEffects.Grant(creature, UntapPhasing.Keyword));
-        PhaseGroups.Apply([creature], []);
+        using var game = new TestGame(alice: new(Deck: ["Plains", "Plains", "Plains"]));
+        var away = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var there = (Permanent)game.Enter(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(AbilityEffects.Grant(away, UntapPhasing.Keyword));
+        game.Services.Effects.Register(AbilityEffects.Grant(there, UntapPhasing.Keyword));
+        PhaseGroups.Apply([away], []);
         var steps = game.Record<StepStartedEvent>();
-        var arrivals = game.Record<PermanentPhasedInEvent>();
-        var departures = game.Record<PermanentPhasedOutEvent>();
+        // CR 614.10a: two effects skip two untap steps.
+        UntapStepRestrictions.SkipNextStep(game.Alice);
         UntapStepRestrictions.SkipNextStep(game.Alice);
 
+        for (var turn = 1; turn <= 2; turn++)
+        {
+            await game.RunTurnAsync(game.Alice, turn);
+            Assert.True(away.IsPhasedOut);
+            Assert.True(there.IsPresentOnBattlefield);
+            Assert.False(there.HasSummoningSickness);
+            Assert.DoesNotContain(steps, e => e.StepType == StepStateType.Untap);
+        }
+
+        await game.RunTurnAsync(game.Alice, 3);
+
+        Assert.Single(steps, e => e.StepType == StepStateType.Untap);
+        Assert.True(away.IsPresentOnBattlefield);
+        Assert.True(there.IsPhasedOut);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACreatureKeptThroughItsControllersTurnWhileAwayHasNoSummoningSickness(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]), bob: new(Deck: ["Island"]));
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.GainUntilEndOfTurn(creature, game.Bob));
+        PhaseGroups.Apply([creature], []);
+        game.Services.Effects.ExpireEndOfTurn();
+        Assert.True(creature.HasSummoningSickness);
         await game.RunTurnAsync(game.Alice, 1);
-        Assert.True(creature.IsPhasedOut);
-        Assert.DoesNotContain(steps, e => e.StepType == StepStateType.Untap);
-        UntapStepRestrictions.AddStepAfterNextUntap(game.Alice);
+
+        await game.RunTurnAsync(game.Bob);
+
+        // CR 302.6, 702.26d: Alice has controlled it since before her turn began.
+        Assert.True(creature.IsPresentOnBattlefield);
+        Assert.Same(game.Alice, creature.Controller);
+        Assert.False(creature.HasSummoningSickness);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ADayboundCreatureReturnsBeforeItBecomesNight(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]), bob: new(Deck: ["Island"]));
+        var creature = (Permanent)game.Enter(game.Alice, "Graveyard Trespasser");
+        PhaseGroups.Apply([creature], []);
+        await game.RunTurnAsync(game.Bob, 1);
+        Assert.True(game.Game.DayNight.IsDay);
+        var events = new List<string>();
+        game.Services.EventBus.Subscribe<PermanentPhasedInEvent>(_ => events.Add(game.Game.DayNight.IsDay ? "in by day" : "in by night"));
+        game.Services.EventBus.Subscribe<PermanentFaceChanged>(_ => events.Add("turned"));
+        game.Services.EventBus.Subscribe<StepStartedEvent>(e => { if (e.StepType == StepStateType.Upkeep) events.Add("upkeep"); });
+
         await game.RunTurnAsync(game.Alice);
 
-        Assert.True(creature.IsPhasedOut);
-        Assert.Equal(2, steps.Count(e => e.StepType == StepStateType.Untap));
-        Assert.Equal(creature, Assert.Single(Assert.Single(arrivals).Permanents));
-        Assert.Equal(creature, Assert.Single(Assert.Single(departures).Permanents));
+        Assert.Equal(["in by day", "turned", "upkeep"], events);
+        Assert.True(creature.MdfcState!.IsBackFace);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ADayboundCreatureThatMissedNightfallTurnsBeforeTheUpkeep(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]));
+        var creature = (Permanent)game.Enter(game.Alice, "Graveyard Trespasser");
+        PhaseGroups.Apply([creature], []);
+        game.Game.DayNight.BecomeNight();
+        Assert.False(creature.MdfcState!.IsBackFace);
+        bool? turnedAtUpkeep = null;
+        game.Services.EventBus.Subscribe<StepStartedEvent>(e =>
+        {
+            if (e.StepType == StepStateType.Upkeep) turnedAtUpkeep = creature.MdfcState.IsBackFace;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        // CR 702.145c: at once, not as a state-based action.
+        Assert.True(turnedAtUpkeep);
+        Assert.Equal(1, creature.MdfcState.TransformCount);
     }
 
     [Theory]

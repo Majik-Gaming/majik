@@ -53,6 +53,9 @@ internal static class UntapPhasing
 
         if (outgoing is not null || incoming is not null)
             PhaseGroups.Apply((IReadOnlyList<Permanent>?)outgoing ?? [], (IReadOnlyList<Permanent>?)incoming ?? []);
+        // CR 702.145c,f. It may have become day or night meanwhile. The wrong face turns at once, not with the
+        // next state-based actions: those come after the upkeep's abilities have triggered.
+        if (incoming is not null && active.Game is { } game) Keywords.DayboundNightbound.Reconcile(game);
         return inspected;
     }
 
