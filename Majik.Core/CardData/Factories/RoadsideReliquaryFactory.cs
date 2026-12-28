@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 701.16), then the two "if you control" clauses are evaluated
 ///   INDEPENDENTLY against the controller's battlefield (CR 121.1): one draw
 ///   per clause whose condition holds. Each draw routes through
-///   <see cref="Fx.DrawCards"/>, so an empty library marks the SBA loss flag
+///   <see cref="Fx.DrawCardsAsync"/>, so an empty library marks the SBA loss flag
 ///   (CR 704.5b) instead of throwing.
 ///
 /// ## Rules notes
@@ -109,10 +109,10 @@ public static class RoadsideReliquaryFactory
                 var battlefield = controller.Zones.Battlefield.GetCards().ToList();
 
                 if (battlefield.Any(c => CurrentCharacteristics.HasType(c, CardType.Artifact)))
-                    Fx.DrawCards(controller, 1);
+                    await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
 
                 if (battlefield.Any(c => CurrentCharacteristics.HasType(c, CardType.Enchantment)))
-                    Fx.DrawCards(controller, 1);
+                    await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         var drawAbility = new ActivatedAbility(

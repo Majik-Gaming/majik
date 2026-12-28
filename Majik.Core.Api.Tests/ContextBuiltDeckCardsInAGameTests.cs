@@ -632,7 +632,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         using (fork.Game.EnterScope())
         {
             var alice = fork.State.PlayerFor(game.Alice);
-            Fx.DrawCards(alice, 1);
+            Fx.DrawCardsForTests(alice, 1);
             alice.Zones.Hand.Count.Should().Be(2);
         }
     }
@@ -649,7 +649,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
             var alice = fork.State.PlayerFor(game.Alice);
             fork.Game.Services.Zones.MoveCard(fork.State.CardMap[riddler.InstanceId],
                 ZoneType.Hand, ZoneType.Battlefield, alice);
-            Fx.DrawCards(alice, 1);
+            Fx.DrawCardsForTests(alice, 1);
             alice.Zones.Hand.Count.Should().Be(2);
         }
     }

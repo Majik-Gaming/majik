@@ -144,7 +144,7 @@ public static partial class SagaBinder
                 FableCreateGoblinToken(controller, ResolvingGame.Zones(rc, zones), ResolvingGame.Triggers(rc, triggers));
                 break;
             case 2:
-                await FableRummageAsync(controller, rummageChoice).ConfigureAwait(false);
+                await FableRummageAsync(controller, rummageChoice, rc).ConfigureAwait(false);
                 break;
             case 3:
                 await ReturnTransformed.ExileThenReturnAsync(rc, perm, zones, controller).ConfigureAwait(false);
@@ -215,7 +215,7 @@ public static partial class SagaBinder
     /// opt-out).</item>
     /// </list>
     /// </summary>
-    private static async ValueTask FableRummageAsync(Player player, Func<int>? rummageChoice)
+    private static async ValueTask FableRummageAsync(Player player, Func<int>? rummageChoice, ResolutionContext rc)
     {
         // Explicit count override (tests / bespoke wiring) — discard the front
         // N and draw N. Preserves the established count-based contract.
@@ -224,7 +224,9 @@ public static partial class SagaBinder
             var handCount = player.Zones.Hand.GetCards().Count();
             var n = Math.Clamp(rummageChoice.Invoke(), 0, Math.Min(2, handCount));
             if (n <= 0) return; // "you may" opt-out — discard 0, draw 0.
-            DiscardFrontAndDraw(player, count: n);
+            var cards = player.Zones.Hand.GetCards().Take(n).ToList();
+            var count = DiscardChoice.Together(cards);
+            await Fx.DrawCardsAsync(player, count, rc).ConfigureAwait(false);
             return;
         }
 
@@ -245,7 +247,7 @@ public static partial class SagaBinder
             discarded++;
         }
 
-        DrawCards(player, discarded);
+        await Fx.DrawCardsAsync(player, discarded, rc).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -262,20 +264,6 @@ public static partial class SagaBinder
             player, new DecisionContext(reason) { Intent = intent }, options, Optional: true))
             .ConfigureAwait(false);
     }
-
-    /// <summary>CR 701.7 — discard the front <paramref name="count"/> cards of
-    /// <paramref name="player"/>'s hand and draw the same number (the
-    /// count-override path; deterministic per-card selection).</summary>
-    private static void DiscardFrontAndDraw(Player player, int count)
-    {
-        var hand = player.Zones.Hand.GetCards().Take(count).ToList();
-        DrawCards(player, Majik.Core.Primitives.DiscardChoice.Together(hand));
-    }
-
-    /// <summary>Draw <paramref name="count"/> cards through the draw primitive:
-    /// replacements apply and an empty library flags the player (CR 704.5b).</summary>
-    private static void DrawCards(Player player, int count) => Fx.DrawCards(player, count);
-
 
     /// <summary>
     /// The Legend of Roku (TLA, {2}{R}{R}) // Avatar Roku.

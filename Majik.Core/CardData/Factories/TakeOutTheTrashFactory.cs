@@ -172,7 +172,7 @@ public static class TakeOutTheTrashFactory
 
         // "If you do, draw a card." A single top-of-library draw; an empty
         // library flags the player for SBA loss (CR 704.5b). Routed through
-        // Fx.DrawCards so replacement effects + draw intents fire.
-        Fx.DrawCards(controller, 1);
+        // Fx.DrawCardsAsync so replacement effects + draw intents fire.
+        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
     }
 }

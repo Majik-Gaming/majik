@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Relationship to its analogues
 /// - The Gift clause ("Gift a card" → recipient draws a card) is identical
 ///   to <see cref="LongRiversPullFactory"/> — the recipient draws one card
-///   (<see cref="Fx.DrawCards"/>) and the printed body upgrades when the
+///   (<see cref="Fx.DrawCardsAsync"/>) and the printed body upgrades when the
 ///   promise is made. Wildfire Howl is therefore the second "Gift a card"
 ///   (draw-a-card) implementor and reuses the shared
 ///   <see cref="Majik.Core.Spells.IGiftClause"/> cast-time delivery contract.
@@ -279,18 +279,6 @@ public static class WildfireHowlFactory
     }
 
     /// <summary>
-    /// CR 701.59 Gift delivery — the recipient draws a card ("Gift a card").
-    /// Routed through <see cref="Fx.DrawCards"/> so the engine's
-    /// draw-replacement bus (CR 614) + draw triggers see the gift draw.
-    /// Shared shape with <see cref="LongRiversPullFactory.DeliverCardGift"/>.
-    /// </summary>
-    public static void DeliverCardGift(Player recipient)
-    {
-        ArgumentNullException.ThrowIfNull(recipient);
-        Fx.DrawCards(recipient, 1);
-    }
-
-    /// <summary>
     /// Concrete card class for Wildfire Howl. Subclasses
     /// <see cref="Sorcery"/> and implements
     /// <see cref="Majik.Core.Spells.IGiftClause"/> so
@@ -299,7 +287,7 @@ public static class WildfireHowlFactory
     /// adjacent to the printed-effect implementation (mirrors
     /// <see cref="LongRiversPullFactory.LongRiversPullCard"/>).
     /// </summary>
-    public sealed class WildfireHowlCard : Sorcery, IGiftClause
+    public sealed class WildfireHowlCard : Sorcery, ICardDrawGiftClause
     {
         public WildfireHowlCard(string name, string manaCost) : base(name, manaCost) { }
 
@@ -312,11 +300,5 @@ public static class WildfireHowlFactory
         /// <inheritdoc />
         public string Description => GiftDescription;
 
-        /// <inheritdoc />
-        public void DeliverTo(Player recipient, Majik.Core.Spells.Spell spell)
-        {
-            ArgumentNullException.ThrowIfNull(recipient);
-            DeliverCardGift(recipient);
-        }
     }
 }

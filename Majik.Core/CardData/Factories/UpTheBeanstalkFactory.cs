@@ -86,10 +86,9 @@ public static class UpTheBeanstalkFactory
         // Shared draw-a-card effect (top of controller's library → hand).
         // Matches the inline pattern in SpreadingSeasFactory. CR 121.
         // ----------------------------------------------------------------
-        ValueTask DrawOne(ResolutionContext ctx)
+        async ValueTask DrawOne(ResolutionContext ctx)
         {
-            Fx.DrawCards(ctx.YouOf(owner), 1);
-            return ValueTask.CompletedTask;
+            await Fx.DrawCardsAsync(ctx.YouOf(owner), 1, ctx).ConfigureAwait(false);
         }
 
         // Trigger 1: "When Up the Beanstalk enters, draw a card." (CR 603.6a)

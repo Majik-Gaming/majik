@@ -1,0 +1,25 @@
+using Majik.Core.Abilities;
+using Majik.Core.Primitives;
+
+class DrawShapes
+{
+    Effect Make(object player) => new Effect("draw then check", async rc =>
+    {
+        await ValueTask.CompletedTask.ConfigureAwait(false);
+        var drawn = await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
+        Console.WriteLine(drawn);
+    });
+
+    Effect MakeSync(object player) => new Effect("draw twice", async rc =>
+    {
+        await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
+        await DrawAgainAsync(player, rc).ConfigureAwait(false);
+        Console.WriteLine("done");
+    });
+
+    Effect MakeLegacy(object player) => new Effect("draw", async rc => await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false));
+
+    Effect DiscardedParameter(object player) => new Effect("draw", async rc => await Fx.DrawCardsAsync(player, count: 2, ctx: rc).ConfigureAwait(false));
+
+    private static async ValueTask DrawAgainAsync(object player, ResolutionContext rc) => await Fx.DrawCardsAsync(player, 2, rc).ConfigureAwait(false);
+}

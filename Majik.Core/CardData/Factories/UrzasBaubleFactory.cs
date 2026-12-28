@@ -146,9 +146,9 @@ public static class UrzasBaubleFactory
                 var activatedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
                 var drawEffect = new Effect(
                     $"{CardName}: draw a card (delayed upkeep)",
-                    () =>
+                    async resolving =>
                     {
-                        Fx.DrawCards(owner, 1);
+                        await Fx.DrawCardsAsync(owner, 1, resolving).ConfigureAwait(false);
                     });
 
                 var delayed = new DelayedTriggeredAbility(

@@ -26,7 +26,7 @@ public abstract partial record EffectDef
     {
         internal override ValueTask Resolve(EffectContext context) =>
             context.Source is { } self
-                ? Fx.ConniveAsync(self, self.ObjectMeant(context.Resolution.SourceObject), Amount)
+                ? Fx.ConniveAsync(self, self.ObjectMeant(context.Resolution.SourceObject), Amount, context.Resolution)
                 : ValueTask.CompletedTask;
     }
 

@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///      (CR 119 / CR 120.3).
 ///   2. CR 608.2 conditional — only if the caster has cast another spell this
 ///      turn (tally &gt;= 2), the caster draws a card (CR 120.2) via
-///      <see cref="Fx.DrawCards(Player, int)"/>.
+///      <see cref="Fx.DrawCardsAsync"/>.
 /// </summary>
 [CardName("Slick Sequence")]
 public static class SlickSequenceFactory
@@ -109,7 +109,7 @@ public static class SlickSequenceFactory
                 var target = resolver(chosen.Targets[0][0]);
                 return new IEffect[]
                 {
-                    Fx.Inline("Slick Sequence: 2 damage to any target, draw a card if you've cast another spell this turn", ctx =>
+                    Fx.Inline("Slick Sequence: 2 damage to any target, draw a card if you've cast another spell this turn", async ctx =>
                     {
                         // CR 120.3 / CR 608.2e step 1 — deal 2 damage.
                         Fx.DealDamageAny(target, Damage);
@@ -124,10 +124,8 @@ public static class SlickSequenceFactory
                         if (spellsCast >= AnotherSpellThreshold)
                         {
                             // CR 120.2 — caster draws one card.
-                            Fx.DrawCards(caster, DrawCount);
+                            await Fx.DrawCardsAsync(caster, DrawCount, ctx).ConfigureAwait(false);
                         }
-
-                        return ValueTask.CompletedTask;
                     }),
                 };
             });

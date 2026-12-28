@@ -62,7 +62,7 @@ public sealed partial class PlayerDrawTriggerRulesTests
     private static void Draw(TestGame game, Player player, int count)
     {
         using var scope = game.Game.EnterScope();
-        Fx.DrawCards(player, count);
+        Fx.DrawCardsForTests(player, count);
     }
 
     [Theory]
@@ -293,7 +293,7 @@ public sealed partial class PlayerDrawTriggerRulesTests
         using (game.Game.EnterScope())
         using (game.Services.Effects.ChangeTogether())
         {
-            Fx.DrawCards(game.Alice, 3);
+            Fx.DrawCardsForTests(game.Alice, 3);
             game.Services.Triggers.PendingCount.Should().Be(0, "matching waits for the change to end");
         }
         await game.ResolveAsync();

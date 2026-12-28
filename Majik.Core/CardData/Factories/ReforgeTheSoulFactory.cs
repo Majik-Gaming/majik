@@ -95,7 +95,7 @@ public static class ReforgeTheSoulFactory
 
         return new IEffect[]
         {
-            new Effect("Reforge the Soul: each player discards their hand, then draws seven cards.", () =>
+            new Effect("Reforge the Soul: each player discards their hand, then draws seven cards.", async rc =>
             {
                 // ----------------------------------------------------------
                 // CR 701.16 — "Each player discards their hand."
@@ -116,7 +116,7 @@ public static class ReforgeTheSoulFactory
                 // ----------------------------------------------------------
                 foreach (var pl in ApnapOrdering.PlayersThisTurn(allPlayers))
                 {
-                    Fx.DrawCards(pl, DrawCount);
+                    await Fx.DrawCardsAsync(pl, DrawCount, rc).ConfigureAwait(false);
                 }
             }),
         };

@@ -21,7 +21,7 @@ public sealed class ReleasedBatch3ThreeSeatTests
     private static void Draw(TestGame game, Player player, int count)
     {
         using var scope = game.Game.EnterScope();
-        Fx.DrawCards(player, count);
+        Fx.DrawCardsForTests(player, count);
     }
 
     [Fact]

@@ -1070,15 +1070,14 @@ public static class LandActivatedAbilityBinder
         var effect = new Effect(
             $"{land.Name}: draw {n} card(s)" +
             (lifeLossEqualHand ? ", then lose life equal to cards in hand" : ""),
-            rc =>
+            async rc =>
             {
                 var ctrl = rc.You(land);
-                Fx.DrawCards(ctrl, n);
+                await Fx.DrawCardsAsync(ctrl, n, rc).ConfigureAwait(false);
                 if (lifeLossEqualHand)
                 {
                     Fx.LoseLife(ctrl, ctrl.Zones.Hand.GetCards().Count());
                 }
-                return ValueTask.CompletedTask;
             });
 
         land.AddAbility(new ActivatedAbility(

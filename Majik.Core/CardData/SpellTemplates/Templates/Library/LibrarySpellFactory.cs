@@ -278,15 +278,4 @@ internal static class LibrarySpellFactory
             if (restDestination != ZoneType.Graveyard)
                 Majik.Core.Zones.LibraryBottom.PutInRandomOrder(you, library.Skip(kept), showing);
         }) });
-
-    // ---------- Primitives ----------
-
-    // CR 121.1 — route the shared "draw N" cantrip tail through the centralised
-    // Fx.DrawCards primitive (cantrip-factory-harvest pay-down). Fx.DrawCards
-    // applies the CR 614 draw-replacement bus per draw AND flags the
-    // draw-from-empty state-based loss (CR 120.3 / 704.5b) on a draw past an
-    // empty library — both of which the prior hand-rolled loop skipped.
-    private static void DrawCards_(Player player, int n)
-        => Majik.Core.Primitives.Fx.DrawCards(player, n);
-
 }

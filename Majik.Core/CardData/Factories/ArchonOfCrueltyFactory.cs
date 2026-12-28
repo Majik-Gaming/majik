@@ -185,7 +185,7 @@ public static class ArchonOfCrueltyFactory
         Fx.LoseLife(opponent, LifeSwing);
 
         // Step 4: controller draws 1 card (CR 120.1).
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
 
         // Step 5: controller gains 3 life (CR 119.3).
         Fx.GainLife(controller, LifeSwing);

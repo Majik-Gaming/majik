@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="SacrificeCreatureOrDiscardCardAdditionalCost"/> (Bone Shards),
 /// re-pointed at artifacts via
 /// <see cref="SacrificeAnArtifactOrDiscardCardAdditionalCost"/>, and the
-/// draw uses <see cref="Fx.DrawCards"/>. No new engine mechanic is required.
+/// draw uses <see cref="Fx.DrawCardsAsync"/>. No new engine mechanic is required.
 ///
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {1}{R}, red. Card shape comes from the
@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   NEITHER mode is payable (CR 601.2g — additional cost that can't be
 ///   paid → cast is illegal). Same posture as <see cref="BoneShardsFactory"/>.
 /// - <b>Resolve (CR 121.1)</b>: the caster draws two cards via
-///   <see cref="Fx.DrawCards"/>. Each draw routes through the replacement
+///   <see cref="Fx.DrawCardsAsync"/>. Each draw routes through the replacement
 ///   bus (Dredge etc.) and an empty library stamps the SBA loss flag
 ///   (CR 704.5b) without throwing. No targets — the spell resolves entirely
 ///   on the caster.
@@ -111,11 +111,11 @@ public static class DemandAnswersFactory
         {
             new Effect(
                 $"{CardName}: draw two cards.",
-                () =>
+                async rc =>
                 {
                     // CR 121.1 — draw 2. Replacement bus per-draw; empty
                     // library stamps the SBA loss flag (CR 704.5b).
-                    Fx.DrawCards(caster, DrawAmount);
+                    await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
                 }),
         };
     }

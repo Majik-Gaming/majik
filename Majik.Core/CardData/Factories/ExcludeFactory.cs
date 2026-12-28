@@ -86,7 +86,7 @@ public static class ExcludeFactory
                 var resolved = targetResolver(raw);
                 return new IEffect[]
                 {
-                    new Effect("Exclude — counter target creature spell; draw a card", () =>
+                    new Effect("Exclude — counter target creature spell; draw a card", async rc =>
                     {
                         if (stack == null || resolved is not ISpell spell) return;
 
@@ -102,7 +102,7 @@ public static class ExcludeFactory
 
                         // CR 121.1 — "Draw a card." Top-of-library move.
                         // Empty library flags the SBA-driven loss (CR 704.5b).
-                        Fx.DrawCards(caster, 1);
+                        await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
                     }),
                 };
             });

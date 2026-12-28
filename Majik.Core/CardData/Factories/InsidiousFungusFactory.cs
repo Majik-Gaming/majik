@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///     "target enchantment".
 ///   - <b>Mode C — Draw a card, then you may put a land from hand onto the
 ///     battlefield tapped</b>: no target. Draws one card (CR 121.1) via
-///     <see cref="Fx.DrawCards"/> (per-draw replacement bus; empty library
+///     <see cref="Fx.DrawCardsAsync"/> (per-draw replacement bus; empty library
 ///     stamps the SBA loss flag — CR 704.5b), then runs the optional
 ///     "you may put a land card from your hand onto the battlefield tapped"
 ///     rider (CR 305.9 / 113.6c — putting a land onto the battlefield is NOT
@@ -180,7 +180,7 @@ public static class InsidiousFungusFactory
 
                 // CR 121.1 — draw one. Per-draw replacement bus; empty library
                 // stamps the SBA loss flag (CR 704.5b).
-                Fx.DrawCards(controller, DrawAmount);
+                await Fx.DrawCardsAsync(controller, DrawAmount, ctx).ConfigureAwait(false);
 
                 // "Then you may put a land card from your hand onto the
                 // battlefield tapped." CR 305.9 / 113.6c — this is NOT a land

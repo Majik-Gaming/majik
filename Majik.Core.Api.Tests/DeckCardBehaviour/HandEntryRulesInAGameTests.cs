@@ -195,7 +195,7 @@ public sealed class HandEntryRulesInAGameTests
         void Draw(Player player, int count)
         {
             using var scope = game.Game.EnterScope();
-            Fx.DrawCards(player, count);
+            Fx.DrawCardsForTests(player, count);
         }
 
         Draw(game.Bob, 2);

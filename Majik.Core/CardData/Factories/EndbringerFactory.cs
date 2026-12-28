@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>[ManaCostCost("{C}{C}"), AdditionalCost.Tap(self)]</c>, no target.
 ///   Resolution draws one card for the ability's controller
 ///   (<see cref="ResolutionContext.Controller"/>) through
-///   <see cref="Fx.DrawCards"/> so future
+///   <see cref="Fx.DrawCardsAsync"/> so future
 ///   <see cref="Majik.Core.Events.DrawCardIntent"/> replacements (Dredge,
 ///   etc.) participate.
 ///
@@ -170,11 +170,10 @@ public static class EndbringerFactory
 
         var drawEffect = new Effect(
             $"{CardName}: draw a card",
-            ctx =>
+            async ctx =>
             {
                 var drawer = ctx.Controller ?? owner;
-                Fx.DrawCards(drawer, 1);
-                return ValueTask.CompletedTask;
+                await Fx.DrawCardsAsync(drawer, 1, ctx).ConfigureAwait(false);
             });
 
         card.AddAbility(new ActivatedAbility(

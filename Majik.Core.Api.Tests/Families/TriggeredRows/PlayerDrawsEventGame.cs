@@ -52,6 +52,6 @@ internal sealed class PlayerDrawsEventGame : TriggerEventGame
     private static void Draw(TestGame game, Player player, int count)
     {
         using var scope = game.Game.EnterScope();
-        Assert.Equal(count, Fx.DrawCards(player, count).Count);
+        Assert.Equal(count, Fx.DrawCardsForTests(player, count).Count);
     }
 }

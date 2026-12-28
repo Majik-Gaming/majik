@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// byte-identical: agent scry/surveil decisions flow through the shared
 /// <see cref="Majik.Core.Players.Agents.AgentRegistry"/> seam, and an
 /// empty-library draw flags the draw-from-empty state-based loss (CR 120.3 /
-/// 704.5b) via <see cref="Majik.Core.Primitives.Fx.DrawCards"/> inside the
+/// 704.5b) via <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/> inside the
 /// <c>draw_card</c> verb.
 /// </para>
 /// </summary>

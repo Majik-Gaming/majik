@@ -104,7 +104,7 @@ public static class ElectrolyzeFactory
 
                 return new IEffect[]
                 {
-                    Fx.Inline("Electrolyze: divide 2 damage among up to two targets, then draw a card", () =>
+                    Fx.Inline("Electrolyze: divide 2 damage among up to two targets, then draw a card", async rc =>
                     {
                         // Resolve chosen tokens, dropping illegal-at-resolution
                         // picks (CR 608.2b).
@@ -138,7 +138,7 @@ public static class ElectrolyzeFactory
                         // CR 121.1 — top-of-library draw. Empty library flags
                         // the player for the SBA loss check (CR 704.5b),
                         // mirroring IzzetCharmFactory.
-                        Fx.DrawCards(caster, 1);
+                        await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
                     }),
                 };
             });

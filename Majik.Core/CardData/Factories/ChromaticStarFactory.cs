@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Graveyard self-move; <c>OnDies</c> is permanent-agnostic despite the
 ///   creature-flavoured name). The ability triggers from the battlefield immediately before the move (CR 603.10a).
 ///   Mirrors <see cref="WurmcoilEngineFactory"/>'s dies-trigger wiring.
-///   Resolves to <see cref="Fx.DrawCards"/>(controller, 1) — controller
+///   Resolves to <see cref="Fx.DrawCardsAsync"/>(controller, 1) — controller
 ///   resolved at trigger creation time (no later control-change vector
 ///   for an already-sacrificed artifact, so the owner-controller pair is
 ///   stable).
@@ -112,9 +112,9 @@ public static class ChromaticStarFactory
         // Graveyard for the source card). The ability triggers from the battlefield immediately before the move (CR 603.10a).
         // ----------------------------------------------------------------
         // CR 603.10a, 109.5 — "you" is the controller it had as it left.
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             "Chromatic Star: draw a card on LTB battlefield->graveyard",
-            rc => Fx.DrawCards(rc.You(abilitySource), 1));
+            async rc => await Fx.DrawCardsAsync(rc.You(abilitySource), 1, rc).ConfigureAwait(false));
 
         var ltbTrigger = new TriggeredAbility(
             source: star,

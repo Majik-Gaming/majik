@@ -80,7 +80,7 @@ public static class ManamorphoseFactory
         ArgumentNullException.ThrowIfNull(caster);
         return new IEffect[]
         {
-            Effect.WithContext("Manamorphose: add two mana in any combination, then draw a card.", rc =>
+            new Effect("Manamorphose: add two mana in any combination, then draw a card.", async rc =>
             {
                 // ----------------------------------------------------------
                 // CR 106.1 — "Add two mana in any combination of colors."
@@ -125,7 +125,7 @@ public static class ManamorphoseFactory
                 // empty library flags the player for the SBA-driven loss
                 // (CR 704.5b) via MarkTriedToDrawFromEmptyLibrary.
                 // ----------------------------------------------------------
-                Fx.DrawCards(caster, 1);
+                await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
             }),
         };
     }

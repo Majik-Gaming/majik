@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///   cards in your hand plus one." The hand count is sampled at resolution
 ///   (CR 608.2 — instructions use the game state when the spell began
 ///   resolving) and <c>count + 1</c> cards are drawn through
-///   <see cref="Fx.DrawCards"/> so the replacement bus gets a shot per draw
+///   <see cref="Fx.DrawCardsAsync"/> so the replacement bus gets a shot per draw
 ///   and the empty-library SBA flag (CR 704.5c) is stamped if the library
 ///   runs out.
 ///
@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   with the same JSON-identity + MdfcState shape (this factory mirrors its
 ///   structure, swapping the X-spell graveyard return for the draw clause).
 /// - <see cref="ReadTheBonesFactory"/> / <see cref="VisionsOfBeyondFactory"/>
-///   — <see cref="Fx.DrawCards"/>-routed draw bodies.
+///   — <see cref="Fx.DrawCardsAsync"/>-routed draw bodies.
 /// </summary>
 [CardName("Sea Gate Restoration")]
 public static class SeaGateRestorationFactory
@@ -133,16 +133,16 @@ public static class SeaGateRestorationFactory
         {
             Fx.Inline(
                 $"{CardName}: draw (cards in hand + 1) cards.",
-                () =>
+                async rc =>
                 {
                     // CR 608.2 — sample the hand size at resolution.
                     var handCount = caster.Zones.Hand.GetCards().Count();
 
                     // CR 121.1 — draw (hand size + 1). Routed through
-                    // Fx.DrawCards so the replacement bus gets a shot per
+                    // Fx.DrawCardsAsync so the replacement bus gets a shot per
                     // draw and an empty library stamps the draw-from-empty
                     // SBA flag (CR 704.5c).
-                    Fx.DrawCards(caster, handCount + 1);
+                    await Fx.DrawCardsAsync(caster, handCount + 1, rc).ConfigureAwait(false);
 
                     // CR 402.2 — "You have no maximum hand size for the
                     // rest of the game."

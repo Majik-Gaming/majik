@@ -12,7 +12,7 @@ namespace Majik.Codemod;
 /// <item><c>_stubs.cs.fixture</c> the types the cases bind against (the engine's names, no engine);</item>
 /// <item><c>&lt;case&gt;.before.cs.fixture</c> and <c>&lt;case&gt;.after.cs.fixture</c> the source and what the rewrite must make of it
 /// (the same text when the case is one it must leave);</item>
-/// <item><c>&lt;case&gt;.skips.txt</c> one line per site it must report as skipped: a part of the reason.</item>
+/// <item><c>&lt;case&gt;.skips.txt</c> one line per site left or not understood: a part of the reason.</item>
 /// </list>
 /// Each case is run twice, as written and with CRLF line endings and a byte order mark, and a second
 /// run over the result must change nothing. A rewrite needs at least one case that changes and one that skips.
@@ -132,7 +132,8 @@ public static class SelfTest
         if (dry.Rewritten != report.Rewritten) problems.Add($"a dry run found {dry.Rewritten} rewrites, the run {report.Rewritten}");
         if ((before != after) != (report.Rewritten > 0)) problems.Add($"{report.Rewritten} site(s) rewritten, but the fixture {(before != after ? "changes" : "does not change")}");
 
-        var notes = report.Sites.Where(s => s.Outcome == SiteOutcome.Skipped).Select(s => s.Note).ToList();
+        var notes = report.Sites.Where(s => s.Outcome != SiteOutcome.Rewritten)
+            .Select(s => s.Outcome == SiteOutcome.Unrecognized ? "not understood: " + s.Note : s.Note).ToList();
         if (notes.Count != skips.Count) problems.Add($"{notes.Count} site(s) skipped ({string.Join(" | ", notes)}), the fixture lists {skips.Count}");
         else
             for (var i = 0; i < skips.Count; i++)

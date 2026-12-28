@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Zones.ZoneService"/> stamps <c>card.Zone =
 ///   Graveyard</c> before publishing the <c>CardMovedEvent</c> (mirrors Aven
 ///   Fisher / Stitcher's Supplier). Draw routed through
-///   <see cref="Fx.DrawCards"/> so draw-replacement + empty-library SBA loss
+///   <see cref="Fx.DrawCardsAsync"/> so draw-replacement + empty-library SBA loss
 ///   fire per CR 121.1 / CR 704.5c.
 ///
 /// ## Deferred (v1)
@@ -121,13 +121,13 @@ public static class SolemnSimulacrumFactory
         //   "When this creature dies, you may draw a card."
         // The ability triggers from the battlefield immediately before the move (CR 603.10a). "You may" auto-accepts in v1.
         // ----------------------------------------------------------------
-        var diesEffect = Effect.WithContext(
+        var diesEffect = new Effect(
             $"{CardName} dies: draw a card (you may — v1 auto-accepts)",
-            ctx =>
+            async ctx =>
             {
                 // CR 109.5, 603.3a, 603.10a — the controller the card had as it died.
                 var controller = ctx.You(abilitySource);
-                Fx.DrawCards(controller, 1); // CR 121.1
+                await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false); // CR 121.1
             });
 
         var diesTrigger = new TriggeredAbility(

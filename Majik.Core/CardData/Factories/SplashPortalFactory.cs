@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   test and the draw does NOT fire. The subtype is read off the creature's
 ///   live characteristics (<see cref="Card.HasSubtype"/>); a flickered card
 ///   keeps its printed creature types, so the post-return object answers the
-///   check correctly. Draw routes through <see cref="Fx.DrawCards"/> (CR 121.1
+///   check correctly. Draw routes through <see cref="Fx.DrawCardsAsync"/> (CR 121.1
 ///   — empty library stamps the CR 704.5b loss flag without throwing).
 ///
 /// ## Deferred (v1 gaps)
@@ -166,7 +166,7 @@ public static class SplashPortalFactory
                             // the post-return object answers correctly.
                             if (DrawSubtypes.Any(candidateType => CurrentCharacteristics.HasSubtype(target, candidateType)))
                             {
-                                Fx.DrawCards(caster, 1);
+                                await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
                             }
                         }),
                 };

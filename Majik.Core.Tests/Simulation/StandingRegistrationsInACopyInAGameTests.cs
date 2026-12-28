@@ -148,7 +148,7 @@ public sealed class StandingRegistrationsInACopyInAGameTests
         if (entersInTheCopy) await copy.MoveAsync(copy.Of(riddler), ZoneType.Battlefield);
 
         using var scope = copy.Game.EnterScope();
-        var drawn = Fx.DrawCards(copy.Of(Alice), 1);
+        var drawn = Fx.DrawCardsForTests(copy.Of(Alice), 1);
 
         drawn.Should().HaveCount(2);
     }
@@ -363,7 +363,7 @@ public sealed class StandingRegistrationsInACopyInAGameTests
         using var scope = copy.Game.EnterScope();
         var player = copy.Of(live);
         var library = player.Zones.Library.GetCards().Count();
-        Fx.DrawCards(player, library);
-        Fx.DrawCards(player, 1);
+        Fx.DrawCardsForTests(player, library);
+        Fx.DrawCardsForTests(player, 1);
     }
 }

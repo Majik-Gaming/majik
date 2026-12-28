@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   discarded a card during this resolution (a non-empty hand at the moment
 ///   they were iterated) — a controller with an empty hand discards nothing
 ///   and therefore does NOT draw. The draw routes through
-///   <see cref="Fx.DrawCards"/> (CR 120 / 614 — replacement-aware).
+///   <see cref="Fx.DrawCardsAsync"/> (CR 120 / 614 — replacement-aware).
 ///
 /// ## Sequencing (CR 608.2 / APNAP 101.4)
 /// Each player chooses a card in APNAP order (CR 101.4,
@@ -161,7 +161,7 @@ public static class FanaticOfTheHarrowingFactory
         // replacement-aware (CR 120 / 614) via Fx.DrawCards.
         if (controllerDiscarded)
         {
-            Fx.DrawCards(controller, 1);
+            await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
         }
     }
 }

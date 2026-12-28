@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Triggers.OnAttackSelf"/> (same dual-trigger shape as
 ///   <see cref="OverlordOfTheBalemurkFactory"/>'s "enters or attacks"). On
 ///   resolution: draw two cards (CR 120), then discard a card (CR 701.16),
-///   via <see cref="Fx.DrawCards"/> + <see cref="DiscardChoice"/>. The
+///   via <see cref="Fx.DrawCardsAsync"/> + <see cref="DiscardChoice"/>. The
 ///   controller chooses the discard (CR 701.9a).
 ///
 /// ## Impending — modelled as a marker keyword (deferred mechanic)
@@ -119,7 +119,7 @@ public static class OverlordOfTheFloodpitsFactory
             new Effect(label, async rc =>
             {
                 var you = rc.You(abilitySource);
-                Fx.DrawCards(you, DrawCount);
+                await Fx.DrawCardsAsync(you, DrawCount, rc).ConfigureAwait(false);
                 await DiscardChoice.DiscardAsync(rc, you, DiscardCount).ConfigureAwait(false);
             });
 

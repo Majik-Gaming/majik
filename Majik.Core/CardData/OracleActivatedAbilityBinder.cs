@@ -214,7 +214,7 @@ namespace Majik.Core.CardData;
 ///   <item><b>Draw-a-card</b> —
 ///     <c>"{cost}: Draw a card."</c> / <c>"Draw N cards."</c> Rebuilt as a
 ///     no-target <see cref="ActivatedAbility"/> whose resolution draws for the
-///     BEARER's CONTROLLER via <see cref="Majik.Core.Primitives.Fx.DrawCards"/>
+///     BEARER's CONTROLLER via <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/>
 ///     (CR 121.1 / 613.1f) — the soundest re-home of all the non-mana shapes
 ///     because a draw has NO "this creature" / source reference (the controller
 ///     draws from their own library, never the exiled card). Count "a"/"one" ⇒
@@ -228,7 +228,7 @@ namespace Majik.Core.CardData;
 ///     charge-counter draw). Rebuilt with a 1..1 target-player
 ///     <see cref="TargetRequest"/>; resolution reads the chosen player off
 ///     <see cref="ActivatedAbility.ChosenTargets"/> and draws via
-///     <see cref="Majik.Core.Primitives.Fx.DrawCards"/> (CR 121 / 613.1f) — the
+///     <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/> (CR 121 / 613.1f) — the
 ///     chosen player draws from THEIR OWN library, so the BEARER is only the
 ///     source / cost-payer, exactly the way the pinger's "target player" leg
 ///     routes a chosen-player effect. Count parsed like draw-a-card; an
@@ -880,7 +880,7 @@ public static class OracleActivatedAbilityBinder
     // player draws from THEIR OWN library, never the exiled imprinted card — so
     // the BEARER is only the source / cost-payer (its own {T}/mana cost). Rebuilt
     // with a 1..1 target-player TargetRequest and resolution through
-    // Fx.DrawCards on the CHOSEN player (read off ChosenTargets), exactly the way
+    // Fx.DrawCardsAsync on the CHOSEN player (read off ChosenTargets), exactly the way
     // PingerRegex's "target player" leg routes a chosen-player effect. The count
     // is "a"/"one" ⇒ 1, a spelled-out "two"/"three", or a bare digit (reusing
     // DrawCountWords); an unrecognised count word is skipped as unsound. Group 1 =
@@ -2034,7 +2034,7 @@ public static class OracleActivatedAbilityBinder
     /// <summary>
     /// Build a draw-a-card ability: "{cost}: Draw a/N card(s)." Re-homed so the
     /// draw is for the BEARER's CONTROLLER's own library/hand
-    /// (<see cref="Fx.DrawCards"/>, CR 121.1 / 613.1f) — never the exiled
+    /// (<see cref="Fx.DrawCardsAsync"/>, CR 121.1 / 613.1f) — never the exiled
     /// imprinted card. This is the soundest non-mana re-home of all: a draw has
     /// no "this creature" / source reference at all, so re-homing is a clean
     /// controller-scoped operation. Does NOT gate on <see cref="Creature"/> — a
@@ -2057,11 +2057,11 @@ public static class OracleActivatedAbilityBinder
         }
         if (count <= 0) return null;
 
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"Granted: draw {count} card(s)",
             // CR 121.1 / 613.1f — the controller of the ability as it resolves
             // draws from their own library (CR 109.5, 603.3a).
-            rc => Fx.DrawCards(rc.YouOf(controller), count));
+            async rc => await Fx.DrawCardsAsync(rc.YouOf(controller), count, rc).ConfigureAwait(false));
 
         return new ActivatedAbility(
             source: bearer,
@@ -2077,7 +2077,7 @@ public static class OracleActivatedAbilityBinder
     /// <see cref="TryBuildDrawCards"/>: a CHOSEN player draws rather than the
     /// controller. Re-homed so the BEARER is ONLY the source / cost-payer (its own
     /// {T}/mana cost); the draw resolves on the CHOSEN player (read off
-    /// <see cref="ActivatedAbility.ChosenTargets"/>) via <see cref="Fx.DrawCards"/>
+    /// <see cref="ActivatedAbility.ChosenTargets"/>) via <see cref="Fx.DrawCardsAsync"/>
     /// — the chosen player draws from THEIR OWN library (CR 121 / 613.1f), never
     /// the exiled imprinted card. Does NOT gate on <see cref="Creature"/> (a draw
     /// is sound on any permanent bearer). Mirrors <see cref="BuildPinger"/>'s 1..1
@@ -2103,7 +2103,7 @@ public static class OracleActivatedAbilityBinder
         ActivatedAbility? ability = null;
         var drawEffect = new Effect(
             $"Granted: target player draws {count} card(s)",
-            () =>
+            async rc =>
             {
                 if (ability == null) return;
                 if (ability.ChosenTargets.Count == 0) return;
@@ -2114,7 +2114,7 @@ public static class OracleActivatedAbilityBinder
                 // sound. A non-player chosen target (shape-only path) no-ops.
                 if (ability.ChosenTargets[0][0] is Player chosen)
                 {
-                    Fx.DrawCards(chosen, count);
+                    await Fx.DrawCardsAsync(chosen, count, rc).ConfigureAwait(false);
                 }
             });
 

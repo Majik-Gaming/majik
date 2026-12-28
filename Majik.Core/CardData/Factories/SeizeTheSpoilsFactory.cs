@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><see cref="DiscardACardAdditionalCost"/> — the
 ///     "As an additional cost to cast this spell, discard a card."
 ///     additional cost (CR 601.2f).</item>
-///   <item><see cref="Fx.DrawCards"/> — "Draw two cards." (CR 121.1).</item>
+///   <item><see cref="Fx.DrawCardsAsync"/> — "Draw two cards." (CR 121.1).</item>
 ///   <item><see cref="TokenFactory.CreateTreasure"/> — "create a Treasure
 ///     token." (CR 111.10).</item>
 /// </list>
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 601.2g — an additional cost that can't be paid makes the cast
 ///   illegal). Same posture as <see cref="DemandAnswersFactory"/>.
 /// - <b>Resolve</b>: the caster draws two cards (CR 121.1) via
-///   <see cref="Fx.DrawCards"/> (per-draw replacement bus; empty library
+///   <see cref="Fx.DrawCardsAsync"/> (per-draw replacement bus; empty library
 ///   stamps the SBA loss flag — CR 704.5b — without throwing), then creates
 ///   one Treasure token under their control (CR 111.10) via
 ///   <see cref="TokenFactory.CreateTreasure"/> — a colourless artifact with
@@ -130,13 +130,13 @@ public static class SeizeTheSpoilsFactory
 
         return new IEffect[]
         {
-            Effect.WithContext(
+            new Effect(
                 $"{CardName}: draw two cards and create a Treasure token.",
-                rc =>
+                async rc =>
                 {
                     // CR 121.1 — draw 2. Replacement bus per-draw; empty
                     // library stamps the SBA loss flag (CR 704.5b).
-                    Fx.DrawCards(caster, DrawAmount);
+                    await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
 
                     // CR 111.10 — create one Treasure token: a colourless
                     // artifact with the five-option any-colour sac mana

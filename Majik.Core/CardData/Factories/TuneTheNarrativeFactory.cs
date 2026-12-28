@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Resolve</b> (via <see cref="BuildResolveEffect"/>), sequenced
 ///   left-to-right exactly as printed (CR 608.2c):
 ///   - <b>Draw a card (CR 121.1)</b> — routed through
-///     <see cref="Fx.DrawCards"/> so any active replacement effect (Dredge
+///     <see cref="Fx.DrawCardsAsync"/> so any active replacement effect (Dredge
 ///     etc.) gets a shot at the draw; a library that is empty at draw time
 ///     flags the SBA-driven loss (CR 704.5b) via
 ///     <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> inside Fx
@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - None card-specific. Both halves reuse pre-existing primitives
-///   (<see cref="Fx.DrawCards"/> + <see cref="Player.GainEnergy"/>); there
+///   (<see cref="Fx.DrawCardsAsync"/> + <see cref="Player.GainEnergy"/>); there
 ///   is no new engine mechanic here.
 ///
 /// Rules cited:
@@ -94,13 +94,13 @@ public static class TuneTheNarrativeFactory
         ArgumentNullException.ThrowIfNull(caster);
         return new IEffect[]
         {
-            new Effect("Tune the Narrative: draw a card, then you get {E}{E}.", () =>
+            new Effect("Tune the Narrative: draw a card, then you get {E}{E}.", async rc =>
             {
-                // CR 121.1 — "Draw a card." Route through Fx.DrawCards so a
+                // CR 121.1 — "Draw a card." Route through Fx.DrawCardsAsync so a
                 // ReplacementBus (Dredge etc.) gets a shot; an empty library
                 // flags the SBA-driven loss (CR 704.5b) inside Fx without
                 // throwing.
-                Fx.DrawCards(caster, DrawAmount);
+                await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
 
                 // CR 107.16 / CR 122 — "You get {E}{E}." Two energy counters
                 // land on the caster's player-scoped energy ledger (routed

@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   in that order — same posture as Geier Reach Sanitarium / the wheel family.
 ///   When no live game is wired (shape-only / legacy sync path) only the
 ///   controller draws (no captured resolver, so correct on the routed prod
-///   build). Routed through <see cref="Fx.DrawCards"/>, so an empty library
+///   build). Routed through <see cref="Fx.DrawCardsAsync"/>, so an empty library
 ///   flags the SBA loss (CR 704.5b) via
 ///   <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>.
 /// </summary>
@@ -92,7 +92,7 @@ public static class MikokoroCenterOfTheSeaFactory
         // ----------------------------------------------------------------
         var effect = new Effect(
             $"{CardName}: each player draws a card",
-            ctx =>
+            async ctx =>
             {
                 // "Each player" — read every player from the LIVE game at
                 // resolution (ctx.Game.AllPlayers). No captured resolver, so
@@ -107,10 +107,8 @@ public static class MikokoroCenterOfTheSeaFactory
                 foreach (var p in ApnapOrdering.PlayersThisTurn(players))
                 {
                     if (p == null) continue;
-                    Fx.DrawCards(p, DrawCount);
+                    await Fx.DrawCardsAsync(p, DrawCount, ctx).ConfigureAwait(false);
                 }
-
-                return ValueTask.CompletedTask;
             });
 
         land.AddAbility(new ActivatedAbility(

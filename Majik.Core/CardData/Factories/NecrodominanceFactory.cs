@@ -69,7 +69,7 @@ namespace Majik.Core.CardData.Factories;
 ///   agent supplies the amount X via its variable-amount prompt
 ///   (<see cref="IPlayerAgent.ChooseXAsync"/>), clamped to
 ///   [0, LifeTotal] (CR 119.4); the controller then loses that much life
-///   (CR 119.1c) and draws that many cards via <see cref="Fx.DrawCards"/>
+///   (CR 119.1c) and draws that many cards via <see cref="Fx.DrawCardsAsync"/>
 ///   (CR 120). The trigger lives on <c>card.Abilities</c>, so the live
 ///   engine auto-registers it on ETB (<c>TriggerManager</c> scans
 ///   battlefield permanents for <see cref="ITriggeredAbility"/>) — no
@@ -269,7 +269,7 @@ public static class NecrodominanceFactory
         // (CR 119.4 — a player can't pay more life than they have; this
         // seed has no "you don't lose the game for 0 or less life" clause,
         // so paying down to 0 is the floor). Each drawn card is routed
-        // through Fx.DrawCards so the controller's ReplacementBus sees a
+        // through Fx.DrawCardsAsync so the controller's ReplacementBus sees a
         // DrawCardIntent (CR 614) — relevant if a future draw-replacement
         // is attached; this seed's graveyard→exile replacement does not
         // intercept draws, so the cards land in hand normally.
@@ -300,7 +300,7 @@ public static class NecrodominanceFactory
                 if (!Majik.Core.Rules.LifePayment.CanPay(controller, amount) || amount <= 0) return;
 
                 Fx.PayLife(controller, amount);            // CR 119.1c — paying life is losing it.
-                Fx.DrawCards(controller, amount);       // CR 120 — draw that many.
+                await Fx.DrawCardsAsync(controller, amount, ctx).ConfigureAwait(false);       // CR 120 — draw that many.
             });
 
         var endStepTrigger = new TriggeredAbility(

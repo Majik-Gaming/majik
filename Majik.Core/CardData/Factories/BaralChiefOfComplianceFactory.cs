@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Stack.Stack.CurrentResolutionController"/> by the
 ///   resolution entry points (StackResolver / TriggeredAbility /
 ///   ActivatedAbility). Effect is the canonical "loot 1" —
-///   <see cref="Majik.Core.Primitives.Fx.DrawCards"/> 1 then
+///   <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/> 1 then
 ///   <see cref="Majik.Core.Primitives.DiscardChoice"/> 1 under Baral's
 ///   controller (same shape as <see cref="SmugglersCopterFactory"/>).
 ///
@@ -103,7 +103,7 @@ public static class BaralChiefOfComplianceFactory
                 // resolves (CR 603.5). "If you do" is honoured: discard only
                 // when a card was actually drawn (empty library → no draw → no
                 // discard), and the controller chooses it (CR 701.9a).
-                var drawn = Majik.Core.Primitives.Fx.DrawCards(controller, 1);
+                var drawn = await Majik.Core.Primitives.Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
                 if (drawn.Count == 0) return;
                 await Majik.Core.Primitives.DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false);
             });

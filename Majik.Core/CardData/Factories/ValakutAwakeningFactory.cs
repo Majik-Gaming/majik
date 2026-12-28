@@ -58,12 +58,12 @@ namespace Majik.Core.CardData.Factories;
 ///         (the "any number" choice; the agent may return zero up to the
 ///         whole hand). Each chosen card is removed from the hand and
 ///         appended to the library — appending is the BOTTOM, since the top
-///         of the library is index 0 (see <see cref="Fx.DrawCards"/>, which
+///         of the library is index 0 (see <see cref="Fx.DrawCardsAsync"/>, which
 ///         draws the FIRST card). Only cards still in the caster's hand are
 ///         honoured (defensive — an agent can't bottom a card it doesn't
 ///         hold).</item>
 ///       <item>"then draw that many cards plus one" — the caster draws
-///         <c>(bottomed count) + 1</c> via <see cref="Fx.DrawCards"/>. Each
+///         <c>(bottomed count) + 1</c> via <see cref="Fx.DrawCardsAsync"/>. Each
 ///         draw routes through the replacement bus (Dredge etc.); an empty
 ///         library stamps the SBA loss flag (CR 704.5b) without throwing.
 ///         Note the bottomed cards went to the BOTTOM, so they are not
@@ -159,7 +159,7 @@ public static class ValakutAwakeningFactory
 
                     // 2) "then draw that many cards plus one." (CR 121.1)
                     // "that many" = the count actually bottomed in step 1.
-                    Fx.DrawCards(caster, bottomedCount + 1);
+                    await Fx.DrawCardsAsync(caster, bottomedCount + 1, ctx).ConfigureAwait(false);
                 }),
         };
     }

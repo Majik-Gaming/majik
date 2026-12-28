@@ -354,7 +354,7 @@ public sealed class DomriAnarchInAGameTests
         game.SetTurn(game.Alice);
         // Veil of Summer is not playable yet (its line is unproved), so its resolution is called as it stands.
         using (game.Game.EnterScope())
-            Majik.Core.CardData.Factories.VeilOfSummerFactory.Resolve(game.Alice, game.Services.TurnState, game.Services.Effects);
+            Majik.Core.CardData.Factories.VeilOfSummerFactory.ResolveAsync(game.Alice, game.Services.TurnState, game.Services.Effects, ResolutionContext.Legacy).Sync();
 
         (await CastIntoACounter(game, game.Alice, game.Bob, "Ornithopter", "")).Zone.Should().Be(ZoneType.Battlefield);
     }

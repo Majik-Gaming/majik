@@ -25,7 +25,7 @@ public class ResourceTemplateTests
     /// <summary>
     /// Cantrip-factory-harvest pay-down: the shared "Draw N cards" prod cantrip
     /// path (DrawCardsTemplate → ResourceSpellFactory.DrawNSpell) must route its
-    /// draws through the centralised <see cref="Majik.Core.Primitives.Fx.DrawCards"/>
+    /// draws through the centralised <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/>
     /// primitive so a draw that exhausts the library flags the draw-from-empty
     /// state-based loss (CR 120.3 / 704.5b) — exactly as Opt / Serum Visions /
     /// the JSON <c>draw_card</c> verb already do. The legacy hand-rolled draw

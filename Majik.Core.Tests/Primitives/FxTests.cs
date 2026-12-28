@@ -228,7 +228,7 @@ public class FxTests
             _game.Place(p, card, ZoneType.Library);
         }
 
-        var drawn = Fx.DrawCards(p, 2);
+        var drawn = Fx.DrawCardsForTests(p, 2);
 
         drawn.Select(x => x.Name).Should().Equal("A", "B");
         p.Zones.Hand.GetCards().Select(x => x.Name).Should().Equal("A", "B");
@@ -239,7 +239,7 @@ public class FxTests
     public void DrawCards_EmptyLibrary_MarksLossCondition()
     {
         var p = _game.Alice;
-        var drawn = Fx.DrawCards(p, 1);
+        var drawn = Fx.DrawCardsForTests(p, 1);
         drawn.Should().BeEmpty();
         p.TriedToDrawFromEmptyLibrary.Should().BeTrue();
     }
@@ -248,8 +248,8 @@ public class FxTests
     public void DrawCards_NegativeCount_IsNoOp()
     {
         var p = _game.Alice;
-        Fx.DrawCards(p, 0).Should().BeEmpty();
-        Fx.DrawCards(p, -1).Should().BeEmpty();
+        Fx.DrawCardsForTests(p, 0).Should().BeEmpty();
+        Fx.DrawCardsForTests(p, -1).Should().BeEmpty();
         p.TriedToDrawFromEmptyLibrary.Should().BeFalse();
     }
 
@@ -280,7 +280,7 @@ public class FxTests
             replace: (i, _) => i with { Count = i.Count + 1 }));
         var p = PlayerWithLibrary(5, bus);
 
-        var drawn = Fx.DrawCards(p, 1);
+        var drawn = Fx.DrawCardsForTests(p, 1);
 
         drawn.Should().HaveCount(2, "the count replacement bumped draw-1 to draw-2");
     }
@@ -295,7 +295,7 @@ public class FxTests
             replace: (i, _) => i with { Count = 1 }));
         var p = PlayerWithLibrary(5, bus);
 
-        var drawn = Fx.DrawCards(p, 3);
+        var drawn = Fx.DrawCardsForTests(p, 3);
 
         drawn.Should().HaveCount(1, "the cap replacement reduced draw-3 to draw-1");
     }
@@ -309,7 +309,7 @@ public class FxTests
             replace: (i, _) => null));
         var p = PlayerWithLibrary(5, bus);
 
-        var drawn = Fx.DrawCards(p, 3);
+        var drawn = Fx.DrawCardsForTests(p, 3);
 
         drawn.Should().BeEmpty("the count replacement cancelled the whole draw instruction");
         // No card was drawn, so no empty-library marker either.
@@ -329,7 +329,7 @@ public class FxTests
             replace: (i, _) => { fireCount++; return i with { Count = i.Count + 1 }; }));
         var p = PlayerWithLibrary(10, bus);
 
-        var drawn = Fx.DrawCards(p, 2);
+        var drawn = Fx.DrawCardsForTests(p, 2);
 
         fireCount.Should().Be(1, "the count intent is published once per draw instruction");
         drawn.Should().HaveCount(3, "draw-2 became draw-3");
@@ -350,7 +350,7 @@ public class FxTests
             replace: (i, _) => { firstCancelled = true; return null; }));
         var p = PlayerWithLibrary(5, bus);
 
-        var drawn = Fx.DrawCards(p, 1);
+        var drawn = Fx.DrawCardsForTests(p, 1);
 
         drawn.Should().HaveCount(1,
             "count tier made it draw-2, per-card tier cancelled one of the two");
@@ -606,7 +606,7 @@ public class FxTests
         var spell = new Instant("Some Spell", "{R}");
         _game.Place(p, spell, ZoneType.Library);
 
-        Fx.ConniveAsync(creature, creature.Ref, 1).Sync();
+        Fx.ConniveAsync(creature, creature.Ref, 1, ResolutionContext.Legacy).Sync();
 
         creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
@@ -619,7 +619,7 @@ public class FxTests
         creature.SetOwner(p);
         creature.SetController(p);
 
-        Fx.ConniveAsync(creature, creature.Ref, 0).Sync();
+        Fx.ConniveAsync(creature, creature.Ref, 0, ResolutionContext.Legacy).Sync();
 
         creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
     }
@@ -627,7 +627,7 @@ public class FxTests
     [Fact]
     public void Connive_NullCreature_Throws()
     {
-        Action act = () => Fx.ConniveAsync(null!, default, 1).Sync();
+        Action act = () => Fx.ConniveAsync(null!, default, 1, ResolutionContext.Legacy).Sync();
         act.Should().Throw<ArgumentNullException>();
     }
 

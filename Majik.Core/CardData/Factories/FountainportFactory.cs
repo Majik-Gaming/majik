@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   activation cost routes through the shared
 ///   <see cref="Costs.SacrificeAToken"/> rail (CR 111.8 / 701.16 →
 ///   <see cref="SacrificeFilteredCost"/>). Resolution draws a single card
-///   through <see cref="Fx.DrawCards"/> so any
+///   through <see cref="Fx.DrawCardsAsync"/> so any
 ///   <c>DrawCardIntent</c> replacements participate (CR 120.6).
 /// - <b>{3}, {T}, Pay 1 life: Create a 1/1 blue Fish creature token.</b> —
 ///   <see cref="ActivatedAbility"/> with cost stack
@@ -106,14 +106,14 @@ public static class FountainportFactory
         //
         // "Sacrifice a token" routes through the shared Costs.SacrificeAToken
         // rail (CR 111.8 / 701.16). Resolution draws one card through
-        // Fx.DrawCards so DrawCardIntent replacements participate.
+        // Fx.DrawCardsAsync so DrawCardIntent replacements participate.
         // ----------------------------------------------------------------
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: draw a card",
-            resolution =>
+            async resolution =>
             {
                 var controller = resolution.You(abilitySource);
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, resolution).ConfigureAwait(false);
             });
 
         land.AddAbility(new ActivatedAbility(

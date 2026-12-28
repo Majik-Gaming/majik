@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   at ≥ 7. The ability declares one 1..1 "target player"
 ///   <see cref="TargetRequest"/>; on resolution it reads the chosen player
 ///   off <see cref="ActivatedAbility.ChosenTargets"/> and runs the printed
-///   loot: <see cref="Fx.DrawCards"/>(target, 3) then
+///   loot: <see cref="Fx.DrawCardsAsync"/>(target, 3) then
 ///   <see cref="DiscardChoice"/>(target, 3). CR 608.2b — if no legal target is
 ///   present at resolution the effect is a silent no-op.
 ///
@@ -111,7 +111,7 @@ public static class CephalidColiseumFactory
 
                 // Printed order: draw three, THEN discard three; the target
                 // player chooses the cards (CR 701.9a).
-                Fx.DrawCards(target, LootCount);
+                await Fx.DrawCardsAsync(target, LootCount, rc).ConfigureAwait(false);
                 await DiscardChoice.DiscardAsync(rc, target, LootCount).ConfigureAwait(false);
             });
 

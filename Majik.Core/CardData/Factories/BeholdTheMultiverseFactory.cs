@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="AgentRegistry"/> when available; the pre-agent default
 ///     sends every peeked card to the bottom (same fallback as Preordain /
 ///     Serum Visions).
-///   - <b>Draw two (CR 121.1)</b> — routed through <see cref="Fx.DrawCards"/>
+///   - <b>Draw two (CR 121.1)</b> — routed through <see cref="Fx.DrawCardsAsync"/>
 ///     so any active replacement effect (Dredge etc.) gets a shot per draw;
 ///     a library that empties mid-draw flags the SBA-driven loss
 ///     (CR 704.5b) via <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>
@@ -124,7 +124,7 @@ public static class BeholdTheMultiverseFactory
                 // bottom (same fallback as PreordainFactory / SerumVisions).
                 await ScryAction.RunAsync(caster, ScryAmount, ctx).ConfigureAwait(false);
 
-                // CR 121.1 — "draw two cards." Route through Fx.DrawCards so a
+                // CR 121.1 — "draw two cards." Route through Fx.DrawCardsAsync so a
                 // ReplacementBus (Dredge etc.) gets a shot per draw; a library
                 // that empties mid-draw flags the SBA-driven loss (CR 704.5b)
                 // inside Fx without throwing.
