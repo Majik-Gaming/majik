@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dangerous Wager	hash	b13fbc58877357df	
+Dangerous Wager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Dangerous Wager	1	family:spell-instruction(whole-hand-redraw;discard your hand%2C then draw two cards)	Discard your hand, then draw two cards.

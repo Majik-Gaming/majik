@@ -615,6 +615,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
+            // Nor one that throws away a hand better than what it draws.
+            .Where(a => HandRedrawPolicy.WorthActivating(a, ctx))
             // Nor a copy until cleanup that would not fight better.
             .Where(a => CopyActivationPolicy.WorthActivating(a, ctx))
             // A group destroyed or exiled: not at more cost to the bot than to its opponents.
@@ -844,6 +846,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return Task.FromResult(optionalOther);
         if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);
+        if (HandRedrawPolicy.Pick(ctx, request) is { } counted) return Task.FromResult(counted);
         if (request.CopyRetarget is { } retarget)
         {
             var foe = OpponentThreat.Top(ctx, ctx.Self);
