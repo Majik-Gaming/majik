@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ezri Dax, Newly Joined	hash	9a0be60f0f3c71a6	
+Ezri Dax, Newly Joined	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Trill Advisor 2/2
+Ezri Dax, Newly Joined	1	family:flash(this)	Flash
+Ezri Dax, Newly Joined	2	family:enters-as-copy(;~short;;any;Graveyard/You/Battlefield;:Creature:;she;name|sub=Trill|super=Legendary)	You may have Ezri Dax enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is Ezri Dax, Newly Joined and she's a legendary Trill in addition to her other types.

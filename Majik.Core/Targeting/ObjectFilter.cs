@@ -830,6 +830,9 @@ public abstract record ObjectFilter
 
     internal sealed record ControlsGreatest(CardType Of, GreatestMeasure By) : LiveOnly;
 
+    /// <summary>The object currently in a graveyard arrived from this zone during the current turn (CR 400.7).</summary>
+    internal sealed record GraveyardArrival(ZoneType Origin) : LiveOnly;
+
     /// <summary>A bound on a player's hand or life (CR 402.3, 119.1). A condition on the game, whatever object is asked about,
     /// read from the live game only.</summary>
     internal sealed record PlayerCount(ConditionDef.PlayerCount Condition) : LiveOnly;

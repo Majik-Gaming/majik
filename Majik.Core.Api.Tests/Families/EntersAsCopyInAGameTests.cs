@@ -70,12 +70,19 @@ public sealed class EntersAsCopyInAGameTests
             board.Add(game.Place(player, "Goblin Piker"));
             board.Add(game.Place(player, "Llanowar Elves", ZoneType.Graveyard));
             board.Add(game.Place(player, "Forest", ZoneType.Graveyard));
+            if (frame.Filter is not null)
+            {
+                var recent = game.Place(player, "Hill Giant");
+                ScenarioKit.Leave(game, recent);
+                board.Add(recent);
+            }
             board.Add(game.Place(player, "Kazandu Blademaster"));
         }
 
         var expected = board.Where(card => card.Zone == frame.Zone
             && (frame.From == CopyFrom.Anyone || frame.From == CopyFrom.You == ReferenceEquals(Holder(card), game.Alice))
-            && frame.AnyOf.Any(kind => kind.Matches(card))).ToList();
+            && frame.AnyOf.Any(kind => kind.Matches(card))
+            && (frame.Filter is null || card.Name == "Hill Giant")).ToList();
         expected.Should().NotBeEmpty("the table holds something every claim names");
         var offers = new List<IReadOnlyList<ICard>>();
         ICard? chosen = null;
@@ -99,6 +106,7 @@ public sealed class EntersAsCopyInAGameTests
         foreach (var subtype in Enum.GetValues<CardSubtype>().Where(source.HasSubtype)) actual.Subtypes.Should().Contain(subtype);
         if (frame.Except is { } exceptions)
         {
+            foreach (var supertype in exceptions.AddSupertypes) actual.Supertypes.Should().Contain(supertype);
             foreach (var type in exceptions.AddTypes) actual.Types.Should().Contain(type);
             foreach (var subtype in exceptions.AddSubtypes) actual.Subtypes.Should().Contain(subtype);
             foreach (var keyword in exceptions.AddKeywords) entered.HasEffectiveKeyword(keyword).Should().BeTrue(keyword);

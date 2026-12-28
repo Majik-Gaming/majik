@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Families/ReturnGraveyardArrivalsSpellGame.cs	Majik.Core.Api.Tests	class	Families.ReturnGraveyardArrivalsProofTests	-	The spell row returns only current arrivals as a batch
+Majik.Core.Api.Tests/Families/SecondEffects/Games/GraveyardArrivalSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	A response changes the object the group can return
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/GraveyardArrivalReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	The selector reads zone identity at resolution
+Majik.Core.Api.Tests/Families/TriggeredRows/ReturnGraveyardArrivalsInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	The trigger row returns the controller's recent arrivals to hand
+Majik.Core.Tests/Definitions/Cases/AffectedAllGraveyardCardsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The graveyard group has a stored record example
+Majik.Core.Api.Tests/Families/TriggeredEffects/ReturnGraveyardArrivalsEffectGame.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Plays the return instruction with each card's own event
