@@ -5,6 +5,8 @@ WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY Majik.Core.SourceGen/ ./Majik.Core.SourceGen/
 COPY Majik.Core.Analyzers/ ./Majik.Core.Analyzers/
+COPY Majik.DefinitionPack.Tool/ ./Majik.DefinitionPack.Tool/
+COPY Majik.DefinitionPack/ ./Majik.DefinitionPack/
 COPY Majik.Core/ ./Majik.Core/
 COPY Majik.Core.Api/ ./Majik.Core.Api/
 COPY Majik.Bot/ ./Majik.Bot/

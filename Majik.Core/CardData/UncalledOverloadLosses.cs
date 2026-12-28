@@ -6,7 +6,7 @@ namespace Majik.Core.CardData;
 /// #4887 — owner decision (2026-12-07, #4885): a card a game builds with less
 /// than its factory gives is refused until it is built with all its text.
 /// The cards are the rows of <c>uncalled-overload-losses.tsv</c>, which lives
-/// beside this file and is embedded as it stands. The guard's scan
+/// beside this file and is embedded in <c>Majik.DefinitionPack</c> as it stands. The guard's scan
 /// (<c>UncalledOverloadGuardTests</c>, class of #3654) checks and regenerates
 /// that same file, so the refusal and the guard read one list. Read only through <see cref="CardImplementation"/>. A card leaves
 /// when its factory registers its text through <c>Create(CardBuildContext)</c>
@@ -105,7 +105,7 @@ public static class UncalledOverloadLosses
     private static (Dictionary<string, Loss>, Dictionary<string, Loss>) Load()
     {
         using var stream = CardDataResources.Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"The embedded resource {ResourceName} is missing from Majik.Core.");
+            ?? throw new InvalidOperationException($"The embedded resource {ResourceName} is missing from Majik.DefinitionPack.");
         using var reader = new StreamReader(stream);
         var byName = new Dictionary<string, Loss>(StringComparer.Ordinal);
         var byFrontFace = new Dictionary<string, Loss>(StringComparer.Ordinal);
