@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("NotAGuard", "plays each draw replacement in a game")]
 [PlaysFamily(DrawReplacementFamily.FamilyName)]
 public sealed partial class DrawReplacementInAGameTests
 {
