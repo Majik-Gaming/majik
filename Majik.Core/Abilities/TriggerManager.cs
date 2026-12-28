@@ -1158,7 +1158,7 @@ public class TriggerManager
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
-            var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.TurnScopedProgram }
+            var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.RepeatingProgram }
                 || registered.HasTypedMode || IsUnresolved(registered) ? registered.NewFiring() : registered;
             var values = match.Values;
             if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)

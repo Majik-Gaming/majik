@@ -284,10 +284,21 @@ public static class Triggers
     public static ITriggerCondition OnDies(About about)
     {
         ArgumentNullException.ThrowIfNull(about);
-        return OnLeavesBattlefield(
-            (e, _) => about.IsAbout(e)
-                      && e.ToZone == ZoneType.Graveyard);
+        return OnLeavesBattlefield((e, _) => IsWatchedDeath(e, about));
     }
+
+    internal static ITriggerCondition OnWatchedDeath(About about) =>
+        OnLeavesBattlefield((e, ability) =>
+        {
+            if (!IsWatchedDeath(e, about)) return false;
+            // CR 603.10a, 608.2h. Every firing carries the object's own departure for its instruction.
+            if (ability is TriggeredAbility firing && e.DepartedCard is Card card && e.ObjectThatLeft is { } departed)
+                firing.SetTriggeringObject(card, departed);
+            return true;
+        });
+
+    private static bool IsWatchedDeath(CardMovedEvent move, About about) =>
+        move.ToZone == ZoneType.Graveyard && about.IsAbout(move);
 
     /// <summary>"When this dies, if it was a creature": <see cref="OnDies(ICard)"/>
     /// reading the type it had as it left (CR 603.4, 603.10a).</summary>
