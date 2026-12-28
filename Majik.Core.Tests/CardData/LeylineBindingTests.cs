@@ -192,56 +192,6 @@ public class LeylineBindingTests
         _bob.Zones.Battlefield.GetCards().Should().NotContain(bobsCreature);
     }
 
-    [Fact]
-    public void LeylineBinding_Etb_RejectsLandTarget()
-    {
-        var lb = LeylineBindingFactory.Create(_alice);
-        lb.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(lb);
-
-        var bobsLand = new Land("Forest");
-        bobsLand.SetOwner(_bob);
-        bobsLand.SetController(_bob);
-        bobsLand.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bobsLand);
-
-        var etb = lb.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.TargetRequests.Count == 1);
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bobsLand },
-        });
-        etb.Resolve();
-
-        bobsLand.Zone.Should().Be(ZoneType.Battlefield,
-            "lands are skipped by the printed 'nonland' filter (CR 608.2b)");
-    }
-
-    [Fact]
-    public void LeylineBinding_Etb_RejectsControllerOwnPermanent()
-    {
-        var lb = LeylineBindingFactory.Create(_alice);
-        lb.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(lb);
-
-        var aliceCreature = new Creature("Bird", "{1}{W}", 1, 2);
-        aliceCreature.SetOwner(_alice);
-        aliceCreature.SetController(_alice);
-        aliceCreature.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(aliceCreature);
-
-        var etb = lb.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.TargetRequests.Count == 1);
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { aliceCreature },
-        });
-        etb.Resolve();
-
-        aliceCreature.Zone.Should().Be(ZoneType.Battlefield,
-            "ETB ignores controller-side permanents ('an opponent controls', CR 109.5)");
-    }
-
     // -----------------------------------------------------------------------
     // Live prod-path: ETB exile resolves through the bus + TriggerManager +
     // the async targeted-trigger drain that PROMPTS the agent (CR 603.3).

@@ -169,12 +169,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var excludedSelf = words.Optional && TriggeredLineGames.EntryOf(words.Trigger) is
             { Another: true, Controller: "you" } entry ? entry : null;
         var power = excludedSelf is null ? 3 : TriggeredLineGames.EntryPower(excludedSelf);
+        // The bounded sweep witness needs a source outside its group. Self-exile has a separate duration game.
+        var mana = words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "";
         // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
         var definition = words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
             ? CardDefinition.Enchantment("Fixture Source", "")
             : words.Subject is "equipped creature" or "enchanted creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
-            : CardDefinition.Creature("Fixture Source", "", power, 8);
+            : CardDefinition.Creature("Fixture Source", mana, power, 8);
         if (ability is not null) definition.WithAbility(ability);
         var card = (Card)DefinitionBuild.Build(definition.Build(), you);
         if (words.EntersItself || excludedSelf is not null)

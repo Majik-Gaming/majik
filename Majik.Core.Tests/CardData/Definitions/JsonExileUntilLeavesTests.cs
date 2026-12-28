@@ -9,37 +9,17 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardData.Definitions;
 
-/// <summary>
-/// Engine-level coverage for the declarative <c>exile_until_leaves</c> verb —
-/// the Banishing Light / Oblivion Ring / Glass Casket / Portable Hole family of
-/// two LINKED abilities (CR 607 linked abilities; CR 603.6e "until" duration;
-/// CR 610.3 return).
-///
-/// Each test builds a runtime card straight from inline JSON (the
-/// <c>etb_self</c> trigger carrying an <c>exile_until_leaves</c> effect), then
-/// drives the ETB / LTB triggered abilities the same way the hand-rolled
-/// factory tests do — set chosen targets, execute, assert zone moves. The verb
-/// must:
-/// <list type="bullet">
-///   <item>exile the chosen target on ETB resolution (CR 701.21),</item>
-///   <item>return the SAME object to its OWNER's battlefield when the source
-///   leaves (CR 610.3 / CR 110.2),</item>
-///   <item>not double-return (the linked "until" return happens once),</item>
-///   <item>no-op when the exiled object has since left exile (CR 603.6e),</item>
-///   <item>honour "an opponent controls" (CR 109.5), "another" (exclude self),
-///   and the mana-value cap (CR 202.3).</item>
-/// </list>
-/// </summary>
+/// <summary>Legacy JSON coverage for an entry and a separate linked departure ability (CR 607).</summary>
 public class JsonExileUntilLeavesTests
 {
     private readonly Player _alice = new("Alice", 20);
     private readonly Player _bob = new("Bob", 20);
 
-    /// <summary>Banishing Light shape: "exile target nonland permanent an
+    /// <summary>Linked fixture: "exile target nonland permanent an
     /// opponent controls until this leaves the battlefield."</summary>
-    private const string BanishingLightJson = """
+    private const string LinkedRemovalJson = """
     {
-      "name": "Banishing Light",
+      "name": "Zz Linked Removal",
       "types": ["Enchantment"],
       "manaCost": "{2}{W}",
       "abilities": [
@@ -58,9 +38,9 @@ public class JsonExileUntilLeavesTests
     }
     """;
 
-    private Enchantment BuildBanishingLight()
+    private Enchantment BuildLinkedRemoval()
     {
-        var def = CardDefinitionLoader.FromJson(BanishingLightJson);
+        var def = CardDefinitionLoader.FromJson(LinkedRemovalJson);
         var card = (Enchantment)CardDefinitionFactory.Build(def, _alice);
         card.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(card);
@@ -98,9 +78,9 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Build_ProducesLinkedEtbAndLtbAbilities()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
 
-        light.Name.Should().Be("Banishing Light");
+        light.Name.Should().Be("Zz Linked Removal");
         light.HasType(CardType.Enchantment).Should().BeTrue();
         light.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
             "the exile_until_leaves verb attaches the linked LTB ability to the ETB ability's card");
@@ -111,7 +91,7 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Etb_ExilesOpponentNonlandPermanent()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
         var goyf = BobsCreature();
 
         Run(Etb(light), goyf);
@@ -124,7 +104,7 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Ltb_ReturnsExiledCardToOwnersBattlefield()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
         var goyf = BobsCreature();
 
         Run(Etb(light), goyf);
@@ -141,7 +121,7 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Ltb_DoesNotDoubleReturn()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
         var goyf = BobsCreature();
 
         Run(Etb(light), goyf);
@@ -164,7 +144,7 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Ltb_NoOpWhenExiledObjectAlreadyLeftExile()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
         var goyf = BobsCreature();
 
         Run(Etb(light), goyf);
@@ -185,7 +165,7 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Ltb_NoOpWhenNothingExiled()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
 
         Run(Ltb(light)); // no ETB run
 
@@ -197,7 +177,7 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Etb_RejectsLandTarget()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
         var land = new Land("Forest");
         land.SetOwner(_bob);
         land.SetController(_bob);
@@ -212,7 +192,7 @@ public class JsonExileUntilLeavesTests
     [Fact]
     public void Etb_RejectsControllerSidePermanent()
     {
-        var light = BuildBanishingLight();
+        var light = BuildLinkedRemoval();
         var aliceBird = new Creature("Bird", "{1}{W}", 1, 2);
         aliceBird.SetOwner(_alice);
         aliceBird.SetController(_alice);
@@ -232,7 +212,7 @@ public class JsonExileUntilLeavesTests
         // mana value 3 or less."
         const string glassCasket = """
         {
-          "name": "Glass Casket",
+          "name": "Zz Linked Casket",
           "types": ["Artifact"],
           "manaCost": "{1}{W}",
           "abilities": [

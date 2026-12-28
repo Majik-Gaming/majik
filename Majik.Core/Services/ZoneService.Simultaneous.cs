@@ -323,14 +323,17 @@ public partial class ZoneService
         public SbaPass.Move? StateCheckMove { get; init; }
     }
 
-    private readonly record struct MoveReports(ObjectRef?[] Originals, List<CommittedZoneMove> Committed);
+    private readonly record struct MoveReports(ObjectRef?[] Originals, List<CommittedZoneMove> Committed)
+    {
+        internal Action<IReadOnlyList<CommittedZoneMove>>? Placed => (Committed as ObservedMoves)?.Placed;
+    }
 
-    // Ordinary reporting uses its existing list. A caller that needs outcomes before announcements
-    // gets a list with the callback for that batch only.
+    // An inline callback in MoveReports added 8 bytes to every simultaneous scope, including nonreporting moves.
+    // Keep it on the report list only when a caller needs outcomes before zone announcements.
     private sealed class ObservedMoves(int capacity, Action<IReadOnlyList<CommittedZoneMove>> placed)
         : List<CommittedZoneMove>(capacity)
     {
-        internal void NotifyPlaced() => placed(this);
+        internal Action<IReadOnlyList<CommittedZoneMove>> Placed { get; } = placed;
     }
 
     private static ObjectRef?[] StampsOf(IReadOnlyList<PlannedMove> moves)
@@ -1375,7 +1378,7 @@ public partial class ZoneService
         // A reporting instruction that also arranges cards needs the just-placed objects
         // before zone callbacks can move them again (CR 400.7).
         private bool ReportsAfterPlacement => reports is { } report
-            && (beforeCommit is not null || report.Committed is ObservedMoves);
+            && (beforeCommit is not null || report.Placed is not null);
 
         public void Dispose()
         {
@@ -1518,7 +1521,7 @@ public partial class ZoneService
                     bottom.OrderArrivals(randomArrivals);
                 }
                 commitWrites?.Invoke(made.Exists(static move => move.Moved.FromZone != move.Moved.ToZone));
-                if (reports?.Committed is ObservedMoves observed) observed.NotifyPlaced();
+                if (reports is { Placed: { } placed } report) placed(report.Committed);
                 if (notifications is not null)
                     foreach (var entry in notifications)
                         zones.NotifyCommittedMove(entry, revealed is not null && revealed.TryGetValue(entry.Card, out var source) ? source : null);

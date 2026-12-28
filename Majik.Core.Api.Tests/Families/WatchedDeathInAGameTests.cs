@@ -53,6 +53,22 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
+    [ReleaseCardTheory]
+    [InlineData("Pinnacle Starcage")]
+    [InlineData("Temporary Lockdown")]
+    [InlineData("Sigrid, God-Favored")]
+    public async Task ASourceBoundExileReadingWorksWithItsOwnSourceAndAfterDeparture(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var reading = PrintedLines.Of(card).Select(line => new TriggeredLineFamily().Read(card, line))
+            .OfType<LineReading>().Single(node => node.Parameters.Contains("until ~ leaves", StringComparison.Ordinal));
+
+        await EveryReadingTriggersOnTheDeathsItsWordsName(reading);
+        using var game = Table.New(deck: ScenarioKit.Library);
+        await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), sourceLeaves: true);
+    }
+
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task EveryCardsCopyWatchesItsOwnDeaths() =>
@@ -242,7 +258,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             : CardDefinition.Creature("Fixture Source",
                 // And the colour: "another white creature" leaves a white source out.
-                words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}" : "",
+                words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}"
+                : words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
         var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);

@@ -628,7 +628,8 @@ internal static partial class TriggeredLineGames
         if (Take(@"\bwith a counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\bwith counters on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
         if (Take(@"\b(other|another)\b")) ok &= !ReferenceEquals(p, source);
-        if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
+        if (Take(@"\battacking or blocking\b")) ok &= p.IsAttacking() || p.IsBlocking();
+        else if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
         if (Take(@"\bartifact (?=creatures?\b)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\bhistoric\b"))
             ok &= p.GetEffectiveSupertypes().Contains(CardSupertype.Legendary)
@@ -976,12 +977,22 @@ internal static partial class TriggeredLineGames
 
         if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
         {
+            var aimsAtCombatant = words.Subject.Contains("attacking or blocking", StringComparison.Ordinal);
+            if (aimsAtCombatant)
+            {
+                game.SetTurn(foe, StepStateType.DeclareBlockers);
+                using var scope = game.Game.EnterScope();
+                var attacker = board.Theirs.First(p => p.IsEffectivelyCreature());
+                LiveAttack.Declare(foe, you, attacker);
+                LiveAttack.Block(board.Yours.First(p => p.IsEffectivelyCreature()), attacker);
+            }
+
             // The targets are answered before there is a source: none of the board's creatures is it.
             var chosen = Chosen(words, board, null, you);
             Target(game, you, words, chosen, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             // A card that enters during combat finds the attackers already declared (CR 508.1).
-            if (words.Subject.Contains("attacking", StringComparison.Ordinal))
+            if (!aimsAtCombatant && words.Subject.Contains("attacking", StringComparison.Ordinal))
             {
                 game.SetTurn(you, StepStateType.DeclareAttackers);
                 using var scope = game.Game.EnterScope();

@@ -13,31 +13,32 @@ internal static class SourceBoundExileTargetPolicy
     {
         if (request.CopyRetarget is not null || !ActsOn(request.Effect, request.PrintedSlot ?? request.RequirementIndex))
             return null;
-        return RankTargets(game, request);
+        // Opposing permanents go through the bot's usual removal scoring.
+        for (var i = 0; i < request.LegalCandidates.Count; i++)
+            if (request.LegalCandidates[i] is Permanent card && IsOpposing(card, game))
+                return null;
+        return RankOwnTargets(game, request);
     }
 
-    private static IReadOnlyList<object> RankTargets(GameContext game, TargetRequest request)
+    // The core heuristic otherwise takes the minimum for a single optional slot.
+    internal static IReadOnlyList<object>? TakeOptionalOpponents(
+        GameContext game, TargetRequest request, IEnumerable<object> ranked) =>
+        request.MinTargets == 0 && ActsOn(request.Effect, request.PrintedSlot ?? request.RequirementIndex)
+            ? ranked.Where(candidate => candidate is Permanent card && IsOpposing(card, game))
+                .Take(request.MaxTargets).ToArray()
+            : null;
+
+    private static IReadOnlyList<object> RankOwnTargets(GameContext game, TargetRequest request)
     {
         var self = game.Self;
-        var candidates = request.LegalCandidates.OfType<Permanent>().ToList();
-        var opponents = candidates.Where(card => IsOpposing(card, game))
-            .OrderByDescending(SacrificeTradePolicy.GiveUpValue)
-            .Take(request.MaxTargets).Cast<object>().ToList();
-        if (opponents.Count == request.MaxTargets) return opponents;
-
-        var mine = candidates.Where(card => !IsOpposing(card, game))
+        if (request.MinTargets == 0 && (request.Spec.Filter is not ZoneSelector own || !EntryReturnPolicy.OnlyYours(own.Filter)))
+            return [];
+        return request.LegalCandidates.OfType<Permanent>()
             .OrderByDescending(card => card.Owner == self && !card.IsToken && SacrificeSituation.IsDoomed(card))
-            .ThenBy(SacrificeTradePolicy.GiveUpValue);
-        if (request.Spec.Filter is ZoneSelector own && EntryReturnPolicy.OnlyYours(own.Filter))
-        {
-            // Exile can keep an owned card that would otherwise be lost, until the source leaves.
-            return mine.Take(request.MaxTargets)
-                .Where((card, index) => index < request.MinTargets
-                    || card.Owner == self && !card.IsToken && SacrificeSituation.IsDoomed(card)).Cast<object>().ToArray();
-        }
-
-        opponents.AddRange(mine.Take(Math.Max(0, request.MinTargets - opponents.Count)));
-        return opponents;
+            .ThenBy(SacrificeTradePolicy.GiveUpValue)
+            .Take(request.MaxTargets)
+            .Where((card, index) => index < request.MinTargets
+                || card.Owner == self && !card.IsToken && SacrificeSituation.IsDoomed(card)).Cast<object>().ToArray();
     }
 
     private static bool ActsOn(EffectDef? effect, int slot)

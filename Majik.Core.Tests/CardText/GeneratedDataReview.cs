@@ -115,6 +115,8 @@ internal static class GeneratedDataReview
         (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>
             ActivatedFrameFamily.IsAbilityWord(text)
             || PrintedLines.Of(row).Any(line => line.RecordText.StartsWith(text + " — ", StringComparison.Ordinal)),
+        (EffectDef.Exile, nameof(EffectDef.Exile.UntilSourceLeaves)) =>
+            text is SelfReference.Mark or "it" || NamedSource(row, text, scope),
         (ObjectFilter.HasName, "Name") => IsPrintedSearchName(row, text),
         (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
         (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
@@ -134,7 +136,10 @@ internal static class GeneratedDataReview
 
     private static bool Source(CardEntity row, string text, ReferenceScope scope) =>
         text.ToLowerInvariant() is "it" or "its" or "they" or "their" or "he" or "she"
-        || scope.HasFlag(ReferenceScope.Token) && text is "This token" or "this token"
+        || NamedSource(row, text, scope);
+
+    private static bool NamedSource(CardEntity row, string text, ReferenceScope scope) =>
+        scope.HasFlag(ReferenceScope.Token) && text is "This token" or "this token"
         || scope.HasFlag(ReferenceScope.Bearer) && text == "this creature"
         || text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
             || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face))));

@@ -36,7 +36,7 @@ public sealed partial class GroupRemovalTriggerCardsInAGameTests
 
     [Theory]
     [InlineData("if you cast it from your hand, destroy all artifacts")]
-    [InlineData("exile all artifacts until this creature leaves the battlefield")]
+    [InlineData("exile all artifacts until another creature leaves the battlefield")]
     [InlineData("destroy all creatures. You gain 1 life for each creature destroyed this way")]
     [InlineData("destroy all artifacts and create a Treasure token")]
     [InlineData("exile all cards from your graveyard")]
@@ -69,5 +69,19 @@ public sealed partial class GroupRemovalTriggerCardsInAGameTests
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Exile, target.Zone);
         Assert.Equal(ZoneType.Battlefield, higher.Zone);
+    }
+
+    [Fact]
+    public async Task AnEntryCanExileAllArtifactsUntilTheCreatureLeaves()
+    {
+        using var game = new TestGame();
+        var rock = game.Place(game.Bob, "Sol Ring");
+        var frame = TriggerProductGame.Frame("When this creature enters", "exile all artifacts until this creature leaves the battlefield");
+        var source = game.Enter(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Holder", "", 3, 3).WithAbility(frame).Build(), game.Alice));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, rock.Zone);
+        game.Leave(source, ZoneType.Hand);
+        Assert.Equal(ZoneType.Battlefield, rock.Zone);
     }
 }

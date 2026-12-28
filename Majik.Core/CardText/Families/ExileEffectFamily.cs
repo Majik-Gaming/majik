@@ -44,6 +44,8 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
                 && !(source == "it" && phrase.Referent == Referent.Source)) return null;
             words = words[..until];
         }
+        // The duration reads sweep groups, including bounds and opposing controllers. Plain exile
+        // keeps the instruction spelling used by its spell and trigger rows.
         Affected? who = RemovalPhrase.NamesAGroup(words)
             ? source is null ? AffectedGroupFamily.ReadInstructionGroup(words, phrase.Card)
                 : AffectedGroupFamily.ReadSweepGroup(words, phrase.Card)

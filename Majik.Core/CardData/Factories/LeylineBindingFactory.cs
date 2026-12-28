@@ -1,5 +1,4 @@
 using Majik.Core.CardText.Families;
-using CostModifierDef = Majik.Core.Definitions.CostModifierDef;
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -32,9 +31,6 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Leyline Binding")]
 public static class LeylineBindingFactory
 {
-    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(2,
-        "Domain — This spell costs {1} less to cast for each basic land type among lands you control.");
-
     public const string CardName = "Leyline Binding";
     public const string PrintedManaCost = "{5}{W}";
 
@@ -52,7 +48,13 @@ public static class LeylineBindingFactory
     /// <summary>
     /// Register the enters ability with <paramref name="triggers"/> when supplied.
     /// </summary>
-    public static Enchantment Create(Player owner, TriggerManager? triggers)
+    internal static Enchantment Create(Player owner, TriggerManager? triggers) =>
+        Create(owner, EmbeddedCardRepository.Shared.GetByName(CardName), triggers);
+
+    public static Enchantment Create(CardBuildContext context) =>
+        context.Entity is { } printing ? Create(context.Owner, printing, triggers: null) : Create(context.Owner);
+
+    private static Enchantment Create(Player owner, CardEntity? printing, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -64,7 +66,10 @@ public static class LeylineBindingFactory
         // CR 702.8 — Flash. Allows casting at instant speed.
         card.AddAbility(new KeywordAbility("Flash", card, owner));
 
-        CostModifierFamily.Materialize(card, Reduction);
+        if (printing?.OracleText is { } text)
+            foreach (var (line, index) in text.Split('\n').Select((line, index) => (line.Trim(), index)))
+                if (CostModifierFamily.ReadDomainReduction(line) is { } reduction)
+                    CostModifierFamily.Materialize(card, reduction with { SourceParagraph = new FaceParagraph(index + 1, line) });
 
         // Register the enters ability built from the card definition.
         if (triggers != null)

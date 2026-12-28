@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardData;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Tokens;
@@ -12,6 +14,42 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class SourceBoundExileIdentityTests
 {
+    [Fact]
+    public async Task EmbalmedAngelAndTheOriginalReturnTheirOwnHeldCardsInOneBatch()
+    {
+        using var game = new TestGame();
+        var first = game.Place(game.Bob, "Grizzly Bears");
+        var second = game.Place(game.Bob, "Craw Wurm");
+        var toEmbalm = game.Place(game.Alice, "Angel of Sanctions", ZoneType.Graveyard);
+        game.AddMana(game.Alice, "5W");
+        game.Script(game.Alice).QueueTargets([first]);
+        game.Script(game.Alice).QueueYesNo(true);
+        Assert.True(await game.ActivateAsync(game.Alice, ZoneKeywords.AbilityOf(toEmbalm, "Embalm")!));
+        await game.ResolveAsync();
+        var token = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
+        Assert.Equal(ZoneType.Exile, first.Zone);
+
+        game.Script(game.Alice).QueueTargets([second]);
+        game.Script(game.Alice).QueueYesNo(true);
+        var original = game.Enter(game.Alice, "Angel of Sanctions");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, second.Zone);
+
+        var moves = game.Record<Majik.Core.Events.CardMovedEvent>();
+        var context = ResolutionContext.For(game.Alice, null, null, chosenTargets: null);
+        await game.Services.Zones.MoveCardsToAsync(
+            [new Majik.Core.Services.ZoneMove(original, ZoneType.Graveyard), new Majik.Core.Services.ZoneMove(token, ZoneType.Graveyard)], context);
+        var returns = moves.Where(move => move.FromZone == ZoneType.Exile && move.ToZone == ZoneType.Battlefield).ToArray();
+        Assert.Equal(2, returns.Length);
+        Assert.NotNull(returns[0].Simultaneous);
+        Assert.Same(returns[0].Simultaneous, returns[1].Simultaneous);
+        foreach (var card in new[] { first, second })
+        {
+            Assert.Equal(ZoneType.Battlefield, card.Zone);
+            Assert.Same(game.Bob, card.Controller);
+        }
+    }
+
     [Fact]
     public async Task ACopyThatEntersGetsItsOwnHold()
     {

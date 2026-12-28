@@ -5,3 +5,5 @@ Majik.Core/Definitions/Effects/Exile.cs	Majik.Core.Tests	class	Definitions.Defin
 Majik.Core.Tests/Definitions/Cases/EffectDefGainEnergyCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Static Prison's energy instruction is covered by definition data tests
 Majik.Core.Api.Tests/Families/SourceBoundExileReplayTests.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileReplayTests	-	A saved game replays a held card and its immediate return
 Majik.Core.Tests/Multiplayer/SourceBoundExileThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.SourceBoundExileThreeSeatTests	-	Both opponents can be chosen and the real cards return
+Majik.Core/Players/Agents/SourceBoundExileTargetPolicy.cs	Majik.Core.Api.Tests	class	Families.SourceBoundExileBotBoardsTests	-	Both bots use their removal rankings on ordinary and multiplayer boards
+Majik.Core/CardData/Factories/LeylineBindingFactory.cs	Majik.Core.Tests	class	CardData.Factories.SourceBoundExileCastingTests	-	Real casts exercise legal targets, immediate release, flash and domain
