@@ -21,8 +21,6 @@ internal sealed class GroupRemovalRow : TriggerInstructionRow
 
     internal override bool Joins(EffectDef effect) => false;
 
-    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => condition is null;
-
     // CR 107.3m: only an event that supplies the spell's announced X can read this bound.
     internal static bool MayBindX(string body) => body.Contains(" with mana value X or ", StringComparison.Ordinal);
 
