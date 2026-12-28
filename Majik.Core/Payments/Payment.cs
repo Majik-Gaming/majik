@@ -528,10 +528,16 @@ public static class Payment
     /// <param name="phyrexianLife">The colours of the Phyrexian symbols paid
     /// with life; null: left to the payment (fewest life, never the last).</param>
     public static PaymentPlan PlanFrom(TotalCost cost, PaymentContext context, IReadOnlyList<ICard> sources,
-        IReadOnlyList<ManaColor>? phyrexianLife = null)
+        IReadOnlyList<ManaColor>? phyrexianLife = null) => PlanFrom(cost, context, sources, phyrexianLife, witness: null);
+
+    internal static PaymentPlan PlanFrom(TotalCost cost, PaymentContext context, IReadOnlyList<ICard> sources,
+        IReadOnlyList<ManaColor>? phyrexianLife, List<IManaAbility>? witness)
     {
         ArgumentNullException.ThrowIfNull(sources);
-        TryPlan(cost, context, new SourceChoice(sources) { PhyrexianLife = phyrexianLife }, out var plan);
+        var choice = new SourceChoice(sources) { PhyrexianLife = phyrexianLife };
+        // Keep the normal plan preference. A checked witness also pays if the preference search stops.
+        if (!TryPlan(cost, context, choice, out var plan) && witness is not null)
+            TryPlan(cost, context, choice with { Steps = witness }, out plan);
         return plan;
     }
 

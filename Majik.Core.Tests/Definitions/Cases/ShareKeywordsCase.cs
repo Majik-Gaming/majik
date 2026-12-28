@@ -16,11 +16,11 @@ internal sealed class ShareKeywordsCase : RecordCase<EffectDef.ShareKeywords>
         new EffectDef.ShareKeywords(Donors(), Make().Recipients, Seq.Of("Landwalk", "Protection")),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.ShareKeywords(Donors(), Donors(), default),
-        () => _ = new EffectDef.ShareKeywords(Donors(), Donors(), Seq.Of("Ward")),
-        () => _ = new EffectDef.ShareKeywords(Donors(), Donors(), Seq.Of("Hexproof from white")),
+        Refuse(() => new EffectDef.ShareKeywords(Donors(), Donors(), default)),
+        Refuse(() => new EffectDef.ShareKeywords(Donors(), Donors(), Seq.Of("Ward"))),
+        Refuse(() => new EffectDef.ShareKeywords(Donors(), Donors(), Seq.Of("Hexproof from white"))),
     ];
 
     private static Affected.Each Donors() =>

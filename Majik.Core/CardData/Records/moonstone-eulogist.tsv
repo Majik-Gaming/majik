@@ -1,0 +1,6 @@
+card	line	proved by	text
+Moonstone Eulogist	hash	e6a53ce9334f9594	
+Moonstone Eulogist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Bat Warlock 4/4
+Moonstone Eulogist	1	family:combat-keyword(flying)	Flying
+Moonstone Eulogist	2	family:triggered(watched-event;Whenever a creature an opponent controls dies^ you create a Blood token.)	Whenever a creature an opponent controls dies, you create a Blood token.
+Moonstone Eulogist	3	family:triggered(watched-event;Whenever you sacrifice an artifact^ put a +1/+1 counter on ~ and you gain 1 life.)	Whenever you sacrifice an artifact, put a +1/+1 counter on this creature and you gain 1 life.

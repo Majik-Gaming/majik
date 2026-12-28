@@ -8,9 +8,9 @@ internal sealed class ConditionDefCreaturesYouControlTotalPowerCase : RecordCase
 
     internal override IEnumerable<object> Different() => [new ConditionDef.CreaturesYouControlTotalPower(10)];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new ConditionDef.CreaturesYouControlTotalPower(0),
-        () => _ = new ConditionDef.CreaturesYouControlTotalPower(-1),
+        Refuse(() => new ConditionDef.CreaturesYouControlTotalPower(0)),
+        Refuse(() => new ConditionDef.CreaturesYouControlTotalPower(-1)),
     ];
 }

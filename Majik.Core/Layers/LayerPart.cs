@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Layers;
 
@@ -72,6 +73,7 @@ public abstract record LayerPart
     internal virtual CharacteristicSet Reads => CharacteristicSet.All;
 
     /// <summary>Layer 1a (CR 613.2a) — the object becomes a copy.</summary>
+    [DefinitionRuntimeOnly("A copy snapshot made from a particular object in a game.")]
     public sealed record Copy(CopySpec Spec) : LayerPart
     {
         internal override Sublayer Sublayer => Sublayer.Copy;
@@ -242,6 +244,7 @@ public abstract record LayerPart
     /// legacy adapter (<see cref="Legacy.LegacyBoard"/>); each port (structural
     /// steps 6.6 to 6.9) removes one, and step 6.15 removes the type.
     /// </summary>
+    [DefinitionRuntimeOnly("An executable characteristics callback.")]
     public sealed record Opaque : LayerPart
     {
         private readonly Sublayer _sublayer;
@@ -355,6 +358,7 @@ public abstract record TextChange
     public static TextChange Custom(Func<ObjectCharacteristics, EffectScope, ObjectCharacteristics> rewrite) =>
         new CustomText(StaticFunction.Require(rewrite, nameof(rewrite)));
 
+    [DefinitionRuntimeOnly("An executable text change callback.")]
     private sealed record CustomText(Func<ObjectCharacteristics, EffectScope, ObjectCharacteristics> Rewrite) : TextChange
     {
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context) =>
@@ -539,6 +543,11 @@ public abstract record TypeChange
 
     internal sealed record SetLandSubtypes(ImmutableArray<CardSubtype> LandTypes) : TypeChange
     {
+        public bool Equals(SetLandSubtypes? other) => other is not null && LandTypes.IsDefault == other.LandTypes.IsDefault
+            && (LandTypes.IsDefault || LandTypes.SequenceEqual(other.LandTypes));
+
+        public override int GetHashCode() => HashCode.Combine(typeof(SetLandSubtypes), LandTypes.IsDefault ? -1 : LandTypes.Length);
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with
         {
             Subtypes = row.Subtypes.Except(LandSubtypes.All).Union(LandTypes),
@@ -575,6 +584,10 @@ public abstract record ColorChange
 
     internal sealed record AddColors(ImmutableHashSet<ManaColor> Colors) : ColorChange
     {
+        public bool Equals(AddColors? other) => other is not null && Colors.SetEquals(other.Colors);
+
+        public override int GetHashCode() => HashCode.Combine(typeof(AddColors), Colors.Count);
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with { Colors = row.Colors.Union(Colors) };
     }
 }

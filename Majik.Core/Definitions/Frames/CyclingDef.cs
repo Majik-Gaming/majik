@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Keywords;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -17,6 +18,10 @@ public sealed record CyclingDef : FrameDef
         Price = price;
         Quality = new Seq<CyclingQuality>(quality);
     }
+
+    [DefinitionConstructor]
+    private static CyclingDef FromDefinition(CostDef price, Seq<CyclingQuality> quality = default) =>
+        new(price, quality.ToArray());
 
     public CostDef Price { get; }
     public Seq<CyclingQuality> Quality { get; }

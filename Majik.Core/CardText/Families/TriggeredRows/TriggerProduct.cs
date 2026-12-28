@@ -29,6 +29,9 @@ internal enum TriggerOffer
     /// <summary>The one object the event happened to. "One or more" has no such object (CR 603.2c).</summary>
     Object = 8,
 
+    /// <summary>One permanent from a watched entry or declared attack (CR 603.6a, 508.3a).</summary>
+    WatchedEntryOrAttack = 1 << 27,
+
     /// <summary>The exact creature whose combat damage reached you (CR 400.7, 510.2).</summary>
     CombatDealer = 8388608,
 

@@ -9,9 +9,9 @@ internal sealed class EffectDefPayForAdditionalCombatCase : RecordCase<EffectDef
     internal override IEnumerable<object> Different() =>
         [new EffectDef.PayForAdditionalCombat(new CostDef.Mana("{4}{R}{R}"))];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.PayForAdditionalCombat(null!),
-        () => _ = new EffectDef.PayForAdditionalCombat(new CostDef.Mana("{X}{R}{R}")),
+        Refuse(() => new EffectDef.PayForAdditionalCombat(null!)),
+        Refuse(() => new EffectDef.PayForAdditionalCombat(new CostDef.Mana("{X}{R}{R}"))),
     ];
 }

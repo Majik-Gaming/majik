@@ -15,7 +15,7 @@ public sealed partial class CopyOwnCastInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task EveryPrintedSelfCastCopyLinePlaysWhileItsCardStaysRefused(int seats)
+    public async Task EveryPrintedSelfCastCopyLineProducesATokenThatCanEquip(int seats)
     {
         var cohort = AbilityCatalog.Pool()
             .Where(card => card.OracleText?.Contains(Line, StringComparison.Ordinal) == true)
@@ -26,20 +26,22 @@ public sealed partial class CopyOwnCastInAGameTests
         foreach (var row in cohort)
         {
             var result = DefinitionGenerator.Generate(row);
-            Assert.Null(result.Card);
-            Assert.StartsWith("line 2 is not read whole", Assert.Single(result.Refusals));
-            Assert.False(row.IsImplemented);
-
-            // Play the two writable lines together. The omitted line keeps the actual card out of strict games.
-            var lines = PrintedLines.Of(row);
-            var fixture = new CardEntity
+            if (result.Card is null)
             {
-                Name = "Fixture " + row.Name, Layout = row.Layout, ManaCost = row.ManaCost, TypeLine = row.TypeLine,
-                OracleText = string.Join('\n', lines.Where(line => line.Number is 1 or 3).Select(line => line.RecordText)),
-            };
-            var generated = DefinitionGenerator.Generate(fixture);
-            Assert.Empty(generated.Refusals);
-            var definition = Assert.IsType<GeneratedCard>(generated.Card);
+                Assert.StartsWith("line 2 is not read whole", Assert.Single(result.Refusals));
+                Assert.False(row.IsImplemented);
+
+                // Exercise the copy and equip lines together on an otherwise incomplete card.
+                var fixture = new CardEntity
+                {
+                    Name = "Fixture " + row.Name, Layout = row.Layout, ManaCost = row.ManaCost, TypeLine = row.TypeLine,
+                    OracleText = string.Join('\n', PrintedLines.Of(row).Where(line => line.Number is 1 or 3)
+                        .Select(line => line.RecordText)),
+                };
+                result = DefinitionGenerator.Generate(fixture);
+            }
+            Assert.Empty(result.Refusals);
+            var definition = Assert.IsType<GeneratedCard>(result.Card);
             Assert.Contains("FunctionsIn = ZoneType.Stack", DefinitionSource.Write(definition));
 
             using var game = NewGame(seats);

@@ -8,5 +8,5 @@ internal sealed class DiscoveredManaValueShortfallCase : RecordCase<QuantityDef.
 
     internal override IEnumerable<object> Different() => [new QuantityDef.DiscoveredManaValueShortfall(2)];
 
-    internal override IEnumerable<Action> Refused() => [() => _ = new QuantityDef.DiscoveredManaValueShortfall(-1)];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new QuantityDef.DiscoveredManaValueShortfall(-1))];
 }

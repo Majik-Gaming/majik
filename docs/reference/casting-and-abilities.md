@@ -342,6 +342,12 @@ damage, with the ability's source dealing it through the damage funnel
 
 **State triggers (CR 603.8, 122.1).** "When there are N or more [word] counters on [source]" and "When [source] has N or more [word] counters on it" are `TriggerDef.SelfCounterState`. The trigger manager checks it with state-based actions, so counters paid as a cost put the trigger above the activation. It does not trigger again while a firing for the same object waits or is on the stack; a countered firing triggers again if the counters are still there, and a source that left and returned is a new object (CR 400.7). "Exile it. If you do, ..." is `EffectDef.IfYouDo`: the second instruction is done only if the source left the battlefield by the first (CR 608.2c). It is a row of its own events (`SelfCounterStateRow`), which claims the life gain. It is no event row of the product: an instruction that leaves the counters as they were would trigger it again without end, so each other instruction needs its own games.
 
+### Draw replacements
+
+A draw instruction settles count replacements before processing its individual draws. The drawing player orders
+the applicable single-draw replacements and answers any optional offer before the library card is seen.
+The selected replacement finishes before the next draw (CR 121.2, 121.6, 614.5–6, 616.1).
+
 ### Draw triggers
 
 "Whenever you, an opponent or a player draws a card", and the second to fifth card each turn, are `TriggerDef.PlayerDraws` and one event row of the trigger product. There is one `CardDrawnEvent` for each card (CR 121.2). Its `Ordinal` is the card's number in the drawer's turn: match that, not the player's live count, which has moved on when a match is held back.
@@ -491,6 +497,8 @@ Legacy power callbacks can declare the characteristics, zones and resources they
 Once the characteristic read proves control and type stable through the proposed activation costs, ordered payment checks which mana-added listeners can see the payer receive mana (CR 605.4a). A tap listener with declared inputs can take part in that chain while leaving equivalent taps eligible for grouping. Its output can depend on what the tap produced. A listener attached to a land outside the possible activations cannot see a tap in that payment. A reachable opaque callback, departure, redirect, rider, replacement or change to the active registrations can require the search to retain ordering. Ordered groups compare the exact producer of each bonus unit. The activated permanent supplies the origin for its own units when the plan chooses that source.
 
 The stability proof follows the characteristics each effect reads and writes (CR 613). An anthem's power and toughness do not change a grant that reads creature type, control and counters. A change to an activated-ability grant does not register a mana trigger. For a proposed departure, the proof checks whether the departing object can satisfy a selector or contribute to a count such as devotion. It retains order when a relevant change remains possible.
+
+When the automatic search stops, the mana prompt includes sources that may still contribute and explains the uncertainty. An answer that names sources gets its own bounded search. Squad and X prompts show a mana maximum only when a search proves it. The announced amount still goes through the ordinary cost check (CR 601.2b, 601.2g–h, 702.157a).
 
 A named source may appear more than once in a mana payment. An ability with a chosen sacrifice or discard asks separately for each occurrence before the first one is activated. Auto-pay still leaves those choices to the payer. A life-for-mana permission from a resolving spell lasts until cleanup, and each activation spends the life named on that permission.
 

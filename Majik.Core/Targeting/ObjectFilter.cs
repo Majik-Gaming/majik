@@ -597,7 +597,7 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var attached = scope.View.Board.Objects[index];
                 if (attached.AttachedTo == obj.Ref && Attachment.Matches(scope, attached, scope.View.Row(index))) return true;
@@ -702,7 +702,7 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller == scope.You && Matching.Matches(scope, scope.View.Board.Objects[index], row)) return true;
@@ -718,7 +718,7 @@ public abstract record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             var found = 0;
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller == scope.You && Matching.Matches(scope, scope.View.Board.Objects[index], row) && ++found >= Count)
@@ -735,7 +735,7 @@ public abstract record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             long total = 0;
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller == scope.You && row.Types.Contains(CardType.Creature) && row.Power is { } power) total += power;
@@ -795,7 +795,7 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
                 if (Matching.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) return true;
             return false;
         }
@@ -832,10 +832,15 @@ public abstract record ObjectFilter
 
     internal sealed record DevotionBelow(int Threshold, ImmutableArray<ManaColor> Colors) : ObjectFilter
     {
+        public bool Equals(DevotionBelow? other) => other is not null && Threshold == other.Threshold
+            && Colors.IsDefault == other.Colors.IsDefault && (Colors.IsDefault || Colors.SequenceEqual(other.Colors));
+
+        public override int GetHashCode() => HashCode.Combine(Threshold, Colors.IsDefault ? -1 : Colors.Length);
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             var devotion = 0;
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller != scope.You || string.IsNullOrEmpty(row.ManaCost)) continue;

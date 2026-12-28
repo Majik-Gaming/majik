@@ -4,6 +4,7 @@ using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Effects;
 
@@ -40,12 +41,16 @@ public static class RuleEffects
 
     internal sealed record GoadDesignation(ContinuousEffectDef Definition, (int Power, int Toughness)? Bonus) : FrameDef
     {
+        private ContinuousEffectDef? BonusEffect => Bonus is { } bonus
+            ? ContinuousEffectDef.Of(Definition.Affects, new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)))
+            : null;
+
+        internal override IEnumerable<AbilityDef.Static> EntryStatics => BonusEffect is { } bonus ? [new(bonus)] : [];
+
         internal override void Materialize(FrameBuildContext context)
         {
             // CR 613.4c, 613.11. One removable static ability owns the layer part and the independent rules effect.
-            var pt = Bonus is { } bonus
-                ? ContinuousEffectDef.Of(Definition.Affects, new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)))
-                : null;
+            var pt = BonusEffect;
             context.WhileOnBattlefield(this, source => pt is null
                 ? [CreateSelectedRule(Definition, source)]
                 : [CreateSelectedRule(Definition, source), new DefinedStaticEffect(pt, Layer.PT_Modify, source)],
@@ -79,6 +84,7 @@ public static class RuleEffects
 
     internal sealed record TriggerCountFrame(TriggerCountCause Cause, TriggerCountChange Change) : FrameDef
     {
+        [DefinitionDerived("The initializer builds the trigger-count rule from Cause and Change.")]
         internal ContinuousEffectDef Definition { get; } = RuleEffects.Definition(Selector.Source,
             new RuleChange.TriggerCount(Cause, TriggerCountSource.PermanentYouControl, Change), DurationDef.WhileAbilityExists);
 

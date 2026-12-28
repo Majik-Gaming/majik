@@ -75,6 +75,8 @@ internal sealed class SelfCastEventGame : TriggerEventGame
 
     internal static Task PlayCard(TestGame game, Table table, string name)
     {
+        // The third-seat variant casts permanent spells on that seat's main phase (CR 117.1a).
+        game.SetTurn(table.You);
         var card = game.Place(table.Owner, name, ZoneType.Hand);
         return Play(game, table.You, card, sourceLeaves: false, copyTrigger: table.Variant == Variant.Copy);
     }

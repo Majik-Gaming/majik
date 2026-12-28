@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Game;
 using Majik.Core.Players;
 
@@ -21,6 +22,9 @@ public class PlayerLostEvent : GameEvent
 
     /// <summary>The turn it happened on; 0 before the first turn.</summary>
     public int Turn { get; }
+
+    internal TriggerManager? MatchedBy { get; set; }
+    internal List<TriggerMatch>? Matches { get; set; }
 
     public PlayerLostEvent(Player player, LeaveReason reason = LeaveReason.Lost, int turn = 0)
         : base()

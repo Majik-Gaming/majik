@@ -8,9 +8,9 @@ internal sealed class EffectDefExileUntilNonlandCastOrHandCase : RecordCase<Effe
 
     internal override IEnumerable<object> Different() => [new EffectDef.ExileUntilNonlandCastOrHand(9)];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.ExileUntilNonlandCastOrHand(-1),
-        () => _ = new EffectDef.ExileUntilNonlandCastOrHand(int.MaxValue),
+        Refuse(() => new EffectDef.ExileUntilNonlandCastOrHand(-1)),
+        Refuse(() => new EffectDef.ExileUntilNonlandCastOrHand(int.MaxValue)),
     ];
 }

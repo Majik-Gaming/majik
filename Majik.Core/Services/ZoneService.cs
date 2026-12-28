@@ -636,7 +636,8 @@ public partial class ZoneService
     /// Called only by the one procedure for leaving the game
     /// (<see cref="Majik.Core.Game.Game.Leave(Player, Majik.Core.Game.LeaveReason)"/>).
     /// </summary>
-    internal void RemoveFromGame(IReadOnlyList<Card> objects, IReadOnlyList<Majik.Core.Stack.CastInProgress> proposals)
+    internal void RemoveFromGame(IReadOnlyList<Card> objects, IReadOnlyList<Majik.Core.Stack.CastInProgress> proposals,
+        Action removeOtherOwnedObjects)
     {
         var announcements = new List<Announcement>();
         List<Primitives.DepartureHold>? silentReturns = null;
@@ -659,7 +660,11 @@ public partial class ZoneService
                 announcements.Add(Occurrence(card, card.Zone, ZoneType.None));
         }
         MatchDepartures(announcements);
-        using (Triggers?.Layers?.ChangeTogether()) CommitDepartures(objects, announcements);
+        using (Triggers?.Layers?.ChangeTogether())
+        {
+            CommitDepartures(objects, announcements);
+            removeOtherOwnedObjects();
+        }
 
         // CR 610.3d. Collect the announced returns with the silent ones so the
         // entire departure owes a single return batch.

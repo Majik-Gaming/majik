@@ -17,7 +17,7 @@ internal sealed class QuantityDefRevealedTopCountCase : RecordCase<QuantityDef.R
 
     internal override IEnumerable<object> Different() => [new QuantityDef.RevealedTopCount(RevealedTopFilter.Creature)];
 
-    internal override IEnumerable<Action> Refused() => [() => _ = new QuantityDef.RevealedTopCount((RevealedTopFilter)(-1))];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new QuantityDef.RevealedTopCount((RevealedTopFilter)(-1)))];
 }
 
 internal sealed class QuantityDefRevealedTopMaxManaValueCase : RecordCase<QuantityDef.RevealedTopMaxManaValue>

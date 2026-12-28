@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.ValueObjects;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -25,6 +26,12 @@ public abstract partial record CostDef
         /// that offers it resolves (CR 107.3f). Only <see cref="EffectDef.MayPay"/> pays it: that instruction also hands X on.
         /// An X announced for an activation or a spell (CR 107.3a) is another cost.</summary>
         public static TapPermanents ChosenX(string noun, bool excludeSource = false) => new(0, noun, excludeSource, chosenX: true);
+
+        [DefinitionConstructor]
+        private static TapPermanents FromDefinition(int count, string noun, bool excludeSource = false, bool choosesX = false) =>
+            !choosesX ? new(count, noun, excludeSource)
+                : count == 0 ? ChosenX(noun, excludeSource)
+                : throw new ArgumentException("A chosen X does not have a fixed count.", nameof(count));
 
         private static int FixedCount(int count)
         {

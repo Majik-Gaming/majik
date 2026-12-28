@@ -578,6 +578,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
                 && RevealDamageActivationPolicy.Worth(a, ctx) is not false
                 && DrawThenHandEntryActivationPolicy.Worth(a, ctx) is not false
+                && LinkedGraveyardExilePolicy.Worth(a, ctx) is not false
                 && ExiledCastActivationPolicy.Worth(a, ctx) is not false
                 && TreasureExileActivationPolicy.Worth(a, ctx) is not false)
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
@@ -829,6 +830,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (FightPolicy.Pick(ctx.Self, request) is { } fighters) return Task.FromResult(fighters);
         if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
+        if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return Task.FromResult(optionalOther);
         if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);
         if (request.CopyRetarget is { } retarget)
         {

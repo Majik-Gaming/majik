@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Fly	hash	019d007de877ccda	
+Giant Fly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Insect 2/2
+Giant Fly	1	family:combat-keyword(flying)	Flying
+Giant Fly	2	family:triggered(watched-event;Whenever you sacrifice another permanent^ ~ gets +1/+0 until end of turn.)	Whenever you sacrifice another permanent, this creature gets +1/+0 until end of turn.

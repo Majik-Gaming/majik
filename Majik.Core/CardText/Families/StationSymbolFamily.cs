@@ -18,7 +18,7 @@ namespace Majik.Core.CardText;
 /// line and 0 on the others, and the citation of the words. The definition is one symbol for each number (the generator
 /// joins the lines' records).
 /// </summary>
-public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter, IReadsExiled
 {
     private const string Head = " | ";
 
@@ -28,6 +28,12 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
     }
 
     protected override bool ReadsStationSections => true;
+
+    // CR 607.2a, 722.2: a symbol's linked ability still reads what the printed ability of its face exiled.
+    bool IReadsExiled.ReadsExiled(LineReading reading) =>
+        Parse(reading.Parameters) is { } parsed
+        && Words(parsed.Inner, reading.Self) is { Family: IReadsExiled linked, Reading: var inner }
+        && linked.ReadsExiled(inner);
 
     private readonly record struct Parsed(int Counters, StationCreature? Box, bool IsSymbol, string Inner);
 
