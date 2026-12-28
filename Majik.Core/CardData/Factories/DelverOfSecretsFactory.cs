@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -16,7 +17,8 @@ public static class DelverOfSecretsFactory
 
     public static Seq<Seq<AbilityDef>> FaceFrames { get; } = Seq.Of(
         Seq.Of<AbilityDef>(new TriggeredAbilityDef(new TriggerDef.YourStep(StateMachine.StepStateType.Upkeep),
-            new EffectDef.RevealTopIf(Seq.Of(CardType.Instant, CardType.Sorcery), new EffectDef.TransformSelf()))),
+            new EffectDef.RevealTopIf(ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery),
+                new EffectDef.TransformSelf(), LookFirst: true))),
         Seq.Of<AbilityDef>(new AbilityDef.Keyword("Flying")));
 
     public static Creature Create(Player owner)

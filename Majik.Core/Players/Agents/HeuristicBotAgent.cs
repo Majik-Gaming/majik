@@ -587,6 +587,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Judge library activations from public information and keep the reveal source for combat.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
                 && RevealDamageActivationPolicy.Worth(a, ctx) is not false
+                && OptionalTopRevealPolicy.WorthActivating(a, ctx)
                 && DrawThenHandEntryActivationPolicy.Worth(a, ctx) is not false
                 && LinkedGraveyardExilePolicy.Worth(a, ctx) is not false
                 && ExiledCastActivationPolicy.Worth(a, ctx) is not false

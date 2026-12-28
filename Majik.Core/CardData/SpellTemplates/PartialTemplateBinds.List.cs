@@ -540,7 +540,6 @@ public static partial class PartialTemplateBinds
         @"Elemental Appeal",
         @"Eliminate the Impossible",
         @"Elven Ambush",
-        @"Elven Farsight",
         @"Elvish Promenade",
         @"Ember Island Production",
         @"Emergency Eject",

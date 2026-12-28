@@ -174,6 +174,16 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             ct.ThrowIfCancellationRequested();
             return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, candidates)));
         }
+        if (Agent is ICastJudgingAgent && decision is Separate { Context: OptionalTopRevealPolicy.LookOffer looking } look)
+        {
+            ct.ThrowIfCancellationRequested();
+            return As<TAnswer, Separation>(Task.FromResult(OptionalTopRevealPolicy.Arrange(look, looking)));
+        }
+        if (Agent is ICastJudgingAgent && decision is YesNo { Context: OptionalTopRevealPolicy.Offer reveal } optional)
+        {
+            ct.ThrowIfCancellationRequested();
+            return As<TAnswer, bool>(Task.FromResult(OptionalTopRevealPolicy.Accepts(optional.For, reveal)));
+        }
         if (decision.Context.Entering is not null && Agent is IEntryDecisionAgent entry)
             return entry.DecideEntryAsync(decision, ct);
         if (decision is Decision d && d is YesNo { AbilityKey: not null } repeated && Agent is IRememberableQuestionScreen asking)
