@@ -24,12 +24,11 @@ public sealed class PutCountersOnTargetWriterTests
     public void TheBinderRejectsUnrelatedTextWithoutAllocating(string text)
     {
         var accepted = false;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++) accepted |= PutCountersOnTargetFamily.MayRead(text);
-        });
+        }).AtMost(0);
         accepted.Should().BeFalse();
-        bytes.Should().Be(0);
     }
 
     private static TriggeredAbilityDef Put(int count, TriggerDef? when = null, Affected? who = null, CounterType? kind = null,

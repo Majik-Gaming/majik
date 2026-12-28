@@ -386,11 +386,11 @@ public sealed class BushidoCombatTests
         game.Services.EventBus.Subscribe<BlockersDeclaredEvent>(e =>
         {
             var listener = Assert.Single(bystander.Abilities.OfType<TriggeredAbility>());
-            allocated = AllocationMeasurement.MinimumBytes(() =>
+            allocated = AllocationMeasurement.MeasureBytes(() =>
             {
                 for (var i = 0; i < 1000; i++)
                     if (condition.Matches(e, listener)) misses++;
-            });
+            }).AtMost(0);
         });
         var effectsBefore = game.Services.Effects.EffectCount;
         var effectsOnLastResolution = 0;

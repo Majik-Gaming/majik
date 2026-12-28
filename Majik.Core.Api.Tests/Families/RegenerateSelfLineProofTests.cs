@@ -334,7 +334,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(4096,
             "one lookup should have built the whole exemplar map");
 
-        AllocationMeasurement.MinimumBytes(LookUpAll).Should().Be(0, "repeat lookups should only read the map");
+        AllocationMeasurement.MeasureBytes(LookUpAll).AtMost(0, "repeat lookups should only read the map");
     }
 
     [Trait("ReleaseCohortFiltered", "check")]

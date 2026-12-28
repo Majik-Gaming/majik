@@ -359,14 +359,15 @@ public sealed class PrintedManaWardRulesInAGameTests(ITestOutputHelper output)
             game.SetTurn(game.Alice);
             var fired = game.Record<TriggeredAbilityTriggeredEvent>();
 
-            var before = GC.GetTotalAllocatedBytes(precise: true);
-            for (var i = 0; i < board.Length; i++)
+            var allocated = await AllocationMeasurement.ObserveProcessBytesAsync(async () =>
             {
-                game.AddMana(game.Alice, "{R}");
-                Assert.True(await game.CastAsync(game.Alice, spells[i], board[i]));
-                await game.ResolveAsync();
-            }
-            var allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
+                for (var i = 0; i < board.Length; i++)
+                {
+                    game.AddMana(game.Alice, "{R}");
+                    Assert.True(await game.CastAsync(game.Alice, spells[i], board[i]));
+                    await game.ResolveAsync();
+                }
+            });
 
             Assert.Equal(count, fired.Count(e => e.Ability is TriggeredAbility { KeywordName: "Ward" }));
             return (StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount), fired.Count, allocated);

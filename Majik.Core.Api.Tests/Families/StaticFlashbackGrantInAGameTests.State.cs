@@ -135,9 +135,8 @@ public sealed partial class StaticFlashbackGrantInAGameTests(ITestOutputHelper o
         var you = game.Alice;
         var graveyard = Enumerable.Range(0, 100).Select(_ => game.Place(you, Instant, ZoneType.Graveyard)).ToArray();
         var context = game.Context(you);
-        var (zero, idleBytes, idleTicks) = Measure();
+        var (zero, idleBytes, idleTicks) = Measure(budget: 0);
         Assert.Equal(0, zero);
-        Assert.Equal(0, idleBytes);
 
         // Four enchantments grant the same price and supply a single equivalent way to cast.
         var sources = Enumerable.Range(0, 4).Select(_ => game.Enter(you, Return)).ToArray();
@@ -156,15 +155,18 @@ public sealed partial class StaticFlashbackGrantInAGameTests(ITestOutputHelper o
             return ways;
         }
 
-        (int Count, long Bytes, long Ticks) Measure()
+        (int Count, long Bytes, long Ticks) Measure(long? budget = null)
         {
-            for (var i = 0; i < 5; i++) ReadAll();
             using var process = Process.GetCurrentProcess();
             var ticks = process.TotalProcessorTime.Ticks;
-            var bytes = GC.GetAllocatedBytesForCurrentThread();
             var count = 0;
-            for (var i = 0; i < 10; i++) count += ReadAll();
-            return (count, GC.GetAllocatedBytesForCurrentThread() - bytes, process.TotalProcessorTime.Ticks - ticks);
+            var samples = AllocationMeasurement.MeasureBytes(() =>
+            {
+                count = 0;
+                for (var i = 0; i < 10; i++) count += ReadAll();
+            });
+            return (count, budget is long limit ? samples.AtMost(limit) : samples.ObservedBytes,
+                process.TotalProcessorTime.Ticks - ticks);
         }
     }
 

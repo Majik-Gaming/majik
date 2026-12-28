@@ -320,22 +320,32 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
     [Fact]
     public void AMissAllocatesNothingForEachListener()
     {
-        long Bytes(int listeners)
-        {
-            using var game = Seats();
-            for (var i = 0; i < listeners; i++) Put(game, game.Alice, "Malakir Cullblade");
-            var creatures = Enumerable.Range(0, 100).Select(_ => Put(game, game.Alice)).ToArray();
-            var bytes = GC.GetAllocatedBytesForCurrentThread();
-            Kill(game, creatures);
-            Waiting(game).Should().Be(0);
-            return GC.GetAllocatedBytesForCurrentThread() - bytes;
-        }
+        // The second listener sees 100 additional misses. A 24-byte allocation per miss exceeds the cap.
+        var one = Bytes(1).ForGrowthBaseline("100 misses with one listener.");
+        var two = Bytes(2).AtMost(one + 1_599, $"100 misses with two listeners against {one:N0} bytes for one.");
+        output.WriteLine($"100 misses: {one:N0} bytes with one listener, {two:N0} with two");
 
-        Bytes(1); // warm
-        var (one, eleven) = (Bytes(1), Bytes(11));
-        output.WriteLine($"misses: {one / 1024} KiB with 1 listener, {eleven / 1024} KiB with 11");
-        // A thousand more misses: one object of the smallest size for each would be 24,000 bytes.
-        (eleven - one).Should().BeLessThan(16_000);
+        static AllocationMeasurement.Samples Bytes(int listeners)
+        {
+            TestGame? game = null;
+            Permanent[] creatures = [];
+            try
+            {
+                var bytes = AllocationMeasurement.MeasureBytes(() => Kill(game!, creatures), beforeEachPass: () =>
+                {
+                    game?.Dispose();
+                    game = Seats();
+                    for (var i = 0; i < listeners; i++) Put(game, game.Alice, "Malakir Cullblade");
+                    creatures = Enumerable.Range(0, 100).Select(_ => Put(game, game.Alice)).ToArray();
+                });
+                Waiting(game!).Should().Be(0);
+                return bytes;
+            }
+            finally
+            {
+                game?.Dispose();
+            }
+        }
     }
 
     // Plan section 6: M deaths and L listeners are M x L filter tests. The numbers are printed, not asserted on the clock.

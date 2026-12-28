@@ -268,7 +268,7 @@ public static class CopyEffects
         // Rule 608.2h: a trigger still refers to the particular object that left, even after a return.
         var snapshot = sourceObject is { } reference && reference != source.Ref
             ? source.Memory?.Of(reference)?.Copiable ?? throw new InvalidOperationException($"Missing copiable values for departed object {reference}.")
-            : ReadSnapshot(source);
+            : sourceObject is not null && source.PhaseOutSnapshot?.Copiable is { } phased ? phased : ReadSnapshot(source);
         return except is null ? snapshot : snapshot.Apply(except);
     }
 
