@@ -3,7 +3,7 @@ using Majik.Core.Cards;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 701.18 — Regeneration shield. Replacement effect that consumes the
+/// CR 701.19 — Regeneration shield. Replacement effect that consumes the
 /// next destroy of the target permanent: instead, tap it, remove all
 /// damage, and remove it from combat. Single-use (OneShot=true).
 ///
@@ -22,10 +22,15 @@ public sealed class RegenerationShieldEffect : IReplacementEffect<DestroyIntent>
     public string? Instead(DestroyIntent intent) => "it is regenerated";
 
     private readonly Permanent _target;
+    private readonly bool _stored;
+    internal bool IsStored => _stored;
 
-    public RegenerationShieldEffect(Permanent target)
+    public RegenerationShieldEffect(Permanent target) : this(target, stored: false) { }
+
+    internal RegenerationShieldEffect(Permanent target, bool stored)
     {
         _target = target ?? throw new ArgumentNullException(nameof(target));
+        _stored = stored;
     }
 
     public bool OneShot => true;
@@ -38,7 +43,7 @@ public sealed class RegenerationShieldEffect : IReplacementEffect<DestroyIntent>
     {
         if (intent.StageRegeneration is { } stage)
         {
-            stage();
+            stage(_stored);
             return null;
         }
         // CR 701.19a — "its controller taps it".

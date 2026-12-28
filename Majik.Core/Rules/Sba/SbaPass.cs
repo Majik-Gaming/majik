@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Dungeons;
 using Majik.Core.Decisions;
@@ -40,6 +41,7 @@ internal sealed record ChooseProtector(SbaObject Battle, Player Controller, IRea
     public long Timestamp { get; } = Battle.Permanent.Timestamp.Order;
 }
 internal sealed record ChooseLegend(Player? Controller, LegendConflictOffer Offer, IReadOnlyList<SbaObject> Candidates) : SbaChoice(Controller);
+internal sealed record ReplaceStateCheckMove(SbaObject Object, Decision Question, object? Occurrence) : SbaChoice(Question.For);
 internal sealed record CancelCounters(SbaObject Object, int Plus, int Minus) : SbaAction;
 internal sealed record CeaseObject(SbaObject Object, IZone Zone, string Report) : SbaAction;
 internal sealed record DetachPermanent(SbaObject Object, string? Report = null) : SbaAction;
@@ -51,7 +53,10 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
 {
     internal enum Result { Quiet, Performed, Rediscover }
     internal sealed record Answer(SbaChoice Offer, Player Decider, object? Value);
+    internal readonly record struct Move(SbaObject Source, ZoneType To, bool Destroy = false,
+        bool Independent = true, bool Sacrificed = false);
     internal List<Answer>? Answers { get; private set; } = earlierAnswers;
+    internal IReadOnlyList<Player> Players => context.Players;
 
     private readonly int _earlierAnswerCount = earlierAnswers?.Count ?? 0;
     private readonly Dictionary<ICard, List<SendToGraveyard>> _graveyard = new(ReferenceEqualityComparer.Instance);
@@ -59,8 +64,9 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
     private readonly List<ReturnCommander> _declined = [];
     private readonly List<(ChooseProtector Offer, Player Protector)> _protectors = [];
     private readonly Dictionary<Player, LossCause> _losses = new();
-    private readonly List<(SbaObject Object, bool Stored, bool Regenerates)> _regeneration = [];
-    private readonly List<(SbaObject Object, string Report)> _moveReports = [];
+    private readonly List<(SbaObject Object, bool Stored, bool Regenerates, bool ClearsDamage)> _replacedDestruction = [];
+    private HashSet<int>? _reusedReplacements;
+    private Dictionary<ObjectRef, (ZoneType Destination, string Text)>? _moveReports;
     private readonly List<Action> _finish = [];
     private readonly List<Action> _notify = [];
     private bool _performed;
@@ -83,21 +89,40 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         foreach (var action in context.Actions!)
             if (action is SendToGraveyard graveyard) AddMove(graveyard);
         ct.ThrowIfCancellationRequested();
-        if (_losses.Count != 0) _lossEvents = Game.Game.CaptureStateBasedLosses(_losses.Keys);
-        if (context.Zones is { } zones)
+        var moves = PlanMoves();
+        if (context.Zones is { } zones && moves.Count != 0)
         {
-            using (zones.SimultaneouslyWith(CommitWrites)) SubmitMoves();
+            var seat = ApnapOrdering.ActiveAmong(context.Players) ?? moves[0].Source.Controller ?? moves[0].Source.Owner;
+            var resolution = seat is null ? ResolutionContext.Legacy with { Ct = ct }
+                : ResolutionContext.For(seat, null, seat.Game?.Services.Triggers.ReturnView?.Invoke(seat), null, ct);
+            try
+            {
+                await zones.MoveForStateCheckAsync(moves, resolution, this).ConfigureAwait(false);
+            }
+            catch (EntryBoardChanged) { return Result.Rediscover; }
         }
         else
         {
-            SubmitMoves();
-            CommitWrites(false);
+            CaptureLosses();
+            var moved = false;
+            foreach (var move in moves)
+            {
+                var destroyed = move.Destroy && await PrepareDestructionAsync(move.Source, ResolutionContext.Legacy).ConfigureAwait(false);
+                if (!destroyed && !move.Independent) continue;
+                ZoneService.PutDetachedInGraveyard(move.Source.Card);
+                moved = true;
+                var text = GraveyardReport(move with { Destroy = destroyed });
+                if (text.Length != 0) Announce(new StateBasedActionExecutedEvent(text));
+            }
+            CommitWrites(moved);
+            Finish([]);
         }
-
-        foreach (var notify in _notify) notify();
-        foreach (var finish in _finish) finish();
-        foreach (var (seat, causes) in _losses) context.EventBus?.Publish(new StateBasedActionExecutedEvent(LossReport(seat, causes)));
         return _performed ? Result.Performed : Result.Quiet;
+    }
+
+    internal void CaptureLosses()
+    {
+        if (_losses.Count != 0) _lossEvents = Game.Game.CaptureStateBasedLosses(_losses.Keys);
     }
 
     // CR 101.4, 704.3: finish one seat's choices before asking the next. The
@@ -192,14 +217,30 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
     private bool EndsGame(Player player) => _losses.Count != 0 && player.Game is { } game
         && game.Players.Count(p => !p.HasLost && !WillLeave(p)) < 2;
 
-    private async ValueTask<(bool Current, T Value)> Ask<T>(SbaChoice offer, Player chooser, Func<ValueTask<T>> ask, CancellationToken ct)
+    internal async Task<T> AnswerReplacement<T>(ICard card, Decision<T> question, Decision<T> presented, object? occurrence,
+        IDecisions decisions, CancellationToken ct)
+    {
+        var offer = new ReplaceStateCheckMove(new(card), question, occurrence);
+        var (current, answer) = await Ask(offer, question.For,
+            async () => await decisions.Ask(presented, ct).ConfigureAwait(false), ct, question).ConfigureAwait(false);
+        if (!current) throw new EntryBoardChanged();
+        return answer;
+    }
+
+    private async ValueTask<(bool Current, T Value)> Ask<T>(SbaChoice offer, Player chooser, Func<ValueTask<T>> ask,
+        CancellationToken ct, Decision<T>? replacement = null)
     {
         var decider = chooser.Game?.Services.Decisions.EffectiveFor(chooser) ?? chooser;
         for (var i = _earlierAnswerCount - 1; i >= 0; i--)
         {
             var answer = Answers![i];
             if (answer.Decider == decider && !decider.HasLost && answer.Value is not Player { HasLost: true }
-                && SameOffer(answer.Offer, offer)) return (true, (T)answer.Value!);
+                && SameOffer(answer.Offer, offer))
+            {
+                if (replacement is not null && (!replacement.Check((T)answer.Value!).IsLegal
+                    || !(_reusedReplacements ??= []).Add(i))) continue;
+                return (true, (T)answer.Value!);
+            }
         }
 
         var departures = chooser.Game?.DepartureCount;
@@ -219,7 +260,9 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         if (chooser.Game is { Players.Count: > 2 } game
             && game.PendingCheckpoint(DepartureBoundary.StateCheck, answered) is { } checkpoint)
         {
-            await game.DrainDeparturesAsync(checkpoint, ct).ConfigureAwait(false);
+            if (replacement is not null && context.Zones is { } zones)
+                await zones.TakeUpEntryConcessionsAsync(game, checkpoint, ct).ConfigureAwait(false);
+            else await game.DrainDeparturesAsync(checkpoint, ct).ConfigureAwait(false);
             return (false, value);
         }
         return (answered && departures == chooser.Game?.DepartureCount, value);
@@ -233,59 +276,67 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         (ChooseLegend a, ChooseLegend b) => a.Controller == b.Controller && SameCandidates(a.Candidates, b.Candidates)
             && a.Offer.Pairs.Count == b.Offer.Pairs.Count && a.Offer.Pairs.All(left => b.Offer.Pairs.Any(right =>
                 left == right || left.First == right.Second && left.Second == right.First)),
+        (ReplaceStateCheckMove a, ReplaceStateCheckMove b) => a.Object == b.Object && a.Chooser == b.Chooser
+            && a.Question.GetType() == b.Question.GetType() && a.Question.Context.Reason == b.Question.Context.Reason
+            && a.Question.Context.Prompt == b.Question.Context.Prompt
+            && SameOccurrence(a.Occurrence, b.Occurrence)
+            && (a.Question is not ChooseOption options || b.Question is ChooseOption other
+                && options.Options.SequenceEqual(other.Options)),
         _ => false,
     };
+
+    private static bool SameOccurrence(object? previous, object? current) =>
+        previous is IReadOnlyList<object> before && current is IReadOnlyList<object> after
+            ? before.SequenceEqual(after) : Equals(previous, current);
 
     private static bool SameCandidates<T>(IReadOnlyList<T> previous, IReadOnlyList<T> current) =>
         previous.Count == current.Count && previous.All(current.Contains);
 
-    private void SubmitMoves()
+    private List<Move> PlanMoves()
     {
+        var moves = new List<Move>(_returns.Count + _graveyard.Count);
         foreach (var arrival in _returns)
-        {
-            var card = arrival.Object.Card;
-            context.Zones!.MoveForStateCheck(card, arrival.Object.Zone, ZoneType.Command, arrival.Object.Reference);
-            _moveReports.Add((arrival.Object,
-                $"{card.Name} put into the command zone from {arrival.Object.Zone.ToString().ToLowerInvariant()} by its owner (CR 903.9a)"));
-        }
+            moves.Add(new(arrival.Object, ZoneType.Command));
 
         foreach (var (_, instructions) in _graveyard)
         {
             var target = instructions[0].Object;
             if (!target.IsCurrent) continue;
-            var destroyed = instructions.Any(instruction => instruction.Destroy) && PrepareDestruction(target);
+            var destroy = instructions.Any(instruction => instruction.Destroy);
             var direct = instructions.Any(instruction => !instruction.Destroy && !instruction.Sacrifice);
             var sacrificed = instructions.Any(instruction => instruction.Sacrifice)
                 && Primitives.SacrificeChoice.CanSacrifice(target.Controller ?? target.Owner, target.Card, default);
-            if (!destroyed && !direct && !sacrificed) continue;
-            if (context.Zones is { } zones)
-                zones.MoveForStateCheck(target.Card, target.Zone, ZoneType.Graveyard, target.Reference, sacrificed);
-            else ZoneService.PutDetachedInGraveyard(target.Card);
-
-            var reports = instructions.Where(instruction => instruction.Destroy ? destroyed : !instruction.Sacrifice || sacrificed)
-                .Select(instruction => instruction.Report).Distinct();
-            _moveReports.Add((target, string.Join("; ", reports)));
+            if (destroy || direct || sacrificed)
+                moves.Add(new(target, ZoneType.Graveyard, destroy, direct || sacrificed, sacrificed));
         }
+        return moves;
     }
 
-    private bool PrepareDestruction(SbaObject target)
+    internal async ValueTask<bool> PrepareDestructionAsync(SbaObject target, ResolutionContext ctx)
     {
         var permanent = target.Permanent;
         // CR 701.19a, 704.7: a shield replaces only the destruction, once.
-        if (permanent.HasRegenerationShield)
-        {
-            _regeneration.Add((target, Stored: true, Regenerates: true));
-            return false;
-        }
-        if (context.Replacements is not { } replacements || !replacements.Has<DestroyIntent>()) return true;
+        var storedShield = permanent.HasRegenerationShield;
+        if (!storedShield && context.Replacements?.Has<DestroyIntent>() != true) return true;
         var regenerated = false;
-        if (replacements.Apply(new DestroyIntent(permanent) { StageRegeneration = () => regenerated = true }) is not null)
-            return true;
-        _regeneration.Add((target, Stored: false, Regenerates: regenerated));
+        var usedStoredShield = storedShield;
+        var clearsDamage = false;
+        if (context.Replacements is { } replacements)
+        {
+            var intent = new DestroyIntent(permanent)
+            {
+                StoredShield = storedShield ? new RegenerationShieldEffect(permanent, stored: true) : null,
+                StageRegeneration = stored => { regenerated = true; usedStoredShield = stored; },
+                StageDamageRemoval = () => clearsDamage = true,
+            };
+            if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not null) return true;
+        }
+        else regenerated = storedShield;
+        _replacedDestruction.Add((target, usedStoredShield, regenerated, clearsDamage));
         return false;
     }
 
-    private void CommitWrites(bool movesCommitted)
+    internal void CommitWrites(bool movesCommitted)
     {
         _performed |= movesCommitted;
         // CR 704.8: departure matching and LKI have already read the old board.
@@ -326,13 +377,18 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         foreach (var arrival in _declined)
             if (arrival.Object.IsCurrent) arrival.Commanders.NoteOwnerLeftItThere(arrival.Object.Card);
 
-        foreach (var (target, stored, regenerates) in _regeneration)
+        foreach (var (target, stored, regenerates, clearsDamage) in _replacedDestruction)
         {
             if (!target.IsCurrent) continue;
             var permanent = target.Permanent;
             if (regenerates)
             {
                 permanent.RegenerateForStateCheck(stored, _notify);
+                _performed = true;
+            }
+            else if (clearsDamage && permanent.MarkedDamage != 0)
+            {
+                permanent.ClearMarkedDamage();
                 _performed = true;
             }
             if (permanent.MarkedForDestructionByDeathtouch)
@@ -342,20 +398,33 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
             }
         }
 
-        foreach (var (source, report) in _moveReports)
-        {
-            if (source.Card.Zone == source.Zone) continue;
-            _performed = true;
-            if ((source.Card.Zone == ZoneType.Graveyard || source.Zone != ZoneType.Battlefield)
-                && context.EventBus is not null && report.Length != 0)
-                Announce(new StateBasedActionExecutedEvent(report));
-        }
-
         if (_losses.Count == 0) return;
         // CR 104.4a, 704.3: one loss cohort. Leave cleanup follows announcement of the captured moves.
         Game.Game.LeaveTheirGame(_losses.Keys.ToArray(), LeaveReason.Lost, context.EventBus, _finish, _lossEvents);
         _performed = true;
     }
+
+    internal void PrepareReport(Move move)
+    {
+        if (context.EventBus is null || move.Source.Reference is not { } reference) return;
+        var text = move.To == ZoneType.Graveyard ? GraveyardReport(move)
+            : $"{move.Source.Name} put into the command zone from {move.Source.Zone.ToString().ToLowerInvariant()} by its owner (CR 903.9a)";
+        if (text.Length != 0) (_moveReports ??= [])[reference] = (move.To, text);
+    }
+
+    internal void Finish(IReadOnlyList<CommittedZoneMove> committed)
+    {
+        foreach (var notify in _notify) notify();
+        foreach (var move in committed)
+            if (_moveReports?.TryGetValue(move.Original, out var report) == true && report.Destination == move.To)
+                context.EventBus?.Publish(new StateBasedActionExecutedEvent(report.Text));
+        foreach (var finish in _finish) finish();
+        foreach (var (seat, causes) in _losses) context.EventBus?.Publish(new StateBasedActionExecutedEvent(LossReport(seat, causes)));
+    }
+
+    private string GraveyardReport(Move move) => string.Join("; ", _graveyard[move.Source.Card]
+        .Where(instruction => instruction.Destroy ? move.Destroy : !instruction.Sacrifice || move.Sacrificed)
+        .Select(instruction => instruction.Report).Distinct());
 
     private void Cancel(CancelCounters cancellation)
     {

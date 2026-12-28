@@ -1020,7 +1020,7 @@ public sealed class TurnDriver
 
     /// <summary>The context a priority round gives <paramref name="self"/> in the current step.</summary>
     internal GameContext ContextFor(Player self) =>
-        CreatePriorityLoop(CancellationToken.None).MakeContext(self, _activePlayerForStepEvents!);
+        CreatePriorityLoop(CancellationToken.None).MakeContext(self, _activePlayerForStepEvents ?? self);
 
     /// <summary>One action by <paramref name="actor"/> with priority in the
     /// current step, through the dispatchers every priority round uses.</summary>

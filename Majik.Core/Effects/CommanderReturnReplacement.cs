@@ -80,7 +80,8 @@ public sealed class CommanderReturnReplacement : IReplacementEffect<ZoneMoveInte
 
     public async ValueTask<ZoneMoveIntent?> ReplaceAsync(
         ZoneMoveIntent intent, IReadOnlyList<object> history, ResolutionContext ctx) =>
-        await OwnerWantsItAsync(intent, ctx.Ct).ConfigureAwait(false) ? InCommandZone(intent) : intent;
+        await OwnerWantsItAsync(intent, ctx.Ct, ctx, ctx.EntryBatch?.StateCheck is not null ? history.ToArray() : null)
+            .ConfigureAwait(false) ? InCommandZone(intent) : intent;
 
     /// <summary>Not known before the owner answers; an order is never tried
     /// through it (<see cref="ReplacementBus.Orders{TIntent}"/>).</summary>
@@ -88,12 +89,13 @@ public sealed class CommanderReturnReplacement : IReplacementEffect<ZoneMoveInte
 
     public string? Instead(ZoneMoveIntent intent) => "its owner may put it into the command zone instead";
 
-    private ValueTask<bool> OwnerWantsItAsync(ZoneMoveIntent intent, CancellationToken ct)
+    private ValueTask<bool> OwnerWantsItAsync(ZoneMoveIntent intent, CancellationToken ct, ResolutionContext? context = null,
+        object? occurrence = null)
     {
         var owner = CommandZoneReturn.OwnerOf(_commander, intent.Card);
         if (owner is null) return ValueTask.FromResult(false);
         var question = CommandZoneReturn.QuestionInsteadOf(CommandZoneReturn.NameOf(intent.Card), intent.ToZone);
-        return CommandZoneReturn.AskOwnerAsync(owner, intent.Card, question, ct);
+        return CommandZoneReturn.AskOwnerAsync(owner, intent.Card, question, ct, context, occurrence);
     }
 
     /// <summary>The move, ending in the command zone: nothing of an entry onto
