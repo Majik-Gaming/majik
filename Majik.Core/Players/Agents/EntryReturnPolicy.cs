@@ -94,6 +94,7 @@ public static class EntryReturnPolicy
         foreach (var ability in card.Abilities)
         {
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
+            if (card is Permanent entrant && !GroupRemovalPolicy.WorthEntering(frame.Effect, entrant, self, players)) return false;
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
             if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, players)) return false;

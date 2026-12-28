@@ -53,13 +53,37 @@ public static class GroupRemovalPolicy
         return Favourable(leaving, game, paid);
     }
 
+    /// <summary>CR 603.6a, 608.2h. Compare the public permanents the entrant would remove with the same valuation used
+    /// for other group removal. An even trade still puts a permanent into play. Linked exile can give the group back.</summary>
+    internal static bool WorthEntering(EffectDef effect, Permanent entrant, Player self, IReadOnlyList<Player> players)
+    {
+        if (effect is EffectDef.Exile { ForLinked: true } || GroupOf(effect) is not { } group
+            || group.ManaValue?.Value == QuantityDef.AnnouncedX)
+            return true;
+
+        var loss = 0.0;
+        foreach (var player in players)
+            foreach (var held in player.Zones.Battlefield.CardsView)
+            {
+                if (held is not Permanent { IsPresentOnBattlefield: true } permanent || ReferenceEquals(entrant, permanent)
+                    || !group.Includes(permanent, self)) continue;
+                if (effect is EffectDef.Destroy destroy && (CombatAbilities.HasIndestructible(permanent)
+                    || !destroy.CantBeRegenerated && permanent.HasRegenerationShield)) continue;
+                loss += Loss(permanent, self);
+            }
+        return loss <= 0;
+    }
+
     private static bool Favourable(IEnumerable<Permanent> leaving, GameContext game, double paid = 0)
     {
         foreach (var permanent in leaving)
-            paid += permanent.Controller == game.Self ? SacrificeTradePolicy.GiveUpValue(permanent)
-                : -SacrificeTradePolicy.Value(permanent);
+            paid += Loss(permanent, game.Self);
         return paid < 0;
     }
+
+    private static int Loss(Permanent permanent, Player self) => permanent.Controller == self
+        ? SacrificeTradePolicy.GiveUpValue(permanent)
+        : -SacrificeTradePolicy.Value(permanent);
 
     // The record says which group it removes; a sequence that only holds a removal is not judged here, nor a group the
     // announced X sizes, which is not known before it is announced (EffectDef.DescribeXGroup).

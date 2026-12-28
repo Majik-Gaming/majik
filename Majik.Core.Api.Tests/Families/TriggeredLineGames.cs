@@ -349,6 +349,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (effect.Contains(" from a graveyard. If it was ", StringComparison.Ordinal)
             && TriggeredEffectGame.Reading(trigger, effect) is { } graveyardBranch) return graveyardBranch;
+        if (GroupRemovalEffectGame.ReadGroup(trigger, effect) is { } group) return group;
         if (Destroy().Match(effect) is { Success: true } destroy)
         {
             var subject = destroy.Groups["subject"].Value;

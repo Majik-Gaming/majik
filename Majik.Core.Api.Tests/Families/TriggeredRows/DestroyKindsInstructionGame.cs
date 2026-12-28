@@ -13,10 +13,36 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
     internal const string Lands = "destroy all lands";
 
     internal override string Id => "destroy-kinds";
-    internal override IReadOnlyList<string> Words => [SelfCyclingInAGameTests.Sweep, Lands];
+    private const string Tapped = "destroy all tapped creatures";
+    private const string Other = "destroy all other creatures";
+    private const string Exile = "exile all creatures";
+    private const string Opposing = "destroy all creatures your opponents control";
+    private const string CannotRegenerate = "destroy all nonland permanents. They can't be regenerated";
+    private const string Bounded = "exile each creature with mana value 2 or less";
+    private const string Victim = "Sweep creature fixture";
+    private const string Survivor = "Sweep creature survivor";
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
-        PutVictims(game, you, words);
+    internal override IReadOnlyList<string> Words =>
+        [SelfCyclingInAGameTests.Sweep, Lands, Tapped, Other, Exile, Opposing, CannotRegenerate, Bounded];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        if (words is Lands or SelfCyclingInAGameTests.Sweep)
+        {
+            PutVictims(game, you, words);
+            return;
+        }
+
+        var foe = game.Players.Last(player => player != you);
+        var survivor = words == Opposing ? you : foe;
+        var victim = Creature(game, foe, Victim, "{2}");
+        if (words == Tapped) victim.Tap();
+        if (words == CannotRegenerate) ((Creature)victim).AddRegenerationShield();
+        if (words is Tapped or Opposing or Bounded) Creature(game, survivor, Survivor, "{3}");
+    }
+
+    private static Permanent Creature(TestGame game, Player owner, string name, string mana) =>
+        (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(CardDefinition.Creature(name, mana, 1, 4).Build(), owner));
 
     internal static Permanent[] PutVictims(TestGame game, Player you, string words)
     {
@@ -37,6 +63,19 @@ internal sealed class DestroyKindsInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words is not (Lands or SelfCyclingInAGameTests.Sweep))
+        {
+            var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView).OfType<Permanent>().ToArray();
+            var victim = Assert.Single(board, card => card.Name == Victim);
+            var survivor = board.SingleOrDefault(card => card.Name == Survivor);
+            var destination = words is Exile or Bounded ? ZoneType.Exile : ZoneType.Graveyard;
+            return times =>
+            {
+                Assert.Equal(times == 0 ? ZoneType.Battlefield : destination, victim.Zone);
+                if (survivor is not null) Assert.Equal(ZoneType.Battlefield, survivor.Zone);
+            };
+        }
+
         var victims = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Permanent>()
             .Where(card => card.Name == "Sweep fixture" || card.Name == "Fixture Trinket"
                 || words == Lands && card.Name is "Plains" or "Mountain").ToArray();
