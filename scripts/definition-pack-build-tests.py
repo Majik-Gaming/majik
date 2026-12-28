@@ -122,6 +122,17 @@ public static class Reader
 
 
 def verify(root):
+    # The production pack must use the same stamp policy as the fixture.
+    pack_project = f"{LEAF}/{LEAF}.csproj"
+    stamp_property = "-getProperty:IncludeSourceRevisionInInformationalVersion"
+    for options, expected in (
+        (("-p:GITHUB_ACTIONS=false", "-p:ContinuousIntegrationBuild=false", "-p:MajikStampCommit=false"), "false"),
+        (("-p:MajikStampCommit=true",), "true"),
+        (("-p:GITHUB_ACTIONS=true",), "true"),
+        (("-p:ContinuousIntegrationBuild=true",), "true"),
+    ):
+        assert run(REPO, "msbuild", pack_project, stamp_property, *options).strip() == expected, options
+
     definitions, record = fixture(root)
     git(root, "init", "-q", "-b", "base")
     git(root, "remote", "add", "origin", "https://github.com/example/definition-pack.git")

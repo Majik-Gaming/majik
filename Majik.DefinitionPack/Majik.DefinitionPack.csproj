@@ -1,7 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-  </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource WithCulture="false" Include="../Majik.Core/CardData/Records/*.tsv"
                       ManifestResourceName="%(Filename)%(Extension)"
