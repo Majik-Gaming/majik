@@ -1,0 +1,5 @@
+card	line	proved by	text
+Neelix, Moral Support	hash	2498707d2bd05f4f	
+Neelix, Moral Support	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Talaxian Advisor 1/1
+Neelix, Moral Support	1	family:triggered(watched-event;When ~ enters^ create a Food token.)	When Neelix enters, create a Food token.
+Neelix, Moral Support	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on Neelix.

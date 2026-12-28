@@ -1,0 +1,7 @@
+card	line	proved by	text
+Drogskol Reaver	hash	82abbec851c83443	
+Drogskol Reaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{U} Creature — Spirit 3/5
+Drogskol Reaver	1	family:combat-keyword(flying)	Flying
+Drogskol Reaver	2	family:combat-keyword(double strike)	Double strike
+Drogskol Reaver	3	family:combat-keyword(lifelink)	Lifelink
+Drogskol Reaver	4	family:triggered(watched-event;Whenever you gain life^ draw a card.)	Whenever you gain life, draw a card.

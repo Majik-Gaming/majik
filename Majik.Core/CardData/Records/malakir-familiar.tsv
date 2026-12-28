@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malakir Familiar	hash	40610e98334105f9	
+Malakir Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Bat 2/1
+Malakir Familiar	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Malakir Familiar	2	family:triggered(watched-event;Whenever you gain life^ ~ gets +1/+1 until end of turn.)	Whenever you gain life, this creature gets +1/+1 until end of turn.

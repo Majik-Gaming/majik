@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kalastria Nightwatch	hash	608357b7c30bf43b	
+Kalastria Nightwatch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Warrior Ally 4/5
+Kalastria Nightwatch	1	family:triggered(watched-event;Whenever you gain life^ ~ gains flying until end of turn.)	Whenever you gain life, this creature gains flying until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Christine Chapel, Combat Medic	hash	6e0ed4ef43983342	
+Christine Chapel, Combat Medic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Creature — Human Doctor 2/2
+Christine Chapel, Combat Medic	1	family:triggered(watched-event;Strange new worlds — When ~ enters^ you gain life equal to the number of differently named lands you control.)	Strange new worlds — When Christine Chapel enters, you gain life equal to the number of differently named lands you control.
+Christine Chapel, Combat Medic	2	family:triggered(watched-event;Whenever you gain life^ put two +1/+1 counters on ~.)	Whenever you gain life, put two +1/+1 counters on Christine Chapel.
