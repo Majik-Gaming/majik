@@ -1601,6 +1601,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var atkDeathtouch = atk.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(atk);
             var atkMenace = Majik.Core.Combat.CombatAbilities.HasMenace(atk)
                 || Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk) > 1;
+            // What its death gives back is no reason to let a lethal attack through.
+            var wantsItDead = lethalIncoming || WorthKilling(atk);
 
             // CR 509.1b — only creatures that may legally block this attacker
             // (flying and reach, protection, "can't be blocked" effects, …).
@@ -1611,7 +1613,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    before its damage applies.
             var dtBlocker = able
                 .Where(b => b.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(b))
-                .Where(b => WorthKilling(atk) && (!atkFirstStrike
+                .Where(b => wantsItDead && (!atkFirstStrike
                     || Majik.Core.Combat.CombatAbilities.HasFirstStrike(b)
                     || b.GetEffectiveToughness() > atk.CombatDamagePower()))
                 .OrderBy(CombatLoss)            // sacrifice cheapest deathtoucher
@@ -1621,7 +1623,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    First-strike asymmetry: attacker FS without our FS kills
             //    blocker before its damage applies (blocker doesn't kill).
             var safeKill = able
-                .Where(b => WorthKilling(atk) && CanSurvive(b, atk, atkFirstStrike) && CanKill(b, atk, atkDeathtouch))
+                .Where(b => wantsItDead && CanSurvive(b, atk, atkFirstStrike) && CanKill(b, atk, atkDeathtouch))
                 .OrderBy(b => b.CombatDamagePower())            // preserve bigger blockers
                 .FirstOrDefault();
 
@@ -1662,7 +1664,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    when attacker has menace (CR 702.110a — needs ≥ 2).
             var gangSize = Math.Max(2, Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk));
             var gang = PickGangBlock(able, atk, atkFirstStrike, atkDeathtouch, gangSize, ctx.Self.LifeTotal, incomingDamage);
-            if (gang != null && (atkMenace && WorthKilling(atk) || ShouldGang(atk, gang, atkTrample, lethalIncoming)))
+            if (gang != null && (atkMenace && wantsItDead || ShouldGang(atk, gang, atkTrample, lethalIncoming)))
             {
                 foreach (var b in gang)
                 {
@@ -1684,7 +1686,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // 5. Safe-but-doesn't-kill — smallest tough that survives.
             var safe = able
-                .Where(b => CanSurvive(b, atk, atkFirstStrike) && (WorthKilling(atk) || !CanKill(b, atk, atkDeathtouch)))
+                .Where(b => CanSurvive(b, atk, atkFirstStrike) && (wantsItDead || !CanKill(b, atk, atkDeathtouch)))
                 .OrderBy(b => b.GetEffectiveToughness())
                 .FirstOrDefault();
             if (safe != null && !atkMenace)

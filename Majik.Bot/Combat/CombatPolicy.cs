@@ -39,7 +39,7 @@ public sealed class CombatPolicy
     /// <summary>
     /// Greedy blocker selection — for each attacker (highest assignment first),
     /// pick the smallest hard-block from <paramref name="eligible"/>.
-    /// A counted death batch can pay for a trade or make a safe kill costly. Alternatives surfaced
+    /// A counted death batch can pay for a trade, or make a safe kill costly unless the whole attack is lethal. Alternatives surfaced
     /// to the sink are constructed by enumerating "what if we'd picked
     /// a different blocker for this attacker" so a human reader can see
     /// the candidate set the bot weighed.
@@ -75,8 +75,8 @@ public sealed class CombatPolicy
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
             var blocker = avail.Where(Survives).OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             var attackerPayoff = TokenTriggerValue.DeathBatchPoints(att);
-            if (blocker is not null && attackerPayoff > 0 && att.CombatDamagePower() < defender.LifeTotal
-                && attackerPayoff > PermanentWorth.Points(att) && CanKill(blocker, att))
+            if (blocker is not null && attackerPayoff > 0 && attackerPayoff > PermanentWorth.Points(att)
+                && CanKill(blocker, att) && !SurvivalBlocks.Kills(defender, attackers, []))
                 blocker = avail.Where(b => Survives(b) && !CanKill(b, att))
                     .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             blocker ??= CountedDeathTrade(avail, att, attackerPayoff, incoming);
