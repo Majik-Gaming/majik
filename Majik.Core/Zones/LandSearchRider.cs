@@ -52,8 +52,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     /// <summary>Whether the printed count is a maximum even in a public zone.</summary>
     public bool UpTo { get; init; }
 
-    /// <summary>How many cards are looked for, asked one at a time; the searcher may find fewer than that, none
-    /// included, and finding none ends the search (CR 701.23b).</summary>
+    /// <summary>How many cards are looked for across the chosen zones (CR 701.23a,b).</summary>
     public int Count { get; init; } = 1;
 
     /// <summary>Each card after the first shares a land type with the first (CR 205.3i).</summary>
@@ -87,7 +86,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         if (controller != null) await SearchAsync(ctx, controller, sourceName).ConfigureAwait(false);
     }
 
-    /// <summary><paramref name="searcher"/> searches their own library, answered
+    /// <summary><paramref name="searcher"/> searches their chosen zones, answered
     /// by their own seat (CR 701.23a). Returns the cards found.</summary>
     public async ValueTask<IReadOnlyList<ICard>> SearchAsync(ResolutionContext ctx, Player searcher, string sourceName)
     {
@@ -112,7 +111,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         var searchesLibrary = (chosen & SearchZones.Library) != 0;
         var searchesGraveyard = (chosen & SearchZones.Graveyard) != 0;
         var libraryLimit = searchesLibrary
-            ? ResolvingGame.Effects(searchCtx, null)?.LibrarySearchLimit(searcher)
+            ? searcher.Game?.Services.Effects.LibrarySearchLimit(searcher)
             : null;
         searchesLibrary &= libraryLimit != 0;
         var library = searchesLibrary ? searcher.Zones.Library.CardsView : [];
@@ -136,7 +135,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         var found = new List<ICard>(Count);
         while (found.Count < Count && (searchesLibrary && found.Count == 0 || candidates.Count > 0))
         {
-            var mayDecline = UpTo || !candidates.Any(static card => card.Zone == ZoneType.Graveyard);
+            var mayDecline = UpTo || !searchesGraveyard || !candidates.Any(static card => card.Zone == ZoneType.Graveyard);
             var pick = await LibrarySearch.PromptOnlyAsync(searchCtx, searcher, candidates, Label(found.Count),
                     revealReason: null, shown, searchesLibrary, mayDecline, qualified: Zones != SearchZones.Library)
                 .ConfigureAwait(false);

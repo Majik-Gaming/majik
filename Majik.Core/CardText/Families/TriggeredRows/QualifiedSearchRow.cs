@@ -27,7 +27,7 @@ internal static class QualifiedSearchWords
     private const string GraveyardFirst = "earch your graveyard and/or library for ";
     private const string ConditionalShuffle = ". If you search your library this way, shuffle";
     private const string UnconditionalShuffle = ", then shuffle";
-    private const string Named = "card named ";
+    private const string CardNamedPrefix = "card named ";
     private const string BasicOrNamed = "basic land card or a ";
     private static readonly ObjectFilter BasicLand = LandQuality.Of(true, []);
 
@@ -98,10 +98,10 @@ internal static class QualifiedSearchWords
     private static ObjectFilter? ReadQuality(ReadOnlySpan<char> words)
     {
         if (words.StartsWith(BasicOrNamed, StringComparison.Ordinal)
-            && words[BasicOrNamed.Length..].StartsWith(Named, StringComparison.Ordinal)
-            && ReadName(words[(BasicOrNamed.Length + Named.Length)..]) is { } alternate)
+            && words[BasicOrNamed.Length..].StartsWith(CardNamedPrefix, StringComparison.Ordinal)
+            && ReadName(words[(BasicOrNamed.Length + CardNamedPrefix.Length)..]) is { } alternate)
             return BasicLand | alternate;
-        if (words.StartsWith(Named, StringComparison.Ordinal)) return ReadName(words[Named.Length..]);
+        if (words.StartsWith(CardNamedPrefix, StringComparison.Ordinal)) return ReadName(words[CardNamedPrefix.Length..]);
         if (words.SequenceEqual("basic land card")) return BasicLand;
         const string ManaValue = "artifact card with mana value ";
         const string AtMost = " or less";
@@ -120,8 +120,8 @@ internal static class QualifiedSearchWords
 
     internal static string? Quality(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.HasName named => Named + named.Name,
-        ObjectFilter.Or(var basic, ObjectFilter.HasName named) when basic == BasicLand => BasicOrNamed + Named + named.Name,
+        ObjectFilter.HasName named => CardNamedPrefix + named.Name,
+        ObjectFilter.Or(var basic, ObjectFilter.HasName named) when basic == BasicLand => BasicOrNamed + CardNamedPrefix + named.Name,
         ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Artifact }, ObjectFilter.CardManaValue value) =>
             $"artifact card with mana value {value.Value} or less",
         ObjectFilter.And(ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Ally }, ObjectFilter.HasCardType { Type: CardType.Creature }) =>

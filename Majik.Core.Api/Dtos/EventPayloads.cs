@@ -579,6 +579,7 @@ public sealed record EventPayloadCatalog(
     PriorityPlayerPayload PriorityPlayer,
     CombatPhasePayload CombatPhase,
     LibraryShuffledPayload LibraryShuffled,
+    ZonesSearchedPayload ZonesSearched,
     SurveilPayload Surveil,
     CardCycledPayload CardCycled,
     ExtraTurnAddedPayload ExtraTurnAdded,

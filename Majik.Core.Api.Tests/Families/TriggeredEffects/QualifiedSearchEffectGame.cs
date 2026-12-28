@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
@@ -12,6 +13,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class QualifiedSearchEffectGame : TriggeredEffectGame
 {
     private const string May = "you may ";
+    private const string RuneWitness = "Fixture Rune";
     internal override string Id => "qualified-search";
     internal override (string Trigger, string Effect) Example => ("When ~ enters", QualifiedSearchInstructionGame.Example);
 
@@ -28,6 +30,7 @@ internal sealed class QualifiedSearchEffectGame : TriggeredEffectGame
     {
         ObjectFilter.HasName name => name.Name,
         ObjectFilter.And(ObjectFilter.HasCardType, ObjectFilter.CardManaValue) => "Mind Stone",
+        ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Rune } => RuneWitness,
         _ => "Plains",
     };
 
@@ -36,7 +39,10 @@ internal sealed class QualifiedSearchEffectGame : TriggeredEffectGame
         var name = FoundName(words);
         for (var i = 0; i < 4; i++)
         {
-            var card = game.Place(you, name, ZoneType.Library);
+            var card = name == RuneWitness
+                ? game.Place(you, DefinitionBuild.Build(CardDefinition.Enchantment(name, "{1}")
+                    .WithSubtype(CardSubtype.Rune).Build(), you), ZoneType.Library)
+                : game.Place(you, name, ZoneType.Library);
             game.Script(you).QueueMode(1);
             game.Script(you).QueueLibraryPick(offered => offered.FirstOrDefault(candidate => candidate.Name == card.Name));
         }

@@ -34,7 +34,8 @@ public static class ModeJudge
     public static ICard? PickQualifiedSearch(Player player, IReadOnlyList<ICard> offered)
     {
         if (offered.Count <= 1) return offered.FirstOrDefault();
-        var lands = player.Zones.Battlefield.CardsView.Count(static card => CurrentCharacteristics.HasType(card, CardType.Land));
+        var lands = player.Zones.Battlefield.CardsView.Count(static card =>
+            card is Permanent { IsPresentOnBattlefield: true } && CurrentCharacteristics.HasType(card, CardType.Land));
         var landInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));
         var canUse = Math.Max(lands, player.ManaPool.Total);
         ICard? best = null;
