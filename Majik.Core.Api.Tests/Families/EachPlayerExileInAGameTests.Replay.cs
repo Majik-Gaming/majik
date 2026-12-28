@@ -48,6 +48,27 @@ public sealed partial class EachPlayerExileInAGameTests
     }
 
     [Fact]
+    public async Task TheChooserWhoLeavesGivesNothingAndTheOthersStillChoose()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(112));
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var bob = await FirstChoice(live, prompts);
+        await Answer(live, bob, Choose(bob, "Forest"));
+        var carol = await Next(prompts);
+        Assert.Equal(live.Seats[2].Id, carol.PlayerId);
+        await live.ConcedeAsync(carol.PlayerId).WaitAsync(HangGuard.Bound);
+        var dave = await Next(prompts);
+        Assert.Equal(live.Seats[3].Id, dave.PlayerId);
+        Assert.Contains("Bob chose Forest", dave.Label);
+        await Finish(live, prompts, dave, "Island");
+        Assert.Empty(live.Seats[2].Zones.Exile.CardsView);
+        Assert.Equal(new[] { "Forest", "Mountain", "Grizzly Bears" },
+            live.Game.ExiledWith(Source(live).Ref).Select(card => card.Name));
+    }
+
+    [Fact]
     public async Task SavingMidChoicePreservesEarlierAnswersAndAllowsAnIndependentBranch()
     {
         const int seed = 112;

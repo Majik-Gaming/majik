@@ -10,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -297,6 +298,65 @@ public sealed partial class EachPlayerExileInAGameTests
         var result = DefinitionGenerator.Generate(row);
         Assert.Null(result.Card);
         Assert.Contains(result.Refusals, reason => reason.Contains("without recording them", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnUnrecordedExileOnARecordingLineACostOrAReplacementRefusesTheFace()
+    {
+        var frame = LinkedFrame();
+        Assert.Null(Problem(Words, frame));
+        Assert.Contains("line 1 ", Problem(Words[..^1] + ", then exile the top card of your library.", frame));
+        Assert.Contains("line 1 ", Problem("Exile a card from your hand, " + Words, frame));
+        Assert.Contains("line 2 ", Problem(Words + "\nIf a creature would die, exile it instead.", frame, new AbilityDef.Keyword("Fixture")));
+
+        static string? Problem(string words, params AbilityDef[] abilities) => ExileLinkage.Problem(Row(words),
+            [.. abilities.Select((ability, index) => new GeneratedLine(index + 1, new LineReading("fixture", ""), "", Seq.Of(ability)))]);
+    }
+
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(4, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, true, false)]
+    [InlineData(2, false, true)]
+    [InlineData(4, true, true)]
+    public async Task TheLinkedLineOfTheSameObjectReturnsWhatTheActivationExiled(int seats, bool copied, bool phasesOut)
+    {
+        using var game = Table(seats);
+        var card = DefinitionGenerator.Generate(Row(Words + "\n" + Reader)).Card!;
+        var original = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(card.Definition, game.Alice));
+        var source = original;
+        if (copied)
+        {
+            source = (Permanent)game.Place(game.Alice, "Sol Ring");
+            using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, source, original);
+            original.Tap(); // A bot's priority must not activate this one too.
+        }
+        var given = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var own = game.Place(game.Alice, "Hill Giant", ZoneType.Graveyard);
+        if (!phasesOut) game.Script(game.Alice).QueueFromPile(own);
+
+        Assert.True(await game.ActivateAsync(game.Alice, Activation(source)));
+        if (phasesOut)
+        {
+            // CR 702.26b,d: phasing out in response is no zone change, so the same object still has the card.
+            game.SetAgent(game.Alice, new HeuristicBotAgent());
+            source.SetPhasedStatus(new(game.Alice.Id));
+        }
+        await game.ResolveAsync();
+        if (phasesOut) source.SetPhasedStatus(null);
+        Assert.Equal(ZoneType.Exile, given.Zone);
+        // The bot stores nothing under a source it can't use now.
+        Assert.Equal(phasesOut ? ZoneType.Graveyard : ZoneType.Exile, own.Zone);
+
+        if (copied) game.Leave(original, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, given.Zone);
+        game.Leave(source, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, given.Zone);
+        Assert.Same(game.Bob, given.Controller);
+        Assert.Equal(phasesOut ? ZoneType.Graveyard : ZoneType.Battlefield, own.Zone);
     }
 
     private static TestGame Table(int seats) => new(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);

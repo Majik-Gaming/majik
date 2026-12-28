@@ -84,8 +84,9 @@ public abstract partial record EffectDef
                 if (named.Length > 0) prompt += $" ({named})";
             }
             var intent = From == ZoneType.Graveyard ? BotIntent.GiveUpGraveyardCard : BotIntent.Discard;
+            // CR 702.26d: a phased-out source still records the card, but its linked ability can't be counted on now.
             if (From == ZoneType.Graveyard && Optional && ForLinked
-                && context.Source is Permanent { Zone: ZoneType.Battlefield } source && source.Controller == player
+                && context.Source is Permanent { IsPresentOnBattlefield: true } source && source.Controller == player
                 && !context.Resolution.SourceHasLeft(source))
                 intent |= BotIntent.StoreLinkedCreature;
 
