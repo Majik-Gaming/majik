@@ -402,6 +402,7 @@ jobs_known() (
     exit $status
 )
 check "every job of ci.yml counts as CI having started" jobs_known
+if ! python3 "$here/check-checkout-timeouts.py"; then failures=$((failures + 1)); fi
 
 # ---- one pull request in each state -----------------------------------------------
 
