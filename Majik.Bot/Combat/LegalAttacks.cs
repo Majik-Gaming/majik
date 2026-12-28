@@ -17,7 +17,7 @@ public static class LegalAttacks
     {
         var paidReward = SacrificeAttackPolicy.Improve(ctx, plan);
         return CountedAttackPumpPolicy.Improve(ctx, Search.DrawRule.KeepAttackersHome(ctx,
-            AttackingTokenPolicy.Improve(ctx, TollJudge.Attacks(ctx, paidReward))));
+            AttackingTokenPolicy.Improve(ctx, TollJudge.Attacks(ctx, GroupRemovalPolicy.KeepHome(ctx, paidReward)))));
     }
 
     /// <summary>

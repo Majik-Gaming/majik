@@ -39,41 +39,57 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (card is null || !LineText.HasOneFace(card) || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")))
             return null;
-        var match = Line.Match(LineText.Bare(text));
-        if (!match.Success) return null;
-        var group = match.Groups["group"].Value;
-        var rider = match.Groups["rider"].Value;
-        var verb = match.Groups["verb"].Value == "Exile" ? Exile : rider.Length > 0 ? NoRegeneration : Destroy;
-        var reading = new LineReading(FamilyName, $"{verb};{group}");
-        if ((verb == Exile && rider.Length > 0) || PrintLine(reading) != LineText.Bare(text)) return null;
-        return DefineSpell(reading) is { Effect: var effect } && effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX
-            && !(card.ManaCost ?? "").Contains("{X}", StringComparison.Ordinal)
-                ? null
-                : reading;
+        var bare = LineText.Bare(text);
+        if (ReadRemoval(bare) is not { } effect
+            || effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX
+                && !(card.ManaCost ?? "").Contains("{X}", StringComparison.Ordinal)) return null;
+        return new LineReading(FamilyName, $"{VerbOf(effect)};{AffectedGroupFamily.PrintSweepGroup(effect.Removes!)}");
     }
 
-    protected override string? PrintLine(LineReading reading)
+    // Both a spell paragraph and one trigger instruction use the same complete sentence and group grammar.
+    internal static EffectDef? ReadRemoval(string text)
     {
-        if (reading.Self is not null || reading.Rest is not null) return null;
-        if (reading.Parameters.Split(';') is not [var verb, var words]
-            || verb is not (Destroy or NoRegeneration or Exile)
-            || AffectedGroupFamily.ReadSweepGroup(words) is not { } group
-            || AffectedGroupFamily.PrintSweepGroup(group) is not { } printed)
+        var match = Line.Match(text);
+        if (!match.Success || AffectedGroupFamily.ReadSweepGroup(match.Groups["group"].Value) is not { } group)
             return null;
+        var effect = Removal(match.Groups["verb"].Value == "Exile" ? Exile
+            : match.Groups["rider"].Length > 0 ? NoRegeneration : Destroy, group);
+        return PrintRemoval(effect) == text ? effect : null;
+    }
+
+    internal static string? PrintRemoval(EffectDef effect)
+    {
+        if (VerbOf(effect) is not { } verb || effect.Removes is not { } group
+            || AffectedGroupFamily.PrintSweepGroup(group) is not { } printed) return null;
         var rider = verb != NoRegeneration ? "" : group.Distributive ? " It can't be regenerated." : " They can't be regenerated.";
         return $"{(verb == Exile ? "Exile" : "Destroy")} {printed}.{rider}";
     }
 
-    public override SpellDef? DefineSpell(LineReading reading)
+    private static string? VerbOf(EffectDef effect)
     {
-        if (reading.Family != Name || PrintLine(reading) is null) return null;
-        var parts = reading.Parameters.Split(';');
-        var group = AffectedGroupFamily.ReadSweepGroup(parts[1])!;
-        EffectDef effect = parts[0] == Exile
-            ? new EffectDef.Exile(group)
-            : new EffectDef.Destroy(group) { CantBeRegenerated = parts[0] == NoRegeneration };
-        return new(Seq<TargetSpec>.Empty, effect);
+        if (effect is EffectDef.Destroy destroy) return destroy.CantBeRegenerated ? NoRegeneration : Destroy;
+        return effect is EffectDef.Exile { ForLinked: false, MayExileSecondInOwnMain: false } ? Exile : null;
     }
+
+    protected override string? PrintLine(LineReading reading) =>
+        EffectOf(reading) is { } effect ? PrintRemoval(effect) : null;
+
+    public override SpellDef? DefineSpell(LineReading reading) =>
+        EffectOf(reading) is { } effect ? new(Seq<TargetSpec>.Empty, effect) : null;
+
+    private static EffectDef? EffectOf(LineReading reading)
+    {
+        if (reading.Family != FamilyName || reading.Self is not null || reading.Rest is not null
+            || reading.Parameters.Split(';') is not [var verb, var words]
+            || verb is not (Destroy or NoRegeneration or Exile)
+            || AffectedGroupFamily.ReadSweepGroup(words) is not { } group)
+            return null;
+        return Removal(verb, group);
+    }
+
+    private static EffectDef Removal(string verb, Affected.Each group) => verb == Exile
+        ? new EffectDef.Exile(group)
+        : new EffectDef.Destroy(group) { CantBeRegenerated = verb == NoRegeneration };
 
     /// <summary>The spell of the card's one paragraph this family reads, for a spell built from the card's text; null when
     /// it reads none, or more than one.</summary>

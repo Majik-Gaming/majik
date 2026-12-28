@@ -213,8 +213,17 @@ public sealed class EntersTriggerLookBackInventoryTests
         string? before = null, after = null;
         var moved = false;
 
+        var sweepsTapped = row.OracleText?.Contains(", destroy all tapped creatures.", StringComparison.Ordinal) == true;
         var steps = t.InMain(
-            () => { before = Snapshot(t, card, kicked, trackGoad); return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null }; },
+            () =>
+            {
+                // Tap after the turn's untap step so either arm gives the resolving sweep a group to act on.
+                if (sweepsTapped)
+                    foreach (var seat in t.Facade.Seats)
+                        ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
+                before = Snapshot(t, card, kicked, trackGoad);
+                return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
+            },
             () => { after = Snapshot(t, card, kicked, trackGoad); return null; });
         GameCommand? Alice(PromptDto p)
         {

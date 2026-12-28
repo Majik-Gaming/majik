@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serenity	hash	4914c68562036946	
+Serenity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Serenity	1	family:triggered(watched-event;At the beginning of your upkeep^ destroy all artifacts and enchantments. They can't be regenerated.)	At the beginning of your upkeep, destroy all artifacts and enchantments. They can't be regenerated.
