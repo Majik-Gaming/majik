@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Zones;
 using Majik.Core.ValueObjects;
 
@@ -159,10 +160,9 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     internal void Committed(GameContext ctx, PriorityAction action)
     {
         _sacrificedByActivation = action is PriorityAction.ActivateAbility a
-            ? [.. TargetPoolDefaults.SacrificedByCosts(a.Ability, _self), .. CreatureSacrificeActivationPolicy.NoTargetFor(a.Ability, ctx)]
+            ? [.. TargetPoolDefaults.SacrificedByCosts(a.Ability, _self), .. TargetChoice.LostBeforeTargets(ctx, a.Ability)]
             : Array.Empty<Permanent>();
-        _aim = CreatureSacrificeActivationPolicy.AimOf(action, ctx)
-            ?? TargetedDamageActivationPolicy.AimOf(action, ctx);
+        _aim = TargetChoice.CommittedAim(ctx, action, activation: true);
     }
 
     public Task<MulliganDecision> ChooseMulliganAsync(GameContext ctx, IReadOnlyList<ICard> hand, int mulligansTaken, CancellationToken ct = default)
@@ -174,18 +174,9 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
         => WrapAsync(() =>
         {
-            var asked = WardPricePolicy.Constrain(ctx, ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(ctx,
-                TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation))));
-            if (RequiredTargetsPolicy.ChooseForOpponent(ctx, asked) is { } bySeat) return bySeat;
-            if (FightPolicy.Pick(ctx.Self, asked) is { } fighters) return fighters;
-            if (CastJudge.ChooseSecondRemovalTarget(ctx, asked) is { } second) return second;
-            if (asked.CountIsX && asked.LegalCandidates.Count < asked.MinTargets) return [];
-            // CR 508.7: whose attack to move, the policy shared by both bots.
-            if (AttackReselectionPolicy.TryAim(ctx, asked, out var moved)) return moved;
-            if (!CreatureSacrificeActivationPolicy.TryAim(asked, _aim, out var aimed))
-                return _strategy.PickTargets(ctx, _self, asked);
-            _aim = null;
-            return aimed;
+            var asked = TargetChoice.Prepare(ctx, request, _sacrificedByActivation);
+            return TargetChoice.First(ClientBotPolicies.TargetChoiceList.Client, ctx, ctx.Self, asked, ref _aim)
+                ?? _strategy.PickTargets(ctx, _self, asked);
         }, ct);
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)

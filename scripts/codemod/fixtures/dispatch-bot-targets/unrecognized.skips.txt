@@ -1,0 +1,1 @@
+legacy target chain has an unexpected shape

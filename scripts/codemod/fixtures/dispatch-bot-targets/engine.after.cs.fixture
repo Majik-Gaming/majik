@@ -1,0 +1,11 @@
+class HeuristicBotAgent
+{
+    object ChooseTargetsAsync()
+    {
+        request = TargetChoice.Prepare(ctx, request, _sacrificedByActivation);
+        if (TargetChoice.First(CoreBotPolicies.TargetChoiceList.Engine, ctx, ctx.Self, request, ref _aim) is { } picks)
+            return Task.FromResult(picks);
+        var label = request.Description;
+        return Fallback(label);
+    }
+}

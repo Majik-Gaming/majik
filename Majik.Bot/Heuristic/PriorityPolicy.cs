@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -413,9 +414,7 @@ public class PriorityPolicy
             _vanillaTracker?.Notice(card, self, "castable-spell enumeration");
         // A draw that wins now is taken before anything else.
         if (Majik.Bot.Search.DrawRule.CastFinishes(ctx, self, card)) return current + 1_000_000;
-        var futureValue = _weights.HandSize * (CastJudge.ReboundValue(ctx, card)
-            + CastJudge.ExtraLandfallFirings(ctx, card) * 0.5
-            + CastJudge.ExtraCombatDamageRecipients(ctx, card));
+        var futureValue = _weights.HandSize * FutureCastValue.Total(ClientBotPolicies.FutureCastValueList.Client, ctx, card, client: true);
         if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self) + futureValue;
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.
