@@ -21,6 +21,7 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => BotIntent.Token;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.TokenCopies(this);
+        internal override (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => (this, false);
 
         internal override string? SelfWords => Of.SelfWords;
 

@@ -16,6 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(ActivatedTokenCopyFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class TokenCopyCreatorFramesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -80,7 +81,7 @@ public sealed class TokenCopyCreatorFramesInAGameTests
         await game.ResolveAsync();
 
         Assert.Empty(game.Bob.Zones.Battlefield.CardsView);
-        Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(token => token.IsToken));
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), token => token.IsToken);
     }
 
     [Theory]

@@ -18,6 +18,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed partial class CopiesForOtherPlayersInAGameTests
 {
     private const string SpellName = "Fractured Identity";
@@ -127,7 +128,7 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
             {
                 Assert.Empty(game.Players.SelectMany(Tokens));
                 asks.Add(player);
-                return Assert.Single(options.Where(choice => choice == host));
+                return Assert.Single(options, choice => choice == host);
             });
 
         await ScenarioKit.Cast(game, game.Alice, SpellName, "3WU", original);
@@ -255,8 +256,9 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
         var threat = game.Place(game.Bob, "Serra Angel");
         var other = game.Place(game.Carol, "Grizzly Bears");
         game.Place(game.Players[3], "Ornithopter");
+        foreach (var land in new[] { "Plains", "Island", "Wastes", "Wastes", "Wastes" }) game.Place(game.Alice, land);
+        game.SetTurn(game.Alice);
         var spell = game.Place(game.Alice, SpellName, ZoneType.Hand);
-        game.AddMana(game.Alice, "3WU");
         IPlayerAgent bot = client ? BotSeat.Create(game.Alice, "Default", 71, "heuristic") : new HeuristicBotAgent();
         game.SetAgent(game.Alice, bot);
 

@@ -12,14 +12,7 @@ namespace Majik.Core.Players.Agents;
 /// <summary>The value of the removal and the copies, from the board both bots can see.</summary>
 public static class TokenCopyPolicy
 {
-    internal static bool Judges(EffectDef? effect) => effect is EffectDef.CreateTokenCopies or EffectDef.ExileThenCopy;
-
-    private static (EffectDef.CreateTokenCopies? Copies, bool Exiles) Read(EffectDef? effect) => effect switch
-    {
-        EffectDef.ExileThenCopy exile => (exile.Copy, true),
-        EffectDef.CreateTokenCopies copy => (copy, false),
-        _ => default,
-    };
+    internal static bool Judges(EffectDef? effect) => effect?.DescribeTokenCopies() is not null;
 
     internal static bool? WorthKicking(GameContext game, ICard card)
     {
@@ -50,10 +43,11 @@ public static class TokenCopyPolicy
 
     internal static double? Worth(EffectDef? effect, GameContext game, Func<int, IReadOnlyList<object>> pool, Permanent? source = null)
     {
-        if (Read(effect) is not ({ } copies, var exiles)) return null;
-        Player? target = copies.Creator?.Slot is { } recipient ? BestRecipient(game, pool(recipient)) : null;
+        if (effect?.DescribeTokenCopies() is not { } described) return null;
+        var (copies, exiles) = described;
+        Player? target = copies.Creator?.Slot is { } recipient ? BestRecipient(game, pool(recipient).OfType<Player>()) : null;
         var vote = new Forecast(game);
-        var count = copies.Count.For(game.Self);
+        var count = copies.Count.Printed ?? 1;
         if (copies.Of is CopiedObject.Target original)
         {
             var best = double.NegativeInfinity;
@@ -89,7 +83,7 @@ public static class TokenCopyPolicy
     public static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {
         if (request.LegalCandidates is not [Permanent or Player, ..]) return null;
-        return Read(request.Effect) is ({ } copies, var exiles) ? Pick(game, request, copies, exiles) : null;
+        return request.Effect?.DescribeTokenCopies() is { } copy ? Pick(game, request, copy.Copies, copy.Exiles) : null;
     }
 
     private static SpellDef? PrintedSpell(ICard? card) =>
@@ -100,32 +94,41 @@ public static class TokenCopyPolicy
     {
         if (request.LegalCandidates[0] is Player && copies.Creator?.Slot is not null)
         {
-            var recipient = BestRecipient(game, request.LegalCandidates);
-            return recipient is null ? null : Answer(recipient);
+            var recipient = BestRecipient(game, request.LegalCandidates.OfType<Player>());
+            return recipient is null ? null : [recipient];
         }
         if (request.LegalCandidates[0] is not Permanent || copies.Of is not CopiedObject.Target) return null;
         var vote = new Forecast(game);
         Player? target = null;
         if (copies.Creator?.Slot is not null)
             target = copies.Creator.Kind == CopyCreatorKind.TargetOpponent ? BestOpponent(game) : game.Self;
-        var count = copies.Count.For(game.Self);
+        var count = copies.Count.Printed ?? 1;
         double Value(Permanent permanent) => vote.Score(copies, permanent, count, exiles, target);
 
         var best = request.LegalCandidates.OfType<Permanent>().MaxBy(Value);
         if (best is null) return null;
-        if (request.CopyRetarget?.CurrentTargets.FirstOrDefault() is Permanent kept && Value(kept) >= Value(best)) return [];
-        return request.MinTargets == 0 && Value(best) <= 0 ? [] : Answer(best);
+        if (request.CopyRetarget is { } retarget)
+            return retarget.CurrentTargets.FirstOrDefault() is Permanent kept && Value(kept) >= Value(best) ? [] : [best];
+        return request.MinTargets == 0 && Value(best) <= 0 ? [] : [best];
     }
 
-    private static IReadOnlyList<object> Answer(object pick) => [pick];
+    private static Player? BestRecipient(GameContext game, IEnumerable<Player> candidates)
+    {
+        Player? best = null;
+        var bestScore = double.NegativeInfinity;
+        foreach (var player in candidates)
+        {
+            if (!player.IsInGame) continue;
+            var score = ContextOpponents.AreOpposed(game.Self, player) ? -OpponentThreat.Score(game.Self, player) : 1;
+            if (score <= bestScore) continue;
+            best = player;
+            bestScore = score;
+        }
+        return best;
+    }
 
-    private static Player? BestRecipient(GameContext game, IReadOnlyList<object> candidates) =>
-        candidates.OfType<Player>().Where(static player => player.IsInGame).MaxBy(player =>
-            ContextOpponents.AreOpposed(game.Self, player) ? -OpponentThreat.Score(game.Self, player) : 1);
-
-    private static Player? BestOpponent(GameContext game) => game.AllPlayers
-        .Where(player => player.IsInGame && ContextOpponents.AreOpposed(game.Self, player))
-        .MinBy(player => OpponentThreat.Score(game.Self, player));
+    private static Player? BestOpponent(GameContext game) =>
+        BestRecipient(game, ContextOpponents.Of(game.AllPlayers, game.Self));
 
     private sealed class Forecast(GameContext game)
     {

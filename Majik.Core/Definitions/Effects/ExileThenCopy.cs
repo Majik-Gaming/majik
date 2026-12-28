@@ -14,6 +14,7 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => ExileStep.Intent;
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.TokenCopies(this);
+        internal override (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => (Copy, true);
         internal override TriggerOffer EventAmountNeeds => ExileStep.EventAmountNeeds | Copy.EventAmountNeeds;
         internal override bool ReadsAnnouncedX => Copy.ReadsAnnouncedX;
         public override RecipientChange? DescribeRecipientChange() => ExileStep.DescribeRecipientChange();
