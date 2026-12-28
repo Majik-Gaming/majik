@@ -151,4 +151,95 @@ public sealed class BotNeverPaysItsLastLifeForManaInAGameTests
         On(t, "Sunbaked Canyon").IsTapped.Should().BeFalse();
         On(t, "Mountain").IsTapped.Should().BeTrue();
     }
+
+    /// <summary>City of Brass deals its damage with a trigger on its tap (CR 603.3b), after the spell is announced:
+    /// the bot counts it as it counts a painland's.</summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public async Task TheBotCountsTheDamageOfTappingCityOfBrass(int life, bool casts)
+    {
+        var (t, bolt) = await BotTurn(life, "City of Brass");
+
+        bolt.Zone.Should().Be(casts ? ZoneType.Graveyard : ZoneType.Hand);
+        t.Alice.LifeTotal.Should().Be(casts ? life - 1 : life);
+        t.Alice.HasLost.Should().BeFalse();
+        On(t, "City of Brass").IsTapped.Should().Be(casts);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public async Task TheBotTapsTheMountain_BeforeCityOfBrass(int life)
+    {
+        var (t, bolt) = await BotTurn(life, "City of Brass", "Mountain");
+
+        bolt.Zone.Should().Be(ZoneType.Graveyard);
+        t.Alice.LifeTotal.Should().Be(life);
+        On(t, "City of Brass").IsTapped.Should().BeFalse();
+    }
+
+    /// <summary>The tap deals the damage, whichever ability taps the land: the {B} Urborg gives it too.</summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public async Task TheBotCountsTheDamage_WhenAnotherAbilityTapsCityOfBrass(int life, bool casts)
+    {
+        var (t, spell) = await BotTurn(life, "Vampire of the Dire Moon", ["City of Brass", "Urborg, Tomb of Yawgmoth"],
+            ctx => { if (ctx.Self.Zones.Battlefield.GetCards().OfType<Permanent>().First(p => p.Name.StartsWith("Urborg", StringComparison.Ordinal)) is { IsTapped: false } urborg) urborg.Tap(); });
+
+        spell.Zone.Should().Be(casts ? ZoneType.Battlefield : ZoneType.Hand);
+        t.Alice.HasLost.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("City of Brass", 2, false)]
+    [InlineData("City of Brass", 3, true)]
+    [InlineData("Mana Confluence", 2, false)]
+    [InlineData("Mana Confluence", 3, true)]
+    [InlineData("Battlefield Forge", 2, false)]
+    [InlineData("Battlefield Forge", 3, true)]
+    public async Task CityOfBrassAndAnotherCostlySourceCountTheirCombinedLoss(string other, int life, bool casts)
+    {
+        var (t, zealot) = await BotTurn(life, "Ash Zealot", ["City of Brass", other]);
+
+        zealot.Zone.Should().Be(casts ? ZoneType.Battlefield : ZoneType.Hand);
+        t.Alice.LifeTotal.Should().Be(casts ? life - 2 : life);
+        t.Alice.HasLost.Should().BeFalse();
+    }
+
+    /// <summary>Blood Moon takes the trigger with the land's other abilities (CR 305.7), so the tap is free.</summary>
+    [Fact]
+    public async Task UnderBloodMoon_TheBotTapsCityOfBrassAtOneLife()
+    {
+        var (t, bolt) = await BotTurn(1, "City of Brass", "Blood Moon");
+
+        bolt.Zone.Should().Be(ZoneType.Graveyard);
+        t.Alice.LifeTotal.Should().Be(1);
+    }
+
+    /// <summary>A person's auto-pay prefers the Mountain and keeps the last life; the person may still name the
+    /// land, since the damage is no part of the cost (CR 118.3, 603.3b).</summary>
+    [Fact]
+    public void APersonsAutoPayAvoidsCityOfBrass_ButThePersonMayNameIt()
+    {
+        var t = LiveTable.Create(new Seat(Hand: ["Lightning Bolt"], Battlefield: ["City of Brass", "Mountain"]), new Seat());
+        var resolver = new Majik.Core.Costs.ManaPaymentResolver(t.Facade.ContinuousEffects);
+        var red = Majik.Core.ValueObjects.ManaCost.Parse("{R}");
+        var (city, mountain) = (On(t, "City of Brass"), On(t, "Mountain"));
+        t.Alice.AutoPayKeepsLastLife = true;
+
+        resolver.TryAutoSelectSources(t.Alice, red, out var auto).Should().BeTrue();
+        auto.Sources.Should().Equal(mountain);
+
+        mountain.Tap();
+        resolver.TryAutoSelectSources(t.Alice, red, out auto).Should().BeTrue();
+        auto.Sources.Should().Equal(city);
+        resolver.AutoPayCosts(t.Alice, red, null, null).Should().ContainSingle().Which.Should().Contain("1 damage");
+
+        t.Alice.LoseLife(t.Alice.LifeTotal - 1);
+        resolver.TryAutoSelectSources(t.Alice, red, out _).Should().BeFalse();
+        resolver.AutoPayDeclinesOnlyForLastLife(t.Alice, red).Should().BeTrue();
+        resolver.CanProduceFor(t.Alice, red, new Majik.Core.Costs.SourceChoice([city])).Should().BeTrue();
+    }
 }

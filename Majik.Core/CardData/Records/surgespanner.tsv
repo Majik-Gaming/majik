@@ -1,0 +1,4 @@
+card	line	proved by	text
+Surgespanner	hash	de42248281f50964	
+Surgespanner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Merfolk Wizard 2/2
+Surgespanner	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you may pay {1}{U}. If you do^ return target permanent to its owner's hand.)	Whenever this creature becomes tapped, you may pay {1}{U}. If you do, return target permanent to its owner's hand.

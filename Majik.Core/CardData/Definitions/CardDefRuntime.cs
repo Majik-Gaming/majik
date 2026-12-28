@@ -2220,7 +2220,7 @@ public static class CardDefRuntime
     }
 
     private static IEffect BuildExploreSelfEffect(ExploreSelfEffectDef def, ICard card) =>
-        NodeEffect($"{card.Name}: explores", card, new Majik.Core.Definitions.EffectDef.ExploreSelf(Math.Max(1, def.Count)));
+        NodeEffect($"{card.Name}: explores", card, new Majik.Core.Definitions.EffectDef.ExploreTriggeringPermanent(new Majik.Core.Definitions.Affected.ThisObject(), Math.Max(1, def.Count)));
 
     private static IEffect BuildExploreTargetEffect(
         ExploreTargetEffectDef def, ICard card, int targetRequestIndex)

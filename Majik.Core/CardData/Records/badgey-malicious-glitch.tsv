@@ -1,0 +1,4 @@
+card	line	proved by	text
+Badgey, Malicious Glitch	hash	06228df8237c0cf6	
+Badgey, Malicious Glitch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Artifact Creature — Illusion Horror 4/3
+Badgey, Malicious Glitch	1	family:triggered(watched-event;Whenever ~ becomes tapped^ each opponent loses 1 life and you gain 1 life.)	Whenever Badgey becomes tapped, each opponent loses 1 life and you gain 1 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lifetap	hash	1dd56a7934452be6	
+Lifetap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Enchantment
+Lifetap	1	family:triggered(watched-event;Whenever a Forest an opponent controls becomes tapped^ you gain 1 life.)	Whenever a Forest an opponent controls becomes tapped, you gain 1 life.

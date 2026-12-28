@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seedship Agrarian	hash	e159bf7f0d79ec69	
+Seedship Agrarian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Insect Scientist 3/3
+Seedship Agrarian	1	family:triggered(watched-event;Whenever ~ becomes tapped^ create a Lander token.)	Whenever this creature becomes tapped, create a Lander token.
+Seedship Agrarian	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ put a +1/+1 counter on ~.)	Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.

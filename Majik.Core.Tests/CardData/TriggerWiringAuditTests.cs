@@ -174,17 +174,6 @@ public class TriggerWiringAuditTests
             ["Pact of the Titan"] =
                 "Instant (spell). Same delayed-trigger-at-cast pattern as Pact of Negation.",
 
-            // ── City of Brass ──
-            // "Whenever this land becomes tapped, it deals 1 damage to you."
-            // The engine has no 'becomes-tapped' event on the EventBus (tapping
-            // via mana ability is CR 605.3 — never on the stack). The factory
-            // folds the damage into the mana ability activation as an
-            // additionalCostPayer — covers the common case exactly, matching the
-            // v1 deferrals strategy. Explicit defer noted in CityOfBrassFactory.
-            ["City of Brass"] =
-                "v1 defer: 'becomes tapped' trigger folded into ManaAbility.additionalCostPayer. " +
-                "No tapped-event on the EventBus (CR 605.3). See CityOfBrassFactory deferred section.",
-
             // ── Mana-triggered auras (Overgrowth / Fertile Ground) ──
             // "Whenever enchanted land is tapped for mana, its controller adds …"
             // These are triggered MANA abilities (CR 605.1b). They ARE wired as

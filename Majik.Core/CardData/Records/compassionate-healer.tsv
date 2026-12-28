@@ -1,0 +1,4 @@
+card	line	proved by	text
+Compassionate Healer	hash	e2eb100827005528	
+Compassionate Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric Ally 2/2
+Compassionate Healer	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 1 life and scry 1.)	Whenever this creature becomes tapped, you gain 1 life and scry 1.
