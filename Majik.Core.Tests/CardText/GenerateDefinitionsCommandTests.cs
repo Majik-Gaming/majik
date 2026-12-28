@@ -34,6 +34,94 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         Run("--existing", "--check").Exit.Should().Be(0);
     }
 
+    private const string DataFile = "BalduvianBears.def.json";
+
+    private (int Exit, string Output) RunData(params string[] args) => Run(["--form", "data", .. args]);
+
+    [Fact]
+    public void DataCanBeWrittenCheckedAndRewritten()
+    {
+        var first = RunData("--card", "Balduvian Bears");
+        first.Exit.Should().Be(0, first.Output);
+        var text = Read(DataFile);
+        RunData("--existing", "--check").Exit.Should().Be(0);
+        RunData("--card", "Balduvian Bears").Output.Should().Contain("1 unchanged");
+        Read(DataFile).Should().Be(text);
+    }
+
+    [Theory]
+    [InlineData("power", " 99")]
+    [InlineData("supertypes", " []")]
+    [InlineData("", "")]
+    public void ReadableNoncanonicalDataFailsCheckAndIsRewritten(string member, string value)
+    {
+        RunData("--card", "Balduvian Bears").Exit.Should().Be(0);
+        var path = Path.Combine(_folder, DataFile);
+        var canonical = Read(DataFile);
+        var changed = member switch
+        {
+            "power" => canonical.Replace("\"power\": 2", "\"power\":" + value, StringComparison.Ordinal),
+            "supertypes" => canonical.Replace("\"power\": 2", "\"supertypes\":" + value + ", \"power\": 2", StringComparison.Ordinal),
+            _ => canonical.Replace("\n", "\r\n", StringComparison.Ordinal),
+        };
+        changed.Should().NotBe(canonical);
+        File.WriteAllText(path, changed);
+
+        var check = RunData("--existing", "--check");
+
+        check.Exit.Should().Be(1);
+        check.Output.Should().Contain("differs").And.Contain("Balduvian Bears");
+        Read(DataFile).Should().Be(changed);
+        RunData("--existing").Exit.Should().Be(0);
+        Read(DataFile).Should().Be(canonical);
+    }
+
+    [Fact]
+    public void DataMovesFromAnOldClassKeyAndCheckReportsBothPaths()
+    {
+        var written = RunData("--card", "Balduvian Bears");
+        written.Exit.Should().Be(0, written.Output);
+        const string oldFile = "OldBears.def.json";
+        File.WriteAllText(Path.Combine(_folder, oldFile), Read(DataFile).Replace("BalduvianBears", "OldBears", StringComparison.Ordinal));
+        File.Delete(Path.Combine(_folder, DataFile));
+
+        var check = RunData("--existing", "--check");
+        check.Exit.Should().Be(1);
+        check.Output.Should().Contain(oldFile).And.Contain(DataFile);
+        Directory.GetFiles(_folder).Select(Path.GetFileName).Should().Equal(oldFile);
+
+        RunData("--existing").Exit.Should().Be(0);
+        Directory.GetFiles(_folder).Select(Path.GetFileName).Should().Equal(DataFile);
+    }
+
+    [Theory]
+    [InlineData("Stray.def.json", "{}")]
+    [InlineData("BalduvianBears.cs", "public const string CardName = \"Balduvian Bears\";")]
+    [InlineData("Alias.def.json", null)]
+    public void AStrayOrDuplicatePreventsAnyChanges(string extra, string? contents)
+    {
+        RunData("--card", "Balduvian Bears").Exit.Should().Be(0);
+        var canonical = Read(DataFile);
+        File.WriteAllText(Path.Combine(_folder, extra), contents ?? canonical.Replace("BalduvianBears", "Alias", StringComparison.Ordinal));
+
+        var run = RunData("--card", "Wind Drake");
+        run.Exit.Should().Be(1);
+        run.Output.Should().Contain(extra);
+        Directory.GetFiles(_folder).Select(Path.GetFileName).Should().BeEquivalentTo(DataFile, extra);
+        Read(DataFile).Should().Be(canonical);
+    }
+
+    [Fact]
+    public void AFileWithTheOtherCardsNameInItsHeaderFails()
+    {
+        RunData("--card", "Balduvian Bears", "--card", "Wind Drake").Exit.Should().Be(0);
+        File.WriteAllText(Path.Combine(_folder, DataFile), Read(DataFile).Replace("Balduvian Bears", "Wind Drake", StringComparison.Ordinal));
+
+        var run = RunData("--existing");
+        run.Exit.Should().Be(1);
+        run.Output.Should().Contain("Wind Drake").And.Contain(DataFile);
+    }
+
     [Fact]
     public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
     {

@@ -14,7 +14,7 @@ public static partial class GenerateDefinitionsCommand
     public const string HelpText =
         """
         generate-definitions (--card <name>... | --family <id> --awaiting | --line0 --awaiting | --existing)
-                             [--check] [--out <folder>] [--report <file>]
+                             [--check] [--form cs|data] [--out <folder>] [--report <file>]
 
           Writes the card definition of each selected card to Majik.Core/CardData/Defined/Generated/<Class>.cs,
           and reports the cards written and the cards refused, with the reasons.
@@ -25,12 +25,10 @@ public static partial class GenerateDefinitionsCommand
           --awaiting      The new cards that have no definition yet.
           --existing      Every file already there; a card that no longer generates loses its file.
           --check         Write and delete nothing; exit 1 when a file differs from what would be written.
+          --form cs|data  Choose C# or canonical definition text. Data requires --out outside the repository.
           --out <folder>  Another folder for the files.
           --report <file> Also write the report to this file.
         """;
-
-    [GeneratedRegex(@"public const string CardName = ""((?:\\.|[^""\\])*)"";")]
-    private static partial Regex CardNameLine();
 
     [GeneratedRegex(@"line \d+")]
     private static partial Regex LineNumber();
@@ -60,6 +58,7 @@ public static partial class GenerateDefinitionsCommand
     {
         var cards = new List<string>();
         string? family = null, folder = null, reportFile = null;
+        var form = DefinitionFiles.ActiveForm;
         bool awaiting = false, line0 = false, existing = false, check = false;
         for (var i = 0; i < args.Length; i++)
         {
@@ -70,6 +69,12 @@ public static partial class GenerateDefinitionsCommand
                 case "--family" when Value() is { } value: family = value; break;
                 case "--out" when Value() is { } value: folder = value; break;
                 case "--report" when Value() is { } value: reportFile = value; break;
+                case "--form":
+                    var formName = Value();
+                    if (formName is not ("cs" or "data"))
+                        return Usage(output, "choose --form cs or --form data");
+                    form = formName == "data" ? DefinitionForm.Data : DefinitionForm.CSharp;
+                    break;
                 case "--awaiting": awaiting = true; break;
                 case "--line0": line0 = true; break;
                 case "--existing": existing = true; break;
@@ -90,15 +95,28 @@ public static partial class GenerateDefinitionsCommand
             if (reader is null) return Usage(output, $"no whole-line family '{family}'");
         }
 
+        if (form != DefinitionFiles.ActiveForm && (folder is null || !DefinitionFiles.IsOutsideRepository(folder)))
+            return Usage(output, "an alternate form needs --out outside the repository");
         folder ??= DefaultFolder();
         if (folder is null) return Usage(output, "Majik.sln not found above the working folder: pass --out");
 
         using var report = new StringWriter();
-        var exit = existing
-            ? Regenerate(folder, check, report)
-            : Write(folder, check, report, cards, reader, line0);
+        int exit;
+        try
+        {
+            var files = new DefinitionFiles(Path.GetFullPath(folder), form);
+            var inventory = files.Scan();
+            exit = existing
+                ? Regenerate(files, inventory, check, report)
+                : Write(files, inventory, check, report, cards, reader, line0);
+        }
+        catch (FormatException error)
+        {
+            report.WriteLine($"error: {error.Message}");
+            exit = 1;
+        }
         output.Write(report.ToString());
-        if (reportFile is not null) File.WriteAllText(reportFile, report.ToString());
+        if (!check && reportFile is not null) File.WriteAllText(reportFile, report.ToString());
         return exit;
     }
 
@@ -114,16 +132,17 @@ public static partial class GenerateDefinitionsCommand
         foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
             for (var folder = new DirectoryInfo(start); folder is not null; folder = folder.Parent)
                 if (File.Exists(Path.Combine(folder.FullName, "Majik.sln")))
-                    return Path.Combine(folder.FullName, "Majik.Core", "CardData", "Defined", "Generated");
+                    return Path.Combine(folder.FullName, DefinitionFiles.DirectoryPath);
         return null;
     }
 
-    private static int Write(string folder, bool check, TextWriter report, List<string> named, WholeLineFamily? family, bool line0)
+    private static int Write(DefinitionFiles files, IReadOnlyDictionary<string, DefinitionFiles.Existing> inventory,
+        bool check, TextWriter report, List<string> named, WholeLineFamily? family, bool line0)
     {
         var repo = EmbeddedCardRepository.Shared;
         var rows = new List<CardEntity>();
         var missing = 0;
-        foreach (var name in named)
+        foreach (var name in named.Distinct(StringComparer.Ordinal))
         {
             if (repo.GetByName(name) is { } row && row.Name == name)
             {
@@ -146,74 +165,65 @@ public static partial class GenerateDefinitionsCommand
         rows.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
 
         var (cards, refused) = Generate(rows);
-        int written = 0, unchanged = 0;
-        foreach (var card in cards)
-        {
-            if (Store(Path.Combine(folder, card.ClassName + ".cs"), DefinitionSource.WriteBytes(card), check))
-            {
-                written++;
-                report.WriteLine($"{(check ? "differs" : "written")}\t{card.Card}\t{card.ClassName}.cs");
-            }
-            else unchanged++;
-        }
-        Refusals(report, refused);
-        report.WriteLine($"generate-definitions: {written} {(check ? "differ" : "written")}, {unchanged} unchanged, {refused.Count} refused.");
-        return missing > 0 || check && written > 0 ? 1 : 0;
+        return Store(files, inventory, cards, refused, check, report, removeRefused: false) || missing > 0 ? 1 : 0;
     }
 
-    private static int Regenerate(string folder, bool check, TextWriter report)
+    private static int Regenerate(DefinitionFiles files, IReadOnlyDictionary<string, DefinitionFiles.Existing> inventory,
+        bool check, TextWriter report)
     {
         var repo = EmbeddedCardRepository.Shared;
-        var files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.cs").Order(StringComparer.Ordinal).ToList() : [];
-        int written = 0, unchanged = 0, deleted = 0;
-        var refused = new List<(string Card, string Reason)>();
-        foreach (var path in files)
-        {
-            var match = CardNameLine().Match(File.ReadAllText(path));
-            if (!match.Success)
-            {
-                report.WriteLine($"error: {Path.GetFileName(path)} declares no CardName: it is no generated definition");
-                return 1;
-            }
-            var name = Regex.Unescape(match.Groups[1].Value);
-            var result = repo.GetByName(name) is { } row && row.Name == name
-                ? DefinitionGenerator.Generate(row)
-                : new GenerationResult(null, ["it is no card of the pool"]);
-            var target = result.Card is { } card ? Path.Combine(folder, card.ClassName + ".cs") : null;
-            if (target != path)
-            {
-                deleted++;
-                report.WriteLine($"{(check ? "to delete" : "deleted")}\t{name}\t{Path.GetFileName(path)}");
-                if (!check) File.Delete(path);
-            }
-            if (result.Card is null)
-            {
-                refused.Add((name, string.Join("; ", result.Refusals)));
-                continue;
-            }
-            if (Store(target!, DefinitionSource.WriteBytes(result.Card), check))
-            {
-                written++;
-                report.WriteLine($"{(check ? "differs" : "written")}\t{name}\t{result.Card.ClassName}.cs");
-            }
-            else unchanged++;
-        }
-        Refusals(report, refused);
-        report.WriteLine($"generate-definitions: {written} {(check ? "differ" : "written")}, {unchanged} unchanged, " +
-            $"{refused.Count} refused, {deleted} {(check ? "to delete" : "deleted")}.");
-        return check && written + deleted > 0 ? 1 : 0;
+        var rows = inventory.Keys.Select(name => repo.GetByName(name) is { } row && row.Name == name
+            ? row : throw new FormatException($"{Path.GetFileName(inventory[name].Path)}: no card of the pool is named {name}"));
+        var (cards, refused) = Generate(rows);
+        return Store(files, inventory, cards, refused, check, report, removeRefused: true) ? 1 : 0;
     }
 
-    // Whether the file differs from the generated bytes; writes it unless this is a check.
-    private static bool Store(string path, byte[] bytes, bool check)
+    private static bool Store(DefinitionFiles files, IReadOnlyDictionary<string, DefinitionFiles.Existing> inventory,
+        IReadOnlyList<GeneratedCard> cards, IReadOnlyList<(string Card, string Reason)> refused,
+        bool check, TextWriter report, bool removeRefused)
     {
-        if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) return false;
-        if (!check)
+        files.ValidateTargets(cards, inventory);
+        var written = 0;
+        var deleted = 0;
+        foreach (var card in cards)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path, bytes);
+            var target = files.PathOf(card.ClassName);
+            var old = inventory.GetValueOrDefault(card.Card);
+            var renamed = old.Path is not null && old.Path != target;
+            var bytes = files.Write(card);
+            if (!renamed && old.Bytes is not null && old.Bytes.AsSpan().SequenceEqual(bytes)) continue;
+            if (!check)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                var caseOnly = renamed && OperatingSystem.IsWindows()
+                    && string.Equals(old.Path, target, StringComparison.OrdinalIgnoreCase);
+                if (caseOnly) File.Move(old.Path!, target);
+                File.WriteAllBytes(target, bytes);
+                if (renamed && !caseOnly) File.Delete(old.Path!);
+            }
+            if (renamed) Removed(card.Card, old.Path!);
+            report.WriteLine($"{(check ? "differs" : "written")}\t{card.Card}\t{Path.GetFileName(target)}");
+            written++;
         }
-        return true;
+        if (removeRefused)
+            foreach (var (name, _) in refused)
+                if (inventory.TryGetValue(name, out var file))
+                {
+                    if (!check) File.Delete(file.Path);
+                    Removed(name, file.Path);
+                }
+
+        Refusals(report, refused);
+        var removals = removeRefused || deleted > 0 ? $", {deleted} {(check ? "to delete" : "deleted")}" : "";
+        report.WriteLine($"generate-definitions: {written} {(check ? "differ" : "written")}, {cards.Count - written} unchanged, " +
+            $"{refused.Count} refused{removals}.");
+        return check && written + deleted > 0;
+
+        void Removed(string name, string path)
+        {
+            deleted++;
+            report.WriteLine($"{(check ? "to delete" : "deleted")}\t{name}\t{Path.GetFileName(path)}");
+        }
     }
 
     private static void Refusals(TextWriter report, IReadOnlyList<(string Card, string Reason)> refused)

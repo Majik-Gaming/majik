@@ -1,0 +1,53 @@
+name: Packed definition suites
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/packed-definition-suites.yml'
+      - 'Majik.Console/Commands/DefinitionFiles.cs'
+      - 'Majik.Console/Commands/GenerateDefinitionsCommand.cs'
+      - 'Majik.Console/Commands/ReplaceFactoriesCommand.cs'
+      - 'Majik.Core/CardData/DefinitionCatalog.cs'
+      - 'Majik.Core/CardData/GeneratedCardInventory.cs'
+      - 'Majik.Core/CardData/NamedCardFactory.cs'
+      - 'Majik.Core/CardText/**'
+      - 'Majik.Core/Definitions/Storage/**'
+      - 'Majik.DefinitionPack*/**'
+      - 'Majik.TestSupport/PackedDefinitionTestSetup.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  packed-suites:
+    name: Packed definitions (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Majik.Core.Tests, Majik.Core.Api.Tests, Majik.Bot.Tests]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build test project
+        run: dotnet build ${{ matrix.project }} --configuration Release
+      - name: Test with generated cards from definition text
+        env:
+          MAJIK_TEST_PACKED_DEFINITIONS: 1
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          export MAJIK_RATCHET_BASE=HEAD^1
+          dotnet test ${{ matrix.project }} --no-build --configuration Release --verbosity quiet \
+            --blame-hang --blame-hang-timeout 210s --blame-hang-dump-type none \
+            --logger trx --results-directory "$RUNNER_TEMP/packed-trx"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: packed-trx-${{ matrix.project }}
+          path: ${{ runner.temp }}/packed-trx
