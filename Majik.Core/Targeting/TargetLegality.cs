@@ -26,7 +26,7 @@ public static class TargetLegality
         spec.Matches(candidate)
         // CR 110.1 — a filter of permanent types names permanents: objects on
         // the battlefield.
-        && candidate is not Majik.Core.Cards.Permanent { Zone: not Majik.Core.Zones.ZoneType.Battlefield }
+        && candidate is not Majik.Core.Cards.Permanent { IsPresentOnBattlefield: false }
         && Majik.Core.Rules.Targetability.CanTarget(candidate, caster, source);
 
     /// <summary>

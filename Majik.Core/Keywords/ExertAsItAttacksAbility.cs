@@ -77,7 +77,7 @@ public sealed class ExertAsItAttacksAbility : IStaticAbility
     /// <summary>Whether the cost may be chosen as <paramref name="attacker"/>
     /// is declared as an attacker.</summary>
     public bool MayBePaid(Permanent attacker) =>
-        attacker.Zone == ZoneType.Battlefield && !(OnlyIfNotExertedThisTurn && attacker.ExertedThisTurn);
+        attacker.IsPresentOnBattlefield && !(OnlyIfNotExertedThisTurn && attacker.ExertedThisTurn);
 
     /// <summary><paramref name="player"/> paid the cost for
     /// <paramref name="attacker"/>: the linked ability that now triggers, or
@@ -89,7 +89,7 @@ public sealed class ExertAsItAttacksAbility : IStaticAbility
             ? null
             : ReflexiveTrigger.Create(attacker, player, Description, _whenYouDo, _targets?.Invoke(attacker, player));
 
-    public bool IsActive() => Permanent.Zone == ZoneType.Battlefield;
+    public bool IsActive() => Permanent.IsPresentOnBattlefield;
 
     public void ApplyEffect()
     {

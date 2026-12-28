@@ -1,0 +1,1 @@
+post-sacrifice check records whether the object physically left

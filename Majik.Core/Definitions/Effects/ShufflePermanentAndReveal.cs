@@ -15,7 +15,7 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            if (Who.Resolve(context).FirstOrDefault() is not Permanent { Zone: ZoneType.Battlefield } permanent)
+            if (Who.Resolve(context).FirstOrDefault() is not Permanent { IsPresentOnBattlefield: true } permanent)
                 return;
 
             var resolution = context.Resolution;

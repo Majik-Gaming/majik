@@ -119,7 +119,7 @@ public static class AvatarOfWoeFactory
 
                 // CR 608.2b — the target must still be a battlefield creature.
                 if (ctx.ChosenTargets[0][0] is Permanent chosen
-                    && chosen.Zone == ZoneType.Battlefield)
+                    && chosen.IsPresentOnBattlefield)
                 {
                     // CR 701.7 / 701.15 — destroy; "can't be regenerated" =>
                     // DestroyNoRegeneration (no shield consumed). CR 702.12b

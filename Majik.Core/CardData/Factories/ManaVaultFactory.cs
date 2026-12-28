@@ -103,7 +103,7 @@ public static class ManaVaultFactory
                 return ValueTask.CompletedTask;
             },
             promptText: "Pay {4} to keep Mana Vault tapped without taking 1 damage?",
-            guard: () => abilitySource.Zone == ZoneType.Battlefield && abilitySource.IsTapped,
+            guard: () => abilitySource.IsPresentOnBattlefield && abilitySource.IsTapped,
             source: card);
 
         var upkeepTrigger = new TriggeredAbility(

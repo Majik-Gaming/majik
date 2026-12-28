@@ -114,7 +114,7 @@ public static class SunbondFactory
                 // "this creature" — the enchanted creature. Recheck it is still
                 // attached and on the battlefield (CR 608.2).
                 if (rc.SourceView(abilitySource).Status.AttachedTo is not Creature enchanted) return;
-                if (enchanted.Zone != ZoneType.Battlefield) return;
+                if (!enchanted.IsPresentOnBattlefield) return;
 
                 CountersService.Add(enchanted, CounterType.PlusOnePlusOne, amount);
             });

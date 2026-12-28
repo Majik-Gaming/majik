@@ -135,7 +135,7 @@ public static class DestinySpinnerFactory
                 foreach (var land in candidates)
                 {
                     if (land == null) continue;
-                    if (land.Zone != ZoneType.Battlefield) continue;
+                    if (!land.IsPresentOnBattlefield) continue;
                     // "land you control" (CR 115.4) — restrict to the controller's lands.
                     if (!ReferenceEquals(land.Controller, controller)) continue;
 

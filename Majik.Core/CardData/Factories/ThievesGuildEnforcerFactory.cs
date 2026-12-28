@@ -326,7 +326,7 @@ public sealed class ConditionalSelfPumpEffect : StaticAbilityEffect
     public override Permanent? Source => _source;
 
     public override bool IsActive() =>
-        _source.Zone == ZoneType.Battlefield && _predicate();
+        _source.IsPresentOnBattlefield && _predicate();
 
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
 
@@ -367,7 +367,7 @@ public sealed class ConditionalSelfKeywordEffect : StaticAbilityEffect
     public override Permanent? Source => _source;
 
     public override bool IsActive() =>
-        _source.Zone == ZoneType.Battlefield && _predicate();
+        _source.IsPresentOnBattlefield && _predicate();
 
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
 

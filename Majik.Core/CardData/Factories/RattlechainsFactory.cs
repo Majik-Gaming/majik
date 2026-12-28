@@ -155,7 +155,7 @@ public static class RattlechainsFactory
                 // CR 608.2b — resolution-time illegal-target check. The
                 // target must still be a Spirit on the battlefield
                 // controlled by Rattlechains' controller.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasSubtype(target, CardSubtype.Spirit)) return;
                 if (!ReferenceEquals(target.Controller, owner)) return;
 

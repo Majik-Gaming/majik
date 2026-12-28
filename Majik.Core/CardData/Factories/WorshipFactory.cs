@@ -166,7 +166,7 @@ public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>,
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history)
     {
         // CR 614.6 — only active while Worship is on the battlefield.
-        if (_source.Zone != ZoneType.Battlefield) return false;
+        if (!_source.IsPresentOnBattlefield) return false;
         if (intent.Amount <= 0) return false;
 
         // Only intercept damage to Worship's controller.

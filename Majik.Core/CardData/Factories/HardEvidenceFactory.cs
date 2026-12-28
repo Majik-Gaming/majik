@@ -158,7 +158,7 @@ public static class HardEvidenceFactory
     private static async ValueTask ResolveBounceAsync(object raw, ZoneService? zoneService, ResolutionContext rc)
     {
         if (raw is not Card target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
 
         // CR 608.2b — resolution-time type check. Cards that lost their
         // creature type between announcement and resolution fizzle.

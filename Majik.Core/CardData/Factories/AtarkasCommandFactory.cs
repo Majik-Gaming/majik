@@ -270,7 +270,7 @@ public static class AtarkasCommandFactory
                 using var change = Fx.ChangeTogether(caster);
                 foreach (var creature in creatures)
                 {
-                    if (creature.Zone != ZoneType.Battlefield) continue;
+                    if (!creature.IsPresentOnBattlefield) continue;
 
                     // Shape-only safety — without a live ContinuousEffectsService
                     // wired onto the creature the riders silently no-op rather

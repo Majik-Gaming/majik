@@ -145,7 +145,7 @@ public class ManaAbilityActivator
     // when its cost moves it. A battlefield permanent is read after paying its
     // cost, using its departure snapshot if it left (CR 113.7a, 608.2h).
     private static (Cards.ObjectRef Source, bool? SnowOutsideBattlefield) SourceBeforeCosts(IManaAbility ability) =>
-        (ManaUnit.SourceOf(ability), ability.Source is Cards.Permanent { Zone: Zones.ZoneType.Battlefield }
+        (ManaUnit.SourceOf(ability), ability.Source is Cards.Permanent { IsPresentOnBattlefield: true }
             ? null : ManaUnit.IsSnowSource(ability));
 
     /// <summary>Adds what <paramref name="produced"/> became to the pool; null, with nothing added,

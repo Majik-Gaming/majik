@@ -108,7 +108,7 @@ public static class FearOfTheDarkFactory
             {
                 var continuousEffectsInPlay = ResolvingGame.Effects(rc, continuousEffects);
                 if (continuousEffectsInPlay == null) return;
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
 
                 // CR 702.111 — Menace (Layer 6 keyword grant, EOT, CR 514.2).
                 continuousEffectsInPlay.Register(

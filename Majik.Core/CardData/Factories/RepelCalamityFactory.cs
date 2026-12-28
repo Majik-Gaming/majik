@@ -101,7 +101,7 @@ public static class RepelCalamityFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Creature target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             // Predicate: power ≥ 4 OR toughness ≥ 4 at resolution.
                             if (!QualifiesAsTarget(target)) return;
 

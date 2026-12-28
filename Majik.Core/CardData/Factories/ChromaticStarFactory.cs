@@ -98,7 +98,7 @@ public static class ChromaticStarFactory
                 source: star,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && abilitySource.Zone == ZoneType.Battlefield),
+                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && abilitySource.IsPresentOnBattlefield),
                 // #3949 — "{1}, {T}, Sacrifice this artifact": the ability pays
                 // the declared {1} before the sacrifice (CR 602.2b, 601.2h).
                 additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: OneGeneric), _ => ManaAbilityCosts.SacrificeSource(abilitySource))) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });

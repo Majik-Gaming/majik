@@ -75,7 +75,7 @@ public sealed class LandDropTracker
         foreach (var card in player.Zones.Battlefield.GetCards())
         {
             if (card is Permanent p
-                && p.Zone == ZoneType.Battlefield
+                && p.IsPresentOnBattlefield
                 && ReferenceEquals(p.Controller, player))
             {
                 total += p.AdditionalLandPlaysGranted;

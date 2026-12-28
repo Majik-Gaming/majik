@@ -122,7 +122,7 @@ public static class TamiyosSafekeepingFactory
         // battlefield) the spell does not resolve at all: no keyword grants and
         // no life gain.
         if (raw is not Permanent target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (!ReferenceEquals(target.Controller, caster)) return;
 
         GrantKeywords(target);

@@ -262,7 +262,7 @@ public static class PullFactory
                     // Zone-check at fire time so a creature that already left
                     // the battlefield (bounce, destroy, etc.) is not yanked
                     // from elsewhere.
-                    if (!returned.Names(creature) || creature.Zone != ZoneType.Battlefield) continue;
+                    if (!returned.Names(creature) || !creature.IsPresentOnBattlefield) continue;
 
                     // CR 701.16 — sacrifice: owner's battlefield → owner's
                     // graveyard. Bypasses indestructible (CR 702.12b).

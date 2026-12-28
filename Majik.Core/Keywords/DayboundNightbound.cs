@@ -18,7 +18,7 @@ public static class DayboundNightbound
     public static bool HasNightbound(Card card) => HasKeyword(card, NightboundKeyword);
 
     private static bool HasKeyword(Card card, string keyword) =>
-        card is Permanent { Zone: ZoneType.Battlefield } permanent
+        card is Permanent { IsPresentOnBattlefield: true } permanent
             // Every check of state-based actions asks this of every permanent, twice.
             ? permanent.ActiveEffects?.ContainsKeyword(permanent, keyword, null) ?? permanent.HasEffectiveKeyword(keyword)
             : card.Abilities.OfType<KeywordAbility>()

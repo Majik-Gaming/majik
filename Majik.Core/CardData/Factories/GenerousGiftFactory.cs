@@ -117,7 +117,7 @@ public static class GenerousGiftFactory
                             if (raw is not Permanent target) return;
 
                             // CR 608.2b — resolution-time legality check.
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // Snapshot controller BEFORE moving the permanent —
                             // "its controller" refers to the controller at the

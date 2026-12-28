@@ -41,12 +41,12 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            if (context.Target(Slot) is not Permanent { Zone: ZoneType.Battlefield } target) return;
+            if (context.Target(Slot) is not Permanent { IsPresentOnBattlefield: true } target) return;
 
             var reference = target.Ref;
             var before = target.Controller;
             await First.Resolve(context).ConfigureAwait(false);
-            var controller = target.Ref == reference && target.Zone == ZoneType.Battlefield
+            var controller = target.Ref == reference && target.IsPresentOnBattlefield
                 ? target.Controller : target.Memory?.Of(reference)?.Controller ?? before;
             if (controller is not null) await Rider.Resolve(context.ForTargetlessPlayer(controller)).ConfigureAwait(false);
         }

@@ -253,7 +253,7 @@ public static class IntiSeneschalOfTheSunFactory
             "Put a +1/+1 counter on target attacking creature",
             static view => Majik.Core.Combat.CombatStatus.AttackingCreatures(view.Viewer)
                 .OfType<Creature>()
-                .Where(c => c.Zone == ZoneType.Battlefield)
+                .Where(c => c.IsPresentOnBattlefield)
                 .Cast<object>()
                 .ToList()),
         BotIntent.Buff);

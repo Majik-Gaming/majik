@@ -141,7 +141,7 @@ public static class MightOfTheMeekFactory
     {
         // CR 608.2b — the target must still be a creature on the battlefield.
         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (target.ActiveEffects == null) return;
 
         // "Target creature gains trample until end of turn" — UNCONDITIONAL.

@@ -223,7 +223,7 @@ public static class BoomBustFactory
         object raw, Player caster, bool mustControl)
     {
         if (raw is not Permanent land) return false;
-        if (land.Zone != Majik.Core.Zones.ZoneType.Battlefield) return false;
+        if (!land.IsPresentOnBattlefield) return false;
         if (!CurrentCharacteristics.HasType(land, CardType.Land)) return false;
 
         var controller = land.Controller ?? land.Owner;

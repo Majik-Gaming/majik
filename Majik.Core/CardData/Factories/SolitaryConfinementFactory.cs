@@ -113,7 +113,7 @@ public static class SolitaryConfinementFactory
         card.AddAbility(new StaticAbility(
             source: card, controller: owner,
             description: "Skip your draw step.",
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield,
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield,
             applyEffect: null));
 
         // ── Upkeep: "sacrifice this enchantment unless you discard a card."

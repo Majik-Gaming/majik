@@ -145,7 +145,7 @@ public static class EverflowingChaliceFactory
             source: chalice,
             controller: owner,
             manaGenerator: Majik.Core.Abilities.ManaRead.Counters(abilitySource, CounterType.Charge, ChargeCounterMana),
-            canActivateCheck: Majik.Core.Abilities.ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield
+            canActivateCheck: Majik.Core.Abilities.ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield
                                     && !abilitySource.IsTapped)));
 
         return chalice;

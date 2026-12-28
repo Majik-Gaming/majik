@@ -227,7 +227,7 @@ public static class SungoldSentinelFactory
     {
         ArgumentNullException.ThrowIfNull(self);
         if (activeEffects == null) return;
-        if (self.Zone != ZoneType.Battlefield) return;
+        if (!self.IsPresentOnBattlefield) return;
 
         var colorName = ColorName(color);
 

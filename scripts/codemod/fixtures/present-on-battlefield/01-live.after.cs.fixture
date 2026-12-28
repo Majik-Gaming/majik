@@ -1,0 +1,19 @@
+using Majik.Core.Cards;
+using Majik.Core.Zones;
+using static Majik.Core.Zones.ZoneType;
+
+static class Reader
+{
+    static bool InPlay(Card card) => card.IsPresentOnBattlefield;
+    static bool Gone(ICard card) => !card.IsPresentOnBattlefield;
+    static bool InPlayReversed(Card card) => card.IsPresentOnBattlefield;
+    static bool Possible(Card? card) => card?.IsPresentOnBattlefield == true;
+    static bool Missing(Card? card) => card?.IsPresentOnBattlefield != true;
+    static bool Tag(Card card) => card.IsPresentOnBattlefield;
+    static bool Other(Card? card) => card?.IsPresentOnBattlefield is not true;
+    static bool Token(ICard card) => card is Permanent { IsToken: true, IsPresentOnBattlefield: true };
+    static bool Vacant(ICard card) => card is Permanent { IsPresentOnBattlefield: false };
+    static bool Nested(Move move) => move is { Card.IsPresentOnBattlefield: true };
+    static Card? Find(ICard[] cards) => cards.OfType<Card>().FirstOrDefault(
+        card => card.IsPresentOnBattlefield && card is not Permanent { IsPresentOnBattlefield: false });
+}

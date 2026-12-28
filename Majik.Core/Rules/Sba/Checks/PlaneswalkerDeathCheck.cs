@@ -11,7 +11,7 @@ public sealed class PlaneswalkerDeathCheck : IStateBasedActionCheck
     {
         // CR 704.5i: use the effective loyalty body, including a transformed planeswalker.
         foreach (var walker in ctx.Permanents)
-            if (walker.Zone == ZoneType.Battlefield && walker.IsLoyaltyDead())
+            if (walker.IsPresentOnBattlefield && walker.IsLoyaltyDead())
                 ctx.Add(new SendToGraveyard(new(walker), $"Planeswalker {walker.Name} died"));
     }
 }

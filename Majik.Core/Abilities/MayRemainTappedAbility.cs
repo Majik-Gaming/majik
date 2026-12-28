@@ -10,7 +10,7 @@ public sealed class MayRemainTappedAbility(Permanent source) : IStaticAbility
     public object Source => source;
     public Player Controller => source.Controller ?? source.Owner!;
     public string Description => "You may choose not to untap this permanent during your untap step.";
-    public bool IsActive() => source.Zone == ZoneType.Battlefield;
+    public bool IsActive() => source.IsPresentOnBattlefield;
     public void ApplyEffect() { } // The untap step applies the permission.
 
     internal static bool AppliesTo(Permanent permanent)

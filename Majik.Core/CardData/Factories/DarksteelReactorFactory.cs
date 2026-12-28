@@ -153,7 +153,7 @@ public static class DarksteelReactorFactory
             "Darksteel Reactor: add a charge counter, win if 20+",
             rc =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 // CR 603.3a (#4225): "you" is the ability's controller at resolution.
                 var you = rc.You(abilitySource);
 

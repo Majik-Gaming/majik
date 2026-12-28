@@ -87,7 +87,7 @@ public sealed record PermanentsControlled(CountedControl Whose, int Count, Objec
         var cards = player.Zones.Battlefield.CardsView;
         for (var at = 0; at < cards.Count && found < enough; at++)
         {
-            if (cards[at] is Permanent { Zone: ZoneType.Battlefield } permanent && !ReferenceEquals(permanent, entering)
+            if (cards[at] is Permanent { IsPresentOnBattlefield: true } permanent && !ReferenceEquals(permanent, entering)
                 && ReferenceEquals(permanent.Controller ?? player, player) && LiveDefinition.Matches(Filter, scope, permanent))
                 found++;
         }

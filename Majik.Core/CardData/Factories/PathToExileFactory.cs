@@ -73,7 +73,7 @@ public static class PathToExileFactory
                     {
                         // CR 205.1b / 613.1d — a creature by current type (#4348).
                         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-                        if (target.Zone != ZoneType.Battlefield) return; // illegal at resolution
+                        if (!target.IsPresentOnBattlefield) return; // illegal at resolution
 
                         // CR 701.13 — exile, then "its controller may search
                         // their library for a basic land card, put that card

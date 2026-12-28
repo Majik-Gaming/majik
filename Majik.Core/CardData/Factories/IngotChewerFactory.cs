@@ -191,7 +191,7 @@ public static class IngotChewerFactory
 
         // CR 608.2b — illegal-on-resolution check: must still be an artifact
         // permanent on the battlefield.
-        if (picked.Zone != ZoneType.Battlefield) return;
+        if (!picked.IsPresentOnBattlefield) return;
         if (!CurrentCharacteristics.HasType(picked, CardType.Artifact)) return;
 
         // CR 701.7 — destroy. Indestructible (CR 702.12) cancels; active

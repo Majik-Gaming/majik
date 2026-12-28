@@ -76,7 +76,7 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
         foreach (var c in Chosen)
         {
             if (c == null) return false;
-            if (c.Zone != ZoneType.Battlefield) return false;
+            if (!c.IsPresentOnBattlefield) return false;
             if (!ReferenceEquals(c.Controller, caster)) return false;
             if (!c.IsEffectivelyCreature()) return false;
             if (c.IsTapped) return false;

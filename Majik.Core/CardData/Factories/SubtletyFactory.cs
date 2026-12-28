@@ -118,7 +118,7 @@ public static class SubtletyFactory
                 var raw = chosen[0][0];
                 if (raw is not Permanent target) return;
                 if (ReferenceEquals(target, abilitySource)) return;
-                if (target.Zone != ZoneType.Battlefield) return; // illegal at resolution
+                if (!target.IsPresentOnBattlefield) return; // illegal at resolution
                 if (!(CurrentCharacteristics.HasType(target, CardType.Creature) || CurrentCharacteristics.HasType(target, CardType.Planeswalker))) return;
 
                 var targetOwner = target.Owner;

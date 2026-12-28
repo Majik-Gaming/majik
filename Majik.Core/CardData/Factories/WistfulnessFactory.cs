@@ -178,7 +178,7 @@ public static class WistfulnessFactory
 
         // CR 608.2b — illegal-on-resolution check: still on the battlefield,
         // still an artifact/enchantment, still controlled by an opponent.
-        if (picked.Zone != ZoneType.Battlefield) return;
+        if (!picked.IsPresentOnBattlefield) return;
         if (!(CurrentCharacteristics.HasType(picked, CardType.Artifact) || CurrentCharacteristics.HasType(picked, CardType.Enchantment))) return;
         if (ReferenceEquals(picked.Controller, controller)) return;
 

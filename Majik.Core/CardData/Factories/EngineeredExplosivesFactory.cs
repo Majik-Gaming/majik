@@ -111,7 +111,7 @@ public static class EngineeredExplosivesFactory
 
                 // The sacrifice is a cost (CR 602.2b): in a game the source is gone by now.
                 // A direct resolution, with no activation before it, makes it here.
-                if (abilitySource.Zone == ZoneType.Battlefield && !ctx.SourceHasLeft(abilitySource))
+                if (abilitySource.IsPresentOnBattlefield && !ctx.SourceHasLeft(abilitySource))
                     await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
 
                 // "Each nonland permanent" — across every player's battlefield,

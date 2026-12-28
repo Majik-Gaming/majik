@@ -216,7 +216,7 @@ public static class StormchasersTalentFactory
             {
                 var token = mercenaryHolder[0];
                 if (token == null) return;
-                if (token.Zone != ZoneType.Battlefield) return;
+                if (!token.IsPresentOnBattlefield) return;
 
                 var controller = ctx.You(abilitySource);
                 var opponent = await ContextOpponents.ChooseAsync(

@@ -353,7 +353,7 @@ internal sealed record ObjectsSelector(IReadOnlyList<object> Fixed) : Selector
 internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Type) : Selector
 {
     internal bool Matches(object candidate, Player? player) =>
-        player is { HasLost: false } && candidate is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent
+        player is { HasLost: false } && candidate is Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } permanent
         && ReferenceEquals(permanent.Controller, player)
         && CurrentCharacteristics.HasType(permanent, Type);
 
@@ -394,7 +394,7 @@ internal sealed record CastManaValuePermanentSelector(ObjectFilter Filter) : Sel
         && Matches(candidate, Scope(chooser.Controller, chooser.Source, chooser.SourceObject), limit);
 
     private bool Matches(object candidate, Effects.LiveScope scope, int limit) =>
-        candidate is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false, Controller: { IsInGame: true } } permanent
+        candidate is Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false, Controller: { IsInGame: true } } permanent
         && Effects.LiveDefinition.Matches(Filter, scope, permanent)
         && permanent.GetEffectiveManaValue() <= limit;
 

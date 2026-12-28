@@ -135,6 +135,6 @@ internal sealed class DampingSphereLandAbility(Permanent source) : Majik.Core.Ab
     public object Source => source;
     public Player Controller => source.Controller ?? source.Owner!;
     public string Description => "If a land is tapped for two or more mana, it produces {C} instead.";
-    public bool IsActive() => source.Zone == Majik.Core.Zones.ZoneType.Battlefield;
+    public bool IsActive() => source.IsPresentOnBattlefield;
     public void ApplyEffect() { } // read by EffectiveManaAbilities
 }

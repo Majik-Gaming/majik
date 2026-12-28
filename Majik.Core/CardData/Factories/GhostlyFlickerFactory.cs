@@ -145,7 +145,7 @@ public static class GhostlyFlickerFactory
         // CR 608.2b — target must still be a permanent on the battlefield that
         // the caster controls ("you control").
         if (raw is not Permanent target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (!ReferenceEquals(target.Controller, caster)) return;
 
         var targetOwner = target.Owner ?? caster;

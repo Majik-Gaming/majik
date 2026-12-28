@@ -176,7 +176,7 @@ public static class BlasphemousEdictFactory
             foreach (var creature in theirs)
             {
                 // CR 701.16 — sacrifice bypasses Indestructible / regeneration.
-                if (creature.Zone == ZoneType.Battlefield) leaving.Add(new Answered<ICard?>(player, creature));
+                if (creature.IsPresentOnBattlefield) leaving.Add(new Answered<ICard?>(player, creature));
             }
         }
         await EachPlayer.SacrificeAsync(rc, leaving).ConfigureAwait(false);

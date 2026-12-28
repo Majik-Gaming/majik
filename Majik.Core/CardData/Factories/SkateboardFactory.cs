@@ -162,7 +162,7 @@ public static class SkateboardFactory
 
                 // CR 608.2b — target must still be on the battlefield at
                 // resolution; if it has left, the effect is a no-op.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // CR 701.26a — tapping an already-tapped permanent does nothing
                 // (it may legally be the target): the tolerant effect funnel, not

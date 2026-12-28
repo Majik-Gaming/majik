@@ -144,7 +144,7 @@ public static class WishclawTalismanFactory
             {
                 var effectsInPlay = ResolvingGame.Effects(rc, effects);
                 if (effectsInPlay == null || opponentChooser == null) return;
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
 
                 var newController = opponentChooser();
                 if (newController == null) return;

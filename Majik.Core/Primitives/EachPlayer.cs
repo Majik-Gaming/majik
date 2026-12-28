@@ -209,7 +209,7 @@ public static class EachPlayer
         ArgumentNullException.ThrowIfNull(chosen);
         var sacrificed = new List<Answered<Permanent>>();
         foreach (var (player, pick) in chosen)
-            if (pick is Permanent { Zone: ZoneType.Battlefield } permanent)
+            if (pick is Permanent { IsPresentOnBattlefield: true } permanent)
                 sacrificed.Add(new Answered<Permanent>(player, permanent));
         // CR 101.4, 603.10a — the chosen permanents are sacrificed at the same time (#5293).
         await OracleSpellBinder.SacrificeAsync(

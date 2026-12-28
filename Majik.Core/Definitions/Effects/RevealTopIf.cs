@@ -61,7 +61,7 @@ public abstract partial record EffectDef
     {
         internal override ValueTask Resolve(EffectContext context)
         {
-            if (!context.SourceHasLeft && context.Source is { Zone: ZoneType.Battlefield, IsFlipped: false } source)
+            if (!context.SourceHasLeft && context.Source is { IsPresentOnBattlefield: true, IsFlipped: false } source)
                 source.Flip();
             return ValueTask.CompletedTask;
         }

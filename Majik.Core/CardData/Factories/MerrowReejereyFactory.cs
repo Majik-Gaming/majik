@@ -182,7 +182,7 @@ public static class MerrowReejereyFactory
 
                 // CR 608.2b — illegal-on-resolution: target must still be
                 // on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // Deterministic "useful flip" (v1 deferral, same as
                 // Pestermite): untap a tapped target, tap an untapped one.

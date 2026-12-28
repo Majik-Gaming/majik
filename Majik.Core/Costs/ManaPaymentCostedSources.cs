@@ -1125,7 +1125,7 @@ public sealed partial class ManaPaymentResolver
                 && (!ability.TapsAsCost || SummoningSicknessTapGate.CanTapForAbility(ability.Source))
                 && price.Energy <= ability.Controller.EnergyCounters
                 && (price.Life == 0 || price.DamageToController > 0 || Rules.LifePayment.CanPay(ability.Controller, price.Life))
-                && (ability.Source is not Permanent p || ((!ability.TapsAsCost || !p.IsTapped) && p.Zone == Zones.ZoneType.Battlefield));
+                && (ability.Source is not Permanent p || ((!ability.TapsAsCost || !p.IsTapped) && p.IsPresentOnBattlefield));
         try { return ability.CanActivate(); }
         catch (InvalidOperationException) { return false; }
     }

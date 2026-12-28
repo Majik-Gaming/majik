@@ -211,7 +211,7 @@ public static class NecropedeFactory
         if (picked == null) return;
 
         // CR 608.2b — illegal-on-resolution check.
-        if (picked.Zone != ZoneType.Battlefield) return;
+        if (!picked.IsPresentOnBattlefield) return;
         if (!CurrentCharacteristics.HasType(picked, CardType.Creature)) return;
 
         // CR 603.5 — "you may" is asked by the trigger itself as it resolves

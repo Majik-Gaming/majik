@@ -30,14 +30,14 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            if (context.Target(TargetSlot) is not Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } permanent)
+            if (context.Target(TargetSlot) is not Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } permanent)
                 return ValueTask.CompletedTask;
 
             if (Duration is null)
                 effects.Register(ControlEffects.Gain(permanent, context.Controller), context.Resolution);
             else if (EndsThisTurn)
                 effects.Register(ControlEffects.GainUntilEndOfTurn(permanent, context.Controller), context.Resolution);
-            else if (Duration is DurationDef.Conditional condition && context.CurrentSource is { Zone: ZoneType.Battlefield } source)
+            else if (Duration is DurationDef.Conditional condition && context.CurrentSource is { IsPresentOnBattlefield: true } source)
                 effects.Register(ControlEffects.GainWhile(permanent, context.Controller, source, condition), context.Resolution);
             return ValueTask.CompletedTask;
         }

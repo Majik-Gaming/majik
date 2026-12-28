@@ -84,7 +84,7 @@ public static class GlassCasketFactory
                 if (chosen[0][0] is not Permanent target) return;
 
                 // CR 608.2b — illegal-on-resolution checks.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 // CR 202.3 — printed "target creature" filter.
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 // CR 109.5 — must be an opponent's permanent at resolution.

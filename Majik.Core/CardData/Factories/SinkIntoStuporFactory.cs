@@ -264,7 +264,7 @@ public static class SinkIntoStuporFactory
         ZoneService? zoneService, ResolutionContext rc)
     {
         // CR 608.2b illegal-target re-check.
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
         if (ReferenceEquals(target.Controller, caster)) return;
 

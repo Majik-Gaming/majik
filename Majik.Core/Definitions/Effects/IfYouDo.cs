@@ -31,7 +31,7 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             var resolution = context.Resolution;
-            if (context.Source is not Permanent { Zone: ZoneType.Battlefield } source
+            if (context.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || !resolution.SourceIsStillThatPermanent(source)) return;
             await Act.Resolve(context).ConfigureAwait(false);
             // It could not be exiled and is still there: nothing was done.

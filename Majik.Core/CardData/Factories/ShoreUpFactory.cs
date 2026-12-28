@@ -107,7 +107,7 @@ public static class ShoreUpFactory
         // CR 608.2b — illegal target: only a Creature on the battlefield with a
         // live continuous-effects service is affected.
         if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (target.ActiveEffects == null) return;
 
         // CR 613.4d Layer 7c — fixed +1/+1 until end of turn (CR 514.2 expiry).

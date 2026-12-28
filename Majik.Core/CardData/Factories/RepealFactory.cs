@@ -147,7 +147,7 @@ public static class RepealFactory
         // cantrip draw is skipped too (the draw is part of the same
         // non-resolving spell, not an independent instruction).
         if (resolved is not Permanent target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
         if (target.GetEffectiveManaValue() != x) return;
 

@@ -149,7 +149,7 @@ public static class FatefulAbsenceFactory
                             // Illegal target → the whole instruction (destroy
                             // AND investigate) is skipped (CR 608.2c).
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                                 && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 

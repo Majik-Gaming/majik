@@ -102,7 +102,7 @@ public static partial class SagaBinder
 
         // CR 113.7a / 400.7. A chapter can resolve after the Saga left,
         // but it can only grant an ability to the object that triggered.
-        if (rc.Source is not Permanent { Zone: ZoneType.Battlefield } saga ||
+        if (rc.Source is not Permanent { IsPresentOnBattlefield: true } saga ||
             rc.SourceObject != saga.Ref || liveEffects is null) return;
         var grant = chapter == 1
             ? GrantedAbility.Activated("{T}: Add {C}.",
@@ -560,7 +560,7 @@ public static partial class SagaBinder
     {
         if (ResolvingGame.Effects(rc, built) is not { } effects) return;
         var targets = rc.ChosenTargets.SelectMany(static slot => slot).OfType<Permanent>()
-            .Where(static p => p.Zone == ZoneType.Battlefield && p.IsEffectivelyCreature()).ToList();
+            .Where(static p => p.IsPresentOnBattlefield && p.IsEffectivelyCreature()).ToList();
 
         using var change = Fx.ChangeTogether(effects);
         foreach (var creature in targets)

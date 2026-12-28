@@ -245,7 +245,7 @@ public static class KeldonMaraudersFactory
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(owner);
 
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
         if (card.Counters.Count(CounterType.Time) == 0) return;
 
         // CR 702.63c — remove one time counter.

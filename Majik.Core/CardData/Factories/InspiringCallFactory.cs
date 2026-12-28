@@ -105,7 +105,7 @@ public static class InspiringCallFactory
                     var qualifying = caster.Zones.Battlefield
                         .GetCards()
                         .Creatures()
-                        .Where(c => c.Zone == ZoneType.Battlefield
+                        .Where(c => c.IsPresentOnBattlefield
                                     && c.Counters.Count(CounterType.PlusOnePlusOne) > 0)
                         .ToList();
 

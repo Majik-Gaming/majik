@@ -16,7 +16,7 @@ public sealed class BattleDestroyedCheck : IStateBasedActionCheck
     {
         foreach (var battle in ctx.Permanents)
         {
-            if (battle.Zone != ZoneType.Battlefield || !battle.IsBattle) continue;
+            if (!battle.IsPresentOnBattlefield || !battle.IsBattle) continue;
             if (battle.Counters.Count(CounterType.Defense) == 0 && !ctx.HasUnresolvedAbility(battle.Ref))
             {
                 ctx.Add(new SendToGraveyard(new(battle), $"Battle {battle.Name} put into graveyard (0 defense)"));

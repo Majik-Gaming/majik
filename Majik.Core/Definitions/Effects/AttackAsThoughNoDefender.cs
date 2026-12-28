@@ -48,7 +48,7 @@ public abstract partial record EffectDef
             using var change = Affecting.ChangeTogether(group);
             foreach (var pick in group)
             {
-                if (pick is not Permanent { Zone: ZoneType.Battlefield } permanent) continue;
+                if (pick is not Permanent { IsPresentOnBattlefield: true } permanent) continue;
                 var effects = permanent.Controller?.Game?.Services.Effects ?? permanent.ActiveEffects;
                 effects?.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(permanent));
             }

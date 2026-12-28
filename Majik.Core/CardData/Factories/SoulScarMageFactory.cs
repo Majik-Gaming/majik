@@ -239,7 +239,7 @@ public sealed class SoulScarMageDamageReplacement : IReplacementEffect<DamageInt
     {
         // CR 614.6 — replacement is only active while Soul-Scar Mage is on
         // the battlefield.
-        if (_source.Zone != ZoneType.Battlefield) return false;
+        if (!_source.IsPresentOnBattlefield) return false;
 
         // Zero-damage / cancelled intents — nothing to redirect.
         if (intent.Amount <= 0) return false;

@@ -452,6 +452,6 @@ public static class AgathasSoulCauldronFactory
         if (controller == null) return Array.Empty<Permanent>();
         return controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield);
+            .Where(p => p.IsPresentOnBattlefield);
     }
 }

@@ -138,7 +138,7 @@ public static class RoadsideReliquaryFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent land, Player owner, Player controller, ResolutionContext rc)
     {
-        if (land.Zone != ZoneType.Battlefield) return;
+        if (!land.IsPresentOnBattlefield) return;
         await Fx.SacrificeAsync(land, rc).ConfigureAwait(false);
     }
 }

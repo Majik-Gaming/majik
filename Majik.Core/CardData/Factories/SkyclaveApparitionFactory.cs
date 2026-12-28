@@ -109,7 +109,7 @@ public static class SkyclaveApparitionFactory
 
                 // CR 608.2b — illegal-on-resolution checks.
                 // Must still be on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 // Must still be nonland, nontoken, mv ≤ 4.
                 if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (target.IsToken) return;

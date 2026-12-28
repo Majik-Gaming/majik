@@ -133,7 +133,7 @@ public static class PyromancerAscensionFactory
             () =>
             {
                 // The counter goes on this enchantment: none once it has left.
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 Majik.Core.Services.CountersService.Add(abilitySource, CounterType.Quest, 1);
             });
 
@@ -227,7 +227,7 @@ public static class PyromancerAscensionFactory
 
     private static bool IsCopyTriggerMatch(SpellCastEvent e, Permanent card, Player owner)
     {
-        if (card.Zone != ZoneType.Battlefield) return false;
+        if (!card.IsPresentOnBattlefield) return false;
         if (!IsControllerInstantOrSorceryCast(e, card, owner, out _)) return false;
         // CR 122 — live threshold read on the source. Quest counters
         // accumulated earlier this turn (via the quest trigger) count

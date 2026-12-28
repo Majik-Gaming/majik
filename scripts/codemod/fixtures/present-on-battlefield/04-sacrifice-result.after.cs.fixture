@@ -1,0 +1,16 @@
+using Majik.Core.Cards;
+using Majik.Core.Primitives;
+using Majik.Core.Zones;
+using System.Threading.Tasks;
+
+static class Reader
+{
+    static async Task Pay(ICard card, ICard other, object player, object context)
+    {
+        if (!card.IsPresentOnBattlefield) return;
+        await Fx.SacrificeIfYouControlAsync(card, player, context).ConfigureAwait(false);
+        if (card.Zone == ZoneType.Battlefield) return;
+        await Fx.SacrificeIfYouControlAsync(card, player, context).ConfigureAwait(false);
+        if (other.IsPresentOnBattlefield) return;
+    }
+}

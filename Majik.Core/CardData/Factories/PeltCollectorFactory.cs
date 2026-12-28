@@ -259,7 +259,7 @@ public sealed class PeltCollectorTrampleEffect : StaticAbilityEffect
     /// <summary>Active only while the source is on the battlefield AND has
     /// reached the +1/+1 counter threshold (CR 122.6 / 702.19).</summary>
     public override bool IsActive() =>
-        _source.Zone == ZoneType.Battlefield
+        _source.IsPresentOnBattlefield
         && _source.Counters.Count(CounterType.PlusOnePlusOne)
             >= PeltCollectorFactory.TrampleCounterThreshold;
 

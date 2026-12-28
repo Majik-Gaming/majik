@@ -84,7 +84,7 @@ public static class RapidHybridizationFactory
                             if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
 
                             // CR 608.2b — resolution-time legality check.
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // CR 608.2b last-known-info — controller snapshot
                             // before the zone move.

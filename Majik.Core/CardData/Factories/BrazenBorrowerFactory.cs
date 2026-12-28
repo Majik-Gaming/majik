@@ -190,7 +190,7 @@ public static class BrazenBorrowerFactory
     private static async ValueTask ResolveAsync(object resolved, Player caster, ResolutionContext rc)
     {
         if (resolved is not Permanent target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
 
         var controller = target.Controller;

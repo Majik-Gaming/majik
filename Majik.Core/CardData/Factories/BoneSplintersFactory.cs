@@ -113,7 +113,7 @@ public static class BoneSplintersFactory
                             // the one the caster sacrificed for the
                             // additional cost, it is now in the graveyard
                             // and this guard makes the destroy a no-op.
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // CR 701.7 — destroy. Indestructible
                             // (CR 702.12) cancels; active regeneration
