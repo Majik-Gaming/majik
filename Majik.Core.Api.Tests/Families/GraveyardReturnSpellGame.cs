@@ -74,6 +74,9 @@ internal static class GraveyardReturnSpellGame
 
     private static bool Is(string word, Card card)
     {
+        if (word == "historic")
+            return card.HasType(CardType.Artifact) || card.HasSupertype(CardSupertype.Legendary) || card.HasSubtype(CardSubtype.Saga);
+        if (word == "permanent") return CurrentCharacteristics.IsPermanentCard(card);
         if (word == "multicolored") return CardColors.GetColors(card).Count > 1;
         if (word is "white" or "blue" or "black" or "red" or "green")
             return CardColors.GetColors(card).Contains(Enum.Parse<ManaColor>(word, true));

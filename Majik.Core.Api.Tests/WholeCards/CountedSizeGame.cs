@@ -382,6 +382,7 @@ internal static class CountedSizeGame
         ObjectFilter.HasCardType(var type) => Types(put.Row).Types.Contains(type),
         // CR 702.73a: a changeling has every creature type, and no fixture here is one.
         ObjectFilter.HasCardSubtype(var subtype) => Types(put.Row).Subtypes.Contains(subtype),
+        ObjectFilter.IsHistoricObject => PrintedHistoric(put.Row),
         ObjectFilter.HasCardSupertype(var supertype) => Types(put.Row).Supertypes.Contains(supertype),
         ObjectFilter.HasColor(var color) => (put.Row.ManaCost ?? "").Contains($"{{{Letter(color)}}}", StringComparison.Ordinal),
         ObjectFilter.ControlledByYou or ObjectFilter.OwnedByTheController => put.Yours,
@@ -394,6 +395,13 @@ internal static class CountedSizeGame
         _ when filter == ObjectFilter.OwnedByYou => put.Yours,
         _ => throw new NotSupportedException($"no counted game is made for the term {filter}"),
     };
+
+    private static bool PrintedHistoric(CardEntity row)
+    {
+        var (types, subtypes, supertypes) = Types(row);
+        return types.Contains(CardType.Artifact) || subtypes.Contains(CardSubtype.Saga)
+            || supertypes.Contains(CardSupertype.Legendary);
+    }
 
     private static char Letter(ManaColor color) => color switch
     {

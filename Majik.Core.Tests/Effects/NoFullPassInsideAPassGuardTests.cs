@@ -70,7 +70,7 @@ public sealed class NoFullPassInsideAPassGuardTests
             .Concat([("a count of legends", Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardSupertype.Legendary))))]);
 
     // Two creatures and a source; the effect is read while each of them is computed.
-    private static int NestedPasses(Func<Permanent, ContinuousEffect> effect)
+    private static int NestedPasses(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false)
     {
         using var game = new TestGame();
         var first = game.Place(game.Alice, new Creature("First", "1G", 2, 2, supertypes: [CardSupertype.Legendary]));
@@ -78,11 +78,18 @@ public sealed class NoFullPassInsideAPassGuardTests
         var third = game.Place(game.Alice, new Creature("Third", "1G", 1, 1));
         game.Place(game.Alice, new Land("Snow Land", [CardSupertype.Snow]));
         var effects = game.Services.Effects;
+        var permanents = new List<Permanent> { first, second, third };
+        if (checkHistoric)
+        {
+            permanents.Add(game.Place(game.Alice, new Artifact("Artifact", "{2}")));
+            permanents.Add(game.Place(game.Alice, new Enchantment("Saga", "{2}", subtypes: [CardSubtype.Saga])));
+            effects.Register(TypeEffects.AddType(second, CardType.Artifact));
+        }
         effects.Register(effect(third));
-        foreach (var creature in new[] { first, second, third })
+        foreach (var permanent in permanents)
         {
             effects.BumpGeneration();
-            effects.Compute((Permanent)creature);
+            effects.Compute(permanent);
         }
         return effects.NestedFullPasses;
     }
@@ -91,14 +98,14 @@ public sealed class NoFullPassInsideAPassGuardTests
     private static IEnumerable<(string Name, int? Passes)> Run() =>
         FilterCases()
             .Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
-                ContinuousEffectDefOf(Selector.Permanents(c.Filter)), Layer.PT_Modify, source))))
+                ContinuousEffectDefOf(Selector.Permanents(c.Filter)), Layer.PT_Modify, source), c.Filter is ObjectFilter.IsHistoricObject)))
             .Concat(QuantityCases().Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
                 ContinuousEffectDef.Of(Selector.Source,
                     new LayerPart.PtModify(new PtFormula(c.Quantity, 0))), Layer.PT_Modify, source)))));
 
-    private static int? Attempt(Func<Permanent, ContinuousEffect> effect)
+    private static int? Attempt(Func<Permanent, ContinuousEffect> effect, bool checkHistoric = false)
     {
-        try { return NestedPasses(effect); }
+        try { return NestedPasses(effect, checkHistoric); }
         catch (NotSupportedException) { return null; }
     }
 
