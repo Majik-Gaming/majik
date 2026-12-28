@@ -429,19 +429,15 @@ public class PriorityPolicy
         return current + ProjectCastDelta(card, self) + BodyFromEntryCounters(card, self, x) + futureValue;
     }
 
-    /// <summary>
-    /// CR 107.3 / 107.3m — a 0-toughness creature with {X} in its cost
-    /// (Walking Ballista, Hangarback Walker, Endless One) enters with X
-    /// +1/+1 counters: its body is the X the bot can pay (each {X} symbol is
-    /// paid with X), the same X <see cref="BotPlayerAgent"/> chooses. With no
-    /// X to pay it would enter as a 0/0 and die, so it is credited nothing.
-    /// </summary>
+    /// <summary>The change in board value from counters added as the creature enters (CR 614.1c).
+    /// Older X creature definitions use the same X the bot announces.</summary>
     private double BodyFromEntryCounters(ICard card, Player controller, int x)
     {
-        var growth = CastJudge.EntryCounterGrowth(card, controller, x)
-            ?? (card is Creature { Toughness: <= 0 } ? x : 0);
-        return (_weights.BoardPower + _weights.BoardToughness) * growth
-            + (card is Creature { Power: < 4 } body && body.Power + growth >= 4 ? _weights.KeyCardInPlay : 0);
+        if (CastJudge.EntryCounterGrowth(card, controller, x) is { } growth)
+            return (_weights.BoardPower + _weights.BoardToughness) * growth
+                + (card is Creature { Power: < 4 } body && body.Power + growth >= 4 ? _weights.KeyCardInPlay : 0);
+        if (card is not Creature { Toughness: <= 0 } || x <= 0) return 0;
+        return (_weights.BoardPower + _weights.BoardToughness) * x + (x >= 4 ? _weights.KeyCardInPlay : 0);
     }
 
     /// <summary>
