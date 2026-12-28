@@ -13,7 +13,7 @@ public sealed class EntersAsCopyFamilyReaderTests
 
     public static TheoryData<string> Claimed() => new()
     {
-        "Body Double", "Clever Impersonator", "Clone", "Copy Artifact", "Copy Enchantment", "Copy Land", "Echoing Deeps",
+        "Activated Sleeper", "Body Double", "Clever Impersonator", "Clone", "Copy Artifact", "Copy Enchantment", "Copy Land", "Echoing Deeps", "Ezri Dax, Newly Joined",
         "Jwari Shapeshifter", "Malleable Impostor", "Masterwork of Ingenuity", "Mirror Image", "Mirrormade",
         "Phyrexian Metamorph", "Quicksilver Gargantuan", "Sculpting Steel", "Stunt Double", "Vesuva", "Voq, Torchbearer",
         "Waxen Shapethief",
@@ -55,6 +55,37 @@ public sealed class EntersAsCopyFamilyReaderTests
         var card = new CardEntity { Name = "Clone", TypeLine = "Creature — Shapeshifter", OracleText = line };
 
         Family.Read(card, line).Should().BeNull();
+    }
+
+    // "Her name is ... and she's a legendary Trill": one clause for every pronoun, and no word of it is dropped.
+    [Theory]
+    [InlineData("she", "her", "")]
+    [InlineData("he", "his", "")]
+    [InlineData("it", "its", "")]
+    [InlineData("she", "her", "from the battlefield|from anywhere")]
+    [InlineData("she", "her", "this turn|last turn")]
+    [InlineData("she", "her", "your graveyard|your hand")]
+    [InlineData("she", "her", "a legendary Trill|a Trill")]
+    [InlineData("she", "her", "a legendary Trill|a snow Trill")]
+    [InlineData("she", "her", "a legendary Trill|a legendary Equipment")]
+    [InlineData("she", "her", "and she's|and he's")]
+    [InlineData("she", "her", "her other types|its other types")]
+    [InlineData("she", "her", "her other types|her other creature types")]
+    public void ALegendarySubtypeOfAGraveyardArrivalIsReadWholeOrNotAtAll(string subject, string possessive, string change)
+    {
+        var line = "You may have Copyist enter as a copy of any creature card in your graveyard that was put there from the battlefield "
+            + $"this turn, except {possessive} name is Copyist and {subject}'s a legendary Trill in addition to {possessive} other types.";
+        if (change.Split('|') is [var word, var other])
+        {
+            line.Should().Contain(word);
+            line = line.Replace(word, other, StringComparison.Ordinal);
+        }
+        var card = new CardEntity { Name = "Copyist", TypeLine = "Legendary Creature — Trill", OracleText = line };
+
+        var reading = Family.Read(card, line);
+
+        if (change.Length > 0) reading.Should().BeNull();
+        else Family.TryRender(reading!)!.Replace(WholeLineFamily.OwnName, "Copyist").Should().Be(line);
     }
 
     private static IEnumerable<(string Line, LineReading Reading)> Read(CardEntity card) =>

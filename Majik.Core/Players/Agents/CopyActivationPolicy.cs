@@ -69,10 +69,8 @@ public static class CopyActivationPolicy
         if (count is not null) return options.OfType<Permanent>().MaxBy(Score);
 
         // A copy with a printed body can decline a worse creature. Score each visible choice once.
-        var printed = CopyEffects.CopiableValuesOf(candidates.Entrant).Spec.Values;
-        var currentBody = Fighting(printed.Power ?? 0, printed.Toughness ?? 0, printed.HasKeyword("Defender"), attacking);
         Permanent? best = null;
-        var bestValue = currentBody;
+        var bestValue = Worth(candidates.Entrant, CopyEffects.CopiableValuesOf(candidates.Entrant).Spec);
         foreach (var option in options.OfType<Permanent>())
         {
             var value = Score(option);
@@ -81,12 +79,25 @@ public static class CopyActivationPolicy
         }
         return best;
 
-        int Score(Permanent candidate)
+        int Score(Permanent candidate) => Worth(candidate, candidates.Exceptions.ApplyTo(CopyEffects.CopiableValuesOf(candidate).Spec));
+
+        // The entrant's own body and each proposed copy are weighed alike. Flash does nothing on the battlefield.
+        int Worth(Permanent of, CopySpec spec)
         {
-            var copied = candidates.Exceptions.ApplyTo(CopyEffects.CopiableValuesOf(candidate).Spec).Values;
-            var defender = copied.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
-            var body = copied.Types.Contains(CardType.Creature) ? Fighting(count ?? copied.Power ?? 0, count ?? copied.Toughness ?? 0, defender, attacking) : 0;
-            return body + copied.Abilities.Length + CopyEffects.RebindablePrintedAbilities(candidate).Count;
+            var values = spec.Values;
+            var keywords = values.Abilities.Count(ability => ability.Def is not AbilityDef.Keyword { Name: "Flash" });
+            var defender = values.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
+            return (values.Types.Contains(CardType.Creature) ? Body() : 0) + keywords + CopyEffects.RebindablePrintedAbilities(of).Count;
+
+            int Body()
+            {
+                if (count is { } counted) return Fighting(counted, counted, defender, attacking);
+                // CR 604.3: a printed "*" is read from its own ability, in every zone.
+                var defined = spec.DefinedPowerToughness;
+                var context = defined is null ? null : CharacteristicContext.ForCopy(of, you);
+                return Fighting(defined?.Power?.Invoke(context!) ?? values.Power ?? 0,
+                    defined?.Toughness?.Invoke(context!) ?? values.Toughness ?? 0, defender, attacking);
+            }
         }
     }
 

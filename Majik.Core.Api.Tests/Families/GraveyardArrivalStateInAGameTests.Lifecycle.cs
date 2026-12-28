@@ -219,4 +219,31 @@ public sealed partial class GraveyardArrivalStateInAGameTests
         Assert.Equal(7, giant.GetEffectivePower());
         Assert.True(giant.HasEffectiveKeyword("Flying"));
     }
+
+    // CR 604.3: "*" is a size, and what the copier has itself counts as much as what the copy would have.
+    [Theory]
+    [InlineData("Ezri Dax, Newly Joined", "Tarmogoyf", "Tarmogoyf", 5)]
+    [InlineData("Voq, Torchbearer", "Tarmogoyf", "Tarmogoyf", 5)]
+    [InlineData("Voq, Torchbearer", "Llanowar Elves", "Voq, Torchbearer", 4)]
+    [InlineData("Malleable Impostor", "Llanowar Elves", "Malleable Impostor", 1)]
+    [InlineData("Malleable Impostor", "Craw Wurm", "Craw Wurm", 6)]
+    public async Task BothBotsWeighACopyAgainstTheCopiersOwnBody(string copier, string offered, string kept, int power)
+    {
+        foreach (var clientBot in new[] { false, true })
+        {
+            using var game = Table(2);
+            var other = game.Place(copier == "Malleable Impostor" ? game.Bob : game.Alice, offered);
+            if (copier != "Malleable Impostor") ScenarioKit.Leave(game, other);
+            foreach (var name in new[] { "Plains", "Lightning Bolt", "Mind Stone", "Glorious Anthem", "Divination" })
+                game.Place(game.Bob, name, ZoneType.Graveyard);
+            game.SetAgent(game.Alice, Bot(game.Alice, clientBot));
+
+            var entered = (Permanent)await game.EnterAsync(game.Alice, copier);
+            await game.ResolveAsync();
+
+            var expected = copier.StartsWith("Ezri", StringComparison.Ordinal) ? copier : kept;
+            Assert.Equal(expected, game.Services.Effects.Compute(entered).Name);
+            Assert.Equal(power, entered.GetEffectivePower());
+        }
+    }
 }
