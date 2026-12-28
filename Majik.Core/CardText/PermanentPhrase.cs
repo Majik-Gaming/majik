@@ -124,7 +124,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         ObjectFilter.Not f => f.A is ObjectFilter.IsAToken or ObjectFilter.HasCardType or ObjectFilter.HasCardSupertype
             or ObjectFilter.HasColor or ObjectFilter.HasCardSubtype,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.IsAToken or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared => true,
+            or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor or ObjectFilter.IsAToken
+            or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared => true,
         _ => false,
     };
 

@@ -247,7 +247,7 @@ internal static class LegacyBoard
         ObjectFilter.Or f => SelectsBySpellAlone(f.A) && SelectsBySpellAlone(f.B),
         ObjectFilter.Not f => SelectsBySpellAlone(f.A),
         _ => filter is ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.HasCardType
-            or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.HasColor,
+            or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor,
     };
 
     private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null,

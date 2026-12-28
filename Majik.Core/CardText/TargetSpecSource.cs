@@ -133,6 +133,7 @@ internal static class TargetSpecSource
     internal static string? WriteFilter(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
+        ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
         ObjectFilter.HasCardSupertype { Supertype: var supertype } => $"ObjectFilter.Is(CardSupertype.{supertype})",
         ObjectFilter.IsAToken => "ObjectFilter.Token",
         ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",

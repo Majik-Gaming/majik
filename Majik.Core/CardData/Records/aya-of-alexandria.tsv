@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aya of Alexandria	hash	ed6434b9c7cdc8ac	
+Aya of Alexandria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Creature — Human Assassin 4/3
+Aya of Alexandria	1	family:combat-keyword(menace;lifelink)	Menace, lifelink
+Aya of Alexandria	2	family:triggered(watched-event;Whenever a historic creature you control deals combat damage to a player^ create a 1/1 black Assassin creature token with menace.)	Whenever a historic creature you control deals combat damage to a player, create a 1/1 black Assassin creature token with menace.

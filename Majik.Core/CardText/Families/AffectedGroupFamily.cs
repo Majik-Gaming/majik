@@ -530,6 +530,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (word == "artifact") return ObjectFilter.Is(CardType.Artifact);
         if (word == "snow") return ObjectFilter.Is(CardSupertype.Snow);
         if (word == "legendary") return ObjectFilter.Is(CardSupertype.Legendary);
+        if (HistoricNoun.Read(word) is { } historic) return historic;
         if (word == "colorless") return TargetPhraseFamily.Colorless;
         if (Size.Match(word) is { Success: true } size
             && Number(size.Groups[1].Value) is { } power && Number(size.Groups[2].Value) is { } toughness)
@@ -690,6 +691,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                     break;
                 case ObjectFilter.ExactPt pt: Fill(ref mod, $"{pt.Power}/{pt.Toughness}"); break;
                 case ObjectFilter.HasCardType { Type: CardType.Artifact } when !artifact: artifact = true; break;
+                case ObjectFilter.IsHistoricObject: Fill(ref mod, HistoricNoun.Word); break;
                 case ObjectFilter.HasCardSupertype s: Fill(ref mod, s.Supertype.ToString().ToLowerInvariant()); break;
                 case ObjectFilter.HasColor c: Fill(ref mod, c.Color.ToString().ToLowerInvariant()); break;
                 case ObjectFilter.Not when term.Equals(TargetPhraseFamily.Colorless): Fill(ref mod, "colorless"); break;

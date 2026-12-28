@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   cost is payable only when the controller controls at least three Foods
 ///   (CR 117.1 — see <see cref="CanPayAllFoodCosts"/>). On resolution a
 ///   <em>historic</em> card (Artifact / Legendary / Saga — CR 205.2b / 205.4 /
-///   715, via <see cref="MonumentalHengeFactory.IsHistoric"/>) is returned
+///   715, via <see cref="HistoricCharacteristics"/>) is returned
 ///   from the controller's graveyard to their hand (EternalWitness-style
 ///   Graveyard → Hand move, CR 608.2b illegal-on-resolution guard).
 ///
@@ -255,14 +255,14 @@ public static class SamwiseGamgeeFactory
         // 2) Deterministic fallback — first HISTORIC card in the controller's
         // graveyard (single-arg dispatcher path / no-agent posture).
         picked ??= controller.Zones.Graveyard.GetCards()
-            .FirstOrDefault(MonumentalHengeFactory.IsHistoric);
+            .FirstOrDefault(HistoricCharacteristics.Matches);
 
         // No historic card → clean no-op (CR 608.2b).
         if (picked == null) return;
 
         // CR 608.2b — target must still be a historic card in the
         // controller's graveyard at resolution.
-        if (!MonumentalHengeFactory.IsHistoric(picked)) return;
+        if (!HistoricCharacteristics.Matches(picked)) return;
         if (picked.Zone != ZoneType.Graveyard) return;
         if (!controller.Zones.Graveyard.GetCards().Contains(picked)) return;
 
