@@ -16,6 +16,7 @@ using Xunit;
 namespace Majik.Bot.Tests;
 
 /// <summary>Opt-in behavior comparison. Run the same seed selection on each revision and compare the reports.</summary>
+[Trait("NotAGuard", "Opt-in comparison of seeded games against another revision")]
 public sealed class PolicyFingerprintTests
 {
     [Fact]
