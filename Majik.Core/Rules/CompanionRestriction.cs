@@ -75,11 +75,7 @@ public static class CompanionRestrictions
     private static IReadOnlyDictionary<string, ICompanionRestriction> Collect()
     {
         var found = new Dictionary<string, ICompanionRestriction>(StringComparer.Ordinal);
-        Type[] types;
-        try { types = typeof(CardNameAttribute).Assembly.GetTypes(); }
-        catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t is not null).ToArray()!; }
-
-        foreach (var type in types)
+        foreach (var type in GeneratedCardInventory.HandWrittenTypes)
         {
             var property = type.GetProperty(MemberName, BindingFlags.Public | BindingFlags.Static);
             if (property is null || !typeof(ICompanionRestriction).IsAssignableFrom(property.PropertyType)) continue;

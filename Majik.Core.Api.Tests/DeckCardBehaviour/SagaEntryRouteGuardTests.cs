@@ -182,7 +182,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
 
     private static IReadOnlyList<string> PlayableSyncMovers(string table)
     {
-        var factories = typeof(EmbeddedCardRepository).Assembly.GetTypes()
+        var factories = GeneratedCardInventory.HandWrittenTypes
             .ToLookup(t => t.Name, t => t.GetCustomAttributes<CardNameAttribute>().Select(a => a.Name).ToArray());
         return Ratchet.Rows(table)
             .Where(r => r[1] is "#5517" or "#5518")

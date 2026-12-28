@@ -1,4 +1,3 @@
-using System.Reflection;
 using Majik.Bot.Heuristic;
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
@@ -20,10 +19,7 @@ public sealed class AbilityTargetsAreJudgedTests
     [Fact]
     public void EveryDescribedTargetOfADefinedAbility_IsJudgedFromItsRequest()
     {
-        var described = typeof(CardDefinition).Assembly.GetTypes()
-            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
-            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
-            .OfType<CardDefinition>()
+        var described = BotDefinitionCards.InDefinedNamespace()
             .Where(d => d.Faces is [var face] && face.Abilities.Any(HasADescribedTarget))
             .Select(d => d.Name)
             .Distinct()

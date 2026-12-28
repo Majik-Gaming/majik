@@ -39,24 +39,13 @@ public static class DefinitionGenerator
     /// <summary>The whole-line families of the engine, discovered once, in the registry's order (ordinal by type name).</summary>
     internal static IReadOnlyList<WholeLineFamily> Readers => Families.Value;
 
-    // The engine's top-level type names, each with the card a generated class of that name is for (null for any
-    // other type). A generated class takes a name no other type has, and no name of a member of its own.
+    // Reserve both compiled type names and generated file keys, including case-insensitive collisions.
     private static readonly Lazy<ILookup<string, (Type? Type, string? Card)>> Taken = new(() =>
-        typeof(DefinitionGenerator).Assembly.GetTypes().Where(t => !t.IsNested)
-            .Select(t => (Name: t.Name.Split('`')[0], Type: (Type?)t, Card: CardOfGenerated(t)))
+        GeneratedCardInventory.HandWrittenTypes.Where(t => !t.IsNested)
+            .Select(t => (Name: t.Name.Split('`')[0], Type: (Type?)t, Card: (string?)null))
+            .Concat(GeneratedCardInventory.Entries.Select(entry => (Name: entry.ClassKey, Type: (Type?)null, Card: (string?)entry.Name)))
             .Concat([(Name: "CardName", Type: null, Card: null), (Name: "Definition", Type: null, Card: null)])
             .ToLookup(t => t.Name, t => (t.Type, t.Card), StringComparer.OrdinalIgnoreCase));
-
-    // The cards that have a generated class in this build.
-    private static readonly Lazy<IReadOnlySet<string>> Generated = new(() =>
-        Taken.Value.SelectMany(g => g).Select(entry => entry.Card).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
-    /// <summary>The name of the card a class of the generated namespace is for; null for any other type.</summary>
-    public static string? CardOfGenerated(Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-        return type.Namespace == GeneratedNamespace ? type.GetField("CardName")?.GetRawConstantValue() as string : null;
-    }
 
     /// <summary>The class name of a card's file: its name folded to ASCII letters and digits in Pascal case.</summary>
     public static string ClassName(string card)
@@ -114,7 +103,7 @@ public static class DefinitionGenerator
             return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && !split && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
-        if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
+        if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !GeneratedCardInventory.Contains(row.Name))
             return Refuse("it already has a factory or a hand-written definition");
 
         // Only a family that reads a face alone reads a line of an adventurer card for its definition.

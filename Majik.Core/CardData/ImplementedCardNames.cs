@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Reflection;
 
 namespace Majik.Core.CardData;
 
@@ -17,7 +16,7 @@ namespace Majik.Core.CardData;
 /// a <c>*Factory</c>).</item>
 /// </list>
 ///
-/// This set is computed once via reflection and cached. It is the
+/// This set is computed once and cached. It is the
 /// authority for <c>IsImplemented</c> at runtime: <see cref="EmbeddedCardRepository"/>
 /// computes the flag from this set when it loads the embedded seed;
 /// <c>modern-cards.json.gz</c> stores no such flag.
@@ -79,16 +78,7 @@ public static class ImplementedCardNames
     {
         var builder = ImmutableHashSet.CreateBuilder<string>(StringComparer.Ordinal);
 
-        var asm = typeof(CardNameAttribute).Assembly;
-        foreach (var type in SafeGetTypes(asm))
-        {
-            foreach (var attr in type.GetCustomAttributes<CardNameAttribute>(
-                inherit: false))
-            {
-                if (!string.IsNullOrWhiteSpace(attr.Name))
-                    builder.Add(attr.Name);
-            }
-        }
+        builder.UnionWith(GeneratedCardInventory.RegisteredNames());
 
         // Fileless JSON cards (PLAN 03 Slice 3) — names dispatched straight
         // from CardData/Cards/*.json with no [CardName] wrapper class. The
@@ -103,17 +93,5 @@ public static class ImplementedCardNames
 
         foreach (var inline in InlineFallbackNames) builder.Add(inline);
         return builder.ToImmutable();
-    }
-
-    private static IEnumerable<Type> SafeGetTypes(Assembly asm)
-    {
-        try
-        {
-            return asm.GetTypes();
-        }
-        catch (ReflectionTypeLoadException ex)
-        {
-            return ex.Types.Where(t => t != null)!;
-        }
     }
 }

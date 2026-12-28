@@ -37,8 +37,6 @@ public sealed class OpponentControllerWordingGuardTests
         Assert.False(SweepDescription.Parse("creatures your opponents control")!.Matches(alliedCreature, game.Alice, null));
         Assert.True(SweepDescription.Parse("creatures you don't control")!.Matches(alliedCreature, game.Alice, null));
 
-        var generated = typeof(CardDefinition).Assembly.GetTypes()
-            .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var resolve = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, game.Services)!;
         var failures = new List<string>();
         foreach (var card in AbilityCatalog.Pool())
@@ -51,7 +49,7 @@ public sealed class OpponentControllerWordingGuardTests
             if (NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } authored)
                 Check(card.Name, text, authored.ToString());
 
-            if (generated.Contains(card.Name))
+            if (GeneratedCardInventory.Contains(card.Name))
             {
                 var read = DefinitionGenerator.Generate(card).Card;
                 if (read is null)

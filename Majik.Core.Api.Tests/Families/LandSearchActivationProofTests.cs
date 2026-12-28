@@ -34,10 +34,7 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    private static readonly Lazy<IReadOnlySet<string>> WithDefinitions = new(() => typeof(Majik.Core.Definitions.CardDefinition)
-        .Assembly.GetTypes().Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
-    public static bool Selects(CardEntity card) => WithDefinitions.Value.Contains(card.Name);
+    public static bool Selects(CardEntity card) => GeneratedCardInventory.Contains(card.Name);
 
     private static LandSearchActivationFamily Family => FamilyRegistry.Reader<LandSearchActivationFamily>();
 
