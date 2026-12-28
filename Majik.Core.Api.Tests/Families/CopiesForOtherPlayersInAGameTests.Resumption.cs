@@ -114,7 +114,8 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
         Assert.Single(Tokens(game.Alice));
         Assert.NotEmpty(Tokens(later));
 
-        bool EarlierTokenEffect(ContinuousEffect effect) => effect.Source is { IsToken: true } token && token.Owner == earlier;
+        bool EarlierTokenEffect(ContinuousEffect effect) =>
+            effect is IDefinedEffect { Anchor: { IsToken: true } token } && token.Owner == earlier;
     }
 
     [Fact]
