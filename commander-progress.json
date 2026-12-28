@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "92ae3bc4b02d28365303454e64ef2112a34aef2e",
-    "measured": "2026-12-28T05:44Z",
+    "revision": "af1805c9f64ffed03afb56448e32abe637662298",
+    "measured": "2026-12-28T06:02Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1272,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"92ae3bc4b02d28365303454e64ef2112a34aef2e","measured":"2026-12-28T05:44Z","count":33,"names":["Abundance","Ashiok's Forerunner","Captain Kirk, Boldly Going","Chandra's Firemaw","Chasm Skulker","Delivery Moogle","Domri's Nodorog","Elenda's Hierophant","Elenda, the Dusk Rose","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Hallowed Spiritkeeper","Heliod, God of the Sun","Nested Shambler","Niambi, Faithful Healer","Nylea, God of the Hunt","Pavel Chekov, First Posting","Purphoros, God of the Forge","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Stratagem Emulator","Sun-Blessed Mount","Teferi's Wavecaster","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tower Winder","Tribble Cluster","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":3}
+  "beingChecked": {"revision":"af1805c9f64ffed03afb56448e32abe637662298","measured":"2026-12-28T06:02Z","count":31,"names":["Ashiok's Forerunner","Captain Kirk, Boldly Going","Chandra's Firemaw","Chasm Skulker","Delivery Moogle","Domri's Nodorog","Elenda's Hierophant","Elenda, the Dusk Rose","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Hallowed Spiritkeeper","Heliod, God of the Sun","Nested Shambler","Niambi, Faithful Healer","Nylea, God of the Hunt","Purphoros, God of the Forge","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Stratagem Emulator","Sun-Blessed Mount","Teferi's Wavecaster","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tower Winder","Tribble Cluster","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":2}
 }
