@@ -16,6 +16,11 @@ concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('pages-build-{0}', github.ref) }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+env:
+  # Let Git fail a stalled HTTP fetch so checkout can retry it.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,11 +35,15 @@ jobs:
       # Data only: the figures refresh-commander.mjs publishes. Nothing on that branch is run. No branch yet,
       # or a failed fetch, leaves the checked-in figures.
       - name: Read the published Commander figures
-        run: git fetch --no-tags origin +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::No published Commander figures were read."
+        run: |
+          retry() { "$@" && return; sleep 5; "$@" && return; sleep 10; "$@"; }
+          retry git fetch --no-tags origin +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::No published Commander figures were read."
       # Data only too: the catalog's daily figures and the Commander figures' history, for the progress graphs. Whole
       # objects, so that reading the history does not download a file at a time. A failure leaves the graphs out.
       - name: Read the catalog history
-        run: git fetch --no-tags --refetch --no-filter origin +refs/heads/metrics:refs/remotes/origin/metrics +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::The history for the progress graphs was not fetched."
+        run: |
+          retry() { "$@" && return; sleep 5; "$@" && return; sleep 10; "$@"; }
+          retry git fetch --no-tags --refetch --no-filter origin +refs/heads/metrics:refs/remotes/origin/metrics +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::The history for the progress graphs was not fetched."
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
