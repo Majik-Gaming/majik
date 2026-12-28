@@ -60,7 +60,8 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
         {
             var expected = reading.Parameters == "any color" ? Any
                 : reading.Parameters.StartsWith("any color;", StringComparison.Ordinal) ? Restricted
-                : reading.Parameters.StartsWith("the number of ", StringComparison.Ordinal) ? Counted
+                : reading.Parameters.StartsWith("the number of ", StringComparison.Ordinal)
+                    || reading.Parameters == CommanderCountedTapManaInAGameTests.CountWords ? Counted
                 : reading.Parameters.EndsWith(" of any one color", StringComparison.Ordinal) ? AnyOne
                 : reading.Parameters.Contains(" or ", StringComparison.Ordinal) ? Choice
                 : Fixed;
