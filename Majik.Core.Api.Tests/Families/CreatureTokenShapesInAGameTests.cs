@@ -347,14 +347,14 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
     [Fact]
     public void ManyDoubledTokensCostTheSameEach()
     {
-        var few = BytesPerToken(50);
-        var many = BytesPerToken(100);
+        var few = MeasureTokens(50).RequireClean("Creating 200 doubled tokens.") / 200;
+        var many = MeasureTokens(100).AtMost(few * 3 / 2 * 400 - 1,
+            $"Creating 400 doubled tokens against {few:N0} bytes per token for 200.") / 400;
 
         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"bytes per token: {few} at 200, {many} at 400"));
-        many.Should().BeLessThan(few * 3 / 2);
     }
 
-    private static long BytesPerToken(int count)
+    private static AllocationMeasurement.Samples MeasureTokens(int count)
     {
         var made = new EffectDef.CreateCreatureTokens(QuantityDef.Of(count), 1, 1, Seq.Of(ManaColor.White, ManaColor.Blue),
             Seq.Of(CardSubtype.Bird, CardSubtype.Soldier), Seq.Of("Flying", "Vigilance"));
@@ -362,7 +362,7 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
         TestGame? game = null;
         try
         {
-            var bytes = AllocationMeasurement.MinimumBytes(() =>
+            var bytes = AllocationMeasurement.MeasureBytes(() =>
             {
                 var resolution = game!.ResolveAsync();
                 if (!resolution.IsCompleted)
@@ -378,7 +378,7 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
                 new ValueTask<bool>(game.CastAsync(game.Alice, card)).Sync().Should().BeTrue();
             });
             Tokens(game!).Should().HaveCount(4 * count);
-            return bytes / (4 * count);
+            return bytes;
         }
         finally
         {

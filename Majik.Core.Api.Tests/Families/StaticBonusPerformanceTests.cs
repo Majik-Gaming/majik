@@ -32,7 +32,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
 
     public enum Bonus { Attached, Attacking, Subtype }
 
-    private (double Ms, long Bytes) Measure(int statics, Bonus bonus)
+    private AllocationMeasurement.Samples Measure(int statics, Bonus bonus)
     {
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
         var creatures = Enumerable.Range(0, Creatures).Select(i => (Permanent)game.Place(game.Alice,
@@ -70,12 +70,11 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
         }
 
         for (var i = 0; i < Warmup; i++) Pass();
-        var bytes = AllocationMeasurement.MinimumBytes(Pass);
-        var elapsed = TimeSpan.Zero;
+        var bytes = AllocationMeasurement.MeasureBytes(Pass);
         Benchmark.Within(TimeSpan.FromMinutes(1), () =>
         {
             for (var i = 0; i < Passes; i++) Pass();
-        }, time => elapsed = time);
+        });
         if (bonus == Bonus.Subtype)
         {
             var expected = 5 + 3 * statics;
@@ -87,7 +86,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
             var recipients = bonus == Bonus.Attacking ? Creatures / 2 : statics;
             creatures.Count(creature => creature.HasEffectiveKeyword(keyword)).Should().Be(recipients);
         }
-        return (elapsed.TotalMilliseconds / Passes, bytes);
+        return bytes;
     }
 
     [Theory]
@@ -96,12 +95,11 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
     [InlineData(Bonus.Subtype)]
     public void DefinitionBonusesScaleWhenSourcesDouble(Bonus bonus)
     {
-        var none = Measure(0, bonus);
-        var half = Measure(20, bonus);
-        var full = Measure(40, bonus);
-        output.WriteLine($"0 / 20 / 40 sources: {none.Bytes:N0} / {half.Bytes:N0} / {full.Bytes:N0} bytes");
-        (full.Bytes - none.Bytes).Should().BeLessThanOrEqualTo(
-            2 * (half.Bytes - none.Bytes) + none.Bytes / 10, "doubling the sources doubles the added work");
+        var none = Measure(0, bonus).RequireClean("Board with no bonus sources.");
+        var half = Measure(20, bonus).RequireClean("Board with 20 bonus sources.");
+        var full = Measure(40, bonus).AtMost(none + 2 * (half - none) + none / 10,
+            $"Board with 40 bonus sources against {none:N0} bytes for zero and {half:N0} for 20.");
+        output.WriteLine($"0 / 20 / 40 sources: {none:N0} / {half:N0} / {full:N0} bytes");
     }
 
     // Many creatures under many sources for any group: each pass is linear in sources times creatures.
@@ -112,7 +110,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
     [InlineData("turn-hexproof creatures_you_control")]
     public void ManySourcesForAnyGroup_GrowLinearlyOverManyCreatures(string parameters)
     {
-        (double Ms, long Bytes) Run(int sources)
+        (double Ms, AllocationMeasurement.Samples Bytes) Run(int sources)
         {
             using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
             var keyword = parameters.StartsWith("turn-hexproof ", StringComparison.Ordinal) ? "Hexproof" : "Trample";
@@ -137,7 +135,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
             }
 
             for (var i = 0; i < Warmup; i++) Pass();
-            var bytes = AllocationMeasurement.MinimumBytes(Pass);
+            var bytes = AllocationMeasurement.MeasureBytes(Pass);
             var elapsed = TimeSpan.Zero;
             Benchmark.Within(TimeSpan.FromMinutes(1), () =>
             {
@@ -146,13 +144,15 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
             return (elapsed.TotalMilliseconds / Passes, bytes);
         }
 
-        var none = Run(0);
-        var half = Run(5);
-        var full = Run(10);
-        output.WriteLine($"{parameters}: 200 creatures; 0 sources {none.Ms:0.00} ms {none.Bytes:N0} B; "
-            + $"5 sources {half.Ms:0.00} ms {half.Bytes:N0} B; 10 sources {full.Ms:0.00} ms {full.Bytes:N0} B");
-        (full.Bytes - none.Bytes).Should().BeLessThanOrEqualTo(2 * (half.Bytes - none.Bytes) + none.Bytes / 10,
-            "doubling the sources doubles the added work");
+        var (noneTime, noneSamples) = Run(0);
+        var none = noneSamples.RequireClean("Board with no group bonus sources.");
+        var (halfTime, halfSamples) = Run(5);
+        var half = halfSamples.RequireClean("Board with 5 group bonus sources.");
+        var (fullTime, fullSamples) = Run(10);
+        var full = fullSamples.AtMost(none + 2 * (half - none) + none / 10,
+            $"Board with 10 group bonus sources against {none:N0} bytes for zero and {half:N0} for 5.");
+        output.WriteLine($"{parameters}: 200 creatures; 0 sources {noneTime:0.00} ms {none:N0} B; "
+            + $"5 sources {halfTime:0.00} ms {half:N0} B; 10 sources {fullTime:0.00} ms {full:N0} B");
     }
 
     // CR 613.4c: a counted bonus takes its count once for each player in a layer pass, not once for each creature

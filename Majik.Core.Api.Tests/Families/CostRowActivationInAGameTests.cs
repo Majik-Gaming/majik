@@ -207,7 +207,7 @@ public sealed class CostRowActivationInAGameTests
     [InlineData("{1}, Return two lands you control to their owner's hand: Draw a card.")]
     public async Task APaymentCheckDoesNotGrowWithPairs(string line)
     {
-        var allocations = new List<long>();
+        var allocations = new List<AllocationMeasurement.Samples>();
         foreach (var many in new[] { 50, 100 })
         {
             using var game = Seats(2);
@@ -218,14 +218,15 @@ public sealed class CostRowActivationInAGameTests
 
             var context = game.Context(game.Alice);
             string? refusal = null;
-            allocations.Add(AllocationMeasurement.MinimumBytes(() =>
+            allocations.Add(AllocationMeasurement.MeasureBytes(() =>
                 refusal = new Majik.Core.Game.Offering.OfferDryRun(context, game.Services.Effects).WhyNotActivate(ability)));
             refusal.Should().BeNull(line);
             (await Activate(game, source)).Should().BeTrue();
         }
 
         // Twice the permanents must cost less than a search that builds their pairs.
-        allocations[1].Should().BeLessThan(allocations[0] * 3,
-            $"50 permanents allocated {allocations[0]:N0} bytes and 100 allocated {allocations[1]:N0}");
+        var baseline = allocations[0].RequireClean("Payment check with 50 permanents.");
+        allocations[1].AtMost(baseline * 3 - 1,
+            $"Payment check with 100 permanents against {baseline:N0} bytes for 50.");
     }
 }

@@ -19,17 +19,16 @@ public sealed class TriggerConditionAllocationTests(ITestOutputHelper output)
         using var game = new TestGame();
         Stage(game, "if you control an artifact, you gain 1 life");
         var upkeep = new StepStartedEvent(StepStateType.Upkeep, game.Alice);
-        var bytes = AllocationMeasurement.MinimumBytes(() => Publish(game, upkeep),
-            beforeEachPass: () => game.ResolveAsync().Sync());
-
         const int firings = 40;
         const int bytesPerFiring = 1_650; // 62,952 bytes for forty firings on this board.
+        var bytes = AllocationMeasurement.MeasureBytes(() => Publish(game, upkeep),
+            beforeEachPass: () => game.ResolveAsync().Sync()).AtMost(bytesPerFiring * firings);
         Assert.Equal(firings, game.Services.Triggers.PendingCount);
         var life = game.Alice.LifeTotal;
         game.ResolveAsync().Sync();
         Assert.Equal(life + firings, game.Alice.LifeTotal);
         output.WriteLine($"{firings} conditional firings allocated {bytes:N0} bytes");
-        Assert.InRange(bytes, 1, bytesPerFiring * firings);
+        Assert.True(bytes > 0);
     }
 
     private static void Stage(TestGame game, string words)

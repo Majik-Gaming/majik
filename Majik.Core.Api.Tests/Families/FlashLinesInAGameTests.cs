@@ -147,21 +147,21 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
     [Fact]
     public void TheOffer_ScalesLinearly_WithTheFlashCardsInHand()
     {
-        long Bytes(int cards)
+        AllocationMeasurement.Samples Bytes(int cards)
         {
             using var game = new TestGame();
             game.SetTurn(game.Bob, StepStateType.Upkeep, turn: 2);
             var held = Enumerable.Range(0, cards).Select(_ => game.Place(game.Alice, "Fire Nation Ambushers", ZoneType.Hand)).ToList();
             game.AddMana(game.Alice, "2B");
-            var spent = AllocationMeasurement.MinimumBytes(() => KeywordLines.Offer(game, game.Alice));
+            var spent = AllocationMeasurement.MeasureBytes(() => KeywordLines.Offer(game, game.Alice));
             var offered = KeywordLines.Offer(game, game.Alice).CastableCardIds;
             held.Should().OnlyContain(card => offered.Contains(card.InstanceId));
             return spent;
         }
 
-        var (half, full) = (Bytes(50), Bytes(100));
+        var half = Bytes(50).RequireClean("Offer with 50 flash cards.");
+        var full = Bytes(100).AtMost(half * 5 / 2, $"Offer with 100 flash cards against {half:N0} bytes for 50.");
         output.WriteLine($"offer allocation: 50 cards {half} bytes, 100 cards {full} bytes");
-        full.Should().BeLessThanOrEqualTo(half * 5 / 2, "doubling the cards doubles the work, no more");
     }
 
     // CR 702.8a, 604.1 — a card that has lost its marker is no longer offered at instant timing.

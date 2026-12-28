@@ -286,8 +286,15 @@ A `DepartureCase.LineRule` contributes the firings of each matching printed line
 Use `AllocationMeasurement.MinimumBytes` for repeatable synchronous work. Move setup into
 `beforeEachPass` so its allocations are outside the sample. Use `MinimumWarmBytes` when a
 collection during warm-up invalidates the sample, as with weak caches. Use `MinimumPairedBytes`
-when a change has a baseline that must
-be sampled in the same pass. Tests that still count bytes directly are listed in
+when a change has a baseline that must be sampled in the same pass.
+
+Use `MeasureBytes(...).AtMost(limit)` for an upper bound on a batch where a collection can add
+work by clearing warmed caches. The sampler prefers clean passes. If none is clean, a disturbed
+pass can prove the bound by fitting within it. A growth check must use `RequireClean()` for
+its smaller input, and may use `AtMost` for the larger input. Retries are limited by attempts
+and elapsed time.
+
+Tests that still count bytes directly are listed in
 `Majik.Core.Tests/TestSupport/legacy-allocation-counters.tsv`. Remove the row after its last
 direct counter call is migrated.
 

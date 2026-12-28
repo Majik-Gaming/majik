@@ -15,6 +15,13 @@ public static class Benchmark
 
     public static bool Enabled => Environment.GetEnvironmentVariable(Variable) == "1";
 
+    /// <summary>Limit retry work without timing the behavior under test.</summary>
+    internal static Func<bool> RetryBudget(TimeSpan limit)
+    {
+        var started = Stopwatch.GetTimestamp();
+        return () => Stopwatch.GetElapsedTime(started) < limit;
+    }
+
     /// <summary>Run <paramref name="work"/> once; when benchmarks are on, run
     /// it three times and fail unless the best run is under
     /// <paramref name="limit"/>.</summary>

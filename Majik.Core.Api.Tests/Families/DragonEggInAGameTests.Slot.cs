@@ -137,17 +137,17 @@ public sealed partial class DragonEggInAGameTests
         try
         {
             // A larger creation batch can require a collection even without contention.
-            var withBytes = AllocationMeasurement.MinimumBytes(
+            var withBytes = AllocationMeasurement.MeasureBytes(
                 () => MakeTokens(withGame!, withSources),
                 beforeEachPass: () =>
                 {
                     withGame?.Dispose();
                     withGame = new TestGame();
                     withSources = Stage(withGame, with, creationSample);
-                });
+                }).AtMost(bytesPerToken * creationSample, "Creating ten Dragon tokens with their ability.");
 
             Assert.Equal(creationSample, Dragons(withGame!.Alice).Count());
-            Assert.InRange(withBytes, 1, bytesPerToken * creationSample);
+            Assert.True(withBytes > 0);
             MakeTokens(withGame, Stage(withGame, with, 100 - creationSample));
             Assert.Equal(100, Dragons(withGame.Alice).Count());
             using var plainGame = new TestGame();

@@ -472,7 +472,7 @@ public sealed class TappedForManaAdversarialTests
     [Fact]
     public void TheBonusSearchScalesWhenItsSourcesDouble()
     {
-        long Measure(int lands)
+        AllocationMeasurement.Samples Measure(int lands)
         {
             using var game = new TestGame();
             game.SetTurn(game.Alice);
@@ -481,12 +481,11 @@ public sealed class TappedForManaAdversarialTests
             var context = new PaymentContext(game.Alice, game.Services.Effects, game.Services.EventBus);
             var cost = TotalCost.Of([new ManaCostCost($"{{{lands}}}")], game.Alice, ManaSpendContext.None);
             Payment.Propose(cost, context).Should().NotBeNull();
-            return AllocationMeasurement.MinimumBytes(() => Payment.Propose(cost, context));
+            return AllocationMeasurement.MeasureBytes(() => Payment.Propose(cost, context));
         }
 
-        var half = Measure(6);
-        var full = Measure(12);
-        full.Should().BeLessThanOrEqualTo(half * 2, $"6 sources allocated {half:N0} bytes and 12 allocated {full:N0}");
+        var half = Measure(6).RequireClean("Payment with 6 sources.");
+        Measure(12).AtMost(half * 2, $"Payment with 12 sources against {half:N0} bytes for 6.");
     }
 
     [Theory]

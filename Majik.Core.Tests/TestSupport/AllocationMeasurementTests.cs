@@ -102,7 +102,63 @@ public sealed class AllocationMeasurementTests
         var error = Assert.Throws<InvalidOperationException>(
             () => AllocationMeasurement.MinimumBytes(() => GC.Collect(0)));
 
-        Assert.Contains("Allocation not measured: 0 of 5 clean passes after 128 attempts", error.Message);
+        Assert.Contains("Allocation not measured: 0 of 5 clean passes", error.Message);
+        Assert.Contains("Smallest disturbed sample: 0 bytes", error.Message);
+    }
+
+    [Fact]
+    public void AnAlwaysDisturbedBatchThatMeetsTheLimitProvesTheBound()
+    {
+        var samples = AllocationMeasurement.MeasureBytes(() => GC.Collect(0));
+
+        Assert.Equal(0, samples.AtMost(0));
+    }
+
+    [Fact]
+    public void AnAlwaysDisturbedBatchAboveTheLimitIsNotMeasured()
+    {
+        var samples = AllocationMeasurement.MeasureBytes(() =>
+        {
+            GC.KeepAlive(new byte[256]);
+            GC.Collect(0);
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => samples.AtMost(100));
+        Assert.Contains("Allocation not measured", error.Message);
+        Assert.Contains("Smallest disturbed sample:", error.Message);
+        Assert.Contains("Limit 100 bytes", error.Message);
+    }
+
+    [Fact]
+    public void ACleanBatchAboveTheLimitReportsMeasuredBytes()
+    {
+        var samples = AllocationMeasurement.MeasureBytes(() => GC.KeepAlive(new byte[256]));
+
+        var error = Assert.Throws<InvalidOperationException>(() => samples.AtMost(100));
+        Assert.Contains($"Allocation budget exceeded: {samples.RequireClean():N0} bytes measured, limit 100 bytes", error.Message);
+    }
+
+    [Fact]
+    public void ACollectionBetweenKnownAllocationsPreservesTheByteCount()
+    {
+        bool collect = false;
+        byte[]? first = null;
+        byte[]? second = null;
+        void Allocate()
+        {
+            first = new byte[128];
+            if (collect) GC.Collect(0);
+            second = new byte[512];
+        }
+
+        var expected = AllocationMeasurement.MinimumBytes(Allocate);
+        Assert.True(expected >= 640);
+        collect = true;
+        var disturbed = AllocationMeasurement.MeasureBytes(Allocate);
+        Assert.Throws<InvalidOperationException>(() => disturbed.RequireClean());
+        Assert.Equal(expected, disturbed.AtMost(expected));
+        GC.KeepAlive(first);
+        GC.KeepAlive(second);
     }
 
     [Fact]
@@ -123,6 +179,7 @@ public sealed class AllocationMeasurementTests
             await Task.Yield();
         };
         Assert.Throws<ArgumentException>(() => AllocationMeasurement.MinimumBytes(run));
+        Assert.Throws<ArgumentException>(() => AllocationMeasurement.MeasureBytes(run));
         Assert.False(started);
     }
 }

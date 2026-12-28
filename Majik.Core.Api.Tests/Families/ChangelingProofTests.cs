@@ -116,7 +116,7 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
     [Fact]
     public void RecomputingScalesWhenChangelingsDouble()
     {
-        static long Bytes(int count)
+        static AllocationMeasurement.Samples Bytes(int count)
         {
             using var game = new TestGame();
             var alice = game.Alice;
@@ -124,17 +124,16 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
             game.Place(alice, "Elvish Archdruid");
             game.Place(alice, "Goblin King");
             using var scope = game.Game.EnterScope();
-            return AllocationMeasurement.MinimumBytes(() =>
+            return AllocationMeasurement.MeasureBytes(() =>
             {
                 game.Services.Effects.BumpGeneration();
                 foreach (var body in bodies) _ = body.Power;
             });
         }
 
-        var half = Bytes(20);
-        var full = Bytes(40);
+        var half = Bytes(20).RequireClean("20 changelings.");
+        var full = Bytes(40).AtMost(half * 204 / 100, $"40 changelings against {half:N0} bytes for 20.");
         output.WriteLine($"20 changelings: {half:N0} bytes, 40 changelings: {full:N0} bytes");
-        full.Should().BeLessThanOrEqualTo(half * 204 / 100);
     }
 
     // ── The generated seatings ──────────────────────────────────────────

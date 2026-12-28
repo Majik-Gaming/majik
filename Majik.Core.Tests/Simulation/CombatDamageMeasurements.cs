@@ -96,7 +96,8 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
     [Trait("Category", "Measurement")]
     public void BlockingRestrictions_ReportBoardCostAgainstPremarkedControls()
     {
-        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        var pressure = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
+        if (!pressure && Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
         using var process = Process.GetCurrentProcess();
         using var game = new TestGame();
         var effects = game.Services.Effects;
@@ -123,6 +124,11 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
             var second = new BlockBoard(marked, blockers, effects, null);
             Assert.Equal(second.Options.Select(o => o.Attackers.Select(a => a.Name)),
                 first.Options.Select(o => o.Attackers.Select(a => a.Name)));
+            if (pressure)
+            {
+                CheckAllocation(printed, marked);
+                continue;
+            }
             Measure(printed);
             Measure(marked);
 
@@ -143,12 +149,18 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
             }
             var printedCpu = printedSamples.Order().ElementAt(1);
             var markedCpu = markedSamples.Order().ElementAt(1);
+            var (markedBytes, printedBytes) = CheckAllocation(printed, marked);
+            output.WriteLine(FormattableString.Invariant(
+                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes/offer={printedBytes}/{markedBytes}"));
+        }
+
+        (long Marked, long Printed) CheckAllocation(Permanent[] printed, Permanent[] marked)
+        {
             var (markedBytes, printedBytes) = AllocationMeasurement.MinimumPairedBytes(
                 () => _ = new BlockBoard(marked, blockers, effects, null),
                 () => _ = new BlockBoard(printed, blockers, effects, null));
-            output.WriteLine(FormattableString.Invariant(
-                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes/offer={printedBytes}/{markedBytes}"));
             Assert.Equal(markedBytes, printedBytes);
+            return (markedBytes, printedBytes);
         }
 
         double Measure(Permanent[] army)

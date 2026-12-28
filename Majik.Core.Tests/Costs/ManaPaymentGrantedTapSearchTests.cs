@@ -91,7 +91,11 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
             for (var i = 0; i < count; i++) Bearer(game, i);
             var options = Options(game, cost);
             options.Should().HaveCount(count + 4);
-            var bytes = AllocationMeasurement.MinimumBytes(() => Search(game, options, cost));
+            var samples = AllocationMeasurement.MeasureBytes(() => Search(game, options, cost));
+            var context = $"Ordered mana search with {count} bearers.";
+            var bytes = count == 40
+                ? samples.AtMost(previousBytes * 3 - 1, context)
+                : samples.RequireClean(context);
             var plan = Search(game, options, cost);
             var states = ManaPaymentResolver.LastSearchStates;
             output.WriteLine($"{count} bearers: {states} states, {bytes:N0} bytes");

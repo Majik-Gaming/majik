@@ -16,12 +16,11 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
     [Fact]
     public void SettingBaseSizeAndTypeScalesWhenCreaturesDouble()
     {
-        var half = Measure(20);
-        var full = Measure(40);
-        full.Should().BeLessThanOrEqualTo(half * 23 / 10, $"20 creatures allocated {half:N0} bytes and 40 allocated {full:N0}");
+        var half = Measure(20).RequireClean("Base type and size for 20 creatures.");
+        Measure(40).AtMost(half * 23 / 10, $"Base type and size for 40 creatures against {half:N0} bytes for 20.");
     }
 
-    private long Measure(int count)
+    private AllocationMeasurement.Samples Measure(int count)
     {
         using var game = new TestGame();
         var creatures = Enumerable.Range(0, count).Select(_ => (Permanent)game.Place(game.Alice, "Llanowar Elves")).ToArray();
@@ -38,11 +37,11 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
         }
 
         for (var i = 0; i < 10; i++) Pass();
-        var bytes = AllocationMeasurement.MinimumBytes(() => Pass());
+        var bytes = AllocationMeasurement.MeasureBytes(() => Pass());
         Benchmark.Within(TimeSpan.FromMinutes(1), () =>
         {
             for (var i = 0; i < 50; i++) Pass();
-        }, time => output.WriteLine($"{count} creatures: {time.TotalMilliseconds:F2} ms for 50 passes, {bytes:N0} bytes per pass"));
+        }, time => output.WriteLine($"{count} creatures: {time.TotalMilliseconds:F2} ms for 50 passes"));
         creatures[1].GetEffectivePower().Should().Be(2);
         CurrentCharacteristics.HasSubtype(creatures[1], CardSubtype.Bear).Should().BeTrue();
         return bytes;

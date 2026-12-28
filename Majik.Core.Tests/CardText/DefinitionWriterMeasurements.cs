@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.CardText;
 /// success, and reports the counts, a digest of the names, refusal reasons and bytes (to compare two revisions), the
 /// median wall time, process CPU and allocated bytes of five runs after one warm-up, and the writer alone over the
 /// written cards and over the same cards twice (the writer's work grows with its input, not with its own number of
-/// writers). Without the variable the test does nothing.
+/// writers). Remote allocation stress runs the allocation assertion on a smaller sample of the same input.
 /// </summary>
 [Trait("Category", "Benchmark")]
 [Trait("NotAGuard", "an opt-in measurement of the whole-pool generation; the guard over the generated cards is GeneratedDefinitionGuardTests")]
@@ -28,9 +28,20 @@ public sealed class DefinitionWriterMeasurements
     [Fact]
     public void WholePoolGeneration_IsMeasured_WhenOptedIn()
     {
-        if (Environment.GetEnvironmentVariable(Variable) != "1") return;
+        var pressure = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
+        if (!pressure && Environment.GetEnvironmentVariable(Variable) != "1") return;
         var rows = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
             .OrderBy(c => c.Name, StringComparer.Ordinal).ToArray();
+
+        if (pressure)
+        {
+            const int sampleSize = 256;
+            var sample = rows.Select(row => DefinitionGenerator.Generate(row).Card).OfType<GeneratedCard>()
+                .Take(sampleSize).ToArray();
+            Assert.Equal(sampleSize, sample.Length);
+            AssertWriterGrowth(WriterBytes(sample), WriterBytes([.. sample, .. sample]));
+            return;
+        }
 
         _ = Once(rows); // the warm-up: the families, the pool and the JIT
         var runs = Enumerable.Range(0, 5).Select(_ => Once(rows)).ToList();
@@ -57,10 +68,13 @@ public sealed class DefinitionWriterMeasurements
         // The writer's work grows with what it is given (at fixed number of writers), up to noise.
         if (Benchmark.Enabled)
         {
-            Assert.True(twiceBytes <= onceBytes * 2.2, $"the writer allocates {twiceBytes} bytes for twice the input, {onceBytes} for one");
+            AssertWriterGrowth(onceBytes, twiceBytes);
             Assert.True(twice <= once * 2.2, $"the writer takes {twice} for twice the input, {once} for one");
         }
     }
+
+    private static void AssertWriterGrowth(long bytes, long twiceBytes) =>
+        Assert.True(twiceBytes <= bytes * 2.2, $"the writer allocates {twiceBytes} bytes for twice the input, {bytes} for one");
 
     private static long WriterBytes(IReadOnlyList<GeneratedCard> cards)
     {

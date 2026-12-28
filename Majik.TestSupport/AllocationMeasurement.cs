@@ -4,19 +4,61 @@ namespace Majik.TestSupport;
 
 public static class AllocationMeasurement
 {
+    private const int WantedPasses = 5;
+    private const int MaxAttempts = 128;
+    private static readonly TimeSpan TimeBudget = TimeSpan.FromSeconds(2);
+    private static readonly object FallbackLogLock = new();
+
+    public sealed class Samples(long? clean, long? disturbed, int attempts)
+    {
+        /// <summary>Require a clean result, as for the denominator of a growth check.</summary>
+        public long RequireClean(string? context = null) =>
+            clean ?? throw NotMeasured(attempts, disturbed, context);
+
+        /// <summary>A disturbed sample can prove an upper bound when it already meets the budget.</summary>
+        public long AtMost(long budget, string? context = null, [CallerMemberName] string test = "")
+        {
+            if (clean is long bytes)
+            {
+                if (bytes > budget)
+                    throw new InvalidOperationException(
+                        $"Allocation budget exceeded: {bytes:N0} bytes measured, limit {budget:N0} bytes. {context}");
+                return bytes;
+            }
+
+            if (disturbed is not long upperBound || upperBound > budget)
+                throw NotMeasured(attempts, disturbed, $"{context} Limit {budget:N0} bytes.");
+
+            if (Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_FALLBACK_OUT") is { Length: > 0 } path)
+            {
+                lock (FallbackLogLock)
+                    File.AppendAllText(path, $"{test}: {context}{Environment.NewLine}");
+            }
+            return upperBound;
+        }
+    }
+
     /// <summary>Warm up a synchronous, repeatable batch on the calling thread, then return
     /// the smallest allocation delta from up to five passes without a garbage collection.
     /// Repeat the operation many times in <paramref name="runBatch"/> to expose allocations
     /// that happen less than once per call. <paramref name="beforeEachPass"/> can reset the
     /// input before each pass. Its bytes are excluded.</summary>
-    public static long MinimumBytes(Action runBatch, Action? beforeEachPass = null)
+    public static long MinimumBytes(Action runBatch, Action? beforeEachPass = null) =>
+        MeasureBytes(runBatch, beforeEachPass).RequireClean();
+
+    /// <summary>Measure a synchronous batch and keep the best clean and disturbed samples.</summary>
+    public static Samples MeasureBytes(Action runBatch, Action? beforeEachPass = null)
     {
         RequireSynchronous(runBatch);
-        return Minimum(() => Read(runBatch), static bytes => bytes, beforeEachPass);
+        var (clean, disturbed, attempts) = Minimum(() => Read(runBatch), static bytes => bytes, beforeEachPass);
+        return new Samples(clean, disturbed, attempts);
     }
 
     /// <summary>Refuse task-returning callbacks before they can start work off the calling thread.</summary>
     public static long MinimumBytes(Func<Task> runBatch, Action? beforeEachPass = null) =>
+        throw new ArgumentException("Allocation measurement requires a synchronous batch on the calling thread.", nameof(runBatch));
+
+    public static Samples MeasureBytes(Func<Task> runBatch, Action? beforeEachPass = null) =>
         throw new ArgumentException("Allocation measurement requires a synchronous batch on the calling thread.", nameof(runBatch));
 
     /// <summary>Warm weak caches inside the collection window, then measure the batch.
@@ -25,7 +67,9 @@ public static class AllocationMeasurement
     {
         RequireSynchronous(runBatch);
         RequireSynchronous(warmEachPass);
-        return Minimum(() => Read(runBatch), static bytes => bytes, beforeEachPass: null, warmEachPass);
+        var (clean, disturbed, attempts) = Minimum(() => Read(runBatch), static bytes => bytes,
+            beforeEachPass: null, warmEachPass);
+        return clean ?? throw NotMeasured(attempts, disturbed, null);
     }
 
     /// <summary>Measure a change and its baseline within the same collection-free pass.
@@ -38,12 +82,13 @@ public static class AllocationMeasurement
         if (beforeCandidate is not null)
             RequireSynchronous(beforeCandidate);
 
-        return Minimum(() =>
+        var (clean, disturbed, attempts) = Minimum(() =>
         {
             var control = Read(baseline);
             beforeCandidate?.Invoke();
             return (control, Read(candidate));
         }, static pair => pair.Item1 + pair.Item2, beforeEachPass);
+        return clean ?? throw NotMeasured(attempts, disturbed?.Item1 + disturbed?.Item2, "Paired baseline and candidate.");
     }
 
     private static long Read(Action action)
@@ -53,7 +98,8 @@ public static class AllocationMeasurement
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
-    private static T Minimum<T>(Func<T> measure, Func<T, long> bytes, Action? beforeEachPass, Action? warmEachPass = null)
+    private static (T? Clean, T? Disturbed, int Attempts) Minimum<T>(
+        Func<T> measure, Func<T, long> bytes, Action? beforeEachPass, Action? warmEachPass = null) where T : struct
     {
         if (beforeEachPass is not null)
             RequireSynchronous(beforeEachPass);
@@ -61,20 +107,21 @@ public static class AllocationMeasurement
         beforeEachPass?.Invoke();
         warmEachPass?.Invoke();
         _ = measure();
-        const int wantedPasses = 5;
-        const int maxAttempts = 128;
+        var retryBudgetRemains = Benchmark.RetryBudget(TimeBudget);
+        var attempts = 0;
         var accepted = 0;
-        var minimum = long.MaxValue;
-        var best = default(T)!;
+        T? clean = null;
+        T? disturbed = null;
         var exerciseRetry = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
-        for (var attempt = 0; attempt < maxAttempts && accepted < wantedPasses; attempt++)
+        do
         {
             beforeEachPass?.Invoke();
             var collections = GC.CollectionCount(0);
             warmEachPass?.Invoke();
             // The hosted pressure run puts one collection inside each measurement window.
             // Synchronize the worker with the attempt so it cannot miss a short sample.
-            var pressure = exerciseRetry && attempt == 0 ? StartCollection() : null;
+            var pressure = exerciseRetry && attempts == 0 ? StartCollection() : null;
+            attempts++;
             T sample;
             try
             {
@@ -84,22 +131,23 @@ public static class AllocationMeasurement
             {
                 pressure?.Join();
             }
-            if (GC.CollectionCount(0) != collections)
-                continue;
-
-            accepted++;
-            var total = bytes(sample);
-            if (total < minimum)
+            if (GC.CollectionCount(0) == collections)
             {
-                minimum = total;
-                best = sample;
+                accepted++;
+                if (clean is null || bytes(sample) < bytes(clean.Value))
+                    clean = sample;
             }
+            else if (disturbed is null || bytes(sample) < bytes(disturbed.Value))
+                disturbed = sample;
         }
+        while (accepted < WantedPasses && attempts < MaxAttempts && retryBudgetRemains());
 
-        return accepted > 0 ? best : throw new InvalidOperationException(
-            $"Allocation not measured: {accepted} of {wantedPasses} clean passes after {maxAttempts} attempts. "
-            + $"Generation 0 was collected during all {maxAttempts} attempts.");
+        return (clean, disturbed, attempts);
     }
+
+    private static InvalidOperationException NotMeasured(int attempts, long? disturbed, string? context) =>
+        new($"Allocation not measured: 0 of {WantedPasses} clean passes after {attempts} attempts. "
+            + $"Smallest disturbed sample: {disturbed:N0} bytes. {context}");
 
     private static Thread StartCollection()
     {

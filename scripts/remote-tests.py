@@ -319,8 +319,10 @@ def run_selection():
     test = None
     completed = 0
     repeats = 20 if selection.get("allocation_stress") else 1
+    fallback_log = result_dir / "allocation-fallbacks.txt"
     if repeats > 1:
         os.environ["MAJIK_ALLOCATION_PRESSURE"] = "1"
+        os.environ["MAJIK_ALLOCATION_FALLBACK_OUT"] = str(fallback_log)
     if build == 0:
         command = ["dotnet", "test", csproj, "--no-build", "--nologo", "--configuration", configuration,
                    "--logger", "trx", "--logger", "console;verbosity=normal",
@@ -345,9 +347,11 @@ def run_selection():
         text = log.read_text(encoding="utf-8", errors="replace").splitlines()
         errors = list(dict.fromkeys(l.strip() for l in text if re.search(r": error |^error |Test Run Aborted", l)))[:20]
         errors = errors or text[-30:]
+    fallbacks = sorted(set(fallback_log.read_text(encoding="utf-8").splitlines())) if fallback_log.exists() else []
     result = {"index": index, "project": project, "code": code, "why": why, **counts,
               "failures": failures[:MAX_FAILURES], "errors": errors,
               "repeats": repeats, "completed": completed,
+              "allocation_fallbacks": fallbacks,
               "build_seconds": int(built - started), "test_seconds": int(time.time() - built)}
     (result_dir / "result.json").write_text(json.dumps(result), encoding="utf-8")
     summary = "\n".join(render(result))
@@ -389,6 +393,7 @@ def render(result):
                  f"(build {result['build_seconds']}s, test {result['test_seconds']}s)")
     if result.get("repeats", 1) > 1:
         lines.append(f"  Green allocation pressure runs: {result['completed']}/{result['repeats']}")
+        lines.extend(f"  Disturbed upper bound: {clean(name)}" for name in result.get("allocation_fallbacks", []))
     if result["code"] and result["why"] != "failed":
         lines.append(f"  {result['why']}")
     return lines

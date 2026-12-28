@@ -320,19 +320,18 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
     [Fact]
     public void AMissAllocatesNothingForEachListener()
     {
-        var one = Bytes(1);
-        var two = Bytes(2);
-        output.WriteLine($"100 misses: {one:N0} bytes with one listener, {two:N0} with two");
         // The second listener sees 100 additional misses. A 24-byte allocation per miss exceeds the cap.
-        (two - one).Should().BeLessThan(1_600);
+        var one = Bytes(1).RequireClean("100 misses with one listener.");
+        var two = Bytes(2).AtMost(one + 1_599, $"100 misses with two listeners against {one:N0} bytes for one.");
+        output.WriteLine($"100 misses: {one:N0} bytes with one listener, {two:N0} with two");
 
-        static long Bytes(int listeners)
+        static AllocationMeasurement.Samples Bytes(int listeners)
         {
             TestGame? game = null;
             Permanent[] creatures = [];
             try
             {
-                var bytes = AllocationMeasurement.MinimumBytes(() => Kill(game!, creatures), beforeEachPass: () =>
+                var bytes = AllocationMeasurement.MeasureBytes(() => Kill(game!, creatures), beforeEachPass: () =>
                 {
                     game?.Dispose();
                     game = Seats();

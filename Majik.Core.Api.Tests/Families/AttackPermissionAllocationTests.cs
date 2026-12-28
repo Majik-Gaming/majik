@@ -34,19 +34,18 @@ public sealed class AttackPermissionAllocationTests(ITestOutputHelper output)
             () => keywordCount = Count(readKeyword),
             () => declarationCount = Count(readDeclaration));
         var permittedCount = 0;
-        var permission = AllocationMeasurement.MinimumBytes(() => permittedCount = Count(readPermission));
+        var permission = AllocationMeasurement.MeasureBytes(() => permittedCount = Count(readPermission)).AtMost(0);
 
         Assert.Equal(64, keywordCount);
         Assert.Equal(64 - permissions, declarationCount);
         Assert.Equal(permissions, permittedCount);
-        Assert.Equal(0, permission);
         Assert.Equal(keyword, declaration);
-        output.WriteLine($"{permissions} permissions, 32,768 reads: keyword {keyword} B, permission {permission} B, declaration {declaration} B");
+        output.WriteLine($"{permissions} permissions, 4,096 reads: keyword {keyword} B, permission {permission} B, declaration {declaration} B");
 
         int Count(Func<Permanent, bool> read)
         {
             var count = 0;
-            for (var pass = 0; pass < 512; pass++)
+            for (var pass = 0; pass < 64; pass++)
             {
                 count = 0;
                 foreach (var wall in walls)

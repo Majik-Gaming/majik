@@ -72,11 +72,13 @@ public sealed class BrightcapBadgerPaymentBoundTests(ITestOutputHelper output)
         var whole = Measure(100);
 
         // Linear growth is a ratio of about 2; a pass that reads the board for each permanent is about 4.
-        whole.Pass.Should().BeLessThan(half.Pass * 3);
+        var baseline = half.Pass.RequireClean("Layer pass with 50 Saprolings.");
+        var full = whole.Pass.AtMost(baseline * 3 - 1, $"Layer pass with 100 Saprolings against {baseline:N0} bytes for 50.");
         // Room for the list enumerator of each read and incidental runtime work, as in the layer cache's own test.
-        whole.Cached.Should().BeLessThan(64 * 1024);
+        var cached = whole.Cached.AtMost(16 * 1024 - 1, "Cached layer reads with 100 Saprolings.");
+        output.WriteLine($"50/100 Saprolings: {baseline}/{full} bytes per layer pass, {cached} bytes for 25,000 cached reads");
 
-        (long Pass, long Cached) Measure(int saprolings)
+        (AllocationMeasurement.Samples Pass, AllocationMeasurement.Samples Cached) Measure(int saprolings)
         {
             using var game = new TestGame();
             var you = game.Alice;
@@ -85,17 +87,16 @@ public sealed class BrightcapBadgerPaymentBoundTests(ITestOutputHelper output)
             var tokens = Enumerable.Range(0, saprolings)
                 .Select(_ => BrightcapBadgerInAGameTests.Saproling(game, you)).ToList();
             int Read() => tokens.Sum(token => ((Creature)token).GetPower() + ((Creature)token).GetToughness());
-            var pass = AllocationMeasurement.MinimumBytes(() =>
+            var pass = AllocationMeasurement.MeasureBytes(() =>
             {
                 game.Services.Effects.BumpGeneration();
                 Read();
             });
 
-            var cached = AllocationMeasurement.MinimumBytes(() =>
+            var cached = AllocationMeasurement.MeasureBytes(() =>
             {
-                for (var i = 0; i < 100_000 / saprolings; i++) Read();
+                for (var i = 0; i < 25_000 / saprolings; i++) Read();
             });
-            output.WriteLine($"{saprolings} Saprolings: {pass} bytes a pass, {cached} bytes for the cached reads");
             return (pass, cached);
         }
     }

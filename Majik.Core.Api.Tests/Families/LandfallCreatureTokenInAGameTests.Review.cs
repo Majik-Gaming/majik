@@ -162,13 +162,13 @@ public sealed partial class LandfallCreatureTokenInAGameTests
     [Fact]
     public async Task OneHundredEggsDieInLinearTime()
     {
-        static async Task<long> Cost(int count)
+        static async Task<AllocationMeasurement.Samples> Cost(int count)
         {
             TestGame? game = null;
             Permanent[] eggs = [];
             try
             {
-                var spent = AllocationMeasurement.MinimumBytes(() => DiesDrawProof.Kill(game!, eggs),
+                var spent = AllocationMeasurement.MeasureBytes(() => DiesDrawProof.Kill(game!, eggs),
                     beforeEachPass: () =>
                     {
                         game?.Dispose();
@@ -184,7 +184,7 @@ public sealed partial class LandfallCreatureTokenInAGameTests
                 Assert.Equal(count, game!.Services.Triggers.PendingCount);
                 await game.ResolveAsync();
                 Assert.Equal(count, Dragons(game.Alice).Count());
-                return spent / count;
+                return spent;
             }
             finally
             {
@@ -192,9 +192,8 @@ public sealed partial class LandfallCreatureTokenInAGameTests
             }
         }
 
-        var few = await Cost(50);
-        var many = await Cost(100);
-        Assert.InRange(many, 0, few * 2);
+        var few = (await Cost(50)).RequireClean("50 Eggs dying together.") / 50;
+        (await Cost(100)).AtMost(few * 2 * 100 + 99, $"100 Eggs dying together against {few:N0} bytes per Egg for 50.");
     }
 
     // A mutant that is the line it came from, or that no longer reads, would prove nothing.
