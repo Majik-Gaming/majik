@@ -50,7 +50,6 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
         ["Muck Drubb"] = "madness: MadnessCatalog",
         // Not yet on the context build.
         // Wired only in an overload no game calls; each is refused as not playable.
-        ["Golgari Grave-Troll"] = "#4796: dredge",
         ["Mox Diamond"] = "#4796: the land discard as it enters",
         ["Sulfuric Vortex"] = "#4796: life gain prevention",
     };
