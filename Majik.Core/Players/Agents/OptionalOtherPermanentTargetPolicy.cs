@@ -2,8 +2,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -13,8 +11,8 @@ public static class OptionalOtherPermanentTargetPolicy
 {
     public static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {
-        if (request is not { MinTargets: 0, MaxTargets: 1, NotItsSource: true, CopyRetarget: null,
-                Filter: ZoneSelector { Zone: ZoneType.Battlefield } selector }) return null;
+        if (request.Effect is not (EffectDef.Destroy or EffectDef.ExileThenReturn)
+            || request is not { MinTargets: 0, MaxTargets: 1, NotItsSource: true, CopyRetarget: null }) return null;
         var slot = request.RequirementIndex;
         if (request.Effect is EffectDef.Destroy { Who: Affected.Target { JoinedSource: null } target } destroy
             && target.Slot == slot)
@@ -23,11 +21,14 @@ public static class OptionalOtherPermanentTargetPolicy
             {
                 Who: Affected.Target { JoinedSource: null } returned, When: ReturnTime.NextEndStep,
                 Under: ReturnedUnder.Owner, Tapped: false, With: null,
-            } blink || returned.Slot != slot || !EntryReturnPolicy.OnlyYours(selector.Filter)) return null;
+            } blink || returned.Slot != slot) return null;
 
         var self = game.Self;
+        // The prompt carries the legal candidates. Mixed-controller pools still use the ordinary return scoring.
+        if (request.LegalCandidates.Any(candidate => candidate is not Permanent permanent || permanent.Controller != self))
+            return null;
         foreach (var candidate in request.LegalCandidates)
-            if (candidate is Permanent permanent && permanent.Controller == self && blink.ComesBackUnder(permanent, self)
+            if (candidate is Permanent permanent && blink.ComesBackUnder(permanent, self)
                 && (RequiredTargetsPolicy.StaysTapped(permanent)
                     || permanent.Attachments.Any(attachment => attachment.Controller != self
                         && CurrentCharacteristics.HasSubtype(attachment, CardSubtype.Aura)

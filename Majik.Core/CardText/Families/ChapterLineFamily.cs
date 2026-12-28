@@ -63,19 +63,11 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         [var target] when IsProvedRemovalTarget(target) => frame.Effect is
             EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false }
             or EffectDef.Exile { Who: Affected.Target { Slot: 0, JoinedSource: null }, ForLinked: false },
-        [{ Min: 0, Max: 1, MaximumQuantity: null, Rules.NotItsSource: true } target] =>
-            (TargetPhraseFamily.Print(target), frame.Effect) switch
-            {
-                ("up to one other target artifact or enchantment",
-                    EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false }) => true,
-                ("up to one other target permanent you control", EffectDef.ExileThenReturn
-                    {
-                        Who: Affected.Target { Slot: 0, JoinedSource: null },
-                        When: ReturnTime.NextEndStep, Under: ReturnedUnder.Owner, Noun: ReturnNoun.ThatCard,
-                        Tapped: false, With: null, TimeFirst: false, OwnersPlural: false,
-                    }) => true,
-                _ => false,
-            },
+        [var target] when frame.Effect is EffectDef.ExileThenReturn returns =>
+            ChapterFrameFamily.IsProvedReturn(returns, target),
+        [{ Min: 0, Max: 1, MaximumQuantity: null, Rules.NotItsSource: true } target]
+            when TargetPhraseFamily.Print(target) == "up to one other target artifact or enchantment" =>
+            frame.Effect is EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false },
         _ => false,
     };
 

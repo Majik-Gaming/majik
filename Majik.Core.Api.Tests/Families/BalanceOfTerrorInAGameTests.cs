@@ -33,7 +33,9 @@ public sealed class BalanceOfTerrorInAGameTests
     {
         using var game = NewGame(seats);
         var artifact = game.Place(game.Bob, "Ornithopter");
+        game.Place(game.Alice, "Forest", ZoneType.Library);
         var creature = ScenarioKit.Steal(game, game.Bob, game.Alice, "Elvish Visionary");
+        await game.ResolveAsync();
         var aura = await ScenarioKit.Cast(game, game.Alice, "Holy Strength", "W", creature);
         await game.ResolveAsync();
         var equipment = (Permanent)game.Place(game.Alice, "Bonesplitter");
@@ -47,8 +49,7 @@ public sealed class BalanceOfTerrorInAGameTests
         await ScenarioKit.Cast(game, game.Alice, "Raise the Alarm", "1W");
         await game.ResolveAsync();
         var token = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().First(card => card.IsToken);
-        game.Script(game.Alice).QueueTargets([artifact]);
-        var saga = await Cast(game);
+        var saga = await Cast(game, artifact);
         artifact.Zone.Should().Be(ZoneType.Graveyard);
         ChapterSagaGame.Lore(saga).Should().Be(1);
 
@@ -120,7 +121,6 @@ public sealed class BalanceOfTerrorInAGameTests
         using var game = NewGame(seats);
         var target = game.Place(game.Alice, "Forest");
         var artifact = game.Place(game.Bob, "Ornithopter");
-        game.Script(game.Alice).QueueTargets([]);
         var saga = await Cast(game);
         artifact.IsPresentOnBattlefield.Should().BeTrue();
 
@@ -184,17 +184,42 @@ public sealed class BalanceOfTerrorInAGameTests
     }
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task DelayedReturnAsksAReadAheadSagasOwnerForTheChapter(int seats)
+    {
+        using var game = NewGame(seats);
+        var war = (Permanent)game.Place(game.Bob, "The Elder Dragon War");
+        using (game.Game.EnterScope()) war.ChangeController(game.Alice);
+        var before = war.Ref;
+        var saga = await Cast(game);
+        game.Script(game.Alice).QueueTargets([war]);
+        ChapterSagaGame.Change(game, saga, 1);
+        await game.ResolveAsync();
+        war.Zone.Should().Be(ZoneType.Exile);
+
+        game.Script(game.Bob).QueueMode(2);
+        await game.BeginStepAsync(StepStateType.End);
+
+        war.Ref.Should().NotBe(before);
+        war.Controller.Should().BeSameAs(game.Bob);
+        ChapterSagaGame.Tokens(game.Bob, "Dragon").Should().ContainSingle();
+        war.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task BothBotsTakeWorthwhileTargetsAndDeclineTheRest(bool clientBot)
     {
         using var game = NewGame(4);
-        var own = game.Place(game.Alice, "Mind Stone");
+        var own = game.Place(game.Alice, "Ornithopter");
         var foe = game.Place(game.Bob, "Sol Ring");
         var creature = game.Place(game.Alice, "Elvish Visionary");
         game.Place(game.Alice, "Forest", ZoneType.Library);
         await ScenarioKit.Cast(game, game.Alice, "Raise the Alarm", "1W");
         await game.ResolveAsync();
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Plains");
         game.SetAgent(game.Alice, clientBot ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
         var saga = (Permanent)game.Place(game.Alice, Name, ZoneType.Hand);
         game.AddMana(game.Alice, "2W");
@@ -222,10 +247,11 @@ public sealed class BalanceOfTerrorInAGameTests
         return game;
     }
 
-    private static async Task<Permanent> Cast(TestGame game)
+    private static async Task<Permanent> Cast(TestGame game, params object[] targets)
     {
         var saga = (Permanent)game.Place(game.Alice, Name, ZoneType.Hand);
         game.AddMana(game.Alice, "2W");
+        game.Script(game.Alice).QueueTargets(targets);
         (await game.CastAsync(game.Alice, saga)).Should().BeTrue();
         await game.ResolveAsync();
         return saga;

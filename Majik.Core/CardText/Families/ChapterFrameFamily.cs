@@ -53,7 +53,19 @@ public sealed partial class ChapterFrameFamily : INodeFamily<ChapterDef>
 
     // The delayed-return instruction uses the same phrase as a spell or another triggered ability (CR 603.7).
     internal static EffectDef? ReadEffect(Phrase phrase, IGrammar grammar) =>
-        grammar.Read<EffectDef>(NodeKind.Effect, phrase) ?? ExileReturnPhrase.Read(phrase, grammar);
+        grammar.Read<EffectDef>(NodeKind.Effect, phrase)
+        ?? (ExileReturnPhrase.Read(phrase, grammar) is { } returns && grammar.Targets is [var target]
+            && IsProvedReturn(returns, target) ? returns : null);
+
+    internal static bool IsProvedReturn(EffectDef.ExileThenReturn effect, TargetSpec target) =>
+        target is { Min: 0, Max: 1, MaximumQuantity: null, Rules.NotItsSource: true }
+        && TargetPhraseFamily.Print(target) == "up to one other target permanent you control"
+        && effect is
+        {
+            Who: Affected.Target { Slot: 0, JoinedSource: null },
+            When: ReturnTime.NextEndStep, Under: ReturnedUnder.Owner, Noun: ReturnNoun.ThatCard,
+            Tapped: false, With: null, TimeFirst: false, OwnersPlural: false,
+        };
 
     internal static string RenderEffect(EffectDef effect, IRenderer renderer) => effect is EffectDef.ExileThenReturn returns
         ? ExileReturnPhrase.Write(returns, renderer)
