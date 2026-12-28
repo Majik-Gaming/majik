@@ -3,7 +3,6 @@ using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -46,9 +45,9 @@ public sealed class GroupEvolveGrantFamily : WholeLineFamily, IAbilitySourceWrit
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null, Effect:
         {
-            Affects: ZoneSelector { Zone: ZoneType.Battlefield } group,
+            Affects: ZoneSelector group,
             Parts: [LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: [AbilityDef.Keyword { Name: Evolve.Keyword, Value: null }] } }],
-        } } grant && grant.Effect.Duration == DurationDef.WhileAbilityExists
+        } } grant && group == Selector.Permanents(group.Filter) && grant.Effect.Duration == DurationDef.WhileAbilityExists
         && AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is not null
         && TargetSpecSource.WriteFilter(group.Filter) is { } filter
             ? AbilitySourceCall.Needing(

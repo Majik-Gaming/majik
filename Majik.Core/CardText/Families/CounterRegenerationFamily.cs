@@ -49,14 +49,32 @@ public sealed class CounterRegenerationFamily : WholeLineFamily, IAbilitySourceW
     private static CostDef.RemoveCounters? ReadCost(string cost, CardEntity card) =>
         Grammar.Engine.Start(card).Read<CostDef.RemoveCounters>(NodeKind.Cost, new Phrase(cost, card));
 
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    private static (CostDef.RemoveCounters Cost, Affected.ThisObject Self)? PartsOf(AbilityDef ability)
     {
         if (ability is not ActivatedAbilityDef { Costs: [CostDef.RemoveCounters cost], Targets.Count: 0,
-                Effect: EffectDef.Regenerate { Who: Affected.ThisObject self }, ActivatedFrom: null, CostsLess: null } frame
+                Effect: EffectDef.Regenerate { Who: Affected.ThisObject self }, ActivatedFrom: null, CostsLess: null,
+                FlavorWord: null, Boast: false, MaxSpeed: false, SourceParagraph: null } frame
             || frame.Timing != TimingDef.AnyTime) return null;
+        var subject = self.PrintedReference ?? "this creature";
+        return (subject == "it" || subject == cost.PrintedReference)
+            && PutCountersEffectFamily.PrintCounter(cost.Counter, cost.Count, onSource: true) is not null
+            ? (cost, self) : null;
+    }
+
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability)
+    {
+        if (PartsOf(ability) is not { } parts) return null;
+        var grammar = Grammar.Engine.Start();
+        return $"{grammar.Render(NodeKind.Cost, parts.Cost)}: "
+            + $"{grammar.Render(NodeKind.Effect, new EffectDef.Regenerate(parts.Self))}.";
+    }
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (PartsOf(ability) is not { } parts) return null;
         var writer = new DefinitionSourceWriter(cardName);
-        return ActivationCostSource.Write(cost, cardName, writer.Namespaces) is { } payment
-            && self.SourceIn(writer) is { } subject
+        return ActivationCostSource.Write(parts.Cost, cardName, writer.Namespaces) is { } payment
+            && parts.Self.SourceIn(writer) is { } subject
                 ? AbilitySourceCall.Needing($"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({payment}), default, "
                     + $"new EffectDef.Regenerate({subject}), TimingDef.AnyTime))", [.. writer.Namespaces])
                 : null;
