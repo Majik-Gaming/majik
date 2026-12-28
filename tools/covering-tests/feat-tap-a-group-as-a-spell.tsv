@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/TapEffectFamily.cs	Majik.Core.Api.Tests	class	Families.TapGroupResolutionInAGameTests	-	Live group selection and targeted player legality
+Majik.Core/CardText/Families/SpellInstructionRows/TapGroupSpellRow.cs	Majik.Core.Api.Tests	class	Families.TapGroupSpellProofTests	-	Group tap as a spell instruction
+Majik.Core/CardText/Families/ActivatedTapGroupFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedTapGroupInAGameTests	-	Paid group taps and their target or source
+Majik.Core/Players/Agents/GroupTapPolicy.cs	Majik.Core.Api.Tests	class	Families.TapGroupBotInAGameTests	-	Both bots judge the group at combat priority
+Majik.Core/CardData/Defined/Generated/CrypticCommand.cs	Majik.Core.Api.Tests	class	Families.CrypticCommandInAGameTests	-	Each pair of modes, copies and branch isolation
+Majik.Core/CardData/Defined/Generated/CrypticCommand.cs	Majik.Core.Api.Tests	class	Families.CrypticCommandReplayTests	-	Replay from mode, target and priority prompts
+Majik.Core/Primitives/Fx.cs	Majik.Core.Api.Tests	class	Families.TapGroupResolutionInAGameTests	-	One tap event per permanent changed

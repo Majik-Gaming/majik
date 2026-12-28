@@ -22,7 +22,6 @@ public static partial class PartialTemplateBinds
         @"Adverse Conditions",
         @"Aerial Assault",
         @"Aerith Rescue Mission",
-        @"Aether Shockwave",
         @"Aethermage's Touch",
         @"Aethertow",
         @"Agate Assault",
