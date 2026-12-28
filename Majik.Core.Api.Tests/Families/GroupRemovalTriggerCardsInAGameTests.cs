@@ -179,6 +179,27 @@ public sealed partial class GroupRemovalTriggerCardsInAGameTests
         Assert.Same(foe, stolen.Controller);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task WorldgorgerAsksTheReturningSagasOwnerForAChapter(int seats)
+    {
+        using var game = Table(seats);
+        var saga = Put(game, game.Bob, "The Elder Dragon War");
+        saga.ChangeController(game.Alice);
+        var dragon = (Permanent)await game.EnterAsync(game.Alice, "Worldgorger Dragon");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, saga.Zone);
+
+        game.Script(game.Bob).QueueMode(1);
+        game.Leave(dragon, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.True(saga.IsPresentOnBattlefield);
+        Assert.Same(game.Bob, saga.Controller);
+        Assert.Equal(2, saga.Counters.Count(CounterType.Lore));
+    }
+
     private static TestGame Table(int seats)
     {
         var stock = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 8)]);

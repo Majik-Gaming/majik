@@ -43,13 +43,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
         if (ReadRemoval(bare) is not { } effect
             || effect.Removes?.ManaValue?.Value == QuantityDef.AnnouncedX
                 && !(card.ManaCost ?? "").Contains("{X}", StringComparison.Ordinal)) return null;
-        var verb = effect switch
-        {
-            EffectDef.Exile => Exile,
-            EffectDef.Destroy { CantBeRegenerated: true } => NoRegeneration,
-            _ => Destroy,
-        };
-        return new LineReading(FamilyName, $"{verb};{AffectedGroupFamily.PrintSweepGroup(effect.Removes!)}");
+        return new LineReading(FamilyName, $"{VerbOf(effect)};{AffectedGroupFamily.PrintSweepGroup(effect.Removes!)}");
     }
 
     // Both a spell paragraph and one trigger instruction use the same complete sentence and group grammar.
@@ -65,16 +59,16 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
 
     internal static string? PrintRemoval(EffectDef effect)
     {
-        if (effect.Removes is not { } group || AffectedGroupFamily.PrintSweepGroup(group) is not { } printed)
-            return null;
-        return effect switch
-        {
-            EffectDef.Exile { ForLinked: false, MayExileSecondInOwnMain: false } => $"Exile {printed}.",
-            EffectDef.Destroy { CantBeRegenerated: false } => $"Destroy {printed}.",
-            EffectDef.Destroy => $"Destroy {printed}." + (group.Distributive
-                ? " It can't be regenerated." : " They can't be regenerated."),
-            _ => null,
-        };
+        if (VerbOf(effect) is not { } verb || effect.Removes is not { } group
+            || AffectedGroupFamily.PrintSweepGroup(group) is not { } printed) return null;
+        var rider = verb != NoRegeneration ? "" : group.Distributive ? " It can't be regenerated." : " They can't be regenerated.";
+        return $"{(verb == Exile ? "Exile" : "Destroy")} {printed}.{rider}";
+    }
+
+    private static string? VerbOf(EffectDef effect)
+    {
+        if (effect is EffectDef.Destroy destroy) return destroy.CantBeRegenerated ? NoRegeneration : Destroy;
+        return effect is EffectDef.Exile { ForLinked: false, MayExileSecondInOwnMain: false } ? Exile : null;
     }
 
     protected override string? PrintLine(LineReading reading) =>
