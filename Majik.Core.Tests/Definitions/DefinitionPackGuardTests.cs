@@ -9,7 +9,6 @@ using Xunit.Abstractions;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using Majik.Core.Counters;
-using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
 using Majik.Core.Tests.CardData;
