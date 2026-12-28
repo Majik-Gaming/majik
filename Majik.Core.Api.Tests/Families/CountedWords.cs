@@ -17,7 +17,7 @@ internal sealed partial class CountedWords
     [GeneratedRegex(@"^(?<verb>draw a card|you gain [0-9]+ life|you lose [0-9]+ life|each opponent loses [0-9]+ life) for each (?<noun>.+)$|^(?<verb>draw cards|you gain life|you lose life|each opponent loses life) equal to the number of (?<noun>.+)$")]
     private static partial Regex Sentence();
 
-    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
+    [GeneratedRegex(@"^(?<other>other )?(?<distinct>differently named )?(?<nontoken>nontoken )?(?:(?<state>tapped|green) )?(?:(?<head>creatures?|artifacts?|lands?|instant and sorcery|[A-Z][a-z]+) )?(?<card>cards? )?(?<where>you control|on the battlefield|in your graveyard|in all graveyards|in your hand)$")]
     private static partial Regex Noun();
 
     private readonly string _verb;
@@ -26,13 +26,13 @@ internal sealed partial class CountedWords
     private CountedWords(string verb, Match noun) => (_verb, _noun) = (verb, noun);
 
     /// <summary>The words of <paramref name="instruction"/>, in either capital, or null when they say no counted amount.</summary>
-    internal static CountedWords? Of(string instruction, bool readsDistinctNames = false)
+    internal static CountedWords? Of(string instruction, bool readsTokenCounts = false)
     {
         if (instruction.Length == 0) return null;
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
         var noun = Noun().Match(sentence.Groups["noun"].Value);
-        return noun.Success && (readsDistinctNames || !noun.Groups["distinct"].Success)
+        return noun.Success && (readsTokenCounts || !noun.Groups["distinct"].Success && !noun.Groups["nontoken"].Success)
             && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery"
                 || Enum.TryParse<CardSubtype>(head, out _))
             ? new(sentence.Groups["verb"].Value, noun) : null;
@@ -71,6 +71,8 @@ internal sealed partial class CountedWords
                 }
                 else Put(game, seat);
             if (Zone == ZoneType.Graveyard && Head(_noun).Length > 0) game.Place(seat, "Island", ZoneType.Graveyard);
+            if (_noun.Groups["nontoken"].Success && Zone == ZoneType.Battlefield)
+                ((Permanent)game.Place(seat, "Grizzly Bears")).MarkAsToken();
         }
     }
 
@@ -115,6 +117,7 @@ internal sealed partial class CountedWords
     private bool Counts(ICard card, ICard? source)
     {
         if (_noun.Groups["other"].Success && card == source) return false;
+        if (_noun.Groups["nontoken"].Success && card is Permanent { IsToken: true }) return false;
         var head = Head(_noun);
         var ofTheKind = head switch
         {
