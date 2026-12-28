@@ -12,6 +12,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     private const string AnyPlayer = "a player casts ";
     private const string Suffix = " spell";
     private const string WithTargets = " with one or more targets";
+    private const string Targets = " that targets ";
+    private static readonly TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount CountTargets = new();
     private const string EachTurn = " each turn";
     private static readonly string[] Ordinals = ["first", "second", "third", "fourth"];
 
@@ -23,13 +25,23 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     public TriggerDef.SpellCast? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text.AsSpan();
+        if (!text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
         var ordinal = text.EndsWith(EachTurn, StringComparison.Ordinal);
         if (ordinal) text = text[..^EachTurn.Length];
-        var targets = text.EndsWith(WithTargets, StringComparison.Ordinal)
-            ? TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount : TriggerDef.SpellCast.AnnouncedTargetTest.None;
-        if (targets != TriggerDef.SpellCast.AnnouncedTargetTest.None) text = text[..^WithTargets.Length];
-        if (text.Length < Whenever.Length + Suffix.Length || !text.StartsWith(Whenever, StringComparison.Ordinal)
-            || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets = null;
+        if (text.EndsWith(WithTargets, StringComparison.Ordinal))
+        {
+            targets = CountTargets;
+            text = text[..^WithTargets.Length];
+        }
+        else if (text.IndexOf(Targets, StringComparison.Ordinal) is >= 0 and var at)
+        {
+            var noun = text[(at + Targets.Length)..].ToString();
+            targets = CastTargetPhrase.Read(noun, phrase, grammar);
+            if (targets is null) return null;
+            text = text[..at];
+        }
+        if (text.Length < Whenever.Length + Suffix.Length || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
         var head = text[Whenever.Length..^Suffix.Length];
         if (head.StartsWith(Yours, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.You, head[Yours.Length..], ordinal, targets);
         if (head.StartsWith(Opponents, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..], ordinal, targets);
@@ -38,18 +50,17 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     }
 
     private static TriggerDef.SpellCast? ReadSubject(TriggerPlayer who, ReadOnlySpan<char> subject, bool ordinal,
-        TriggerDef.SpellCast.AnnouncedTargetTest targets)
+        TriggerDef.SpellCast.AnnouncedTargetTest? targets)
     {
-        if (targets != TriggerDef.SpellCast.AnnouncedTargetTest.None)
-            return !ordinal && subject.SequenceEqual("a") ? new(who, null, null, targets) : null;
-        if (ordinal) return ReadOrdinal(who, subject);
-        if (subject.SequenceEqual("a")) return new(who, null);
+        if (ordinal) return targets is null ? ReadOrdinal(who, subject) : null;
+        if (subject.SequenceEqual("a")) return targets is null ? new(who, null) : new(who, null, null, targets);
+        if (targets is TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount) return null;
         var space = subject.IndexOf(' ');
         if (space < 0) return null;
         var words = subject[(space + 1)..].ToString();
         // One spelling for one filter: the article and the words are the ones it prints.
         return ReadKind(words) is { } filter && subject[..space].SequenceEqual(LineText.Article(words)) && PrintKind(filter) == words
-            ? new(who, filter)
+            ? targets is null ? new(who, filter) : new(who, filter, null, targets)
             : null;
     }
 
@@ -155,7 +166,12 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             return $"{caster}{Possessive(node.Who)}{Ordinals[nth - 1]}{kind}{Suffix}{EachTurn}";
         }
 
-        var targetWords = node.TargetsAtCast == TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount ? WithTargets : "";
+        var targetWords = node.TargetsAtCast switch
+        {
+            TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount => WithTargets,
+            TriggerDef.SpellCast.AnnouncedTargetTest.Matching matching => Targets + CastTargetPhrase.Print(matching),
+            _ => "",
+        };
         if (node.Spell is null) return $"{caster}a{Suffix}{targetWords}";
         var words = PrintKind(node.Spell);
         return $"{caster}{LineText.Article(words)} {words}{Suffix}{targetWords}";

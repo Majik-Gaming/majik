@@ -31,6 +31,7 @@ Archive Trap	2	target opponent	-	Target opponent mills thirteen cards.
 Archon of Cruelty	2	target opponent	ThreeSeatTargetOpponentTests.ArchonOfCruelty_TheTargetedOpponentSacrificesDiscardsAndLosesThree, ThreeSeatTargetOpponentTests.ArchonOfCruelty_WhenItAttacksOneOpponent_TheOtherMayBeTheTarget	Whenever this creature enters or attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.
 Archon of Emeria	2	each player	-	Each player can't cast more than one spell each turn.
 Archon of Emeria	3	an opponent	ThreeSeatAnOpponentControlsTests.NonbasicLandsOfBothOpponents_EnterTapped	Nonbasic lands your opponents control enter tapped.
+Arena Athlete	1	an opponent	CastTargetsThreeSeatTests.AHeroicInstructionCanChooseEitherOpponentsCreature	Heroic — Whenever you cast a spell that targets this creature, target creature an opponent controls can't block this turn.
 Armored Galleon	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Artist's Talent	5	an opponent	-	If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.
 Ashiok, Dream Render	1	an opponent	-	Spells and abilities your opponents control can't cause their controller to search their library.
@@ -147,6 +148,7 @@ Curzon Dax, Bound by Blood	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEv
 D'Avenant Trapper	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever you cast a historic spell, tap target creature an opponent controls.
 Dai Li Indoctrination	1	target opponent	-	Choose one — • Target opponent reveals their hand. You choose a nonland permanent card from it. That player discards that card. • Earthbend 2.
 Dakmor Plague	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dakmor Plague deals 3 damage to each creature and each player.
+Danitha, Spear of Agony	2	an opponent	CastTargetsThreeSeatTests.DanithaSeesBothOpponentsAndTheirCreatures	Whenever you cast a spell that targets an opponent or a creature an opponent controls, put a +1/+1 counter on Danitha.
 Dauthi Voidwalker	2	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOpponentsGraveyard_IsExiled	If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.
 Dauthi Voidwalker	3	an opponent	ThreeSeatAnOpponentTests.DauthiVoidwalker_OffersTheExiledCardsOfBothOpponents	{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.
 Deadeye Duelist	2	target opponent	ThreeSeatTargetedDamageActivationTests.OnlyTheTargetedOpponentIsDealtDamage	{1}, {T}: This creature deals 1 damage to target opponent.
@@ -371,6 +373,7 @@ Kroxa, Titan of Death's Hunger	2	each opponent	ThreeSeatEachOpponentTests.Kroxa_
 Kulrath Knight	3	an opponent	WitherThreeSeatTests.KulrathKnightRestrictsBothOpponentsAndExemptsItsController	Creatures your opponents control with counters on them can't attack or block.
 Kurn, Son of Mogh	2	an opponent	WhereXThreeSeatTests.KurnCountsEachOpponentAttacked	Battlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn.
 Landscaper Colos	1	an opponent	-	When this creature enters, put target card from an opponent's graveyard on the bottom of their library.
+Leonin Iconoclast	1	an opponent	CastTargetsThreeSeatTests.AHeroicInstructionCanChooseEitherOpponentsCreature	Heroic — Whenever you cast a spell that targets this creature, destroy target enchantment creature an opponent controls.
 Leyline Binding	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Leyline of Combustion	2	an opponent	ThreeSeatAnOpponentTests.LeylineOfCombustion_DamagesWhicheverOpponentTargetedYou	Whenever you and/or at least one permanent you control becomes the target of a spell or ability an opponent controls, this enchantment deals 2 damage to that player.
 Leyline of the Void	2	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOpponentsGraveyard_IsExiled	If a card would be put into an opponent's graveyard from anywhere, exile it instead.
@@ -414,6 +417,7 @@ Martok, Hero of the Empire	1	an opponent	CountedTargetThreeSeatTests.MartokCount
 Massacre Wurm	1	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	When this creature enters, creatures your opponents control get -2/-2 until end of turn.
 Massacre Wurm	2	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	Whenever a creature an opponent controls dies, that player loses 2 life.
 Master of the Feast	2	each opponent	EachPlayerDrawsThreeSeatTests.MasterOfTheFeastDrawsForBothOpponents	At the beginning of your upkeep, each opponent draws a card.
+Melancholic Poet	1	each opponent	CastTargetsThreeSeatTests.ReparteeDrainsBothOpponents	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, each opponent loses 1 life and you gain 1 life.
 Memory Leak	1	target opponent	-	Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it.
 Memory Trap	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Merfolk Trickster	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. It loses all abilities until end of turn.
@@ -497,6 +501,7 @@ Red Dragon	2	each opponent	SourceDamageThreeSeatTests.TheDragonsEntryDamagesBoth
 Reflector Mage	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn.
 Reforge the Soul	1	each player	-	Each player discards their hand, then draws seven cards.
 Rejuvenating Springs	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
+Reparations	1	an opponent	CastTargetsThreeSeatTests.EitherOpponentsSpellCanOfferADraw	Whenever an opponent casts a spell that targets you or a creature you control, you may draw a card.
 Resolute Survivors	2	each opponent	ThreeSeatEachOpponentTests.ResoluteSurvivors_WheneverYouExertACreature_DealsOneToBothOpponents_AndYouGainOne	Whenever you exert a creature, this creature deals 1 damage to each opponent and you gain 1 life.
 Restless Fortress	4	defending player	ThreeSeatDefendingPlayerTests.RestlessFortress_DrainsTheAttackedPlayer	Whenever this land attacks, defending player loses 2 life and you gain 2 life.
 Rewards of Diversity	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a multicolored spell, you gain 4 life.
@@ -722,6 +727,7 @@ Wanderwine Distracter	1	an opponent	BecomesTappedThreeSeatTests.ACreatureOfEithe
 Warleader's Call	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Warmth	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a red spell, you gain 2 life.
 Watertrap Weaver	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+Wavecrash Triton	1	an opponent	CastTargetsThreeSeatTests.AHeroicInstructionCanChooseEitherOpponentsCreature	Heroic — Whenever you cast a spell that targets this creature, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Wayspeaker Bodyguard	2	an opponent	OrdinalCastThreeSeatTests.TheControllerChoosesAnOpposingCreatureToTap	Flurry — Whenever you cast your second spell each turn, tap target creature an opponent controls.
 Wayward Servant	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever another Zombie you control enters, each opponent loses 1 life and you gain 1 life.
 Weaver of Lightning	2	an opponent	ThreeSeatDamageTriggerTests.WeaverOfLightning_DamagesACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to target creature an opponent controls.

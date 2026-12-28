@@ -23,15 +23,18 @@ public sealed partial class CastWithTargetsInAGameTests
     private const string Dredger = "Fixture Dredger";
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task AStackedDrawSurvivesSavingAndReplaying(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task AStackedDrawSurvivesSavingAndReplaying(int seats, bool heroic)
     {
         const int seed = 350947752;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var table = Position();
         using var facade = table.Facade;
-        var shock = table.In(table.Alice, ZoneType.Hand, "Shock");
+        var spell = table.In(table.Alice, ZoneType.Hand, heroic ? "Giant Growth" : "Shock");
+        var target = heroic ? table.In(table.Alice, ZoneType.Battlefield, "Gnarlback Rhino").InstanceId : table.Bob.Id;
         GameSnapshot? saved = null;
         string? after = null;
         table.Observe = _ =>
@@ -47,10 +50,10 @@ public sealed partial class CastWithTargetsInAGameTests
                 Assert.Equal(1, fired.TriggeringAmount);
                 saved = facade.SaveSnapshot();
             }
-            if (cast || prompt.LegalActions?.CastableCardIds.Contains(shock.InstanceId) != true) return null;
+            if (cast || prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) != true) return null;
             cast = true;
-            table.TargetOrder.Enqueue(table.Bob.Id);
-            return LiveTable.Cast(shock);
+            table.TargetOrder.Enqueue(target);
+            return LiveTable.Cast(spell);
         });
 
         table.Problems.Should().BeEmpty();
@@ -77,7 +80,9 @@ public sealed partial class CastWithTargetsInAGameTests
 
         LiveTable Position()
         {
-            var alice = new Seat(Hand: ["Shock"], Battlefield: [Bibliophile, "Mountain"]);
+            var alice = heroic
+                ? new Seat(Hand: ["Giant Growth"], Battlefield: ["Gnarlback Rhino", "Forest"])
+                : new Seat(Hand: ["Shock"], Battlefield: [Bibliophile, "Mountain"]);
             var position = seats == 2 ? LiveTable.Create(alice, new Seat()) : LiveTable.Create(alice, new Seat(), new Seat(), new Seat());
             position.KeepOpeningHands = true;
             return position;

@@ -76,10 +76,11 @@ public static class TargetPolicy
         var threat = Threat(ctx, self);
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => threat ?? OpponentThreat.Weights(ctx, self));
         var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
+        var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var scored = request.LegalCandidates
             .Select(c =>
             {
-                var score = Score(c, self, effect, threat);
+                var score = Score(c, self, effect, threat) + CastJudge.CastTargetReward(helpfulCast, self, request, c);
                 if (effect.Returns is { } returns) score = ReturnScore(ctx, self, c, returns, score);
                 if (effect.Polarity == TargetPolarity.Beneficial && score < 0
                     && OpponentThreat.LentToAnAttack(ctx, self, c, weights) is { } lent)

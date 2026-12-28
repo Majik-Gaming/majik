@@ -1,0 +1,6 @@
+card	line	proved by	text
+Brigone, Soldier of Meletis	hash	fa742057a6758cb6	
+Brigone, Soldier of Meletis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Soldier 2/2
+Brigone, Soldier of Meletis	1	family:combat-keyword(vigilance)	Vigilance
+Brigone, Soldier of Meletis	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~.)	Heroic — Whenever you cast a spell that targets Brigone, put a +1/+1 counter on Brigone.
+Brigone, Soldier of Meletis	3	family:simple-activation(draw;{T}%2C Remove a +1/+1 counter from Brigone: Draw a card.)	{T}, Remove a +1/+1 counter from Brigone: Draw a card.

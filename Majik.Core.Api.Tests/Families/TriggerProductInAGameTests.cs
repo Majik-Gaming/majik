@@ -129,6 +129,18 @@ public sealed class TriggerProductInAGameTests
         await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
     }
 
+    [Theory]
+    [InlineData("creature-tokens", "create a 1/1 red Soldier creature token with haste")]
+    [InlineData("controlled-creature-group-counters", "put a +1/+1 counter on each creature you control")]
+    public async Task TargetedCastsFeedTheSharedInstructions(string then, string words)
+    {
+        const string on = "your-cast";
+        const string head = "Whenever you cast a spell that targets this creature";
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     [Fact]
     public void EveryRowHasAGameOfItsSide()
     {

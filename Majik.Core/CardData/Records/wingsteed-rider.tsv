@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wingsteed Rider	hash	4123781fa8f7038e	
+Wingsteed Rider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Knight 2/2
+Wingsteed Rider	1	family:combat-keyword(flying)	Flying
+Wingsteed Rider	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stirring Hopesinger	hash	955e5e454f631a93	
+Stirring Hopesinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird Bard 1/3
+Stirring Hopesinger	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Stirring Hopesinger	2	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ put a +1/+1 counter on each creature you control.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, put a +1/+1 counter on each creature you control.

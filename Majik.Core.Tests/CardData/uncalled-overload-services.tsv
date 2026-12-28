@@ -11,8 +11,6 @@ Aether Vial	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Aether Vial	ZoneService	Factory:owner/name/args	AzoriusBlink	-
 Aftermath Analyst	TriggerManager	Factory:owner/name/args	-	-
 Ajani, Caller of the Pride	ZoneService	Factory:owner/name/args	-	-
-Akroan Crusader	TriggerManager	Factory:owner/name/args	-	-
-Akroan Crusader	ZoneService	Factory:owner/name/args	-	-
 Alms of the Vein	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Amalia Benavides Aguirre	TriggerManager	Factory:owner/name/args	-	-
 Amped Raptor	TriggerManager	Factory:owner/name/args	-	-
