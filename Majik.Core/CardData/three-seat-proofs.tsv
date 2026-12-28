@@ -73,6 +73,7 @@ Bolas's Citadel	3	each opponent	ThreeSeatEachOpponentTests.BolassCitadel_Sacrifi
 Boltwave	1	each opponent	ThreeSeatEachOpponentTests.ASpell_HitsEachOpponent	Boltwave deals 3 damage to each opponent.
 Bontu's Monument	2	each opponent	ThreeSeatEachOpponentTests.WhenYouCastAPermanentSpell_EachOpponentLosesLife	Whenever you cast a creature spell, each opponent loses 1 life and you gain 1 life.
 Boromir, Warden of the Tower	2	an opponent	ThreeSeatAnOpponentTests.Boromir_CountersTheFreeSpellOfEitherOpponent	Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.
+Borrowed Knowledge	1	target opponent	WholeHandRedrawThreeSeatTests.EitherOpponentCanSupplyTheCountAndNeitherDiscards	Choose one — • Discard your hand, then draw cards equal to the number of cards in target opponent's hand. • Discard your hand, then draw cards equal to the number of cards discarded this way.
 Borrowed Time	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Boseiju, Who Endures	2	an opponent	ThreeSeatAnOpponentControlsTests.Boseiju_Channelled_DestroysANonbasicLandOfEitherOpponent	Channel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.
 Bountiful Promenade	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
@@ -152,6 +153,7 @@ Demolition Field	2	an opponent	ThreeSeatAnOpponentControlsTests.DemolitionField_
 Despise	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a creature or planeswalker card from it. That player discards that card.
 Detention Chariot	1	an opponent	-	When this Vehicle enters, exile target artifact or creature an opponent controls until this Vehicle leaves the battlefield.
 Devoted Duelist	2	each opponent	OrdinalCastThreeSeatTests.TheControllersSecondSpellDamagesBothOpponents	Flurry — Whenever you cast your second spell each turn, this creature deals 1 damage to each opponent.
+Dictate of Kruphix	2	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Disciple of the Vault	1	target opponent	ThreeSeatTargetOpponentTests.DiscipleOfTheVault_WhenAnArtifactGoesToAGraveyard_TheTargetedOpponentLosesOne	Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life.
 Dismantling Wave	1	each opponent	ThreeSeatEachOpponentTests.DismantlingWaveChoosesOnePermanentFromEachOpponent	For each opponent, destroy up to one target artifact or enchantment that player controls.
 Dogged Pursuit	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	At the beginning of your end step, each opponent loses 1 life and you gain 1 life.
@@ -221,7 +223,9 @@ Firespitter Whelp	2	each opponent	ThreeSeatEachOpponentTests.WhelpDamagesBothOpp
 Flame Rift	1	each player	ThreeSeatEachPlayerTests.ASpell_DamagesEachPlayer	Flame Rift deals 4 damage to each player.
 Fleshless Gladiator	1	an opponent	ThreeSeatAnOpponentTests.FleshlessGladiator_ReturnsForThePoisonOfTheThirdSeatAlone	Corrupted — {2}{B}: Return this card from your graveyard to the battlefield tapped. You lose 1 life. Activate only if an opponent has three or more poison counters.
 Floodpits Drowner	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls and put a stun counter on it.
+Font of Mythos	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws two additional cards.
 Forbidden Orchard	2	target opponent	ThreeSeatOpponentTests.ForbiddenOrchard_TheTargetedOpponentGetsTheSpirit	Whenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token.
+Forced Fruition	1	an opponent	StepPlayerDrawThreeSeatTests.OnlyTheOpponentWhoCastDraws	Whenever an opponent casts a spell, that player draws seven cards.
 Forlorn Flats	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
 Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
@@ -322,6 +326,7 @@ Kaito, Bane of Nightmares	4	each opponent	ThreeSeatEachOpponentTests.Kaito_Draws
 Kalastria Healer	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Rally — Whenever this creature or another Ally you control enters, each opponent loses 1 life and you gain 1 life.
 Kalitas, Traitor of Ghet	2	an opponent	ThreeSeatAnOpponentTests.Kalitas_ExilesTheCreaturesOfBothOpponentsThatWouldDieAtOnce	If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.
 Kambal, Consul of Allocation	1	an opponent	ThreeSeatAnOpponentTests.Kambal_DrainsWhicheverOpponentCast	Whenever an opponent casts a noncreature spell, that player loses 2 life and you gain 2 life.
+Kami of the Crescent Moon	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Kang, Suspicious Captain	1	an opponent	GoadedDeclarationThreeSeatTests.KangCanGoadTheThirdSeatsCreatureAndRewardItsAttack	When Kang enters, choose target creature an opponent controls. Kang and that creature are goaded for as long as you control Kang.
 Kapsho Kitefins	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature or another creature you control enters, tap target creature an opponent controls.
 Karn, Scion of Urza	1	an opponent	-	+1: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it.
@@ -409,6 +414,8 @@ Nature's Resurgence	1	each player	ThreeSeatDrawSpellTests.NaturesResurgence_Each
 Nebelgast Herald	3	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature or another Spirit you control enters, tap target creature an opponent controls.
 Nebelgast Intruder	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, up to one target creature an opponent controls gets -2/-0 until end of turn.
 Necrogoyf	2	each player	ThreeSeatEachPlayerTests.Necrogoyf_AtEachPlayersUpkeep_ThatPlayerDiscards	At the beginning of each player's upkeep, that player discards a card.
+Nekusar, the Mindrazer	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
+Nekusar, the Mindrazer	2	an opponent	StepPlayerDrawThreeSeatTests.OnlyTheOpponentWhoDrewTakesDamage	Whenever an opponent draws a card, Nekusar deals 1 damage to that player.
 Netherborn Phalanx	1	each opponent	-	When this creature enters, each opponent loses 1 life for each creature they control.
 Nettle Drone	2	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{T}: This creature deals 1 damage to each opponent.
 Niblis of Frost	3	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerHoldsACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
@@ -552,6 +559,7 @@ Spire Patrol	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTarge
 Spireside Infiltrator	1	each opponent	BecomesTappedThreeSeatTests.OneTapReachesBothOpponents	Whenever this creature becomes tapped, it deals 1 damage to each opponent.
 Spirit of Malevolence	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 1 life and you gain 1 life.
 Spirit of the Labyrinth	1	each player	ThreeSeatEachPlayerTests.SpiritOfTheLabyrinth_EachPlayerDrawsNoMoreThanOneCardATurn	Each player can't draw more than one card each turn.
+Spiteful Visions	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Spitfire Lagac	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
 Spitting Dilophosaurus	2	an opponent	ThreeSeatOpponentTests.TheDilophosaurusStopsMarkedCreaturesOfBothOpponents	Creatures your opponents control with -1/-1 counters on them can't block.
 Splatter Goblin	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.

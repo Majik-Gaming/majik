@@ -15,8 +15,10 @@ public abstract partial record EffectDef
     /// draw for that player (CR 121.2a, 121.6b). State-based actions wait for the instruction's end (CR 704.3), so an empty
     /// library loses only then (CR 704.5b).
     /// <para><paramref name="CountedByDrawer"/> is for a count the card words for the player drawing ("in their graveyard",
-    /// "they control"): it is read with that player as "you", once for each of them.</para></summary>
-    public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false) : EffectDef
+    /// "they control"): it is read with that player as "you", once for each of them.</para>
+    /// <para><paramref name="Additional"/> preserves the printed wording. The ability makes its own draw,
+    /// separate from the turn's draw (CR 504.1–2).</para></summary>
+    public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false, bool Additional = false) : EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
@@ -39,7 +41,7 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
-                ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")})" : null;
+                ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")}{(Additional ? ", Additional: true" : "")})" : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {

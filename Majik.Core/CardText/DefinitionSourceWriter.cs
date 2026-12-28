@@ -105,6 +105,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.HasLinkedExiledCards => "new ConditionDef.HasLinkedExiledCards()",
             ConditionDef.SourceWasCastByYou => "new ConditionDef.SourceWasCastByYou()",
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})",
+            ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
+                $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",
             ConditionDef.EntrantHasNoNamesake => "new ConditionDef.EntrantHasNoNamesake()",
             ConditionDef.DeclaredAttackersAgainstYou c => $"new ConditionDef.DeclaredAttackersAgainstYou({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.CreaturesYouControlTotalPower c => $"new ConditionDef.CreaturesYouControlTotalPower({DefinitionLiterals.Number(c.AtLeast)})",

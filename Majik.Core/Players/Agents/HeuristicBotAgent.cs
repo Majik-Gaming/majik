@@ -616,6 +616,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
+            // Nor one that throws away a hand better than what it draws.
+            .Where(a => HandRedrawPolicy.WorthActivating(a, ctx))
             // Nor a copy until cleanup that would not fight better.
             .Where(a => CopyActivationPolicy.WorthActivating(a, ctx))
             // A group destroyed or exiled: not at more cost to the bot than to its opponents.
@@ -845,6 +847,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (OptionalOtherPermanentTargetPolicy.Pick(ctx, request) is { } optionalOther) return Task.FromResult(optionalOther);
         if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);
+        if (HandRedrawPolicy.Pick(ctx, request) is { } counted) return Task.FromResult(counted);
         if (request.CopyRetarget is { } retarget)
         {
             var foe = OpponentThreat.Top(ctx, ctx.Self);
@@ -1521,7 +1524,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
         return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
-            TollJudge.Attacks(declaring, GroupRemovalPolicy.KeepHome(declaring, paidReward)))));
+            UntappedLossPolicy.Improve(declaring, TollJudge.Attacks(declaring, GroupRemovalPolicy.KeepHome(declaring, paidReward))))));
     }
 
     private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)
@@ -2047,7 +2050,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // string through; richer cost-aware logic ships when the cost is
         // threaded into the prompt signature. v1 declines (i.e. doesn't
         // pay) → the active player takes the trigger's stated penalty.
-        if (intent.HasAny(BotIntent.CostToDecline))
+        if (intent.HasAny(BotIntent.CostToDecline | BotIntent.CommanderToHand))
         {
             return Task.FromResult(false);
         }

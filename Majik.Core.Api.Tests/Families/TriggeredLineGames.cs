@@ -256,7 +256,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|" + WatchedEntersOrAttacksEventGame.Head
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat)), (?<effect>.+)(?:\.|(?<=\.""))$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]
@@ -937,7 +937,7 @@ internal static partial class TriggeredLineGames
         if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
         if (words.SacrificesToPay is { } sacrifice)
             FundSacrifice(game, you, sacrifice, keepGroupWitnesses: words.Draws > 0 && (words.Power != 0 || words.Toughness != 0));
-        if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
+        if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words, source);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
         {
@@ -1033,9 +1033,9 @@ internal static partial class TriggeredLineGames
                 var step = words.Trigger switch
                 {
                     "At the beginning of your upkeep" or EachStepEventGame.Upkeep => StepStateType.Upkeep,
-                    "At the beginning of your draw step" => StepStateType.Draw,
+                    "At the beginning of your draw step" or EachPlayerStepEventGame.Draw => StepStateType.Draw,
                     ExileGraveyardCardBranchInstructionGame.Head => StepStateType.PreCombatMain,
-                    "At the beginning of your end step" => StepStateType.End,
+                    "At the beginning of your end step" or EachPlayerStepEventGame.End => StepStateType.End,
                     "At the beginning of combat on your turn" or EachStepEventGame.Combat => StepStateType.BeginningOfCombat,
                     _ => throw new NotSupportedException($"The games cannot fire '{words.Trigger}'."),
                 };
@@ -1094,7 +1094,9 @@ internal static partial class TriggeredLineGames
 
         var card = CastSpells.Hold(game, caster, match);
         if (words.Optional) game.Script(you).QueueYesNo(true);
-        var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
+        var libraryTop = words.Own is ThatPlayerDrawEffectGame
+            ? caster.Zones.Library.GetCards().Take(ThatPlayerDrawEffectGame.Cards(words.OwnWords!)).ToArray()
+            : you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
         var pending = game.Services.Triggers.PendingCount;
         await CastSpells.Cast(game, caster, card);
@@ -1189,6 +1191,7 @@ internal static partial class TriggeredLineGames
         StepStateType step, bool sourceLeaves)
     {
         var active = words.Trigger is EachStepEventGame.Upkeep or EachStepEventGame.Combat
+            or EachPlayerStepEventGame.Draw or EachPlayerStepEventGame.End
             ? game.Players.Last(player => player != you) : you;
         game.SetTurn(active);
         var targets = Chosen(words, board, source, you);

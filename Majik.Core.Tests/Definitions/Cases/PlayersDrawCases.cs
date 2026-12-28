@@ -29,6 +29,11 @@ internal sealed class DrawersYouAndCase : RecordCase<Drawers.YouAnd>
     protected override Drawers.YouAnd Make() => new(new Drawers.Target(0));
 }
 
+internal sealed class DrawersTriggeringPlayerCase : RecordCase<Drawers.TriggeringPlayer>
+{
+    protected override Drawers.TriggeringPlayer Make() => new();
+}
+
 internal sealed class EffectDefPlayersDrawCase : RecordCase<EffectDef.PlayersDraw>
 {
     internal override IEnumerable<object> Different() =>
@@ -36,6 +41,7 @@ internal sealed class EffectDefPlayersDrawCase : RecordCase<EffectDef.PlayersDra
         new EffectDef.PlayersDraw(new Drawers.Target(1), QuantityDef.Of(2)),
         new EffectDef.PlayersDraw(new Drawers.Target(0), QuantityDef.Of(3)),
         new EffectDef.PlayersDraw(new Drawers.Target(0), QuantityDef.Of(2), CountedByDrawer: true),
+        new EffectDef.PlayersDraw(new Drawers.TriggeringPlayer(), QuantityDef.Of(2), Additional: true),
     ];
 
     protected override EffectDef.PlayersDraw Make() => new(new Drawers.Target(0), QuantityDef.Of(2));

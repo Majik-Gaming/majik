@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dictate of Kruphix	hash	18fa0cd58d944288	
+Dictate of Kruphix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Enchantment
+Dictate of Kruphix	1	family:flash(this)	Flash
+Dictate of Kruphix	2	family:triggered(watched-event;At the beginning of each player's draw step^ that player draws an additional card.)	At the beginning of each player's draw step, that player draws an additional card.

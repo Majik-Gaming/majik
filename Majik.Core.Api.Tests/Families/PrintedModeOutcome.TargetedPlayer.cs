@@ -10,6 +10,7 @@ internal sealed partial class PrintedModeOutcome
     private bool FollowTargetedPlayerInstruction(string words, IReadOnlyList<object> picks,
         IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
     {
+        if (FollowWholeHandRedraw(words, picks, offered, ref slot)) return true;
         switch (words)
         {
             case "Target player draws two cards, then discards two cards":

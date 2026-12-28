@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
@@ -98,7 +99,9 @@ public sealed class CommanderReturnReplacement : IReplacementEffect<ZoneMoveInte
         var owner = CommandZoneReturn.OwnerOf(_commander, intent.Card);
         if (owner is null) return ValueTask.FromResult(false);
         var question = CommandZoneReturn.QuestionInsteadOf(CommandZoneReturn.NameOf(intent.Card), intent.ToZone);
-        return CommandZoneReturn.AskOwnerAsync(owner, intent.Card, question, ct, context, occurrence);
+        var preference = intent is { FromZone: ZoneType.Command, ToZone: ZoneType.Hand }
+            ? BotIntent.CommanderToHand : BotIntent.None;
+        return CommandZoneReturn.AskOwnerAsync(owner, intent.Card, question, ct, context, occurrence, preference);
     }
 
     /// <summary>The move, ending in the command zone: nothing of an entry onto

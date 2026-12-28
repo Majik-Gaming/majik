@@ -137,6 +137,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (partition == SimpleInstructionRows.PutOwnedCommander)
+        {
+            yield return With(costs + (effect.Contains("into your hand", StringComparison.Ordinal)
+                ? ": Put a commander you own from the command zone onto the battlefield."
+                : ": Put your commander into your hand from the command zone."));
+        }
         else if (partition == SimpleInstructionRows.NextCastCopy)
         {
             const string it = ", copy it";

@@ -1,0 +1,34 @@
+using Majik.Core.CardText.Families;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed class CommanderToHandTriggerProductTests
+{
+    public static IEnumerable<object[]> CommanderPairs() =>
+        from at in TriggerEventGame.All
+        from head in at.Heads
+        from words in new PutOwnedCommanderInstructionGame().Words
+        select new object[] { at.Id, head, words };
+
+    [Theory]
+    [MemberData(nameof(CommanderPairs))]
+    public async Task EventsAndStolenSourcesCanMoveOneOwnedCommander(string eventId, string head, string words)
+    {
+        var at = TriggerEventGame.All.Single(row => row.Id == eventId);
+        var instruction = new PutOwnedCommanderInstructionGame();
+        Assert.True(TriggerProductGame.Allowed(head, words), $"No reading for: {head}, {words}.");
+        var frame = TriggerProductGame.Frame(head, words);
+        Assert.Equal(instruction.Id, TriggerProduct.InstructionOf(frame.Effect)?.Id);
+        Assert.NotNull(TriggeredLineFamily.ProofOf(frame));
+        for (var half = 0; half < at.Halves; half++)
+        {
+            using var game = new TestGame(
+                alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
+                carol: new(Deck: ScenarioKit.Library), dave: new(Deck: ScenarioKit.Library));
+            var controller = eventId == "self-cycles" ? game.Alice : game.Bob;
+            await TriggerProductGame.Play(game, game.Alice, controller, at, head, instruction, words, half: half);
+        }
+    }
+}

@@ -79,7 +79,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var on = TriggerProduct.EventOf(trigger);
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
-        if (read is null || on?.AcceptsInstruction(read) == false) return null;
+        if (read is null || on?.AcceptsInstruction(read) == false
+            && TriggerProduct.InstructionOf(read)?.UsesOnlyController != true) return null;
         var targets = session.Targets.ToArray();
         var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets))
         {
