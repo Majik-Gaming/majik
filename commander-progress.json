@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "c5ec473d8ff3b53c392da4d467910fd2a588ecd0",
-    "measured": "2026-12-28T05:02Z",
+    "revision": "b875bf87a073276c1a2c278fb7fdc1d7e165e583",
+    "measured": "2026-12-28T05:23Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1273,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"c5ec473d8ff3b53c392da4d467910fd2a588ecd0","measured":"2026-12-28T05:02Z","count":22,"names":["Abundance","Ashiok's Forerunner","Balance of Terror","Captain Kirk, Boldly Going","Chandra's Firemaw","Delivery Moogle","Domri's Nodorog","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Niambi, Faithful Healer","Pavel Chekov, First Posting","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Sun-Blessed Mount","Teferi's Wavecaster","Tower Winder","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":3}
+  "beingChecked": {"revision":"b875bf87a073276c1a2c278fb7fdc1d7e165e583","measured":"2026-12-28T05:23Z","count":27,"names":["Abundance","Ashiok's Forerunner","Balance of Terror","Captain Kirk, Boldly Going","Chandra's Firemaw","Delivery Moogle","Domri's Nodorog","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Heliod, God of the Sun","Niambi, Faithful Healer","Nylea, God of the Hunt","Pavel Chekov, First Posting","Purphoros, God of the Forge","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Sun-Blessed Mount","Teferi's Wavecaster","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tower Winder","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":3}
 }
