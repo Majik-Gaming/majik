@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.Tests.CardText;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -86,12 +87,6 @@ public sealed class ExileUntilSourceLeavesGuardTests
     public void EveryExileUntilThisLeaves_UsesTheOneMechanism()
     {
         var factories = Factories();
-        var definitions = Directory.EnumerateFiles(Path.Combine(CoreRoot(), "CardData", "Defined"), "*.cs", SearchOption.AllDirectories)
-            .Select(File.ReadAllText)
-            .Where(text => text.Contains("UntilSourceLeaves =", StringComparison.Ordinal))
-            .Select(text => Regex.Match(text, @"const string CardName = ""([^""]+)""").Groups[1].Value)
-            .ToHashSet(StringComparer.Ordinal);
-
         var cards = Class();
         var problems = new List<string>();
         foreach (var name in cards)
@@ -99,8 +94,9 @@ public sealed class ExileUntilSourceLeavesGuardTests
             var front = name.Split(" // ")[0];
             factories.TryGetValue(front, out var factory);
             var viaFactory = factory.Text?.Contains("ExileUntilSourceLeaves.For(", StringComparison.Ordinal) == true;
-            var viaDefinition = definitions.Contains(front)
-                || factory.Text?.Contains("UntilSourceLeaves =", StringComparison.Ordinal) == true;
+            var viaDefinition = factory.Text?.Contains("UntilSourceLeaves =", StringComparison.Ordinal) == true
+                || NamedCardFactory.DeclaredDefinitionOf(name) is { } definition
+                    && StoredDefinitionRecords.OfType<EffectDef.Exile>(definition).Any(exile => exile.UntilSourceLeaves is not null);
             var viaPrintedFrame = !viaFactory && !viaDefinition && ReadsTypedEntry(name);
             var uses = viaFactory || viaDefinition || viaPrintedFrame;
             _out.WriteLine($"{name}: {(viaFactory ? "factory" : viaDefinition ? "definition" : viaPrintedFrame ? "printed frame" : "NOT USED")}");
