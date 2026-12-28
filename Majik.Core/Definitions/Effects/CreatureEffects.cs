@@ -41,6 +41,11 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X || BodySize is QuantityDef.X;
 
+        internal override bool IsVariableTokenBatch => OpponentWording is null && !EachPlayer && !TappedAndAttacking
+            && TokenBatchCount.IsVariable(Count);
+
+        internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
+
         internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell =>
             Count is QuantityDef.X ? Count.AboveZero : null;
 
@@ -52,7 +57,7 @@ public abstract partial record EffectDef
                 && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
-            OpponentMultiplier is not null || Count is QuantityDef.OpponentsAttackedThisTurn
+            OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
                 ? view.TokenCount(Count) : 1;
 
         internal int? OpponentMultiplier => Count.OpponentMultiplier;

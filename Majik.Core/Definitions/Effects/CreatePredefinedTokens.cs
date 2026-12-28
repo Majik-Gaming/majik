@@ -30,7 +30,8 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent =>
             Creator is null ? base.Intent : base.Intent | Cards.BotIntent.BenefitsTarget;
 
-        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Creator is null ? 1
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Creator is null
+            ? Count is QuantityDef.X ? view.TokenCount(Count) : 1
             : (view.Recipients(this) ?? 0) * (Count is QuantityDef.Fixed amount ? amount.Value : 1);
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
@@ -40,6 +41,10 @@ public abstract partial record EffectDef
             ? new(target, Helps: true, Temporary: false) : null;
 
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X;
+
+        internal override bool IsVariableTokenBatch => Creator is null && !Investigate && TokenBatchCount.IsVariable(Count);
+
+        internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
 
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell =>
             Count is QuantityDef.X ? Count.AboveZero : null;

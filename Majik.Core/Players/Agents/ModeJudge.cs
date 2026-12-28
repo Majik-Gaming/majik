@@ -217,15 +217,13 @@ public static class ModeJudge
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
-            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery));
+            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery), forecastX);
         if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
             return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
         if (mode.Effect is EffectDef.GrantGraveyardFlashback)
             return new(index, FlashbackWorth(ctx, self, card, modal, index, offered, canChooseSeveral, price));
-        var worth = (definition.HasVariableX && AnnouncedTokenPolicy.MakesTokens(mode.Effect)
-            ? AnnouncedTokenPolicy.ModeWorth(mode.Effect, view, forecastX ?? 0)
-            : mode.Effect.ModeWorth(view)) + life * 0.05;
+        var worth = mode.Effect.ModeWorth(view) + life * 0.05;
         if (!pricedSweep && (worth != 0 || draws > 0 || life < 0)
             && (holds?.Invoke(asSpell) == true || CastJudge.OnlyReachesTheWrongSide(asSpell, card, ctx,
                 forecastX is { } x ? (spec, aim) => TargetEvaluator.Candidates(spec, ctx, aim with { X = x }) : null)))
@@ -257,7 +255,7 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved, bool sorcery = false)
+        bool trackRemoved, bool sorcery = false, int? forecastX = null)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -321,7 +319,7 @@ public static class ModeJudge
             _ => 0,
         };
 
-        internal int TokenCount(QuantityDef count) => count.For(self);
+        internal int TokenCount(QuantityDef count) => count is QuantityDef.X ? forecastX ?? 0 : count.For(self);
 
         /// <summary>A countered spell is worth more the more was paid for it (CR 202.3); an ability is worth one.</summary>
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0

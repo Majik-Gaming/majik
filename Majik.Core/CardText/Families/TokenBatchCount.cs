@@ -27,11 +27,5 @@ internal static class TokenBatchCount
 
     internal static bool IsVariable(QuantityDef count) => count is QuantityDef.X || CountedWords(count) is not null;
 
-    internal static bool IsVariableCreation(EffectDef effect) => effect switch
-    {
-        EffectDef.CreateCreatureTokens { OpponentWording: null, EachPlayer: false, TappedAndAttacking: false } tokens =>
-            IsVariable(tokens.Count),
-        EffectDef.CreatePredefinedTokens { Creator: null, Investigate: false } tokens => IsVariable(tokens.Count),
-        _ => false,
-    };
+    internal static bool IsVariableCreation(EffectDef effect) => effect.IsVariableTokenBatch;
 }

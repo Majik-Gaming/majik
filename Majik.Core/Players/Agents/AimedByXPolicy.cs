@@ -121,10 +121,16 @@ public static class AimedByXPolicy
         var payment = PaymentContext.For(caster);
         var mana = new ManaAvailability(payment, BotManaPolicy.MayTapOrSpend);
         var dry = new CastDryContext(game, mana, null);
-        var reserve = AnnouncedTokenPolicy.MakesTokens(definition.Effect)
-            ? CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true) : null;
         try
         {
+            var reserve = AnnouncedTokenPolicy.MakesTokens(definition.Effect)
+                ? CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true) : null;
+
+            bool Payable(int x) => fits(x) && CostReduction.IsXAllowed(card, caster, x, alternative)
+                && ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)
+                && (reserve is null || CastJudge.CanFundBoth(payment.Search, caster,
+                    DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match, reserve));
+
             var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs, activePlayer: game.ActivePlayer);
             if (!SpellX.IsAnnounced(definition, price))
             {
@@ -150,11 +156,6 @@ public static class AimedByXPolicy
             // The price cannot be read for this announcement.
         }
         return null;
-
-        bool Payable(int x) => fits(x) && CostReduction.IsXAllowed(card, caster, x, alternative)
-            && ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)
-            && (reserve is null || CastJudge.CanFundBoth(payment.Search, caster,
-                DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match, reserve));
     }
 
     private static IEnumerable<TargetRequest> RequestsFor(SpellDefinition definition, int mode) =>

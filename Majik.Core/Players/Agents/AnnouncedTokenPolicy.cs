@@ -16,32 +16,7 @@ namespace Majik.Core.Players.Agents;
 /// batch needs a positive X. A temporary protection rider can justify casting for zero (CR 107.3a, 611.2c).</summary>
 public static class AnnouncedTokenPolicy
 {
-    private static bool CreatesBatch(EffectDef? effect) => effect is
-        EffectDef.CreateCreatureTokens { Count: QuantityDef.X } or EffectDef.CreatePredefinedTokens { Count: QuantityDef.X };
-
-    public static bool MakesTokens(EffectDef? effect)
-    {
-        if (CreatesBatch(effect)) return true;
-        if (effect is EffectDef.Sequence sequence)
-            for (var i = 0; i < sequence.Steps.Count; i++)
-                if (MakesTokens(sequence.Steps[i])) return true;
-        if (effect is EffectDef.Modal modal)
-            for (var i = 0; i < modal.Modes.Count; i++)
-                if (MakesTokens(modal.Modes[i].Effect)) return true;
-        return false;
-    }
-
-    private static bool OnlyTokens(EffectDef effect) => effect switch
-    {
-        EffectDef.Sequence sequence => sequence.Steps.All(OnlyTokens),
-        _ => CreatesBatch(effect),
-    };
-
-    internal static double ModeWorth(EffectDef effect, ModeJudge.View view, int x) => effect switch
-    {
-        EffectDef.Sequence sequence => sequence.Steps.Sum(step => ModeWorth(step, view, x)),
-        _ => CreatesBatch(effect) ? x : effect.ModeWorth(view),
-    };
+    public static bool MakesTokens(EffectDef? effect) => effect?.MakesAnnouncedTokens == true;
 
     public static int? ChooseX(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
@@ -74,7 +49,7 @@ public static class AnnouncedTokenPolicy
                 && (game.CurrentPhase != StepStateType.End
                     || !ReferenceEquals(Majik.Core.Game.Game.NextInTurnOrder(game.AllPlayers, game.ActivePlayer), game.Self))) return false;
         }
-        if (protection is null && !OnlyTokens(effect)) return true;
+        if (protection is null && !effect.OnlyMakesAnnouncedTokens) return true;
         return (AimedByXPolicy.Applies(definition)
             ? AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX)
             : ChooseX(game, card, definition, alternative, additional, fixedX)) is > 0;
@@ -85,7 +60,7 @@ public static class AnnouncedTokenPolicy
 
     public static int? ChooseActivationX(GameContext game, ActivatedAbility ability)
     {
-        if (ability.Definition is not ActivatedAbilityDef frame || !MakesTokens(frame.Effect) || !OnlyTokens(frame.Effect)) return null;
+        if (ability.Definition is not ActivatedAbilityDef frame || !frame.Effect.OnlyMakesAnnouncedTokens) return null;
         var self = game.Self;
         var largest = game.SuggestedActivationX ?? ActivationTargetPreview.LargestX(ability, game, self.Game?.Services.Effects) ?? 0;
         if (largest == 0 || self.Zones.Hand.Count == 0) return largest;
