@@ -41,8 +41,8 @@ internal static class SourceBoundExileTargetPolicy
         if (effect is EffectDef.Exile { Who: Affected.Target target, UntilSourceLeaves: not null })
             return target.Slot == slot;
         if (effect is EffectDef.Sequence sequence)
-            foreach (var step in sequence.Steps)
-                if (ActsOn(step, slot)) return true;
+            for (var i = 0; i < sequence.Steps.Count; i++)
+                if (ActsOn(sequence.Steps[i], slot)) return true;
         return false;
     }
 

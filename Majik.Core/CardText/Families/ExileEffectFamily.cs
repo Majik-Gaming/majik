@@ -56,13 +56,8 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
     public string Render(EffectDef.Exile node, IRenderer renderer) =>
         Verb + WhoWords(node, renderer) + (node.UntilSourceLeaves is { } self ? Until + self + Leaves : "");
 
-    private static string WhoWords(EffectDef.Exile node, IRenderer renderer) => node.Who switch
-    {
-        Affected.Each group => GroupWords(group, node),
-        Affected.Target { JoinedSource: null } target when renderer.Target(target.Slot) == TargetSpec.CreatureDefendingPlayerControls
-            => TargetSpec.CreatureDefendingPlayerControls.Description,
-        _ => RemovalPhrase.Write(node.Who, renderer).Text,
-    };
+    private static string WhoWords(EffectDef.Exile node, IRenderer renderer) =>
+        node.Who is Affected.Each group ? GroupWords(group, node) : RemovalPhrase.Write(node.Who, renderer).Text;
 
     private static string GroupWords(Affected.Each group, EffectDef.Exile node) =>
         (node.UntilSourceLeaves is null ? AffectedGroupFamily.PrintInstructionGroup(group) : AffectedGroupFamily.PrintSweepGroup(group))
