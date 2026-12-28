@@ -15,6 +15,7 @@ public abstract partial record TriggerDef
     internal sealed record SpellCastOfChosenCreatureType : TriggerDef
     {
         internal override string Words => "you cast a spell of the chosen type";
+        internal override bool NamesExactCast => true;
         internal override IEnumerable<LinkDef> Links => [new LinkDef.Chosen(ChoiceSlot.CreatureType)];
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>

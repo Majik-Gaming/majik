@@ -27,6 +27,6 @@ public abstract partial record Affected
             $"new Affected.AttachedHost(Attachment.{Attachment})" + (AnyPermanent ? " { AnyPermanent = true }" : "");
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
-            context.SourceView.Status.CurrentHost is { Zone: Zones.ZoneType.Battlefield } host ? [host] : [];
+            context.SourceView.Status.CurrentHost is { } host ? [host] : [];
     }
 }

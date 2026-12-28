@@ -27,7 +27,7 @@ public abstract partial record Affected
             activation.Source is Cards.Permanent source ? [source] : [];
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
-            context.Source is { Zone: Zones.ZoneType.Battlefield } source && !context.SourceHasLeft
+            context.Source is { IsPresentOnBattlefield: true } source && !context.SourceHasLeft
                 ? [source]
                 : [];
     }
@@ -50,7 +50,7 @@ public abstract partial record Affected
                 ? (triggering.Card, triggering.Object) : default;
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
-            context.Resolution.TriggeringObject is { Card: Cards.Permanent { Zone: Zones.ZoneType.Battlefield } permanent } named
+            context.Resolution.TriggeringObject is { Card: Cards.Permanent { IsPresentOnBattlefield: true } permanent } named
                 && permanent.Ref == named.Object
                 ? [permanent]
                 : [];

@@ -14,7 +14,7 @@ internal sealed class DrawLimitReplacement(Permanent source, int maximum, bool o
 
     public bool Applies(DrawCardIntent intent, IReadOnlyList<object> history) =>
         intent.Player.CardsDrawnThisTurn + intent.Ahead >= maximum && !intent.Player.HasLost &&
-        source.Zone == ZoneType.Battlefield && !source.IsFaceDown &&
+        source.IsPresentOnBattlefield && !source.IsFaceDown &&
         (!opponentsOnly || (source.Controller is { } controller && ContextOpponents.AreOpposed(controller, intent.Player)));
 
     public DrawCardIntent? Replace(DrawCardIntent intent, IReadOnlyList<object> history) => null;

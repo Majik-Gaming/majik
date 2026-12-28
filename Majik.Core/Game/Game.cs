@@ -447,7 +447,7 @@ public sealed partial class Game
     /// otherwise <see cref="LastKnown"/>.
     /// </summary>
     public IObjectView? CurrentOrLastKnown(ObjectRef reference) =>
-        TryGet(reference) is { } card ? new CurrentObjectView(card) : LastKnown(reference);
+        FindObject(reference, includePhased: true) is { } card ? ObjectViews.Of(card, reference) : LastKnown(reference);
 
     /// <summary>
     /// CR 903.3, 903.3e — the objects the commanders <paramref name="player"/> began the game with are now, in the

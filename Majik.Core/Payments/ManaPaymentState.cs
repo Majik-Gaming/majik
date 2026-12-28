@@ -114,7 +114,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect, intrinsicSubtype)) continue;
             if (knownDepartures is not null && UnchangedDuringPayment(effect, knownDepartures)) continue;
-            if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
+            if (effect.StaticAbilityOf is { IsPresentOnBattlefield: true } || effect.IsLive()) return true;
         }
         return false;
     }
@@ -182,12 +182,12 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         {
             if (!effect.ChangesCharacteristics || effect.Layer > Layer.Type) continue;
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
-            if (effect.StaticAbilityOf is { } source && source.Zone != ZoneType.Battlefield && !effect.IsLive()) continue;
+            if (effect.StaticAbilityOf is { } source && !source.IsPresentOnBattlefield && !effect.IsLive()) continue;
             var data = effect as IDefinedEffect;
             var definition = data?.Def ?? effect.PaymentDefinition;
             if (definition is null)
             {
-                if (effect.IsLive() || effect.StaticAbilityOf is { Zone: ZoneType.Battlefield }) return false;
+                if (effect.IsLive() || effect.StaticAbilityOf is { IsPresentOnBattlefield: true }) return false;
                 continue;
             }
             var sourceCard = effect.StaticAbilityOf ?? data?.Anchor ?? effect.Source;
@@ -455,11 +455,28 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return CounterChanges.IsEmpty && StableTypeEffects(Payer, Unavailable, counters: null);
     }
 
+    /// <summary>CR 601.2g, 613. Whether the permanents this payment has left still have the <paramref name="reads"/>
+    /// of the live board: nothing has happened but the tap of <paramref name="source"/>, or nothing that has happened
+    /// can change them.</summary>
+    internal bool KeepsLiveCharacteristics(ICard source, CharacteristicSet reads)
+    {
+        if (!ReservedByOpaqueCost.IsEmpty || UncertainDamage) return false;
+        var changes = PaymentCharacteristicStability.TapChanges;
+        if (Damage != 0 || Life != Payer.LifeTotal) changes |= PaymentReadInputs.Life;
+        if (!CounterChanges.IsEmpty) changes |= PaymentReadInputs.Counters;
+        return changes == PaymentCharacteristicStability.TapChanges && Unavailable.IsEmpty
+                && Tapped.Count == 1 && Tapped.Contains(source)
+            || PaymentCharacteristicStability.IsFixed(Payer, reads, changes, departures: Unavailable);
+    }
+
+    /// <summary>CR 602.2b, 605.3a. The payment after <paramref name="ability"/>, for each way to activate it.
+    /// <paramref name="undecided"/> is called when this order is left out because the board can't be projected
+    /// past it: finding no payment then proves nothing.</summary>
     public IEnumerable<(IManaAbility Step, ManaPaymentState After)> Advance(IManaAbility ability,
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
         IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false,
-        ManaPaymentResolver.OpeningReads? openingReads = null, Func<bool>? canContinue = null)
+        ManaPaymentResolver.OpeningReads? openingReads = null, Func<bool>? canContinue = null, Action? undecided = null)
     {
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
@@ -467,11 +484,18 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var postCost = original?.PostCostOutput;
         if (original?.GivenBy is { } basic && source is Permanent land && openingReads?.StableLandTypes != true
             && !KeepsIntrinsicMana(land, basic)) yield break;
-        if (postCost is not null
-            && (!ReservedByOpaqueCost.IsEmpty || CharacteristicView(Sublayer.Control, needsBoardFacts: false) is { } controlled
-                && (!controlled.IsKnown(postCost.Source.Ref, CharacteristicSet.Controller)
-                    || !controlled.View.TryGet(postCost.Source.Ref, out var bearer) || bearer.Controller != Payer.Ref)))
-            yield break;
+        if (postCost is not null)
+        {
+            var controlled = CharacteristicView(Sublayer.Control, needsBoardFacts: false);
+            if (!ReservedByOpaqueCost.IsEmpty || controlled?.IsKnown(postCost.Source.Ref, CharacteristicSet.Controller) == false)
+            {
+                undecided?.Invoke();
+                yield break;
+            }
+            if (controlled is not null
+                && (!controlled.View.TryGet(postCost.Source.Ref, out var bearer) || bearer.Controller != Payer.Ref))
+                yield break;
+        }
         if ((HasPaidResource || HasUnprojectedMana) && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (HasUnprojectedMana && (((original?.ConditionRead?.Inputs ?? PaymentReadInputs.None)
@@ -530,8 +554,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         IEnumerable<(IManaAbility Step, ManaPool After)> Activate(IManaAbility projected, ManaPaymentState paid)
         {
             projected = ProjectedManaAbility.WithoutTriggersOf(projected, paid.Unavailable);
-            return (rereads ? MarkedAs(projected, paid) : projected) is { } made
-                ? Payment.ActivateFrom(Pool, made, mana, anySource, canContinue) : [];
+            if ((rereads ? MarkedAs(projected, paid) : projected) is { } made)
+                return Payment.ActivateFrom(Pool, made, mana, anySource, canContinue);
+            undecided?.Invoke();
+            return [];
         }
 
         var production = postCost is not null ? null
@@ -551,12 +577,18 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                         .SelectMany(projected => Activate(projected, paid));
                 else
                 {
+                    // An unknown maximum has no proved positive lower bound.
+                    if (postCost is not PostCostManaOutput doubled)
+                    {
+                        undecided?.Invoke();
+                        continue;
+                    }
                     // The live activation deposits its full output. A surplus
                     // must not change the characteristics used by a later cost.
                     if (Payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
                             ((effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint)?.ManaRead.ReadsPool == true) == true)
                         continue;
-                    outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, postCost.Single, postCost.Double, spend, demand)
+                    outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, doubled.Single, doubled.Double, spend, demand)
                         .SelectMany(projected => Activate(projected, paid));
                     paid = paid with { HasUnprojectedMana = true };
                 }
@@ -587,7 +619,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             var effect = effects[i];
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics || KeepsTreasures(effect)) continue;
             if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
-            if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
+            if (effect.StaticAbilityOf is { IsPresentOnBattlefield: true } || effect.IsLive()) return true;
         }
         return false;
 

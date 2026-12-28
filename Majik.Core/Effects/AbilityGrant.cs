@@ -236,9 +236,10 @@ internal sealed class AbilityGrant
             }
         }
 
+        // CR 702.26b,d: keep the grant's existing ability instances on absent bearers.
         // Dictionary supports removing the current entry during enumeration.
         foreach (var bearer in _bearers.Keys)
-            if (!desired.Contains(bearer)) RevokeFrom(bearer);
+            if (!desired.Contains(bearer) && !bearer.IsPhasedOut) RevokeFrom(bearer);
 
         foreach (var bearer in desired)
             if (!_bearers.ContainsKey(bearer)) GiveTo(bearer);
@@ -247,10 +248,11 @@ internal sealed class AbilityGrant
     private bool _refresh;
     internal void RequestRefresh() => _refresh = true;
 
-    public void RevokeAll()
+    public void RevokeAll(bool keepPhasedBearers = false)
     {
         if (_bearers.Count == 0) return;
-        foreach (var bearer in _bearers.Keys.ToList()) RevokeFrom(bearer);
+        foreach (var bearer in _bearers.Keys.ToList())
+            if (!keepPhasedBearers || !bearer.IsPhasedOut) RevokeFrom(bearer);
     }
 
     private void GiveTo(Permanent bearer)

@@ -41,7 +41,9 @@ public sealed partial class ManaPaymentResolver
             {
                 if (group.Abilities.Any(ability => ManaPaymentState.IsOpaque(ability)
                     || ManaPaymentState.HasOpaqueRead(ability)
-                    || ManaPaymentState.HasVariableOutput(ability) && reads?.FixedOutput(ability) != true))
+                    // An amount that can only fall is at most what it shows now.
+                    || ManaPaymentState.HasVariableOutput(ability) && reads?.FixedOutput(ability) != true
+                        && reads?.BoundsPostCostOutput(ability) != true))
                     return null;
                 var repeatable = group.Abilities.Where(ManaPaymentState.MayRepeat).ToArray();
                 // A permanent that can tap and then sacrifice itself supplies

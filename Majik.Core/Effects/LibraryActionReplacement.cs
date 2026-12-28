@@ -17,7 +17,7 @@ internal sealed class LibraryActionReplacement(Permanent source, ReplacementBus 
     public bool RequiresChoice => optionalExtraSeen > 0;
 
     public bool Applies(LibraryActionIntent intent, IReadOnlyList<object> history) =>
-        intent.Operation == from && intent.AffectedPlayer == source.Controller && source.Zone == ZoneType.Battlefield
+        intent.Operation == from && intent.AffectedPlayer == source.Controller && source.IsPresentOnBattlefield
         && source.Abilities.OfType<LibraryActionReplacement>().Any(a => a.IsSameLineAs(this));
 
     public LibraryActionIntent Replace(LibraryActionIntent intent, IReadOnlyList<object> history) =>
@@ -36,7 +36,7 @@ internal sealed class LibraryActionReplacement(Permanent source, ReplacementBus 
     object IStaticAbility.Source => source;
     Majik.Core.Players.Player IStaticAbility.Controller => source.Controller ?? source.Owner!;
     string IStaticAbility.Description => $"{from} replacement";
-    bool IStaticAbility.IsActive() => source.Zone == ZoneType.Battlefield;
+    bool IStaticAbility.IsActive() => source.IsPresentOnBattlefield;
     void IStaticAbility.ApplyEffect() { } // applied by the replacement bus
 
     private bool IsSameLineAs(LibraryActionReplacement other) => Line == other.Line;

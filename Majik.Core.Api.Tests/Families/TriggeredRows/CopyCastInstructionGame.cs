@@ -12,8 +12,9 @@ internal sealed class CopyCastInstructionGame : TriggerInstructionGame
     internal override string Id => "copy-cast";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is not YourCastEventGame ? "CR 601.2i, 707.10: the instruction needs the exact spell cast in this event." : null;
-    internal override IReadOnlyList<string> Words => [CopyCastRow.Words];
+        (words == CopyCastRow.OwnCast ? at is SelfCastEventGame : at is YourCastEventGame) ? null
+            : "CR 601.2i, 707.10: these words refer to the spell cast in their own event.";
+    internal override IReadOnlyList<string> Words => [CopyCastRow.Words, CopyCastRow.OwnCast];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {

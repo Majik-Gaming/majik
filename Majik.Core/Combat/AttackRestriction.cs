@@ -111,7 +111,7 @@ public sealed class PayPerAttackerRestriction : AttackRestriction
 
     // CR 109.5 — "you" is the controller now; null while the ability is not there.
     private Player? You => _source is null ? _player
-        : _source.Zone == ZoneType.Battlefield && _source.HasAttachedAbility(_ability!) ? _source.Controller : null;
+        : _source.IsPresentOnBattlefield && _source.HasAttachedAbility(_ability!) ? _source.Controller : null;
 
     public override bool Protects(object defender) => You is { } you && Protects(you, defender);
 

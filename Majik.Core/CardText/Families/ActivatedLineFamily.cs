@@ -35,8 +35,14 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     /// returns <see cref="OrderedSteps.Read"/>'s; the frame prints both.</summary>
     private protected abstract EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar);
 
+    /// <summary>A cheap frame check before a card's ability is printed or written.</summary>
+    private protected virtual bool CouldWriteFrame(ActivatedAbilityDef frame) => true;
+
     /// <summary>Whether the frame's effect and targets are the family's.</summary>
     private protected abstract bool Accepts(ActivatedAbilityDef frame);
+
+    /// <summary>A cheap effect check before the writer visits the frame's costs.</summary>
+    private protected virtual bool AcceptsEffect(EffectDef effect) => true;
 
     /// <summary>The partition of a frame the family accepts.</summary>
     private protected abstract string PartitionOfFrame(ActivatedAbilityDef frame);
@@ -115,7 +121,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     {
         if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null, Timing.If: null }
             || (frame.CostsLess is { } reduction && !AcceptsReduction(frame, reduction))
-            || frame.Costs.Count == 0) return false;
+            || frame.Costs.Count == 0 || !AcceptsEffect(frame.Effect)) return false;
         foreach (var cost in frame.Costs)
             if (!AcceptsCost(cost)) return false;
         return Accepts(frame) && !Earlier.Any(writer => writer.TryPrintAbility(frame) is not null);
@@ -158,10 +164,10 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         From(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is ActivatedAbilityDef frame && Reads(frame) ? Write(frame, cardName) : null;
+        ability is ActivatedAbilityDef frame && CouldWriteFrame(frame) && Reads(frame) ? Write(frame, cardName) : null;
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef frame && Reads(frame) ? Render(frame) : null;
+        ability is ActivatedAbilityDef frame && CouldWriteFrame(frame) && Reads(frame) ? Render(frame) : null;
 
     private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {

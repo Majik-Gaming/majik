@@ -71,7 +71,7 @@ public sealed class ArchonOfEmeriaLandsEnterTappedEffect
 
         _effect = new LambdaReplacement<ZoneMoveIntent>(
             applies: (intent, _) =>
-                intent.ToZone == ZoneType.Battlefield
+                _source.IsPresentOnBattlefield && intent.ToZone == ZoneType.Battlefield
                 && intent.FromZone != ZoneType.Battlefield
                 && IsNonbasicLand(intent)
                 && ControlledByOpponentOfSource(intent),

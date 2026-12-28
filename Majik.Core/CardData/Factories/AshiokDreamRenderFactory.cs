@@ -249,9 +249,12 @@ public sealed class AshiokSearchRestrictionEffect : ContinuousEffect
     /// battlefield). Enforcement code should check this before allowing
     /// any library search to "find" anything.
     /// </summary>
-    public bool IsRestrictionActive => _currentlyActive;
+    public bool IsRestrictionActive => _currentlyActive && IsActive();
 
-    public override bool IsActive() => true;
+    public override bool IsActive() => _source is not Permanent { IsPhasedOut: true };
+
+    // CR 702.26d: SyncRegistration owns the lifetime across actual zone changes.
+    public override bool HasEnded() => false;
 
     /// <summary>
     /// Re-sync registration to current zone state. Call this from card-

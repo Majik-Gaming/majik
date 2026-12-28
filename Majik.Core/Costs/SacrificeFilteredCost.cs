@@ -20,13 +20,19 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
     private ObjectCostSelection? _selection;
     private IReadOnlyList<Permanent>? _targets;
     private ImmutableArray<PaidObject> _paid;
+    // Await the committed move when a resolving payment or a reference to its new object needs the result.
     internal bool Resolving { get; init; }
     internal bool SourceHasLeft { init => Selection.SourceHasLeft = value; }
+    internal Definitions.ReturnedUnder? ReturnSacrificedUnder => Selection.ReturnSacrificedUnder;
 
     internal PaidObjectView? LastPaid => _paid.IsDefaultOrEmpty ? null : _paid[0].View;
 
     public SacrificeFilteredCost(ObjectFilter filter, int count, string description, ICard? source = null,
         ObjectCostGroup? group = null)
+        : this(filter, count, description, source, group, null) { }
+
+    internal SacrificeFilteredCost(ObjectFilter filter, int count, string description, ICard? source,
+        ObjectCostGroup? group, Definitions.ReturnedUnder? returnUnder)
     {
         _filter = filter;
         _count = count;
@@ -34,7 +40,9 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
         _source = source;
         Source = source as Permanent;
         Description = description;
-        _selection = new(ObjectCostAction.Sacrifice, filter, count, source, group);
+        _selection = returnUnder is { } under
+            ? new ObjectCostSelection.ForDelayedReturn(filter, count, source, group, under)
+            : new ObjectCostSelection(ObjectCostAction.Sacrifice, filter, count, source, group);
     }
 
     public SacrificeFilteredCost(Func<Permanent, bool> filter, string description, IEventBus? eventBus = null,
@@ -122,7 +130,7 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
             return ReferenceEquals(_source, oldSource) && newSource is ICard rebound
                 ? new SacrificeFilteredCost(_filter, _count,
                     Description.Replace($"other than {_source!.Name}", $"other than {rebound.Name}", StringComparison.Ordinal),
-                    rebound, _group) : this;
+                    rebound, _group, ReturnSacrificedUnder) { Resolving = Resolving } : this;
         if (!ReferenceEquals(Source, oldSource) && !ReferenceEquals(_exclude, oldSource)) return this;
         return new SacrificeFilteredCost(_legacy, Description,
             excludeSelf: ReferenceEquals(_exclude, oldSource) ? newSource as Permanent : _exclude)

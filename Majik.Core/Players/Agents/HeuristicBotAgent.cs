@@ -577,6 +577,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // Judge library activations from public information and keep the reveal source for combat.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
                 && RevealDamageActivationPolicy.Worth(a, ctx) is not false
+                && DrawThenHandEntryActivationPolicy.Worth(a, ctx) is not false
                 && TreasureExileActivationPolicy.Worth(a, ctx) is not false)
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)

@@ -39,7 +39,7 @@ public sealed partial class Game
     {
         var seat = GoadSeatIndex(goader);
         if (seat < 0 || goader.HasLost || creature.Controller?.Game != this
-            || creature.Zone != ZoneType.Battlefield
+            || !creature.IsPresentOnBattlefield
             || !(includeNoncreatureSource && ReferenceEquals(creature, source)) && !creature.IsEffectivelyCreature())
             return false;
 
@@ -76,8 +76,9 @@ public sealed partial class Game
         return !alreadyGoaded;
     }
 
-    internal static uint GoadersOf(Permanent creature) =>
-        (creature.Controller?.Game?.StaticGoadersOf(creature) ?? 0) | ResolvedGoadersOf(creature);
+    internal static uint GoadersOf(Permanent creature) => creature.IsPresentOnBattlefield
+        ? (creature.Controller?.Game?.StaticGoadersOf(creature) ?? 0) | ResolvedGoadersOf(creature)
+        : 0;
 
     /// <summary>Whether this player goading the creature now would add nothing (CR 701.15d).</summary>
     internal bool IsGoadedBy(Player goader, Permanent creature) =>
@@ -209,7 +210,7 @@ public sealed partial class Game
 
         void Add(Permanent creature)
         {
-            if (creature.Zone != ZoneType.Battlefield || !source.AppliesTo(creature) || !creature.IsEffectivelyCreature())
+            if (!creature.IsPresentOnBattlefield || !source.AppliesTo(creature) || !creature.IsEffectivelyCreature())
                 return;
             (_staticGoadMasks ??= new(ReferenceEqualityComparer.Instance))[creature] = CachedStaticGoaders(creature) | bit;
             _staticGoadSeats |= bit;
@@ -218,7 +219,7 @@ public sealed partial class Game
 
     internal bool RemoveResolvedGoads(Permanent creature)
     {
-        if (creature.Zone != ZoneType.Battlefield || creature.Controller?.Game != this || ResolvedGoadersOf(creature) == 0)
+        if (!creature.IsPresentOnBattlefield || creature.Controller?.Game != this || ResolvedGoadersOf(creature) == 0)
             return false;
         ForgetGoadedObject(creature.Ref);
         var status = creature.LiveState;

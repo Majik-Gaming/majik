@@ -110,7 +110,9 @@ internal sealed class ControlGrant
 
     private IEnumerable<DefinedEffect> OnTarget(Permanent target) =>
         _service!.RegisteredEffects.OfType<DefinedEffect>()
-            .Where(e => e.Control is { _ended: false } && ReferenceEquals(e.Anchor, target) && e.IsLive());
+            .Where(e => e.Control is { _ended: false } && ReferenceEquals(e.Anchor, target)
+                // CR 702.26d,f. A phased-out object keeps every control effect that has not ended.
+                && (target.IsPhasedOut ? !e.HasEnded() && !e.TrackedObjectGone() : e.IsLive()));
 
     /// <summary>Give the permanent the controller its effects say.</summary>
     private void Settle(DefinedEffect effect)

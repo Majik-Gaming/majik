@@ -10,7 +10,7 @@ public abstract partial record QuantityDef
     internal sealed record TargetPower(int Slot) : QuantityDef
     {
         internal override int Evaluate(EffectContext context) =>
-            context.Target(Slot) is Permanent { Zone: ZoneType.Battlefield } permanent
+            context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } permanent
                 ? permanent.CurrentCreatureBody().Power ?? 0 : 0;
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>

@@ -85,7 +85,7 @@ public sealed class MetallicMimicEntersWithCounterEffect
         // Build the replacement delegate once; reuse across register /
         // unregister cycles so the same object reference is used for both.
         _effect = new LambdaReplacement<ZoneMoveIntent>(
-            applies: (intent, _) => AppliesToEntry(intent),
+            applies: (intent, _) => _source.IsPresentOnBattlefield && AppliesToEntry(intent),
             replace: static (intent, _) =>
                 intent with { PlusOneCountersOnEnter = intent.PlusOneCountersOnEnter + 1 },
             oneShot: false,
