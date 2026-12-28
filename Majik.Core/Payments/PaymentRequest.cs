@@ -58,7 +58,7 @@ public sealed class PaymentRequest
             var proposal = Proposal;
             var options = Context.Search.OptionsFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer),
                 Cost.Spend, Context.Exclude, proposal is not null, _budget, _proposalSteps,
-                proposal?.Other.Any(choice => choice is PhyrexianLife) == true);
+                proposal?.Other.Any(choice => choice is PhyrexianLife) == true, _affordability == ManaAffordability.Payable);
             return !AutoPayAvailable && _affordability == ManaAffordability.Stopped
                 ? options with { AutoPayUnavailable = SearchStopped } : options;
         });

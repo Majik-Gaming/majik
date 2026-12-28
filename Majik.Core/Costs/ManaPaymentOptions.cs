@@ -98,7 +98,7 @@ public sealed partial class ManaPaymentResolver
         => OptionsFor(payer, cost, spend, exclude, autoAvailable, new(), null, false);
 
     internal ManaPaymentOptions OptionsFor(Player payer, ManaCost cost, ManaSpendContext? spend, ICard? exclude,
-        bool autoAvailable, PromptSearchBudget budget, IReadOnlyList<IManaAbility>? autoSteps, bool paysWithPhyrexianLife)
+        bool autoAvailable, PromptSearchBudget budget, IReadOnlyList<IManaAbility>? autoSteps, bool paysWithPhyrexianLife, bool anySourcePays = false)
     {
         ArgumentNullException.ThrowIfNull(payer);
         ArgumentNullException.ThrowIfNull(cost);
@@ -119,7 +119,7 @@ public sealed partial class ManaPaymentResolver
         var uncertainLife = paysWithPhyrexianLife && budget.Stop.Reached;
         if (costed)
         {
-            listed = CostedSources(payer, cost, spend, candidates.Select(c => c.Card).ToList(), options, helpful, pool, budget, paysWithPhyrexianLife ? null : autoSteps, out searchLimitReached);
+            listed = CostedSources(payer, cost, spend, candidates.Select(c => c.Card).ToList(), options, helpful, pool, budget, paysWithPhyrexianLife ? null : autoSteps, anySourcePays, out searchLimitReached);
         }
         else
         {

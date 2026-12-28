@@ -49,8 +49,8 @@ public sealed class ManaPromptBudgetInAGameTests
         _ = request.Proposal;
         _ = request.Affordability;
         _ = request.Options;
-        // A whole prompt gets the 2,000 states formerly available to one fixed-board source probe.
-        Assert.InRange(ManaPaymentResolver.SearchStatesTotal - before, 1, 2_000);
+        // Leave room for small boards with several source or life-split probes while capping the whole prompt.
+        Assert.InRange(ManaPaymentResolver.SearchStatesTotal - before, 1, 6_000);
     }
 
     [Theory]
@@ -151,7 +151,3 @@ public sealed class ManaPromptBudgetInAGameTests
             .Concat(outlets == 5 ? ["Unknown Shores"] : Array.Empty<string>())
             .Concat(Enumerable.Repeat("Grizzly Bears", 8));
 }
-
-
-
-

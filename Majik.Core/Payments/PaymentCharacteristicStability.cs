@@ -132,9 +132,10 @@ internal static class PaymentCharacteristicStability
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
                 | CharacteristicSet.Controller | legacyReads;
-            // CR 611.3a. A departing member of a group that is given an activated or mana ability takes only its own
-            // away: the others keep theirs, and a read that counts the group asks its own selector.
-            varies |= definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield } members && OnlyGivesActivated(definition)
+            // CR 611.3a. A departing member of a group whose abilities are added or removed
+            // changes only its own application of the effect. A group read still asks its own selector.
+            varies |= definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield } members
+                && (OnlyGivesActivated(definition) || definition.Parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities }))
                 ? FilterVaries(members.Filter, you) : SelectorVaries(definition.Affects, anchor, you);
             if (definition.Duration is DurationDef.Conditional conditional)
             {

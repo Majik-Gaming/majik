@@ -345,14 +345,18 @@ public sealed partial class ManaPaymentResolver
         // is paid too: each plain resolution is tried and the fewest sources win.
         if (cost.PhyrexianPips.Count > 0)
         {
+            var stopped = false;
             foreach (var split in PhyrexianLifeSplits(payer, cost, SourceChoice.Empty))
             {
+                if (searchStatus is not null) searchStatus.Reached = false;
                 if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2, sourcesOnly, keepCreatures, searchStatus))
                 {
                     payment = plainPayment with { PhyrexianLife = split };
                     return true;
                 }
+                stopped |= searchStatus?.Reached == true;
             }
+            if (searchStatus is not null) searchStatus.Reached = stopped;
             return false;
         }
 

@@ -388,8 +388,8 @@ public sealed partial class ManaPaymentResolver
     }
 
     // CR 601.2g. Discovery questions share the allowance for one payment prompt.
-    // The same allowance previously funded a single fixed-board list question.
-    internal sealed class PromptSearchBudget(int states = 2_000)
+    // The allowance covers several split and source probes on small boards.
+    internal sealed class PromptSearchBudget(int states = 6_000)
     {
         private readonly int _allowance = states;
         internal int Remaining { get; private set; } = states;
