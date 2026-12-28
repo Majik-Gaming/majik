@@ -943,13 +943,6 @@ Set `AllowsNonpermanentHost` for a head read on an instant or sorcery. The route
 grammar or another row claims. The tests take one new file each: `RecordCase<T>` in
 `Definitions/Cases`, `FrameTriggersInAForkTests.[Record].cs` and the Api tests' `TriggerEventGame`.
 
-A watched entry can name the source or another permanent. The source contributes one firing even when it also matches
-the noun. Each other entrant is matched against its settled battlefield characteristics (CR 603.2c, 603.6a).
-`ControlledCreatureGroupCountersRow` pairs this entry with one +1/+1 counter on each creature the ability's controller
-controls on resolution (CR 109.5, 608.2h). The placement resolves the group once. `CountersService.AddTogether` applies
-replacements per recipient, commits the group in one layer change, and announces one placement per affected permanent
-after all counters have been put on (CR 122.6, 614.16).
-
 A pair the game cannot play declares why in its `TriggerInstructionGame.Excludes` override, beside its example words in `Majik.Core.Api.Tests/Families/TriggeredRows/`. Put a reason that applies across instructions in the corresponding `TriggerEventGame` file. Cite the applicable rule and narrow the exclusion to the heads and words that need it. `OnlyWhatTheEventCannotGiveIsLeftOut` checks both directions against the parsed product and identifies the fixture file for each mismatch. For example, an instruction played only after the source's own attack declares `at is SelfAttackEventGame ? null : "CR 508.3a: ..."`, and one that changes its source returns `at.CannotChangeSource`. A new event says what it supplies, and the instructions already there read it: `NamesPlayer` ("that player"), `ItNamesSource` ("it"), `CannotChangeSource` (the source is no permanent to change), `CopyEntersAgain` (a new copy would be the next event) and `NoCombatDamageAmount` (null when one hit supplies its damage). `TriggerProductInAGameTests` itself is not edited. `TriggerOffer` uses flags in the matching path. Give a new flag an unused bit in `TriggerProduct.cs`. `TriggerOfferGuardTests` checks the values as part of `tools/full-check.sh`.
 
 A type that creates a spell cast during resolution declares `[CastsWhileResolving]` on the type (CR 608.2g). `CastPermissionGuardTests` checks that each use of the resolving cast permission has a declaration and that each declaration has a use.

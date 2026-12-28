@@ -81,8 +81,9 @@ public static class CountersService
         return placement.Amount;
     }
 
-    /// <summary>Put counters on the selected permanents together (CR 608.2c, 122.6). Replacements see the
-    /// position before any recipient is changed. Every placement is committed before any is announced.</summary>
+    /// <summary>Put counters on the selected permanents together (CR 608.2c, 122.6). Replacements apply to each
+    /// recipient's placement (CR 614.16) and see the position before any recipient is changed. The group is
+    /// committed in one layer change, and only then is each recipient's placement announced, once.</summary>
     internal static void AddTogether(IReadOnlyList<object> group, CounterType type, int amount, Player putBy)
     {
         if (amount <= 0) return;

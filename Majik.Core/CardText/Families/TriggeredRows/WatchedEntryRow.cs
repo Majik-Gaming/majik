@@ -5,7 +5,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>A permanent enters, including the source when the words name it, one by one or once for those that move
-/// together (CR 603.6a, 603.2c). An entry spelled
+/// together (CR 603.6a, 603.2c). A source the words name gives one firing for its own entry, also when it matches the noun;
+/// every other entrant is matched by its settled characteristics on the battlefield. An entry spelled
 /// "When", and one that asks how the permanent entered, are not watched.</summary>
 internal sealed class WatchedEntryRow : TriggerEventRow
 {
