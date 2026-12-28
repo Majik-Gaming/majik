@@ -66,6 +66,11 @@ public sealed class BotPolicyGenerator : IIncrementalGenerator
                 output.AppendLine("        internal static ImmutableArray<TargetChoice> BeforeRetarget { get; } =");
                 output.AppendLine("            [.. System.Linq.Enumerable.TakeWhile(Strategy, static rule => rule.StrategyOrder < 70)];");
             }
+            if (core && family == "TargetChoice")
+            {
+                output.AppendLine("        internal static ImmutableArray<TargetChoice> Ranked { get; } =");
+                output.AppendLine("            DecisionPolicy.InOrder(Members, static rule => rule.RankedOrder);");
+            }
             if (core && family == "CastHold")
             {
                 output.AppendLine("        internal static ImmutableArray<CastHold> BeforeAttackers { get; } =");

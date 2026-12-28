@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -36,18 +37,50 @@ internal static class GraveyardTargetPhrase
         return filter;
     }
 
-    internal static TargetSpec? Read(string phrase) => phrase == UpToOnePermanentText ? UpToOnePermanent :
-        phrase.Length > Prefix.Length + Suffix.Length && phrase.StartsWith(Prefix, StringComparison.Ordinal)
+    internal static TargetSpec? Read(string phrase, Phrase context = default, QuantityDef? definedX = null) =>
+        definedX is null && phrase == UpToOnePermanentText ? UpToOnePermanent :
+        definedX is null && phrase.Length > Prefix.Length + Suffix.Length && phrase.StartsWith(Prefix, StringComparison.Ordinal)
             && phrase.EndsWith(Suffix, StringComparison.Ordinal)
-            && ReadCreatureSubtype(phrase[Prefix.Length..^Suffix.Length]) is { } subtype ? Of(subtype) : ReadCards(phrase);
+            && ReadCreatureSubtype(phrase[Prefix.Length..^Suffix.Length]) is { } subtype ? Of(subtype) : ReadCards(phrase, context, definedX);
 
     private const string FromYourGraveyard = " from your graveyard";
     private const string Target = "target ";
     private const string ManaValue = " with mana value ";
     private const string OrLess = " or less";
+    private const string InlineComparison = "less than or equal to ";
+    private const string VariableBound = "X" + OrLess;
+    internal const string AnnouncedWords = ManaValue + VariableBound + FromYourGraveyard;
+    private const string WhereX = ", where X is ";
+
+    internal static QuantityDef? ReadDefinition(string words, Phrase context)
+    {
+        foreach (var quantity in GameCounts)
+            if (words == quantity.SourceCountWords) return quantity;
+        return ReadPower(words, context);
+    }
+
+    private static readonly QuantityDef[] GameCounts =
+        [new QuantityDef.PlayersAttackedThisCombat(), new QuantityDef.LifeGainedThisTurn(),
+            new QuantityDef.ModifiedCreatures(), new QuantityDef.TriggeringCombatDamage()];
+
+    private static QuantityDef.SourcePower? ReadPower(string words, Phrase context)
+    {
+        if (words == "its power" && context.Referent is Referent.Source or Referent.DepartedSource)
+            return QuantityDef.SourcePower.Its;
+        if (!words.EndsWith(QuantityDef.SourcePower.Possessive, StringComparison.Ordinal)) return null;
+        var self = words[..^QuantityDef.SourcePower.Possessive.Length];
+        return SelfReference.IsWholeReference(self, context.Card) ? new QuantityDef.SourcePower(self) : null;
+    }
+
+    internal static string? PrintDefinition(TargetSpec spec) =>
+        spec.Filter is GraveyardManaValueSelector { Inline: false, Maximum.SourceCountWords: { } words } ? WhereX + words : null;
+
+    internal static int DefinitionStart(string words) => words.LastIndexOf(WhereX, StringComparison.Ordinal);
+
+    internal static string DefinitionWords(string words, int start) => words[(start + WhereX.Length)..];
 
     // "[up to two |any number of ]target <description> card[s][ [each ]with mana value N or less] from your graveyard".
-    private static TargetSpec? ReadCards(string phrase)
+    private static TargetSpec? ReadCards(string phrase, Phrase context, QuantityDef? definedX)
     {
         if (!phrase.EndsWith(FromYourGraveyard, StringComparison.Ordinal)) return null;
         var text = phrase[..^FromYourGraveyard.Length];
@@ -55,24 +88,47 @@ internal static class GraveyardTargetPhrase
         if (at < 0 || CountOf(text[..at]) is not var (min, max, other)) return null;
         text = text[(at + Target.Length)..];
         int? bound = null;
+        QuantityDef? live = null;
+        var inline = false;
+        var announced = false;
         var rider = text.IndexOf(ManaValue, StringComparison.Ordinal);
         if (rider >= 0)
         {
             var value = text[(rider + ManaValue.Length)..];
-            if (!value.EndsWith(OrLess, StringComparison.Ordinal)
-                || !int.TryParse(value[..^OrLess.Length], out var n) || n < 0) return null;
-            bound = n;
+            if (value == VariableBound)
+            {
+                live = definedX;
+                announced = live is null && context.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true;
+                if (live is null && !announced) return null;
+            }
+            else if (value.StartsWith(InlineComparison, StringComparison.Ordinal))
+            {
+                live = ReadPower(value[InlineComparison.Length..], context);
+                if (live is null) return null;
+                inline = true;
+            }
+            else
+            {
+                if (!value.EndsWith(OrLess, StringComparison.Ordinal)
+                    || !int.TryParse(value[..^OrLess.Length], out var n) || n < 0) return null;
+                bound = n;
+            }
             text = text[..rider];
             if (max > 1 && text.EndsWith(" each", StringComparison.Ordinal)) text = text[..^" each".Length];
         }
 
         var noun = max > 1 ? "cards" : "card";
         if (text != noun && !text.EndsWith(" " + noun, StringComparison.Ordinal)) return null;
-        if (ReadNoun(text == noun ? "" : text[..^(noun.Length + 1)]) is not { } filter) return null;
+        // The live comparison needs subtype exclusion. The unbounded form also reads Survivors' Bond,
+        // which needs its own modal proof before that wording is claimed.
+        if (ReadNoun(text == noun ? "" : text[..^(noun.Length + 1)], allowSubtypeExclusion: live is not null) is not { } filter) return null;
+        if (definedX is not null && (live is null || inline)) return null;
         var cards = bound is { } most ? filter & ObjectFilter.CardManaValueAtMost(most) : filter;
-        var spec = new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou & cards), min, max,
-            other ? Another : NoRules);
-        return PrintCards(spec) == phrase ? spec with { Description = phrase } : null;
+        var zone = new ZoneSelector(ZoneType.Graveyard, ObjectFilter.OwnedByYou & cards);
+        var selector = announced ? zone.WithAnnouncedManaValue(atLeast: false)
+            : live is not null ? new GraveyardManaValueSelector(zone, live, inline) : zone;
+        var spec = new TargetSpec(selector, min, max, other ? Another : NoRules);
+        return Print(spec) == phrase ? spec with { Description = phrase } : null;
     }
 
     // "another target" (CR 115.1): the one card the words leave out is the source.
@@ -89,7 +145,7 @@ internal static class GraveyardTargetPhrase
         [CardType.Artifact, CardType.Battle, CardType.Creature, CardType.Enchantment, CardType.Instant, CardType.Land,
             CardType.Planeswalker, CardType.Sorcery];
 
-    private static ObjectFilter? ReadNoun(string noun)
+    private static ObjectFilter? ReadNoun(string noun, bool allowSubtypeExclusion)
     {
         if (noun == "") return ObjectFilter.Any;
         if (noun == "permanent") return PermanentTypes();
@@ -99,12 +155,15 @@ internal static class GraveyardTargetPhrase
             return quality & PermanentTypes();
         if (noun == "nonland permanent") return PermanentTypes() & !ObjectFilter.Is(CardType.Land);
         if (noun == "multicolored") return ObjectFilter.Multicolored;
+        if (allowSubtypeExclusion && noun.StartsWith("non-", StringComparison.Ordinal) && noun.EndsWith(" creature", StringComparison.Ordinal)
+            && ReadSubtype(noun["non-".Length..^" creature".Length]) is { } excluded)
+            return !excluded & ObjectFilter.Is(CardType.Creature);
         var words = noun.Split(' ', 2);
         if (words[0] is "white" or "blue" or "black" or "red" or "green")
         {
             var color = ObjectFilter.Is(Enum.Parse<ManaColor>(words[0], true));
             return words.Length == 1 ? color
-                : ReadNoun(words[1]) is { } rest and not ObjectFilter.HasColor ? color & rest : null;
+                : ReadNoun(words[1], allowSubtypeExclusion) is { } rest and not ObjectFilter.HasColor ? color & rest : null;
         }
 
         var parts = noun.Split(" or ");
@@ -142,6 +201,8 @@ internal static class GraveyardTargetPhrase
                 return PrintNoun(rest) is { Length: > 0 } tail ? $"{PrintNoun(color)} {tail}" : null;
             case ObjectFilter.And { A: ObjectFilter.HasCardSubtype(var subtype), B: ObjectFilter.HasCardType(CardType.Creature) }:
                 return $"{subtype} creature";
+            case ObjectFilter.And { A: ObjectFilter.Not(ObjectFilter.HasCardSubtype(var subtype)), B: ObjectFilter.HasCardType(CardType.Creature) }:
+                return $"non-{subtype} creature";
             case ObjectFilter.HasCardType { Type: var type }: return type.ToString().ToLowerInvariant();
             case ObjectFilter.HasCardSubtype { Subtype: var subtype }: return subtype.ToString();
             case ObjectFilter.Or { A: ObjectFilter.HasCardType a, B: ObjectFilter.HasCardType b }:
@@ -150,7 +211,7 @@ internal static class GraveyardTargetPhrase
         }
     }
 
-    private static string? PrintCards(TargetSpec spec, AnnouncedXComparison? comparison = null)
+    private static string? PrintCards(TargetSpec spec, string? comparison = null, bool anyGraveyard = false)
     {
         if (spec.Rules != NoRules && spec.Rules != Another
             || spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard, Filter: var described }) return null;
@@ -160,7 +221,7 @@ internal static class GraveyardTargetPhrase
             described = owned;
             from = FromYourGraveyard;
         }
-        else if (comparison is null) return null;
+        else if (!anyGraveyard) return null;
         var count = spec switch
         {
             { Min: 1, Max: 1 } => spec.Rules == Another ? "another " : "",
@@ -169,10 +230,10 @@ internal static class GraveyardTargetPhrase
             { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
             _ => null,
         };
-        var bound = comparison?.Wording ?? "";
+        var bound = comparison ?? "";
         if (described is ObjectFilter.And { B: ObjectFilter.CardManaValue value } bounded)
         {
-            if (comparison.HasValue) return null;
+            if (comparison is not null) return null;
             described = bounded.A;
             bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.AtMost.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
         }
@@ -208,14 +269,21 @@ internal static class GraveyardTargetPhrase
     } && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
 
     internal static string? Print(TargetSpec spec) =>
-        spec.Filter is AnnouncedXSelector bounded ? PrintCards(spec with { Filter = bounded.Basis }, bounded.Comparison)
+        spec.Filter is AnnouncedXSelector bounded ? PrintCards(spec with { Filter = bounded.Basis }, bounded.Comparison.Wording, anyGraveyard: true)
+        : spec.Filter is GraveyardManaValueSelector live ? PrintCards(spec with { Filter = live.Basis },
+            (spec.Max > 1 ? " each" : "") + ManaValue + (live.Inline ? InlineComparison + live.Maximum.SourceCountWords : VariableBound))
         : spec is { Min: 0, Max: 1 } && spec.Rules == NoRules && spec.Filter == PermanentCards
             ? UpToOnePermanentText
             : SubtypeOf(spec) is { } subtype ? $"{Prefix}{subtype}{Suffix}" : PrintCards(spec);
 
     /// <summary>Whether every card the words name is a permanent card (CR 110.4).</summary>
     internal static bool NamesPermanentCards(TargetSpec spec) =>
-        spec.Filter is ZoneSelector { Filter: ObjectFilter.And { B: var described } } && IsPermanentCard(described);
+        (spec.Filter switch
+        {
+            GraveyardManaValueSelector live => live.Basis,
+            AnnouncedXSelector announced => announced.Basis,
+            _ => spec.Filter,
+        }) is ZoneSelector { Filter: ObjectFilter.And { B: var described } } && IsPermanentCard(described);
 
     private static bool IsPermanentCard(ObjectFilter filter) => filter switch
     {

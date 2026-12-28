@@ -1,0 +1,4 @@
+card	line	proved by	text
+Web Up	hash	e9d310e19a2b9d28	
+Web Up	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Web Up	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

@@ -169,7 +169,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             }
         }
         if (Agent is ICastJudgingAgent && decision is Decision prompt
-            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.CountedChoices candidates } copy)
+            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.ScoredChoices candidates } copy)
         {
             ct.ThrowIfCancellationRequested();
             return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, candidates)));

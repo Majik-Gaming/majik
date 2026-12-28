@@ -792,7 +792,7 @@ Decimate requires four declarations, and the same artifact creature can fill bot
 After checking each slot's legality, the spell destroys the surviving objects simultaneously, with one attempt per
 object (CR 115.3, 601.2c, 608.2b, 608.2f).
 
-A typed target in your graveyard uses `Selector.CardsIn` with ownership outside the type and subtype alternatives. `TargetEvaluator` reads the chooser's graveyard and rechecks the held object on resolution (CR 109.5, 400.7, 608.2b). Returning that card to hand uses the same awaited zone move as other resolution effects. Paying a tap and sacrifice cost can move the source before that target is returned (CR 113.7a, 602.2b, 701.21a).
+A typed target in your graveyard uses `Selector.CardsIn` with ownership outside the type and subtype alternatives. `TargetEvaluator` reads the chooser's graveyard and rechecks the held object on resolution (CR 109.5, 400.7, 608.2b). A mana value limit defined by the ability is a quantity. The evaluator reads it once per offer and reads it again at resolution. When the limit is the source's power, it reads that incarnation's current or last known power (CR 113.7a, 603.3d, 608.2b). A cost with an announced X retains that choice (CR 107.3, 601.2b). Returning that card to hand uses the same awaited zone move as other resolution effects. Paying a tap and sacrifice cost can move the source before that target is returned (CR 113.7a, 602.2b, 701.21a).
 
 An expend trigger can declare zero or one permanent card from its firing controller's graveyard as it goes on the stack (CR 110.4a, 115.6, 603.3d). Choosing no card leaves the trigger with no target. A chosen card that leaves and returns has a new object identity and is illegal when the trigger resolves (CR 400.7, 608.2b).
 

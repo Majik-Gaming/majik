@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gurgling Anointer	hash	6eacd338b0337567	
+Gurgling Anointer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Horror 1/3
+Gurgling Anointer	1	family:combat-keyword(flying)	Flying
+Gurgling Anointer	2	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
+Gurgling Anointer	3	family:triggered(watched-event;When ~ dies^ return another target creature card with mana value less than or equal to ~'s power from your graveyard to the battlefield.)	When this creature dies, return another target creature card with mana value less than or equal to this creature's power from your graveyard to the battlefield.

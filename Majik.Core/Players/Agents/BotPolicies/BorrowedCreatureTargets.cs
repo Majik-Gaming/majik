@@ -5,7 +5,8 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 
 internal sealed class BorrowedCreatureTargets() : TargetChoice(190)
 {
-    internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request, ref object? aim)
+    internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
+        ref object? aim, IEnumerable<object>? ranked)
         => request.Effect is { } borrowing && borrowing.DescribeBorrowedTarget() == request.RequirementIndex
             ? Rank(request, self, borrowing)
             : null;

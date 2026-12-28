@@ -51,7 +51,7 @@ public sealed class BotPolicyDispatchGuardTests
         DecisionPolicy[] registered =
         [
             .. CoreBotPolicies.TargetChoiceList.Engine, .. ClientBotPolicies.TargetChoiceList.Client,
-            .. ClientBotPolicies.TargetChoiceList.Strategy,
+            .. ClientBotPolicies.TargetChoiceList.Strategy, .. CoreBotPolicies.TargetChoiceList.Ranked,
             .. CoreBotPolicies.CastHoldList.Engine, .. ClientBotPolicies.CastHoldList.Client,
             .. CoreBotPolicies.CastHoldList.BeforeAttackers,
             .. CoreBotPolicies.ActivationCheckList.Engine, .. ClientBotPolicies.ActivationCheckList.Client,

@@ -2398,7 +2398,7 @@ public static class CardDefRuntime
     ///   and attaches it to the SAME card via <c>card.AddAbility</c>, so when
     ///   the card enters the battlefield <see cref="TriggerManager.BindCard"/>
     ///   auto-registers BOTH abilities (matching the hand-rolled
-    ///   <see cref="Majik.Core.CardData.Factories.BanishingLightFactory"/>
+    ///   Banishing Light
     ///   posture exactly).</item>
     /// </list>
     /// <para>
@@ -2423,7 +2423,6 @@ public static class CardDefRuntime
         var excludeSelf = def.ExcludeSelf;
         var maxMv = def.MaxManaValue;
         var sameNameGroup = def.SameNameGroup;
-        var untilThisLeaves = def.UntilThisLeaves;
 
         // CR 608.2b — the composed resolution-time legality re-check. Mirrors
         // the hand-rolled factories (BanishingLight / GlassCasket / PortableHole
@@ -2448,26 +2447,6 @@ public static class CardDefRuntime
                 return false;
             }
             return true;
-        }
-
-        // ----------------------------------------------------------------
-        // #4120 — one ability, "exile … until this leaves the battlefield"
-        // (Banishing Light): the shared mechanism. Nothing is exiled when the
-        // source is no longer the object the ability triggered for (CR 610.3c,
-        // 400.7), and the exiled card returns at once when the source leaves
-        // (CR 610.3), without the stack.
-        // ----------------------------------------------------------------
-        if (untilThisLeaves)
-        {
-            var until = ExileUntilSourceLeaves.For(card, controller);
-            return new Effect(
-                def.BuildEffectDescription(card.Name),
-                async ctx =>
-                {
-                    // CR 603.5 — a declined "you may" (no target) does nothing.
-                    if (ChosenTargetAt(ctx, targetRequestIndex) is Permanent target && IsLegalTarget(target, YouOf(ctx, card, controller)))
-                        await until.ExileAsync(ctx, target).ConfigureAwait(false);
-                });
         }
 
         // ----------------------------------------------------------------

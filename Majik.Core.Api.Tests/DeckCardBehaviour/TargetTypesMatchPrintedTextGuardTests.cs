@@ -222,8 +222,11 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
                 var offered = new List<HashSet<string>>();
                 foreach (var (triggered, request) in requests)
                 {
+                    // The number a mana value is held against is no type word: the cards it is asked of are judged.
+                    var spec = request.Spec.Filter is GraveyardManaValueSelector live
+                        ? request.Spec with { Filter = live.Basis } : request.Spec;
                     IReadOnlyList<object> pool;
-                    try { pool = TargetEvaluator.Candidates(request.Spec, ctx, triggered ? triggerChooser : ordinaryChooser); }
+                    try { pool = TargetEvaluator.Candidates(spec, ctx, triggered ? triggerChooser : ordinaryChooser); }
                     catch (Exception ex) { pool = Array.Empty<object>(); findings.Add(new(card.Name, request.Description, How(request), "THROWS", ex.GetType().Name, printed)); }
                     offered.Add(zoo.Where(m => pool.Any(o => Majik.Core.Stack.StackEntry.SameTarget(o, m.Object))).Select(m => m.Id).ToHashSet());
                 }

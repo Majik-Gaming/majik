@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Tests.Layers;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -62,6 +63,7 @@ public sealed class NoFullPassInsideAPassGuardTests
                 ("you attacked with creatures", ObjectFilter.YouAttackedWithCreatures(1)),
                 ("a card's mana value", ObjectFilter.CardManaValueAtMost(3)),
                 ("a spell's mana value", ObjectFilter.SpellManaValueAtMost(3)),
+                ("put into a graveyard from the battlefield this turn", new ObjectFilter.GraveyardArrival(ZoneType.Battlefield)),
             ]);
 
     private static IEnumerable<(string Name, Quantity Quantity)> QuantityCases() =>

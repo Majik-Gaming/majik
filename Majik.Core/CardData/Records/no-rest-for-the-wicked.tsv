@@ -1,0 +1,4 @@
+card	line	proved by	text
+No Rest for the Wicked	hash	0dc8fd0507ca3a4b	
+No Rest for the Wicked	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+No Rest for the Wicked	1	family:return-graveyard-arrivals-activation(sacrifice;Sacrifice this enchantment: Return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.)	Sacrifice this enchantment: Return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.

@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   combat system, CR 702.4; Flash by the casting timing rules, CR 702.8).
 /// - <b>Convoke keyword marker</b> (CR 702.51) — same descriptive inline
 ///   <see cref="KeywordAbility"/> shape as
-///   <see cref="ConclaveTribunalFactory"/> / <see cref="ChordOfCallingFactory"/>.
+///   Conclave Tribunal / <see cref="ChordOfCallingFactory"/>.
 ///   The marker is purely descriptive; the per-tap cost-reduction primitive
 ///   is surfaced via <see cref="ConvokeAdditionalCost"/> (built on demand by
 ///   <see cref="BuildAdditionalCost"/>), threaded through the cast flow's
@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 ///
 /// - Same Convoke-flow gaps documented on <see cref="ChordOfCallingFactory"/>
-///   / <see cref="ConclaveTribunalFactory"/>: the v1 cost-reduction path is
+///   / Conclave Tribunal: the v1 cost-reduction path is
 ///   the per-tap reducer; agent-driven creature-tap prompts on the cast flow
 ///   are deferred.
 /// - <b>LTB unregister</b>: the registered <see cref="Majik.Core.Effects.PtEffects.Lord"/>
@@ -138,7 +138,7 @@ public static class TheWanderingRescuerFactory
     /// <summary>
     /// CR 702.51 — build the Convoke additional cost for this Wandering
     /// Rescuer spell with the caller-selected untapped creatures. Same shape
-    /// as <see cref="ConclaveTribunalFactory.BuildAdditionalCost"/>.
+    /// as the shared convoke cost.
     /// </summary>
     public static ConvokeAdditionalCost BuildAdditionalCost(
         ICard card, IReadOnlyList<Creature> tappedCreatures) =>

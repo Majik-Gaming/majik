@@ -1,0 +1,4 @@
+card	line	proved by	text
+Second Sunrise	hash	f8d825ad29cd6d7d	
+Second Sunrise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Instant
+Second Sunrise	1	family:spell-instruction(return-graveyard-arrivals;each player returns to the battlefield all artifact%2C creature%2C enchantment%2C and land cards in their graveyard that were put there from the battlefield this turn)	Each player returns to the battlefield all artifact, creature, enchantment, and land cards in their graveyard that were put there from the battlefield this turn.

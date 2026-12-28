@@ -6,17 +6,28 @@ using Majik.Core.Game;
 namespace Majik.Core.Players.Agents.BotPolicies;
 
 /// <summary>Null passes the question on. An empty answer deliberately chooses no targets.</summary>
-internal abstract class TargetChoice(int engine, int client = 0, int strategy = 0) : DecisionPolicy(engine, client, strategy)
+internal abstract class TargetChoice(int engine, int client = 0, int strategy = 0, int ranked = 0)
+    : DecisionPolicy(engine, client, strategy)
 {
-    internal abstract IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request, ref object? aim);
+    internal int RankedOrder => ranked;
+
+    internal abstract IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
+        ref object? aim, IEnumerable<object>? ranked);
 
     internal static IReadOnlyList<object>? First(
-        ImmutableArray<TargetChoice> rules, GameContext game, Player self, TargetRequest request, ref object? aim)
+        ImmutableArray<TargetChoice> rules, GameContext game, Player self, TargetRequest request,
+        ref object? aim, IEnumerable<object>? ranked = null)
     {
         for (var i = 0; i < rules.Length; i++)
-            if (rules[i].Pick(game, self, request, ref aim) is { } picks)
+            if (rules[i].Pick(game, self, request, ref aim, ranked) is { } picks)
                 return picks;
         return null;
+    }
+
+    internal static IReadOnlyList<object>? ForRanked(GameContext game, TargetRequest request, IEnumerable<object> ranked)
+    {
+        object? aim = null;
+        return First(CoreBotPolicies.TargetChoiceList.Ranked, game, game.Self, request, ref aim, ranked);
     }
 
     internal static TargetRequest Prepare(GameContext game, TargetRequest request, IReadOnlyList<Permanent> sacrificed) =>

@@ -727,6 +727,14 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public Seq<TargetSpec> Targets { get; }
 
+    internal bool HasLiveAttackReturn => this is
+    {
+        If: null, When: TriggerDef.AttacksSelf { While: null },
+        Effect: EffectDef.ReturnFromGraveyard { Who: Affected.Target, To: ReturnTo.Battlefield },
+        Targets: [{ Filter: GraveyardManaValueSelector
+            { Maximum: QuantityDef.SourcePower or QuantityDef.ModifiedCreatures } }],
+    };
+
     /// <summary>Choose one mode that this ability of this object has not already chosen this turn
     /// (CR 400.7, 603.3c, 700.2b).</summary>
     public bool EachModeOncePerTurn { get; init; }

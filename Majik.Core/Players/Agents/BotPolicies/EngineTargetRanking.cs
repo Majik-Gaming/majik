@@ -75,7 +75,8 @@ internal static class EngineTargetRanking
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList();
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);
-            return SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList();
+            return TargetChoice.ForRanked(ctx, request, ordered)
+                ?? SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList();
         }
 
         // Empty candidate list — fall back to engine-side picks. Card

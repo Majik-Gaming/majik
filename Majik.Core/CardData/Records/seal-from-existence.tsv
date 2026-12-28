@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seal from Existence	hash	2d813d188ec893f4	
+Seal from Existence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Seal from Existence	1	family:printed-mana-ward(Ward {3})	Ward {3}
+Seal from Existence	2	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

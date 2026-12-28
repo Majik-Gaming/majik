@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prison Realm	hash	767e8387e9b10e05	
+Prison Realm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Prison Realm	1	family:triggered(watched-event;When ~ enters^ exile target creature or planeswalker an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target creature or planeswalker an opponent controls until this enchantment leaves the battlefield.
+Prison Realm	2	family:scry(you;1;this enters)	When this enchantment enters, scry 1.
