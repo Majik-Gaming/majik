@@ -20,8 +20,11 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
 
     internal override string Id => "may-pay";
 
-    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        at is PlayerDrawsEventGame && Paid(words).StartsWith("draw ", StringComparison.Ordinal) ? PlayerDrawsEventGame.DrawAgain(head) : null;
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        var instruction = Paid(words);
+        return Inner(instruction).Excludes(at, head, instruction);
+    }
 
     internal override IReadOnlyList<string> Words =>
     [
@@ -29,6 +32,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         "you may pay {1}{G}. If you do, you gain 3 life",
         "you may pay {2}. If you do, destroy target artifact",
         TapPrice + ". If you do, you gain 3 life",
+        ExileCreatedTokensEffectGame.PaidAttack,
     ];
 
     private readonly Dictionary<TestGame, (Permanent[] Payers, TriggerInstructionGame Instruction)> _scenes = [];
@@ -63,12 +67,13 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         };
     }
 
-    internal override Task Finish(TestGame game, Player you) => Task.CompletedTask;
+    internal override Task Finish(TestGame game, Player you) => ExileCreatedTokensEffectGame.FinishWaiting(game, you);
 
     private static string Paid(string words) => words[(words.IndexOf(IfYouDo, StringComparison.Ordinal) + IfYouDo.Length)..];
 
     private static TriggerInstructionGame Inner(string words) =>
         words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
         : words.StartsWith("destroy", StringComparison.Ordinal) ? new DestroyTargetInstructionGame()
+        : words.StartsWith("create", StringComparison.Ordinal) ? new CreatureTokensInstructionGame()
         : new GainLifeInstructionGame();
 }

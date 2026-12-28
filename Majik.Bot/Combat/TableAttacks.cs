@@ -152,12 +152,15 @@ internal static class TableAttacks
         GameContext ctx, Player self, List<(Permanent Attacker, Player Defender)> declared,
         IReadOnlySet<Player> finished, BlockLegalityMemo memo)
     {
-        if (declared.Count == 0 || !DiesToReturn(ctx, self, declared, memo)) return 0;
+        if (declared.Count == 0) return 0;
+        // A token that leaves this turn blocks nobody in the next one.
+        var staying = UntappedCreatures(self).Where(c => !BriefTokenPolicy.LeavesThisTurn(c)).ToList();
+        if (!DiesToReturn(ctx, self, declared, staying, memo)) return 0;
         // Nothing to save: dead even with everyone at home.
-        if (DiesToReturn(ctx, self, [], memo)) return 0;
+        if (DiesToReturn(ctx, self, [], staying, memo)) return 0;
 
         var calledBack = 0;
-        while (declared.Count > 0 && DiesToReturn(ctx, self, declared, memo))
+        while (declared.Count > 0 && DiesToReturn(ctx, self, declared, staying, memo))
         {
             // The one whose staying home saves the bot; among equals, one that
             // is not finishing a player off, then the one that attacks for least.
@@ -165,9 +168,9 @@ internal static class TableAttacks
             (bool StillDies, bool Finishing, int Damage) best = default;
             for (var i = 0; i < declared.Count; i++)
             {
-                if (CombatAbilities.HasVigilance(declared[i].Attacker)) continue;
+                if (CombatAbilities.HasVigilance(declared[i].Attacker) || !staying.Contains(declared[i].Attacker)) continue;
                 var rest = declared.Where((_, j) => j != i).ToList();
-                var value = (DiesToReturn(ctx, self, rest, memo), finished.Contains(declared[i].Defender),
+                var value = (DiesToReturn(ctx, self, rest, staying, memo), finished.Contains(declared[i].Defender),
                     OpponentThreat.AttackDamage(declared[i].Attacker));
                 if (pick < 0 || value.CompareTo(best) < 0) (pick, best) = (i, value);
             }
@@ -188,9 +191,9 @@ internal static class TableAttacks
     /// </summary>
     private static bool DiesToReturn(
         GameContext ctx, Player self, IReadOnlyList<(Permanent Attacker, Player Defender)> declared,
-        BlockLegalityMemo memo)
+        IReadOnlyList<Permanent> staying, BlockLegalityMemo memo)
     {
-        var home = UntappedCreatures(self)
+        var home = staying
             .Where(c => CombatAbilities.HasVigilance(c) || !declared.Any(d => ReferenceEquals(d.Attacker, c)))
             .ToList();
         var taken = new OpponentThreat.Harm();

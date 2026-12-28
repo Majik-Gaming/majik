@@ -27,7 +27,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     internal override bool Joins(EffectDef effect) =>
-        effect is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: null, TappedAndAttacking: false } tokens
+        effect is EffectDef.CreateCreatureTokens { Fate: null, TappedAndAttacking: false } tokens
         && !UsesDepartedSource(tokens)
         && (TokenBatchCount.IsVariableCreation(tokens) || base.Joins(effect));
 
@@ -46,7 +46,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
-        | (effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
+        | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         (TokenBatchCount.Starts(phrase.Text)
@@ -54,6 +54,6 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
             || CreatureTokenEffectFamily.MayCountAttackHistory(phrase.Text)
             || phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("create ", StringComparison.Ordinal)
-                && phrase.Text.Contains(CreatureTokenEffectFamily.EndStepExile, StringComparison.Ordinal))
+                && TokenFateWords.MayHaveFate(phrase.Text))
             ? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase with { ReadsTokenBatchAmount = true }) : null;
 }

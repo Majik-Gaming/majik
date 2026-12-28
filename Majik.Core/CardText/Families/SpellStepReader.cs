@@ -102,9 +102,10 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         || words.Contains(" deals ", StringComparison.Ordinal)
         || PhaseOutEffectFamily.HasWords(words);
 
-    // Pumps, with or without a grant, counters and tapping a target.
+    // Pumps, grants, counters and tapping a target. A token's grant belongs to its creation step (CR 608.2c).
     private static bool ChangesACreature(string words) =>
-        words.Contains(" until end of turn", StringComparison.Ordinal) && (words.Contains(" get", StringComparison.Ordinal)
+        !words.StartsWith("create ", StringComparison.OrdinalIgnoreCase)
+            && words.Contains(" until end of turn", StringComparison.Ordinal) && (words.Contains(" get", StringComparison.Ordinal)
             || words.Contains(" gain", StringComparison.Ordinal))
         || words.StartsWith("put ", StringComparison.OrdinalIgnoreCase) && words.Contains("+1/+1 counter", StringComparison.Ordinal)
         || words.StartsWith("tap ", StringComparison.OrdinalIgnoreCase) && words.Contains("target ", StringComparison.Ordinal);

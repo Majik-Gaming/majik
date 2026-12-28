@@ -14,7 +14,7 @@ internal sealed class ExileCreatedTokensSecondEffects : ISecondEffectGames
         Seq.Of(CardSubtype.Dragon, CardSubtype.Illusion), Seq.Of("Flying", "Haste"))
     {
         BodySize = new QuantityDef.TriggeringCastManaSpent(),
-        ExileAtNextEndStep = TokenExileReference.ThatToken,
+        Fate = new(TokenFateAction.Exile, TokenFateTiming.NextEndStep, TokenFateReference.ThatToken),
     };
 
     public IEnumerable<SecondEffectGame> Games =>

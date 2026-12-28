@@ -17,6 +17,6 @@ public static partial class LoyalApprentice
         .WithKeyword("Haste")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.BeginningOfCombat),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Thopter), Seq.Of("Flying"))
-            { ExtraTypes = Seq.Of(CardType.Artifact), HasteUntilEndOfTurn = CreatedTokenHasteReference.ThatToken })
+            { ExtraTypes = Seq.Of(CardType.Artifact), GrantedHaste = new CreatedTokenHaste(CreatedTokenHasteReference.ThatToken, true) })
         { Word = "Lieutenant", If = new ConditionDef.YouControlYourCommander() });
 }

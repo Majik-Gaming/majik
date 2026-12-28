@@ -42,11 +42,13 @@ public sealed partial class VariableBodyTokensInAGameTests
         Assert.Equal(text, family.TryRender(reading));
         Assert.Equal(frame, Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, card, out _));
         Assert.Single(DefinitionGenerator.Readers, reader => reader.Read(card, line) is not null);
+        var ownEnd = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text.Replace("the next end step", "your next end step"), card, out _);
+        var sacrifice = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text.Replace("Exile that token", "Sacrifice that token"), card, out _);
+        Assert.Equal(TokenFateTiming.YourNextEndStep, Assert.IsType<EffectDef.CreateCreatureTokens>(ownEnd?.Effect).Fate?.Timing);
+        Assert.Equal(TokenFateAction.Sacrifice, Assert.IsType<EffectDef.CreateCreatureTokens>(sacrifice?.Effect).Fate?.Action);
         foreach (var wrong in new[]
         {
             text.Replace("mana spent to cast that spell", "that spell's mana value"),
-            text.Replace("the next end step", "your next end step"),
-            text.Replace("Exile that token", "Sacrifice that token"),
             text.Replace("Whenever you cast a noncreature spell", "At the beginning of your upkeep"),
         })
             Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(wrong, card, out _));
