@@ -142,6 +142,9 @@ public enum BotIntent : ulong
 
     /// <summary>A live source can use the creature card it exiles through its linked ability.</summary>
     StoreLinkedCreature = 1UL << 35,
+
+    /// <summary>Choose a commander to move to hand, or keep that move instead of replacing it (CR 903.9b).</summary>
+    CommanderToHand = 1UL << 36,
 }
 
 public static class BotIntentExtensions

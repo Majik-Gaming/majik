@@ -4,8 +4,8 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// "Discard any number of cards, then draw that many cards" in a sentence of an ability (CR 608.2c, 701.9a): the
-/// ability's controller discards, and draws as many as were really discarded. "Plus one", a fixed number of cards, "your
-/// hand" and another player are not this reading.
+/// ability's controller chooses the discards, and draws as many as were really discarded. The whole-hand wording
+/// delegates to the same reader used by the spell, triggered and activated carriers.
 /// </summary>
 public sealed class DiscardThenDrawThatManyEffectFamily : INodeFamily<EffectDef.DiscardThenDrawThatMany>
 {
@@ -26,7 +26,9 @@ public sealed class DiscardThenDrawThatManyEffectFamily : INodeFamily<EffectDef.
     };
 
     public EffectDef.DiscardThenDrawThatMany? Read(Phrase phrase, IGrammar grammar) =>
-        phrase.Text == Printed ? new EffectDef.DiscardThenDrawThatMany() : null;
+        phrase.Text == Printed ? new EffectDef.DiscardThenDrawThatMany() : WholeHandRedrawPhrase.Read(phrase, grammar);
 
-    public string Render(EffectDef.DiscardThenDrawThatMany node, IRenderer renderer) => Printed;
+    public string Render(EffectDef.DiscardThenDrawThatMany node, IRenderer renderer) =>
+        node.Selection == EffectDef.RedrawDiscard.AnyNumber ? Printed
+            : WholeHandRedrawPhrase.Render(node, renderer) ?? throw new InvalidOperationException("The redraw has no printed wording.");
 }
