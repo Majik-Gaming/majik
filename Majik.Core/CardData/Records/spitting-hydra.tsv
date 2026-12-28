@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spitting Hydra	hash	7099dbcc328f6c16	
+Spitting Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Hydra 0/0
+Spitting Hydra	1	family:own-entry-counters(;;;;four;+1/+1;it;)	This creature enters with four +1/+1 counters on it.
+Spitting Hydra	2	family:targeted-damage-activation(permanent;{1}{R}%2C Remove a +1/+1 counter from this creature: It deals 1 damage to target creature.)	{1}{R}, Remove a +1/+1 counter from this creature: It deals 1 damage to target creature.

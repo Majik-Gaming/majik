@@ -54,7 +54,13 @@ public sealed class EntersGainLifeLinesInAGameTests
             else
             {
                 host = EnchantmentHost(game, game.Bob, row);
-                game.AddMana(game.Alice, KeywordLines.Mana(row.ManaCost));
+                var mana = KeywordLines.Mana(row.ManaCost);
+                if (card.ManaCostValue.HasX)
+                {
+                    game.Script(game.Alice).QueueX(1);
+                    mana = mana.Replace("X", "1", StringComparison.Ordinal);
+                }
+                game.AddMana(game.Alice, mana);
                 (await game.CastAsync(game.Alice, card, host is null ? [] : [host])).Should().BeTrue();
             }
 
@@ -118,6 +124,10 @@ public sealed class EntersGainLifeLinesInAGameTests
             card = (Permanent)await game.EnterAsync(table.You, name);
         }
 
+        // CR 704.5f. A copied or uncast X creature can have toughness 0. Let it survive long enough for the test
+        // to make it leave in response to its trigger.
+        if (sourceLeaves && card is Creature && card.GetEffectiveToughness() == 0 && card.ManaCostValue.HasX)
+            game.Place(table.You, "Glorious Anthem");
         (card.Controller, card.Owner).Should().Be((table.You, variant == Variant.Copy ? table.You : table.Owner));
         await CheckGain(game, card, table.You, Amount(name), life, sourceLeaves);
         if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);

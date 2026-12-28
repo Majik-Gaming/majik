@@ -1,0 +1,5 @@
+card	line	proved by	text
+Putrid Pals	hash	0fc5487148a6220d	
+Putrid Pals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/G}{B/G} Creature — Human Ooze Mutant 3/3
+Putrid Pals	1	family:combat-keyword(deathtouch)	Deathtouch
+Putrid Pals	2	family:own-entry-counters(Disappear;;;;two;+1/+1;it; if a permanent left the battlefield under your control this turn)	Disappear — This creature enters with two +1/+1 counters on it if a permanent left the battlefield under your control this turn.

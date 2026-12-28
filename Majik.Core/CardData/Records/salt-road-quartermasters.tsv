@@ -1,0 +1,5 @@
+card	line	proved by	text
+Salt Road Quartermasters	hash	374c48a0c1e52cf0	
+Salt Road Quartermasters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Soldier 1/1
+Salt Road Quartermasters	1	family:own-entry-counters(;;;;two;+1/+1;it;)	This creature enters with two +1/+1 counters on it.
+Salt Road Quartermasters	2	family:put-counters-activation({2}{G}%2C Remove a +1/+1 counter from this creature;1;target creature)	{2}{G}, Remove a +1/+1 counter from this creature: Put a +1/+1 counter on target creature.

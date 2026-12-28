@@ -1,0 +1,6 @@
+card	line	proved by	text
+Primordial Hydra	hash	68902bb98a0a4582	
+Primordial Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{G} Creature — Hydra 0/0
+Primordial Hydra	1	family:own-entry-counters(;;;;X;+1/+1;it;)	This creature enters with X +1/+1 counters on it.
+Primordial Hydra	2	family:triggered(watched-event;At the beginning of your upkeep^ double the number of +1/+1 counters on ~.)	At the beginning of your upkeep, double the number of +1/+1 counters on this creature.
+Primordial Hydra	3	family:conditional-self-static(last;;trample;it has ten or more +1/+1 counters on it;)	This creature has trample as long as it has ten or more +1/+1 counters on it.

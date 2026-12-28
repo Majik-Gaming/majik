@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spike Worker	hash	b9bf882dc161cbc1	
+Spike Worker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spike 0/0
+Spike Worker	1	family:own-entry-counters(;;;;two;+1/+1;it;)	This creature enters with two +1/+1 counters on it.
+Spike Worker	2	family:put-counters-activation({2}%2C Remove a +1/+1 counter from this creature;1;target creature)	{2}, Remove a +1/+1 counter from this creature: Put a +1/+1 counter on target creature.

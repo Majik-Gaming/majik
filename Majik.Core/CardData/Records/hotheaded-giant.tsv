@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hotheaded Giant	hash	855995525ae148d9	
+Hotheaded Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Giant Warrior 4/4
+Hotheaded Giant	1	family:combat-keyword(haste)	Haste
+Hotheaded Giant	2	family:own-entry-counters(;;;;two;-1/-1;it; unless you've cast another red spell this turn)	This creature enters with two -1/-1 counters on it unless you've cast another red spell this turn.

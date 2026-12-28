@@ -1,0 +1,4 @@
+card	line	proved by	text
+Swaggering Corsair	hash	793d14ef493ba159	
+Swaggering Corsair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Pirate 2/2
+Swaggering Corsair	1	family:own-entry-counters(Raid;;;;a;+1/+1;it; if you attacked this turn)	Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.

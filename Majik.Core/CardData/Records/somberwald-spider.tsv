@@ -1,0 +1,5 @@
+card	line	proved by	text
+Somberwald Spider	hash	446215b1e705ad39	
+Somberwald Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spider 2/4
+Somberwald Spider	1	family:combat-keyword(reach)	Reach
+Somberwald Spider	2	family:own-entry-counters(Morbid;;;;two;+1/+1;it; if a creature died this turn)	Morbid — This creature enters with two +1/+1 counters on it if a creature died this turn.

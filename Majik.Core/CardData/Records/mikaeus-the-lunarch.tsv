@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mikaeus, the Lunarch	hash	0a614e824173a45d	
+Mikaeus, the Lunarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W} Legendary Creature — Human Cleric 0/0
+Mikaeus, the Lunarch	1	family:own-entry-counters(;;;;X;+1/+1;it;)	Mikaeus enters with X +1/+1 counters on it.
+Mikaeus, the Lunarch	2	family:put-counters-activation({T};1;this)	{T}: Put a +1/+1 counter on Mikaeus.
+Mikaeus, the Lunarch	3	family:put-counters-activation({T}%2C Remove a +1/+1 counter from Mikaeus;1;each other creature you control)	{T}, Remove a +1/+1 counter from Mikaeus: Put a +1/+1 counter on each other creature you control.

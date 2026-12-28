@@ -1,0 +1,5 @@
+card	line	proved by	text
+Golgari Raiders	hash	11267a38bcf86b59	
+Golgari Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Warrior 0/0
+Golgari Raiders	1	family:combat-keyword(haste)	Haste
+Golgari Raiders	2	family:own-entry-counters(Undergrowth;;;;a;+1/+1;it; for each creature card in your graveyard)	Undergrowth — This creature enters with a +1/+1 counter on it for each creature card in your graveyard.
