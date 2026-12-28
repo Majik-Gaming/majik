@@ -27,6 +27,7 @@ public static class TargetPolicy
     {
         if (GraveyardExileTargetPolicy.Pick(self, request) is { } graveyard) return graveyard;
         if (ShuffleTargetPolicy.Pick(ctx, self, request) is { } shuffler) return shuffler;
+        if (HandRedrawPolicy.Pick(ctx, request) is { } counted) return counted;
         if (request.CopyRetarget is { } copy)
             return SpellCopyPolicy.Choose(ctx, request) ?? PickNewTargets(ctx, self, request, copy, sink);
         var delayed = request.Effect is Majik.Core.Definitions.EffectDef.ExileThenReturn;

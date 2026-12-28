@@ -136,7 +136,11 @@ internal static class LegalActionEnumerator
                     when DrawRule.RefusesActivation(ctx, self, emptying):
                     continue;
                 case PriorityAction.ActivateLoyaltyAbility { Ability: var walker }
-                    when DrawRule.RefusesActivation(ctx, self, walker):
+                    when DrawRule.RefusesActivation(ctx, self, walker) || !HandRedrawPolicy.WorthActivating(walker, ctx):
+                    continue;
+                // Nor one that throws away a hand better than what it draws.
+                case PriorityAction.ActivateAbility { Ability: var redrawing }
+                    when !HandRedrawPolicy.WorthActivating(redrawing, ctx):
                     continue;
                 // Nor a return to hand that could only take back its own permanents for nothing.
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }

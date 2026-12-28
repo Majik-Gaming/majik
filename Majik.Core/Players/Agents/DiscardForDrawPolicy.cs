@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -33,20 +34,26 @@ public static class DiscardForDrawPolicy
 
     /// <summary>Whether a fixed redraw is worth giving up the hand. Only the bot's own hand, public resources
     /// and the library count are read.</summary>
-    public static bool ShouldRedraw(Player player, int count) => ShouldRedraw(player, count, leavingHand: null);
+    public static bool ShouldRedraw(Player player, int count) => RedrawGain(player, count, leavingHand: null) is > 0;
 
-    internal static bool ShouldRedraw(Player player, int count, ICard? leavingHand)
+    /// <summary>The useful cards a redraw of <paramref name="count"/> should bring beyond those the hand holds now without
+    /// <paramref name="leavingHand"/>; null when the player can't make the draws and the next draw step's.</summary>
+    internal static int? RedrawGain(Player player, int count, ICard? leavingHand)
     {
         // CR 704.5b — a card must be left for the next draw step.
-        if (count >= player.Zones.Library.Count) return false;
+        if (count >= player.Zones.Library.Count) return null;
+        // CR 121.2b, 121.3.
+        if (count > 0 && !Fx.MayChooseToDraw(player, count)) return null;
 
         var landsInPlay = player.Zones.Battlefield.GetCards().Count(IsLand);
         var hand = player.Zones.Hand.CardsView;
         var landsToKeep = Math.Min(hand.Count(card => card != leavingHand && IsLand(card)), Math.Max(0, LandsWanted - landsInPlay));
         var reachable = landsInPlay + Math.Min(landsToKeep, ReachAboveLands);
         var usableSpells = hand.Count(card => card != leavingHand && !IsLand(card) && ManaValue(card) <= reachable);
+        // One land short, a spell is worth waiting for: two of them are one card.
+        var nextSpells = hand.Count(card => card != leavingHand && !IsLand(card) && ManaValue(card) == reachable + 1);
         // A random hand should supply about half its size in immediately useful cards.
-        return landsToKeep + usableSpells < (count + 1L) / 2;
+        return (int)((count + 1L) / 2) - landsToKeep - usableSpells - nextSpells / 2;
     }
 
     private static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);

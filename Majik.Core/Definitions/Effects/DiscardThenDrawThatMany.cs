@@ -11,6 +11,9 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
+    /// <summary>The instruction in this that discards its controller's whole hand without asking; null when there is none.</summary>
+    internal virtual DiscardThenDrawThatMany? WholeHandRedraw() => null;
+
     public enum RedrawDiscard
     {
         AnyNumber,
@@ -28,6 +31,8 @@ public abstract partial record EffectDef
         StepJoin Join = StepJoin.CommaThen) : EffectDef
     {
         internal bool AsksToDiscardHand => Selection is RedrawDiscard.OptionalWholeHand or RedrawDiscard.OptionalWholeHandThen;
+
+        internal override DiscardThenDrawThatMany? WholeHandRedraw() => Selection == RedrawDiscard.WholeHand ? this : null;
 
         internal override BotIntent Intent => Selection == RedrawDiscard.AnyNumber
             ? BotIntent.CardAdvantage : BotIntent.Discard | BotIntent.Draw;
@@ -65,7 +70,9 @@ public abstract partial record EffectDef
                 var count = DrawCount?.Evaluate(context) ?? player.Zones.Hand.Count;
                 if (Selection == RedrawDiscard.OptionalWholeHandThen && count > 0 && !Fx.MayChooseToDraw(player, count))
                     return;
+                // CR 608.2h: a counted number is taken after the discard, which can change it.
                 var prompt = DrawCount is null ? "Discard your entire hand to draw that many cards?"
+                    : DrawCount is not QuantityDef.Fixed ? $"Discard your entire hand to draw cards? Their number is counted after you discard ({count} now)."
                     : count == 1 ? "Discard your entire hand to draw a card?"
                     : $"Discard your entire hand to draw {count} cards?";
                 var question = new YesNo(player, new DecisionContext(DecisionReason.May, prompt)

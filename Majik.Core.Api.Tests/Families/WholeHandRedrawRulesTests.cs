@@ -258,6 +258,103 @@ public sealed class WholeHandRedrawRulesTests
         Assert.Equal(ZoneType.Graveyard, held.Zone);
     }
 
+    // CR 603.3b, 700.4: a ship below its station number dies as well as one that is a creature. The second question is about
+    // the hand the first one drew.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TwoDestroyedTogetherAskOneAfterTheOther(bool fourSeats)
+    {
+        using var game = fourSeats ? new TestGame(carol: new(), dave: new()) : new TestGame();
+        var vessel = (Permanent)game.Place(game.Alice, Enterprise);
+        // The legend rule leaves no two ships of one name, so the other is a creature with the same line.
+        var creature = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Witness", "", 1, 1)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersOrDiesSelf("this creature"),
+                new EffectDef.DiscardThenDrawThatMany(EffectDef.RedrawDiscard.OptionalWholeHand))).Build(), game.Alice));
+        Assert.False(vessel.IsEffectivelyCreature());
+        var held = new[] { game.Place(game.Alice, "Mountain", ZoneType.Hand), game.Place(game.Alice, "Mountain", ZoneType.Hand) };
+        Stock(game, 8);
+        var hands = new List<ICard[]>();
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = _ =>
+        {
+            hands.Add([.. game.Alice.Zones.Hand.CardsView]);
+            return true;
+        };
+        var discards = game.Record<DiscardedEvent>();
+        var drawn = game.Record<CardDrawnEvent>();
+        var sweep = game.Place(game.Alice, "Akroma's Vengeance", ZoneType.Hand);
+        game.AddMana(game.Alice, "CCCCWW");
+
+        Assert.True(await game.CastAsync(game.Alice, sweep));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, vessel.Zone);
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        Assert.Equal(2, hands.Count);
+        Assert.Equal(held, hands[0]);
+        Assert.Equal(drawn.Take(2).Select(draw => draw.Card), hands[1]);
+        Assert.Equal(4, discards.Count);
+        Assert.Equal(4, drawn.Count);
+    }
+
+    // CR 608.2b, 800.4a: without its one target the spell does nothing at all, so the hand stays too.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheHandStaysWhenThePlayerCountedIsNoLegalTarget(bool leaves)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var held = game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        game.Place(game.Bob, "Island", ZoneType.Hand);
+        Stock(game, 4);
+        var spell = game.Place(game.Alice, "Borrowed Knowledge", ZoneType.Hand);
+        game.AddMana(game.Alice, "CCRW");
+        game.Script(game.Alice).QueueMode(0);
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        var drawn = game.Record<CardDrawnEvent>();
+        Assert.True(await game.CastAsync(game.Alice, spell));
+
+        var left = leaves ? game.Game.ConcedeWhenNextChecked(game.Bob) : Task.CompletedTask;
+        if (!leaves) game.Enter(game.Bob, "Leyline of Sanctity");
+        await game.ResolveAsync();
+        await left;
+
+        Assert.Equal(leaves, game.Bob.HasLost);
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.Equal(ZoneType.Hand, held.Zone);
+        Assert.Empty(drawn);
+    }
+
+    // CR 608.2c, 608.2h: the discard comes first and the number is counted then, so the question promises none.
+    [Fact]
+    public async Task ACountTheDiscardChangesIsNotPromisedInTheQuestion()
+    {
+        using var game = new TestGame();
+        var row = new CardEntity
+        {
+            Name = "Witness", TypeLine = "Creature",
+            OracleText = "When this creature enters, you may discard your hand. If you do, draw a card for each card in your graveyard.",
+        };
+        var frame = Assert.IsType<TriggeredAbilityDef>(
+            Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(row.OracleText, row, out _));
+        game.Place(game.Alice, "Mountain", ZoneType.Graveyard);
+        game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        game.Place(game.Alice, "Mountain", ZoneType.Hand);
+        Stock(game, 8);
+        var questions = new List<string>();
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = question => { questions.Add(question); return true; };
+        var drawn = game.Record<CardDrawnEvent>();
+
+        game.Enter(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Creature(row.Name, "", 1, 1).WithAbility(frame).Build(), game.Alice));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, drawn.Count);
+        var asked = Assert.Single(questions);
+        Assert.Contains("counted after you discard (1 now)", asked);
+        Assert.DoesNotContain("draw 1", asked);
+    }
+
     [Fact]
     public async Task ConcedingBeforeTheTriggerResolvesSkipsTheQuestion()
     {
