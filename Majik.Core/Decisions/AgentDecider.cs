@@ -179,10 +179,20 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             }
         }
         if (Agent is ICastJudgingAgent && decision is Decision prompt
-            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.ScoredChoices candidates } copy)
+            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.CopyChoices candidates } copy)
         {
             ct.ThrowIfCancellationRequested();
-            return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, candidates)));
+            var options = BotChoiceCircle.BeforeEntryCopy(copy, candidates);
+            if (!ReferenceEquals(options, candidates))
+            {
+                if (options.Count == 0) return As<TAnswer, ICard?>(Task.FromResult<ICard?>(null));
+                copy = copy with { Options = options };
+                if (candidates is not EntersAsCopyReplacement.ScoredChoices)
+                    return As<TAnswer, ICard?>(copy.Context.Entering is not null && Agent is IEntryDecisionAgent entryBot
+                        ? entryBot.DecideEntryAsync(copy, ct) : Route(copy, ct));
+            }
+            if (candidates is EntersAsCopyReplacement.ScoredChoices scored)
+                return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, scored)));
         }
         if (decision.Context.Entering is not null && Agent is IEntryDecisionAgent entry)
             return entry.DecideEntryAsync(decision, ct);

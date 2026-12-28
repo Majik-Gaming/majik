@@ -117,23 +117,29 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
             },
             _line.Except.CountedSize is not null || _card is Permanent { PrintedPowerToughness: { Toughness: > 0 } } body
                 && CurrentCharacteristics.HasType(body, CardType.Creature)
-                ? new ScoredChoices(candidates, (Permanent)_card, _line.Except) : candidates,
+                ? new ScoredChoices(candidates, (Permanent)_card, _line.Except) : new CopyChoices(candidates, (Permanent)_card),
             Optional: true)
         {
             // A seat that does not answer takes the first one rather than none.
             Suggested = candidates[0],
         };
 
-    // The bot needs the proposed size, but a person answers the same optional card prompt.
-    internal sealed class ScoredChoices(IReadOnlyList<ICard> cards, Permanent entrant, CopyExceptions exceptions) : IReadOnlyList<ICard>
+    // The bot can read the entrant; a person answers the same optional card prompt.
+    internal class CopyChoices(IReadOnlyList<ICard> cards, Permanent entrant) : IReadOnlyList<ICard>
     {
         public Permanent Entrant { get; } = entrant;
-        public CopyExceptions Exceptions { get; } = exceptions;
 
         public int Count => cards.Count;
         public ICard this[int index] => cards[index];
         public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    // For a copy with an exceptional size, the bot also needs the values that size reads.
+    internal sealed class ScoredChoices(IReadOnlyList<ICard> cards, Permanent entrant, CopyExceptions exceptions)
+        : CopyChoices(cards, entrant)
+    {
+        public CopyExceptions Exceptions { get; } = exceptions;
     }
 
     private ZoneMoveIntent Enter(ZoneMoveIntent intent, Permanent target, Permanent? source)
@@ -142,7 +148,7 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
 
         // CR 707.2, 707.9b — the entrant gets the source's copiable values and the printed
         // exceptions. A later copy takes those values independently of this effect's duration.
-        CopyEffects.RegisterCopy(
+        var copy = CopyEffects.RegisterCopy(
             _effects,
             target,
             source,
@@ -150,6 +156,7 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
             // The entering permanent (CR 707.9, 400.7).
             tracking: ObjectTracking.NextBattlefieldObject,
             except: _line.Except);
+        copy.Copy!.EntryCopyChoice = source.Ref.CardId;
 
         // Plumb the layer service into the card so P/T / type / subtype reads
         // consult the copied characteristics (CR 613).

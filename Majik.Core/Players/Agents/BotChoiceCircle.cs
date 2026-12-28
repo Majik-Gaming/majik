@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Zones;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -26,18 +28,28 @@ internal sealed class BotChoiceCircle(
     // The immutable chain contains identifiers and definition data. A fork can share it.
     internal static BotChoiceCircle? FromResolution(TriggeredAbility firing, GameEvent occurrence)
     {
-        if (firing.Controller.Game is not { } game
-            || game.Services.Stack.CurrentlyResolving is not TriggeredAbility cause)
+        if (firing.Controller.Game is not { } game || occurrence is CardMovedEvent { IsReversal: true })
             return null;
 
+        // Start tracking when a resolution moves a battlefield object, then keep the chain
+        // across its consequences (including a return ability with no choice of its own).
+        var move = occurrence as CardMovedEvent;
+        var previous = ParentOf(game, move is { LeavesBattlefield: true } or { ToZone: ZoneType.Battlefield });
+        if (move is not { FromZone: not ZoneType.Battlefield, ToZone: ZoneType.Battlefield, ArrivedCard: Permanent entrant }
+            || entrant.Controller is not { } controller
+            || entrant.ActiveEffects is not { HasRegisteredCopyEffect: true } effects
+            || Effects.CopyGifts.Latest(effects, entrant)?.Copy?.EntryCopyChoice is not { } copied)
+            return previous;
+        return new(game.Services.TurnState.ChoiceStep, entrant.Ref, controller.Id, Guid.Empty, null, [[copied]], previous);
+    }
+
+    private static BotChoiceCircle? ParentOf(Game.Game game, bool battlefieldMove)
+    {
+        if (game.Services.Stack.CurrentlyResolving is not TriggeredAbility cause) return null;
         var step = game.Services.TurnState.ChoiceStep;
         var previous = cause.Firing.ChoiceCircle;
         if (previous?._step != step) previous = null;
-        // Start tracking when a resolution moves a battlefield object, then keep the chain
-        // across its consequences (including a return ability with no choice of its own).
-        if (occurrence is CardMovedEvent { IsReversal: true }) return null;
-        if (previous is null && (occurrence is not CardMovedEvent move
-            || !move.LeavesBattlefield && move.ToZone != Zones.ZoneType.Battlefield)) return null;
+        if (!battlefieldMove && previous is null) return null;
 
         if (cause.SourceObject is not { } source || cause.IsStackCopy) return previous;
         var held = cause.HeldTargetsForChange.Slots;
@@ -63,7 +75,7 @@ internal sealed class BotChoiceCircle(
             || request.LegalCandidates.Count <= request.MinTargets)
             return request;
 
-        var slot = request.RequirementIndex;
+        var slot = question.AnnouncedSlot;
         List<object>? remaining = null;
         for (var i = 0; i < request.LegalCandidates.Count; i++)
         {
@@ -79,10 +91,44 @@ internal sealed class BotChoiceCircle(
             else remaining?.Add(candidate);
         }
 
-        return remaining is not null
-            && ChooseTargets.TogetherLegal(remaining, request.Description).Count >= request.MinTargets
+        if (remaining is null) return request;
+        // Keep enough of the old pool for requirements that need several targets together.
+        for (var i = 0; ChooseTargets.TogetherLegal(remaining, request.Description).Count < request.MinTargets
+            && i < request.LegalCandidates.Count; i++)
+        {
+            var candidate = request.LegalCandidates[i];
+            if (candidate is Card card && Repeated(firing, slot, card.Ref.CardId)) remaining.Add(candidate);
+        }
+        return remaining.Count < request.LegalCandidates.Count
             ? request.WithCandidates(remaining) with { CandidatesSynthesized = false }
             : request;
+    }
+
+    /// <summary>Rule 707.5. The copy selection is part of the same entry that may start another round.</summary>
+    internal static IReadOnlyList<ICard> BeforeEntryCopy(
+        ChooseOne<ICard> question, Effects.EntersAsCopyReplacement.CopyChoices candidates)
+    {
+        if (question.For.Game is not { } game
+            || game.Services.Stack.CurrentlyResolving is not TriggeredAbility { Firing.ChoiceCircle: { } history })
+            return candidates;
+        var source = candidates.Entrant.Ref;
+        var controller = question.For.Id;
+        var step = game.Services.TurnState.ChoiceStep;
+        List<ICard>? remaining = null;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var candidate = candidates[i];
+            if (candidate is Card card && Repeated(history, step, source, controller, Guid.Empty, null, 0, card.Ref.CardId))
+            {
+                if (remaining is null)
+                {
+                    remaining = new(candidates.Count - 1);
+                    for (var earlier = 0; earlier < i; earlier++) remaining.Add(candidates[earlier]);
+                }
+            }
+            else remaining?.Add(candidate);
+        }
+        return remaining is null ? candidates : remaining;
     }
 
     /// <summary>Rule 603.5. The targets of a “may” trigger are still announced. Decline at resolution if they repeat it.</summary>
@@ -106,11 +152,14 @@ internal sealed class BotChoiceCircle(
     {
         if (firing.SourceObject is not { } source || firing.IsStackCopy
             || firing.Controller.Game is not { } game) return false;
-        var step = game.Services.TurnState.ChoiceStep;
-        var controller = firing.Controller.Id;
-        var ability = firing.RegisteredOriginal.Id;
-        var frame = firing.Program?.FiringFrame;
-        for (var node = firing.Firing.ChoiceCircle; node is not null && node._step == step; node = node._previous)
+        return Repeated(firing.Firing.ChoiceCircle, game.Services.TurnState.ChoiceStep, source,
+            firing.Controller.Id, firing.RegisteredOriginal.Id, firing.Program?.FiringFrame, slot, target);
+    }
+
+    private static bool Repeated(BotChoiceCircle? history, int step, ObjectRef source, Guid controller,
+        Guid ability, Definitions.TriggeredAbilityDef? frame, int slot, Guid target)
+    {
+        for (var node = history; node is not null && node._step == step; node = node._previous)
         {
             if (node._source.CardId != source.CardId || node._source.Incarnation == source.Incarnation
                 || node._controller != controller
