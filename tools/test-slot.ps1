@@ -1635,6 +1635,42 @@ if ($dotnetTest -and $testInput -and -not @($rest -like '--blame-hang*')) {
         @('--blame-hang', '--blame-hang-timeout', "${hang}s", '--blame-hang-dump-type', 'mini') +
         @($passed | Select-Object -Skip $at)
 }
+
+# Runs a program, passing its stdout on line by line, so that the caller can read
+# it; its stderr stays where it is. Not a PowerShell pipeline: that ends only when
+# every process holding stdout is gone, so a build server or a child a test left
+# would keep the slot until the time limit (#5795).
+function Invoke-Observed([string] $Program, [string[]] $Arguments) {
+    $start = New-Object Diagnostics.ProcessStartInfo $Program
+    # Windows PowerShell 5.1 has no ArgumentList: quote as CommandLineToArgvW reads.
+    $start.Arguments = @($Arguments | ForEach-Object {
+        if ($_ -and $_ -notmatch '[\s"]') { $_ }
+        else { '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' }
+    }) -join ' '
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.WorkingDirectory = (Get-Location).ProviderPath
+    $process = [Diagnostics.Process]::Start($start)
+    $read = $process.StandardOutput.ReadLineAsync()
+    $ended = $null
+    $quiet = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        if ($read.Wait(100)) {
+            if ($null -eq $read.Result) { break }
+            $read.Result
+            $read = $process.StandardOutput.ReadLineAsync()
+            $quiet.Restart()
+        }
+        if (-not $process.HasExited) { continue }
+        # What the program wrote before it ended is here at once: the rest is from
+        # what it left behind, which Stop-RunLeftover ends.
+        if (-not $ended) { $ended = [Diagnostics.Stopwatch]::StartNew(); $quiet.Restart() }
+        if ($quiet.Elapsed.TotalSeconds -ge 2 -or $ended.Elapsed.TotalSeconds -ge 30) { break }
+    }
+    $process.WaitForExit()
+    $global:LASTEXITCODE = $process.ExitCode
+}
+
 $slot = $null
 $inJob = $false
 $code = 1
@@ -1745,8 +1781,36 @@ try {
     $ErrorActionPreference = 'Continue'
     $PSNativeCommandUseErrorActionPreference = $false
     $global:LASTEXITCODE = 0
-    $invoke = {
-        if ($command.CommandType -eq 'ExternalScript') {
+    try {
+        if ($aggregate) {
+            # VSTest's console summaries and the SDK terminal logger report
+            # totals in different formats, both in English here.
+            $language = $env:DOTNET_CLI_UI_LANGUAGE
+            $env:DOTNET_CLI_UI_LANGUAGE = 'en-US'
+            $matched = $false
+            $program = $command.Source
+            $words = $passed
+            if ($command.CommandType -eq 'ExternalScript') {
+                $program = (Get-Process -Id $PID).Path
+                $words = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $command.Source) + $passed
+            }
+            try {
+                Invoke-Observed $program $words | ForEach-Object {
+                    $line = $_ -replace '\x1b\[[0-9;]*m', ''
+                    if ($line -match '^\s*(?:(?:Passed!|Skipped!).*?Total:|Total tests:|Test summary: total:)\s*[1-9][0-9]*\b') {
+                        $matched = $true
+                    }
+                    $_
+                }
+            } finally {
+                $env:DOTNET_CLI_UI_LANGUAGE = $language
+            }
+            if ($global:LASTEXITCODE -eq 0 -and -not $matched) {
+                $selection = if ($testInput.Filter) { " for filter '$($testInput.Filter)'" }
+                [Console]::Error.WriteLine("test-slot: no tests ran in the solution$selection")
+                $global:LASTEXITCODE = 1
+            }
+        } elseif ($command.CommandType -eq 'ExternalScript') {
             # A child shell, so the script's -Name options bind as parameters.
             & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $command.Source @passed
         } elseif ($gitBash) {
@@ -1762,37 +1826,6 @@ try {
             & $gitBash -c 'set -f; IFS=; eval $MAJIK_TEST_SLOT_SH'
         } else {
             & $command.Source @passed
-        }
-    }
-    try {
-        if ($aggregate) {
-            # VSTest's console summaries and the SDK terminal logger report
-            # totals in different formats. Observe both without collecting the output.
-            $language = $env:DOTNET_CLI_UI_LANGUAGE
-            $sharedCompilation = $env:UseSharedCompilation
-            $env:DOTNET_CLI_UI_LANGUAGE = 'en-US'
-            # A compiler server can keep the stdout pipe open after dotnet exits.
-            $env:UseSharedCompilation = 'false'
-            $matched = $false
-            try {
-                & $invoke | ForEach-Object {
-                    $line = $_ -replace '\x1b\[[0-9;]*m', ''
-                    if ($line -match '^\s*(?:(?:Passed!|Skipped!).*?Total:|Total tests:|Test summary: total:)\s*[1-9][0-9]*\b') {
-                        $matched = $true
-                    }
-                    $_
-                }
-            } finally {
-                $env:DOTNET_CLI_UI_LANGUAGE = $language
-                $env:UseSharedCompilation = $sharedCompilation
-            }
-            if ($global:LASTEXITCODE -eq 0 -and -not $matched) {
-                $selection = if ($testInput.Filter) { " for filter '$($testInput.Filter)'" }
-                [Console]::Error.WriteLine("test-slot: no tests ran in the solution$selection")
-                $global:LASTEXITCODE = 1
-            }
-        } else {
-            & $invoke
         }
         $code = $global:LASTEXITCODE
         # Git Bash reports death by signal n as n * 256, which a calling Git

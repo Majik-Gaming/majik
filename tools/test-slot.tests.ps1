@@ -496,6 +496,13 @@ if ($given -contains 'RunConfiguration.TreatNoTestsAsError=true') { exit 1 }
 if ($given -contains 'FullyQualifiedName~OneMatch') {
     'Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1'
 }
+if ($given -contains 'FullyQualifiedName~Linger') {
+    # A build server or a test's own child: it holds this run's output open.
+    $child = New-Object Diagnostics.ProcessStartInfo (Get-Process -Id $PID).Path, '-NoProfile -Command Start-Sleep 90'
+    $child.UseShellExecute = $false
+    $null = [Diagnostics.Process]::Start($child)
+    'Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1'
+}
 if ($given -contains 'FullyQualifiedName~FailedRun') { exit 7 }
 exit 0
 '@
@@ -522,6 +529,15 @@ exit 0
             ($case[1] -ne 1 -or "$got".Contains("no tests ran in the solution for filter '$emptyFilter'"))) `
             "solution filter $($case[0]) exits $($case[1]): $LASTEXITCODE"
     }
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout 60s -- $emptyStub test $emptySolution `
+        --no-build '-m:1' --filter 'FullyQualifiedName~Linger'
+    Assert ($LASTEXITCODE -eq 0 -and $watch.Elapsed.TotalSeconds -lt 45) `
+        "a solution run does not wait for what it left behind: exit $LASTEXITCODE after $([int]$watch.Elapsed.TotalSeconds) s"
+    $odd = 'a b "c" d\'
+    $got = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $emptyStub test $emptySolution `
+        '-m:1' --filter 'FullyQualifiedName~OneMatch' --logger $odd
+    Assert ($LASTEXITCODE -eq 0 -and $got -ccontains "arg<$odd>") "a solution run keeps each argument as typed: $got"
     if (Test-Path $gitBash) {
         $got = & $gitBash $bashWrapper -- ($emptyStub.Replace('\', '/')) test P.csproj --no-build --filter "$emptyFilter"
         Assert ($LASTEXITCODE -eq 1 -and "$got".Contains($emptyFilter) -and $got[-1] -eq "arg<$emptySetting>") `
