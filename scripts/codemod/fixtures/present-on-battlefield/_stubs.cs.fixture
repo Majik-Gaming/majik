@@ -2,6 +2,11 @@ namespace Majik.Core.Zones
 {
     public enum ZoneType { None, Battlefield, Stack }
     public record Zone(ZoneType Type);
+    public interface IZone
+    {
+        bool RemoveCard(Majik.Core.Cards.ICard card);
+        void AddCard(Majik.Core.Cards.ICard card);
+    }
 }
 namespace Majik.Core.Cards
 {

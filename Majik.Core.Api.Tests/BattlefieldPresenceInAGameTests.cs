@@ -4,7 +4,9 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -212,6 +214,27 @@ public sealed class BattlefieldPresenceInAGameTests
         Assert.Equal(ZoneType.Battlefield, bear.Zone);
     }
 
+
+    // CR 614.12, 702.26d. The chosen name belongs to the object. A control effect that ends while the Needle is
+    // away registers its ability anew for its owner.
+    [Fact]
+    public async Task PithingNeedleKeepsItsNameThroughAControlChangeWhileItIsAway()
+    {
+        using var game = new TestGame();
+        game.Script(game.Alice).QueueCardName("Expedition Map");
+        var needle = (Permanent)await game.EnterAsync(game.Alice, "Pithing Needle");
+        Assert.True(ActivatedAbilityRestrictions.IsNameRestricted("Expedition Map"));
+        var effects = game.Services.Effects;
+        effects.Register(ControlEffects.GainUntilEndOfTurn(needle, game.Bob));
+        Assert.Same(game.Bob, needle.Controller);
+
+        needle.SetPhasedStatus(new(game.Bob.Id));
+        effects.ExpireEndOfTurn();
+        needle.SetPhasedStatus(null);
+
+        Assert.Same(game.Alice, needle.Controller);
+        Assert.True(ActivatedAbilityRestrictions.IsNameRestricted("Expedition Map"));
+    }
 
     private static void PhaseOutAsTheTriggerIsStacked(TestGame game, Permanent source) =>
         game.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>

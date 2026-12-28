@@ -33,6 +33,9 @@ internal static class RetainedZoneQuestions
         if (receiverSymbol is ILocalSymbol or IParameterSymbol && FollowsSacrifice(file, site, receiverSymbol))
             return "post-sacrifice check records whether the object physically left";
 
+        if (receiverSymbol is not null && TakesOutOfTheBattlefieldList(file, site, receiverSymbol))
+            return "zone membership for removal from a physical container";
+
         // In these readers the source's zone records identity, history or state that may
         // change while it is away. Match the declaring member, independent of file placement.
         return (type?.ToDisplayString(), method) switch
@@ -41,19 +44,23 @@ internal static class RetainedZoneQuestions
             ("Majik.Core.Cards.Permanent", "IsFlipped" or "HasLeftTheBattlefield" or "AttachAura" or "SetPhasedStatus" or "MarkFaceDown" or "ClearFaceDownState" or "GetEffectiveLoyalty") =>
                 "physical state or attachment retained across phasing",
             ("Majik.Core.Cards.TrackedObject", _) => "tracked object identity survives phasing",
-            ("Majik.Core.Cards.BattlefieldRegistrations", _) => "registration lifetime survives phasing",
+            ("Majik.Core.Cards.BattlefieldRegistrations", _) or
+                ("Majik.Core.CardData.KeywordBinder", "BindNumbered" or "BindProwess") or
+                ("Majik.Core.CardData.SagaBinder", "Bind") => "registration lifetime survives phasing",
             ("Majik.Core.Cards.SeatCardView", _) => "public view of retained state",
             ("Majik.Core.Cards.CardNames", "Current") or
                 ("Majik.Core.Cards.Creature", "GetPower" or "GetToughness") or
                 ("Majik.Core.Mana.ManaUnit", "IsTreasureSource") or ("Majik.Core.Abilities.TapFacts", _) =>
                 "characteristic, damage or mana read needs the last known view when absent",
             ("Majik.Core.Definitions.SelectedFaces", "PhysicalSelection" or "CopyOn") or
-                ("Majik.Core.Effects.CreatureTypes", "ChosenFor") =>
+                ("Majik.Core.Effects.CreatureTypes", "ChosenFor") or
+                ("Majik.Core.CardData.CardNameChoice", "ChosenFor") or
+                ("Majik.Core.CardData.MDFCs.MdfcState", "RequireOutsideBattlefield") =>
                 "physical face, copiable values or choice retained from entry",
             ("Majik.Core.Tokens.TokenFactory.PreparedCopy", "Dispose") or
                 ("Majik.Core.Primitives.ReturnTransformed", "ReturnAsync" or "ExileThenReturnAsync") =>
                 "entry bookkeeping tests where the object actually ended up",
-            ("Majik.Core.Primitives.Fx", "BounceToHand") => "zone membership for removal from a physical container",
+            ("Majik.Core.CardData.OracleSpellBinder", "MoveToGraveyard") => "zone membership for removal from a physical container",
             ("Majik.Core.Zones.Zone", _) => "zone container identity",
             ("Majik.Core.Services.ZoneService", _) => "zone transfer, entry identity or rollback",
             ("Majik.Core.Services.EntryBatch", _) => "entry record and retained state",
@@ -77,6 +84,8 @@ internal static class RetainedZoneQuestions
             ("Majik.Core.CardData.Factories.IndomitableCreativityFactory", "ResolveAsync")
                 when receiverSymbol is IFieldSymbol { ContainingType.IsTupleType: true, Name: "Permanent" } =>
                 "post-destruction filter records which objects physically left",
+            ("Majik.Core.Definitions.EffectDef.IfYouDo", "Resolve") when site is BinaryExpressionSyntax =>
+                "post-action check records whether the object physically left",
             ("Majik.Core.Definitions.ConditionDef.SourceWasKicked", "WasKicked") =>
                 "conditional read needs the last known object",
             ("Majik.Core.Stack.Stack", "NameSourceObject") => "stack entry records source identity",
@@ -114,6 +123,18 @@ internal static class RetainedZoneQuestions
                 return true;
         }
         return false;
+    }
+
+    // CR 702.26d. The battlefield's list holds a phased-out permanent too, so the question before a
+    // removal is which list the card is in.
+    private static bool TakesOutOfTheBattlefieldList(FileContext file, SyntaxNode site, ISymbol receiver)
+    {
+        if (site.Parent is not IfStatementSyntax guard || guard.Condition != site) return false;
+        var statement = guard.Statement is BlockSyntax { Statements: [var first, ..] } ? first : guard.Statement;
+        return statement is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax call }
+            && file.Model.GetOperation(call) is IInvocationOperation { TargetMethod.Name: "RemoveCard" } removal
+            && removal.Arguments is [{ Syntax: ArgumentSyntax removed }]
+            && SymbolEqualityComparer.Default.Equals(file.Model.GetSymbolInfo(removed.Expression).Symbol, receiver);
     }
 
     private static bool EndsWhenInactive(INamedTypeSymbol? type)

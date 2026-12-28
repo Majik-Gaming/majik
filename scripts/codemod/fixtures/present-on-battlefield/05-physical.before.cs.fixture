@@ -1,0 +1,81 @@
+using Majik.Core.Cards;
+using Majik.Core.Zones;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+static class Mover
+{
+    static void Exile(ICard card, ICard other, IZone battlefield, IZone exile)
+    {
+        if (card.Zone == ZoneType.Battlefield) battlefield.RemoveCard(card);
+        if (card.Zone == ZoneType.Battlefield) { battlefield.RemoveCard(card); }
+        if (other.Zone == ZoneType.Battlefield) battlefield.RemoveCard(card);
+        if (card.Zone != ZoneType.Battlefield) return;
+        battlefield.RemoveCard(card);
+        exile.AddCard(card);
+    }
+}
+
+namespace Majik.Core.CardData
+{
+    static class CardNameChoice
+    {
+        static bool ChosenFor(ICard card) => card is Card { Zone: ZoneType.Battlefield };
+        static bool Other(ICard card) => card is Card { Zone: ZoneType.Battlefield };
+    }
+
+    static class KeywordBinder
+    {
+        static bool BindProwess(Permanent bearer) => bearer.Zone == ZoneType.Battlefield;
+    }
+
+    static class SagaBinder
+    {
+        static bool Bind(Permanent saga) => saga.Zone == ZoneType.Battlefield;
+        static bool Handler(Permanent saga) => saga.Zone == ZoneType.Battlefield;
+    }
+
+    static class OracleSpellBinder
+    {
+        static bool MoveToGraveyard(ICard card) => card.Zone == ZoneType.Battlefield;
+        static bool MoveToGraveyardAsync(ICard card) => card.Zone == ZoneType.Battlefield;
+    }
+}
+
+namespace Majik.Core.CardData.MDFCs
+{
+    sealed class MdfcState(Permanent? attached)
+    {
+        bool RequireOutsideBattlefield() => attached is { Zone: ZoneType.Battlefield };
+    }
+}
+
+namespace Majik.Core.CardData.Factories
+{
+    static class IndomitableCreativityFactory
+    {
+        static async Task ResolveAsync(List<(Permanent Permanent, object Player)> chosen, Permanent target)
+        {
+            if (target.Zone != ZoneType.Battlefield) return;
+            await Task.Yield();
+            chosen.RemoveAll(c => c.Permanent.Zone == ZoneType.Battlefield);
+        }
+    }
+}
+
+namespace Majik.Core.Definitions
+{
+    abstract record EffectDef
+    {
+        public sealed record IfYouDo(Permanent Source) : EffectDef
+        {
+            async Task Resolve()
+            {
+                if (Source is not Permanent { Zone: ZoneType.Battlefield } source) return;
+                await Task.Yield();
+                if (source.Zone == ZoneType.Battlefield && !source.IsToken) return;
+            }
+        }
+    }
+}
