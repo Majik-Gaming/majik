@@ -46,29 +46,34 @@ internal static class ExileLinkage
 
     internal static string? Problem(CardEntity card, IReadOnlyList<GeneratedLine> lines)
     {
-        if (!lines.SelectMany(line => line.Abilities).Any(Records))
+        if (!lines.SelectMany(line => line.Abilities).Any(ability => RecordedExiles(ability) > 0))
             return "a line reads the exiled card, and no line of it records one";
 
-        // CR 607.2a. Refuse partial linkage. The printed instruction is a conservative check for
-        // writers whose effect records do not yet support linkage, not a source of effect semantics.
+        // CR 607.2a–b: a reading line means every card its face exiles. A printed exile that no effect records is refused:
+        // another sentence of a recording line, a cost, a replacement. The words only refuse; they say nothing about effects.
         foreach (var printed in PrintedLines.Of(card))
         {
-            if (printed.Number == 0) continue;
-            var line = lines.FirstOrDefault(line => line.Line == printed.Number);
-            if (line is null || line.Abilities.Any(Records)
-                || !line.Abilities.Any(ability => ability is ActivatedAbilityDef or TriggeredAbilityDef)) continue;
-
-            var words = LineText.Bare(printed.Text).AsSpan();
-            var start = line.Abilities.Any(ability => ability is ActivatedAbilityDef)
-                ? words.IndexOf(':') + 1 : words.IndexOf(',') + 1;
-            words = words[start..];
-            if (words.Contains(" exile ", StringComparison.OrdinalIgnoreCase)
-                || words.Contains(" exiles ", StringComparison.OrdinalIgnoreCase))
+            if (printed.Number == 0 || lines.FirstOrDefault(line => line.Line == printed.Number) is not { } line) continue;
+            if (PrintedExiles(LineText.Bare(printed.Text)) > line.Abilities.Sum(RecordedExiles))
                 return $"line {printed.Number} can exile cards without recording them for its linked ability";
         }
         return null;
     }
 
-    private static bool Records(AbilityDef ability) => ability is AbilityDef.Keyword { Name: Hideaway.Keyword }
-        or TriggeredAbilityDef { Effect.RecordsExile: true } or ActivatedAbilityDef { Effect.RecordsExile: true };
+    private static int PrintedExiles(string text) =>
+        text.Split(NotLetters, StringSplitOptions.RemoveEmptyEntries).Count(static word =>
+            word.Equals("exile", StringComparison.OrdinalIgnoreCase) || word.Equals("exiles", StringComparison.OrdinalIgnoreCase));
+
+    private static readonly char[] NotLetters = [' ', ',', '.', ':', ';', '"', '\n', '—'];
+
+    private static int RecordedExiles(AbilityDef ability) => ability switch
+    {
+        AbilityDef.Keyword { Name: Hideaway.Keyword } => 1,
+        TriggeredAbilityDef trigger => RecordedExiles(trigger.Effect),
+        ActivatedAbilityDef activation => RecordedExiles(activation.Effect),
+        _ => 0,
+    };
+
+    private static int RecordedExiles(EffectDef effect) =>
+        effect is EffectDef.Sequence sequence ? sequence.Steps.Sum(RecordedExiles) : effect.RecordsExile ? 1 : 0;
 }
