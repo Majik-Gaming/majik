@@ -16,7 +16,6 @@ public sealed partial class WatchedEntryOrAttackInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Janice, 0)]
     [Validates(Janice, 1)]
     public async Task ItsOwnCommanderEntryPutsTheCounterBeforeRevealingAndPuttingTheFirstLand(int seats)
     {
