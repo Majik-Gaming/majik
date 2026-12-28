@@ -35,41 +35,19 @@ public class Permanent : Card
 
     internal ObjectSnapshot? PhaseOutSnapshot => ExistingPermanentState?.PhaseOutSnapshot;
 
-    // CR 702.26b,d,f. A status change invalidates rules presence without changing identity.
-    // The group operation will capture its members before committing any of them.
-    internal void SetPhasedStatus(PhasedStatus? status)
+    internal IReadOnlyList<TrackedObject> PhasedCompanions => ExistingPermanentState?.PhasedCompanions ?? [];
+
+    // A fixture may arrange a single status. Production transitions use PhaseGroups.Apply.
+    internal void SetPhasedStatus(PhasedStatus? status) => PhaseGroups.SetFixtureStatus(this, status);
+
+    // CR 702.26b-d. The group operation writes presence before it runs durations or announces the event.
+    internal void CommitPhasedStatus(PhasedStatus? status, ObjectSnapshot? snapshot, IReadOnlyList<TrackedObject>? group)
     {
-        if (Zone != ZoneType.Battlefield || HeldBy is not Zone { Type: ZoneType.Battlefield } held)
+        if (HeldBy is not Zone { Type: ZoneType.Battlefield } held)
             throw new InvalidOperationException("Only a permanent held on the battlefield can change phased status.");
-        var before = Phasing;
-        if (before == status) return;
-        var snapshot = status is null ? null : PhaseOutSnapshot ?? CapturePhaseOut();
-        var changedPresence = before.HasValue != status.HasValue;
-        var services = changedPresence ? (Controller ?? Owner)?.Game?.Services : null;
-        PermanentPhasedOutEvent? departure = null;
-        if (changedPresence && status.HasValue && services is not null)
-        {
-            departure = new PermanentPhasedOutEvent(this);
-            services.Triggers.MatchPhaseOut(departure);
-        }
-        // CR 506.4, 702.26b. While it is away every combat read leaves it out, as it does a permanent that left the
-        // battlefield, and its record still tells a pending ability what it was attacking (CR 608.2h). The same object
-        // comes back, so its record ends here: it is neither attacking, blocking nor attacked.
-        if (changedPresence && status is null) Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
-        State.SetPhasing(status, snapshot);
-        if (!changedPresence) return;
-        held.PhasedStatusChanged(status.HasValue);
-        services?.Triggers.CreatureEntrySuppressorPhased(this, present: !status.HasValue);
-        if (ActiveEffects is { } effects)
-        {
-            effects.BumpGeneration();
-            effects.EndFailedDurations();
-        }
-        if (services is not null)
-        {
-            if (departure is not null) services.EventBus.Publish(departure);
-            else services.EventBus.Publish(new PermanentPhasedInEvent(this));
-        }
+        var changedPresence = IsPhasedOut != status.HasValue;
+        State.SetPhasing(status, snapshot, group);
+        if (changedPresence) held.PhasedStatusChanged(status.HasValue);
     }
 
     /// <summary>CR 110.5, 710.4. The status belongs to this battlefield object.</summary>
@@ -531,6 +509,17 @@ public class Permanent : Card
 
     internal Permanent? RetainedAttachedTo => State.RetainedEnchanted as Permanent;
 
+    // CR 702.26b,d,i, 400.7. A permanent phases in unattached if its host has left or is itself still phased out:
+    // that host is treated as though it isn't on the battlefield. Nothing announces it (CR 702.26j).
+    internal void ForgetAbsentAttachmentHost()
+    {
+        if (ExistingPermanentState is not { } state
+            || state is not ({ Host.IsGone: true } or { Host.Current: Permanent { IsPhasedOut: true } } or { PlayerHost.HasLost: true })) return;
+        RetainedAttachedTo?.State.ForgetAttachment(this);
+        state.Host = null;
+        state.PlayerHost = null;
+    }
+
     internal void AttachAura(object host)
     {
         if (host is Permanent { Zone: ZoneType.Battlefield } bearer)
@@ -674,6 +663,7 @@ public class Permanent : Card
         State.EnchantOnly = sp.State.EnchantOnly?.CopyFor(c => (Card)cards[c.InstanceId]);
         State.PlayerHost = sp.State.PlayerHost is { } seat ? players[seat] : null;
         State.RelinkPastControllers(sp.State, players);
+        State.RelinkPhasedCompanions(cards);
         if (sp.State.RetainedEnchanted is Card host && cards.TryGetValue(host.InstanceId, out var clonedHost))
         {
             State.Host = TrackedObject.Of(clonedHost);
@@ -770,8 +760,8 @@ public class Permanent : Card
         // CR 302.6 — its new controller has not controlled it continuously
         // since their most recent turn began.
         HasSummoningSickness = true;
-        // CR 506.4 — a permanent whose controller changes is removed from combat.
-        Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
+        // CR 506.4, 608.2h. An absent permanent keeps its old combat record until it returns.
+        if (!IsPhasedOut) Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
     }
 
     /// <summary>

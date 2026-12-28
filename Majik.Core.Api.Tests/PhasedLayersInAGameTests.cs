@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
@@ -155,14 +156,14 @@ public sealed class PhasedLayersInAGameTests
         game.Services.Effects.Register(grant);
         var ability = Assert.Single(grant.GrantedTo(bear));
 
-        bear.SetPhasedStatus(new(game.Alice.Id));
+        // CR 702.26g. The Equipment goes and comes back along with its bearer.
+        PhaseGroups.Apply([bear], []);
+        Assert.True(gear.IsPhasedOut);
         Assert.False(grant.IsLive());
-        gear.SetPhasedStatus(new(game.Alice.Id, bear.Ref));
         game.Services.Effects.Prune();
         Assert.Same(ability, Assert.Single(grant.GrantedTo(bear)));
 
-        gear.SetPhasedStatus(null);
-        bear.SetPhasedStatus(null);
+        PhaseGroups.Apply([], [bear]);
         Assert.Same(ability, Assert.Single(grant.GrantedTo(bear)));
         Assert.Contains(ability, bear.Abilities);
     }

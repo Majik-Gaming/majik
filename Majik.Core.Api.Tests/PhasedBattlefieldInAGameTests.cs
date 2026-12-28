@@ -349,8 +349,7 @@ public sealed class PhasedBattlefieldInAGameTests
             facade.EventBus.Subscribe<PhaseStateChangedEvent>(e =>
             {
                 if (e.CurrentState != PhaseStateType.PreCombatMain || host.IsPhasedOut) return;
-                host.SetPhasedStatus(new(facade.Alice.Id));
-                gear.SetPhasedStatus(new(facade.Alice.Id, host.Ref));
+                PhaseGroups.Apply([host], []);
             });
             return facade;
         }
@@ -382,6 +381,10 @@ public sealed class PhasedBattlefieldInAGameTests
         Assert.Null(copy.Game.TryGet(root.Ref));
         Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
             StateFingerprint.Of(copy.Seats, copy.LiveStack, copy.Triggers.PendingCount));
+        PhaseGroups.Apply([], [copiedRoot]);
+        Assert.Same(copiedRoot, copiedGear.AttachedTo);
+        Assert.True(root.IsPhasedOut);
+        Assert.True(gear.IsPhasedOut);
         cancellation.Cancel();
     }
 }
