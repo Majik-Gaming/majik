@@ -47,6 +47,7 @@ public static class RequiredTargetsPolicy
         if (TriggerDef.SelfCycles.RequiredBy(ability) is { } cycled)
             return Worth(cycled.Effect, cycled.Targets.Count, slot => cycled.Targets[slot], atLeast: 2,
                 new TargetChooser(ctx.Self, (ICard)ability.Source), ctx);
+        if (PairedDrawPolicy.Worth(ability, ctx) is { } pairedDraw) return pairedDraw;
         if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } worth) return worth;
         return ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
             || ability.Costs.OfType<ISacrificeChoiceCost>().Any()
@@ -83,10 +84,11 @@ public static class RequiredTargetsPolicy
         effect is EffectDef.Sequence && ChangeTo(effect, slot) is { LeavesTapped: true }
         && EffectDef.DivideDamage.In(effect) is not null;
 
-    /// <summary>Choose for one announced opponent seat from its visible, legal pool (CR 601.2c).
-    /// A single pass compares worthwhile permanents, including the target a copy can retain.</summary>
+    /// <summary>Choose a player for a paired draw or group tap, or a permanent for an announced opponent seat
+    /// (CR 601.2c). These choices use the visible, legal pool.</summary>
     public static IReadOnlyList<object>? ChooseForOpponent(GameContext game, TargetRequest request)
     {
+        if (PairedDrawPolicy.Pick(game, request) is { } drawer) return drawer;
         if (GroupTapPolicy.ChooseTarget(game, request) is { } group) return group;
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
