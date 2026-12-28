@@ -69,6 +69,26 @@ public sealed class TapGroupBotInAGameTests
         Assert.All(bears, bear => Assert.True(bear.IsTapped));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsTapOnlyTheActiveOpponentsAttackersWithTheTargetedAbility(bool clientBot)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        game.Place(game.Alice, "Dawnglare Invoker");
+        var inactive = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var attacking = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        inactive.ClearSummoningSickness();
+        attacking.ClearSummoningSickness();
+        game.SetTurn(game.Carol, StepStateType.BeginningOfCombat);
+        game.AddMana(game.Alice, "8");
+        game.SetAgent(game.Alice, Bot(game, clientBot));
+        await game.ResolveAsync();
+
+        Assert.True(attacking.IsTapped);
+        Assert.False(inactive.IsTapped);
+    }
+
     private static IPlayerAgent Bot(TestGame game, bool clientBot) => clientBot
         ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1))
         : new HeuristicBotAgent();

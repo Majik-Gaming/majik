@@ -45,6 +45,7 @@ public sealed class CrypticCommandInAGameTests
         if (modes.Contains(0)) targets.Add(waiting);
         if (modes.Contains(1)) targets.Add(bounced);
         var order = new List<int>();
+        game.Services.EventBus.Subscribe<SpellCounteredEvent>(_ => order.Add(0));
         game.Services.EventBus.Subscribe<CardDrawnEvent>(e => { if (e.Card == draw) order.Add(3); });
         game.Services.EventBus.Subscribe<PermanentTappedEvent>(e => { if (e.Permanent == opponents[0]) order.Add(2); });
         game.Services.EventBus.Subscribe<CardMovedEvent>(e => { if (e.Card == bounced && e.ToZone == ZoneType.Hand) order.Add(1); });
@@ -60,7 +61,26 @@ public sealed class CrypticCommandInAGameTests
         mine.IsTapped.Should().BeFalse();
         foreach (var opponent in opponents) opponent.IsTapped.Should().Be(modes.Contains(2));
         draw.Zone.Should().Be(modes.Contains(3) ? ZoneType.Hand : ZoneType.Library);
-        order.Should().Equal(modes.Where(mode => mode != 0).Order());
+        order.Should().Equal(modes.Order());
+    }
+
+    [Fact]
+    [ExpectsContainedFault]
+    public async Task TheTwoAnnouncedModesMustBeDifferent()
+    {
+        using var game = new TestGame();
+        var refused = new List<string>();
+        game.Services.Decisions.Refused += answer => refused.Add(answer.ToString());
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        var command = PlaceCommand(game);
+        game.AddMana(game.Alice, "1UUU");
+        game.Script(game.Alice).QueueModes(2, 2);
+        game.Script(game.Alice).QueueModes(2, 3);
+        Assert.True(await game.CastAsync(game.Alice, command, bear));
+
+        Assert.Contains("chosen twice", Assert.Single(refused));
+        var modes = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top).Program!.Modes;
+        Assert.Equal(2, modes.Distinct().Count());
     }
 
     [Fact]

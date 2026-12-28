@@ -49,6 +49,31 @@ public sealed class CrypticCommandReplayTests
         }
     }
 
+    [Fact]
+    public async Task AConcedingCasterDoesNotFinishAnnouncingTheModes()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var game = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = game.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
+        var prompt = await Next(prompts);
+        while (prompt.ModeOptions is not { Count: > 0 })
+        {
+            var command = CastFromHand(game, prompt) ?? SnapshotReplayTests.NextCommand(game, prompt);
+            await game.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            prompt = await Next(prompts);
+        }
+
+        Assert.Equal(game.Alice.Id, prompt.PlayerId);
+        await game.ConcedeAsync(game.Alice.Id).WaitAsync(HangGuard.Bound);
+
+        Assert.True(game.Alice.HasLost);
+        Assert.True(game.LiveStack.IsEmpty);
+        Assert.All(game.Seats.Skip(1), opponent =>
+            Assert.False(Assert.IsAssignableFrom<Permanent>(opponent.Zones.Battlefield.CardsView.Single(p => p.Name == Creature)).IsTapped));
+    }
+
     private static GameFacade Position()
     {
         var alice = new Seat(Hand: [Spell], Battlefield: ["Island", "Island", "Island", "Island", Creature]);
@@ -83,9 +108,8 @@ public sealed class CrypticCommandReplayTests
             }
             else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
                 command = new ChooseManaCommand([]);
-            else if (prompt.PlayerId == game.Alice.Id && game.LiveStack.IsEmpty && prompt.LegalActions?.CastOptions is { } options
-                && options.FirstOrDefault(option => game.Alice.Zones.Hand.CardsView.Any(card => card.InstanceId == option.CardInstanceId)) is { } cast)
-                command = new CastSpellCommand(cast.CardInstanceId, [], null, null, cast.Id);
+            else if (CastFromHand(game, prompt) is { } cast)
+                command = cast;
             else
             {
                 if (!game.LiveStack.IsEmpty && prompt.PlayerId == game.Alice.Id) snapshot("stack");
@@ -101,6 +125,11 @@ public sealed class CrypticCommandReplayTests
         Assert.Equal(3, taps.Count);
         return (StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true), [.. taps]);
     }
+
+    private static CastSpellCommand? CastFromHand(GameFacade game, PromptDto prompt) =>
+        prompt.PlayerId == game.Alice.Id && game.LiveStack.IsEmpty && prompt.LegalActions?.CastOptions is { } options
+        && options.FirstOrDefault(option => game.Alice.Zones.Hand.CardsView.Any(card => card.InstanceId == option.CardInstanceId)) is { } cast
+            ? new CastSpellCommand(cast.CardInstanceId, [], null, null, cast.Id) : null;
 
     private static Task<PromptDto> Next(Channel<PromptDto> prompts) =>
         prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
