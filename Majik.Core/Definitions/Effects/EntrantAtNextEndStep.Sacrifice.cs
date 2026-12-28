@@ -13,7 +13,7 @@ public abstract partial record EntrantAtNextEndStep
     /// (CR 513.2, 603.7c–e, 701.21a).</summary>
     public sealed record Sacrifice(SacrificeSubject Subject) : EntrantAtNextEndStep
     {
-            internal const string It = ". Sacrifice it" + TokenFate.NextEndStep;
+        internal const string It = ". Sacrifice it" + TokenFate.NextEndStep;
         internal const string ThatCreature = ". Sacrifice that creature" + TokenFate.NextEndStep;
         internal const string TheCreature = ". Sacrifice the creature" + TokenFate.NextEndStep;
         internal const string ThatArtifact = ". Sacrifice that artifact" + TokenFate.NextEndStep;

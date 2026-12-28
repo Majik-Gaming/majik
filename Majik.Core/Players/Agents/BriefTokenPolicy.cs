@@ -10,7 +10,7 @@ using Majik.Core.StateMachine;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Both bots value a temporary token by the combat it can still serve before its delayed instruction.</summary>
-internal static class BriefTokenPolicy
+public static class BriefTokenPolicy
 {
     internal static bool Judges(EffectDef? effect) => effect is EffectDef.CreateCreatureTokens { Fate: not null };
 
@@ -30,7 +30,7 @@ internal static class BriefTokenPolicy
             StepStateType.DeclareAttackers => CombatStatus.Of(game.Self) is { } combat
                 && CombatStatus.AttackingCreatures(game.Self).Any(attacker => combat.DefendingPlayerOf(attacker) == game.Self),
             // Only the active player comes before the bot: the next turn is its own.
-            StepStateType.End => ApnapOrdering.Players(game).TakeWhile(player => player != game.Self).Count() == 1,
+            StepStateType.End => !tokens.Keywords.Contains("Defender") && ApnapOrdering.Players(game).TakeWhile(player => player != game.Self).Count() == 1,
             _ => false,
         };
     }
@@ -48,13 +48,38 @@ internal static class BriefTokenPolicy
             ? FiringWorth(tokens, context.Controller, tokens.Count.Evaluate(context), tokens.Power, tokens.Toughness)
             : null;
 
-    internal static bool MustSacrifice(Permanent permanent, Player controller) =>
-        permanent.IsToken && permanent.IsPresentOnBattlefield && controller.Game is { } game
-        && game.Services.Triggers.AnyDelayed((permanent, controller),
-            static (delayed, state) => Sacrifices(delayed, state.permanent, state.controller));
+    /// <summary>Whether a delayed ability takes this token away before the turn ends (CR 511.2, 513.2): it neither blocks for
+    /// its controller in the next turn nor is a loss to them in this one.</summary>
+    public static bool LeavesThisTurn(Permanent permanent) =>
+        permanent.IsToken && permanent.IsPresentOnBattlefield && permanent.Controller is { Game: { } game }
+        && game.Services.Triggers.AnyDelayed((permanent, game), static (delayed, state, triggered) =>
+            Takes(delayed, state.permanent) && (triggered || IsDueThisTurn(delayed, state.game)));
 
-    internal static bool Sacrifices(DelayedTriggeredAbility delayed, Permanent permanent, Player controller) =>
-        permanent.IsToken && delayed.Controller == controller
-        && delayed.Program is TriggerProgram.EndOfCombatSacrificeProgram or TriggerProgram.NextEndStepSacrificeProgram
-        && delayed.About.Names(permanent);
+    /// <summary>Whether this token is leaving anyway and has no fight left before it goes: giving it up now costs nothing.</summary>
+    internal static bool HasServed(Permanent permanent) =>
+        LeavesThisTurn(permanent) && permanent.Controller!.Game is { } game && !MayStillFight(permanent, game);
+
+    /// <summary>Whether <paramref name="delayed"/> exiles this token, or makes its controller sacrifice it (CR 701.21a).</summary>
+    internal static bool Takes(DelayedTriggeredAbility delayed, Permanent permanent) =>
+        permanent.IsToken && delayed.Program switch
+        {
+            TriggerProgram.EndOfCombatExileProgram or TriggerProgram.NextEndStepExileProgram => true,
+            TriggerProgram.EndOfCombatSacrificeProgram or TriggerProgram.NextEndStepSacrificeProgram =>
+                delayed.Controller == permanent.Controller,
+            _ => false,
+        } && delayed.About.Names(permanent);
+
+    // One made in the step it waits for, or after it, waits for the next such step (CR 603.7b).
+    private static bool IsDueThisTurn(DelayedTriggeredAbility delayed, Game.Game game) => delayed.Program switch
+    {
+        TriggerProgram.EndOfCombatExileProgram or TriggerProgram.EndOfCombatSacrificeProgram =>
+            game.CurrentStep < StepStateType.EndOfCombat || AdditionalCombatQueue.CombatAhead(game, game.CurrentStep),
+        TriggerProgram.NextEndStepExileProgram { YourStep: true } or TriggerProgram.NextEndStepSacrificeProgram { YourStep: true } =>
+            game.CurrentStep < StepStateType.End && game.Services.Effects.ActivePlayer == delayed.Controller,
+        _ => game.CurrentStep < StepStateType.End,
+    };
+
+    private static bool MayStillFight(Permanent permanent, Game.Game game) => game.Combat is { } combat
+        ? !combat.CombatDamageDealt && (!combat.BlockersDeclared || combat.IsAttackingOrBlocking(permanent))
+        : AdditionalCombatQueue.CombatAhead(game, game.CurrentStep);
 }

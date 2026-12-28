@@ -1488,6 +1488,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var ourSurvivorsBySize = eligibleAttackers
                 .Concat(ourBattlefield.Where(c => c.IsTapped))
                 .Distinct()
+                .Where(c => !BriefTokenPolicy.LeavesThisTurn(c)) // gone before it could block
                 .OrderByDescending(c => c.GetEffectiveToughness())
                 .ToList();
             foreach (var oppAtk in theirAttackersBySize)
@@ -1510,7 +1511,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // race), skip. Reach (lethal this turn) overrides. Two-ply
             // race-won also overrides — committing to the race is more
             // valuable than the trade we'd avoid.
-            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
+            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)
+                && !BriefTokenPolicy.LeavesThisTurn(atk)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
         }

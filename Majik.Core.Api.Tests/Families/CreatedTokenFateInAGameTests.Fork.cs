@@ -38,11 +38,66 @@ public sealed partial class CreatedTokenFateInAGameTests
         using var scope = fork.Driver.Open();
         var warriors = player.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
         Assert.Equal(2, warriors.Length);
-        Assert.True(BriefTokenPolicy.MustSacrifice(warriors[0], player));
+        Assert.True(BriefTokenPolicy.LeavesThisTurn(warriors[0]));
         fork.Driver.SetPosition(player, 1, StepStateType.PostCombatMain);
         fork.Driver.BeginStep(StepStateType.End);
         await fork.Driver.PriorityRoundAsync();
         Assert.All(warriors, warrior => Assert.False(warrior.IsPresentOnBattlefield));
+    }
+
+    [Theory]
+    [InlineData(TokenFateAction.Exile, TokenFateTiming.EndOfCombat, false)]
+    [InlineData(TokenFateAction.Exile, TokenFateTiming.EndOfCombat, true)]
+    [InlineData(TokenFateAction.Sacrifice, TokenFateTiming.EndOfCombat, false)]
+    [InlineData(TokenFateAction.Sacrifice, TokenFateTiming.EndOfCombat, true)]
+    [InlineData(TokenFateAction.Exile, TokenFateTiming.NextEndStep, true)]
+    [InlineData(TokenFateAction.Exile, TokenFateTiming.YourNextEndStep, false)]
+    [InlineData(TokenFateAction.Sacrifice, TokenFateTiming.YourNextEndStep, false)]
+    [InlineData(TokenFateAction.Sacrifice, TokenFateTiming.YourNextEndStep, true)]
+    public async Task AForkKeepsTheDelayedInstructionWaitingAndOnTheStack(TokenFateAction action, TokenFateTiming timing, bool onStack)
+    {
+        using var game = TableWithDeck(4);
+        PlaceTrigger(game, StepStateType.BeginningOfCombat, MakeBatch(2, action, timing));
+        game.SetTurn(game.Alice);
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+        var goesAt = timing == TokenFateTiming.EndOfCombat ? StepStateType.EndOfCombat : StepStateType.End;
+        SandboxGame? fork = null;
+        if (onStack)
+        {
+            game.Script(game.Alice).QueuePriorityAt(goesAt, _ =>
+            {
+                Assert.IsType<DelayedTriggeredAbility>(game.Services.Stack.Top);
+                fork = Copy();
+                return PriorityAction.Pass;
+            });
+            await game.BeginStepAsync(goesAt);
+            Assert.Empty(Tokens(game));
+        }
+        else fork = Copy();
+
+        Assert.NotNull(fork);
+        Assert.True(fork.State.IsComplete);
+        var player = fork.State.PlayerFor(game.Alice);
+        using var scope = fork.Driver.Open();
+        Assert.Equal(2, Left());
+        if (!onStack)
+        {
+            if (timing == TokenFateTiming.YourNextEndStep)
+            {
+                fork.Driver.SetPosition(fork.State.PlayerFor(game.Bob), 2, StepStateType.PostCombatMain);
+                fork.Driver.BeginStep(StepStateType.End);
+                await fork.Driver.PriorityRoundAsync();
+                Assert.Equal(2, Left());
+                fork.Driver.SetPosition(player, 3, StepStateType.PostCombatMain);
+            }
+            fork.Driver.BeginStep(goesAt);
+        }
+        await fork.Driver.PriorityRoundAsync();
+        Assert.Equal(0, Left());
+
+        SandboxGame Copy() => SandboxGame.From(game.Players, new GameRandom(12), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        int Left() => player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken);
     }
 
     [Fact]
@@ -77,7 +132,7 @@ public sealed partial class CreatedTokenFateInAGameTests
         var bytes = AllocationMeasurement.MeasureBytes(() =>
         {
             for (var index = 0; index < 100; index++)
-                doomed |= BriefTokenPolicy.MustSacrifice(token, game.Alice);
+                doomed |= BriefTokenPolicy.LeavesThisTurn(token);
         });
         Assert.Equal(0, bytes.RequireClean());
         Assert.False(doomed);
