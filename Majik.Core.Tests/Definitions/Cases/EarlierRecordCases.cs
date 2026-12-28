@@ -395,11 +395,6 @@ internal static class EarlierRecordCases
         protected override EffectDef.ReturnToBattlefield Make() => new EffectDef.ReturnToBattlefield(new Affected.Target(0));
     }
 
-    internal sealed class EffectDefDealThatMuchToEachOtherOpponentCase : RecordCase<EffectDef.DealThatMuchToEachOtherOpponent>
-    {
-        protected override EffectDef.DealThatMuchToEachOtherOpponent Make() => new EffectDef.DealThatMuchToEachOtherOpponent();
-    }
-
     internal sealed class EffectDefAdditionalCombatIfFirstCase : RecordCase<EffectDef.AdditionalCombatIfFirst>
     {
         protected override EffectDef.AdditionalCombatIfFirst Make() => new EffectDef.AdditionalCombatIfFirst();
