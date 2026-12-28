@@ -16,7 +16,8 @@ public sealed class InsetFaceReadingTests
 {
     private static readonly string[] OptedIn =
         ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell", "discard-then-draw-spell",
-            "flash-permission", "additional-trigger-firings", "put-counters-spell", "group-tap-mana", "triggered"];
+            "flash-permission", "additional-trigger-firings", "put-counters-spell", "group-tap-mana", "triggered",
+            PrintedManaWardFamily.FamilyName];
 
     private static CardEntity Pool(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
 
@@ -26,6 +27,7 @@ public sealed class InsetFaceReadingTests
     [InlineData("Stormshriek Feral // Flush Out", 3, "discard-then-draw-spell")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 1, "flash")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 2, "combat-keyword")]
+    [InlineData("Horned Loch-Whale // Lagoon Breach", 2, PrintedManaWardFamily.FamilyName)]
     [InlineData("Virtue of Knowledge // Vantress Visions", 1, "additional-trigger-firings")]
     [InlineData("Brightcap Badger // Fungus Frolic", 1, "group-tap-mana")]
     [InlineData("Brightcap Badger // Fungus Frolic", 2, "triggered")]
@@ -50,6 +52,7 @@ public sealed class InsetFaceReadingTests
     [Theory]
     [InlineData("Flying")]
     [InlineData("Flash")]
+    [InlineData("Ward {2}")]
     public void TheSameWordsOnTheOtherFaceAreNotClaimed(string text)
     {
         var card = Adventurer(front: "Draw a card.", inset: text);

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
@@ -10,11 +11,13 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Printed mana ward on a permanent, alone or beside keywords with proved definitions (CR 702.1, 702.21a).</summary>
 public sealed class PrintedManaWardFamily : WholeLineFamily, IAbilitySourceWriter
 {
-    private static readonly HashSet<string> Companions = KeywordEnforcement.Rows.SelectMany(row => row.Value)
-        .Where(name => KeywordMarkers.IsReadFromMarker(name) || KeywordTriggers.Has(name))
-        .ToHashSet(StringComparer.Ordinal);
+    internal const string FamilyName = "printed-mana-ward";
 
-    public PrintedManaWardFamily() : base("printed-mana-ward", "CR 702.1", "CR 702.21a") =>
+    private static readonly FrozenSet<string> Companions = KeywordEnforcement.Rows.SelectMany(row => row.Value)
+        .Where(name => KeywordMarkers.IsReadFromMarker(name) || KeywordTriggers.Has(name))
+        .ToFrozenSet(StringComparer.Ordinal);
+
+    public PrintedManaWardFamily() : base(FamilyName, "CR 702.1", "CR 702.21a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348775004" };
 
     protected override IReadOnlyList<string> RequiredWords { get; } = ["ard {"];

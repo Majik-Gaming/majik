@@ -21,7 +21,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
-[PlaysFamily("printed-mana-ward")]
+[PlaysFamily(PrintedManaWardFamily.FamilyName)]
 public sealed class PrintedManaWardLineGames
 {
     private static readonly PrintedManaWardFamily Family = new();
@@ -69,17 +69,16 @@ public sealed class PrintedManaWardLineGames
         foreach (var row in repo.Search(null, implementedOnly: false, limit: int.MaxValue)
             .Where(row => row.Faces.Count == 0 && row.OracleText?.Contains("ard {", StringComparison.Ordinal) == true))
         {
-            var prices = PrintedLines.Of(row).Where(LineText.IsUnconditional)
-                .Where(line => Family.Read(row, line) is not null)
-                .SelectMany(line => PrintedKeywordLines.Parse(line.Text))
-                .Where(keyword => keyword.Name == PrintedManaWardDef.WardKeyword)
+            var prices = PrintedKeywordLines.Parse(row.OracleText)
+                .Where(keyword => keyword.Name == "Ward" && keyword.Parameter is { } price && ManaCostFamily.IsFixedCost(price))
                 .Select(keyword => ManaCost.Parse(keyword.Parameter!)).ToArray();
             if (prices.Length == 0) continue;
 
             var built = game.Place(game.Bob, row.Name, ZoneType.Hand);
             var actual = built.Abilities.OfType<TriggeredAbility>().Where(trigger => !trigger.IsGranted)
                 .Select(trigger => trigger.Program).OfType<TriggerProgram.WardProgram>()
-                .Where(ward => ward.Payment == WardTriggerWiring.WardPayment.Mana)
+                .Where(ward => ward.Kind == WardTriggerWiring.WardTriggerKind.SpellOrAbility
+                    && ward.Payment == WardTriggerWiring.WardPayment.Mana)
                 .Select(ward => ward.Mana).ToArray();
             if (!Enumerable.SequenceEqual<ManaCost?>(prices, actual))
                 mismatches.Add($"{row.Name}: printed {string.Join(", ", prices.Select(p => p.ToBraceString()))}, "

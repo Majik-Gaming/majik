@@ -96,12 +96,20 @@ public static class PayUnlessCounterRider
     /// <paramref name="cost"/>" for any stack object (ward counters abilities
     /// too); <paramref name="otherCosts"/> are a ward's non-mana parts.
     /// </summary>
-    public static async System.Threading.Tasks.ValueTask<bool> TryPayUnlessAsync(
+    public static System.Threading.Tasks.ValueTask<bool> TryPayUnlessAsync(
         object target,
         ManaCost cost,
         ResolutionContext ctx,
         IReadOnlyList<Majik.Core.Costs.ICost>? otherCosts = null,
-        ICard? source = null, bool acknowledgeZero = false)
+        ICard? source = null) => TryPayUnlessAsync(target, cost, ctx, otherCosts, source, acknowledgeZero: false);
+
+    internal static async System.Threading.Tasks.ValueTask<bool> TryPayUnlessAsync(
+        object target,
+        ManaCost cost,
+        ResolutionContext ctx,
+        IReadOnlyList<Majik.Core.Costs.ICost>? otherCosts,
+        ICard? source,
+        bool acknowledgeZero)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ctx);

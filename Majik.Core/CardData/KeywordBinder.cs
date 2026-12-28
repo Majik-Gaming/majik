@@ -176,10 +176,14 @@ public static class KeywordBinder
         BindBlockingRestrictions(card, entity, controller);
         BindCombatDeclarations(card, entity, controller);
         BindFaceDownCast(card, entity, controller);
-        if (card is Permanent wardBearer) BindPrintedManaWard(wardBearer, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         List<PrintedKeyword>? numbered = null;
-        if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);
+        if (card is Permanent permanent)
+        {
+            BindBloodthirst(permanent, printedKeywords, controller);
+            if (entity.OracleText?.Contains("ard {", StringComparison.Ordinal) == true)
+                BindPrintedManaWard(permanent, printedKeywords, controller);
+        }
         var prowessCount = 0;
         var myriadCount = 0;
         var stormOrdinal = 0;
@@ -320,18 +324,15 @@ public static class KeywordBinder
     }
 
     // CR 702.21a. The legacy route and the definition route build the same ward.
-    private static void BindPrintedManaWard(Permanent bearer, CardEntity entity, Player controller)
+    private static void BindPrintedManaWard(Permanent bearer, IReadOnlyList<PrintedKeyword> keywords, Player controller)
     {
-        if (entity.OracleText?.Contains("ard {", StringComparison.Ordinal) != true) return;
-
-        var printed = PrintedLines.Of(entity).Where(LineText.IsUnconditional)
-            .Where(line => line.Text.Contains("ard {", StringComparison.Ordinal))
-            .SelectMany(line => PrintedManaWardFamily.ReadList(line.Text) ?? default)
-            .OfType<PrintedManaWardDef>().ToArray();
+        var printed = keywords.Select(PrintedManaWardDef.Read).OfType<PrintedManaWardDef>().ToArray();
         if (printed.Length == 0) return;
 
+        // Preserve markers that describe a separately built nonmana or granted ward.
         var markers = bearer.AbilitiesOnUpFace.OfType<KeywordAbility>()
-            .Where(marker => marker.Keyword == PrintedManaWardDef.WardKeyword).ToArray();
+            .Where(marker => marker.Keyword == PrintedManaWardDef.WardKeyword && !marker.FromCountedGrant
+                && (marker.Parameter is null || ManaCostFamily.IsFixedCost(marker.Parameter))).ToArray();
         if (!markers.Select(marker => marker.Parameter).SequenceEqual(printed.Select(ward => ward.Price.Cost)))
         {
             foreach (var marker in markers) bearer.RemoveAbility(marker);
