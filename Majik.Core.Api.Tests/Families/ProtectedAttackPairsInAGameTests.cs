@@ -1,7 +1,6 @@
 using Majik.Core.Keywords;
 using Majik.Core.Rules;
 using Majik.Core.Costs;
-using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
@@ -188,14 +187,11 @@ public sealed partial class ProtectedAttackPairsInAGameTests
     public async Task TheActivationUsesItsResolvingControllerAfterTheSourceLeaves()
     {
         using var game = new TestGame();
-        var source = game.Place(game.Alice, DefinitionBuild.Build(Definition("Shield Adept", "Creature — Human Wizard",
-            "{W}: Until your next turn, creatures can't attack you."), game.Alice), ZoneType.Battlefield);
-        var creature = (Permanent)game.Place(game.Bob, "Grizzly Bears");
-        game.AddMana(game.Alice, "W");
-        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<IActivatedAbility>())));
-        game.Leave(source, ZoneType.Graveyard);
-        await game.ResolveAsync();
-        Assert.NotNull(game.Services.Effects.ForbiddenAttack(creature, game.Alice));
+        var line = "{W}: " + Shield;
+        var definition = Definition("Shield Adept", "Creature — Human Wizard", line);
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        var frame = Assert.IsType<ActivatedAbilityDef>(Assert.Single(definition.Faces[0].Abilities));
+        await PlayActivation(game, source, frame, line, removeSource: true);
     }
 
     private static CardDefinition Definition(string name, string type, string words)
