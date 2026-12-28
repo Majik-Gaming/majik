@@ -247,7 +247,8 @@ public record ResolutionContext(
             var decisions = _answerer as IDecisions ?? (channel is null
                 ? new Majik.Core.Decisions.AgentDecisions(AgentFor)
                 : Agent is null ? channel : new Majik.Core.Decisions.AgentDecisions(HandedAgent, channel));
-            return EntryTarget is { } entrant ? Services.EntryBatch.ForDecision(EntryBatch, decisions, entrant) : decisions;
+            return (EntryTarget ?? ReplacementTarget) is { } target
+                ? Services.EntryBatch.ForDecision(EntryBatch, decisions, target) : decisions;
         }
     }
 
@@ -269,6 +270,7 @@ public record ResolutionContext(
 
     internal Services.EntryBatch? EntryBatch { get; init; }
     internal ICard? EntryTarget { get; init; }
+    internal ICard? ReplacementTarget { get; init; }
     internal bool IsAwaitedEntry => EntryTarget is not null;
 
     internal ValueTask AwaitReturnsAsync() =>

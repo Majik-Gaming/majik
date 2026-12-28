@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Random;
+using Majik.Core.Rules.Sba;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Services;
@@ -133,14 +134,6 @@ public partial class ZoneService
         return _simultaneous;
     }
 
-    /// <summary>CR 704.3, 704.8: commit the non-move parts of the event after all moves,
-    /// before layers flush, zone notifications or arrivals are matched.</summary>
-    internal IDisposable SimultaneouslyWith(Action<bool> commitWrites)
-    {
-        if (_simultaneous is not null) throw new InvalidOperationException("An SBA pass needs its own move event.");
-        return _simultaneous = new SimultaneousScope(this, commitWrites: commitWrites);
-    }
-
     /// <summary><see cref="Simultaneously()"/> on the zone service of the game
     /// <paramref name="player"/> is seated in; nothing outside a game.</summary>
     public static IDisposable SimultaneouslyIn(Player? player) =>
@@ -247,6 +240,44 @@ public partial class ZoneService
         return reports.Committed;
     }
 
+    /// <summary>CR 704.3, 704.8: prepare destruction and moves in the same event;
+    /// the pass owns rediscovery and the non-move writes.</summary>
+    internal ValueTask MoveForStateCheckAsync(IReadOnlyList<SbaPass.Move> moves, SbaPass pass, CancellationToken ct)
+    {
+        RequireReportableMove();
+        var plan = new List<PlannedMove>(moves.Count);
+        var replaced = false;
+        foreach (var move in moves)
+        {
+            var card = Revealed(move.Source.Card);
+            if (!move.Source.IsCurrent) continue;
+            var named = new ZoneMove(card, move.To) { Sacrificed = move.Sacrificed, ExpectedObject = move.Source.Reference };
+            if (IntentFor(named, move.Source.Zone) is not { } intent) continue;
+            plan.Add(new(intent) { StateCheckMove = move });
+            replaced |= move.Destroy && pass.ReplacesDestruction(move.Source) || _replacements?.AppliesTo(intent) == true;
+        }
+        var reports = new MoveReports(StampsOf(plan), new List<CommittedZoneMove>(plan.Count));
+        if (replaced) return MoveTogetherAsync(plan, pass.ReplacementContext(moves, ct), reports: reports, stateCheck: pass);
+        CommitUnreplaced(plan, reports, pass);
+        return ValueTask.CompletedTask;
+    }
+
+    // CR 614.1. Most deaths have no replacement: nobody is asked and nothing joins the event, so the
+    // moves commit as found. The same scope matches, writes and announces them.
+    private void CommitUnreplaced(List<PlannedMove> plan, MoveReports reports, SbaPass pass)
+    {
+        pass.CaptureLosses();
+        using (var together = new SimultaneousScope(this, reports: reports, commitWrites: pass.CommitWrites))
+            for (var i = 0; i < plan.Count; i++)
+            {
+                var intent = plan[i].Intent;
+                pass.PrepareReport(plan[i].StateCheckMove!.Value);
+                together.InstructionIndex = i;
+                together.Add(new PendingMove(intent.Card, intent.FromZone, intent, null, null, null, null, reports.Originals[i]));
+            }
+        pass.Finish(reports.Committed);
+    }
+
     /// <summary>The returns of one departure event, made by the boundary that is already running.</summary>
     internal ValueTask CommitReturnsAsync(IReadOnlyList<ZoneMove> moves, ResolutionContext ctx) =>
         MoveTogetherAsync(Plan(moves), ctx, returning: true);
@@ -275,6 +306,7 @@ public partial class ZoneService
         public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
         public Action<Permanent, ObjectRef>? OnSettledEntry { get; init; }
         public Predicate<ICard>? EntryAllowed { get; init; }
+        public SbaPass.Move? StateCheckMove { get; init; }
     }
 
     private readonly record struct MoveReports(ObjectRef?[] Originals, List<CommittedZoneMove> Committed);
@@ -294,7 +326,7 @@ public partial class ZoneService
     private async ValueTask MoveTogetherAsync(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx,
         bool returning = false, Action? beforeCommit = null, MoveReports? reports = null, ObjectRef? singleOrigin = null,
         bool chooseLibraryOrder = false, Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null,
-        Player? randomLibraryOrderFor = null)
+        Player? randomLibraryOrderFor = null, SbaPass? stateCheck = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (_simultaneous is { Batch: not null } preparing)
@@ -309,10 +341,16 @@ public partial class ZoneService
                 "An awaited move cannot join an open simultaneous move: name every card of the event in MoveCardsToAsync (CR 101.4).");
         // CR 610.3 - a return an earlier event owes comes before this one.
         var triggers = (ctx.Controller ?? (moves.Count == 0 ? null : moves[0].Intent.Card.Owner))?.Game?.Services.Triggers;
-        if (!returning && triggers is not null) await triggers.DrainReturnsAsync(ctx).ConfigureAwait(false);
+        if (!returning && stateCheck is null && triggers is not null) await triggers.DrainReturnsAsync(ctx).ConfigureAwait(false);
         if (moves.Count == 0)
         {
             beforeCommit?.Invoke();
+            if (stateCheck is not null)
+            {
+                stateCheck.CaptureLosses();
+                stateCheck.CommitWrites(false);
+                stateCheck.Finish([]);
+            }
             return;
         }
 
@@ -321,8 +359,18 @@ public partial class ZoneService
         var answers = new EntryAnswers();
         while (true)
         {
-            var batch = new EntryBatch(answers);
-            var together = new SimultaneousScope(this, beforeCommit, batch, ctx, reports);
+            var batch = new EntryBatch(answers, stateCheck);
+            Action<bool>? commitWrites = null;
+            if (stateCheck is not null)
+            {
+                beforeCommit = () =>
+                {
+                    stateCheck.CaptureLosses();
+                    batch.SpendReplacements();
+                };
+                commitWrites = stateCheck.CommitWrites;
+            }
+            var together = new SimultaneousScope(this, beforeCommit, batch, ctx, reports, commitWrites);
             if (randomLibraryOrderFor is not null) together.OrderLibraryArrivalsRandomlyFor(randomLibraryOrderFor);
             // CR 614.6. A replacement can contribute further moves to this very event.
             // Collect them before asking for the first replacement, just as Simultaneously does.
@@ -347,7 +395,8 @@ public partial class ZoneService
             }
             catch (EntryBoardChanged)
             {
-                together.Abandon(retrying: true);
+                together.Abandon(retrying: stateCheck is null);
+                if (stateCheck is not null) throw;
                 answers.PrepareAgain();
                 continue;
             }
@@ -357,9 +406,11 @@ public partial class ZoneService
                 throw;
             }
             together.Dispose();
+            if (stateCheck is not null) stateCheck.Finish(reports!.Value.Committed);
             break;
         }
-        if (!returning && triggers is not null) await triggers.DrainReturnsAsync(ctx).ConfigureAwait(false);
+        // The SBA coordinator stops before returns when the committed losses end the game.
+        if (!returning && stateCheck is null && triggers is not null) await triggers.DrainReturnsAsync(ctx).ConfigureAwait(false);
     }
 
     // CR 104.3a. Leaving during an entry decision is a separate event. Restore
@@ -400,9 +451,10 @@ public partial class ZoneService
     {
         ctx = ctx with { EntryBatch = batch };
         var game = ctx.Game;
+        var seats = batch.StateCheck?.Players ?? game?.AllPlayers ?? ctx.Controller?.Game?.Players ?? [];
+        var active = batch.StateCheck is null ? game?.ActivePlayer ?? ctx.Controller?.Game?.Services.Effects.ActivePlayer : null;
         IReadOnlyList<Preparation> Ordered(List<Preparation> remaining) => remaining.Count < 2 ? remaining :
-            ApnapOrdering.By(remaining, input => input.Chooser, game?.AllPlayers ?? ctx.Controller?.Game?.Players ?? [],
-                game?.ActivePlayer ?? ctx.Controller?.Game?.Services.Effects.ActivePlayer);
+            ApnapOrdering.By(remaining, static input => input.Chooser, seats, active);
 
         var named = new List<Preparation>(moves.Count);
         for (int i = 0; i < moves.Count; i++) named.Add(new(moves[i], stamps[i], ctx, i));
@@ -415,13 +467,40 @@ public partial class ZoneService
         for (int i = 0; i < pending.Count; i++)
         {
             var input = pending[i];
+            if (batch.StateCheck is not null && _replacements is { } replacements && i + 1 < pending.Count)
+            {
+                var next = await ChooseSharedReplacementInput(input, pending, i, replacements, batch).ConfigureAwait(false);
+                if (next != i)
+                {
+                    var reordered = pending.ToList();
+                    input = reordered[next];
+                    reordered.RemoveAt(next);
+                    reordered.Insert(i, input);
+                    pending = reordered;
+                }
+            }
             _awaitedPreparation = (pending, i);
             if (together.DeferForClaimedContribution(input, pending, i + 1)) continue;
             together.InstructionIndex = input.Index;
             batch.Preparing = input.Position;
             if (together.SchedulePreparation(input))
             {
-                if (input.Order != 0 && batch.UsesSynchronousChoices)
+                if (batch.StateCheck is { } pass)
+                {
+                    var choiceContext = input.Context with { EntryBatch = batch, ReplacementTarget = input.Move.Intent.Card };
+                    var shouldMove = true;
+                    if (input.Move.StateCheckMove is { } stateMove)
+                    {
+                        var destroyed = stateMove.Destroy
+                            && await pass.PrepareDestructionAsync(stateMove.Source, choiceContext).ConfigureAwait(false);
+                        shouldMove = destroyed || stateMove.Independent;
+                        if (shouldMove) pass.PrepareReport(stateMove with { Destroy = destroyed });
+                    }
+                    if (shouldMove && await PrepareMoveAsync(input.Move, choiceContext, input.Stamp).ConfigureAwait(false) is { } ready)
+                        together.AddPrepared(ready, input);
+                    else batch.DropPayments(input.Position);
+                }
+                else if (input.Order != 0 && batch.UsesSynchronousChoices)
                     StageSynchronousContribution(input, together, batch);
                 else if (await PrepareMoveAsync(input.Move, input.Context, input.Stamp).ConfigureAwait(false) is { } ready)
                     together.AddPrepared(ready, input);
@@ -439,6 +518,33 @@ public partial class ZoneService
             }
         }
         ctx.Ct.ThrowIfCancellationRequested();
+    }
+
+    // CR 101.4, 614.5, 616.1. Within one seat, let the affected player choose
+    // which simultaneous input gets the first opportunity to use a shared one-shot.
+    private static async ValueTask<int> ChooseSharedReplacementInput(Preparation input, IReadOnlyList<Preparation> pending,
+        int index, ReplacementBus replacements, EntryBatch batch)
+    {
+        if (input.Chooser is not { } player || pending[index + 1].Chooser != player || !input.IsCurrent
+            || replacements.StateCheckOneShots(input.Move.Intent, batch) is not { } effects) return index;
+        foreach (var effect in effects)
+        {
+            List<int>? candidates = null;
+            for (var i = index + 1; i < pending.Count && pending[i].Chooser == player; i++)
+                if (pending[i].IsCurrent && replacements.StateCheckOneShots(pending[i].Move.Intent, batch)?.Contains(effect) == true)
+                    (candidates ??= [index]).Add(i);
+            if (candidates is null) continue;
+            var ctx = input.Context with { EntryBatch = batch, ReplacementTarget = input.Move.Intent.Card };
+            if (ctx.DecisionsOf(player) is not { } decisions) return index;
+            var cards = candidates.Select(i => pending[i].Move.Intent.Card).ToArray();
+            var question = new ChooseOne<ICard>(player, new DecisionContext(DecisionReason.ReplacementOrder,
+                $"Which object should get the first opportunity to use {ReplacementBus.SourceName(effect)}?")
+                { View = ctx.Game?.AsSeenBy(player) }, cards);
+            var offer = cards.Select(card => (object)new SbaObject(card)).Prepend(effect).ToArray();
+            var response = await EntryBatch.Ask(decisions, question, offer, ctx.Ct).ConfigureAwait(false);
+            return candidates[Array.IndexOf(cards, response)];
+        }
+        return index;
     }
 
     /// <summary>
