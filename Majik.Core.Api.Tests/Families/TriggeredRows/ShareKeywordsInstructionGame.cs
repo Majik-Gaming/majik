@@ -16,7 +16,8 @@ internal sealed class ShareKeywordsInstructionGame : TriggerInstructionGame
     internal override IReadOnlyList<string> Words => [Group, Self, It];
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
-        (words == Group && at is EachStepEventGame || words == Self && head == EachStepEventGame.Combat
+        (words == Group && at is EachStepEventGame or EachPlayerStepEventGame
+            || words == Self && (head == EachStepEventGame.Combat || at is EachPlayerStepEventGame)
             || words == It && at is SelfAttackEventGame) ? null : "Only the printed combinations of sharing and timing are proved.";
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

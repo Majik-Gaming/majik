@@ -25,12 +25,14 @@ public static class EntryReturnPolicy
 {
     /// <summary>Whether <paramref name="self"/> should cast <paramref name="card"/> now. Cards this policy does not judge
     /// return true.</summary>
-    public static bool WorthCasting(ICard card, Player self, GameContext ctx)
+    public static bool WorthCasting(ICard card, Player self, GameContext ctx) => WorthCasting(card, self, ctx, free: false);
+
+    internal static bool WorthCasting(ICard card, Player self, GameContext ctx, bool free)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(ctx);
-        return WorthEntry(card, self, ctx.AllPlayers);
+        return WorthEntry(card, self, ctx.AllPlayers) && CastJudge.RecurringDrawHasAim(ctx, card, free);
     }
 
     /// <summary>Whether <paramref name="self"/> gains by using the entry of <paramref name="permanent"/> again (CR 400.7). Not

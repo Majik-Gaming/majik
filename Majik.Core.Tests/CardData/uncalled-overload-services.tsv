@@ -309,7 +309,6 @@ Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
 Horror of the Broken Lands	ContinuousEffectsService	Factory:owner/name/args	-	-
 Horror of the Broken Lands	TriggerManager	Factory:owner/name/args	-	-
-Howling Mine	TriggerManager	Factory:owner/name/args	-	-
 Hugs, Grisly Guardian	TriggerManager	Factory:owner/name/args	-	-
 Hulking Raptor	TriggerManager	Factory:owner/name/args	-	-
 Hydroelectric Specimen	Stack	FrontFactory:owner/name/args	AzoriusLotusBelcher	-

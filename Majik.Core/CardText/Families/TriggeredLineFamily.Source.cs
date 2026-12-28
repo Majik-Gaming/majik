@@ -43,6 +43,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             var host = frame.If switch
             {
                 ConditionDef.SourceWasKicked(var linked) => LinkedKickerHost(linked, SelfOfFrame(frame)),
+                ConditionDef.SourceTapState(var source, _) => Host(source.PrintedReference),
                 ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => Host(threshold.PrintedReference),
                 _ => Host(SelfOfFrame(frame)),
             };

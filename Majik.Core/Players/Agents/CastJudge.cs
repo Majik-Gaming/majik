@@ -133,7 +133,7 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
         var self = game.Self;
-        if (!EntryReturnPolicy.WorthCasting(card, self, game) || (free && WastedAtZero(card))) return false;
+        if (!EntryReturnPolicy.WorthCasting(card, self, game, free) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         var definition = game.SpellDefinitions?.Invoke(card, self);
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
@@ -258,6 +258,7 @@ public static partial class CastJudge
         && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
             || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
         && ShuffleRedrawHasAim(game, card, definition.Effect)
+        && RecurringDrawHasAim(game, card, withoutPayingManaCost)
         && WorthSacrificingForReturn(game, card, definition.Effect)
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
