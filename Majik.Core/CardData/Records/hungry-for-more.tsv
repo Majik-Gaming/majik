@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hungry for More	hash	560c1fbc1e98a6b6	
+Hungry for More	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Sorcery
+Hungry for More	1	family:fixed-creature-token-spell(Create a 3/1 black and red Vampire creature token with trample%2C lifelink%2C and haste. Sacrifice it at the beginning of the next end step.)	Create a 3/1 black and red Vampire creature token with trample, lifelink, and haste. Sacrifice it at the beginning of the next end step.
+Hungry for More	2	family:flashback-keyword({1}{B}{R})	Flashback {1}{B}{R}

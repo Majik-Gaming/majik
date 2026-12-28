@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harried Dronesmith	hash	ee27a67794c9d4c0	
+Harried Dronesmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Artificer 2/3
+Harried Dronesmith	1	CreatedTokenFateInAGameTests.DronesmithGrantsHasteThenWaitsForItsControllersEndStep, family:triggered(watched-event;At the beginning of combat on your turn^ create a 1/1 colorless Thopter artifact creature token with flying. It gains haste until end of turn. Sacrifice it at the beginning of your next end step.)	At the beginning of combat on your turn, create a 1/1 colorless Thopter artifact creature token with flying. It gains haste until end of turn. Sacrifice it at the beginning of your next end step.

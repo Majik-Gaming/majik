@@ -31,8 +31,10 @@
       "list": []
     },
     "triggered": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "trig:CreatureAttacksEvent=\u003EEffect"
+      ]
     },
     "static": {
       "count": 0,

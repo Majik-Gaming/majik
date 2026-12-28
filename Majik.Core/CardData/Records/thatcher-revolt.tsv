@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thatcher Revolt	hash	5aef9e4a1a384f42	
+Thatcher Revolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Thatcher Revolt	1	family:fixed-creature-token-spell(Create three 1/1 red Human creature tokens with haste. Sacrifice those tokens at the beginning of the next end step.)	Create three 1/1 red Human creature tokens with haste. Sacrifice those tokens at the beginning of the next end step.

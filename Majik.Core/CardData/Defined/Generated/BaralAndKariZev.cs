@@ -18,5 +18,5 @@ public static partial class BaralAndKariZev
         .WithKeyword("Menace")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Either(new CostSpellFilter.Type(CardType.Instant), new CostSpellFilter.Type(CardType.Sorcery), false), 1),
             new EffectDef.CastLesserSharedTypeFromHand(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 1, ManaColor.Red, Seq.Of(CardSubtype.Monkey, CardSubtype.Pirate), default)
-            { Named = "First Mate Ragavan", Legendary = true, HasteUntilEndOfTurn = CreatedTokenHasteReference.It })));
+            { Named = "First Mate Ragavan", Legendary = true, GrantedHaste = new CreatedTokenHaste(CreatedTokenHasteReference.It, true) })));
 }

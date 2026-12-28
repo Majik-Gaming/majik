@@ -90,7 +90,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)
             || ReboundKeywordProofTests.ReadsRebound(card, line))
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
-            is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: not null };
+            is EffectDef.CreateCreatureTokens { Fate: not null };
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>
         string.IsNullOrEmpty(card.ManaCost) && SuspendDefinitionsInAGameTests.Selects(card);
@@ -136,7 +136,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         await game.ResolveAsync();
 
         var words = LineText.Bare(printed.Text);
-        var split = words.IndexOf(". Exile ", StringComparison.Ordinal);
+        var split = words.IndexOf(". ", StringComparison.Ordinal);
         var expected = PrintedTokens(split < 0 ? words : words[..(split + 1)]);
         var tokens = Tokens(game);
         expected.Compare(game.Alice, tokens, expected.Count);
@@ -149,8 +149,14 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         }
         if (split >= 0)
         {
-            await game.BeginStepAsync(StepStateType.End);
+            var fate = words[(split + 2)..];
+            var moves = game.Record<CardMovedEvent>();
+            await game.BeginStepAsync(fate.EndsWith("at end of combat.", StringComparison.Ordinal)
+                ? StepStateType.EndOfCombat : StepStateType.End);
             Tokens(game).Should().BeEmpty();
+            foreach (var token in tokens)
+                moves.Should().Contain(move => move.Card == token && move.ToZone ==
+                    (fate.StartsWith("Sacrifice ", StringComparison.Ordinal) ? ZoneType.Graveyard : ZoneType.Exile));
         }
         // CR 716.3d: a resolved Adventure is exiled.
         spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ReboundKeywordProofTests.HandCastDestination(row));
