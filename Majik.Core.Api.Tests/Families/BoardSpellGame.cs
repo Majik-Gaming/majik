@@ -65,6 +65,10 @@ internal abstract class BoardSpellGame : SpellRowGame
     /// <summary>Whether the row's spell chooses an opponent of its controller.</summary>
     internal virtual bool TargetsAnOpponent => false;
 
+    /// <summary>Whether the family's proof arranges the board before the spell is cast, so that a mutant plays on the
+    /// board of the original. A row whose game needs that says so in its own class.</summary>
+    internal virtual bool SharesItsBoardWithMutants => false;
+
     /// <param name="casters">Who controls each spell that resolves, the caster of the card first.</param>
     private protected abstract Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words);
 

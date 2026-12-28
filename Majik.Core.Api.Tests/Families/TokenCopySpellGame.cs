@@ -13,6 +13,7 @@ internal sealed class TokenCopySpellGame : BoardSpellGame
     private const string You = "you control";
 
     internal override string Row => "token-copy";
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "create a token that's a copy of target creature";
     internal override IEnumerable<string> OtherWords =>
     [

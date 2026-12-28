@@ -18,6 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class VariableTokenBatchSpellGame : BoardSpellGame
 {
     internal override string Row => VariableTokenBatchSpellRow.Partition;
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "create X tapped 1/1 blue and red Elemental Wizard creature tokens with flying";
     internal override IEnumerable<string> OtherWords =>
     [
