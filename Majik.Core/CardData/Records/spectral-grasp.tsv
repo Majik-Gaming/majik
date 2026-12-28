@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spectral Grasp	hash	708b68fe77d24316	
+Spectral Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Spectral Grasp	1	family:enchant-creature(creature)	Enchant creature
+Spectral Grasp	2	family:static-attack-protection(Enchanted creature can't attack you or planeswalkers you control)	Enchanted creature can't attack you or planeswalkers you control.
+Spectral Grasp	3	family:static-combat-restriction(Enchanted creature;block creatures you control)	Enchanted creature can't block creatures you control.

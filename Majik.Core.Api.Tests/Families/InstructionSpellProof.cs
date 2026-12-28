@@ -10,6 +10,9 @@ namespace Majik.Core.Api.Tests.Families;
 /// does what the row's games say (<see cref="SpellRowGame"/>).</summary>
 public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamily>
 {
+    public override IEnumerable<LineReading> PoolReadings => base.PoolReadings.Append(
+        new LineReading(InstructionSpellFamily.FamilyName, $"forbid-attack;{((BoardSpellGame)SpellRowGame.For("forbid-attack")).Words}"));
+
     public override string PartitionOf(LineReading node) => InstructionSpellFamily.PartitionOf(node);
 
     private SpellRowGame Game(LineReading node) => SpellRowGame.For(PartitionOf(node));

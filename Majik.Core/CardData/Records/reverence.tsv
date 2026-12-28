@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reverence	hash	5b3b207cff0708c9	
+Reverence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Reverence	1	family:static-attack-protection(Creatures with power 2 or less can't attack you)	Creatures with power 2 or less can't attack you.

@@ -222,8 +222,8 @@ public sealed partial class GraveyardArrivalStateInAGameTests
 
     // CR 604.3: "*" is a size, and what the copier has itself counts as much as what the copy would have.
     [Theory]
-    [InlineData("Ezri Dax, Newly Joined", "Tarmogoyf", "Tarmogoyf", 5)]
-    [InlineData("Voq, Torchbearer", "Tarmogoyf", "Tarmogoyf", 5)]
+    [InlineData("Ezri Dax, Newly Joined", "Tarmogoyf", "Tarmogoyf", 6)]
+    [InlineData("Voq, Torchbearer", "Tarmogoyf", "Tarmogoyf", 6)]
     [InlineData("Voq, Torchbearer", "Llanowar Elves", "Voq, Torchbearer", 4)]
     [InlineData("Malleable Impostor", "Llanowar Elves", "Malleable Impostor", 1)]
     [InlineData("Malleable Impostor", "Craw Wurm", "Craw Wurm", 6)]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blazing Archon	hash	44cca3f8226bebe6	
+Blazing Archon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W}{W} Creature — Archon 5/6
+Blazing Archon	1	family:combat-keyword(flying)	Flying
+Blazing Archon	2	family:static-attack-protection(Creatures can't attack you)	Creatures can't attack you.
