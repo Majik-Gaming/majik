@@ -14,6 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
 {
     private const string Unless = " unless you pay ";
+    private readonly List<string> _questions = [];
     internal override string Id => "sacrifice-unless";
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "sacrifice it unless you pay {1}");
 
@@ -25,13 +26,12 @@ internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
         var cut = effect.IndexOf(Unless, StringComparison.Ordinal);
         return cut >= 0 && effect[..cut] is "sacrifice ~" or "sacrifice it"
             && ManaCostFamily.IsFixedCost(effect[(cut + Unless.Length)..].TrimEnd('.'))
-            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect } : null;
+            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = new SacrificeUnlessEffectGame(), OwnWords = effect } : null;
     }
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
-        var effect = words.OwnWords!;
-        var price = ManaCost.Parse(effect[(effect.IndexOf(Unless, StringComparison.Ordinal) + Unless.Length)..].TrimEnd('.'));
+        var price = Price(words);
         foreach (var (name, count) in new[]
         {
             ("Plains", price.White), ("Island", price.Blue), ("Swamp", price.Black),
@@ -40,15 +40,25 @@ internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
             for (var i = 0; i < count; i++) game.Place(you, name);
         game.Script(you).OtherDeclarativeYesNoAnswer = question =>
         {
-            Assert.Contains($"pay {price.ToBraceString()} or sacrifice ", question);
+            _questions.Add(question);
             return false;
         };
+    }
+
+    private static ManaCost Price(TriggeredWords words)
+    {
+        var effect = words.OwnWords!;
+        return ManaCost.Parse(effect[(effect.IndexOf(Unless, StringComparison.Ordinal) + Unless.Length)..].TrimEnd('.'));
     }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
         SameSeats(was, now);
+        Assert.Equal(firings, _questions.Count);
+        var price = Price(words).ToBraceString();
+        Assert.All(_questions, question => Assert.Contains($"pay {price} or sacrifice ", question));
+        _questions.Clear();
         foreach (var source in named)
             Assert.Equal(firings == 0 ? ZoneType.Battlefield : ZoneType.Graveyard, source.Zone);
     }

@@ -7,8 +7,7 @@ internal static class KeepPermanentPolicy
 {
     internal static bool ShouldPay(PaymentOffer offer, int mana, int discards, int hand, bool hasOther)
     {
-        if (offer.AtStake is not Card { IsPresentOnBattlefield: true } permanent
-            || !ReferenceEquals(permanent.Controller, offer.Payer)) return false;
+        if (offer.AtStake is not ICard permanent) return false;
         var value = PaymentOfferPolicy.ManaValue(permanent);
         if (discards > 0 && discards == offer.OtherCosts.Count)
             return hand >= discards && mana <= value + 1;

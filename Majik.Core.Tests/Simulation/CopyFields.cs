@@ -79,7 +79,7 @@ internal static class CopyFields
 
     internal static readonly HashSet<string> PlacedValues =
         ["Card._zone", "Card.InstanceId", "Card.BackFaceOf", "Permanent._hasBeenOnTheBattlefield",
-         "ManifestedCreature.UnderlyingCard", "PermanentState._rareStatus", "Player.Zones",
+         "ManifestedCreature.UnderlyingCard", "PermanentState._controlHistory", "PermanentState._rareStatus", "Player.Zones",
          "TrackedObject._card", "TrackedObject._object"];
 
     internal static object Holder(FieldInfo field, Card card, Player player)
@@ -137,6 +137,10 @@ internal static class CopyFields
         var name = Name(field);
         switch (name)
         {
+            case "PermanentState._controlHistory":
+                position.Game.Bob.UpkeepSerial = 2;
+                card.LiveState.ControlWasLostBy(position.Game.Carol, position.Game.Bob);
+                return;
             case "PermanentState._rareStatus":
                 card.LiveState.OrdinaryGoaders = 1U << 2;
                 return;

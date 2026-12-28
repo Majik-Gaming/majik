@@ -62,13 +62,17 @@ public sealed class PermanentState
     // Most permanents need neither history. Hideaway uses the array alone. Echo games can add
     // an acquisition serial to the same slot, without growing every object and every snapshot.
     private object? _controlHistory;
-    private sealed record ControlHistory(Players.Player[]? Previous, ImmutableDictionary<Guid, int> Acquisitions);
+    private sealed class ControlHistory(Players.Player[]? previous, ImmutableDictionary<Players.Player, int> acquisitions)
+    {
+        public Players.Player[]? Previous { get; } = previous;
+        public ImmutableDictionary<Players.Player, int> Acquisitions { get; } = acquisitions;
+    }
 
     // CR 702.30a, 707.10. A copied firing can ask about a former controller. Zero is implicit before a
     // seat's first upkeep. The current controller and the previous ones tell that apart from no acquisition.
     internal int? ControlAcquiredAtUpkeep(Players.Player player, Players.Player? currentController)
     {
-        if (_controlHistory is ControlHistory history && history.Acquisitions.TryGetValue(player.Id, out var serial))
+        if (_controlHistory is ControlHistory history && history.Acquisitions.TryGetValue(player, out var serial))
             return serial;
         return ReferenceEquals(player, currentController) || PastControllers?.Contains(player) == true ? 0 : null;
     }
@@ -86,7 +90,7 @@ public sealed class PermanentState
     {
         var acquisitions = (_controlHistory as ControlHistory)?.Acquisitions;
         if (acquiring is { UpkeepSerial: > 0 } player)
-            acquisitions = (acquisitions ?? ImmutableDictionary<Guid, int>.Empty).SetItem(player.Id, player.UpkeepSerial);
+            acquisitions = (acquisitions ?? ImmutableDictionary<Players.Player, int>.Empty).SetItem(player, player.UpkeepSerial);
         _controlHistory = acquisitions is null ? previous : new ControlHistory(previous, acquisitions);
     }
 
@@ -103,7 +107,10 @@ public sealed class PermanentState
     internal void RelinkPastControllers(PermanentState source, IReadOnlyDictionary<Players.Player, Players.Player> players)
     {
         var previous = source.PastControllers?.Where(players.ContainsKey).Select(player => players[player]).ToArray();
-        _controlHistory = source._controlHistory is ControlHistory history ? history with { Previous = previous } : previous;
+        _controlHistory = source._controlHistory is ControlHistory history
+            ? new ControlHistory(previous, history.Acquisitions.Where(pair => players.ContainsKey(pair.Key))
+                .ToImmutableDictionary(pair => players[pair.Key], pair => pair.Value))
+            : previous;
     }
 
     /// <summary>CR 708 — face down.</summary>

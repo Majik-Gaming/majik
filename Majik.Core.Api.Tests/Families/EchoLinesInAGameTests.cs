@@ -47,7 +47,8 @@ public sealed class EchoLinesInAGameTests
         });
 
         game.SetTurn(you);
-        for (var i = 0; i < lines.Count; i++) game.Script(you).QueueYesNo(true);
+        var questions = new List<string>();
+        game.Script(you).OtherDeclarativeYesNoAnswer = question => { questions.Add(question); return true; };
         game.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
         {
             game.AddMana(you, "20WWWWUUUUBBBBRRRRGGGG");
@@ -56,7 +57,9 @@ public sealed class EchoLinesInAGameTests
         await game.BeginStepAsync(StepStateType.Upkeep);
         Assert.Equal(ZoneType.Battlefield, source.Zone);
         await game.BeginStepAsync(StepStateType.Upkeep);
-        Assert.Equal(lines.Select(line => LineText.Bare(line.Text)["Echo ".Length..]), prices);
+        var printed = lines.Select(line => LineText.Bare(line.Text)["Echo ".Length..]).ToArray();
+        Assert.Equal(printed, prices);
+        Assert.Equal(printed.Select(price => $"{name}: pay {price} or sacrifice {name}?"), questions);
         Assert.Equal(ZoneType.Battlefield, source.Zone);
     }
 }

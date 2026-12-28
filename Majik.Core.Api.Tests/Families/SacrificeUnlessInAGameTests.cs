@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Zones;
@@ -13,6 +14,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
+[WholeCards.OwnCardRows("Checks the whole-line reader and proves that increasing the offered mana changes the game.")]
 public sealed class SacrificeUnlessInAGameTests
 {
     [Theory]
@@ -23,6 +25,20 @@ public sealed class SacrificeUnlessInAGameTests
         var card = Assert.Single(AbilityCatalog.Pool(), card => card.Name == name);
         var line = Assert.Single(PrintedLines.Of(card), line => line.Number == number);
         Assert.Single(DefinitionGenerator.Readers, reader => reader.Read(card, line) is not null);
+    }
+
+    [Theory]
+    [InlineData("Archway Commons", 2, "{2}")]
+    [InlineData("Melancholy", 4, "{1}{B}")]
+    public async Task TheProofRejectsAnOfferForOneMoreMana(string name, int number, string changedPrice)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = Assert.Single(PrintedLines.Of(card), line => line.Number == number);
+        var reading = new TriggeredLineFamily().Read(card, line)!;
+        var runner = ProofRunner.For(new TriggeredLineProof());
+        var mutant = Assert.Single(runner.Mutations(reading).OfType<LineReading>(),
+            candidate => candidate.Parameters.EndsWith($"unless you pay {changedPrice}.", StringComparison.Ordinal));
+        Assert.True(await runner.Kills(reading, mutant));
     }
 
     [Theory]

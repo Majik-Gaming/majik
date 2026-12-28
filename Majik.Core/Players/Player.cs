@@ -1130,8 +1130,8 @@ public class Player
         // the right field (no replacement bus in a sim shell; guard omitted).
         clone.EnergyCounters = EnergyCounters;
         clone.Speed = Speed;
-        clone.LastSpeedTriggerTurn = LastSpeedTriggerTurn;
-        clone.UpkeepSerial = UpkeepSerial;
+        clone._lastSpeedTriggerTurn = _lastSpeedTriggerTurn;
+        clone._upkeepState = _upkeepState;
         // _otherCounters: copy all generic player-counter entries (Experience, etc.)
         foreach (var (type, count) in _otherCounters)
             clone._otherCounters[type] = count;
