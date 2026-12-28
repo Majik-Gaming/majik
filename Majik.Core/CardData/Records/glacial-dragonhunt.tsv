@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glacial Dragonhunt	hash	fe1b2d7a9b2aecd9	
+Glacial Dragonhunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Sorcery
+Glacial Dragonhunt	1	family:spell-instruction(discard-reflexive;draw a card%2C then you may discard a card. When you discard a nonland card this way%2C Glacial Dragonhunt deals 3 damage to target creature)	Draw a card, then you may discard a card. When you discard a nonland card this way, Glacial Dragonhunt deals 3 damage to target creature.
+Glacial Dragonhunt	2	family:harmonize-keyword({4}{U}{R})	Harmonize {4}{U}{R}

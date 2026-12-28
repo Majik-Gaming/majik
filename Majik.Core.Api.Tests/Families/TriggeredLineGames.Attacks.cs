@@ -16,7 +16,8 @@ namespace Majik.Core.Api.Tests.Families;
 internal static partial class TriggeredLineGames
 {
     [GeneratedRegex(@"^Whenever (?:you attack(?: with (?<n>one|two|three|four|five) or more (?<noun>[^,]+))?"
-        + @"|one or more (?<noun>[^,]+) you control attack|one or more (?<goaded>goaded )?(?<noun>creatures) (?<any>attack))$")]
+        + @"|one or more (?<noun>[^,]+) you control attack|one or more creatures you control with (?<keyword>[^,]+) attack"
+        + @"|one or more (?<goaded>goaded )?(?<noun>creatures) (?<any>attack))$")]
     private static partial Regex Declarations();
 
     private static async Task Declare(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
@@ -24,7 +25,7 @@ internal static partial class TriggeredLineGames
     {
         var said = Declarations().Match(words.Trigger);
         var atLeast = said.Groups["n"].Success ? Majik.Core.CardText.LineText.NumberOf(said.Groups["n"].Value) : 1;
-        var noun = said.Groups["noun"].Value;
+        var noun = said.Groups["keyword"].Success ? $"creatures with {said.Groups["keyword"].Value}" : said.Groups["noun"].Value;
         var goaded = said.Groups["goaded"].Success;
         // Any player's attack is another player's here: it and its attackers are on the other side of the table.
         var active = said.Groups["any"].Success ? foe : you;
@@ -72,11 +73,15 @@ internal static partial class TriggeredLineGames
             before = Look(game, words, source, you, targets, declared, board);
             return PriorityAction.Pass;
         });
-        game.Script(you).QueuePriorityAt(step, _ =>
+        game.Script(you).QueuePriorityAt(step, CaptureAfter);
+        PriorityAction CaptureAfter(Majik.Core.Game.GameContext view)
         {
-            after = Capture(game, words);
+            if (words.Own is DrawDiscardReflexiveEffectGame
+                && view.Stack.GetAll().OfType<Majik.Core.Abilities.TriggeredAbility>().Any(firing => firing.IsReflexive))
+                game.Script(you).QueuePriorityAt(step, CaptureAfter);
+            else after = Capture(game, words);
             return PriorityAction.Pass;
-        });
+        }
         await game.RunTurnAsync(active);
         before.Should().NotBeNull($"'{words.Trigger}' triggers on the declaration");
         after.Should().NotBeNull("priority comes back once the ability has resolved");
@@ -99,7 +104,10 @@ internal static partial class TriggeredLineGames
         var power = Regex.Match(noun, @"^creatures with power (\d+) or greater$") is { Success: true } least
             ? int.Parse(least.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var definition = CardDefinition.Creature("Fixture Attacker", "", counted && power > 0 ? power : 1, 4);
-        if (counted && noun == "creatures with flying") definition.WithKeyword("Flying");
+        const string WithKeyword = "creatures with ";
+        var keyword = noun.StartsWith(WithKeyword, StringComparison.Ordinal)
+            && Majik.Core.Abilities.KeywordNames.TryCanonical(noun[WithKeyword.Length..], out var printed) ? printed : null;
+        if (counted && keyword is not null) definition.WithKeyword(keyword);
         var plain = noun is "" or "creatures" || noun.StartsWith("creatures with ", StringComparison.Ordinal);
         if (counted && !plain) definition.WithSubtypes(Subtype(noun.EndsWith('s') ? noun[..^1] : noun));
         var creature = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
@@ -108,7 +116,7 @@ internal static partial class TriggeredLineGames
             using (game.Game.EnterScope())
                 creature.Counters.Add(CounterType.PlusOnePlusOne);
         else if (noun.StartsWith("creatures with ", StringComparison.Ordinal)
-            && noun != "creatures with flying" && noun != "creatures with counters on them" && power == 0)
+            && keyword is null && noun != "creatures with counters on them" && power == 0)
             throw new NotSupportedException($"The games have no attacker for '{noun}'.");
         return creature;
     }

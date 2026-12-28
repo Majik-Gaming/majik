@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teo, Spirited Glider	hash	b40ac0bc4515aff7	
+Teo, Spirited Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Human Pilot Ally 1/4
+Teo, Spirited Glider	1	family:combat-keyword(flying)	Flying
+Teo, Spirited Glider	2	family:triggered(watched-event;Whenever one or more creatures you control with flying attack^ draw a card^ then discard a card. When you discard a nonland card this way^ put a +1/+1 counter on target creature you control.)	Whenever one or more creatures you control with flying attack, draw a card, then discard a card. When you discard a nonland card this way, put a +1/+1 counter on target creature you control.

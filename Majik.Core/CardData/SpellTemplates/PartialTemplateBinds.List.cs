@@ -733,7 +733,6 @@ public static partial class PartialTemplateBinds
         @"Gimli's Fury",
         @"Gix's Caress",
         @"Gix's Command",
-        @"Glacial Dragonhunt",
         @"Glacial Grasp",
         @"Glacial Ray",
         @"Gleam of Resistance",
