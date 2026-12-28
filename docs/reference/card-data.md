@@ -38,6 +38,12 @@ In joined instructions, “it” in a later step refers to the single object an 
 
 Surrak and Goreclaw uses the filtered entry frame to name the exact nontoken creature that entered. The counter placement and temporary haste resolve in printed order on that incarnation. The haste instruction still applies if counter placement is prevented (CR 400.7, 603.6a, 608.2c, 609.3). Its static keyword grant uses the live creature group with the source excluded (CR 109.5, 611.3a, 613.1f).
 
+
+The proof records and admission lists are embedded in `Majik.DefinitionPack.dll`.
+`Majik.Core.dll` contains the pool and the legacy JSON cards. The pack project also embeds
+`Majik.Core.CardData.definitions.pack` from `CardData/Defined/Generated/*.def.json`.
+The same build tool can write a pack from a UTF-8 list of input paths, one per line.
+
 ## Legality is per format
 
 Each row carries Scryfall's `legalities` per format (`CardEntity.Legalities`; read it through `LegalityIn(GameFormat)`). A game has a format (`GameOptions.Format`, `GameFacade.Format`; Modern by default). Legality is deck construction: `Majik.Core.Rules.DeckValidator` checks it and `Majik.Core.Api.DeckCheck`, which a client runs before building a game, adds the cards the engine cannot play. `GameFacade.Create` checks no deck and no rule of play refuses a card for its legality.

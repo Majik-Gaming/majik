@@ -104,7 +104,7 @@ public static class UncalledOverloadLosses
 
     private static (Dictionary<string, Loss>, Dictionary<string, Loss>) Load()
     {
-        using var stream = typeof(UncalledOverloadLosses).Assembly.GetManifestResourceStream(ResourceName)
+        using var stream = CardDataResources.Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"The embedded resource {ResourceName} is missing from Majik.Core.");
         using var reader = new StreamReader(stream);
         var byName = new Dictionary<string, Loss>(StringComparer.Ordinal);

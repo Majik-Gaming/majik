@@ -38,7 +38,13 @@
            without this project leaves this one behind. -->
       <_MajikInput Include="@(ReferenceCopyLocalPaths->'%(FullPath)');@(Analyzer->'%(FullPath)')" />
     </ItemGroup>
-    <WriteLinesToFile File="$(OutDir)$(MSBuildProjectName).build-inputs" Lines="$(TargetPath);@(_MajikInput)" Overwrite="true" />
+    <ItemGroup>
+      <_MajikInput Remove="@(MajikTimestampedBuildInput->'%(FullPath)')" />
+      <_MajikInput Include="@(MajikExtraBuildInput)" />
+      <_MajikPackReference Include="@(ReferenceCopyLocalPaths->WithMetadataValue('Filename', 'Majik.DefinitionPack'))" />
+      <_MajikInput Include="$(TargetDir)Majik.DefinitionPack.dll" Condition="'@(_MajikPackReference)' != ''" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(OutDir)$(MSBuildProjectName).build-inputs" Lines="$(TargetPath);@(_MajikInput);@(MajikBuildInputTimes->'mtime|%(Identity)')" Overwrite="true" />
   </Target>
 
   <!-- Some SDK commands also evaluate items whose conditions are false. Gate

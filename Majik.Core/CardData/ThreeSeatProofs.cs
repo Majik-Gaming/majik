@@ -76,7 +76,7 @@ public static class ThreeSeatProofs
 
     private static HashSet<(string Card, int Line, string Wording)> Read()
     {
-        using var stream = typeof(ThreeSeatProofs).Assembly.GetManifestResourceStream(ResourceName)
+        using var stream = CardDataResources.Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"The embedded table {ResourceName} is missing.");
         using var reader = new StreamReader(stream);
         var proved = new HashSet<(string Card, int Line, string Wording)>();

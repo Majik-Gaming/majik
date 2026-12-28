@@ -36,7 +36,7 @@ namespace Majik.Core.Tests.CardData;
 /// </list>
 /// <para>Owner decision, 2026-12-07 (#4885, #4887): every card in
 /// <c>uncalled-overload-losses.tsv</c> is refused until it is built with all
-/// its text. <see cref="UncalledOverloadLosses"/> embeds the file, so the
+/// its text. <see cref="UncalledOverloadLosses"/> reads the embedded file, so the
 /// refusal is the list; the tests below hold that every card the scan reports
 /// is refused, or is in <see cref="NotALoss"/> with where the game applies the
 /// text.</para>

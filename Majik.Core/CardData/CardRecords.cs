@@ -230,12 +230,13 @@ public static class CardRecords
 
     private static IReadOnlyDictionary<string, CardRecord> Load()
     {
-        var assembly = typeof(CardRecords).Assembly;
+        var assembly = CardDataResources.Assembly;
         var records = new Dictionary<string, CardRecord>(StringComparer.Ordinal);
         foreach (var resource in assembly.GetManifestResourceNames())
         {
             if (!resource.StartsWith(ResourcePrefix, StringComparison.Ordinal)) continue;
-            using var stream = assembly.GetManifestResourceStream(resource)!;
+            using var stream = assembly.GetManifestResourceStream(resource)
+                ?? throw new InvalidOperationException($"Missing embedded resource {resource}.");
             using var reader = new StreamReader(stream, Encoding.UTF8);
             var record = Parse(reader.ReadToEnd());
             if (!records.TryAdd(record.Card, record))

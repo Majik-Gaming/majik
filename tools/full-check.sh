@@ -47,6 +47,11 @@ add() { # <project folder>: once
 }
 while IFS= read -r path; do
     case $path in
+        Majik.Core/CardData/Records/*.tsv | Majik.Core/CardData/uncalled-overload-losses.tsv | Majik.Core/CardData/three-seat-proofs.tsv | Majik.Core/CardData/unresolved-mana-lines.tsv | Majik.Core/CardData/Defined/Generated/*.def.json | Majik.DefinitionPack/DefinitionPack.targets)
+            if [[ -f Majik.DefinitionPack/Majik.DefinitionPack.csproj ]]; then
+                add Majik.DefinitionPack
+            fi
+            ;;
         Majik.Core.Analyzers/* | *.props | *.targets | *.globalconfig | *.editorconfig | Directory.Build.* | */Directory.Build.* | global.json | *.sln)
             whole=yes
             ;;
@@ -92,7 +97,7 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
 
     # These inventories follow which cards the engine implements or admits.
     # Records, definitions and proof lists decide that as much as code does.
-    card_data='^Majik\.Core/CardData/(Records/[^/]*\.tsv|Cards/[^/]*\.json|[^/]*\.tsv)$'
+    card_data='^Majik\.Core/CardData/(Records/[^/]*\.tsv|Defined/Generated/[^/]*\.def\.json|Cards/[^/]*\.json|[^/]*\.tsv)$'
     cards="^Majik\.Core/.*\.cs$|$card_data"
     deck_tests='^Majik\.Core\.Api\.Tests/DeckCardBehaviour'
     add_guard DeckCardBehaviour.SagaEntryRouteGuardTests.EveryPlayableRouteThatReachesANoncreatureEnchantmentIsProved \
@@ -192,7 +197,7 @@ build_separately() {
 guards_built=
 if [[ -n $whole ]]; then
     echo "full-check: analyzers, props or solution changed: ${solution[0]} with analyzers"
-    "${build[@]}" "${solution[0]}" --no-incremental "${with_analyzers[@]}"
+    "${build[@]}" "${solution[0]}" -m:1 --no-incremental "${with_analyzers[@]}"
     # A solution-wide change can accompany a change to a standalone project.
     outside=()
     for project in "${projects[@]}"; do
