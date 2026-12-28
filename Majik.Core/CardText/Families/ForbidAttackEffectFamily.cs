@@ -112,19 +112,7 @@ public sealed class ForbidAttackEffectFamily : INodeFamily<EffectDef.ForbidAttac
     internal static string? Words(EffectDef.ForbidAttack node, IRenderer? renderer = null)
     {
         if (node.ProtectedPlayer is not null || ProtectedWords(node.Attacked) is not { } defender) return null;
-        var subject = node.Who switch
-        {
-            Affected.Each { Filter: ZoneSelector { Filter: ObjectFilter.HasCardType { Type: CardType.Creature } } }
-                when node.IsLiveGroup && node.AttackingPlayer is Affected.TriggeringPlayer
-                    && node.AttackerWords is "that player" or "they" or "creatures that player controls" or "creatures they control"
-                => node.AttackerWords,
-            Affected.Each { Filter: ZoneSelector { Filter: var filter } } when node.IsLiveGroup && node.AttackingPlayer is null =>
-                AffectedGroupFamily.PrintDeclarationGroup(filter, modifiers: true),
-            Affected.Target { Slot: var slot, Distributive: false, JoinedSource: null, NoEach: false }
-                when node.Exact && renderer?.Target(slot) == TargetSpec.CreaturePermanent => "target creature",
-            Affected.ThisObject { PrintedReference: { } self } when node.Exact => self,
-            _ => null,
-        };
+        var subject = SubjectWords(node, renderer);
         if (subject is null) return null;
         var clause = subject + Ban + defender;
         if (node.Duration == DurationDef.UntilYourNextTurn) return UntilNext + subject + Ban + defender;
@@ -138,5 +126,21 @@ public sealed class ForbidAttackEffectFamily : INodeFamily<EffectDef.ForbidAttac
             return $"{clause}{While}{CounterWords.Article(name)} {name}{OnIt}";
         }
         return null;
+    }
+
+    private static string? SubjectWords(EffectDef.ForbidAttack node, IRenderer? renderer)
+    {
+        if (node.IsLiveGroup && node.Who is Affected.Each { Filter: ZoneSelector { Filter: var filter } })
+        {
+            if (node.AttackingPlayer is null) return AffectedGroupFamily.PrintDeclarationGroup(filter, modifiers: true);
+            return filter is ObjectFilter.HasCardType { Type: CardType.Creature }
+                && node.AttackingPlayer is Affected.TriggeringPlayer
+                && node.AttackerWords is "that player" or "they" or "creatures that player controls" or "creatures they control"
+                    ? node.AttackerWords : null;
+        }
+        if (!node.Exact) return null;
+        if (node.Who is Affected.Target { Slot: var slot, Distributive: false, JoinedSource: null, NoEach: false }
+            && renderer?.Target(slot) == TargetSpec.CreaturePermanent) return "target creature";
+        return (node.Who as Affected.ThisObject)?.PrintedReference;
     }
 }

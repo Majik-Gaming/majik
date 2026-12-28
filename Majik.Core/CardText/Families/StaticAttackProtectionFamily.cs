@@ -3,7 +3,6 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -81,7 +80,7 @@ public sealed class StaticAttackProtectionFamily : WholeLineFamily, IAbilitySour
     private static string? WriteSelector(Selector selector, DefinitionSourceWriter writer) => selector switch
     {
         AttachedToSelector { Filter: var filter } when writer.Filter(filter) is { } host => $"Selector.AttachedToMatching({host})",
-        ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter } when writer.Filter(filter) is { } group
+        ZoneSelector { Filter: var filter } zone when zone == Selector.Permanents(filter) && writer.Filter(filter) is { } group
             => $"Selector.Permanents({group})",
         _ => null,
     };

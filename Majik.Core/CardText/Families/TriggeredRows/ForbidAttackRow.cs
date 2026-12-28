@@ -13,12 +13,12 @@ internal sealed class ForbidAttackRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.ForbidAttack
         { ProtectedPlayer: null, Who: Affected.Each or Affected.ThisObject or Affected.Target { Slot: 0 } };
 
-    internal override TriggerOffer Needs(EffectDef effect) => (effect as EffectDef.ForbidAttack) switch
+    internal override TriggerOffer Needs(EffectDef effect)
     {
-        { AttackingPlayer: Affected.TriggeringPlayer } => TriggerOffer.Player,
-        { Who: Affected.ThisObject self } => Changes(self),
-        _ => TriggerOffer.None,
-    };
+        if (effect is not EffectDef.ForbidAttack rule) return TriggerOffer.None;
+        if (rule.AttackingPlayer is Affected.TriggeringPlayer) return TriggerOffer.Player;
+        return rule.Who is Affected.ThisObject self ? Changes(self) : TriggerOffer.None;
+    }
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.ForbidAttack { Who: Affected.Target }
