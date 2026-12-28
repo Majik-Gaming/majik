@@ -155,15 +155,15 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
         if (Agent is ICastJudgingAgent)
         {
-            if (decision is ChooseOne<ICard> { Options: HandEntryPolicy.CounterChoices one } hand)
+            if (decision is ChooseOne<ICard> { Options: HandEntryPolicy.EntryChoices one } hand)
             {
                 ct.ThrowIfCancellationRequested();
-                return As<TAnswer, ICard?>(Task.FromResult(HandEntryPolicy.Best(one, hand.Optional, one.Counters)));
+                return As<TAnswer, ICard?>(Task.FromResult(HandEntryPolicy.Best(one, hand.Optional, one.Counters, one.UntappedHaste)));
             }
-            if (decision is ChooseSome<ICard> { Options: HandEntryPolicy.CounterChoices many } several)
+            if (decision is ChooseSome<ICard> { Options: HandEntryPolicy.EntryChoices { Counters: { } counters } many } several)
             {
                 ct.ThrowIfCancellationRequested();
-                return As<TAnswer, IReadOnlyList<ICard>>(Task.FromResult(HandEntryPolicy.BestWithCounters(many, several.Max, many.Counters)));
+                return As<TAnswer, IReadOnlyList<ICard>>(Task.FromResult(HandEntryPolicy.BestWithCounters(many, several.Max, counters)));
             }
         }
         if (Agent is ICastJudgingAgent && decision is Decision prompt

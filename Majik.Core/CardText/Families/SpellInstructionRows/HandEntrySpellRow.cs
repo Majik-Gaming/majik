@@ -12,10 +12,9 @@ internal sealed class HandEntrySpellRow : SpellInstructionRow
         && paragraph.Contains(" from your hand onto the battlefield", StringComparison.Ordinal);
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
-        words.Text.EndsWith("onto the battlefield", StringComparison.Ordinal)
-            || words.Text.EndsWith("onto the battlefield tapped", StringComparison.Ordinal)
-                ? grammar.Read<EffectDef.MayPutFromHand>(NodeKind.Effect, words) : null;
+        words.Text.StartsWith("you may put ", StringComparison.Ordinal)
+            ? grammar.Read<EffectDef.MayPutFromHand>(NodeKind.Effect, words) : null;
 
     internal override bool Accepts(SpellDef spell) =>
-        spell is { Targets.Count: 0, Effect: EffectDef.MayPutFromHand put } && HandEntryRows.Plain(put);
+        spell is { Targets.Count: 0, Effect: EffectDef.MayPutFromHand put } && (HandEntryRows.Plain(put) || HandEntryRows.WithHaste(put));
 }

@@ -16,7 +16,7 @@ public sealed class HandEntryCounterQualifierGuardTests
         string[] fields = [nameof(EffectDef.MayPutFromHand.What), nameof(EffectDef.MayPutFromHand.MaximumManaValue),
             nameof(EffectDef.MayPutFromHand.MaximumCount), nameof(EffectDef.MayPutFromHand.StampsEntry),
             nameof(EffectDef.MayPutFromHand.EntersTapped), nameof(EffectDef.MayPutFromHand.EntersTappedAndAttacking),
-            nameof(EffectDef.MayPutFromHand.AdditionalCounters)];
+            nameof(EffectDef.MayPutFromHand.AdditionalCounters), nameof(EffectDef.MayPutFromHand.HasteDuration)];
         Assert.Equal(fields.Order(), typeof(EffectDef.MayPutFromHand)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Select(property => property.Name).Order());

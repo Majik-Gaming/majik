@@ -1009,6 +1009,17 @@ public partial class ZoneService
         return zones.MoveTogetherAsync(zones.Plan(entries, counters), ctx);
     }
 
+    /// <summary>The awaited entry plan with its ordinary counters and replacements, returning the committed object
+    /// references and actual destinations (CR 400.7, 614.6, 614.12).</summary>
+    internal static ValueTask<IReadOnlyList<CommittedZoneMove>> PutOntoBattlefieldReportingAsync(
+        IReadOnlyList<ZoneMove> entries, ResolutionContext ctx, EntryCounters.ConditionalEntryCounters? counters)
+    {
+        if (entries.Count == 0) return ValueTask.FromResult<IReadOnlyList<CommittedZoneMove>>([]);
+        var zones = ZoneServiceRegistry.Get(entries[0].Controller) ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        zones.RequireReportableMove();
+        return zones.CommitReportingAsync(zones.Plan(entries, counters), ctx);
+    }
+
     /// <summary>Diagnostics (#3929): a replacement that needs a choice met a
     /// direct add and was not applied (see <see cref="CommitDirectMove"/>).</summary>
     internal event Action<ICard, object>? ChoiceReplacementSkipped;

@@ -4,7 +4,9 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Decisions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -66,6 +68,10 @@ public abstract partial record EffectDef
         /// own creature condition. Each kind then goes through the ordinary counter replacements (CR 122.6, 614.16).</summary>
         public Seq<EntryCounterDef> AdditionalCounters { get; init; }
 
+        /// <summary>The haste given to the single permanent after it enters (CR 400.7, 611.2a, 611.2c, 613.1f).
+        /// Null means no grant. This duration reads neither announced X nor an event amount.</summary>
+        public DurationDef? HasteDuration { get; init; }
+
         internal override bool HasChapterGame => HandEntryCounterWords.IsChapterEntry(this);
 
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
@@ -91,7 +97,15 @@ public abstract partial record EffectDef
             if (SpellCostReductionFamily.SourceOf(What, writer.Namespaces) is not { } what) return null;
             if (EntersTappedAndAttacking && (StampsEntry || EntersTapped || AdditionalCounters.Count != 0)) return null;
             if (MaximumCount is not null && (StampsEntry || EntersTappedAndAttacking)) return null;
+            if (HasteDuration is not null && !HandEntryHasteWords.IsSupported(this)) return null;
             var fields = new List<string>(2);
+            if (HasteDuration is { } duration)
+            {
+                var haste = duration == DurationDef.Indefinite
+                    ? writer.Using("Majik.Core.Layers", "DurationDef.Indefinite") : writer.Duration(duration);
+                if (haste is null) return null;
+                fields.Add($"HasteDuration = {haste}");
+            }
             if (StampsEntry) fields.Add("StampsEntry = true");
             if (EntersTappedAndAttacking) fields.Add("EntersTappedAndAttacking = true");
             if (EntersTapped) fields.Add("EntersTapped = true");
@@ -117,11 +131,23 @@ public abstract partial record EffectDef
                 ? $"new EffectDef.MayPutFromHand({what}, {bound}){initializer}" : null;
         }
 
-        internal override async ValueTask Resolve(EffectContext context)
+        internal override async ValueTask Resolve(EffectContext context) =>
+            _ = await ResolveEntry(context, reportEntrant: false).ConfigureAwait(false);
+
+        /// <summary>The actual entrant for a subsequent instruction such as a delayed trigger (CR 400.7, 603.7c).
+        /// Null if the optional entry was declined, failed, or moved somewhere else (CR 609.3, 614.6).</summary>
+        internal ValueTask<TriggeringObject?> ResolveWithEntrant(EffectContext context) =>
+            ResolveEntry(context, reportEntrant: true);
+
+        private async ValueTask<TriggeringObject?> ResolveEntry(EffectContext context, bool reportEntrant)
         {
             var you = context.Controller;
             var resolution = context.Resolution;
-            if (you.HasLost) return;
+            if (you.HasLost) return null;
+            if (HasteDuration is not null && !HandEntryHasteWords.IsSupported(this))
+                throw new NotSupportedException("A haste grant requires a single nonattacking, unstamped entry and a supported duration.");
+            if (reportEntrant && (MaximumCount is not null || EntersTappedAndAttacking))
+                throw new NotSupportedException("This entry cannot report a single entrant.");
             if (EntersTappedAndAttacking && (StampsEntry || AdditionalCounters.Count != 0))
                 throw new NotSupportedException("An attacking entry uses neither an ability stamp nor conditional counters.");
 
@@ -129,44 +155,58 @@ public abstract partial record EffectDef
             if (MaximumCount is { } most)
             {
                 await PutSeveral(context, most.Evaluate(context), cap).ConfigureAwait(false);
-                return;
+                return null;
             }
 
             var allowed = Eligible(you, cap).ToDictionary(card => card, card => card.Ref);
-            if (allowed.Count == 0) return;
+            if (allowed.Count == 0) return null;
 
             var counters = EntryCounters.ForInstruction(AdditionalCounters, context);
             var answer = await resolution.Decisions.MayFromHandAsync(you,
-                    HandEntryPolicy.WithCounters([.. allowed.Keys], counters), Intent, resolution.Ct,
+                    HandEntryPolicy.WithEntryPreview([.. allowed.Keys], counters, HasteDuration is not null && !EntersTapped), Intent, resolution.Ct,
                     HandEntryEffectFamily.Question(this, limit: null))
                 .ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
                 || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || !you.Zones.Hand.CardsView.Contains(chosen)
-                || !IsEligible(chosen, you, cap)) return;
+                || !IsEligible(chosen, you, cap)) return null;
 
             if (EntersTappedAndAttacking)
             {
                 if (chosen is Permanent entrant)
                     await EntersAttacking.PutAsync(resolution, entrant, ZoneType.Hand, you).ConfigureAwait(false);
-                return;
+                return null;
             }
 
             // CR 603.3a, 707.10: "this ability" is the source object and its copy effect, whoever controls the firing.
-            await Enter(resolution, you, [chosen], StampsEntry && resolution.SourceObject is { } source
-                ? new(source, resolution.CopyEffect) : null, counters).ConfigureAwait(false);
+            var entries = Moves(you, [chosen], StampsEntry && resolution.SourceObject is { } source
+                ? new(source, resolution.CopyEffect) : null);
+            if (!reportEntrant && HasteDuration is null)
+            {
+                await ZoneService.PutOntoBattlefieldAsync(entries, resolution, counters).ConfigureAwait(false);
+                return null;
+            }
+
+            var moves = await ZoneService.PutOntoBattlefieldReportingAsync(entries, resolution, counters).ConfigureAwait(false);
+            if (moves.Count != 1 || moves[0] is not { From: ZoneType.Hand, To: ZoneType.Battlefield, Result: { } result })
+                return null;
+
+            var entered = new TriggeringObject(chosen, result);
+            if (HasteDuration is { } duration && entered.OnTheBattlefield is { ActiveEffects: { } effects } permanent)
+            {
+                if (duration == DurationDef.UntilEndOfTurn) GrantKeywords.GrantTo(permanent, "Haste");
+                else effects.Register(AbilityEffects.Grant(permanent, "Haste"), resolution);
+            }
+            return entered;
         }
 
         // The one entry of every card but an attacking one: several enter at the same time (CR 101.4, 603.6a, 613.7m), and
         // a replacement or a choice is asked for each (CR 614.12).
-        private ValueTask Enter(ResolutionContext resolution, Player you, IEnumerable<Card> cards, PutWithAbility? putWith,
-            EntryCounters.ConditionalEntryCounters? counters) =>
-            ZoneService.PutOntoBattlefieldAsync(cards
-                .Select(card => new ZoneMove(card, ZoneType.Battlefield, you, EntersTapped)
-                {
-                    ExpectedObject = card.Ref,
-                    PutWith = putWith,
-                })
-                .ToList(), resolution, counters);
+        private List<ZoneMove> Moves(Player you, IEnumerable<Card> cards, PutWithAbility? putWith) =>
+            cards.Select(card => new ZoneMove(card, ZoneType.Battlefield, you, EntersTapped)
+            {
+                ExpectedObject = card.Ref,
+                PutWith = putWith,
+            }).ToList();
 
         private async ValueTask PutSeveral(EffectContext context, int most, int? cap)
         {
@@ -189,16 +229,16 @@ public abstract partial record EffectDef
                     Intent = Intent,
                     Chooser = you,
                 },
-                HandEntryPolicy.WithCounters(offered, counters), 0, limit);
+                HandEntryPolicy.WithEntryPreview(offered, counters), 0, limit);
             var answer = await resolution.Decisions.Ask(choice, resolution.Ct).ConfigureAwait(false);
             if (you.HasLost || answer is null) return;
 
             // CR 400.7: only an object that is still the one offered enters.
             var here = new HashSet<ICard>(held.StillHere(), ReferenceEqualityComparer.Instance);
             here.IntersectWith(you.Zones.Hand.CardsView);
-            await Enter(resolution, you, answer.OfType<Card>()
-                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && IsEligible(card, you, cap)),
-                putWith: null, counters).ConfigureAwait(false);
+            var entries = Moves(you, answer.OfType<Card>()
+                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && IsEligible(card, you, cap)), putWith: null);
+            await ZoneService.PutOntoBattlefieldAsync(entries, resolution, counters).ConfigureAwait(false);
         }
     }
 }
