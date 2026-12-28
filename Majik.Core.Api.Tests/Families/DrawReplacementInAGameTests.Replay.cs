@@ -94,7 +94,7 @@ public sealed partial class DrawReplacementInAGameTests
         Assert.DoesNotContain(drawn, draw => draw.Player == drawer.Id);
     }
 
-    private static GameFacade ReplayPosition(int seats)
+    private static GameFacade ReplayPosition(int seats, bool reveal = false)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
         var repo = EmbeddedCardRepository.Shared;
@@ -104,16 +104,20 @@ public sealed partial class DrawReplacementInAGameTests
         var effect = new EffectDef.PlayersDraw(new Drawers.Each(DamagedPlayers.Each), QuantityDef.Of(3));
         game.Game.Place(game.Alice, DefinitionBuild.Build(DrawSpell(effect), game.Alice), ZoneType.Hand);
         var drawer = game.Seats[1];
-        game.Game.Place(drawer, ReplacementCard(drawer, "Life instead", GainLife(4), Question), ZoneType.Battlefield);
+        var replacement = reveal ? game.Game.CreateCard(drawer, Chekov)
+            : ReplacementCard(drawer, "Life instead", GainLife(4), Question);
+        game.Game.Place(drawer, replacement, ZoneType.Battlefield);
         return game;
     }
 
-    private static async Task<PromptDto> OpenDrawThree(GameFacade game, Channel<PromptDto> prompts)
+    private static async Task<PromptDto> OpenDrawThree(GameFacade game, Channel<PromptDto> prompts,
+        Func<PromptDto, bool>? offered = null)
     {
+        offered ??= static prompt => prompt.YesNoView?.Question == Question;
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(ReplaySeed));
         var prompt = await Current(prompts);
         var spell = game.Alice.Zones.Hand.CardsView.Single(card => card.Name == "Draw fixture");
-        for (var attempt = 0; prompt.YesNoView?.Question != Question; attempt++)
+        for (var attempt = 0; !offered(prompt); attempt++)
         {
             Assert.True(attempt < 60);
             var command = prompt.PlayerId == game.Alice.Id && spell.Zone == ZoneType.Hand

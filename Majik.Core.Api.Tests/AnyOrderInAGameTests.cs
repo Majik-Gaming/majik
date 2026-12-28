@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -19,7 +20,7 @@ namespace Majik.Core.Api.Tests;
 [OwnCardRows("each card asks for an order and the resulting library follows the answer")]
 public sealed class AnyOrderInAGameTests
 {
-    public enum How { Enters, Cast, Activates, Charge }
+    public enum How { Enters, Cast, Activates, Charge, ReplacesDraw }
 
     /// <param name="Top">The cards on top of the library, top first.</param>
     /// <param name="Pick">The cards taken from the looked-at ones.</param>
@@ -34,6 +35,7 @@ public sealed class AnyOrderInAGameTests
 
     internal static readonly Dictionary<string, Row> Rows = new()
     {
+        ["Abundance"] = new(How.ReplacesDraw, ["Shock", "Elvish Mystic", "Forest"], [], 2),
         ["Ancient Stirrings"] = new(How.Cast, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
         ["Anticipate"] = new(How.Cast, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Architects of Will"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
@@ -210,6 +212,9 @@ public sealed class AnyOrderInAGameTests
                 if (name == "Recross the Paths") game.Place(game.Bob, "Mountain", ZoneType.Library);
                 (await game.CastAsync(alice, game.Place(alice, name, ZoneType.Hand))).Should().BeTrue();
                 break;
+            case How.ReplacesDraw:
+                await DrawReplacementInAGameTests.CastThenRevealForDraw(game, name);
+                return;
             default:
                 var source = (Permanent)game.Place(alice, name);
                 source.ClearSummoningSickness();

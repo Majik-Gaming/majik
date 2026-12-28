@@ -211,19 +211,16 @@ public sealed partial class DrawReplacementInAGameTests
         var deck = new TestSeat(Deck: ["Forest", "Grizzly Bears", "Island"]);
         using var game = new TestGame(deck, deck, seats == 4 ? deck : null, dave: seats == 4 ? deck : null);
         AddRule(game, game.Alice, "Reveal instead",
-            new EffectDef.RevealToMatch(RevealMatch.ChosenKind, RevealHitDestination.Hand, RevealRemainderDestination.RandomBottom),
-            Question);
+            new EffectDef.RevealToMatch(RevealMatch.ChosenKind, RevealHitDestination.Hand, RevealRemainderDestination.RandomBottom));
         var log = Watch(game);
         var reveals = game.Record<CardRevealedEvent>();
         var drawn = game.Record<CardDrawnEvent>();
-        game.Script(game.Alice).QueueYesNo(true);
-        game.Script(game.Alice).QueueYesNo(true);
         game.Script(game.Alice).QueueMode(0);
         game.Script(game.Alice).QueueMode(1);
 
         await CastDraw(game, game.Alice, new EffectDef.Draw(QuantityDef.Of(2)));
 
-        Assert.Equal(new[] { DecisionReason.May, DecisionReason.Modes, DecisionReason.May, DecisionReason.Modes },
+        Assert.Equal(new[] { DecisionReason.Modes, DecisionReason.Modes },
             log.Entries.Where(e => e.Decision.Context.Reason is DecisionReason.May or DecisionReason.Modes)
                 .Select(e => e.Decision.Context.Reason));
         Assert.Equal(new[] { "Forest", "Grizzly Bears" }, reveals.Select(e => e.Card.Name));
