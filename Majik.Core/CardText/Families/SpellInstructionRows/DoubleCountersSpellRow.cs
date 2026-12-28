@@ -19,7 +19,7 @@ internal sealed class DoubleCountersSpellRow : SpellInstructionRow
         ?? DoubleCountersEffectFamily.ReadAfterPlacement(words, grammar);
 
     internal override bool Accepts(SpellDef spell) =>
-        spell.Effect is EffectDef.DoubleCounters { EarlierTargetWords: null } effect
+        spell.Effect is EffectDef.DoubleCounters { EarlierTarget: null } effect
             && DoubleCountersEffectFamily.Takes(effect, spell.Targets)
         || DoubleCountersEffectFamily.IsPlacementThenDouble(spell.Effect) && spell.Targets is [var spec]
             && DoubleCountersEffectFamily.IsPermanentTarget(spec);

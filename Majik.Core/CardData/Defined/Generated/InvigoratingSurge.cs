@@ -15,5 +15,5 @@ public static partial class InvigoratingSurge
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{G}")
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)), 1, 1, new TargetRules()))),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1),
-                new EffectDef.DoubleCounters(new Affected.Target(0), CounterType.PlusOnePlusOne) { EarlierTargetWords = "that creature" })) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) });
+                new EffectDef.DoubleCounters(new Affected.Target(0), CounterType.PlusOnePlusOne) { EarlierTarget = EffectDef.DoubleCounters.PreviousTarget.ThatCreature })) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) });
 }

@@ -9,8 +9,15 @@ public abstract partial record EffectDef
     /// <summary>CR 701.10e. Put as many counters of each selected kind as the recipient already has.</summary>
     public sealed record DoubleCounters(Affected Who, CounterType? Counter = null) : EffectDef
     {
+        /// <summary>How a later instruction names the permanent the earlier instruction targeted.</summary>
+        public enum PreviousTarget
+        {
+            It,
+            ThatCreature,
+        }
+
         /// <summary>The printed reference to a target already named by an earlier instruction (CR 608.2c).</summary>
-        public string? EarlierTargetWords { get; init; }
+        public PreviousTarget? EarlierTarget { get; init; }
 
         internal override string? SelfWords => Who.SelfWords;
 
@@ -22,8 +29,8 @@ public abstract partial record EffectDef
             var text = Counter is { } kind
                 ? writer.Using("Majik.Core.Counters", $"new EffectDef.DoubleCounters({who}, {CardText.Families.PutCountersEffectFamily.SourceOf(kind)})")
                 : $"new EffectDef.DoubleCounters({who})";
-            return EarlierTargetWords is { } words
-                ? text + $" {{ EarlierTargetWords = {DefinitionLiterals.Literal(words)} }}" : text;
+            return EarlierTarget is { } reference
+                ? text + $" {{ EarlierTarget = EffectDef.DoubleCounters.PreviousTarget.{reference} }}" : text;
         }
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.DoubleCounters(this);

@@ -63,17 +63,24 @@ public sealed class DoubleCountersEffectFamily : INodeFamily<EffectDef.DoubleCou
         var split = text.IndexOf(AfterPlacement, StringComparison.Ordinal);
         if (split < 0 || ReadWords(text[(split + ", then ".Length)..]) is not { } parsed) return null;
         var (counter, pronoun) = parsed;
-        if (pronoun is not ("it" or "that creature")) return null;
+        EffectDef.DoubleCounters.PreviousTarget? reference = pronoun switch
+        {
+            "it" => EffectDef.DoubleCounters.PreviousTarget.It,
+            "that creature" => EffectDef.DoubleCounters.PreviousTarget.ThatCreature,
+            _ => null,
+        };
+        if (reference is null) return null;
         var first = phrase with { Text = text[..split] };
         var probe = Grammar.Engine.Start(phrase.Card);
         if (probe.Read<EffectDef.PutCounters>(NodeKind.Effect, first) is not { Who: Affected.Target { Distributive: false } }
             || probe.Targets is not [var spec] || !IsPermanentTarget(spec)
-            || pronoun == "that creature" && !spec.Description.StartsWith("target creature", StringComparison.Ordinal))
+            || reference == EffectDef.DoubleCounters.PreviousTarget.ThatCreature
+                && !spec.Description.StartsWith("target creature", StringComparison.Ordinal))
             return null;
         if (grammar.Read<EffectDef.PutCounters>(NodeKind.Effect, first) is not { Who: Affected.Target target } put) return null;
         return new EffectDef.Instructions(Seq.Of<EffectDef>(put, new EffectDef.DoubleCounters(target, counter)
         {
-            EarlierTargetWords = pronoun,
+            EarlierTarget = reference,
         })) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) };
     }
 
@@ -81,7 +88,7 @@ public sealed class DoubleCountersEffectFamily : INodeFamily<EffectDef.DoubleCou
     {
         Joins: [EffectDef.StepJoin.CommaThen],
         Steps: [EffectDef.PutCounters { Who: Affected.Target put },
-            EffectDef.DoubleCounters { Who: Affected.Target doubled, EarlierTargetWords: "it" or "that creature" }],
+            EffectDef.DoubleCounters { Who: Affected.Target doubled, EarlierTarget: not null }],
     } && put == doubled;
 
     internal static bool IsPermanentTarget(TargetSpec spec) =>
@@ -91,9 +98,14 @@ public sealed class DoubleCountersEffectFamily : INodeFamily<EffectDef.DoubleCou
     {
         var kind = node.Counter is null ? EveryKind
             : (CounterWords.ForDoubling(node.Counter)?.Word ?? node.Counter.Name.ToLowerInvariant()) + NamedKind;
-        var subject = node.EarlierTargetWords ?? (node.Who is Affected.Target target
-            ? (target.Distributive && !target.NoEach ? EachOf : "") + renderer.Render(NodeKind.Filter, renderer.Target(target.Slot))
-            : renderer.Render(NodeKind.Filter, node.Who));
+        var subject = node.EarlierTarget switch
+        {
+            EffectDef.DoubleCounters.PreviousTarget.It => "it",
+            EffectDef.DoubleCounters.PreviousTarget.ThatCreature => "that creature",
+            _ => node.Who is Affected.Target target
+                ? (target.Distributive && !target.NoEach ? EachOf : "") + renderer.Render(NodeKind.Filter, renderer.Target(target.Slot))
+                : renderer.Render(NodeKind.Filter, node.Who),
+        };
         return Prefix + kind + On + subject;
     }
 
