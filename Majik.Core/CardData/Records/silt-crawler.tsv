@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silt Crawler	hash	d6d7beed1efad9c4	
+Silt Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Beast 3/3
+Silt Crawler	1	family:triggered(watched-event;When ~ enters^ tap all lands you control.)	When this creature enters, tap all lands you control.

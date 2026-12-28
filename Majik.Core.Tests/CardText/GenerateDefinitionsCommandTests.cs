@@ -186,6 +186,30 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         File.Exists(path).Should().BeFalse();
     }
 
+    // A card data refresh can take a card out of the pool: its file goes, and the others are still refreshed.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExistingRemovesTheFileOfACardThatLeftThePool(bool data)
+    {
+        const string name = "Zz Fixture Gone Card";
+        const string key = "ZzFixtureGoneCard";
+        Func<string[], (int Exit, string Output)> run = data ? RunData : Run;
+        run(["--card", "Balduvian Bears"]);
+        var declaration = CardDefinition.Creature(name, "{1}{G}", 2, 2).Build();
+        var path = Path.Combine(_folder, key + (data ? DefinitionOutput.DataSuffix : ".cs"));
+        File.WriteAllBytes(path, data ? DefinitionText.Write(key, declaration) : DefinitionSource.WriteBytes(new(name, key, declaration, [])));
+
+        var check = run(["--existing", "--check"]);
+        check.Exit.Should().Be(1, check.Output);
+        check.Output.Should().Contain("to delete\t" + name).And.Contain("it is no card of the pool");
+        File.Exists(path).Should().BeTrue("--check deletes nothing");
+
+        run(["--existing"]).Exit.Should().Be(0);
+        File.Exists(path).Should().BeFalse();
+        Directory.GetFiles(_folder).Should().ContainSingle();
+    }
+
     [Fact]
     public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
     {

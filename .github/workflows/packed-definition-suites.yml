@@ -12,14 +12,17 @@ on:
       - 'Majik.Core/CardData/GeneratedCardInventory.cs'
       - 'Majik.Core/CardText/DefinitionOutput.cs'
       - 'Majik.Core/CardText/DefinitionSource.cs'
+      - 'Majik.Core/CardData/NamedCardFactory.cs'
+      - 'Majik.Core/Definitions/Metadata/**'
       - 'Majik.Core/Definitions/Storage/**'
       - 'Majik.Core/Majik.Core.csproj'
       - 'Majik.DefinitionPack*/**'
       - 'Majik.TestSupport/PackedDefinitionTestSetup.cs'
-      - 'Majik.Bot.Tests/PackedDefinitionsInitializer.cs'
+      - 'Majik.*Tests/PackedDefinitionsInitializer.cs'
       - 'Majik.TestSupport/GeneratedDefinitionTestFiles.cs'
       - 'Majik.Core.Tests/Definitions/DefinitionPackGuardTests.cs'
       - 'Majik.Core.Tests/CardText/GeneratedDataReview.cs'
+      - 'Majik.Core.Tests/CardText/StoredDefinitionRecords.cs'
 
 concurrency:
   group: packed-definition-suites-${{ github.event.pull_request.number || github.ref }}
@@ -38,8 +41,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -78,7 +79,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 2
       - uses: actions/setup-dotnet@v6
         with:
@@ -94,11 +94,9 @@ jobs:
           MAJIK_TEST_PACKED_DEFINITIONS: '1'
           MAJIK_TEST_DEFINITION_TEXTS: ${{ runner.temp }}/definition-texts
           GITHUB_TOKEN: ${{ github.token }}
-          MAJIK_RATCHET_BASE: ${{ github.event.pull_request.base.sha || 'HEAD^1' }}
+          # A pull request is checked out merged into main, as in ci.yml: HEAD^1 is that main.
+          MAJIK_RATCHET_BASE: HEAD^1
         run: |
-          if [[ "$MAJIK_RATCHET_BASE" != HEAD^1 ]]; then
-            git fetch --no-tags --no-write-fetch-head --depth=1 origin "$MAJIK_RATCHET_BASE"
-          fi
           mv Majik.Core/CardData/Defined/Generated "$RUNNER_TEMP/compiled-definitions"
           test=(dotnet test "${{ matrix.project }}" --no-build --configuration Release --verbosity quiet
             --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none)

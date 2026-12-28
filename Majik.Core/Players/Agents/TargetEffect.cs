@@ -102,6 +102,15 @@ public readonly record struct TargetEffect(
             : (effect, slot);
     }
 
+    internal static (EffectDef? Effect, int Slot) PlayerInstruction(GameContext game, TargetRequest request)
+    {
+        var casting = request.Effect is null
+            ? game.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, game.Self)) : null;
+        return InstructionOf(
+            request.Effect ?? (casting is null ? null : game.SpellDefinitions?.Invoke(casting.Card, game.Self)?.Effect),
+            request, request.PrintedSlot ?? request.RequirementIndex);
+    }
+
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
             Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null, Shrink: change.Shrink,

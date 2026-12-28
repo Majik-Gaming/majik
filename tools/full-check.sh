@@ -40,6 +40,7 @@ links=$(git grep --untracked -F -e 'Include="..' -- '*/*.csproj') || (($? == 1))
 links=${links//\\//}
 
 whole=
+pack_data=
 linked_script=
 projects=()
 add() { # <project folder>: once
@@ -47,9 +48,12 @@ add() { # <project folder>: once
 }
 while IFS= read -r path; do
     case $path in
+        Majik.Core/CardData/Defined/Generated/*.def.json)
+            pack_data=yes
+            ;;
         Majik.Core/CardData/Records/*.tsv | Majik.Core/CardData/uncalled-overload-losses.tsv | \
         Majik.Core/CardData/three-seat-proofs.tsv | Majik.Core/CardData/unresolved-mana-lines.tsv | \
-        Majik.Core/CardData/Defined/Generated/*.def.json | Majik.DefinitionPack/DefinitionPack.targets)
+        Majik.DefinitionPack/DefinitionPack.targets)
             if [[ -f Majik.DefinitionPack/Majik.DefinitionPack.csproj ]]; then
                 add Majik.DefinitionPack
             fi
@@ -207,6 +211,11 @@ if [[ -n $whole ]]; then
     done
     build_separately "${outside[@]}"
 elif ((${#projects[@]} == 0 && ${#guards[@]} == 0)); then
+    if [[ $pack_data && -f Majik.DefinitionPack/Majik.DefinitionPack.csproj ]]; then
+        "${build[@]}" Majik.DefinitionPack/Majik.DefinitionPack.csproj
+        echo "full-check: passed"
+        exit 0
+    fi
     echo "full-check: no project code differs from $base; nothing to check"
     exit 0
 elif ((${#projects[@]})); then

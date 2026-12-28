@@ -36,7 +36,7 @@ jobs:
   # full-game gate (which records the allow-list entries of main) and saves the
   # package caches pull requests restore from main. The Windows test-slot legs run
   # on a pull request only when what they test changed. Anything that cannot be
-  # read runs everything.
+  # read runs everything. Generated .cs and .def.json changes both run the full engine suite.
   plan:
     runs-on: ubuntu-latest
     # Above the waits and the per-read timeout of ci-plan.py, so that a slow GitHub

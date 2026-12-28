@@ -1027,7 +1027,7 @@ public static class Fx
     public static bool Tap(Permanent permanent, Player? causedBy, bool asCost = false)
     {
         ArgumentNullException.ThrowIfNull(permanent);
-        if (permanent.IsTapped || !HasTappedStatus(permanent))
+        if (!WouldTap(permanent))
         {
             if (asCost) throw new InvalidOperationException($"{permanent.Name} can't be tapped to pay a cost");
             return false;
@@ -1035,6 +1035,33 @@ public static class Fx
         permanent.Tap(causedBy);
         return true;
     }
+
+    /// <summary>CR 608.2f, 701.26a: commit the taps as one change, then announce only those that occurred.</summary>
+    internal static void TapTogether(IReadOnlyList<object> group, Player causedBy)
+    {
+        if (group.Count == 0) return;
+        if (group.Count == 1 && group[0] is Permanent only)
+        {
+            Tap(only, causedBy);
+            return;
+        }
+
+        List<Permanent>? changed = null;
+        using (ChangeTogether(causedBy))
+        {
+            for (var i = 0; i < group.Count; i++)
+            {
+                if (group[i] is not Permanent permanent || !WouldTap(permanent)) continue;
+                permanent.CommitTap();
+                (changed ??= []).Add(permanent);
+            }
+        }
+
+        if (changed is not null)
+            foreach (var permanent in changed) permanent.AnnounceTapped(causedBy);
+    }
+
+    private static bool WouldTap(Permanent permanent) => !permanent.IsTapped && HasTappedStatus(permanent);
 
     /// <summary>
     /// CR 701.26b — untap <paramref name="permanent"/> and announce it once

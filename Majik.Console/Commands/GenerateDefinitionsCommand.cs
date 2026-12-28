@@ -164,10 +164,11 @@ public static partial class GenerateDefinitionsCommand
         bool check, TextWriter report)
     {
         var repo = EmbeddedCardRepository.Shared;
-        var rows = inventory.Keys.Select(name => repo.GetByName(name) is { } row && row.Name == name
-            ? row : throw new FormatException($"{Path.GetFileName(inventory[name].Path)}: no card of the pool is named {name}"));
-        var (cards, refused) = Generate(rows);
-        return Store(files, inventory, cards, refused, check, report, removeRefused: true) ? 1 : 0;
+        var rows = inventory.Keys.ToLookup(name => repo.GetByName(name) is { } row && row.Name == name);
+        var (cards, refused) = Generate(rows[true].Select(name => repo.GetByName(name)!));
+        // A card that left the pool loses its file, like one that no longer generates.
+        return Store(files, inventory, cards, [.. refused, .. rows[false].Select(name => (name, "it is no card of the pool"))],
+            check, report, removeRefused: true) ? 1 : 0;
     }
 
     private static bool Store(DefinitionFiles files, IReadOnlyDictionary<string, DefinitionFiles.Existing> inventory,

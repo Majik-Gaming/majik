@@ -1,4 +1,3 @@
-using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 
 namespace Majik.Core.Tests.CardText;
@@ -6,7 +5,8 @@ namespace Majik.Core.Tests.CardText;
 /// <summary>Walks stored record members, excluding derived and executable state.</summary>
 internal static class StoredDefinitionRecords
 {
-    internal static IEnumerable<T> OfType<T>(CardDefinition definition) => Read(definition).OfType<T>();
+    /// <param name="stored">A definition, or a record stored in one: it is walked itself, and all below it.</param>
+    internal static IEnumerable<T> OfType<T>(object stored) => Read(stored).OfType<T>();
 
     private static IEnumerable<object> Read(object? value)
     {
