@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardMovedEvent"/>: fires when a land enters the battlefield
 ///   under the controller's control (CR 614 — same "Whenever a land enters
 ///   under your control" predicate used by
-///   <see cref="TirelessTrackerFactory"/> and
+///   <c>Tireless Tracker</c> and
 ///   <see cref="Triggers.OnLandEntersUnderControl"/>).
 /// - <b>Modal resolve</b> (CR 700.2 — "choose one"): on resolve the trigger
 ///   asks the controller's agent (via <see cref="AgentRegistry"/>) to pick

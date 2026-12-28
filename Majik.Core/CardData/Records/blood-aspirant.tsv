@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blood Aspirant	hash	d1b66b2ea91efdbe	
+Blood Aspirant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Satyr Berserker 1/1
+Blood Aspirant	1	family:triggered(watched-event;Whenever you sacrifice a permanent^ put a +1/+1 counter on ~.)	Whenever you sacrifice a permanent, put a +1/+1 counter on this creature.
+Blood Aspirant	2	family:combat-restriction-this-turn(beside;activated;{1}{R}%2C {T}%2C Sacrifice a creature or enchantment: This creature deals 1 damage to target creature. That creature can't block this turn.)	{1}{R}, {T}, Sacrifice a creature or enchantment: This creature deals 1 damage to target creature. That creature can't block this turn.

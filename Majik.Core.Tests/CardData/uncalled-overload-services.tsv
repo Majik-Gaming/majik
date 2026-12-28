@@ -762,9 +762,6 @@ Tinybones Joins Up	TriggerManager	Factory:owner/name/args	-	-
 Tinybones, the Pickpocket	TriggerManager	Factory:owner/name/args	-	-
 Tireless Provisioner	TriggerManager	Factory:owner/name/args	-	-
 Tireless Provisioner	ZoneService	Factory:owner/name/args	-	-
-Tireless Tracker	ReplacementBus	Factory:owner/name/args	-	-
-Tireless Tracker	TriggerManager	Factory:owner/name/args	-	-
-Tireless Tracker	ZoneService	Factory:owner/name/args	-	-
 Tishana's Tidebinder	Stack	Factory:owner/name/args	-	-
 Toolcraft Exemplar	TriggerManager	Factory:owner/name/args	-	-
 Topiary Stomper	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2

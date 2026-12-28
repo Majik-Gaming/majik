@@ -130,6 +130,11 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
 
     internal async Task ActivateAsync(ActivatedAbility ability)
     {
+        // This game checks the activation in isolation. A separate sacrifice-trigger game
+        // plays the sibling firing above it, including any choice during its resolution (CR 603.3b).
+        if (frame.Costs.Any(cost => cost is CostDef.Sacrifice))
+            game.Services.Triggers.AddAbilitySuppression(this, trigger => trigger is TriggeredAbility
+                { Definition.When: TriggerDef.Sacrifices } && ReferenceEquals(trigger.Source, source));
         _ability = ability;
         _sorcery = ability.IsSorcerySpeed;
         _expectedUses = Allowed;
