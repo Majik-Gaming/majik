@@ -31,9 +31,22 @@ public sealed partial class EachPlayerExileInAGameTests
     internal const string Words = "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.";
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    // The registered line-removal proof uses a fixture until all of the card's lines can be played.
-    public static IPlaysLine LineGame => CardLineGame.OfCard(
-        _ => throw new InvalidOperationException("This activation has only a fixture game so far."), canPlay: _ => false);
+    public static IPlaysLine LineGame => CardLineGame.OfCard(PlayPrintedActivation,
+        canPlay: name => NamedCardFactory.DeclaredDefinitionOf(name) is not null);
+
+    private static async Task PlayPrintedActivation(string name)
+    {
+        using var game = Table(2);
+        var source = (Permanent)game.Place(game.Alice, name);
+        var removed = game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        var stored = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueFromPile(stored);
+        Assert.True(await game.ActivateAsync(game.Alice, Activation(source)));
+        await game.ResolveAsync();
+        Assert.True(source.IsTapped);
+        Assert.Equal(ZoneType.Exile, removed.Zone);
+        Assert.Equal(ZoneType.Exile, stored.Zone);
+    }
 
     private const string Reader = "When this artifact leaves the battlefield, return the exiled cards to the battlefield under their owners' control.";
 
@@ -279,18 +292,6 @@ public sealed partial class EachPlayerExileInAGameTests
         Assert.Equal(ZoneType.Graveyard, threat.Zone);
     }
 
-    [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public void BotanyBayRemainsRefusedUntilItsLinkedHitIsImplemented(int seats)
-    {
-        Assert.Single(CardPlayability.RefusedIn([CardName], EmbeddedCardRepository.Shared, seats));
-        Assert.False(LineGame.CanPlay(CardName));
-        var row = EmbeddedCardRepository.Shared.GetByName(CardName)!;
-        var hit = Assert.Single(PrintedLines.Of(row), line => line.Text.Contains("deals combat damage", StringComparison.Ordinal));
-        Assert.Contains(DefinitionGenerator.Generate(row).Refusals, reason => reason.StartsWith($"line {hit.Number} ", StringComparison.Ordinal));
-    }
-
     [Fact]
     public void ASecondExileWriterWithoutLinkSupportRefusesTheFace()
     {
@@ -361,7 +362,9 @@ public sealed partial class EachPlayerExileInAGameTests
 
     private static TestGame Table(int seats) => new(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
 
-    private static ActivatedAbility Activation(Permanent source) => Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+    private static ActivatedAbility Activation(Permanent source) => Assert.Single(source.Abilities.OfType<ActivatedAbility>(),
+        candidate => candidate.Definition is ActivatedAbilityDef { Effect: EffectDef.Sequence
+            { Steps: [EffectDef.EachPlayerExiles, EffectDef.EachPlayerExiles] } });
 
     internal static Permanent Install(TestGame game, Player owner, ActivatedAbilityDef frame) =>
         (Permanent)game.Place(owner, BuildFixture(owner, frame));
