@@ -11,17 +11,19 @@ namespace Majik.Core.Definitions.Storage;
 /// <summary>The built-in scalar and container shapes, including the default immutable array.</summary>
 internal static class DefinitionValues
 {
-    private static readonly ConditionalWeakTable<Type, Collection> Collections = new();
-    private static readonly ConditionalWeakTable<Type, EnumSymbols> Symbols = new();
-
     internal static bool IsScalar(Type type) => type == typeof(string) || type == typeof(bool) || type == typeof(int)
         || type == typeof(long) || type == typeof(Guid) || type.IsEnum;
 
-    internal static Type[]? Components(Type type) => CollectionOf(type)?.Components;
-
-    internal static Collection? CollectionOf(Type type) => type.IsGenericType
-        ? Collections.GetValue(type, static t => new(t)) is { Collector: not null } collection ? collection : null
-        : null;
+    internal static Type[]? Components(Type type)
+    {
+        if (!type.IsGenericType)
+            return null;
+        var kind = type.GetGenericTypeDefinition();
+        if (kind == typeof(Seq<>) || kind == typeof(ImmutableArray<>) || kind == typeof(Nullable<>)
+            || kind == typeof(ValueTuple<,>) || kind == typeof(ValueTuple<,,>) || kind == typeof(ImmutableHashSet<>) && type.GetGenericArguments()[0].IsEnum)
+            return type.GetGenericArguments();
+        return null;
+    }
 
     internal sealed class Collection
     {
@@ -68,7 +70,7 @@ internal static class DefinitionValues
     }
 
     internal static object Collect(Type type, object?[]? items) =>
-        CollectionOf(type)!.Collect(items is null ? null : new List<object?>(items));
+        new Collection(type).Collect(items is null ? null : new List<object?>(items));
 
     private static ImmutableArray<T> CollectItems<T>(List<object?> items)
     {
@@ -92,8 +94,6 @@ internal static class DefinitionValues
             set.Add((T)item!);
         return set.ToImmutable();
     }
-
-    internal static EnumSymbols EnumOf(Type type) => Symbols.GetValue(type, static t => new(t));
 
     internal sealed class EnumSymbols
     {

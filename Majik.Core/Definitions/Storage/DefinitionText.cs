@@ -118,7 +118,7 @@ internal static partial class DefinitionText
             if (DefinitionValues.IsScalar(slot))
                 throw Problem($"expected {Expected(slot)}, got {_json.TokenType}");
 
-            if (DefinitionValues.CollectionOf(slot) is { } collection)
+            if (schema.CollectionOf(slot) is { } collection)
                 return Collection(collection);
             var wireType = _json.TokenType switch
             {
@@ -146,7 +146,7 @@ internal static partial class DefinitionText
 
         private object ReadEnum(Type type)
         {
-            var symbols = DefinitionValues.EnumOf(type);
+            var symbols = schema.EnumOf(type);
             if (_json.TokenType != JsonTokenType.StartArray || !symbols.Flags)
                 return EnumName(type, symbols).Value;
 

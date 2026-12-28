@@ -24,6 +24,8 @@ internal sealed class DefinitionSchema
     private sealed record ReadTag(byte[] Name, Type Type);
     private readonly FrozenSet<Type>? _types;
     private readonly ConcurrentDictionary<Type, Lazy<DefinitionShape>> _shapes = new();
+    private readonly ConcurrentDictionary<Type, DefinitionValues.Collection> _collections = new();
+    private readonly ConcurrentDictionary<Type, DefinitionValues.EnumSymbols> _symbols = new();
     private readonly ConcurrentDictionary<Type, Lazy<FrozenDictionary<string, Type>>> _tags = new();
     private readonly ConcurrentDictionary<(Type Slot, Type Wire), Type> _scalarTypes = new();
     private readonly ConcurrentDictionary<(Type Slot, int Hash), ReadTag> _readTags = new();
@@ -86,6 +88,11 @@ internal sealed class DefinitionSchema
             throw Error(type, "this type is outside the definition record set");
         return _shapes.GetOrAdd(type, static (t, schema) => new(() => DefinitionShape.Bind(schema, t)), this).Value;
     }
+
+    internal DefinitionValues.Collection? CollectionOf(Type type) => type.IsGenericType
+        && _collections.GetOrAdd(type, static t => new(t)) is { Collector: not null } collection ? collection : null;
+
+    internal DefinitionValues.EnumSymbols EnumOf(Type type) => _symbols.GetOrAdd(type, static t => new(t));
 
     internal bool Contains(Type type)
     {
