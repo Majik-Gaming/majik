@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -9,14 +10,15 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class ReturnGraveyardArrivalsInstructionGame : TriggerInstructionGame
 {
+    internal const string Mandatory =
+        "return to your hand all creature cards in your graveyard that were put there from the battlefield this turn";
+    internal const string Optional =
+        "you may return to your hand all creature cards that were put into your graveyard from the battlefield this turn";
+
     private readonly Dictionary<TestGame, (Card Recent, Card Old, Card Opposing)> _cards = [];
 
     internal override string Id => "return-graveyard-arrivals";
-    internal override IReadOnlyList<string> Words =>
-    [
-        "return to your hand all creature cards in your graveyard that were put there from the battlefield this turn",
-        "you may return to your hand all creature cards that were put into your graveyard from the battlefield this turn",
-    ];
+    internal override IReadOnlyList<string> Words => [Mandatory, Optional];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
@@ -27,7 +29,10 @@ internal sealed class ReturnGraveyardArrivalsInstructionGame : TriggerInstructio
         Mark();
         // For the product, load the same earlier moves when an event requires a full turn.
         // Moving these cards in setup would itself supply events to some of the heads under test.
-        game.Services.EventBus.Subscribe<TurnStartedEvent>(_ => Mark());
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType == StepStateType.Untap) Mark();
+        });
 
         void Mark()
         {

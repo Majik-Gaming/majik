@@ -1,11 +1,11 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
-using Majik.Core.Game.Proposals;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -21,7 +21,7 @@ public sealed class GraveyardArrivalHandInAGameTests
 {
     private const string NoRest = "No Rest for the Wicked";
 
-    public static IReadOnlyDictionary<string, string> NotYet { get; } = new Dictionary<string, string>();
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlaySacrifice(name, 2, false));
 
@@ -32,9 +32,12 @@ public sealed class GraveyardArrivalHandInAGameTests
 
     private static async Task PlaySacrifice(string name, int seats, bool copy)
     {
-        using var game = NewGame(seats);
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
         var foe = game.Players[^1];
-        var source = ScenarioKit.Steal(game, foe, game.Alice, name);
+        var source = copy
+            ? ScenarioKit.Steal(game, foe, game.Alice, name)
+            : Assert.IsAssignableFrom<Permanent>(await ScenarioKit.Cast(game, game.Alice, name, "1B"));
+        if (!copy) await game.ResolveAsync();
         var recent = game.Place(game.Alice, "Hill Giant");
         var opposing = game.Place(foe, "Goblin Piker");
         var old = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
@@ -93,6 +96,7 @@ public sealed class GraveyardArrivalHandInAGameTests
         game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
         {
             ScenarioKit.Leave(game, recent);
+            game.AddMana(game.Alice, "B");
             return new PriorityAction.ActivateAbility(source.Abilities.OfType<ActivatedAbility>().Single(), []);
         });
         game.Script(game.Alice).QueueTargets([target]);

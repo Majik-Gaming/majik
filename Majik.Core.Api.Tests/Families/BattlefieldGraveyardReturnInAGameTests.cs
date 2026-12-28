@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -85,6 +86,26 @@ public sealed class BattlefieldGraveyardReturnInAGameTests
         Assert.Same(game.Alice, creature.Controller);
         Assert.Equal(ZoneType.Battlefield, creature.Zone);
         Assert.Same(host, Assert.IsAssignableFrom<Permanent>(aura).AttachedTo);
+    }
+
+    [Theory, SecondEffectCase]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ReclaimAndMillInResponseChangeTheReturningGroup(int seats)
+    {
+        using var game = NewGame(seats);
+        var stale = game.Place(game.Alice, "Grizzly Bears");
+        var recent = game.Place(game.Alice, "Hill Giant");
+        ScenarioKit.Leave(game, stale);
+        ScenarioKit.Leave(game, recent);
+
+        await ScenarioKit.Cast(game, game.Alice, "Faith's Reward", "3W");
+        await ScenarioKit.Cast(game, game.Bob, "Thought Scour", "U", game.Alice);
+        await ScenarioKit.Cast(game, game.Alice, "Reclaim", "G", stale);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, stale.Zone);
+        Assert.Equal(ZoneType.Battlefield, recent.Zone);
     }
 
     private static ValueTask Move(TestGame game, ICard card, ZoneType to) =>

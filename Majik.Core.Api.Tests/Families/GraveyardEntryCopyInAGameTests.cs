@@ -3,14 +3,14 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
-using Majik.Core.Events;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class GraveyardEntryCopyInAGameTests
+public sealed partial class GraveyardEntryCopyInAGameTests
 {
     private const string Ezri = "Ezri Dax, Newly Joined";
 
@@ -78,8 +78,10 @@ public sealed class GraveyardEntryCopyInAGameTests
             .Build();
         var choice = game.Place(game.Alice, DefinitionBuild.Build(printed, game.Alice));
         var walker = game.Place(game.Alice, "Hangarback Walker");
+        var triskelion = game.Place(game.Alice, "Triskelion");
         await Move(game, choice, ZoneType.Graveyard);
         await Move(game, walker, ZoneType.Graveyard);
+        await Move(game, triskelion, ZoneType.Graveyard);
         var life = game.Alice.LifeTotal;
         game.Script(game.Alice).QueueFromPile(_ => choice);
         game.Script(game.Alice).QueueChoice(_ => [CardType.Artifact]);
@@ -96,6 +98,12 @@ public sealed class GraveyardEntryCopyInAGameTests
         Assert.Equal(ZoneType.Battlefield, zero.Zone);
         Assert.Equal(0, zero.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.Equal(0, zero.GetEffectiveManaValue());
+
+        await Move(game, zero, ZoneType.Exile);
+        game.Script(game.Alice).QueueFromPile(_ => triskelion);
+        var withCounters = Assert.IsAssignableFrom<Permanent>(await ScenarioKit.Cast(game, game.Alice, Ezri, "1W"));
+        await game.ResolveAsync();
+        Assert.Equal(3, withCounters.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
     [Theory]
@@ -113,7 +121,7 @@ public sealed class GraveyardEntryCopyInAGameTests
         var foe = game.Players[^1];
         game.SetTurn(foe);
         game.Script(foe).QueueFromPile(_ => ezri);
-        var clone = await ScenarioKit.Cast(game, foe, "Clone", "3U");
+        var clone = Assert.IsAssignableFrom<Permanent>(await ScenarioKit.Cast(game, foe, "Clone", "3U"));
         await game.ResolveAsync();
         var values = game.Services.Effects.Compute(clone);
         Assert.Equal(Ezri, values.Name);
