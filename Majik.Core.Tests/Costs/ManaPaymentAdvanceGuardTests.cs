@@ -5,6 +5,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
