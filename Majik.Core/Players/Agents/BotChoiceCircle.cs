@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
@@ -15,14 +16,14 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 internal sealed class BotChoiceCircle(
     int step, ObjectRef source, Guid controller, Guid ability,
-    Definitions.TriggeredAbilityDef? frame, Guid[][] targets, BotChoiceCircle? previous)
+    Definitions.TriggeredAbilityDef? frame, ImmutableArray<ImmutableArray<Guid>> targets, BotChoiceCircle? previous)
 {
     private readonly int _step = step;
     private readonly ObjectRef _source = source;
     private readonly Guid _controller = controller;
     private readonly Guid _ability = ability;
     private readonly Definitions.TriggeredAbilityDef? _frame = frame;
-    private readonly Guid[][] _targets = targets;
+    private readonly ImmutableArray<ImmutableArray<Guid>> _targets = targets;
     private readonly BotChoiceCircle? _previous = previous;
 
     // The immutable chain contains identifiers and definition data. A fork can share it.
@@ -54,16 +55,18 @@ internal sealed class BotChoiceCircle(
         if (cause.SourceObject is not { } source || cause.IsStackCopy) return previous;
         var held = cause.HeldTargetsForChange.Slots;
         if (held.Count == 0 && cause.OptionalPrompt is null) return previous;
-        var targets = new Guid[held.Count][];
+        var targets = ImmutableArray.CreateBuilder<ImmutableArray<Guid>>(held.Count);
         var anyCard = false;
         for (var slot = 0; slot < held.Count; slot++)
         {
-            targets[slot] = held[slot].Where(target => target.Object.HasValue)
-                .Select(target => target.Object!.Value.CardId).ToArray();
-            anyCard |= targets[slot].Length != 0;
+            ImmutableArray<Guid> cards = [.. held[slot].Where(target => target.Object.HasValue)
+                .Select(target => target.Object!.Value.CardId)];
+            anyCard |= cards.Length != 0;
+            targets.Add(cards);
         }
         return anyCard || cause.OptionalPrompt is not null
-            ? new(step, source, cause.Controller.Id, cause.RegisteredOriginal.Id, cause.Program?.FiringFrame, targets, previous)
+            ? new(step, source, cause.Controller.Id, cause.RegisteredOriginal.Id, cause.Program?.FiringFrame,
+                targets.MoveToImmutable(), previous)
             : previous;
     }
 
@@ -165,7 +168,7 @@ internal sealed class BotChoiceCircle(
                 || node._controller != controller
                 || (node._ability != ability && (frame is null || frame != node._frame))) continue;
             if (slot < 0 ? node._targets.Length == 0
-                : slot < node._targets.Length && Array.IndexOf(node._targets[slot], target) >= 0)
+                : slot < node._targets.Length && node._targets[slot].Contains(target))
                 return true;
         }
         return false;
