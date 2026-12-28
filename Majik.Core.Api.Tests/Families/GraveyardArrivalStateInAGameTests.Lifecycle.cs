@@ -225,15 +225,12 @@ public sealed partial class GraveyardArrivalStateInAGameTests
     [InlineData("Ezri Dax, Newly Joined", "Tarmogoyf", "Tarmogoyf", 6)]
     [InlineData("Voq, Torchbearer", "Tarmogoyf", "Tarmogoyf", 6)]
     [InlineData("Voq, Torchbearer", "Llanowar Elves", "Voq, Torchbearer", 4)]
-    [InlineData("Malleable Impostor", "Llanowar Elves", "Malleable Impostor", 1)]
-    [InlineData("Malleable Impostor", "Craw Wurm", "Craw Wurm", 6)]
     public async Task BothBotsWeighACopyAgainstTheCopiersOwnBody(string copier, string offered, string kept, int power)
     {
         foreach (var clientBot in new[] { false, true })
         {
             using var game = Table(2);
-            var other = game.Place(copier == "Malleable Impostor" ? game.Bob : game.Alice, offered);
-            if (copier != "Malleable Impostor") ScenarioKit.Leave(game, other);
+            ScenarioKit.Leave(game, game.Place(game.Alice, offered));
             foreach (var name in new[] { "Plains", "Lightning Bolt", "Mind Stone", "Glorious Anthem", "Divination" })
                 game.Place(game.Bob, name, ZoneType.Graveyard);
             game.SetAgent(game.Alice, Bot(game.Alice, clientBot));

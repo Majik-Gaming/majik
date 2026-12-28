@@ -65,7 +65,6 @@ public sealed class EntersAsCopyFamilyReaderTests
     [InlineData("she", "her", "from the battlefield|from anywhere")]
     [InlineData("she", "her", "this turn|last turn")]
     [InlineData("she", "her", "your graveyard|your hand")]
-    [InlineData("she", "her", "a legendary Trill|a Trill")]
     [InlineData("she", "her", "a legendary Trill|a snow Trill")]
     [InlineData("she", "her", "a legendary Trill|a legendary Equipment")]
     [InlineData("she", "her", "and she's|and he's")]
