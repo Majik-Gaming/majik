@@ -26,8 +26,6 @@ public sealed partial class LifeGainReplacementFamily : WholeLineFamily, IAbilit
     [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' ]*) — )?If an opponent would gain life, that player loses that much life instead\.\z", RegexOptions.CultureInvariant)]
     private static partial Regex Lose();
 
-    private const string None = "If a player would gain life, that player gains no life instead.";
-
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         return LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery") ? null : ReadReplacement(text);
@@ -40,7 +38,7 @@ public sealed partial class LifeGainReplacementFamily : WholeLineFamily, IAbilit
 
     private static LineReading? ReadReplacement(string text)
     {
-        if (text == None) return new(FamilyName, "none");
+        if (text == LifeGainReplacementDef.NoGainText) return new(FamilyName, "none");
         if (Multiply().Match(text) is { Success: true } times)
         {
             var limit = times.Groups["limit"];
@@ -56,7 +54,7 @@ public sealed partial class LifeGainReplacementFamily : WholeLineFamily, IAbilit
     private static int? Number(string text) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
 
-    protected override string? PrintLine(LineReading reading) => Frame(reading) is { } frame ? Print(frame) : null;
+    protected override string? PrintLine(LineReading reading) => Frame(reading) is { } frame ? frame.PrintedText() : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Frame(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
@@ -71,29 +69,12 @@ public sealed partial class LifeGainReplacementFamily : WholeLineFamily, IAbilit
         _ => null,
     };
 
-    private static string? Print(LifeGainReplacementDef frame)
-    {
-        var word = frame.AbilityWord is null ? "" : frame.AbilityWord + " — ";
-        var whileLife = frame.WhileLifeAtMost is { } life ? $" while you have {DefinitionLiterals.Number(life)} or less life" : "";
-        return frame switch
-        {
-            { Whose: TriggerPlayer.You, Change: LifeGainChange.Multiply, Number: 2 } =>
-                $"{word}If you would gain life{whileLife}, you gain twice that much life instead.",
-            { Whose: TriggerPlayer.You, Change: LifeGainChange.Add, Number: > 0, WhileLifeAtMost: null, AbilityWord: null } =>
-                $"If you would gain life, you gain that much life plus {DefinitionLiterals.Number(frame.Number)} instead.",
-            { Whose: TriggerPlayer.APlayer, Change: LifeGainChange.GainNone, Number: 0, WhileLifeAtMost: null, AbilityWord: null } => None,
-            { Whose: TriggerPlayer.AnOpponent, Change: LifeGainChange.LoseInstead, Number: 0, WhileLifeAtMost: null } =>
-                word + "If an opponent would gain life, that player loses that much life instead.",
-            _ => null,
-        };
-    }
-
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not LifeGainReplacementDef frame || Print(frame) is null) return null;
+        if (ability is not LifeGainReplacementDef frame || frame.PrintedText() is null) return null;
         var writer = new DefinitionSourceWriter(cardName);
         return new AbilitySourceCall($"WithAbility({frame.SourceIn(writer)})", [.. writer.Namespaces]);
     }
 
-    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability is LifeGainReplacementDef frame ? Print(frame) : null;
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability is LifeGainReplacementDef frame ? frame.PrintedText() : null;
 }

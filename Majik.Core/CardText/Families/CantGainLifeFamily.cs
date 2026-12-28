@@ -8,10 +8,6 @@ namespace Majik.Core.CardText.Families;
 public sealed class CantGainLifeFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "cant-gain-life";
-    private const string All = "Players can't gain life.";
-    private const string Opponents = "Your opponents can't gain life.";
-    private const string Enchanted = "Enchanted player can't gain life.";
-
     public CantGainLifeFamily() : base(FamilyName, "CR 119.7", "CR 614.17") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=359237637" };
 
@@ -22,15 +18,15 @@ public sealed class CantGainLifeFamily : WholeLineFamily, IAbilitySourceWriter
         if (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         return text switch
         {
-            All => new(FamilyName, "players"),
-            Opponents => new(FamilyName, "opponents"),
-            Enchanted when card.TypeLine.Contains(" Aura", StringComparison.Ordinal) => new(FamilyName, "enchanted"),
+            CantGainLifeDef.All => new(FamilyName, "players"),
+            CantGainLifeDef.Opponents => new(FamilyName, "opponents"),
+            CantGainLifeDef.Enchanted when card.TypeLine.Contains(" Aura", StringComparison.Ordinal) => new(FamilyName, "enchanted"),
             _ => null,
         };
     }
 
     protected override string? PrintLine(LineReading reading) =>
-        Frame(reading) is { } frame ? Print(frame) : null;
+        Frame(reading) is { } frame ? frame.PrintedText() : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Frame(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
@@ -43,17 +39,9 @@ public sealed class CantGainLifeFamily : WholeLineFamily, IAbilitySourceWriter
         _ => null,
     };
 
-    private static string? Print(CantGainLifeDef frame) => frame switch
-    {
-        { Whose: TriggerPlayer.APlayer, EnchantedPlayer: true } => Enchanted,
-        { Whose: TriggerPlayer.APlayer } => All,
-        { Whose: TriggerPlayer.AnOpponent } => Opponents,
-        _ => null,
-    };
-
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is CantGainLifeDef frame && Print(frame) is not null
+        ability is CantGainLifeDef frame && frame.PrintedText() is not null
             ? new AbilitySourceCall($"WithAbility({frame.SourceIn(new DefinitionSourceWriter(cardName))})") : null;
 
-    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability is CantGainLifeDef frame ? Print(frame) : null;
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability is CantGainLifeDef frame ? frame.PrintedText() : null;
 }

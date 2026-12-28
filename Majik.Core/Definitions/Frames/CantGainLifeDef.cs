@@ -8,6 +8,18 @@ namespace Majik.Core.Definitions;
 /// <summary>A standing prohibition on gaining life (CR 119.7 and 614.17).</summary>
 public sealed record CantGainLifeDef(TriggerPlayer Whose = TriggerPlayer.APlayer, bool EnchantedPlayer = false) : FrameDef
 {
+    internal const string All = "Players can't gain life.";
+    internal const string Opponents = "Your opponents can't gain life.";
+    internal const string Enchanted = "Enchanted player can't gain life.";
+
+    internal string? PrintedText() => (Whose, EnchantedPlayer) switch
+    {
+        (TriggerPlayer.APlayer, true) => Enchanted,
+        (TriggerPlayer.APlayer, false) => All,
+        (TriggerPlayer.AnOpponent, false) => Opponents,
+        _ => null,
+    };
+
     internal override string SourceIn(DefinitionSourceWriter writer) =>
         EnchantedPlayer ? "new CantGainLifeDef(EnchantedPlayer: true)" : $"new CantGainLifeDef(TriggerPlayer.{Whose})";
 
