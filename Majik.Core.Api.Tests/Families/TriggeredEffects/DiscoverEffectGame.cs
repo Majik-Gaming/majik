@@ -100,13 +100,19 @@ internal sealed class DiscoverEffectGame : TriggeredEffectGame
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
+        // CR 118.12: the game of a paid line queues "yes" for its payments, and one of them may answer "cast it?".
+        var paid = words is not { Pays: null, TapsToPay: null, SacrificesToPay: null };
+        static int Hits(IReadOnlyList<string> names) => names.Count(name => name == Hit);
         for (var seat = 0; seat < was.Seats.Count; seat++)
         {
             var taken = game.Players[seat] == you ? firings : 0;
-            Assert.Equal(was[seat].Hand.Count + taken, now[seat].Hand.Count);
+            var held = Hits(now[seat].Hand) - Hits(was[seat].Hand);
+            var cast = Hits(now[seat].Battlefield) - Hits(was[seat].Battlefield);
+            Assert.Equal(taken, held + cast);
+            if (!paid) Assert.Equal(0, cast);
+            Assert.Equal(was[seat].Hand.Count + held, now[seat].Hand.Count);
             Assert.Equal(was[seat].Library - taken, now[seat].Library);
             Assert.Equal(was[seat].Life, now[seat].Life);
-            Assert.Equal(taken, now[seat].Hand.Count(name => name == Hit) - was[seat].Hand.Count(name => name == Hit));
         }
     }
 }
