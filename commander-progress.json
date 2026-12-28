@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "ba1a014c3533ffd2b5662d413de0973c9db76de8",
-    "measured": "2026-12-28T09:35Z",
+    "revision": "5998285b4bc946edd2cc9a9fb52a3a7f6c5f93c2",
+    "measured": "2026-12-28T10:29Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -52,7 +52,7 @@
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
-      {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":59,"deckProblems":0},"fourSeats":{"refusedCards":59,"deckProblems":0}}
+      {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":58,"deckProblems":0},"fourSeats":{"refusedCards":58,"deckProblems":0}}
     ]
   },
   "verifiedDecks": [
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1264,
+  "missingCards": 1263,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"ba1a014c3533ffd2b5662d413de0973c9db76de8","measured":"2026-12-28T09:35Z","count":19,"names":["Arms Race","Child of Alara","Chimil, the Inner Sun","Data, Exploring Humanity","Etali's Favor","False Prophet","Geological Appraiser","Incandescent Soulstoke","Meek Attack","Novablast Wurm","Planebound Accomplice","Primordial Gnawer","Serenity","Sunblast Angel","Tuvok, Chief Tactical Officer","U.S.S. Discovery, at Black Alert","U.S.S. Enterprise-E, Sovereign","Windshaper Planetar","Worldgorger Dragon"],"currentDeckCount":0}
+  "beingChecked": {"revision":"5998285b4bc946edd2cc9a9fb52a3a7f6c5f93c2","measured":"2026-12-28T10:29Z","count":38,"names":["Aboshan, Cephalid Emperor","Aether Shockwave","Arena of the Ancients","Blinding Light","Caparocti Sunborn","Child of Alara","Chimil, the Inner Sun","Curse of Marit Lage","Data, Exploring Humanity","Dawnglare Invoker","Deluge","Etali's Favor","False Prophet","Geological Appraiser","Githzerai Monk","Gulf Squid","Ivory Giant","Metal Fatigue","Novablast Wurm","Primordial Gnawer","Riptide","Roaring Slagwurm","Serenity","Shrieking Mogg","Silt Crawler","Subjugator Angel","Sunblast Angel","Tempest Caller","Thoughtweft Gambit","Thundermare","Troublesome Spirit","Tuvok, Chief Tactical Officer","U.S.S. Discovery, at Black Alert","U.S.S. Enterprise-E, Sovereign","Ultimecia, Temporal Threat","Windshaper Planetar","Worldgorger Dragon","Wrath of Marit Lage"],"currentDeckCount":0}
 }
