@@ -82,8 +82,7 @@ export function effective(checkedIn, data, isAncestor, older = []) {
   keepMissingCards(result, latest, checkedIn);
   if (latest.focus) result.focus = latest.focus;
   // The work belongs to the reading of the other decks; the first four may show their recorded games instead.
-  if (latest.beingChecked && result.other === latest.other && (result.priority === latest.priority ||
-      (noMissing(result.priority) && noMissing(latest.priority))))
+  if (latest.beingChecked && result.other === latest.other)
     result.beingChecked = latest.beingChecked;
   return result;
 }
@@ -120,9 +119,13 @@ export function readFigures({ git, ref, checkedIn, mainRef, now, pool, window = 
   const commits = list(`-${window}`);
   const good = [];
   let bad = false;
+  let source;
   for (const [index, commit] of commits.entries()) {
     const read = figures(commit);
-    if (read) good.push(read);
+    if (read) {
+      source ??= commit;
+      good.push(read);
+    }
     else bad ||= index === 0;
   }
   // A refusal voids a proof however long ago it was published. Read older changes to refused rows of proved
@@ -139,5 +142,5 @@ export function readFigures({ git, ref, checkedIn, mainRef, now, pool, window = 
     const { beingChecked, ...safe } = progress;
     return { progress: safe, bad, previouslyVerified, workUnavailable: true };
   }
-  return { progress, bad, previouslyVerified };
+  return { progress, bad, previouslyVerified, ...source ? { source } : {} };
 }

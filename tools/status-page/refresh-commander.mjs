@@ -23,10 +23,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dataBranch, dataFile, keepMissingCards, readFigures, strict } from './commander-data.mjs';
-import { arrange, format, parseFocus, priorityNames, targetGames, validate, verificationRecords } from './commander-progress.mjs';
+import { format, priorityNames, targetGames, validate, verificationRecords } from './commander-progress.mjs';
 import { validateNamed } from './commander-acceptance.mjs';
 import { retryRaced } from './fetch-retry.mjs';
-import { readBeingChecked } from './latest-work.mjs';
+import { readChecking, readPublishedWork, union, workFile } from './latest-work.mjs';
+import { judgeOpen } from './card-verdicts.mjs';
 
 export { format };
 
@@ -36,8 +37,6 @@ const progressPath = 'tools/status-page/commander-progress.json';
 const branchPrefix = 'chore/commander-progress-';
 const projectItem = 'https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350806755';
 const fixtureNames = { four: 'majik-four-precons-full-lists.json', selected: 'majik-selected-40-local-fixture.json' };
-/** Merged paths that can change the deck check or what it measures. */
-const inputs = /^(Majik\.(Core|Core\.Api|Bot|Bot\.Probes|Console)\/|Directory\.|global\.json$|tools\/status-page\/(commander-measure\.ps1|refresh-commander\.mjs|commander-progress\.mjs|latest-work\.mjs|focus-decks\.json)$)/;
 const day = 24 * 60 * 60 * 1000;
 
 export class Refusal extends Error {}
@@ -179,11 +178,9 @@ export function changes(current, next) {
   for (const { deck } of current.verifiedDecks ?? []) {
     if (!next.verifiedDecks?.some(entry => entry.deck === deck)) other.push(`${deck}: full-game verification cleared`);
   }
-  if (JSON.stringify(current.focus) !== JSON.stringify(next.focus))
-    other.push(next.focus?.current ? `Current deck: ${next.focus.current.deck}` : 'No unfinished deck');
   const oldWork = current.beingChecked;
   const work = next.beingChecked;
-  if (oldWork?.names.join('\n') !== work?.names.join('\n') || oldWork?.currentDeckCount !== work?.currentDeckCount)
+  if (oldWork?.names.join('\n') !== work?.names.join('\n'))
     other.push(work ? `Built, being checked: ${work.count} cards` : 'Work being checked is unavailable');
   return { priority, other };
 }
@@ -237,8 +234,8 @@ function health(stateDir, now, { person, failed = false, create = false } = {}) 
 }
 
 /** Runs a command; build and engine output goes to the log, never to the console (it names local paths). */
-export function runner(command, args, { cwd, log, input, env } = {}) {
-  const run = spawnSync(command, args, { cwd, input, env: env && { ...process.env, ...env }, encoding: 'utf8',
+export function runner(command, args, { cwd, log, input, env, encoding = 'utf8' } = {}) {
+  const run = spawnSync(command, args, { cwd, input, env: env && { ...process.env, ...env }, encoding,
     maxBuffer: 64 * 1024 * 1024, timeout: 45 * 60 * 1000 });
   if (log) fs.appendFileSync(log, `$ ${command} ${args[0]} ${args[1] ?? ''}\n${run.stdout ?? ''}${run.stderr ?? ''}`);
   return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? String(run.error ?? '') };
@@ -377,11 +374,8 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
       // A fork's branch name is anyone's choice: it must not stop the refresh.
       .find(pr => !pr.isCrossRepository && pr.headRefName.startsWith(branchPrefix));
     if (open) return idle(`Refresh pull request #${open.number} is still open; nothing to do.`);
-  } else if (!options.force && !options.noPr && !published.bad) {
-    const since = state.revision ?? current.priority.revision;
-    const diff = run('git', ['-C', repoRoot, 'diff', '--name-only', since, revision]);
-    if (diff.status === 0 && !diff.stdout.split('\n').some(file => inputs.test(file)))
-      return idle(`Nothing that can change a count merged since ${since.slice(0, 9)}.`);
+  } else if (!options.force && !options.timed && !options.noPr && !published.bad && state.revision === revision) {
+    return idle(`Already measured ${revision.slice(0, 9)}.`);
   }
 
   // A killed run leaves its scratch folder; this run holds the lock, so none of them is in use.
@@ -428,15 +422,24 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
       acceptance = JSON.parse(fs.readFileSync(out, 'utf8'));
     }
 
-    let workFile;
+    let work;
+    let pool;
     if (!options.acceptance) {
       try {
-        const candidates = readBeingChecked({
-          run, main: tip, git: (...args) => run('git', ['-C', repoRoot, ...args]),
+        const gitData = (...args) => {
+          const settings = typeof args.at(-1) === 'object' ? args.pop() : undefined;
+          return run('git', ['-C', repoRoot, ...args], settings);
+        };
+        const headings = JSON.parse(fs.readFileSync(new URL('work-summaries.json', import.meta.url), 'utf8'));
+        const entries = readChecking({ run, headings,
           fetch: (...heads) => fetch('Fetching the open pull requests', '--no-tags', remote, ...heads),
+          judge: heads => {
+            const result = judgeOpen({ git: gitData, run, main: revision, bin }, heads);
+            pool = result.pool;
+            return result;
+          },
         });
-        workFile = path.join(scratch, 'work-names.txt');
-        fs.writeFileSync(workFile, candidates.join('\n'));
+        work = { revision, measured, entries };
       } catch (error) {
         report(`Work being checked is unavailable. ${error.message}`);
       }
@@ -445,10 +448,9 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     must('The 40-deck measurement', 'pwsh', ['-NoProfile', '-File',
       path.join(repoRoot, 'tools', 'status-page', 'commander-measure.ps1'), '-Bin', bin, '-Revision', revision,
       '-Four', fixtures.four, '-Selected', fixtures.selected, '-Out', measuredFile,
-      ...workFile ? ['-WorkNames', workFile] : [],
       ...(acceptance?.schemaVersion === 2 ? ['-AcceptanceDecks', Array.isArray(acceptance.decks) ? acceptance.decks.join(',') : ''] : [])],
     { log });
-    const { rows, missingCards, checkedNames, deckChecking } = JSON.parse(fs.readFileSync(measuredFile, 'utf8'));
+    const { rows, missingCards } = JSON.parse(fs.readFileSync(measuredFile, 'utf8'));
     const next = assemble({ rows, missingCards, acceptance, current, revision, measured, isAncestor });
     // Other runs publish while the recorded games are played: never put older figures over theirs.
     if (options.acceptance && !isAncestor(current.other.revision, revision)) {
@@ -456,25 +458,22 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
       delete next.missingCards;
       keepMissingCards(next, current);
     }
-    let pool;
-    if (!options.acceptance) {
-      // Use the measuring script's own directory: the worktree is the engine revision being measured.
-      const config = new URL('focus-decks.json', import.meta.url);
-      const override = parseFocus(fs.existsSync(config) ? fs.readFileSync(config, 'utf8') : '', next);
-      const { focus, current: deck } = arrange({ ...next, focus: current.focus }, override, undefined, measured);
-      next.focus = focus;
-      if (checkedNames) {
-        const names = [...checkedNames].sort();
-        pool = new Set(names); // The engine measurement has already checked these against its embedded pool.
-        next.beingChecked = {
-          revision, measured, count: names.length, names, currentDeckCount: deck ? deckChecking[deck.name] : 0,
-        };
-      }
-      validate(next);
+    if (work) {
+      const names = union(work.entries);
+      next.beingChecked = { revision, measured, count: names.length, names, currentDeckCount: 0 };
     }
-    const comparison = options.acceptance ? { ...current, focus: undefined, beingChecked: undefined } : current;
+    validate(next);
+    const comparison = options.acceptance ? { ...current, beingChecked: undefined } : current;
     const moved = changes(comparison, next);
     const lines = [...moved.priority, ...moved.other];
+    if (work?.entries.length || current.beingChecked?.count) {
+      const old = dataTip && run('git', ['-C', repoRoot, 'show', `${dataTip}:${workFile}`]);
+      let oldEntries;
+      try { oldEntries = JSON.parse(old?.stdout).entries; } catch { /* Older publications have only the union. */ }
+      if (JSON.stringify(oldEntries ?? []) !== JSON.stringify(work?.entries ?? []))
+        lines.push('Open card changes updated');
+    }
+    if (current.focus && !next.focus && !options.acceptance) lines.push('Commander deck figures updated');
 
     if (options.noPr) {
       fs.writeFileSync(options.out, format(next));
@@ -505,7 +504,7 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     // Before the push: a run killed right after it leaves the page build to the next run.
     save({ dispatch: true });
     try {
-      pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, pool, isMerged: r => isAncestor(r, tip), now });
+      pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, pool, work, isMerged: r => isAncestor(r, tip), now });
     } catch (error) {
       save({ dispatch: false });
       throw error;
@@ -521,10 +520,10 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
 }
 
 /**
- * One commit on the data branch holding only the data file, made without a checkout. The push is not forced:
+ * One commit on the data branch holding both readings, made without a checkout. The push is not forced:
  * it is refused when the branch moved since it was read, and the next run reads it again.
  */
-function pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, pool, isMerged, now }) {
+function pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, pool, work, isMerged, now }) {
   const text = format(next);
   try {
     strict(text, { checkedIn, isMerged, pool, now });
@@ -535,7 +534,17 @@ function pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revisi
   fs.writeFileSync(file, text);
   const git = (what, args, more) => must(what, 'git', ['-C', repoRoot, ...args], more).stdout.trim();
   const blob = git('Storing the figures', ['hash-object', '-w', '--no-filters', file]);
-  const tree = git('Storing the figures', ['mktree'], { input: `100644 blob ${blob}\t${dataFile}\n` });
+  const files = [`100644 blob ${blob}\t${dataFile}\n`];
+  if (work?.entries.length) {
+    const text = JSON.stringify(work) + '\n';
+    readPublishedWork({ git: () => ({ status: 0, stdout: text }), ref: revision,
+      legacy: next.beingChecked, pool: pool ?? new Set(), playable: new Set() });
+    const detail = path.join(scratch, workFile);
+    fs.writeFileSync(detail, text);
+    const object = git('Storing the open card changes', ['hash-object', '-w', '--no-filters', detail]);
+    files.push(`100644 blob ${object}\t${workFile}\n`);
+  }
+  const tree = git('Storing the figures', ['mktree'], { input: files.join('') });
   // A fixed identity, and the time in UTC: nothing about this machine or its owner goes to the branch.
   const identity = { GIT_AUTHOR_NAME: 'Majik status refresh', GIT_AUTHOR_EMAIL: 'status-refresh@majik.invalid' };
   identity.GIT_COMMITTER_NAME = identity.GIT_AUTHOR_NAME;

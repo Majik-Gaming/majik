@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Follow Commander precon readiness, full-game verification, and card proof coverage in the Majik rules engine.">
-<title>Majik · Commander and card coverage</title>
+<meta name="description" content="See which cards work in Majik, what was completed each day, and what comes next.">
+<title>Majik · Card pool status</title>
 <script>document.documentElement.classList.add('js');</script>
 <style>
 {{styles}}
@@ -16,9 +16,11 @@
   <div class="wrap header-inner">
     <a class="brand" href="#content"><span class="brand-mark" aria-hidden="true"></span>Majik<span class="brand-context">Engine status</span></a>
     <nav class="site-nav" aria-label="Page sections">
-      <a href="#commander">Working on now</a>
-      <a href="#finished">Finished decks</a>{{graphsLink}}
-      <a href="#other-precons">All decks</a>
+      <a href="#completed">Completed</a>
+      <a href="#checking">Being checked</a>
+      <a href="#next">Next</a>
+      {{graphsLink}}
+      <a href="#commander">Commander</a>
       <a href="#catalog">Card coverage</a>
       <a href="#reports">Reports</a>
     </nav>
@@ -29,11 +31,15 @@
 <main class="wrap" id="content">
   <div class="hero">
     <div class="hero-content">
-      <h1>{{finished}}</h1>
+      {{hero}}
     </div>
     <a class="hero-link" href="https://github.com/users/bg9m9r/projects/4">Project board <span aria-hidden="true">↗</span></a>
   </div>
 
+  {{completed}}
+  {{checking}}
+  {{next}}
+  {{graphs}}
   {{commander}}
 
   <section id="catalog" class="section" aria-labelledby="catalog-title">
@@ -50,7 +56,6 @@
       <a href="#breakdown">Evidence by kind</a>
       <a href="#abilities">Shared abilities</a>
       <a href="#lines">Line families</a>
-      <a href="#work">Potential card gains</a>
     </nav>
     <noscript><p class="notice">The interactive catalog requires JavaScript. Its source data is available under <a href="#reports">Reports and methodology</a>.</p></noscript>
 
@@ -124,21 +129,6 @@
       </div>
     </section>
 
-    <section id="work" class="panel catalog-panel" aria-labelledby="work-title">
-      <div class="panel-heading">
-        <div>
-          <h3 id="work-title">Potential card gains</h3>
-          <p>Highest-ranked catalog tasks by the cards each could clear on its own. Estimates overlap.</p>
-        </div>
-        <a href="catalog/next.tsv">Full work list</a>
-      </div>
-      <div class="table-wrap" role="region" aria-label="Top five catalog tasks" tabindex="0">
-        <table id="next" class="data-table">
-          <thead><tr><th scope="col">Work</th><th scope="col">Type</th><th scope="col" class="numeric">Potential gains</th><th scope="col">Issue</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
   </section>
 
   <section class="section reports" id="reports" aria-labelledby="reports-title">
