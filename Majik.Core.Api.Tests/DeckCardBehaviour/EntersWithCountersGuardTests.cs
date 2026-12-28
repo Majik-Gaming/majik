@@ -66,7 +66,7 @@ public sealed class EntersWithCountersGuardTests
         ["Cackling Slasher"] = "only if a creature died this turn",
         ["Narnam Renegade"] = "Revolt: only if a permanent you controlled left the battlefield this turn",
         ["Everflowing Chalice"] = "for each time it was kicked (CR 702.33d)",
-        ["Golgari Grave-Troll"] = "for each creature card in your graveyard; wired only in an overload no game calls, refused (#4796)",
+        ["Golgari Grave-Troll"] = "for each creature card in your graveyard",
         ["Mimeoplasm, Revered One"] = "three for each creature card exiled as it enters",
         ["Overlord of the Balemurk"] = "Impending: only if cast for its impending cost (CR 702.176a)",
         ["Overlord of the Boilerbilges"] = "Impending: only if cast for its impending cost (CR 702.176a)",
@@ -184,8 +184,17 @@ public sealed class EntersWithCountersGuardTests
         var kind = sunburst
             ? (Repo.GetByName(name)!.TypeLine!.Contains("Creature", StringComparison.Ordinal) ? CounterType.PlusOnePlusOne : CounterType.Charge)
             : KindOf(m.Groups["kind"].Value);
-        var kicked = NamedCardFactory.DefinitionOf(name)?.Faces
-            .Any(face => face.Abilities.OfType<KickedEntryCountersDef>().Any()) == true;
+        var abilities = NamedCardFactory.DefinitionOf(name)?.Faces.SelectMany(face => face.Abilities).ToArray() ?? [];
+        var kicked = abilities.OfType<KickedEntryCountersDef>().Any();
+        // This fixture supplies X but pays no mana and starts with an empty history and no qualifying objects.
+        // The family games supply each dynamic operand and check the result through the real cast and entry.
+        if (abilities.OfType<OwnEntryCountersDef>().SingleOrDefault(frame => frame.Kind == kind) is { } own)
+            count = own.Condition is not null && !own.Unless ? 0 : own.Amount switch
+            {
+                QuantityDef.Fixed fixedCount => fixedCount.Value,
+                QuantityDef.X => CastX,
+                _ => 0,
+            };
         return new Expected(name, kind, count, m.Value.Contains(" tapped ", StringComparison.OrdinalIgnoreCase), bloodthirst, kicked);
     }
 
@@ -500,7 +509,6 @@ public sealed class EntersWithCountersGuardTests
     /// it. Shrink-only: a listed card that no longer does so must leave.</summary>
     private static readonly IReadOnlyDictionary<string, int> StillATrigger = new Dictionary<string, int>(StringComparer.Ordinal)
     {
-        ["Golgari Grave-Troll"] = 4796,
         ["Mimeoplasm, Revered One"] = 4411,
         ["Murktide Regent"] = 4424,
     };

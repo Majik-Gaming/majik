@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pentavus	hash	be4602ea67daa411	
+Pentavus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Construct 0/0
+Pentavus	1	family:own-entry-counters(;;;;five;+1/+1;it;)	This creature enters with five +1/+1 counters on it.
+Pentavus	2	family:simple-activation(creature-token;{1}%2C Remove a +1/+1 counter from this creature: Create a 1/1 colorless Pentavite artifact creature token with flying.)	{1}, Remove a +1/+1 counter from this creature: Create a 1/1 colorless Pentavite artifact creature token with flying.
+Pentavus	3	family:put-counters-activation({1}%2C Sacrifice a Pentavite;1;this)	{1}, Sacrifice a Pentavite: Put a +1/+1 counter on this creature.

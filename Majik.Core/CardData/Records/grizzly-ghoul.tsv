@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grizzly Ghoul	hash	1f565b64abbd9e8d	
+Grizzly Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Creature — Zombie Bear 4/3
+Grizzly Ghoul	1	family:combat-keyword(trample)	Trample
+Grizzly Ghoul	2	family:own-entry-counters(;;;;a;+1/+1;it; for each creature that died this turn)	This creature enters with a +1/+1 counter on it for each creature that died this turn.

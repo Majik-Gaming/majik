@@ -158,7 +158,7 @@ public static class UnimplementedCards
         ["Fallen Shinobi"] = new(4495, "Until end of turn, you may play those cards without paying their mana costs."),
         // #4796 — pool widening: text wired only in a Create overload no game calls (class of #4729).
         ["Conversion"] = new(4796, "All Mountains are Plains."),
-        ["Golgari Grave-Troll"] = new(4796, "This creature enters with a +1/+1 counter on it for each creature card in your graveyard."),
+        ["Golgari Grave-Troll"] = new(4796, "{1}, Remove a +1/+1 counter from this creature: Regenerate this creature."),
         ["Hammer of Nazahn"] = new(4796, "Equipped creature gets +2/+0 and has indestructible."),
         ["Lurrus of the Dream-Den"] = new(4796, "Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard."),
         ["Mox Diamond"] = new(4796, "If this artifact would enter, you may discard a land card instead."),

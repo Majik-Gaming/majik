@@ -11,8 +11,10 @@ public abstract partial record QuantityDef
     {
         internal override string SourceCountWords => "the number of modified creatures you control";
 
-        internal override int Evaluate(EffectContext context) =>
-            BattlefieldGroupGatherer.ControlledBy(context.Controller).OfType<Permanent>()
+        internal override int Evaluate(EffectContext context) => For(context.Controller);
+
+        internal override int For(Players.Player you) =>
+            BattlefieldGroupGatherer.ControlledBy(you).OfType<Permanent>()
                 .Count(card => CurrentCharacteristics.IsCreatureOnBattlefield(card) && CurrentCharacteristics.IsModified(card));
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.ModifiedCreatures()";

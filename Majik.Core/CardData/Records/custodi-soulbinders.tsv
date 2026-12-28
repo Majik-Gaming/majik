@@ -1,0 +1,5 @@
+card	line	proved by	text
+Custodi Soulbinders	hash	1566fd25abb91841	
+Custodi Soulbinders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Cleric 0/0
+Custodi Soulbinders	1	family:own-entry-counters(;;;;X;+1/+1;it;, where X is the number of other creatures on the battlefield)	This creature enters with X +1/+1 counters on it, where X is the number of other creatures on the battlefield.
+Custodi Soulbinders	2	family:simple-activation(creature-token;{2}{W}%2C Remove a +1/+1 counter from this creature: Create a 1/1 white Spirit creature token with flying.)	{2}{W}, Remove a +1/+1 counter from this creature: Create a 1/1 white Spirit creature token with flying.

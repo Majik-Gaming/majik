@@ -19,7 +19,6 @@ Fear of Missing Out	handler:TurnStartedEvent
 Festival of Embers	replacement:FestivalOfEmbersGraveToExileReplacement
 Goblin Rabblemaster	effect:DefinedStaticEffect
 Goldvein Pick	effect:DefinedStaticEffect
-Golgari Grave-Troll	replacement:LambdaReplacement`1
 Hammer of Nazahn	effect:DefinedStaticEffectx2
 Leonin Arbiter	effect:DefinedStaticEffect
 Mabel, Heir to Cragflame	effect:DefinedStaticEffect

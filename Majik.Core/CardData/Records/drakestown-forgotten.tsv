@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drakestown Forgotten	hash	67a8ea89dbbc3666	
+Drakestown Forgotten	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie 0/0
+Drakestown Forgotten	1	family:own-entry-counters(;;;;X;+1/+1;it;, where X is the number of creature cards in all graveyards)	This creature enters with X +1/+1 counters on it, where X is the number of creature cards in all graveyards.
+Drakestown Forgotten	2	family:pump-activation(target;{2}{B}%2C Remove a +1/+1 counter from this creature: Target creature gets -1/-1 until end of turn.)	{2}{B}, Remove a +1/+1 counter from this creature: Target creature gets -1/-1 until end of turn.

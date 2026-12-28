@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heir of the Ancient Fang	hash	753e6ebf616ea011	
+Heir of the Ancient Fang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Snake Samurai 2/3
+Heir of the Ancient Fang	1	family:own-entry-counters(;;;;a;+1/+1;it; if you control a modified creature)	This creature enters with a +1/+1 counter on it if you control a modified creature.

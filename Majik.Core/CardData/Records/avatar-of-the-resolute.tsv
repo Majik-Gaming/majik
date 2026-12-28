@@ -1,5 +1,5 @@
 card	line	proved by	text
 Avatar of the Resolute	hash	aaa8a1d5fc3a71c9	
-Avatar of the Resolute	0	-	{G}{G} Creature — Avatar 3/2
+Avatar of the Resolute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Avatar 3/2
 Avatar of the Resolute	1	family:combat-keyword(reach;trample)	Reach, trample
-Avatar of the Resolute	2	-	This creature enters with a +1/+1 counter on it for each other creature you control with a +1/+1 counter on it.
+Avatar of the Resolute	2	family:own-entry-counters(;;;;a;+1/+1;it; for each other creature you control with a +1/+1 counter on it)	This creature enters with a +1/+1 counter on it for each other creature you control with a +1/+1 counter on it.

@@ -15,6 +15,9 @@ public abstract partial record QuantityDef
 
         internal override int Evaluate(EffectContext context) => LiveDefinition.Evaluate(Expression, context.PermanentScope);
 
+        internal override int OnEntry(ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
+            LiveDefinition.Evaluate(Expression, new LiveScope(source, you, source.ActiveEffects));
+
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
         internal override string? CountedNoun(bool plural) => CardText.Families.CountNoun.Print(Expression, plural, asItResolves: true);

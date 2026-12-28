@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sunset Pyramid	hash	41c9a8cb9ece4ae0	
+Sunset Pyramid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Sunset Pyramid	1	family:own-entry-counters(;;;;three;brick;it;)	This artifact enters with three brick counters on it.
+Sunset Pyramid	2	family:simple-activation(draw;{2}%2C {T}%2C Remove a brick counter from this artifact: Draw a card.)	{2}, {T}, Remove a brick counter from this artifact: Draw a card.
+Sunset Pyramid	3	family:simple-activation(scry;{2}%2C {T}: Scry 1.)	{2}, {T}: Scry 1.

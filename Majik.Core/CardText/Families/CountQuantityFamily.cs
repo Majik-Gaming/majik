@@ -66,6 +66,10 @@ public sealed partial class CountQuantityFamily : INodeFamily<QuantityDef>
     private static QuantityDef? Counted(string noun, bool plural)
     {
         if (noun == Attacked.CountedNoun(plural)) return Attacked;
+        if (noun == (plural ? "creatures that died this turn" : "creature that died this turn"))
+            return new QuantityDef.TurnCount(QuantityDef.TurnFact.CreatureDeaths);
+        if (noun == (plural ? "other spells cast this turn" : "other spell cast this turn"))
+            return new QuantityDef.TurnCount(QuantityDef.TurnFact.OtherSpellsCast);
         return CountNoun.Read(noun, plural, asItResolves: true) is { } counted ? new QuantityDef.InView(counted) : null;
     }
 

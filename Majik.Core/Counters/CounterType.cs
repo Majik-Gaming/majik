@@ -327,4 +327,5 @@ public sealed record CounterType(string Name)
     public static readonly CounterType Verse = new("Verse");
     /// <inheritdoc cref="Acorn"/>
     public static readonly CounterType Wind = new("Wind");
+    public static readonly CounterType Wish = new("Wish");
 }

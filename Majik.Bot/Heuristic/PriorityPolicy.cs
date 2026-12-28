@@ -416,7 +416,8 @@ public class PriorityPolicy
         var futureValue = _weights.HandSize * (CastJudge.ReboundValue(ctx, card)
             + CastJudge.ExtraLandfallFirings(ctx, card) * 0.5
             + CastJudge.ExtraCombatDamageRecipients(ctx, card));
-        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self) + futureValue;
+        if (!Majik.Bot.Search.XCastRule.HasX(card))
+            return current + ProjectCastDelta(card, self) + BodyFromEntryCounters(card, self, x: 0) + futureValue;
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.
         // Whether casting it now wastes the card (a permanent that does nothing
@@ -425,7 +426,7 @@ public class PriorityPolicy
         if (Majik.Bot.Search.XCastRule.WastesTheCard(ctx, self, card, alternative))
             return current - (Math.Abs(ProjectCastDelta(card, self)) + 1);
         var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, self, card, alternative);
-        return current + ProjectCastDelta(card, self) + XBodyDelta(card, x) + futureValue;
+        return current + ProjectCastDelta(card, self) + BodyFromEntryCounters(card, self, x) + futureValue;
     }
 
     /// <summary>
@@ -435,11 +436,12 @@ public class PriorityPolicy
     /// paid with X), the same X <see cref="BotPlayerAgent"/> chooses. With no
     /// X to pay it would enter as a 0/0 and die, so it is credited nothing.
     /// </summary>
-    private double XBodyDelta(ICard card, int x)
+    private double BodyFromEntryCounters(ICard card, Player controller, int x)
     {
-        if (card is not Creature { Toughness: <= 0 }) return 0;
-        if (x <= 0) return 0;
-        return _weights.BoardPower * x + _weights.BoardToughness * x + (x >= 4 ? _weights.KeyCardInPlay : 0);
+        var growth = CastJudge.EntryCounterGrowth(card, controller, x)
+            ?? (card is Creature { Toughness: <= 0 } ? x : 0);
+        return (_weights.BoardPower + _weights.BoardToughness) * growth
+            + (card is Creature { Power: < 4 } body && body.Power + growth >= 4 ? _weights.KeyCardInPlay : 0);
     }
 
     /// <summary>

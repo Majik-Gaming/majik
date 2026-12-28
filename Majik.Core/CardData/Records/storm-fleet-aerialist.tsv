@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm Fleet Aerialist	hash	240d344406d5c657	
+Storm Fleet Aerialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Pirate 1/2
+Storm Fleet Aerialist	1	family:combat-keyword(flying)	Flying
+Storm Fleet Aerialist	2	family:own-entry-counters(Raid;;;;a;+1/+1;it; if you attacked this turn)	Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.

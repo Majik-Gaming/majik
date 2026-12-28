@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -121,7 +123,7 @@ internal sealed class Table
         if (Variant != Variant.Copy && ReferenceEquals(Owner, You))
         {
             Sustain(name);
-            return (Permanent)_game.Place(You, name);
+            return InStartingPosition(You, name);
         }
         return TakeNow(Stage(name));
     }
@@ -130,7 +132,24 @@ internal sealed class Table
     public Permanent Stage(string name)
     {
         Sustain(name);
-        return (Permanent)_game.Place(Owner, name);
+        return InStartingPosition(Owner, name);
+    }
+
+    // The games of a card's other lines start with a viable creature from a previous turn (CR 704.5f).
+    // The entry family's games exercise how it actually receives the counters.
+    internal static void SustainEntryBody(Permanent card)
+    {
+        if (card is Creature && card.GetEffectiveToughness() == 0
+            && card.Definition?.Faces[0].Abilities.OfType<OwnEntryCountersDef>()
+                .FirstOrDefault(frame => frame.Kind == CounterType.PlusOnePlusOne) is { } entry)
+            card.Counters.Add(entry.Kind, entry.Amount is QuantityDef.Fixed fixedAmount ? fixedAmount.Value : 1);
+    }
+
+    private Permanent InStartingPosition(Player player, string name)
+    {
+        var card = (Permanent)_game.Place(player, name);
+        SustainEntryBody(card);
+        return card;
     }
 
     // CR 704.5f. A creature whose size is counted dies on an empty board, so a game of its other lines starts with some
@@ -171,6 +190,7 @@ internal sealed class Table
         var triggers = _game.Services.Triggers;
         var mark = triggers.PendingCount;
         var copy = TokenFactory.CreateCopies(staged, You, 1, _game.Services.Zones).Single();
+        SustainEntryBody(copy);
         // The copy keeps what it copied (CR 707.2); the original goes, so its other lines do not act on the opponent's side.
         ScenarioKit.Leave(_game, staged, ZoneType.Exile);
         // As with a card these games put straight onto the battlefield, abilities that trigger on getting there are not

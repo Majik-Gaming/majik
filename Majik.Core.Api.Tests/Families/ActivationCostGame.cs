@@ -81,6 +81,11 @@ internal static partial class ActivationCostGame
     {
         foreach (var cost in costs)
             if (Removing().Match(cost) is { Success: true } remove)
-                CountersService.Add(source, CounterOf(remove.Groups["counter"].Value), Number(remove.Groups["n"].Value) + 1);
+            {
+                var kind = CounterOf(remove.Groups["counter"].Value);
+                var change = Number(remove.Groups["n"].Value) + 1 - source.Counters.Count(kind);
+                if (change > 0) CountersService.Add(source, kind, change);
+                if (change < 0) source.Counters.Remove(kind, -change);
+            }
     }
 }
