@@ -1,3 +1,5 @@
+using Majik.Core.Definitions.Metadata;
+
 namespace Majik.Core.Players;
 
 /// <summary>
@@ -16,6 +18,11 @@ public readonly record struct PlayerRef(Guid Id)
 
     /// <summary>The defending player of the pair being judged (CR 508.5).</summary>
     internal static PlayerRef DefendingPlayer { get; } = new(Guid.Empty) { IsDefendingPlayer = true };
+
+    [DefinitionConstructor]
+    private static PlayerRef FromDefinition(Guid id, bool isDefendingPlayer) =>
+        id == Guid.Empty && isDefendingPlayer ? DefendingPlayer
+            : throw new ArgumentException("Only the symbolic defending player belongs in a definition.", nameof(id));
 
     private bool IsDefendingPlayer { get; init; }
 }

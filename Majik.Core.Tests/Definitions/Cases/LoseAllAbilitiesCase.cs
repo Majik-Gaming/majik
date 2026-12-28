@@ -21,9 +21,9 @@ internal sealed class EffectDefLoseAllAbilitiesCase : RecordCase<EffectDef.LoseA
         new EffectDef.LoseAllAbilities(new Affected.Target(0), Tapped),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.LoseAllAbilities(new Affected.Each(Selector.Permanents()), Remains),
-        () => _ = new EffectDef.LoseAllAbilities(new Affected.Target(0), null!),
+        Refuse(() => new EffectDef.LoseAllAbilities(new Affected.Each(Selector.Permanents()), Remains)),
+        Refuse(() => new EffectDef.LoseAllAbilities(new Affected.Target(0), null!)),
     ];
 }

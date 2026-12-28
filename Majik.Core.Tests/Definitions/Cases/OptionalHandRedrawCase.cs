@@ -9,5 +9,5 @@ internal sealed class OptionalHandRedrawCase : RecordCase<EffectDef.OptionalHand
     internal override IEnumerable<object> Different() =>
         [new EffectDef.OptionalHandRedraw(7)];
 
-    internal override IEnumerable<Action> Refused() => [() => _ = new EffectDef.OptionalHandRedraw(0)];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new EffectDef.OptionalHandRedraw(0))];
 }

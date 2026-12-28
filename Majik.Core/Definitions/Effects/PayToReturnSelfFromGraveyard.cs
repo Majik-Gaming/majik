@@ -5,6 +5,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -23,6 +24,7 @@ public abstract partial record EffectDef
         }
 
         public CostDef.Mana Price { get; }
+        [DefinitionDerived("The constructor parses Price.")]
         private readonly ManaCost _cost;
 
         internal override BotIntent Intent => BotIntent.CardAdvantage;

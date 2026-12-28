@@ -8,7 +8,7 @@ internal sealed class EffectDefMonstrosityCase : RecordCase<EffectDef.Monstrosit
 {
     protected override EffectDef.Monstrosity Make() => new(3);
     internal override IEnumerable<object> Different() => [new EffectDef.Monstrosity(0), new EffectDef.Monstrosity(2)];
-    internal override IEnumerable<Action> Refused() => [() => _ = new EffectDef.Monstrosity(-1)];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new EffectDef.Monstrosity(-1))];
 }
 
 internal sealed class TriggerDefBecomesMonstrousSelfCase : RecordCase<TriggerDef.BecomesMonstrousSelf>
@@ -37,7 +37,7 @@ internal sealed class ColorProtectionDefCase : FrameCase<ColorProtectionDef>
 {
     protected override ColorProtectionDef Make() => new(ManaColor.White);
     internal override IEnumerable<object> Different() => [new ColorProtectionDef(ManaColor.Red)];
-    internal override IEnumerable<Action> Refused() => [() => _ = new ColorProtectionDef(ManaColor.Generic)];
+    internal override IEnumerable<RefusedDefinition> Refused() => [Refuse(() => new ColorProtectionDef(ManaColor.Generic))];
 
     private static readonly CopyReading Protection = new("its own color protection",
         (copy, _) => copy.EffectiveAbilities.OfType<ProtectionAbility>().Select(ability => (object?)ability.Quality));

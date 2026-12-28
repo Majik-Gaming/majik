@@ -17,12 +17,12 @@ internal sealed class EffectDefCreatePredefinedTokensCase : RecordCase<EffectDef
         new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
         // An Aura token is attached to a creature as it is created (CR 111.10j to 111.10r).
-        () => _ = new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.All.First(t => t.IsAura)),
+        Refuse(() => new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.All.First(t => t.IsAura))),
         // To investigate is to create an untapped Clue (CR 701.16a).
-        () => _ = new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Treasure, Investigate: true),
-        () => _ = new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue, Tapped: true, Investigate: true),
+        Refuse(() => new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Treasure, Tapped: false, Investigate: true)),
+        Refuse(() => new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Clue, Tapped: true, Investigate: true)),
     ];
 }

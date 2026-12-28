@@ -3,6 +3,7 @@ using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Targeting;
 
@@ -203,10 +204,15 @@ internal abstract record ViewSelector : Selector
 
 internal sealed record SourceSelector(ObjectFilter Filter) : ViewSelector
 {
+    // Characteristic-defining abilities require the shared source selector.
+    [DefinitionConstructor]
+    private static SourceSelector FromDefinition(ObjectFilter filter) =>
+        filter.Equals(ObjectFilter.Any) ? (SourceSelector)Source : new(filter);
+
     /// <summary>Whether <paramref name="obj"/> passes the filter; without one no row is read,
     /// so an effect of another object cannot depend on it (CR 613.8a).</summary>
     internal static bool Admits(ObjectFilter filter, EffectScope scope, BoardObject obj) =>
-        ReferenceEquals(filter, ObjectFilter.Any) || filter.Matches(scope, obj, scope.View[obj.Ref]);
+        filter is ObjectFilter.AnyObject || filter.Matches(scope, obj, scope.View[obj.Ref]);
 
     internal override CharacteristicSet Reads => Filter.Reads;
 
@@ -269,6 +275,7 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
     }
 }
 
+[DefinitionRuntimeOnly("An executable view callback.")]
 internal sealed record CustomViewSelector(Func<EffectScope, IReadOnlyList<ObjectRef>> Pick) : ViewSelector
 {
     /// <summary>A function may read anything.</summary>
@@ -327,6 +334,7 @@ public sealed record SelectorView(GameContext Game, Player Viewer, int? X = null
 
 internal sealed record DescribedSelector(string Description) : Selector
 {
+    [DefinitionDerived("The initializer reads the comparison from Description.")]
     internal AnnouncedXComparison? Comparison { get; } = AnnouncedXComparison.Read(Description);
 
     internal override bool ReadsAnnouncedX => Comparison.HasValue;
@@ -343,6 +351,7 @@ internal sealed record CountedSelector(string Description, Majik.Core.Definition
         TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, X.For(view.Viewer));
 }
 
+[DefinitionRuntimeOnly("Objects of a game that were already selected.")]
 internal sealed record ObjectsSelector(IReadOnlyList<object> Fixed) : Selector
 {
     public override IReadOnlyList<object> Select(SelectorView view) => Fixed;
@@ -402,6 +411,7 @@ internal sealed record CastManaValuePermanentSelector(ObjectFilter Filter) : Sel
         new(source as Permanent, controller, controller.Game?.Services.Effects) { TargetSource = incarnation };
 }
 
+[DefinitionRuntimeOnly("The particular live trigger firing.")]
 internal sealed record DefendingPlayerSelector(Majik.Core.Abilities.TriggeredAbility Firing, ZoneType Zone) : Selector
 {
     public override IReadOnlyList<object> Select(SelectorView view) => Firing.DefendingPlayer is not { } defender
@@ -414,6 +424,7 @@ internal sealed record DefendingPlayerSelector(Majik.Core.Abilities.TriggeredAbi
                 .ToList();
 }
 
+[DefinitionRuntimeOnly("An executable targeting callback.")]
 internal sealed record CustomSelector(Func<SelectorView, IReadOnlyList<object>> Pick) : Selector
 {
     public override IReadOnlyList<object> Select(SelectorView view) => Pick(view) ?? Array.Empty<object>();

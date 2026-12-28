@@ -24,8 +24,8 @@ internal sealed class EntersAsCopyDefCase : FrameCase<EntersAsCopyDef>
         ];
     }
 
-    internal override IEnumerable<Action> Refused() =>
-        [() => _ = new EntersAsCopyDef("Fixture Clone", ZoneType.Battlefield, CopyFrom.Anyone, default)];
+    internal override IEnumerable<RefusedDefinition> Refused() =>
+        [Refuse(() => new EntersAsCopyDef("Fixture Clone", ZoneType.Battlefield, CopyFrom.Anyone, default))];
 
     protected override Shown<BuiltAbility> Built(EntersAsCopyDef frame) =>
         Shown<BuiltAbility>.Nothing("CR 614.12: the entry choice is registered as a replacement");

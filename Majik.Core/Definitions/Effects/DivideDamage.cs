@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Definitions;
 
@@ -15,20 +16,23 @@ public abstract partial record EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
-        internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, amount, new(amount.Value, targetSlot)) { }
+        internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, (QuantityDef)amount) { }
 
-        internal DivideDamage(int targetSlot, QuantityDef.InView amount)
-            : this(targetSlot, amount, new(0, targetSlot) { AnnouncementAmount = amount.Expression }) { }
+        internal DivideDamage(int targetSlot, QuantityDef.InView amount) : this(targetSlot, (QuantityDef)amount) { }
 
-        private DivideDamage(int targetSlot, QuantityDef amount, DamageDivisionSpec division)
+        [DefinitionConstructor]
+        private DivideDamage(int targetSlot, QuantityDef amount)
         {
+            ArgumentNullException.ThrowIfNull(amount);
             TargetSlot = targetSlot;
             Amount = amount;
-            Division = division;
+            Division = amount.DivideAtAnnouncement(targetSlot)
+                ?? throw new ArgumentException("A division needs a fixed amount or a quantity read from the view.", nameof(amount));
         }
 
         internal int TargetSlot { get; }
         internal QuantityDef Amount { get; }
+        [DefinitionDerived("The constructor builds the announcement from Amount and TargetSlot.")]
         internal DamageDivisionSpec Division { get; }
 
         // The cast holds one announcement. An independent instruction can have other target slots (CR 601.2c–d).

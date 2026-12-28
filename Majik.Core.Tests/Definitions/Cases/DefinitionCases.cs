@@ -136,7 +136,7 @@ internal static class DefinitionCases
             index++;
             try
             {
-                construct();
+                construct.Direct();
                 problems.Add($"{name}: refused construction {index} did not throw");
             }
             catch (ArgumentException)

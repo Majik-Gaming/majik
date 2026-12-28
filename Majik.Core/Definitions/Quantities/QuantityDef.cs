@@ -38,6 +38,9 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
 
+    /// <summary>A division sets its total at announcement (CR 601.2d). Null for quantities available only at resolution.</summary>
+    internal virtual DamageDivisionSpec? DivideAtAnnouncement(int targetSlot) => null;
+
     internal virtual TriggerOffer EventAmountOffer => TriggerOffer.None;
 
     /// <summary>Whether the number of the cast <paramref name="probe"/> describes would be above zero now; true for a

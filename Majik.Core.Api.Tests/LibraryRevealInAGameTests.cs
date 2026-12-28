@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Majik.Core.Api.Tests.WholeCards;
@@ -24,7 +25,7 @@ public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";
 
-    public enum How { Enters, Cast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw }
+    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw }
 
     // How the card is used, the cards put on top of its player's library, the cards it must reveal and where they go.
     public sealed record Row(How How, string[] Top, string[] Reveals, ZoneType To, string[]? Moved = null);
@@ -44,6 +45,8 @@ public sealed class LibraryRevealInAGameTests
         // Its second line draws a card first, off the top.
         ["Horizon Spellbomb"] = new(How.Activates, ["Shock", "Forest"], ["Forest"], ZoneType.Hand),
         ["Imperial Recruiter"] = Search(How.Enters, "Grizzly Bears"),
+        ["Janice Rand, Essential Aide"] = new(How.CommanderCast, ["Grizzly Bears", "Forest", "Island"],
+            ["Grizzly Bears", "Forest"], ZoneType.Battlefield, ["Forest"]),
         // Draw the Shock on the way to combat. The Warmonger reaches the sixth card, with another Dragon just past it.
         ["Kolaghan Warmonger"] = new(How.Attacks, ["Shock", "Forest", "Island", "Mountain", "Swamp", "Grizzly Bears",
             "Shivan Dragon", "Dragon Whelp"], ["Shivan Dragon"], ZoneType.Hand),
@@ -116,7 +119,8 @@ public sealed class LibraryRevealInAGameTests
     public async Task ACardTakenFromTheLibrary_IsRevealedFirst(string card, int seats)
     {
         var row = Rows[card];
-        using var game = Table(row.Top, seats, card == "Vibrance" ? "{G}{G}{G}{G}{G}{G}{G}{G}" : Mana);
+        using var game = Table(row.Top, seats, card == "Vibrance" ? "{G}{G}{G}{G}{G}{G}{G}{G}" : Mana,
+            commander: row.How == How.CommanderCast ? card : null);
         foreach (var name in row.Reveals)
             game.Script(game.Alice).QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
         var shown = new List<(ICard Card, ZoneType At)>();
@@ -171,11 +175,13 @@ public sealed class LibraryRevealInAGameTests
         EmbeddedCardRepository.Shared.SearchWithRules(q: card, limit: 5)
             .Should().NotContain(row => row.Name == card);
 
-    private static TestGame Table(string[] top, int seats, string mana)
+    private static TestGame Table(string[] top, int seats, string mana, string? commander = null)
     {
         var library = top.Concat(Enumerable.Repeat("Mountain", 20)).ToArray();
-        var game = new TestGame(alice: new(Deck: library), bob: new(), carol: seats > 2 ? new() : null,
-            dave: seats > 3 ? new() : null);
+        var format = commander is null ? GameFormat.Modern : GameFormat.Commander;
+        var opponent = new TestSeat(Commanders: commander is null ? null : ["Isamaru, Hound of Konda"]);
+        var game = new TestGame(alice: new(Deck: library, Commanders: commander is null ? null : [commander]),
+            bob: opponent, carol: seats > 2 ? opponent : null, dave: seats > 3 ? opponent : null, format: format);
         // Vibrance's search needs {G}{G} spent on it.
         foreach (var player in game.Players) game.AddMana(player, mana);
         game.SetTurn(game.Alice);
@@ -201,6 +207,9 @@ public sealed class LibraryRevealInAGameTests
                 object[] targets = name == "Indomitable Creativity" ? [game.Place(alice, "Sol Ring")] : [];
                 if (name is "Genesis Wave" or "Indomitable Creativity") script.QueueX(targets.Length == 0 ? 3 : 1);
                 (await game.CastAsync(alice, game.Place(alice, name, ZoneType.Hand), targets)).Should().BeTrue();
+                break;
+            case How.CommanderCast:
+                (await game.CastAsync(alice, Assert.Single(game.CommandersOf(alice)))).Should().BeTrue();
                 break;
             case How.Activates:
                 // {S} is paid with mana from a snow source (Rule 107.4h).

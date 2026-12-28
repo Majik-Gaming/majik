@@ -12,10 +12,10 @@ internal sealed class EffectDefDiscoverCase : RecordCase<EffectDef.Discover>
         new EffectDef.Discover(new QuantityDef.Fixed(10), new EffectDef.Draw(QuantityDef.Of(1))),
     ];
 
-    internal override IEnumerable<Action> Refused() =>
+    internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        () => _ = new EffectDef.Discover(new QuantityDef.Fixed(-1)),
-        () => _ = new EffectDef.Discover(null!),
-        () => _ = new EffectDef.Discover(QuantityDef.Of(10), null!),
+        Refuse(() => new EffectDef.Discover(new QuantityDef.Fixed(-1))),
+        Refuse(() => new EffectDef.Discover(null!)),
+        Refuse(() => new EffectDef.Discover(QuantityDef.Of(10), null!)),
     ];
 }

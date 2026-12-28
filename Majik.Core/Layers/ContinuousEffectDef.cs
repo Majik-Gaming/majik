@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Definitions.Metadata;
 
 namespace Majik.Core.Layers;
 
@@ -40,6 +41,7 @@ public sealed record ContinuousEffectDef
     public static ContinuousEffectDef Of(Selector affects, params LayerPart[] parts) =>
         new(affects, parts.ToImmutableArray(), DurationDef.WhileAbilityExists);
 
+    [DefinitionDerived("The constructor projects the mana reads from the affected set and layer parts.")]
     internal ManaPoolRead ManaRead { get; }
 
     public Selector Affects { get; }

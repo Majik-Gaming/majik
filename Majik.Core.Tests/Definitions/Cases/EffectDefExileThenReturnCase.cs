@@ -21,5 +21,5 @@ internal sealed class EffectDefExileThenReturnCase : RecordCase<EffectDef.ExileT
         new EffectDef.ExileThenReturn(new Affected.Target(0), ReturnTime.Now, ReturnedUnder.Owner) { OwnersPlural = true },
     ];
 
-    internal override IEnumerable<Action> Refused() => [];
+    internal override IEnumerable<RefusedDefinition> Refused() => [];
 }
