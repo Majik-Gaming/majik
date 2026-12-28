@@ -9,6 +9,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Stack;
@@ -42,6 +43,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     private const string FamilyId = "line." + ActivatedLootFamily.FamilyName;
     private const string One = ActivatedLootFamily.One;
     private const string Two = ActivatedLootFamily.Two;
+    private const string Reflexive = ActivatedLootFamily.Reflexive;
     internal const string OneDraw = "Erratic Visionary";
     internal const string TwoDraws = "Emmessi Tome";
     internal const string Imp = "Stinkweed Imp";
@@ -61,11 +63,11 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     public Task EveryClaimPlaysTheActualPrintedActivation(string name) => PlayCard(name, Variant.Plain);
 
     [Fact]
-    public void TheReaderOwnsTheFortyNineLinesAndTheirCitationsRoundTrip()
+    public void EveryOwnedLineAndCitationRoundTrips()
     {
         var lines = FamilyCards.PoolLines().SelectMany(c => c.Lines.Select(line =>
             (c.Card, Line: line, Reading: Family.Read(c.Card, line.RecordText)))).Where(l => l.Reading is not null).ToArray();
-        lines.Should().HaveCount(49);
+        lines.Should().HaveCount(50);
         lines.Count(l => ActivatedLootFamily.PartitionOf(l.Reading!) == Two).Should().Be(4);
         foreach (var (card, line, reading) in lines)
         {
@@ -90,6 +92,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     [MemberData(nameof(Readings))]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = One)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Two)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Reflexive)]
     public Task Baseline_EveryReadCostAndCountResolvesInOrder(LineReading reading) =>
         ProofRunner.For(new ActivatedLootProof()).Baseline(reading);
 
@@ -97,6 +100,8 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]
+    [InlineData(Reflexive)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Reflexive)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = One)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Two)]
     public Task ControlChange_TheControllerAndNotTheOwnerPaysAndLoots(string partition) =>
@@ -106,6 +111,8 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]
+    [InlineData(Reflexive)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Reflexive)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = One)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Two)]
     public Task ThreeSeats_OnlyTheThirdSeatPaysAndLoots(string partition) =>
@@ -115,6 +122,8 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]
+    [InlineData(Reflexive)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Reflexive)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = One)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Two)]
     public Task Copy_AControllerPaysAndLootsWithTheirOwnToken(string partition) =>
@@ -124,10 +133,17 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]
+    [InlineData(Reflexive)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Reflexive)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = One)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Two)]
     public Task LastKnownInformation_TheAbilityRemainsAfterTheSourceLeaves(string partition) =>
         new ActivatedLootProof().Sweep(partition, Variant.ControlChange, (name, variant) => PlayCard(name, variant, leave: true), output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Reflexive)]
+    public Task Replacement_AnExiledDiscardStillFires() =>
+        new DiscardReflexiveInAGameTests().TheDiscardAndTheTriggerHaveIndependentRules("exiled");
 
     [Theory]
     [InlineData(OneDraw, "{1}{U}", 1, true)]
@@ -213,15 +229,20 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
         var table = Table.Of(game);
         var source = table.Put(name);
         Ability(source).Label.Should().Be(printed.Text);
-        await Play(game, table.You, source, mana, tap, count, newest: true, leave);
+        var reflexive = ActivatedLootFamily.PartitionOf(printed.Reading) == Reflexive;
+        await Play(game, table.You, source, mana, tap, count, newest: !reflexive, leave, reflexive);
     }
 
-    internal static async Task Play(TestGame game, Player you, Permanent source, string mana, bool tap, int count, bool newest, bool leave = false)
+    internal static async Task Play(TestGame game, Player you, Permanent source, string mana, bool tap, int count, bool newest,
+        bool leave = false, bool reflexive = false)
     {
         var ability = Ability(source);
         ability.TargetRequests.Should().BeEmpty();
         var wasTapped = source.IsTapped;
-        var old = game.Place(you, "Memnite", ZoneType.Hand);
+        var old = game.Place(you, reflexive ? "Shock" : "Memnite", ZoneType.Hand);
+        var target = reflexive ? (Permanent)game.Place(you, "Sol Ring") : null;
+        if (target is not null) game.Script(you).QueueTargets([target]);
+        source.ClearSummoningSickness();
         var library = you.Zones.Library.GetCards().ToArray();
         var drawn = game.Record<CardDrawnEvent>();
         var discarded = game.Record<DiscardedEvent>();
@@ -260,6 +281,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
             .Should().ContainSingle().Which.Should().BeOfType<ChooseOne<ICard>>().Which;
         choice.For.Should().BeSameAs(you);
         choice.Optional.Should().BeFalse();
+        if (target is not null) target.Counters.Count(CounterType.Charge).Should().Be(2);
         foreach (var other in others)
         {
             other.Player.Zones.Hand.GetCards().Should().Equal(other.Hand);

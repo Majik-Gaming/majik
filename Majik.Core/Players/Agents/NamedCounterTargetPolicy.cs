@@ -23,6 +23,7 @@ public static class NamedCounterTargetPolicy
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(game);
+        if (DiscardReflexivePolicy.Worth(ability, game) is { } reflexive) return reflexive;
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [var target] } frame, Source: ICard source }
             || MarkerAt(frame.Effect, 0) is not { } put) return null;
         var self = game.Self;
@@ -59,14 +60,14 @@ public static class NamedCounterTargetPolicy
             bestValue = value;
         }
 
-        return best is null ? null : [best];
+        return best is null ? request.MinTargets == 0 ? [] : null : [best];
     }
 
-    private static EffectDef.PutCounters? MarkerAt(EffectDef? effect, int slot) =>
+    internal static EffectDef.PutCounters? MarkerAt(EffectDef? effect, int slot) =>
         effect is EffectDef.PutCounters { Who: Affected.Target { Distributive: false, JoinedSource: null } target } put
         && target.Slot == slot && CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker } ? put : null;
 
-    private static int Value(object candidate, int count, CounterType kind, Player self)
+    internal static int Value(object candidate, int count, CounterType kind, Player self)
     {
         if (count <= 0 || candidate is not Permanent permanent || permanent.Controller != self) return 0;
         var value = 0;
