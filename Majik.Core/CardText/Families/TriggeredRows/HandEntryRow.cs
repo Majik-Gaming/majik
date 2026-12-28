@@ -10,15 +10,17 @@ internal sealed class HandEntryRow : TriggerInstructionRow
 
     internal override bool SaysItsOwnMay => true;
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.MayPutFromHand;
+    internal override bool Records(EffectDef effect) => effect is EffectDef.MayPutFromHand or EffectDef.HandEntryWithEndStep;
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPutFromHand put
-        && (HandEntryRows.Plain(put) || HandEntryRows.WithHaste(put));
+    internal override bool Matches(EffectDef effect) => HandEntryEndStepWords.Accepts(effect);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         phrase.Text.StartsWith("you may put ", StringComparison.Ordinal)
-            ? session.Read<EffectDef.MayPutFromHand>(NodeKind.Effect, phrase) : null;
+            ? (EffectDef?)HandEntryEndStepWords.Read(phrase.Text)
+                ?? session.Read<EffectDef.MayPutFromHand>(NodeKind.Effect, phrase)
+            : null;
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
-        HandEntryEffectFamily.Words((EffectDef.MayPutFromHand)effect);
+        effect is EffectDef.HandEntryWithEndStep delayed ? HandEntryEndStepWords.Words(delayed)
+            : HandEntryEffectFamily.Words((EffectDef.MayPutFromHand)effect);
 }
