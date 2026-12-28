@@ -173,7 +173,7 @@ public static class RiskFactorFactory
                             // CR 608.2g / CR 121.1 — the CASTER draws three.
                             // Empty library mid-draw marks the SBA loss
                             // (CR 704.5b).
-                            Fx.DrawCards(caster, DrawAmount);
+                            await Fx.DrawCardsAsync(caster, DrawAmount, ctx).ConfigureAwait(false);
                         }),
                 };
             });

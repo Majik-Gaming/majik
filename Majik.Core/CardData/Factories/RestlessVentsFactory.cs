@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   effect discards a card via <see cref="Majik.Core.Primitives.DiscardChoice"/>;
 ///   only if a card was actually discarded does the intervening "if you do"
 ///   clause (CR 603.4) allow the draw via
-///   <see cref="Majik.Core.Primitives.Fx.DrawCards"/>. The trigger is
+///   <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/>. The trigger is
 ///   attached unconditionally so the shape is inspectable; while not
 ///   animated the land can't attack, so it is unreachable in practice
 ///   (the body inherits its ability set from the animate layer effect).
@@ -187,7 +187,7 @@ public static class RestlessVentsFactory
                 var discarded = await Majik.Core.Primitives.DiscardChoice.DiscardAsync(
                     rc, controller, new Majik.Core.Primitives.DiscardRule(1) { UpTo = true }).ConfigureAwait(false);
                 if (discarded.Count == 0) return; // "if you do" — no discard, no draw
-                Majik.Core.Primitives.Fx.DrawCards(controller, 1);
+                await Majik.Core.Primitives.Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         var attackTrigger = new TriggeredAbility(

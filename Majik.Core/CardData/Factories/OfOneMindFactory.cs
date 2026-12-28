@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BeholdTheMultiverseFactory"/>.
 /// - <b>Conditional reduction (CR 601.2f)</b>: {2} less when you control both a Human creature and a non-Human creature.
 /// - <b>Resolve effect (via <see cref="BuildResolveEffect"/>)</b>: draw two
-///   cards (CR 121.1). Routed through <see cref="Fx.DrawCards"/> so any active
+///   cards (CR 121.1). Routed through <see cref="Fx.DrawCardsAsync"/> so any active
 ///   replacement effect (Dredge etc.) gets a shot per draw; a library that
 ///   empties mid-draw flags the SBA-driven loss (CR 704.5b) via
 ///   <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> inside Fx without
@@ -83,7 +83,7 @@ public static class OfOneMindFactory
 
     /// <summary>
     /// Build Of One Mind's resolve effect — draw two cards (CR 121.1). Routed
-    /// through <see cref="Fx.DrawCards"/> so the replacement bus gets a shot
+    /// through <see cref="Fx.DrawCardsAsync"/> so the replacement bus gets a shot
     /// per draw and an empty library stamps the SBA loss flag (CR 704.5b)
     /// without throwing. Same shape as <see cref="DivinationFactory"/>.
     /// </summary>
@@ -96,11 +96,11 @@ public static class OfOneMindFactory
         {
             new Effect(
                 $"{CardName}: draw two cards.",
-                () =>
+                async rc =>
                 {
                     // CR 121.1 — draw 2. Replacement bus per-draw; empty
                     // library stamps the SBA loss flag (CR 704.5b).
-                    Fx.DrawCards(caster, DrawAmount);
+                    await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
                 }),
         };
     }

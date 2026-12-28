@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="DiscardACardAdditionalCost"/> (composing the existing
 /// <see cref="IAdditionalCost"/> contract — the spell-cast analogue of
 /// <see cref="DiscardACardCost"/>), and the draw uses
-/// <see cref="Fx.DrawCards"/>. No new engine mechanic is required.
+/// <see cref="Fx.DrawCardsAsync"/>. No new engine mechanic is required.
 ///
 /// ## Implemented (v1)
 /// - Sorcery shape, mana cost {R}{R}, red. Card shape comes from the
@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (Tormenting Voice et al.), Wild Guess pays its discard at
 ///   announcement, so a countered Wild Guess still consumed the discard.
 /// - <b>Resolve (CR 121.1)</b>: the caster draws two cards via
-///   <see cref="Fx.DrawCards"/>. Each draw routes through the replacement
+///   <see cref="Fx.DrawCardsAsync"/>. Each draw routes through the replacement
 ///   bus (Dredge etc.) and an empty library stamps the SBA loss flag
 ///   (CR 704.5b) without throwing. No targets — the spell resolves entirely
 ///   on the caster.
@@ -115,11 +115,11 @@ public static class WildGuessFactory
         {
             new Effect(
                 $"{CardName}: draw two cards.",
-                () =>
+                async rc =>
                 {
                     // CR 121.1 — draw 2. Replacement bus per-draw; empty
                     // library stamps the SBA loss flag (CR 704.5b).
-                    Fx.DrawCards(caster, DrawAmount);
+                    await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
                 }),
         };
     }

@@ -4,7 +4,7 @@ namespace Majik.Core.Effects;
 
 /// <summary>
 /// CR 614.12 / CR 121.1 — "would draw one or more cards" quantity intent.
-/// <see cref="Primitives.Fx.DrawCards"/> builds one of these ONCE per draw
+/// <see cref="Primitives.Fx.DrawCardsAsync"/> builds one of these ONCE per draw
 /// instruction (before the per-card loop) and routes it through the
 /// drawing player's attached <see cref="ReplacementBus"/> (when present).
 /// Replacement effects that modify the <em>number</em> of cards a draw
@@ -33,7 +33,7 @@ namespace Majik.Core.Effects;
 /// prefer the per-card tier so partial / per-card riders still apply.</para>
 ///
 /// <para>Players without an attached bus continue to draw by the direct
-/// path — every pre-existing caller of <see cref="Primitives.Fx.DrawCards"/>
+/// path — every pre-existing caller of <see cref="Primitives.Fx.DrawCardsAsync"/>
 /// works unchanged in the unwired posture (the intent is only constructed
 /// when <see cref="Player.Replacements"/> is non-null).</para>
 /// </summary>

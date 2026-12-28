@@ -24,7 +24,7 @@ internal sealed class BecomeCast : ICastStage
     /// <summary>The dry run: a paid spell is cast; nothing refuses it.</summary>
     public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context) => proposal;
 
-    public Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)
+    public async Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)
     {
         context.Checkpoint.RequireOfferedExile();
         var (card, caster, definition, alternative) =
@@ -82,6 +82,15 @@ internal sealed class BecomeCast : ICastStage
             || additional.OfType<MultikickerAdditionalCost>().Any(m => m.Times > 0);
         StampSpellAndCardSentinels(
             spell, card, caster, alternative, proposal.Spent, kicked, proposal.GiftRecipient, proposal.From, context.Game.IsOwnMainPhase(caster));
+        // Preserve the legacy spell-only cast-time delivery (see IGiftClause).
+        if (spell.GiftRecipient is { } recipient && card is IGiftClause gift)
+        {
+            // The recipient answers through the game's decision channel.
+            var giftContext = ResolutionContext.For(caster, null, context.Game, targets, ct, sourceCard: card);
+            await gift.DeliverToAsync(recipient, spell, giftContext).ConfigureAwait(false);
+            await ProposalPipeline.RefreshAsync(caster, answered: true, ct).ConfigureAwait(false);
+            ProposalPipeline.RequireLiveProposal(proposal);
+        }
         // CR 400.7d, 702.157b. Only a committed cast leaves its payments on the card.
         if (card is Card squad) squad.RecordSquadPayments(spell.SquadPaid);
         // CR 702.27a — buyback paid: to hand as it resolves (SpellStackExit).
@@ -134,7 +143,7 @@ internal sealed class BecomeCast : ICastStage
             Majik.Core.Rules.CastingRestrictions.RecordNonartifactSpellCast(caster);
         }
 
-        return Task.FromResult(proposal with { Spell = spell });
+        return proposal with { Spell = spell };
     }
 
     /// <summary>CR 608.2 / 716.3d / 118 / 702.138b / 702.62d / 702.33b /
@@ -257,12 +266,7 @@ internal sealed class BecomeCast : ICastStage
         }
 
         // CR 702.174. A permanent spell's choice is consumed by its eventual entry.
-        // Keep the original spell-only delivery path (see IGiftClause).
-        if (giftRecipient is not null)
-        {
-            spell.GiftRecipient = giftRecipient;
-            if (card is IGiftClause giftClauseForDelivery) giftClauseForDelivery.DeliverTo(giftRecipient, spell);
-        }
+        if (giftRecipient is not null) spell.GiftRecipient = giftRecipient;
 
         // CR 113.5 / CR 400.7 — persistent "was cast" marker (survives Stack →
         // Battlefield for ETB triggers like The One Ring; cleared by

@@ -175,9 +175,9 @@ public static class SwordOfForgeAndFrontierFactory
         //    draw a card, then you may discard a card. If you don't,
         //    you may play an additional land this turn."
         // --------------------------------------------------------------
-        var combatEffect = Effect.WithContext(
+        var combatEffect = new Effect(
             $"{CardName}: draw 1; v1 decline discard → bump land cap",
-            rc =>
+            async rc =>
             {
                 // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
 
@@ -185,7 +185,7 @@ public static class SwordOfForgeAndFrontierFactory
 
                 // 1) Draw a card. Empty-library stamps the loss flag
                 //    (CR 704.5b / 120.3).
-                DrawOne(controller);
+                await DrawOneAsync(controller, rc).ConfigureAwait(false);
 
                 // 2) v1 deterministic policy: decline the optional discard
                 //    (ramp branch is the load-bearing mode for this card).
@@ -236,8 +236,8 @@ public static class SwordOfForgeAndFrontierFactory
     /// hand zone moves. Empty-library stamps the CR 704.5b loss flag.
     /// Mirrors <see cref="SwordOfFireAndIceFactory"/>'s shape-only draw.
     /// </summary>
-    private static void DrawOne(Player player)
+    private static async ValueTask DrawOneAsync(Player player, ResolutionContext rc)
     {
-        Fx.DrawCards(player, 1);
+        await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
     }
 }

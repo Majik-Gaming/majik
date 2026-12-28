@@ -217,7 +217,7 @@ public static class WitherbloomCharmFactory
             // CR 608.2c — "If you do, draw two cards": only when the permanent
             // was sacrificed (it left the battlefield).
             if (pick.Zone == ZoneType.Battlefield) return;
-            Fx.DrawCards(caster, CardsDrawn);
+            await Fx.DrawCardsAsync(caster, CardsDrawn, rc).ConfigureAwait(false);
         });
 
     /// <summary>Mode 2's target: a nonland permanent with mana value 2 or less.</summary>

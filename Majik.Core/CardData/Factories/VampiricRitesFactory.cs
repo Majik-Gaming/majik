@@ -108,16 +108,16 @@ public static class VampiricRitesFactory
         // routes the single draw; empty library stamps the SBA loss flag,
         // CR 704.5b).
         // ----------------------------------------------------------------
-        var resolveEffect = Effect.WithContext(
+        var resolveEffect = new Effect(
             $"{CardName}: gain {LifeGain} life and draw a card",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
                 // CR 119.3 — gain 1 life FIRST (the printed order).
                 Fx.GainLife(controller, LifeGain);
                 // CR 120 — draw one card. Per-draw replacement bus; an empty
                 // library stamps the SBA loss flag (CR 704.5b) without throwing.
-                Fx.DrawCards(controller, DrawAmount);
+                await Fx.DrawCardsAsync(controller, DrawAmount, rc).ConfigureAwait(false);
             });
 
         var ability = new ActivatedAbility(

@@ -153,9 +153,9 @@ public static class KozilekTheGreatDistortionFactory
                 return true;
             });
 
-        var refillEffect = Effect.WithContext(
+        var refillEffect = new Effect(
             $"{CardName}: draw up to seven cards in hand (cast trigger)",
-            ctx =>
+            async ctx =>
             {
                 var controller = capturedController ?? ctx.You(abilitySource);
 
@@ -167,7 +167,7 @@ public static class KozilekTheGreatDistortionFactory
                 // CR 120 — draw one card at a time. Empty-library halts the
                 // loop and stamps the CR 704.5b / 120.3 loss condition
                 // (mirrors PsychicFrogFactory's loot loop).
-                Fx.DrawCards(controller, deficit);
+                await Fx.DrawCardsAsync(controller, deficit, ctx).ConfigureAwait(false);
             });
 
         var refillTrigger = new TriggeredAbility(

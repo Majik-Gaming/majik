@@ -180,7 +180,7 @@ public static class BrowbeatFactory
                             if (anyAccepted) return;
                             if (resolved is not Player target) return;
 
-                            Fx.DrawCards(target, DrawAmount);
+                            await Fx.DrawCardsAsync(target, DrawAmount, ctx).ConfigureAwait(false);
                         }),
                 };
             });

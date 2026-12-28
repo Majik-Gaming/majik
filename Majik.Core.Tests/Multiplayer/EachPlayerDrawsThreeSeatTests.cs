@@ -45,7 +45,7 @@ public sealed class EachPlayerDrawsThreeSeatTests
         game.SetTurn(game.Alice);
         game.Place(game.Alice, "Scrawling Crawler");
 
-        using (game.Game.EnterScope()) Fx.DrawCards(game.Carol, 1);
+        using (game.Game.EnterScope()) Fx.DrawCardsForTests(game.Carol, 1);
         await game.ResolveAsync();
 
         game.Players.Select(p => p.LifeTotal).Should().Equal(20, 20, 19);

@@ -145,16 +145,16 @@ public static class KozilekButcherOfTruthFactory
                 return true;
             });
 
-        var castEffect = Effect.WithContext(
+        var castEffect = new Effect(
             $"{CardName}: draw four cards (cast trigger)",
-            rc =>
+            async rc =>
             {
                 var controller = capturedController ?? rc.You(abilitySource);
 
                 // CR 120 — draw one card at a time. Empty-library halts the
                 // loop and stamps the CR 704.5b / 120.3 loss condition
                 // (mirrors Kozilek the Great Distortion's refill loop).
-                Fx.DrawCards(controller, CastDrawCount);
+                await Fx.DrawCardsAsync(controller, CastDrawCount, rc).ConfigureAwait(false);
             });
 
         var castTrigger = new TriggeredAbility(

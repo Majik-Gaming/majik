@@ -202,6 +202,6 @@ public static class HollowMarauderFactory
 
         // Pass 2 — controller draws the owed cards (CR 121.1). Empty library
         // mid-draw flags the SBA loss (CR 704.5b) and stops further draws.
-        Fx.DrawCards(controller, drawsOwed);
+        await Fx.DrawCardsAsync(controller, drawsOwed, rc).ConfigureAwait(false);
     }
 }

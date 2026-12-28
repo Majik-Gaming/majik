@@ -64,3 +64,6 @@ F:Majik.Core.Players.Agents.AgentRegistry.Store.Agents;Use AgentRegistry.Get or 
 // They name no purpose, so a game with a private root refuses them: a card using one would work in every seeded test and fail in an online game.
 M:Majik.Core.Random.GameRandomRegistry.Get(Majik.Core.Players.Player);Use GameRandomRegistry.ForLibrary, ForOrder, ForChoice, ForPublic or FlipCoin: a private game has a stream for each purpose
 P:Majik.Core.Random.GameRandomRegistry.Default;Use GameRandomRegistry.ForLibrary, ForOrder, ForChoice, ForPublic or FlipCoin: a private game has no default source
+
+// --- Live draws (CR 121.6) ---------------------------------------------------
+M:Majik.Core.Primitives.Fx.DrawCardsForTests(Majik.Core.Players.Player,System.Int32);Await Fx.DrawCardsAsync with the draw's resolution context

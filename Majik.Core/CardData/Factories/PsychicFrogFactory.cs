@@ -133,12 +133,12 @@ public static class PsychicFrogFactory
         // Fires when Psychic Frog is the source AND the target is a player
         // OR an (effective) planeswalker.
         // ----------------------------------------------------------------
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: draw a card",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         var drawTrigger = new TriggeredAbility(

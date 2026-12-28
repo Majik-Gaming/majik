@@ -132,15 +132,15 @@ public static class CombatResearchFactory
         // creature AND TargetPlayer != null. On resolution, draw one card for
         // the enchanted creature's controller (CR 603.3c).
         // ----------------------------------------------------------------
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: enchanted creature dealt combat damage to a player — draw a card",
-            rc =>
+            async rc =>
             {
                 // CR 603.3c — the granted ability's controller is the
                 // controller of the enchanted creature. Fall back to the
                 // aura's controller if (somehow) detached at resolution.
                 var drawFor = rc.SourceView(abilitySource).Status.AttachedTo?.Controller ?? rc.You(abilitySource);
-                DrawOne(drawFor);
+                await DrawOneAsync(drawFor, rc).ConfigureAwait(false);
             });
 
         var combatTrigger = new TriggeredAbility(
@@ -221,9 +221,9 @@ public static class CombatResearchFactory
             && CurrentCharacteristics.HasSupertype(enchanted, CardSupertype.Legendary);
     }
 
-    private static void DrawOne(Player player)
+    private static async ValueTask DrawOneAsync(Player player, ResolutionContext rc)
     {
-        Fx.DrawCards(player, 1);
+        await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
     }
 }
 

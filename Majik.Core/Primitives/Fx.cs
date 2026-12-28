@@ -400,11 +400,19 @@ public static class Fx
         return true;
     }
 
-    /// <summary>
-    /// Draws the cards in order after replacements. Use <see cref="DrawCardsAsync"/>
-    /// when a live resolution context can supply answers to replacement choices.
-    /// </summary>
-    public static IReadOnlyList<ICard> DrawCards(Player player, int count)
+    /// <summary>Draw without questions for tests that set up state directly.</summary>
+    internal static IReadOnlyList<ICard> DrawCardsForTests(Player player, int count) =>
+        DrawCardsWithoutChoices(player, count);
+
+    /// <summary>The direct mana API can still run a non-game mana ability without a decision channel.</summary>
+    internal static void DrawForDetachedManaAbility(Player player, int count)
+    {
+        if (player.Game is not null)
+            throw new InvalidOperationException("A game mana ability must draw through the game activator.");
+        DrawCardsWithoutChoices(player, count);
+    }
+
+    private static IReadOnlyList<ICard> DrawCardsWithoutChoices(Player player, int count)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (count <= 0) return Array.Empty<ICard>();
@@ -1131,8 +1139,8 @@ public static class Fx
     // ------------------------------------------------------------------
 
     /// <summary>CR 701.50. One connive action for the named permanent, including after departure.</summary>
-    public static ValueTask ConniveAsync(Permanent creature, ObjectRef subject, int amount = 1) =>
-        ConniveAction.ApplyNAsync(creature, subject, amount);
+    public static ValueTask ConniveAsync(Permanent creature, ObjectRef subject, int amount, ResolutionContext context) =>
+        ConniveAction.ApplyNAsync(creature, subject, amount, context);
 
     // ------------------------------------------------------------------
     // Effect wrappers — convenience helpers so factories can build a

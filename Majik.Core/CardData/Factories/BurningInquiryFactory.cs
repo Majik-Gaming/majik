@@ -105,7 +105,7 @@ public static class BurningInquiryFactory
 
         return new IEffect[]
         {
-            new Effect("Burning Inquiry: each player draws three cards, then discards three cards at random.", () =>
+            new Effect("Burning Inquiry: each player draws three cards, then discards three cards at random.", async rc =>
             {
                 // ----------------------------------------------------------
                 // CR 121.1 — "Each player draws three cards." Three
@@ -117,7 +117,7 @@ public static class BurningInquiryFactory
                 // ----------------------------------------------------------
                 foreach (var pl in ApnapOrdering.PlayersThisTurn(allPlayers))
                 {
-                    Fx.DrawCards(pl, DrawCount);
+                    await Fx.DrawCardsAsync(pl, DrawCount, rc).ConfigureAwait(false);
                 }
 
                 // ----------------------------------------------------------

@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB loot trigger (CR 603.1)</b>: "When this enchantment enters, draw
 ///   two cards, then discard a card." Gated on
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/>; on resolution draws two
-///   cards (CR 120) then discards one (CR 701.16) via <see cref="Fx.DrawCards"/>
+///   cards (CR 120) then discards one (CR 701.16) via <see cref="Fx.DrawCardsAsync"/>
 ///   + <see cref="DiscardChoice"/>. The controller
 ///   chooses the discard (CR 701.9a).
 /// - <b>Dragon-ETB self-bounce trigger (CR 603.1)</b>: "When a Dragon you
@@ -115,7 +115,7 @@ public static class RoilingDragonstormFactory
             async rc =>
             {
                 var lootFor = rc.You(abilitySource);
-                Fx.DrawCards(lootFor, DrawCount);
+                await Fx.DrawCardsAsync(lootFor, DrawCount, rc).ConfigureAwait(false);
                 await DiscardChoice.DiscardAsync(rc, lootFor, DiscardCount).ConfigureAwait(false);
             });
 

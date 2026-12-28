@@ -255,7 +255,7 @@ public static class TheGooseMotherFactory
                 if (food is null) return;
                 await Fx.SacrificeIfYouControlAsync(food, controller, ctx).ConfigureAwait(false);
                 if (food.Zone == ZoneType.Battlefield) return;
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
             });
 
         var attackTrigger = new TriggeredAbility(

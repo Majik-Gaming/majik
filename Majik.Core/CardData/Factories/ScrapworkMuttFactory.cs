@@ -192,6 +192,6 @@ public static class ScrapworkMuttFactory
         // "If you do, draw a card." CR 121.1 — the draw is conditioned on the
         // discard above having happened (it did). Empty library mid-draw
         // flags the SBA loss (CR 704.5b) and short-circuits.
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
     }
 }

@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Modelled as an <see cref="ActivatedAbility"/> with cost stack
 ///   <c>[ManaCostCost("{1}{B}{B}"), AdditionalCost.Tap(self)]</c>.
 ///   Resolution:
-///     1. <see cref="Fx.DrawCards"/> — draws 1 card (the new card is now in
+///     1. <see cref="Fx.DrawCardsAsync"/> — draws 1 card (the new card is now in
 ///        hand before the life-loss count, per "then" wording CR 700.2).
 ///     2. <see cref="Fx.LoseLife"/> — controller loses life equal to
 ///        <c>controller.Zones.Hand.GetCards().Count()</c> evaluated AFTER
@@ -119,13 +119,13 @@ public static class CastleLocthwainFactory
         // controller tracking via land.Controller picks up control-change
         // effects at resolution time.
         // ----------------------------------------------------------------
-        var drawAndPayEffect = Effect.WithContext(
+        var drawAndPayEffect = new Effect(
             $"{CardName}: draw a card, then lose life equal to cards in hand",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
                 // Step 1: draw 1 (per "then", this happens first).
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
                 // Step 2: life loss equals hand size AFTER the draw
                 // (CR 700.2 — "then" sequences draw before life loss).
                 var handCount = controller.Zones.Hand.GetCards().Count();

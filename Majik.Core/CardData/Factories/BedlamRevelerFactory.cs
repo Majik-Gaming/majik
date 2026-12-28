@@ -196,9 +196,9 @@ public static class BedlamRevelerFactory
         // returns false). Active zone is Battlefield — ETB triggers
         // resolve after the permanent has entered (CR 603.6a).
         // ----------------------------------------------------------------
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: discard your hand, then draw {DrawCount} cards (if cast from hand)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
 
@@ -218,7 +218,7 @@ public static class BedlamRevelerFactory
                 // (CR 704.5b) via MarkTriedToDrawFromEmptyLibrary and
                 // short-circuits the remaining draws — same handling as
                 // Faithless Looting / Wrenn's Resolve / Brainstorm.
-                Fx.DrawCards(controller, DrawCount);
+                await Fx.DrawCardsAsync(controller, DrawCount, rc).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

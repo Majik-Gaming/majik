@@ -5,7 +5,7 @@ namespace Majik.Codemod;
 /// <summary>Prints a run: per-file summary, optional line diff, then the totals and every skipped site with its reason.</summary>
 public static class ReportWriter
 {
-    public static void Write(TextWriter output, RunReport report, bool showDiff)
+    public static void Write(TextWriter output, RunReport report, bool showDiff, bool showSites = false)
     {
         var verb = report.DryRun ? "would rewrite" : "rewrote";
         output.WriteLine($"rewrite {report.Rewrite}{(report.DryRun ? " (dry run: nothing written)" : "")}");
@@ -21,6 +21,14 @@ public static class ReportWriter
         output.WriteLine($"files scanned {report.FilesScanned}, visited {report.FilesVisited}, changed {report.Changes.Count}");
         output.WriteLine($"sites found {report.Found}: {verb} {report.Rewritten}, skipped {report.Skipped}");
 
+        if (showSites)
+        {
+            output.WriteLine();
+            output.WriteLine("rewritten sites (file:line  reason):");
+            foreach (var site in report.Sites.Where(site => site.Outcome == SiteOutcome.Rewritten))
+                output.WriteLine($"  {site.File}:{site.Line}  {site.Note}");
+        }
+
         var skipped = report.Sites.Where(s => s.Outcome == SiteOutcome.Skipped).ToList();
         if (skipped.Count > 0)
         {
@@ -32,6 +40,14 @@ public static class ReportWriter
             output.WriteLine("skipped sites (file:line  reason):");
             foreach (var s in skipped.OrderBy(s => s.File, StringComparer.Ordinal).ThenBy(s => s.Line))
                 output.WriteLine($"  {s.File}:{s.Line}  {s.Note}");
+        }
+
+        if (showSites || report.Unrecognized > 0)
+        {
+            output.WriteLine();
+            output.WriteLine($"not understood: {report.Unrecognized}");
+            foreach (var site in report.Sites.Where(site => site.Outcome == SiteOutcome.Unrecognized))
+                output.WriteLine($"  {site.File}:{site.Line}  {site.Note}");
         }
 
         foreach (var error in report.Errors) output.WriteLine($"ERROR {error}");

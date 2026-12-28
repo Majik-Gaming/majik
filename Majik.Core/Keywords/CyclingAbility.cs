@@ -33,7 +33,7 @@ public sealed class CyclingAbility : IAbility
     /// Pay the cycling cost, discard the card, draw one. Returns true if
     /// the activation succeeded.
     /// </summary>
-    public bool Activate(Player controller)
+    public async ValueTask<bool> ActivateAsync(Player controller, ResolutionContext context)
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         if (Source.Zone != ZoneType.Hand) return false;
@@ -52,7 +52,7 @@ public sealed class CyclingAbility : IAbility
 
         // Draw one.
         // CR 121.1, 614.1a, 704.5b — through the draw primitive.
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, context).ConfigureAwait(false);
         return true;
     }
 }

@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 /// <c>interveningIf</c> lambda is evaluated on both code paths by the
 /// engine's trigger queue). The draw count is clamped to
 /// <c>4 − handCount</c> (minimum 0) and routed through
-/// <see cref="Fx.DrawCards"/> so empty-library detection
+/// <see cref="Fx.DrawCardsAsync"/> so empty-library detection
 /// (<see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>) runs correctly
 /// per CR 704.5b.
 ///
@@ -147,14 +147,14 @@ public static class KrangMasterMindFactory
         // effect, though in practice Krang is a legendary creature and
         // control-changing is rare). The draw count is:
         //   HandThreshold − handCount   (always ≥ 1 when the gate passes)
-        // Routed through Fx.DrawCards so empty-library detection works
+        // Routed through Fx.DrawCardsAsync so empty-library detection works
         // (CR 704.5b / CR 120.3).
         // ----------------------------------------------------------------
         var etbCondition = Triggers.OnEnterBattlefieldSelf(card);
 
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: draw cards up to 4-card hand threshold",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
                 var handCount = controller.Zones.Hand.GetCards().Count();
@@ -165,7 +165,7 @@ public static class KrangMasterMindFactory
                 if (handCount >= HandThreshold) return;
 
                 var drawCount = HandThreshold - handCount;
-                Fx.DrawCards(controller, drawCount);
+                await Fx.DrawCardsAsync(controller, drawCount, rc).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

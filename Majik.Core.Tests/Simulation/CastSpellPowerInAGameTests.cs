@@ -85,7 +85,7 @@ public sealed class CastSpellPowerInAGameTests
         static void Draw(SandboxGame copy, int count)
         {
             using var scope = copy.UncheckedDriver.Open();
-            Fx.DrawCards(copy.Game.Players[3], count);
+            Fx.DrawCardsForTests(copy.Game.Players[3], count);
         }
     }
 
@@ -285,7 +285,7 @@ public sealed class CastSpellPowerInAGameTests
 
         Assert.IsType<Spell>(game.Services.Stack.Pop());
         card.ChangeZone(ZoneType.None, enchant: null);
-        Fx.DrawCards(caster, 1);
+        Fx.DrawCardsForTests(caster, 1);
         card.SetPrintedPowerToughness(9, 9);
         Assert.Equal(5, game.Game.LastKnown(refOnStack)!.CastSpellPower);
         await game.ResolveAsync();

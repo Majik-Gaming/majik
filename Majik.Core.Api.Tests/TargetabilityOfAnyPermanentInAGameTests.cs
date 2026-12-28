@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
@@ -7,6 +8,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -55,7 +57,7 @@ public partial class FactorySpellsInAGameTests
         {
             if (veiled || e.Spell.Card.Name is not ("Brazen Borrower" or "Petty Theft")) return;
             veiled = true;
-            VeilOfSummerFactory.Resolve(t.Bob, turnState: null, t.Facade.Game.Services.Effects);
+            VeilOfSummerFactory.ResolveAsync(t.Bob, turnState: null, t.Facade.Game.Services.Effects, ResolutionContext.Legacy).Sync();
         });
 
         await Play(t, alice, bob, 1, 0,
@@ -77,7 +79,7 @@ public partial class FactorySpellsInAGameTests
         var bob = new Seat { Battlefield = [Jace] };
         var t = Build(alice, bob);
         using (t.Facade.Game.EnterScope())
-            VeilOfSummerFactory.Resolve(t.Bob, turnState: null, t.Facade.Game.Services.Effects);
+            VeilOfSummerFactory.ResolveAsync(t.Bob, turnState: null, t.Facade.Game.Services.Effects, ResolutionContext.Legacy).Sync();
         var jace = (Permanent)t.Find(t.Bob, Jace, ZoneType.Battlefield)!;
         jace.HasEffectiveKeyword("Hexproof from Blue").Should().BeTrue("Veil gives every permanent of Bob's the grant, a planeswalker too");
 

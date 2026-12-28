@@ -962,17 +962,16 @@ public sealed class TurnDriver
     /// CR 504.1, 614.1a — the draw step's draw is a draw like any other: the
     /// game's replacement effects apply to it (dredge, CR 702.52a; Laboratory
     /// Maniac), with the player's agent answering a replacement that asks
-    /// (#4006). Without a bus or an agent (a bare driver), the plain draw.
+    /// (#4006). A bare driver can still draw without a decision maker.
     /// </summary>
     private async Task DrawStepDrawAsync(Player player, CancellationToken ct)
     {
-        if (player.Replacements is null || !_agents.TryGetValue(player, out var agent))
-        {
-            Fx.DrawCards(player, 1);
-            return;
-        }
-        var ctx = new GameContext(player, _players, player, _currentTurnNumber, _currentPhase, _stack);
-        await Fx.DrawCardsAsync(player, 1, ResolutionContext.For(player, agent, ctx, chosenTargets: null, ct));
+        _agents.TryGetValue(player, out var agent);
+        var context = player.Replacements is null
+            ? ResolutionContext.Legacy
+            : ResolutionContext.For(player, agent,
+                new GameContext(player, _players, player, _currentTurnNumber, _currentPhase, _stack), chosenTargets: null, ct);
+        await Fx.DrawCardsAsync(player, 1, context).ConfigureAwait(false);
     }
 
     private async Task PriorityRound(Player activePlayer, CancellationToken ct)

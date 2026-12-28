@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB triggered ability</b> (CR 603.1, CR 603.6a): "When this creature
 ///   enters, draw a card." Unconditional self-ETB via
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/>. Resolves via
-///   <see cref="Fx.DrawCards"/>(controller, 1). Active only from the battlefield
+///   <see cref="Fx.DrawCardsAsync"/>(controller, 1). Active only from the battlefield
 ///   (CR 603.6a). Same structure as <see cref="CloudkinSeerFactory"/>.
 ///
 /// - <b>Conditional Deathtouch</b> (CR 702.2 / CR 613.1f): "this creature has
@@ -150,19 +150,19 @@ public static class IceFangCoatlFactory
         // ETB triggered ability (CR 603.1 / CR 603.6a).
         //   "When this creature enters, draw a card."
         // Unconditional self-ETB — no intervening-if (CR 603.4 does not
-        // apply here). Routed through Fx.DrawCards so the replacement bus
+        // apply here). Routed through Fx.DrawCardsAsync so the replacement bus
         // + empty-library SBA flag fire correctly per CR 121.1 + CR 704.5b.
         // The controller closure re-resolves at execute time so blink /
         // control-change scenarios draw for the correct player.
         // ----------------------------------------------------------------
         var etbCondition = Triggers.OnEnterBattlefieldSelf(card);
 
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: draw {DrawAmount} card (when this creature enters)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
-                Fx.DrawCards(controller, DrawAmount);
+                await Fx.DrawCardsAsync(controller, DrawAmount, rc).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

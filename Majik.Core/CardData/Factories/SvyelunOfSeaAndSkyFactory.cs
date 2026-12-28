@@ -153,12 +153,12 @@ public static class SvyelunOfSeaAndSkyFactory
         // controller draws one card (library-top move; empty library flags
         // the draw-from-empty SBA per CR 704.5b).
         // ----------------------------------------------------------------
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: draw a card (attack trigger, CR 508.1f / 120.2)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         var attackTrigger = new TriggeredAbility(

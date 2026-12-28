@@ -38,6 +38,7 @@ dotnet run --project scripts/codemod -- --rewrite you-from-resolution \
 | `--exclude <p>` | Files, folders or globs to leave out; repeatable (a file another open pull request changes). |
 | `--dry-run` | Prints per-file counts and the report; writes nothing. |
 | `--diff` | Also prints the changed lines of each file. |
+| `--sites` | Also lists every rewritten site by file and line. |
 | `--check` | A dry run that exits 1 while anything would still be rewritten. |
 | `--limit <N>` | Rewrite at most N sites (in path order); the rest are listed as left. |
 | `--project <dir>` | The folder whose sources make the compilation. Default: the folder with the `.csproj` above each path. |

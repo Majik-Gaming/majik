@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 701.5b) — same as <see cref="CounterspellFactory"/> /
 ///   <see cref="NegateFactory"/>.
 /// - <see cref="LongRiversPullCard.DeliverTo"/> is the Gift clause delivery
-///   — the recipient draws a card via <see cref="Fx.DrawCards"/>
+///   — the recipient draws a card via <see cref="Fx.DrawCardsAsync"/>
 ///   (CR 701.59 — "Gift a card").
 ///
 /// ## CR 701.59 deviation — cast-time gift delivery
@@ -190,17 +190,6 @@ public static class LongRiversPullFactory
     }
 
     /// <summary>
-    /// CR 701.59 Gift delivery — the recipient draws a card ("Gift a
-    /// card"). Routed through <see cref="Fx.DrawCards"/> so the engine's
-    /// draw-replacement bus (CR 614) + draw triggers see the gift draw.
-    /// </summary>
-    public static void DeliverCardGift(Player recipient)
-    {
-        ArgumentNullException.ThrowIfNull(recipient);
-        Fx.DrawCards(recipient, 1);
-    }
-
-    /// <summary>
     /// Concrete card class for Long River's Pull. Subclasses
     /// <see cref="Instant"/> and implements
     /// <see cref="Majik.Core.Spells.IGiftClause"/> so
@@ -209,7 +198,7 @@ public static class LongRiversPullFactory
     /// adjacent to the printed-effect implementation (mirrors
     /// <see cref="IntoTheFloodMawFactory.IntoTheFloodMawCard"/>).
     /// </summary>
-    public sealed class LongRiversPullCard : Instant, IGiftClause
+    public sealed class LongRiversPullCard : Instant, ICardDrawGiftClause
     {
         public LongRiversPullCard(string name, string manaCost) : base(name, manaCost) { }
 
@@ -222,11 +211,5 @@ public static class LongRiversPullFactory
         /// <inheritdoc />
         public string Description => GiftDescription;
 
-        /// <inheritdoc />
-        public void DeliverTo(Player recipient, Majik.Core.Spells.Spell spell)
-        {
-            ArgumentNullException.ThrowIfNull(recipient);
-            DeliverCardGift(recipient);
-        }
     }
 }

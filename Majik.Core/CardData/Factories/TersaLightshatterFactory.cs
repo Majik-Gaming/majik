@@ -179,14 +179,14 @@ public static class TersaLightshatterFactory
         }
 
         // "then draw that many cards." — CR 121.1. Exactly the number discarded.
-        DrawN(controller, discarded);
+        await DrawNAsync(controller, discarded, ctx).ConfigureAwait(false);
     }
 
-    private static void DrawN(Player controller, int count)
+    private static async ValueTask DrawNAsync(Player controller, int count, ResolutionContext rc)
     {
         // CR 121.1. Empty library: stamp the SBA loss flag (CR 704.5b) and
         // short-circuit remaining draws (same posture as Seasoned Pyromancer).
-        Fx.DrawCards(controller, count);
+        await Fx.DrawCardsAsync(controller, count, rc).ConfigureAwait(false);
     }
 
     // -----------------------------------------------------------------------
