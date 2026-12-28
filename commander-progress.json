@@ -14,13 +14,13 @@
     }
   },
   "other": {
-    "revision": "6c4fafd827d3516bdce6307c8920cb91b5689fbc",
-    "measured": "2026-12-28T14:33Z",
+    "revision": "dcd164725984210ab1d4cf841b437befcec86be7",
+    "measured": "2026-12-28T14:53Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":27,"deckProblems":0},"fourSeats":{"refusedCards":27,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
@@ -29,22 +29,22 @@
       {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
+      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
-      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
+      {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
-      {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
+      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
-      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1255,
+  "missingCards": 1252,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"6c4fafd827d3516bdce6307c8920cb91b5689fbc","measured":"2026-12-28T14:33Z","count":40,"names":["Arcade Cabinet","Battlewing Mystic","Blink Dog","Borrowed Knowledge","Bramble Sovereign","Captain Janeway, Endgame","Chief Miles O'Brien","Clever Concealment","Command Beacon","Crystal Golem","Dangerous Wager","Deepglow Skate","Dictate of Kruphix","Dragonsguard Elite","Font of Mythos","Forced Fruition","Fractured Identity","Guardian of Faith","Haystack","Howling Mine","Invasion Tactics","Jackdaw","Kami of the Crescent Moon","Nekusar, the Mindrazer","Nim Abomination","Norn's Wellspring","Rainbow Efreet","Reality Ripple","Renegade Silent","Robe of Stars","Slip Out the Back","Smellerbee, Rebel Fighter","Spiteful Visions","U.S.S. Defiant, Mirror Migrant","U.S.S. Enterprise-C, Time-Tossed","Uthros Research Craft","Vanishing","Vodalian Illusionist","Vorel of the Hull Clade","Zimone, Paradox Sculptor"],"currentDeckCount":1}
+  "beingChecked": {"revision":"dcd164725984210ab1d4cf841b437befcec86be7","measured":"2026-12-28T14:53Z","count":34,"names":["Arcade Cabinet","Battlewing Mystic","Blazing Archon","Borrowed Knowledge","Bramble Sovereign","Chief Miles O'Brien","Command Beacon","Dangerous Wager","Deepglow Skate","Dictate of Kruphix","Dragonsguard Elite","Font of Mythos","Forced Fruition","Fractured Identity","Howling Mine","Jackdaw","Kami of the Crescent Moon","Nekusar, the Mindrazer","Nim Abomination","Queen Mother Ramonda","Reverence","Sandwurm Convergence","Smellerbee, Rebel Fighter","Spectral Grasp","Spiteful Visions","U.S.S. Enterprise-C, Time-Tossed","Vorel of the Hull Clade","Vow of Duty","Vow of Flight","Vow of Lightning","Vow of Malice","Vow of Torment","Vow of Wildness","Zimone, Paradox Sculptor"],"currentDeckCount":0}
 }
