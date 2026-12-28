@@ -4,8 +4,8 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 /// from.</summary>
 internal static class CardCount
 {
-    // The engine's number words stop at five; a spell prints draws up to seven.
-    private static readonly string[] MoreWords = ["six", "seven"];
+    // The engine's number words stop at five; printed draws can be larger.
+    private static readonly string[] MoreWords = ["six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 
     internal static int? Read(ReadOnlySpan<char> words)
     {
@@ -19,6 +19,6 @@ internal static class CardCount
 
     internal static string? Words(int count) =>
         count == 1 ? "a card"
-        : count > 1 && (LineText.NumberWord(count) ?? (count is 6 or 7 ? MoreWords[count - 6] : null)) is { } word
+        : count > 1 && (LineText.NumberWord(count) ?? (count >= 6 && count < MoreWords.Length + 6 ? MoreWords[count - 6] : null)) is { } word
             ? $"{word} cards" : null;
 }

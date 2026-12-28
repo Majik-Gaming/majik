@@ -1,0 +1,10 @@
+Majik.Core/Definitions/Effects/DiscardThenDrawThatMany.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawTests	-	whole-hand batches, fixed and receipt-counted draws
+Majik.Core/Definitions/Effects/DiscardThenDrawThatMany.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawRulesTests	-	trigger products, discard replacements and both bots
+Majik.Core/Definitions/Effects/DiscardThenDrawThatMany.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawReplayTests	-	playable source and the resolving yes or no prompt
+Majik.Core/CardText/Families/WholeHandRedrawPhrase.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawTests	-	common reader and target declaration
+Majik.Core/CardText/Families/TriggeredRows/WholeHandRedrawRow.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawRulesTests	-	the instruction placed beside watched events
+Majik.Core/CardText/Families/ActivatedWholeHandRedrawFamily.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawRulesTests	-	a typed whole-hand redraw as an activation
+Majik.Core/Definitions/Quantities/TargetHandSize.cs	Majik.Core.Tests	class	Multiplayer.WholeHandRedrawThreeSeatTests	-	public hand counts from either legal opponent target
+Majik.Bot/Heuristic/YesNoPolicy.cs	Majik.Core.Api.Tests	class	Families.WholeHandRedrawRulesTests	-	both agents choose with the typed redraw count
+Majik.Core.Api.Tests/Families/TriggeredRows/WholeHandRedrawInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	the full watched event and redraw product on hosted runners
+Majik.Core/CardData/OptionalTriggerBinder.cs	Majik.Core.Tests	class	CardData.OptionalTriggerGuardTests	-	the redraw owns its resolution question

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Smellerbee, Rebel Fighter	hash	9f7943babc4fd1ad	
+Smellerbee, Rebel Fighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Rebel Ally 3/3
+Smellerbee, Rebel Fighter	1	family:combat-keyword(first strike)	First strike
+Smellerbee, Rebel Fighter	2	family:static-bonus(other-creatures-you-control haste)	Other creatures you control have haste.
+Smellerbee, Rebel Fighter	3	family:triggered(watched-event;Whenever ~ attacks^ you may discard your hand. If you do^ draw cards equal to the number of attacking creatures.)	Whenever Smellerbee attacks, you may discard your hand. If you do, draw cards equal to the number of attacking creatures.

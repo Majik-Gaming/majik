@@ -18,14 +18,14 @@ internal sealed class CountedAmountSpellRow : SpellInstructionRow
     {
         if (!SaysACount(paragraph)) return false;
         foreach (var start in Starts)
-            if (paragraph.StartsWith(start, StringComparison.Ordinal)) return true;
+            if (paragraph.StartsWith(start, StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar)
     {
         // The grammar declares a target as it reads one, so it is asked only about words that say a count.
-        if (!SaysACount(words.Text)) return null;
+        if (!Candidate(words.Text)) return null;
         var read = grammar.Read<EffectDef>(NodeKind.Effect, words with { AsStep = true });
         return read is not null && Counted(read) ? read : null;
     }
