@@ -19,6 +19,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(ActivatedWholeHandRedrawFamily.FamilyName)]
+[Trait("NotAGuard", "Plays focused redraw scenarios and supplies the activation family its line game.")]
 public sealed class WholeHandRedrawRulesTests
 {
     private const string Enterprise = "U.S.S. Enterprise-C, Time-Tossed";

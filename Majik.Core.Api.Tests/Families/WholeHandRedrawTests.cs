@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("NotAGuard", "Plays named cards and fixed whole-hand redraw scenarios.")]
 public sealed class WholeHandRedrawTests
 {
     private const string Enterprise = "U.S.S. Enterprise-C, Time-Tossed";
