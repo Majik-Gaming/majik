@@ -10,6 +10,8 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -32,7 +34,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         $"Creatures you control;+1/+1;flying;{Draws}");
 
     private sealed record Seen((int, int, string) Mine, int Triggers, (int, int, string) Theirs, int TheirTriggers, int Drawn,
-        int Countered, int Exiled, int TriggersAfter, int FoughtDamage, bool Died);
+        int Countered, int Exiled, int TriggersAfter, int FoughtDamage, bool Died, int Discarded);
 
     public override IEnumerable<LineReading> PoolReadings => [.. PrintedReadings, Fixture];
 
@@ -68,6 +70,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         }
         var game = scene.Game;
         var you = scene.You;
+        var parts = StaticGrantFamily.Parse(node.Parameters)!;
         var definition = CardDefinition.Creature(Host(node).Name, "{4}", 3, 5);
         if (!omitLine)
         {
@@ -75,8 +78,8 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
                 ?? throw new NotSupportedException($"{node} has no definition form.");
             foreach (var ability in abilities) definition.WithAbility(ability);
         }
-        var mine = (Permanent)game.Place(you, "Metallic Sliver");
-        var theirs = (Permanent)game.Place(game.Bob, "Metallic Sliver");
+        var mine = StaticGrantLinesInAGameTests.GroupBearer(game, you, parts.Subject);
+        var theirs = StaticGrantLinesInAGameTests.GroupBearer(game, game.Bob, parts.Subject);
         var card = (Permanent)game.Place(you, (Permanent)DefinitionBuild.Build(definition.Build(), you));
         using var scope = game.Game.EnterScope();
         game.CheckStateBasedActions();
@@ -85,13 +88,16 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         var theirsSeen = Read(theirs);
         var triggers = mine.Abilities.OfType<ITriggeredAbility>().Count();
         var theirTriggers = theirs.Abilities.OfType<ITriggeredAbility>().Count();
-        var (hand, library, counters) = (you.Zones.Hand.Count, you.Zones.Library.Count, mine.Counters.Count(CounterType.PlusOnePlusOne));
+        var (library, counters) = (you.Zones.Library.Count, mine.Counters.Count(CounterType.PlusOnePlusOne));
+        var draws = game.Record<CardDrawnEvent>();
+        var discards = game.Record<DiscardedEvent>();
         // An attached reading's subject mutant brings its "you may" quote here.
-        if (StaticGrantFamily.Parse(node.Parameters)!.Quote.Contains("you may ", StringComparison.Ordinal))
+        if (parts.Quote.Contains("you may ", StringComparison.Ordinal))
             game.Script(you).QueueYesNo(true);
-        DamageFunnel.Deal(game.Bob, 1, mine, combat: true, events: game.Services.EventBus);
+        if (StaticGrantLinesInAGameTests.IsSelfTap(parts.Quote)) Fx.Tap(mine, game.Bob).Should().BeTrue();
+        else DamageFunnel.Deal(game.Bob, 1, mine, combat: true, events: game.Services.EventBus);
         await game.ResolveAsync();
-        var (drawn, countered) = (you.Zones.Hand.Count - hand, mine.Counters.Count(CounterType.PlusOnePlusOne) - counters);
+        var (drawn, countered) = (draws.Count(e => e.Player == you), mine.Counters.Count(CounterType.PlusOnePlusOne) - counters);
         var exiled = library - you.Zones.Library.Count - drawn;
         var (fought, died) = (0, false);
         if (GranterNamed(node) is not null)
@@ -106,7 +112,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         game.CheckStateBasedActions();
         scene.Facts[Observed] = new Seen(seen, triggers, theirsSeen, theirTriggers, drawn, countered, exiled,
             theirs.Abilities.OfType<ITriggeredAbility>().Count() + (died ? 0 : mine.Abilities.OfType<ITriggeredAbility>().Count()),
-            fought, died);
+            fought, died, discards.Count(e => e.Player == you));
     }
 
     private static (int, int, string) Read(Permanent card)
@@ -182,10 +188,11 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         seen.TheirTriggers.Should().Be(yoursOnly ? 0 : 1);
         seen.TriggersAfter.Should().Be(0, "the grant ends with its source (CR 611.3a)");
         var quote = parts.Quote;
-        (seen.Drawn, seen.Countered, seen.Exiled).Should().Be(
+        (seen.Drawn, seen.Countered, seen.Exiled, seen.Discarded).Should().Be(
             (quote.Contains("draw a card", StringComparison.Ordinal) ? 1 : quote.Contains("draw two", StringComparison.Ordinal) ? 2 : 0,
                 quote.Contains("+1/+1 counter", StringComparison.Ordinal) ? 1 : 0,
-                quote.Contains("exile the top card", StringComparison.Ordinal) ? 1 : 0),
+                quote.Contains("exile the top card", StringComparison.Ordinal) ? 1 : 0,
+                quote.Contains("discard a card", StringComparison.Ordinal) ? 1 : 0),
             "the quoted trigger does what is printed, once");
         // The group's 1/1 and the 3/5 granter deal each other damage (CR 701.14a).
         (seen.FoughtDamage, seen.Died).Should().Be(StaticGrantLinesInAGameTests.IsAttackFight(quote) ? (1, true) : (0, false));

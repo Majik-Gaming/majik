@@ -61,6 +61,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Flickerwisp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Ghost of Illyria"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Glimmerpoint Stag"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Mistmeadow Vanisher"] = nameof(BecomesTappedInAGameTests.ADelayedReturnAsksTheSagaOwnerForItsReadAheadChapter),
         ["Temporal Tribulation"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Esika's Chariot"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
         ["Irenicus's Vile Duplication"] = nameof(Families.TokenCopyOriginalsInAGameTests.AnAnimatedSaga_IsCopiedAsASaga_WhichAsksForItsChapter),

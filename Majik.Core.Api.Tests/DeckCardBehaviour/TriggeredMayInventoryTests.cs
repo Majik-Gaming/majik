@@ -210,6 +210,7 @@ public sealed class TriggeredMayInventoryTests
             return Drive.LinkedExileHit;
         if (line == LinkedCreatureTypeLibraryFamily.Look) return Drive.ChosenTypeLibrary;
         if (line == "Whenever this attacks, " + ExileTopOfEachLibraryAndCastSpellsEffectFamily.Words + ".") return Drive.Battlefield;
+        if (line.StartsWith("Whenever this creature becomes tapped, ", StringComparison.Ordinal)) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line.StartsWith(AttachedCombatDamageEventGame.Equipped + ", you gain ", StringComparison.Ordinal)

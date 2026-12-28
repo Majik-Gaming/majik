@@ -148,7 +148,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             // "It" names the source after a cost or an event that named it ("Sacrifice this creature: It deals", CR 201.5).
             Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" || SourceReference(literal, value)
                 || TokenSelfReference(literal, value),
-            Rule.ThisObject => value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
+            Rule.ThisObject => value is "it" or "he" or "she" or "they" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             // "It" or "that [permanent type]": the words that name the permanent the event is about.
             Rule.EventPermanent => value == "it" || value.StartsWith("that ", StringComparison.Ordinal)
                 && PermanentNoun.Parse(value["that ".Length..]) is not null,

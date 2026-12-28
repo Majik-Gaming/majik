@@ -113,7 +113,6 @@ Carrot Cake	ZoneService	Factory:owner/name/args	-	-
 Cast Out	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	ZoneService	Factory:owner/name/args	-	-
-Cenote Scout	TriggerManager	Factory:owner/name/args	-	-
 Chalice of the Void	Stack	Factory:owner/name/args	EldraziTron	-
 Chalice of the Void	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
@@ -330,7 +329,6 @@ Inti, Seneschal of the Sun	ContinuousEffectsService	Factory:owner/name/args	-	-
 Inti, Seneschal of the Sun	TriggerManager	Factory:owner/name/args	-	-
 Iridescent Vinelasher	TriggerManager	Factory:owner/name/args	-	-
 Isochron Scepter	TriggerManager	Factory:owner/name/args	AzoriusControl	-
-Jadelight Ranger	TriggerManager	Factory:owner/name/args	-	-
 Kappa Cannoneer	TriggerManager	Factory:owner/name/args	Affinity	-
 Kari Zev, Skyship Raider	TriggerManager	Factory:owner/name/args	-	-
 Karn, Legacy Reforged	TriggerManager	Factory:owner/name/args	-	-
@@ -424,7 +422,6 @@ Maul of the Skyclaves	TriggerManager	Factory:owner/name/args	-	effect:DefinedSta
 Mausoleum Wanderer	Stack	Factory:effects	-	-
 Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
-Merfolk Branchwalker	TriggerManager	Factory:owner/name/args	-	-
 Merrow Reejerey	TriggerManager	Factory:effects	-	-
 Metalwork Colossus	ZoneService	Factory:owner/name/args	-	-
 Midnight Reaper	TriggerManager	Factory:owner/name/args	-	-
@@ -606,7 +603,6 @@ Seasoned Pyromancer	TriggerManager	Factory:owner/name/args	BorosEnergy | BorosLa
 Seasoned Pyromancer	ZoneService	Factory:owner/name/args	BorosEnergy | BorosLandDestruction	-
 Sedgemoor Witch	TriggerManager	Factory:owner/name/args	-	-
 Sedgemoor Witch	ZoneService	Factory:owner/name/args	-	-
-Seekers' Squire	TriggerManager	Factory:owner/name/args	-	-
 Sengir Vampire	ReplacementBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Septic Rats	ContinuousEffectsService	Factory:owner/name/args	-	-
 Septic Rats	TriggerManager	Factory:owner/name/args	-	-

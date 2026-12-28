@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.Cards;
 
 namespace Majik.Core.Definitions;
 
@@ -26,6 +27,9 @@ public abstract partial record Affected
         internal override IEnumerable<Cards.Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
             activation.Source is Cards.Permanent source ? [source] : [];
 
+        internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>
+            context.Source is { } source ? (source, source.ObjectMeant(context.Resolution.SourceObject)) : default;
+
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Source is { Zone: Zones.ZoneType.Battlefield } source && !context.SourceHasLeft
                 ? [source]
@@ -45,7 +49,7 @@ public abstract partial record Affected
 
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) => "that creature";
 
-        internal override (Cards.Card? Card, Cards.ObjectRef? Object) DamageSource(EffectContext context) =>
+        internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>
             context.Resolution.TriggeringObject is { } triggering
                 ? (triggering.Card, triggering.Object) : default;
 

@@ -20,7 +20,7 @@ public abstract partial record Affected
 
         internal override bool OnlyWhileACreature => false;
 
-        internal override (Card? Card, ObjectRef? Object) DamageSource(EffectContext context) =>
+        internal override (Card? Card, ObjectRef? Object) NamedObject(EffectContext context) =>
             context.Target(Slot) is Permanent { Zone: ZoneType.Battlefield } permanent
                 ? (permanent, permanent.Ref) : default;
 

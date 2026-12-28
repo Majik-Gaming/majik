@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tishana's Wayfinder	hash	b99f0d39aa500813	
+Tishana's Wayfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Merfolk Scout 2/2
+Tishana's Wayfinder	1	family:explore(it;1;this enters)	When this creature enters, it explores.

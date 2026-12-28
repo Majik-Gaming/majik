@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spireside Infiltrator	hash	85f3044f08b7d98b	
+Spireside Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Rogue 3/2
+Spireside Infiltrator	1	family:triggered(watched-event;Whenever ~ becomes tapped^ it deals 1 damage to each opponent.)	Whenever this creature becomes tapped, it deals 1 damage to each opponent.

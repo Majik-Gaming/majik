@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vampire Envoy	hash	c20629ab123b4461	
+Vampire Envoy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Cleric Ally 1/4
+Vampire Envoy	1	family:combat-keyword(flying)	Flying
+Vampire Envoy	2	family:triggered(watched-event;Whenever ~ becomes tapped^ you gain 1 life.)	Whenever this creature becomes tapped, you gain 1 life.

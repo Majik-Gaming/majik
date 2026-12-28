@@ -1,0 +1,4 @@
+card	line	proved by	text
+Attentive Sunscribe	hash	46f721d2e087eb6a	
+Attentive Sunscribe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Gnome 2/2
+Attentive Sunscribe	1	family:triggered(watched-event;Whenever ~ becomes tapped^ scry 1.)	Whenever this creature becomes tapped, scry 1.

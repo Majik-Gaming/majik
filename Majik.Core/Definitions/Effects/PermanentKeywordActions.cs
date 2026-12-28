@@ -1,6 +1,5 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 
@@ -28,17 +27,5 @@ public abstract partial record EffectDef
             context.Source is { } self
                 ? Fx.ConniveAsync(self, self.ObjectMeant(context.Resolution.SourceObject), Amount)
                 : ValueTask.CompletedTask;
-    }
-
-    /// <summary>CR 701.44c, 400.7. Every repetition names the same object.</summary>
-    internal sealed record ExploreSelf(int Count) : EffectDef
-    {
-        internal override async ValueTask Resolve(EffectContext context)
-        {
-            if (context.Source is not { } self) return;
-            var subject = self.ObjectMeant(context.Resolution.SourceObject);
-            for (var i = 0; i < Count; i++)
-                await ExploreAction.ExploreAsync(self, subject, context.Resolution).ConfigureAwait(false);
-        }
     }
 }
