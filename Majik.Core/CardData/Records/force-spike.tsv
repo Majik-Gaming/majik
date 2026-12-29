@@ -1,0 +1,4 @@
+card	line	proved by	text
+Force Spike	hash	056b1f4c9822b210	
+Force Spike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Force Spike	1	family:spell-instruction(counter;counter target spell unless its controller pays {1})	Counter target spell unless its controller pays {1}.

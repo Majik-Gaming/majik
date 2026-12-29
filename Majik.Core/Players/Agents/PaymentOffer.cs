@@ -76,6 +76,8 @@ public sealed record PaymentOffer(
     /// <summary>The source's name, for the prompt's label.</summary>
     public string? SourceName => Source?.Name;
 
+    internal bool UsesLiveCounterValue { get; init; }
+
     /// <summary>"Counter target spell unless its controller pays": the question
     /// names the spell that is countered otherwise (#3948).</summary>
     public static PaymentOffer CounterUnless(Player payer, ManaCost mana, object countered, ICard? source,

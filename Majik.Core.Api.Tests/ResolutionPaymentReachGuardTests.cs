@@ -7,6 +7,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -99,6 +100,16 @@ public sealed class ResolutionPaymentReachGuardTests
                  })
             s[c] = () => CounterSpell(c, "Shock");
         s["Spectral Interference"] = () => CounterSpell("Spectral Interference", "Grizzly Bears");
+        foreach (var (name, kinds) in ResolutionPaymentClassGuardTests.Inventory())
+        {
+            if (!kinds.Contains("counter-unless") || s.ContainsKey(name)
+                || NamedCardFactory.DeclaredDefinitionOf(name) is not { } declared
+                || !declared.Faces.Any(face => CounterSpellGame.OffersCounterPayment(face.Spell?.Effect))) continue;
+            var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+            var target = CounterSpellGame.WitnessForPrinted(text)
+                ?? throw new InvalidOperationException($"No opposing spell for {name}'s payment game.");
+            s[name] = () => CounterSpell(name, target);
+        }
 
         // Counter-unless abilities.
         s["Cursecatcher"] = () => CounterAbility("Cursecatcher");
@@ -195,8 +206,9 @@ public sealed class ResolutionPaymentReachGuardTests
             "the lists are shrink-only: a card no longer in the inventory leaves them");
     }
 
-    [Theory]
     [MemberData(nameof(Cards))]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task TheCard_ReachesTheSharedPayment_InARealGame(string card)
     {
         var (t, offer) = await Scenarios[card]();
@@ -214,7 +226,7 @@ public sealed class ResolutionPaymentReachGuardTests
 
     // The printed amount, read here independently of the engine's parser.
     private static readonly System.Text.RegularExpressions.Regex PrintedUnlessPays = new(
-        @"unless its controller pays \{(\d+)\}", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        @"unless its controller pays \{(\d+)\}(?! for each)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private static readonly Majik.Core.CardData.EmbeddedCardRepository Printed = new();
 
@@ -223,15 +235,13 @@ public sealed class ResolutionPaymentReachGuardTests
     public static TheoryData<string> CounterUnlessSpells()
     {
         var d = new TheoryData<string>();
-        foreach (var c in Scenarios.Keys.OrderBy(k => k, StringComparer.Ordinal))
-        {
-            var text = Printed.GetByName(c)?.OracleText ?? "";
-            if (Printed.GetByName(c)?.TypeLine is { } tl && (tl.Contains("Instant") || tl.Contains("Sorcery"))
-                && PrintedUnlessPays.IsMatch(text))
-                d.Add(c);
-        }
+        foreach (var name in Scenarios.Keys.Where(HasFixedSpellPrice).Order(StringComparer.Ordinal)) d.Add(name);
         return d;
     }
+
+    private static bool HasFixedSpellPrice(string name) =>
+        Printed.GetByName(name) is { TypeLine: var type, OracleText: { } text }
+        && (type.Contains("Instant") || type.Contains("Sorcery")) && PrintedUnlessPays.IsMatch(text);
 
     /// <summary>
     /// #3952 — a named counter-unless definition asks exactly the amount its
@@ -240,8 +250,9 @@ public sealed class ResolutionPaymentReachGuardTests
     /// scenarios the caster controls no Faerie or Bird and no creature, so the
     /// first printed amount is the one that applies.
     /// </summary>
-    [Theory]
     [MemberData(nameof(CounterUnlessSpells))]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task ACounterUnlessSpell_AsksThePrintedAmount_InARealGame(string card)
     {
         var printed = int.Parse(PrintedUnlessPays.Match(Printed.GetByName(card)!.OracleText!).Groups[1].Value);
@@ -270,9 +281,10 @@ public sealed class ResolutionPaymentReachGuardTests
     [Fact]
     public void TheCounterUnlessAmountCheck_CoversEveryFixedAmountSpell()
     {
-        // Seventeen of the counter-unless spells print a fixed amount
-        // (Make Disappear is refused while casualty is never offered, #4859).
-        CounterUnlessSpells().Count.Should().Be(17);
+        var expected = ResolutionPaymentClassGuardTests.Inventory()
+            .Where(card => card.Value.Contains("counter-unless") && HasFixedSpellPrice(card.Key))
+            .Select(card => card.Key);
+        Scenarios.Keys.Where(HasFixedSpellPrice).Should().BeEquivalentTo(expected);
     }
 
     private static string Trace(LiveTable t)
@@ -361,7 +373,8 @@ public sealed class ResolutionPaymentReachGuardTests
                 t.PreferTargets.Clear();
                 if (t.Facade.LiveStack.TopEntryId is { } top) t.PreferTargets.Add(top);
                 return LiveTable.Cast(t.In(t.Bob, ZoneType.Hand, counter));
-            });
+            },
+            setup: t => t.XAnswer = 2);
     }
 
     /// <summary>Alice casts Shock; Bob activates <paramref name="permanent"/>'s

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Revolutionary Rebuff	hash	eae21f433f515500	
+Revolutionary Rebuff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Revolutionary Rebuff	1	family:spell-instruction(counter;counter target nonartifact spell unless its controller pays {2})	Counter target nonartifact spell unless its controller pays {2}.

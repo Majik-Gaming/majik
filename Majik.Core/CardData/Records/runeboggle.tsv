@@ -1,0 +1,5 @@
+card	line	proved by	text
+Runeboggle	hash	2c2e8f25220e6b13	
+Runeboggle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Runeboggle	1	family:spell-instruction(counter;counter target spell unless its controller pays {1})	Counter target spell unless its controller pays {1}.
+Runeboggle	2	family:draw-cards(1)	Draw a card.

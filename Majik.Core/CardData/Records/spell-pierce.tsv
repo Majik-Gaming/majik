@@ -1,4 +1,4 @@
 card	line	proved by	text
 Spell Pierce	hash	b9dedaab2bcc5c07	
-Spell Pierce	0	-	{U} Instant
-Spell Pierce	1	-	Counter target noncreature spell unless its controller pays {2}.
+Spell Pierce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Spell Pierce	1	family:spell-instruction(counter;counter target noncreature spell unless its controller pays {2})	Counter target noncreature spell unless its controller pays {2}.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scatter Ray	hash	5865584b6e39c811	
+Scatter Ray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Scatter Ray	1	family:spell-instruction(counter;counter target artifact or creature spell unless its controller pays {4})	Counter target artifact or creature spell unless its controller pays {4}.

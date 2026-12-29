@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clash of Wills	hash	a470b6bae27b0304	
+Clash of Wills	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U} Instant
+Clash of Wills	1	family:spell-instruction(counter;counter target spell unless its controller pays {X})	Counter target spell unless its controller pays {X}.

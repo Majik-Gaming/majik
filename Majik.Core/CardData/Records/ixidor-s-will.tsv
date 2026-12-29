@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ixidor's Will	hash	8b7ff914e9a173f1	
+Ixidor's Will	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Ixidor's Will	1	family:spell-instruction(counter;counter target spell unless its controller pays {2} for each Wizard on the battlefield)	Counter target spell unless its controller pays {2} for each Wizard on the battlefield.

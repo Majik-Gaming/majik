@@ -58,7 +58,7 @@ public class SpectralDenialFactoryTests
     [Fact]
     public void Create_IsInstant_AtXU_Blue()
     {
-        var sd = SpectralDenialFactory.Create(_alice);
+        var sd = (Instant)NamedCardFactory.Create("Spectral Denial", _alice);
 
         sd.Name.Should().Be("Spectral Denial");
         sd.HasType(CardType.Instant).Should().BeTrue();
@@ -73,7 +73,7 @@ public class SpectralDenialFactoryTests
     [Fact]
     public void BuildSpellDefinition_HasVariableX_OneTargetSpellRequest()
     {
-        var def = SpectralDenialFactory.BuildSpellDefinition(o => o, _stack);
+        var def = PrintedCounterspell.Of("Spectral Denial");
 
         def.HasVariableX.Should().BeTrue("X is declared at cast time (CR 107.3)");
         def.Modes.Should().BeEmpty();
@@ -88,7 +88,7 @@ public class SpectralDenialFactoryTests
     [Fact]
     public void CostReduction_NoQualifyingCreatures_LeavesGenericUnchanged()
     {
-        var sd = SpectralDenialFactory.Create(_alice);
+        var sd = (Instant)NamedCardFactory.Create("Spectral Denial", _alice);
 
         // Printed generic of {X}{U} is 0 (X is variable, U is coloured); the
         // reducer floors at zero. With no power-4 creatures the effective
@@ -108,18 +108,10 @@ public class SpectralDenialFactoryTests
         AddCreatureToBattlefield(_alice, "Big B", 5, 1);
         AddCreatureToBattlefield(_alice, "Small", 2, 2);
 
-        var sd = SpectralDenialFactory.Create(_alice);
+        var sd = (Instant)NamedCardFactory.Create("Spectral Denial", _alice);
 
-        // Use a synthetic card with printed generic high enough to observe the
-        // reduction directly: the reducer is per-instance {1}, so two qualifying
-        // creatures remove {2} of generic mana.
-        var probe = new Instant("Probe", "{5}{U}") { Owner = _alice, Controller = _alice };
-        foreach (var ab in sd.Abilities.OfType<CostModifierAbility>())
-        {
-            probe.AddAbility(ab);
-        }
-
-        var cost = CostReduction.GetEffectiveCost(probe, _alice);
+        // CR 601.2f. Announced X contributes the generic mana the reduction can remove.
+        var cost = CostReduction.TotalCost(sd, _alice, [_alice, _bob], xValue: 5);
 
         cost.Generic.Should().Be(3,
             because: "two creatures with power >= 4 each reduce {1}; the power-2 creature does not count (CR 117.7)");
@@ -146,10 +138,10 @@ public class SpectralDenialFactoryTests
 
         await _flow.CastAsync(
             _alice, sd,
-            SpectralDenialFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Spectral Denial"),
             agent, ctx);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob has no {3} to pay; the unless-pay rider fails and Spectral Denial counters (CR 701.5)");
@@ -175,10 +167,10 @@ public class SpectralDenialFactoryTests
 
         await _flow.CastAsync(
             _alice, sd,
-            SpectralDenialFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Spectral Denial"),
             agent, ctx);
 
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: ctx);
 
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Bob paid {2} = the chosen X; the counter no-ops (CR 118.4)");
@@ -188,7 +180,7 @@ public class SpectralDenialFactoryTests
 
     private Instant SpectralDenialInHand(Player owner)
     {
-        var c = SpectralDenialFactory.Create(owner);
+        var c = (Instant)NamedCardFactory.Create("Spectral Denial", owner);
         c.SetZone(ZoneType.Hand);
         owner.Zones.Hand.AddCard(c);
         return c;

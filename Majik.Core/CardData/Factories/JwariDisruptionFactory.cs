@@ -52,8 +52,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="MdfcState"/> attached (front = "Jwari Disruption",
 ///   back = "Jwari Ruins"); starts on the front face.
 /// - <b>Counter target spell unless its controller pays {1}</b> — same
-///   "auto-pay-if-able" posture as <see cref="QuenchFactory"/> /
-///   <see cref="ManaLeakFactory"/> / <see cref="MysticalDisputeFactory"/>:
+///   "auto-pay-if-able" posture as Quench /
+///   Mana Leak / <see cref="MysticalDisputeFactory"/>:
 ///   at resolution the engine checks whether the target spell's controller
 ///   has {1} available in their mana pool; if yes, it is spent automatically
 ///   and the counter no-ops (CR 118.4 — "unless" cost). If no, the spell is
@@ -67,7 +67,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## References
 ///
-/// - <see cref="QuenchFactory"/> — the functionally identical "{1}{U}:
+/// - Quench — the functionally identical "{1}{U}:
 ///   Counter target spell unless its controller pays {1}" body this directly
 ///   cribs.
 /// - <see cref="SilundiVisionFactory"/> — companion Zendikar Rising blue
