@@ -48,9 +48,9 @@ internal sealed class ConstructedLineComparison(IConstructedLineComparison check
 
     internal void Compare(ConstructedLineBuild build, ConstructedLineReport report) => check.Compare(build, report);
 
-    internal void Finish(ConstructedLineReport report)
+    internal void Finish(ConstructedLineReport report, bool wholePool)
     {
-        Assert.True(ClaimedLines > 0, $"{Name} compared no printed lines");
+        if (wholePool) Assert.True(ClaimedLines > 0, $"{Name} compared no printed lines");
         check.Finish(report);
     }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ore-Scale Guardian	hash	faea732c71ed0675	
+Ore-Scale Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 4/4
+Ore-Scale Guardian	1	family:own-spell-cost(This spell costs {1} less to cast for each land card in your graveyard.)	This spell costs {1} less to cast for each land card in your graveyard.
+Ore-Scale Guardian	2	family:combat-keyword(flying;haste)	Flying, haste

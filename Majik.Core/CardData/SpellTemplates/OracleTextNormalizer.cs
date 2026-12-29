@@ -203,7 +203,7 @@ public static class OracleTextNormalizer
         {
             var paragraphs = s.Split('\n');
             s = string.Join('\n', paragraphs.Where(p =>
-                CardText.Families.CostModifierFamily.ReadSpellReduction(p.Trim()) is null));
+                !CardText.Families.CostModifierFamily.HasBuiltTemplateReduction(p.Trim())));
         }
 
         // CR 702.29e. Read the independent hand ability from its own

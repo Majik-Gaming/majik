@@ -93,7 +93,8 @@ public static class HordelingOutburstFactory
                         // CR 111.4 — printed "1/1 red Goblin creature token".
                         Colors: new[] { ManaColor.Red });
 
-                    return TokenFactory.CreateOnBattlefieldAsync(spec, rc.YouOf(caster), TokenCount, rc, fallback: zones);
+                    return TokenFactory.CreateOnBattlefieldAsync(spec, rc.YouOf(caster), TokenCount, rc,
+                        fallback: ResolvingGame.Zones(rc, zones));
                 }),
         };
     }

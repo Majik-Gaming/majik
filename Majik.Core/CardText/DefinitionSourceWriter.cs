@@ -103,6 +103,9 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),
+            ConditionDef.YourTurn => "new ConditionDef.YourTurn()",
+            ConditionDef.CountAtLeast bound when bound.Count.SourceIn(this) is { } quantity =>
+                $"new ConditionDef.CountAtLeast({quantity}, {DefinitionLiterals.Number(bound.Minimum)})",
             ConditionDef.PlayerCount count =>
                 $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
                 + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"
@@ -133,6 +136,10 @@ internal sealed class DefinitionSourceWriter(string cardName)
                 ? $"new ConditionDef.YouControlAtLeast({DefinitionLiterals.Number(c.Count)}, {filter})" : null,
             ConditionDef.YouControl c => Filter(c.Filter) is { } filter
                 ? $"new ConditionDef.YouControl({filter}{(c.ArticleEach ? ", ArticleEach: true" : "")})" : null,
+            ConditionDef.YouControlBoth c when Filter(c.First) is { } first && Filter(c.Second) is { } second =>
+                $"new ConditionDef.YouControlBoth({first}, {second})",
+            ConditionDef.OpponentControls c when Condition(c.Condition) is { } inner =>
+                $"new ConditionDef.OpponentControls({inner})",
             ConditionDef.YouControlNone c => Filter(c.Filter) is { } filter ? $"new ConditionDef.YouControlNone({filter})" : null,
             ConditionDef.ThereIsOnTheBattlefield c => Filter(c.Filter) is { } filter
                 ? $"new ConditionDef.ThereIsOnTheBattlefield({filter}, {(c.Contracted ? "true" : "false")})" : null,

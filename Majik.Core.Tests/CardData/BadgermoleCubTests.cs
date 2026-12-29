@@ -107,7 +107,7 @@ public class BadgermoleCubTests
         foreach (var effect in etb.Effects) effect.Execute();
 
         forest.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
-            "Earthbend 1 puts one +1/+1 counter on the land (CR 701.59b)");
+            "Earthbend 1 puts one +1/+1 counter on the land (CR 701.66a)");
 
         var chars = svc.Compute(forest);
         chars.Should().BeOfType<CreatureCharacteristics>();
@@ -121,8 +121,8 @@ public class BadgermoleCubTests
         cc.Power.Should().Be(1, "0/0 base + one +1/+1 counter = 1/1");
         cc.Toughness.Should().Be(1);
 
-        forest.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
-            "the return-tapped delayed trigger is attached to the land (CR 701.59c)");
+        _game.Leave(forest, ZoneType.Graveyard);
+        _game.Services.Triggers.PendingCount.Should().Be(1, "the land's death triggers its return");
     }
 
     [Fact]

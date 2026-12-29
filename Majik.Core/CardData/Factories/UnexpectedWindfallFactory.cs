@@ -177,7 +177,8 @@ public static class UnexpectedWindfallFactory
                     // ------------------------------------------------------
                     await Fx.DrawCardsAsync(you, DrawCount, ctx).ConfigureAwait(false);
 
-                    await TokenFactory.CreatePredefinedAsync(PredefinedToken.Treasure, you, TreasureCount, ctx, entersTapped: false, fallback: zoneService)
+                    await TokenFactory.CreatePredefinedAsync(PredefinedToken.Treasure, you, TreasureCount, ctx, entersTapped: false,
+                        fallback: ResolvingGame.Zones(ctx, zoneService))
                         .ConfigureAwait(false);
                 }),
         };

@@ -76,6 +76,8 @@ internal sealed class ConstructedActivationComparison : IConstructedLineComparis
 
     public void Finish(ConstructedLineReport report)
     {
+        // A filtered report cannot show that the pool no longer uses an exception.
+        if (Majik.TestSupport.CardFilter.Current.IsActive) return;
         foreach (var stale in NotComparedYet.Keys.Where(proof => !report.NotCompared.ContainsKey($"{LineKind.Activated}, {proof}")))
             report.Problems.Add($"{stale}: every activated line it proves is compared now; remove it from {nameof(NotComparedYet)}");
     }

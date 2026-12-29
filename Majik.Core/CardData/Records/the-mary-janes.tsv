@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Mary Janes	hash	1cce8490c4917339	
+The Mary Janes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Bard Performer 3/3
+The Mary Janes	1	family:own-spell-cost(This spell costs {1} less to cast for each creature that attacked this turn.)	This spell costs {1} less to cast for each creature that attacked this turn.
+The Mary Janes	2	family:combat-keyword(menace)	Menace

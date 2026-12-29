@@ -222,7 +222,8 @@ public static class HangarbackWalkerFactory
                     Keywords: ["Flying"],
                     Colors: Array.Empty<ManaColor>(),
                     ExtraTypes: [CardType.Artifact]);
-                await TokenFactory.CreateOnBattlefieldAsync(spec, controller, n, rc, fallback: zones).ConfigureAwait(false);
+                await TokenFactory.CreateOnBattlefieldAsync(spec, controller, n, rc, fallback: ResolvingGame.Zones(rc, zones))
+                    .ConfigureAwait(false);
             });
 
         var diesTrigger = new TriggeredAbility(
