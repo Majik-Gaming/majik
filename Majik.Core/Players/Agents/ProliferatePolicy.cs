@@ -17,7 +17,6 @@ public static class ProliferatePolicy
         CounterType.MinusZeroMinusOne,
         CounterType.Stun,
         CounterType.Poison,
-        CounterType.Burden,
         new("Age"),
         new("Rad"),
     };
@@ -83,13 +82,13 @@ public static class ProliferatePolicy
         if (HarmfulToHolder.Contains(kind)) return -1;
         return kind.Name switch
         {
-            "+1/+1" or "Loyalty" or "Defense" or "Energy" or "Experience" or "Level"
-                or "Shield" or "Charge" or "Mining" or "Depletion" or "Quest" or "Page"
-                or "Storage" or "Oil" or "Nest" or "Fellowship" or "Ki" or "Time" => 1,
+            "+1/+1" or "Loyalty" or "Energy" or "Experience" or "Level"
+                or "Shield" or "Mining" or "Quest" or "Storage" or "Oil" or "Nest" or "Fellowship" or "Ki" => 1,
             // An extra copy of a keyword or finality does not add another ability or replacement (CR 122.1b, 122.1h).
             "Flying" or "First strike" or "Double strike" or "Deathtouch" or "Haste" or "Hexproof"
                 or "Indestructible" or "Lifelink" or "Menace" or "Reach" or "Shadow" or "Trample"
                 or "Vigilance" or "Finality" => 0,
+            // Lore, defense, burden, charge, slumber, bounty and other markers depend on the object or the board.
             _ => null,
         };
     }

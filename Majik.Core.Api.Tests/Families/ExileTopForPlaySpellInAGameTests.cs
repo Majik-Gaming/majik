@@ -1,6 +1,7 @@
 using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -24,9 +25,10 @@ public sealed class ExileTopForPlaySpellInAGameTests
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(ExileTopForPlaySpellFamily.FamilyName);
+    public static IPlaysLine LineGame => new CardLineGame((name, _) => ExileTopForPlaySpellGame.Plays(name, Variant.Plain));
 
-    /// <summary>These games play a card whose other paragraphs are only its harmonize cost, which has its own games
-    /// (<see cref="HarmonizeProofTests"/>): that paragraph is a way to cast it and changes nothing it does as it resolves.</summary>
+    /// <summary>A harmonize cost has its own games (<see cref="HarmonizeProofTests"/>). A fixed token batch has its own
+    /// outcome proof in <see cref="SpellParagraphsInAGameTests"/> and does not change which cards can be played.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) =>
         PrintedLines.Of(card).All(l => l.Number == 0 || l.Number == line.Number
             || FamilyRegistry.LineFamily(HarmonizeKeywordFamily.FamilyName).Reads(card, l.RecordText)

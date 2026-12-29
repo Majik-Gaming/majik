@@ -443,8 +443,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             };
         if (Deals().Match(effect) is { Success: true } deals)
             return new(trigger, "", 0, 0, [], null, 0, []) { Damage = Number(deals) };
-        if (effect == "investigate")
-            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false) };
+        if (effect is "investigate" or "you may investigate")
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue Token", 1, false), Optional = effect != "investigate" };
         if (Makes().Match(effect) is { Success: true } made)
             return new(trigger, "", 0, 0, [], null, 0, []) { Made = (Named(made.Groups["name"].Value),
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
@@ -1051,6 +1051,13 @@ internal static partial class TriggeredLineGames
                 return;
             case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
+                return;
+            case WatchedEntersOrAttacksEventGame.Head:
+                var commander = WatchedEntersOrAttacksEventGame.Designated(game, you, ZoneType.Hand);
+                await Happens(game, you, words, bearer, board,
+                    () => game.Services.Zones.MoveCard(commander, ZoneType.Hand, ZoneType.Battlefield, you), sourceLeaves);
+                if (!sourceLeaves)
+                    await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, false, commander);
                 return;
             case AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted:
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves,

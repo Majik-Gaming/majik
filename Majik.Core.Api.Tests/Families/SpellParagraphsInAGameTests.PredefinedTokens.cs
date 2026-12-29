@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -17,6 +18,7 @@ public sealed partial class SpellParagraphsInAGameTests
     internal static async Task ActsThenInvestigates(string name, int seats, string first, bool choose = true, int loses = 0)
     {
         using var game = Game(seats, name);
+        Table.Count();
         var you = game.Alice;
         game.SetTurn(you);
         var taps = first.StartsWith("Tap ", StringComparison.Ordinal);
@@ -60,6 +62,7 @@ public sealed partial class SpellParagraphsInAGameTests
     private static async Task ExilesBeforeCreatingTokens(string name, int seats, PredefinedTokenWords tokens)
     {
         using var game = Game(seats, name);
+        Table.Count();
         var you = game.Alice;
         game.SetTurn(you);
         var spell = InHand(game, name);

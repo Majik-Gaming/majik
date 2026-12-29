@@ -3,8 +3,10 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
@@ -48,13 +50,19 @@ public sealed partial class SharedInstructionInAGameTests
         Assert.False(await game.ActivateAsync(game.Alice, draw));
         Assert.Equal(ZoneType.Battlefield, clue.Zone);
         game.AddMana(game.Alice, "1");
-        Assert.True(await game.ActivateAsync(game.Alice, draw));
         var fork = SandboxGame.From(game.Players, new GameRandom(16), _ => new ScriptedAgent { PlainAnswers = true },
             game.Services.Stack, game.Services.TurnState, game.Services.Cards);
-        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        var forkedAlice = fork.State.PlayerFor(game.Alice);
+        var forkedClue = (Permanent)fork.State.CardMap[clue.InstanceId];
+        using (fork.Driver.Open())
+        {
+            var activation = Assert.Single(forkedClue.Abilities.OfType<ActivatedAbility>());
+            Assert.True(await fork.Driver.ActAsync(forkedAlice, new PriorityAction.ActivateAbility(activation, [])));
+            await fork.Driver.PriorityRoundAsync();
+        }
+        Assert.True(await game.ActivateAsync(game.Alice, draw));
         await game.ResolveAsync();
 
-        var forkedAlice = fork.State.PlayerFor(game.Alice);
         Assert.Equal(top.Name, Assert.Single(forkedAlice.Zones.Hand.CardsView).Name);
         Assert.Same(top, Assert.Single(game.Alice.Zones.Hand.CardsView));
         Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => card.Name == "Clue Token");
@@ -113,7 +121,6 @@ public sealed partial class SharedInstructionInAGameTests
         using var table = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
         game.SetTurn(game.Alice);
-        var animation = animated ? await game.EnterAsync(game.Alice, "March of the Machines") : null;
         var ability = Assert.Single(Generated("Glittermonger").Faces[0].Abilities.OfType<ActivatedAbilityDef>());
         var fixture = creature
             ? CardDefinition.Creature("Treasure fixture", "{2}", 2, 2)
@@ -121,6 +128,13 @@ public sealed partial class SharedInstructionInAGameTests
         var source = (Permanent)await game.EnterAsync(game.Alice,
             DefinitionBuild.Build(fixture.WithAbility(ability).Build(), game.Alice));
         var tap = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var animation = animated ? TypeEffects.Animation(source, []) : null;
+        if (animation is not null)
+        {
+            game.Services.Effects.Register(animation);
+            game.Services.Effects.Register(PtEffects.AnimatedBasePt(source, 2, 2));
+            Assert.True(source.IsEffectivelyCreature());
+        }
 
         Assert.Equal(!creature && !animated, await game.ActivateAsync(game.Alice, tap));
         if (creature)
@@ -132,7 +146,7 @@ public sealed partial class SharedInstructionInAGameTests
         }
         if (animation is not null)
         {
-            game.Leave(animation, Majik.Core.Zones.ZoneType.Graveyard);
+            game.Services.Effects.Unregister(animation);
             Assert.True(await game.ActivateAsync(game.Alice, tap));
         }
 

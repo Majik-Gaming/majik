@@ -115,16 +115,19 @@ public sealed partial class SharedInstructionInAGameTests
         target.Counters.Add(CounterType.PlusOnePlusOne);
         var replacements = game.Services.Replacements;
         replacements.Register(new LambdaReplacement<CounterAddIntent>(
-            (intent, _) => intent.Target == target, (intent, _) => intent with { Amount = intent.Amount * 2 }));
+            (intent, _) => intent.Target == target, (intent, _) => intent with { Amount = intent.Amount * 2 }, tag: "Double"));
         replacements.Register(new LambdaReplacement<CounterAddIntent>(
-            (intent, _) => intent.Target == target, (intent, _) => intent with { Amount = intent.Amount + 1 }));
+            (intent, _) => intent.Target == target, (intent, _) => intent with { Amount = intent.Amount + 1 }, tag: "Add one"));
         var orders = 0;
         replacements.OrderChooser = (affected, options) =>
         {
             Assert.Same(game.Bob, affected);
             Assert.Equal(2, options.Count);
             orders++;
-            return addFirst ? 1 : 0;
+            var first = addFirst ? "Add one" : "Double";
+            var selected = options.ToList().FindIndex(label => label.StartsWith(first, StringComparison.Ordinal));
+            Assert.InRange(selected, 0, options.Count - 1);
+            return selected;
         };
         game.Script(game.Alice).QueueChoice(options => options);
         game.AddMana(game.Alice, "4");
@@ -192,6 +195,29 @@ public sealed partial class SharedInstructionInAGameTests
         Assert.Equal(KeywordActionFamilies.Proliferate, Assert.Single(actions).Action);
         Assert.Equal(2, game.Alice.EnergyCounters);
         Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => card.Name == "Treasure Token");
+    }
+
+    [Theory]
+    [InlineData("Plaguemaw Beast")]
+    [InlineData("Throne of Geth")]
+    public async Task ASourceCanTapAndThenSacrificeItselfForProliferate(string name)
+    {
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+        game.Alice.GainEnergy(1);
+        game.Script(game.Alice).QueueChoice(options =>
+        {
+            Assert.Contains(source, options);
+            return [source];
+        });
+        game.Script(game.Alice).QueueChoice(options => [game.Alice]);
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
+        Assert.Equal(ZoneType.Graveyard, source.Zone);
+        await game.ResolveAsync();
+
+        Assert.Equal(2, game.Alice.EnergyCounters);
     }
 
     [Theory]

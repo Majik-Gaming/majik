@@ -8,7 +8,9 @@ using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -16,33 +18,50 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class SharedInstructionInAGameTests
 {
-    [Fact]
-    public async Task AStackedProliferateActivationResolvesInTheFork()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStackedProliferateTriggerResolvesInTheFork(bool copyToBob)
     {
-        const string name = "Contagion Clasp";
+        const string name = "Evolution Sage";
         using var game = new TestGame(carol: new(), dave: new(),
             definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
-        var bearer = (Permanent)game.Place(game.Alice, name);
+        game.Place(game.Alice, name);
+        var land = game.Place(game.Alice, "Forest", ZoneType.Hand);
         game.Alice.GainEnergy(1);
-        game.AddMana(game.Alice, "4");
-        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(bearer.Abilities.OfType<ActivatedAbility>())));
-        var fork = SandboxGame.From(game.Players, new GameRandom(12), _ =>
+        game.SetTurn(game.Alice);
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        if (copyToBob)
+        {
+            game.Bob.GainEnergy(1);
+            var entry = Assert.Single(game.Services.Stack.TargetableEntries());
+            OntoTheStack.CopyTriggeredMode(game.Services.Stack, entry, game.Bob, game.Services.EventBus);
+            game.Script(game.Bob).QueueChoice(_ => [game.Bob]);
+        }
+        var ids = game.Services.Stack.GetAll().Select(entry => entry.Id).ToArray();
+        Assert.Equal(copyToBob ? 2 : 1, ids.Length);
+        var fork = SandboxGame.From(game.Players, new GameRandom(12), chooser =>
         {
             var agent = new ScriptedAgent { PlainAnswers = true };
-            agent.QueueChoice(options => options);
+            agent.QueueChoice(_ => [chooser]);
             return agent;
         }, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
 
         Assert.True(fork.State.IsComplete);
+        Assert.Equal(ids, fork.Game.Services.Stack.GetAll().Select(entry => entry.Id));
         var you = fork.State.PlayerFor(game.Alice);
         Assert.Equal(1, you.EnergyCounters);
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
         Assert.Equal(2, you.EnergyCounters);
         Assert.Equal(1, game.Alice.EnergyCounters);
 
-        game.Script(game.Alice).QueueChoice(options => options);
+        game.Script(game.Alice).QueueChoice(_ => [game.Alice]);
         await game.ResolveAsync();
         Assert.Equal(you.EnergyCounters, game.Alice.EnergyCounters);
+        var copiedBob = fork.State.PlayerFor(game.Bob);
+        Assert.Equal(copyToBob ? 2 : 0, copiedBob.EnergyCounters);
+        Assert.Equal(copiedBob.EnergyCounters, game.Bob.EnergyCounters);
         Assert.True(fork.Game.Services.Stack.IsEmpty);
         Assert.True(game.Services.Stack.IsEmpty);
     }
