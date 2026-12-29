@@ -49,10 +49,10 @@ internal static class SimpleInstructionRows
             { Operation: LibraryOperation.Scry, Count: QuantityDef.Fixed { Value: >= 1 } }),
         Untargeted(Surveil, ": Surveil ", static effect => effect is EffectDef.LibraryLook
             { Operation: LibraryOperation.Surveil, Count: QuantityDef.Fixed { Value: >= 1 } }),
-        // CR 701.17: the controller, or every player at once. A target player has no row.
-        Untargeted(Mill, ": Mill ", static effect => effect is EffectDef.Mill { Who: Millers.You, Count: QuantityDef.Fixed { Value: >= 1 } }),
+        // CR 701.17: the established controller and each-player activation partitions.
+        Untargeted(Mill, ": Mill ", static effect => effect is EffectDef.Mill { Who: Drawers.You, Count: QuantityDef.Fixed { Value: >= 1 } }),
         Untargeted(EachPlayerMills, ": Each player mills ", static effect => effect is EffectDef.Mill
-            { Who: Millers.EachPlayer, Count: QuantityDef.Fixed { Value: >= 1 } }),
+            { Who: Drawers.Each { Group: DamagedPlayers.Each }, Count: QuantityDef.Fixed { Value: >= 1 } }),
         // CR 400.3, 400.7: the source itself, as the object it was when the ability was activated.
         Untargeted(ReturnSelf, ": Return this ", static effect => effect is EffectDef.ReturnSelfToOwnersHand),
         // CR 602.2b, 608.2b: one slot of cards in your graveyard. The older subtype-or-Ugin line keeps its writer.

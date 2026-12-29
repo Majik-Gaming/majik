@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskmantle, House of Shadow	hash	d7d42a89d20c07c5	
+Duskmantle, House of Shadow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Duskmantle, House of Shadow	1	family:tap-for-mana(C)	{T}: Add {C}.
+Duskmantle, House of Shadow	2	family:simple-activation(players-mill;{U}{B}%2C {T}: Target player mills a card.)	{U}{B}, {T}: Target player mills a card.

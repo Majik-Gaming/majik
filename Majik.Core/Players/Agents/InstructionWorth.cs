@@ -10,9 +10,10 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values a bound instruction from public state and the targets the rules offer.</summary>
 public static class InstructionWorth
 {
-    internal static bool Prefers(object candidate, int value, object? current, int currentValue) =>
+    internal static bool Prefers(object candidate, int value, object? current, int currentValue, EffectDef? effect = null) =>
         current is null || value > currentValue || value == currentValue
-            && candidate is Player player && current is Player before && OpponentThreat.HasLessLife(player, before);
+            && candidate is Player player && current is Player before
+            && (effect is EffectDef.Mill ? MillWorth.PrefersTie(player, before, value) : OpponentThreat.HasLessLife(player, before));
 
     internal static (int Value, object? Aim)? OfActivation(ActivatedAbility ability, GameContext game,
         Func<Permanent, bool>? givesUp = null)
@@ -27,7 +28,7 @@ public static class InstructionWorth
             {
                 if (candidate is Permanent p && givesUp?.Invoke(p) == true) continue;
                 var value = frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
-                if (value > 0 && Prefers(candidate, value, best.Aim, best.Value)) best = (value, candidate);
+                if (value > 0 && Prefers(candidate, value, best.Aim, best.Value, frame.Effect)) best = (value, candidate);
             }
             return best;
         }

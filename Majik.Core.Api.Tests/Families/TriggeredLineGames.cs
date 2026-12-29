@@ -450,8 +450,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
         if (effect.StartsWith("you may have ", StringComparison.Ordinal)
-            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<PlayersDiscardEffectGame>())
-                is { } optionalDiscard) return optionalDiscard;
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All
+                .Where(game => game is PlayersDiscardEffectGame or MillTriggeredEffectGame))
+                is { } optionalInstruction) return optionalInstruction;
         // CR 603.5: "you may have S get ..." is the same change, chosen as the ability resolves.
         var mayHave = effect.StartsWith("you may have ", StringComparison.Ordinal);
         if (mayHave) effect = effect["you may have ".Length..];

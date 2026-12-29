@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cathartic Adept	hash	56e3015ebb5b3604	
+Cathartic Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Wizard 1/1
+Cathartic Adept	1	family:simple-activation(players-mill;{T}: Target player mills a card.)	{T}: Target player mills a card.

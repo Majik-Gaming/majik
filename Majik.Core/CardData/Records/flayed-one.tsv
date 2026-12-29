@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flayed One	hash	f5059e5d07a56cfe	
+Flayed One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Necron 4/1
+Flayed One	1	family:combat-keyword(lifelink)	Lifelink
+Flayed One	2	family:triggered(watched-event;Flesh Flayer — When ~ enters^ mill three cards.)	Flesh Flayer — When this creature enters, mill three cards.

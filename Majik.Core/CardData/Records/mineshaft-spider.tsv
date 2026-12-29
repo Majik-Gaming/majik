@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mineshaft Spider	hash	0c5d288d4f068931	
+Mineshaft Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spider 3/4
+Mineshaft Spider	1	family:combat-keyword(reach)	Reach
+Mineshaft Spider	2	family:triggered(watched-event;When ~ enters^ you may mill two cards.)	When this creature enters, you may mill two cards.

@@ -721,6 +721,7 @@ public sealed partial class CharacteristicsInAGameTests
         ["Boneyard Wurm"] = "Grizzly Bears",
         ["Lord of Extinction"] = "Grizzly Bears",
         ["Slag Fiend"] = "Mind Stone",
+        ["Splinterfright"] = "Grizzly Bears",
     };
 
     // CR 613.4c. A card's own counted bonus is a printed line with its own proof, as a "*" is: line 0 shows a value.

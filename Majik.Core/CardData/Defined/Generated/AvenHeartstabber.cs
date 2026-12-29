@@ -20,6 +20,6 @@ public static partial class AvenHeartstabber
             new LayerPart.PtModify(PtFormula.Of(2, 2)),
             new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Keyword("Deathtouch"))))))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"),
-            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(2)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(2)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }));
 }

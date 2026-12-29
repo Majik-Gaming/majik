@@ -15,5 +15,5 @@ public static partial class EyeblightCullers
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Warrior)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"),
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(3), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Elf, CardSubtype.Warrior), default),
-                new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(3)))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }));
+                new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(3)))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }));
 }
