@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treacherous Werewolf	hash	5bed6a4b3325e2b1	
+Treacherous Werewolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Werewolf Minion 2/2
+Treacherous Werewolf	1	family:conditional-self-static(first;+2/+2;;there are seven or more cards in your graveyard;When this creature dies%2C you lose 4 life.)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +2/+2 and has "When this creature dies, you lose 4 life."

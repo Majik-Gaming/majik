@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnarlwood Dryad	hash	ef6c60f6bb50fa66	
+Gnarlwood Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Dryad Horror 1/1
+Gnarlwood Dryad	1	family:combat-keyword(deathtouch)	Deathtouch
+Gnarlwood Dryad	2	family:conditional-self-static(last;+2/+2;;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +2/+2 as long as there are four or more card types among cards in your graveyard.

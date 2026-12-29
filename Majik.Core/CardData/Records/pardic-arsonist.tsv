@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pardic Arsonist	hash	ddbeebf66263c6d1	
+Pardic Arsonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Barbarian 3/3
+Pardic Arsonist	1	family:conditional-self-static(first;;;there are seven or more cards in your graveyard;When this creature enters%2C it deals 3 damage to any target.)	Threshold — As long as there are seven or more cards in your graveyard, this creature has "When this creature enters, it deals 3 damage to any target."

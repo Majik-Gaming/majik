@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mystic Zealot	hash	27d851c27e9cb95d	
+Mystic Zealot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Nomad Mystic 2/4
+Mystic Zealot	1	family:conditional-self-static(first;+1/+1;flying;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has flying.

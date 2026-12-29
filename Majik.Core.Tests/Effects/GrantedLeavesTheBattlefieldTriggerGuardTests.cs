@@ -157,6 +157,7 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
         ["Fake Your Own Death"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Infernal Scarring"] = "AttachedGrantedTriggerInAGameTests",
         ["Malakir Rebirth"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
+        ["Treacherous Werewolf"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Undying Malice"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
     };
 
