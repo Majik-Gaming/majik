@@ -33,6 +33,13 @@ internal sealed class JoinedSeatChangesEffectGame : TriggeredEffectGame
         };
     }
 
+    internal override int[] DamageTo(TestGame game, Player you, TriggeredWords words)
+    {
+        var expected = JoinedInstructionObservation.Read(words.OwnWords!)!;
+        var foe = InstructionGame.Opponent(game, you);
+        return [.. game.Players.Select(seat => expected.SeatDelta(game, you, seat, foe).Damage)];
+    }
+
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
