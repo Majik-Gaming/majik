@@ -9,10 +9,12 @@ internal sealed class KeywordActionGame : TriggerInstructionGame
     internal override string Id => "keyword-action";
     internal override IReadOnlyList<string> Words { get; } = [.. FixedKeywordGame.All.SelectMany(game => game.TriggerWords)];
 
+    internal override bool UsesOnlyController(string words) => words == "proliferate";
+
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
-        if (at.Id is "first-main-phase" or "self-cast" or "each-step" or "attached-combat-damage"
-            or "watched-enters-or-attacks" or "self-attack-with-another-bearer")
+        if (!UsesOnlyController(words) && at.Id is ("first-main-phase" or "self-cast" or "each-step" or "attached-combat-damage"
+            or "watched-enters-or-attacks" or "self-attack-with-another-bearer"))
             return "CR 603.2: this event has a narrower instruction proof.";
         return FixedKeywordWords.Read(words)!.Game.Excludes(at, head, words);
     }

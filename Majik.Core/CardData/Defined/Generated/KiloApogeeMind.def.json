@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KiloApogeeMind", "name": "Kilo, Apogee Mind",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{R}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Artificer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "Kilo"},
+        "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Conservatory", "name": "Conservatory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      }
+    ]
+  }]}
+}

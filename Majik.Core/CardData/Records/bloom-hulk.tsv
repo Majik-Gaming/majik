@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloom Hulk	hash	a45e4678df08b42a	
+Bloom Hulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Plant Elemental 4/4
+Bloom Hulk	1	family:proliferate(you;1;this enters)	When this creature enters, proliferate.

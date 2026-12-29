@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThroneOfGeth", "name": "Throne of Geth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        }
+      ],
+      "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+    }]
+  }]}
+}

@@ -44,7 +44,6 @@ public sealed class KeywordActionLinesInAGameTests
         ["Core Prowler"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
         ["Crow of Dark Tidings"] = "#5391 a game builds it with no \"When this creature enters or dies, mill N cards.\" trigger",
         ["Excavation Mole"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
-        ["Huatli's Raptor"] = "#5391 a game builds it with no \"When this creature enters, proliferate.\" trigger",
         ["Scarblade Scout"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
         ["Venomized Cat"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
         ["Venomous Hierophant"] = "#5391 a game builds it with no \"When this creature enters, mill N cards.\" trigger",
@@ -93,6 +92,12 @@ public sealed class KeywordActionLinesInAGameTests
         if (spell)
         {
             lines.Should().OnlyContain(l => l.Action.Trigger == "", $"{name} is a spell");
+            if (PrintedLines.Of(row) is [_, var first, { Text: "Investigate." }]
+                && SpellParagraphsInAGameTests.ActsThenInvestigates(first.Text))
+            {
+                await SpellParagraphsInAGameTests.ActsThenInvestigates(name, 3, first.Text);
+                return;
+            }
             await Play(row, Way.Cast, lines, onlyFamilyLines, emptyLibraries: false);
             if (lines.Any(l => l.Action.Family.Name is KeywordActionFamilies.Scry or KeywordActionFamilies.Surveil))
                 await Play(row, Way.Cast, lines, onlyFamilyLines: false, emptyLibraries: true);

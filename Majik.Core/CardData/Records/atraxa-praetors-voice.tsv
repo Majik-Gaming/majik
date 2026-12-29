@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atraxa, Praetors' Voice	hash	47c65881c94d930e	
+Atraxa, Praetors' Voice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U}{B} Legendary Creature — Phyrexian Angel Horror 4/4
+Atraxa, Praetors' Voice	1	family:combat-keyword(flying;vigilance;deathtouch;lifelink)	Flying, vigilance, deathtouch, lifelink
+Atraxa, Praetors' Voice	2	family:triggered(watched-event;At the beginning of your end step^ proliferate.)	At the beginning of your end step, proliferate.

@@ -1,0 +1,81 @@
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Keywords;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class SpellParagraphsInAGameTests
+{
+    internal static bool ActsThenInvestigates(string first) =>
+        first.StartsWith("Tap ", StringComparison.Ordinal) || first.StartsWith("Destroy target ", StringComparison.Ordinal);
+
+    internal static async Task ActsThenInvestigates(string name, int seats, string first, bool choose = true, int loses = 0)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var taps = first.StartsWith("Tap ", StringComparison.Ordinal);
+        var two = first.StartsWith("Tap up to two ", StringComparison.Ordinal);
+        var noun = first.Contains("artifact", StringComparison.Ordinal) ? "Mind Stone" : "Craw Wurm";
+        var target = (Permanent)game.Place(game.Bob, noun);
+        var second = two ? (Permanent)game.Place(game.Bob, "Grizzly Bears") : null;
+        IReadOnlyList<object> picked = !choose ? [] : second is null ? [target] : [target, second];
+        var actions = game.Record<KeywordActionEvent>();
+        var observedFirst = false;
+        game.Services.EventBus.Subscribe<KeywordActionEvent>(action =>
+        {
+            if (action.Action != KeywordActionFamilies.Investigate) return;
+            observedFirst = !choose || (taps
+                ? (loses > 0 || target.IsTapped) && (second is null || second.IsTapped)
+                : target.Zone == ZoneType.Graveyard);
+        });
+
+        game.Script(you).QueueTargets(picked);
+        game.AddMana(you, KeywordLines.Mana(Row(name).ManaCost));
+        Assert.True(await game.CastAsync(you, InHand(game, name)));
+        Assert.Empty(actions);
+        if (loses > 0) game.Leave(target, ZoneType.Exile);
+        if (loses > 1 && second is not null) game.Leave(second, ZoneType.Exile);
+
+        await game.ResolveAsync();
+        if (loses > 0 && loses == picked.Count)
+        {
+            Assert.DoesNotContain(actions, action => action.Action == KeywordActionFamilies.Investigate);
+            return;
+        }
+
+        Assert.True(observedFirst);
+        Assert.Equal(KeywordActionFamilies.Investigate, Assert.Single(actions).Action);
+        Assert.Single(you.Zones.Battlefield.CardsView, card => card.Name == "Clue Token");
+        if (choose && first.Contains("doesn't untap", StringComparison.Ordinal))
+            using (game.Game.EnterScope())
+                Assert.True(UntapStepRestrictions.ShouldSkipUntap(target, game.Bob));
+    }
+
+    private static async Task ExilesBeforeCreatingTokens(string name, int seats, PredefinedTokenWords tokens)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var spell = InHand(game, name);
+        var library = you.Zones.Library.CardsView.Take(3).ToArray();
+        var arrivals = game.Record<CardMovedEvent>();
+        var made = tokens.Watch(game, you);
+        game.AddMana(you, KeywordLines.Mana(Row(name).ManaCost));
+
+        Assert.True(await game.CastAsync(you, spell));
+        await game.ResolveAsync();
+
+        made(1);
+        Assert.All(library, card => Assert.Equal(ZoneType.Exile, card.Zone));
+        Assert.All(library, card => Assert.Contains(card, ExilePlayPermission.PlayableLandsFromExile(you, game.Players)));
+        var firstToken = arrivals.FindIndex(arrival => arrival.Card.Name == tokens.Name);
+        Assert.True(firstToken >= 3);
+        Assert.Equal(library, arrivals.Take(firstToken).Where(arrival => arrival.ToZone == ZoneType.Exile).Select(arrival => arrival.Card));
+    }
+}

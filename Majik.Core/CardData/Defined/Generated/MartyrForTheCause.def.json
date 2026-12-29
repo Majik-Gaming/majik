@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MartyrForTheCause", "name": "Martyr for the Cause",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+    }]
+  }]}
+}

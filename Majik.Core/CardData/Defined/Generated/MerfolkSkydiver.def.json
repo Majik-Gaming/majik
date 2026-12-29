@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "MerfolkSkydiver", "name": "Merfolk Skydiver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Mutant"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{G}{U}"}],
+        "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+      }
+    ]
+  }]}
+}

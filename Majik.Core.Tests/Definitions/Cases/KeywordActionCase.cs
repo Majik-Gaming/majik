@@ -11,5 +11,6 @@ internal sealed class KeywordActionCase : RecordCase<EffectDef.KeywordAction>
     [
         new EffectDef.KeywordAction(new KeywordActionKind.Amass(CardSubtype.Orc), Amount: QuantityDef.Of(4)),
         new EffectDef.KeywordAction(new KeywordActionKind.Amass(CardSubtype.Goblin), Amount: QuantityDef.Of(2)),
+        new EffectDef.KeywordAction(new KeywordActionKind.Proliferate()),
     ];
 }

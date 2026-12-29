@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KiorasDambreaker", "name": "Kiora's Dambreaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Leviathan"], "power": 5, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+    }]
+  }]}
+}

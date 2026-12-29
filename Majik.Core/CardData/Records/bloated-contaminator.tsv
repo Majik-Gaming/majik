@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bloated Contaminator	hash	5fbc0463aefc7914	
+Bloated Contaminator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Phyrexian Beast 4/4
+Bloated Contaminator	1	family:combat-keyword(trample)	Trample
+Bloated Contaminator	2	family:toxic(1)	Toxic 1
+Bloated Contaminator	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ proliferate.)	Whenever this creature deals combat damage to a player, proliferate.

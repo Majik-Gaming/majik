@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flux Channeler	hash	046031bce67d2fa9	
+Flux Channeler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Flux Channeler	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ proliferate.)	Whenever you cast a noncreature spell, proliferate.

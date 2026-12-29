@@ -50,7 +50,6 @@ public static class LandsBuiltByDefinition
         "Holdout Settlement",
         "Idyllic Grange",
         "Ifnir Deadlands",
-        "Karn's Bastion",
         "Kessig Wolf Run",
         "Lupinflower Village",
         "Maestros Theater",

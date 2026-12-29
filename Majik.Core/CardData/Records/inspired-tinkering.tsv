@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inspired Tinkering	hash	cdb51293334bffe5	
+Inspired Tinkering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Inspired Tinkering	1	family:exile-top-for-play-spell(3;next-turn)	Exile the top three cards of your library. Until the end of your next turn, you may play those cards.
+Inspired Tinkering	2	family:treasure(you;3)	Create three Treasure tokens.

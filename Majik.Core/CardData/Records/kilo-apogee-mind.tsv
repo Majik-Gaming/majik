@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kilo, Apogee Mind	hash	c33babd03042a145	
+Kilo, Apogee Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R}{W} Legendary Artifact Creature — Robot Artificer 3/3
+Kilo, Apogee Mind	1	family:combat-keyword(haste)	Haste
+Kilo, Apogee Mind	2	family:triggered(watched-event;Whenever ~ becomes tapped^ proliferate.)	Whenever Kilo becomes tapped, proliferate.

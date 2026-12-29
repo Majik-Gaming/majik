@@ -1,0 +1,5 @@
+card	line	proved by	text
+Copper Longlegs	hash	429747699243ba11	
+Copper Longlegs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Phyrexian Spider 1/3
+Copper Longlegs	1	family:combat-keyword(reach)	Reach
+Copper Longlegs	2	family:simple-activation(keyword-action;{1}{G}%2C Sacrifice this creature: Proliferate.)	{1}{G}, Sacrifice this creature: Proliferate.

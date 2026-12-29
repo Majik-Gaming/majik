@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prosperous Partnership	hash	8ff5dbe7ffe12b5c	
+Prosperous Partnership	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Enchantment
+Prosperous Partnership	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 green and white Citizen creature tokens.)	When this enchantment enters, create two 1/1 green and white Citizen creature tokens.
+Prosperous Partnership	2	family:simple-activation(predefined-tokens;Tap three untapped creatures you control: Create a Treasure token.)	Tap three untapped creatures you control: Create a Treasure token.

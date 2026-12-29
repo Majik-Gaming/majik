@@ -29,7 +29,8 @@ public sealed class ExileTopForPlaySpellInAGameTests
     /// (<see cref="HarmonizeProofTests"/>): that paragraph is a way to cast it and changes nothing it does as it resolves.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) =>
         PrintedLines.Of(card).All(l => l.Number == 0 || l.Number == line.Number
-            || FamilyRegistry.LineFamily(HarmonizeKeywordFamily.FamilyName).Reads(card, l.RecordText));
+            || FamilyRegistry.LineFamily(HarmonizeKeywordFamily.FamilyName).Reads(card, l.RecordText)
+            || PredefinedTokenWords.Read(l.Text.TrimEnd('.')) is not null);
 
     public static TheoryData<string> Cards() => Family.Cards();
 
@@ -46,5 +47,5 @@ public sealed class ExileTopForPlaySpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() =>
         Family.PlayedCards().Should().BeEquivalentTo(
-            ["Act on Impulse", "Commune with Lava", "Reckless Impulse", "Wrenn's Resolve", "Zenith Festival"]);
+            ["Act on Impulse", "Commune with Lava", "Inspired Tinkering", "Reckless Impulse", "Wrenn's Resolve", "Zenith Festival"]);
 }

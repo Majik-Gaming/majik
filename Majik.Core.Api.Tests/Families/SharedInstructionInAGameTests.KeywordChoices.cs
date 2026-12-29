@@ -1,0 +1,127 @@
+using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class SharedInstructionInAGameTests
+{
+    [Fact]
+    public async Task AStackedProliferateActivationResolvesInTheFork()
+    {
+        const string name = "Contagion Clasp";
+        using var game = new TestGame(carol: new(), dave: new(),
+            definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        var bearer = (Permanent)game.Place(game.Alice, name);
+        game.Alice.GainEnergy(1);
+        game.AddMana(game.Alice, "4");
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(bearer.Abilities.OfType<ActivatedAbility>())));
+        var fork = SandboxGame.From(game.Players, new GameRandom(12), _ =>
+        {
+            var agent = new ScriptedAgent { PlainAnswers = true };
+            agent.QueueChoice(options => options);
+            return agent;
+        }, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+
+        Assert.True(fork.State.IsComplete);
+        var you = fork.State.PlayerFor(game.Alice);
+        Assert.Equal(1, you.EnergyCounters);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        Assert.Equal(2, you.EnergyCounters);
+        Assert.Equal(1, game.Alice.EnergyCounters);
+
+        game.Script(game.Alice).QueueChoice(options => options);
+        await game.ResolveAsync();
+        Assert.Equal(you.EnergyCounters, game.Alice.EnergyCounters);
+        Assert.True(fork.Game.Services.Stack.IsEmpty);
+        Assert.True(game.Services.Stack.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsChooseOnlyFavorableProliferation(bool client)
+    {
+        const string name = "Contagion Clasp";
+        using var game = new TestGame(seed: 337, carol: new(), dave: new(),
+            definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 337))
+            : new HeuristicBotAgent());
+        var source = (Permanent)game.Place(game.Alice, name);
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        var against = (Permanent)game.Place(game.Bob, "Craw Wurm");
+        var mixed = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        mixed.Counters.Add(CounterType.Stun);
+        mixed.Counters.Add(CounterType.PlusOnePlusOne);
+        against.Counters.Add(CounterType.PlusOnePlusOne);
+        game.Alice.AddPoisonCounters(1);
+
+        Assert.Equal(0, InstructionWorth.ActivationGain(ability, game.Context()));
+        game.Carol.AddPoisonCounters(2);
+        Assert.True(InstructionWorth.ActivationGain(ability, game.Context()) > 0);
+        game.AddMana(game.Alice, "4");
+        Assert.True(await game.ActivateAsync(game.Alice, ability));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, game.Carol.PoisonCounters);
+        Assert.Equal(1, game.Alice.PoisonCounters);
+        Assert.Equal(1, mixed.Counters.Count(CounterType.Stun));
+        Assert.Equal(1, mixed.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, against.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Fact]
+    public void ACreatureIsNotTradedForTreasureWithNothingToCast()
+    {
+        const string name = "Ruthless Knave";
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        var source = (Permanent)game.Place(game.Alice, name);
+        var outlet = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability =>
+            ability.Definition is ActivatedAbilityDef { Effect: EffectDef.CreatePredefinedTokens });
+        game.Place(game.Alice, "Grizzly Bears");
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+        game.AddMana(game.Alice, "2B");
+
+        Assert.False(CreatureSacrificeActivationPolicy.WorthActivating(outlet, game.Alice, game.Players));
+    }
+
+    [Fact]
+    public void TreasureTapCostKeepsAttackersAndBlockersAvailable()
+    {
+        const string name = "Prosperous Partnership";
+        using var game = new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        var source = (Permanent)game.Place(game.Alice, name);
+        var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Grizzly Bears");
+
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        Assert.Equal(0, InstructionWorth.ActivationGain(activation, game.Context()));
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+        Assert.True(InstructionWorth.ActivationGain(activation, game.Context()) > 0);
+        game.Place(game.Bob, "Craw Wurm");
+        Assert.Equal(0, InstructionWorth.ActivationGain(activation, game.Context()));
+    }
+
+    [Theory]
+    [InlineData("{4}, {T}: Proliferate, then roll a die.")]
+    [InlineData("{3}, {T}: That player investigates.")]
+    [InlineData("{T}: Each opponent creates a Treasure token.")]
+    [InlineData("{T}: Create a Treasure token for each creature you control.")]
+    [InlineData("{T}: Create a Treasure token, then roll a die.")]
+    public void SharedInstructionsRefuseUnprovedSubjectsAndRiders(string words)
+    {
+        var row = new CardEntity { Name = "Instruction fixture", TypeLine = "Artifact", OracleText = words };
+        Assert.Null(new SimpleActivationFamily().Read(row, words));
+    }
+}
