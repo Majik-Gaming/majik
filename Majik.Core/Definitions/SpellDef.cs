@@ -109,7 +109,9 @@ public sealed record SpellDef : IDefinitionData
                         || effect is EffectDef.Fight or EffectDef.PutIntoLibrary or EffectDef.WhereX { AmountPlacement: not null }
                         || TokenCopyPolicy.Judges(effect)
                         || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null
-                        ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
+                        ? TargetRequest.For(spec, effect)
+                        // A step of ordered instructions: the prompt and the bots read that step (CR 608.2c).
+                        : TargetRequest.For(spec, effect.Intent).WithCountedDamagePrompt(spec, effect.CountedDamageAt(slot)))],
                 EffectFactory: Effects,
                 DamageDivision: divided is { Amount: QuantityDef.Fixed }
                     ? divided.Division with { ValidateOnSubmit = true } : divided?.Division)

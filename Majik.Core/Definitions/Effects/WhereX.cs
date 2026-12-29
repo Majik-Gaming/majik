@@ -53,6 +53,9 @@ public abstract partial record EffectDef
             } ? hit : null;
         }
 
+        internal override WhereX? CountedDamageAt(int slot) =>
+            CountedDamage()?.Recipient is Affected.Target target && target.Slot == slot ? this : null;
+
         public override RecipientChange? DescribeRecipientChange() =>
             CountedDamage()?.DescribeRecipientChange();
 

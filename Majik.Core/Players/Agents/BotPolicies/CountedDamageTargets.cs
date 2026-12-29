@@ -10,13 +10,12 @@ internal sealed class CountedDamageTargets() : TargetChoice(84, 64, 64)
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
     {
-        if (request is not { MaxTargets: 1, Effect: EffectDef.WhereX effect }) return null;
+        if (request is not CountedDamageTargetRequest { MaxTargets: 1, Instruction: var effect } origin) return null;
         var copy = request.CopyRetarget?.Card as Card;
-        var origin = request as CountedDamageTargetRequest;
         // A prompt without an identifiable damage source falls through to the source-independent ranking.
-        if ((copy ?? origin?.Source) is not { } source) return null;
-        var spell = copy is not null || origin?.SourceIsSpell == true;
-        var exact = origin?.SourceObject;
+        if ((copy ?? origin.Source) is not { } source) return null;
+        var spell = copy is not null || origin.SourceIsSpell == true;
+        var exact = origin.SourceObject;
         var permanent = !spell && (exact is null || exact == source.Ref) ? source as Permanent : null;
         if (InstructionWorth.DamageAmount(effect, self, spell ? source : null, permanent) is not { } amount) return null;
         var knownSource = !spell && exact is { } named ? DamageSourceInfo.Of(source, named) : DamageSourceInfo.Of(source);

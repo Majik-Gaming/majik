@@ -238,9 +238,14 @@ public record TargetRequest(
         }).WithCountedDamagePrompt(spec);
 
     internal TargetRequest WithCountedDamagePrompt(Majik.Core.Targeting.TargetSpec spec) =>
-        Effect is { } effect && effect.CountedDamage() is not null
-            ? new CountedDamageTargetRequest(this, CardText.Families.DamageRow.CountedTargetWords(effect, spec) ?? Description)
-            : this;
+        WithCountedDamagePrompt(spec, Effect?.CountedDamage() is null ? null : Effect as Majik.Core.Definitions.EffectDef.WhereX);
+
+    /// <summary>This request asking for the target of <paramref name="instruction"/>, or itself when there is none.</summary>
+    internal TargetRequest WithCountedDamagePrompt(
+        Majik.Core.Targeting.TargetSpec spec, Majik.Core.Definitions.EffectDef.WhereX? instruction) =>
+        instruction is null ? this
+            : new CountedDamageTargetRequest(this, instruction,
+                CardText.Families.DamageRow.CountedTargetWords(instruction, spec) ?? Description);
 
     /// <summary>True when <see cref="LegalCandidates"/> is the engine's legal
     /// pool synthesized from the description (the card shipped no pool of its
@@ -324,9 +329,12 @@ public record TargetRequest(
 /// <summary>The display label and source of a counted-damage prompt (CR 113.7a, 400.7).</summary>
 internal sealed record CountedDamageTargetRequest : TargetRequest
 {
-    internal CountedDamageTargetRequest(TargetRequest request, string promptDescription)
-        : base(request) => PromptDescription = promptDescription;
+    internal CountedDamageTargetRequest(
+        TargetRequest request, Majik.Core.Definitions.EffectDef.WhereX instruction, string promptDescription)
+        : base(request) => (Instruction, PromptDescription) = (instruction, promptDescription);
 
+    /// <summary>The counted damage, which can be one step of what the spell or ability does.</summary>
+    internal Majik.Core.Definitions.EffectDef.WhereX Instruction { get; }
     internal string PromptDescription { get; }
     internal Card? Source { get; init; }
     internal ObjectRef? SourceObject { get; init; }
