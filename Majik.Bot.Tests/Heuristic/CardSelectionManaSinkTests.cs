@@ -11,6 +11,7 @@ using Majik.Core.StateMachine;
 using Xunit;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
+using Majik.Core.CardData;
 using Kind = Majik.Bot.Heuristic.PrintedAbilityEffects.EffectKind;
 
 namespace Majik.Bot.Tests.Heuristic;
@@ -102,7 +103,7 @@ public class CardSelectionManaSinkTests
         for (var i = 0; i < 2; i++) s.AddLandToBattlefield(s.Self, $"Plains{i}");
         for (var i = 0; i < 2; i++) s.AddLandToBattlefield(s.Self, $"Island{i}");
         var henge = Henge(s);
-        s.AddCardToHand(s.Self, Majik.Core.CardData.Factories.CounterspellFactory.Create(s.Self));
+        s.AddCardToHand(s.Self, (Instant)NamedCardFactory.Create("Counterspell", s.Self));
 
         // Counterspell's "target spell" (CR 601.2c): the stack is empty.
         var counterspell = new Majik.Core.Game.SpellDefinition(

@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "CatharticReunion", "name": "Cathartic Reunion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 2}]}],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

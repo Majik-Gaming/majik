@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ForecastingFortuneTeller", "name": "Forecasting Fortune Teller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Advisor", "Ally"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue"}
+    }]
+  }]}
+}

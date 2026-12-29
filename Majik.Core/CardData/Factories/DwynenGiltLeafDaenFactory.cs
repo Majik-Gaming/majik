@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. The two non-keyword abilities are
 /// layered on in C# (the JSON <c>AbilityDefinition</c> schema does not express a
 /// tribal anthem nor a scaling attack trigger) — same posture as
-/// <see cref="ImperiousPerfectFactory"/> (anthem) and
+/// Imperious Perfect (anthem) and
 /// <see cref="SvyelunOfSeaAndSkyFactory"/> (attack trigger).
 ///
 /// ## Implemented (v1)
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// opponentsOnly: false, allPlayers: false</c> — controller-scoped (opponents'
 /// Elves are unaffected per CR 109.5) and <c>includeSelf: false</c> honours the
 /// printed "Other". Identical shape to <see cref="ElvishArchdruidFactory"/> /
-/// <see cref="ImperiousPerfectFactory"/>. The effect's
+/// Imperious Perfect. The effect's
 /// <see cref="ContinuousEffect.IsActive"/> gates on the source being on the
 /// battlefield, so the buff lifts on LTB / flicker.
 ///
@@ -71,7 +71,7 @@ namespace Majik.Core.CardData.Factories;
 ///   on the <see cref="ContinuousEffectsService"/> across zone changes; its
 ///   <see cref="ContinuousEffect.IsActive"/> short-circuits when Dwynen isn't on
 ///   the battlefield so the anthem lifts correctly (same posture as
-///   <see cref="ElvishArchdruidFactory"/> / <see cref="ImperiousPerfectFactory"/>).
+///   <see cref="ElvishArchdruidFactory"/> / Imperious Perfect).
 /// </summary>
 [CardName("Dwynen, Gilt-Leaf Daen")]
 public static class DwynenGiltLeafDaenFactory

@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="CardType.Creature"/> filter (CR 608.2b — if it became a
 ///     creature spell, the counter does nothing). Otherwise the spell is
 ///     countered via <see cref="Fx.Counter"/> (CR 701.5). Mirrors
-///     <see cref="NegateFactory"/>'s defensive-at-resolve posture.
+///     Negate's defensive-at-resolve posture.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Activate the counter on opponents' spells only on the stack</b>:

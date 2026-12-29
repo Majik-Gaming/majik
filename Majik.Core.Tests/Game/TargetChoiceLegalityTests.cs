@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
@@ -69,18 +70,21 @@ public class TargetChoiceLegalityTests
         return _game.Place(_alice, card, ZoneType.Hand);
     }
 
+    private SpellDefinition CounterDefinition(ICard card) =>
+        SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, _game.Services)!(card, _alice, _stack)!;
+
     [Fact]
     public async Task Counterspell_AimedAtATriggeredAbility_IsIllegal_AndTheCastIsReversed()
     {
         var bolt = BobsSpell("Lightning Bolt", "{R}");
         var trigger = BobsTrigger(() => { });
-        var counterspell = InAlicesHand(CounterspellFactory.Create(_alice));
+        var counterspell = _game.Place(_alice, "Counterspell", ZoneType.Hand);
         var agent = new ScriptedAgent();
         agent.QueueTargets(new object[] { trigger });
         agent.QueueMana(PaymentAnswer.Proposed);
 
         var cast = () => _flow.CastAsync(_alice, counterspell,
-            CounterspellFactory.BuildSpellDefinition(o => o, _stack), agent, Ctx(_alice));
+            CounterDefinition(counterspell), agent, Ctx(_alice));
 
         await cast.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*triggered ability of Monastery Swiftspear is not a legal target for 'target spell'*CR 601.2c*");
@@ -93,10 +97,10 @@ public class TargetChoiceLegalityTests
     {
         var bolt = BobsSpell("Lightning Bolt", "{R}");
         BobsTrigger(() => { });
-        var counterspell = InAlicesHand(CounterspellFactory.Create(_alice));
+        var counterspell = _game.Place(_alice, "Counterspell", ZoneType.Hand);
 
         var chosen = await TargetCollection.CollectAsync(
-            CounterspellFactory.BuildSpellDefinition(o => o, _stack).TargetRequests,
+            CounterDefinition(counterspell).TargetRequests,
             counterspell, Ctx(_alice), new HeuristicBotAgent(), throwOnInsufficient: true);
 
         chosen.Should().ContainSingle().Which.Should().Equal(new object[] { bolt });
@@ -107,7 +111,7 @@ public class TargetChoiceLegalityTests
     {
         var own = new Spell(new Instant("Opt", "{U}") { Owner = _alice, Controller = _alice }, _alice);
         _stack.Push(own);
-        var definition = CounterspellFactory.BuildSpellDefinition(o => o, _stack);
+        var definition = CounterDefinition(_game.Place(_alice, "Counterspell", ZoneType.Hand));
 
         TargetFeasibility.HasLegalTargets(definition, Ctx(_alice)).Should().BeTrue("its own spell is a legal target");
         TargetPoolDefaults.HasOpposingStackTarget(definition, Ctx(_alice))
@@ -120,7 +124,7 @@ public class TargetChoiceLegalityTests
     {
         var spell = BobsSpell("Isamaru, Hound of Konda", "{W}");
         ((Spell)spell).CannotBeCountered = true;
-        var definition = CounterspellFactory.BuildSpellDefinition(o => o, _stack);
+        var definition = CounterDefinition(_game.Place(_alice, "Counterspell", ZoneType.Hand));
 
         TargetFeasibility.HasLegalTargets(definition, Ctx(_alice)).Should().BeTrue("it is a legal target");
         TargetPoolDefaults.HasOpposingStackTarget(definition, Ctx(_alice))
@@ -133,10 +137,10 @@ public class TargetChoiceLegalityTests
         var counterable = BobsSpell("Shock", "{R}");
         var uncounterable = BobsSpell("Isamaru, Hound of Konda", "{W}");
         ((Spell)uncounterable).CannotBeCountered = true;
-        var counterspell = InAlicesHand(CounterspellFactory.Create(_alice));
+        var counterspell = _game.Place(_alice, "Counterspell", ZoneType.Hand);
 
         var chosen = await TargetCollection.CollectAsync(
-            CounterspellFactory.BuildSpellDefinition(o => o, _stack).TargetRequests,
+            CounterDefinition(counterspell).TargetRequests,
             counterspell, Ctx(_alice), new HeuristicBotAgent(), throwOnInsufficient: true);
 
         chosen.Should().ContainSingle().Which.Should().Equal(new object[] { counterable });

@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "LeylineBinding", "name": "Leyline Binding",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "quantity": {"$type": "InView", "expression": {"$type": "BasicLandTypesOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this enchantment"
+        },
+        "targets": [{
+          "description": "target nonland permanent an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject", "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

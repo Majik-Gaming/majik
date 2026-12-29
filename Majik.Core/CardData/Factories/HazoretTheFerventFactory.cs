@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   every opponent supplied by the optional <paramref name="opponentsResolver"/>
 ///   via <see cref="Fx.DealDamageAny"/> (the controller is skipped
 ///   defensively). Same each-opponent-damage shape as
-///   <see cref="BoltwaveFactory"/> + <see cref="StormbreathDragonFactory"/>'s
+///   Boltwave + <see cref="StormbreathDragonFactory"/>'s
 ///   becomes-monstrous burn; without a resolver the burn finds no
 ///   opponents (defensive no-op for shape-only tests).
 ///

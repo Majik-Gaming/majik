@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///    token: You gain 3 life.")"
 ///
 /// Spider Food is the green "up to one"-destroy cousin of
-/// <see cref="BakeIntoAPieFactory"/> (Bake into a Pie — the {2}{B}{B} instant
+/// Bake into a Pie (Bake into a Pie — the {2}{B}{B} instant
 /// that destroys a creature and mints a Food token): the same destroy-then-mint
 /// resolve, but (a) the destroy is OPTIONAL — "up to one target" (CR 115.1a) so
 /// the target request is 0..1, modelled on
@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   definition (<c>spider-food.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   <see cref="BakeIntoAPieFactory"/> (the JSON <c>SpellDefinition</c> schema
+///   Bake into a Pie (the JSON <c>SpellDefinition</c> schema
 ///   does not express an up-to-one filtered destroy + token mint, so the
 ///   resolve behaviour is layered on here via <see cref="BuildDefinition"/>).
 /// - <b>Destroy up to one target artifact, enchantment, or creature with
@@ -74,7 +74,7 @@ public static class SpiderFoodFactory
     /// Materialise the Sorcery card shape (name / Sorcery / {2}{G}) from the
     /// embedded JSON definition. Resolve behaviour (destroy up to one filtered
     /// target + create a Food token) is built on demand via
-    /// <see cref="BuildDefinition"/>, mirroring <see cref="BakeIntoAPieFactory"/>.
+    /// <see cref="BuildDefinition"/>, mirroring Bake into a Pie.
     /// </summary>
     public static Sorcery Create(Player owner)
     {

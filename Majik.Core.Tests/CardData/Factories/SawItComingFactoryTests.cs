@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    from your hand face down. Cast it on a later turn for its foretell cost.)"
 ///
 /// The counter body is the archetypal hard counter — identical shape to
-/// <see cref="CounterspellFactory"/> (no type filter, any spell is a legal
+/// Counterspell (no type filter, any spell is a legal
 /// target). The Foretell alternative cost (CR 702.143) is NOT yet modelled by
 /// the cast pipeline; following the <see cref="DoomskarFactory"/> precedent,
 /// v1 ships only the printed mana-cost cast path and records the foretell cost

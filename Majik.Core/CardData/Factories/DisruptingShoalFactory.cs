@@ -59,8 +59,8 @@ namespace Majik.Core.CardData.Factories;
 /// - Pitch alt-cost shape + Arcane subtype + manual X-cost card build:
 ///   <see cref="NourishingShoalFactory"/> (same cycle, green).
 /// - Mana-value-conditional counter (printed mv + chosen X sampling at
-///   resolution, RemoveFromStack → graveyard): <see cref="DisdainfulStrokeFactory"/>
-///   (mv &gt;= 4) and <see cref="SpellSnareFactory"/> (mv == 2). Disrupting
+///   resolution, RemoveFromStack → graveyard): Disdainful Stroke
+///   (mv &gt;= 4) and Spell Snare (mv == 2). Disrupting
 ///   Shoal differs only in that the comparison target is the declared X rather
 ///   than a printed constant.
 /// </summary>

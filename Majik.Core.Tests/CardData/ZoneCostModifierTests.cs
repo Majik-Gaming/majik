@@ -49,8 +49,10 @@ public sealed class ZoneCostModifierTests(ITestOutputHelper output)
                 source.Number.Should().Be(paragraph);
                 source.Text.Should().Be(printed.Text);
             }
+            // A definition holds no ability word, which has no rules meaning (CR 207.2c). An older card keeps the whole paragraph.
             if (!declared || modifiers.Length == 1)
-                new CostModifierFamily().Render(modifier.Definition, null!).Should().Be(printed.Text);
+                new CostModifierFamily().Render(modifier.Definition, null!).Should()
+                    .Be(declared && StaticClause.TryStripLabel(printed.Text, out var body, out _) ? body : printed.Text);
             modifier.Definition.Lifetime.Should().Be(ModifierLifetime.ThisSpell);
         });
     }

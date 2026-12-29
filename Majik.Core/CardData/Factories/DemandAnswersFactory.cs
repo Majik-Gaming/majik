@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// instant that pitches an artifact OR a card to draw two. It combines the
 /// disjunctive "sacrifice an artifact or discard a card" additional cost
 /// (CR 601.2f) with the plain "draw two cards" resolve of
-/// <see cref="QuickStudyFactory"/> / <see cref="BigScoreFactory"/>. Both
+/// <see cref="QuickStudyFactory"/> / Big Score. Both
 /// primitives already ship: the additional-cost disjunction mirrors
 /// <see cref="SacrificeCreatureOrDiscardCardAdditionalCost"/> (Bone Shards),
 /// re-pointed at artifacts via

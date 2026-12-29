@@ -52,7 +52,7 @@ public class SpendRestrictionFactoryWiringTests
     }
 
     [Fact]
-    public void CavernOfSouls_NoChosenType_RestrictionPermitsAnyCreature()
+    public void CavernOfSouls_NoChosenType_RestrictionPermitsNoSpell()
     {
         var land = CavernOfSoulsFactory.Create(_alice);
         var anyColorAbility = land.Abilities.OfType<ManaAbility>()
@@ -62,7 +62,7 @@ public class SpendRestrictionFactoryWiringTests
         var instant = new Instant("Lightning Bolt", "R");
 
         anyColorAbility.SpendRestriction!.SatisfiedBy(MakeSpell(creature))
-            .Should().BeTrue("any creature spell qualifies when no type was chosen");
+            .Should().BeFalse("a creature spell needs to match an actual choice");
         anyColorAbility.SpendRestriction.SatisfiedBy(MakeSpell(instant))
             .Should().BeFalse("Lightning Bolt is not a creature spell");
     }

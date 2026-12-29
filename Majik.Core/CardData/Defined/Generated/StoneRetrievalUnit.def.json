@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StoneRetrievalUnit", "name": "Stone Retrieval Unit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Powerstone", "tapped": true}
+    }]
+  }]}
+}

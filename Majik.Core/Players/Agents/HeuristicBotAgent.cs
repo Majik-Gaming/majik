@@ -7,6 +7,7 @@ using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents.BotPolicies;
+using Majik.Core.Mana;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -677,7 +678,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         if ((p.Controller ?? p.Owner) is not { } payer) return [];
         return new Majik.Core.Payments.ManaAvailability(Majik.Core.Payments.PaymentContext.For(payer))
-            .ImmediateAbilities(p).Where(a => spend.Permits(a.SpendRestriction) && !ManaAbility.TapsForNothing(a));
+            .ImmediateAbilities(p).Where(a => spend.Permits(SpendRestriction.ForAbilityOutput(a)) && !ManaAbility.TapsForNothing(a));
     }
 
     internal static bool HasActivatableManaAbility(Permanent p, Majik.Core.Mana.ManaSpendContext spend) => ActivatableManaAbilities(p, spend).Any();
