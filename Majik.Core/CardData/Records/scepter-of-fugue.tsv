@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scepter of Fugue	hash	f18796c497980c68	
+Scepter of Fugue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Artifact
+Scepter of Fugue	1	family:simple-activation(players-discard;{1}{B}%2C {T}: Target player discards a card. Activate only during your turn.)	{1}{B}, {T}: Target player discards a card. Activate only during your turn.

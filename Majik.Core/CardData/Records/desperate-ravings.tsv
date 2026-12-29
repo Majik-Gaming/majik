@@ -1,0 +1,5 @@
+card	line	proved by	text
+Desperate Ravings	hash	ce6c10a1d78e7928	
+Desperate Ravings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Desperate Ravings	1	family:spell-instruction(draw-discard;draw two cards%2C then discard a card at random)	Draw two cards, then discard a card at random.
+Desperate Ravings	2	family:flashback-keyword({2}{U})	Flashback {2}{U}

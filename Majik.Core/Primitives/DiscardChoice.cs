@@ -135,7 +135,7 @@ public static class DiscardChoice
         ArgumentNullException.ThrowIfNull(rc);
         ArgumentNullException.ThrowIfNull(players);
         ArgumentNullException.ThrowIfNull(rule);
-        var discarding = players.Where(static p => p is not null).ToList();
+        var discarding = players.Where(static p => p is { HasLost: false }).ToList();
         var chosen = new List<Answered<ICard>>();
         if (rule.Count <= 0 || discarding.Count == 0) return chosen;
 
@@ -178,57 +178,46 @@ public static class DiscardChoice
             }
         }
 
-        // Each player chooses their cards one after another, through the prompt
-        // of a card from the hand. The players choose in rounds, in APNAP order
-        // within each; nothing leaves a hand until all have chosen.
-        var picked = new Dictionary<Player, List<ICard>>(ReferenceEqualityComparer.Instance);
-        var choosing = new List<Player>();
-        foreach (var player in discarding)
+        // CR 101.4a: finish one player's hidden choices before the next player starts.
+        // Keep the card prompt and the departure handling in the shared decision path.
+        var ordered = rc.Game is { } gameView
+            ? ApnapOrdering.By(discarding, static player => player, gameView.AllPlayers, gameView.ActivePlayer)
+            : discarding;
+        foreach (var player in ordered)
         {
-            picked[player] = new List<ICard>();
-            if (instead.ContainsKey(player)) continue;
-            var eligible = Eligible(player, rule);
-            // No choice where every eligible card must go (CR 609.3): not asked.
-            if (!rule.UpTo && eligible.Count <= rule.Count) picked[player].AddRange(eligible);
-            else if (eligible.Count > 0) choosing.Add(player);
-        }
-        for (var round = 0; round < rule.Count && choosing.Count > 0; round++)
-        {
-            var answers = await EachPlayer.ChooseAsync<ICard?>(
-                rc,
-                choosing,
-                (player, _) =>
-                {
-                    var remaining = Eligible(player, rule).Where(c => !picked[player].Contains(c)).ToList();
-                    // Nothing to choose when the rest must go anyway (CR 609.3).
-                    if (remaining.Count == 0) return null;
-                    IReadOnlyList<ICard> options = remaining;
-                    if (rule is DiscardRule.ForReflexive(var _, var reflexive, var source) && rc.Game is { } game)
-                        options = new DiscardReflexivePolicy.Choices(remaining, reflexive.Condition,
-                            DiscardReflexivePolicy.Reward(reflexive, game, player, source));
-                    return Decision(
-                        rc, player, rule.Prompt ?? PromptFor(rule.Count - round), options, optional: rule.UpTo,
-                        intent: rule.Redraws ? BotIntent.Discard | BotIntent.Draw : BotIntent.Discard);
-                },
-                through).ConfigureAwait(false);
-            var stillChoosing = new List<Player>();
-            foreach (var (player, pick) in answers)
-            {
-                if (pick is null) continue; // "up to": the player stops here.
-                picked[player].Add(pick);
-                stillChoosing.Add(player);
-            }
-            choosing = stillChoosing;
-        }
-
-        foreach (var player in discarding)
-        {
+            if (player.HasLost) continue;
             if (instead.TryGetValue(player, out var other))
             {
                 chosen.Add(new Answered<ICard>(player, other));
                 continue;
             }
-            foreach (var card in picked[player]) chosen.Add(new Answered<ICard>(player, card));
+            var eligible = Eligible(player, rule);
+            // No choice where every eligible card must go (CR 609.3): not asked.
+            if (!rule.UpTo && eligible.Count <= rule.Count)
+            {
+                foreach (var card in eligible) chosen.Add(new Answered<ICard>(player, card));
+                continue;
+            }
+            var picked = new List<ICard>();
+            for (var round = 0; round < rule.Count && !player.HasLost; round++)
+            {
+                var answers = await EachPlayer.ChooseAsync<ICard?>(rc, [player], (seat, _) =>
+                {
+                    var remaining = Eligible(seat, rule).Where(c => !picked.Contains(c)).ToList();
+                    if (remaining.Count == 0) return null;
+                    IReadOnlyList<ICard> options = remaining;
+                    if (rule is DiscardRule.ForReflexive(var _, var reflexive, var source) && rc.Game is { } game)
+                        options = new DiscardReflexivePolicy.Choices(remaining, reflexive.Condition,
+                            DiscardReflexivePolicy.Reward(reflexive, game, seat, source));
+                    return Decision(
+                        rc, seat, rule.Prompt ?? PromptFor(rule.Count - round), options, optional: rule.UpTo,
+                        intent: rule.Redraws ? BotIntent.Discard | BotIntent.Draw : BotIntent.Discard);
+                },
+                through).ConfigureAwait(false);
+                if (answers.Count == 0 || answers[0].Answer is not { } pick) break;
+                picked.Add(pick);
+            }
+            foreach (var card in picked) chosen.Add(new Answered<ICard>(player, card));
         }
         return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost);
     }
@@ -287,7 +276,7 @@ public static class DiscardChoice
         {
             foreach (var (player, card) in chosen)
             {
-                if (card.Zone != ZoneType.Hand) continue;
+                if (player.HasLost || card.Zone != ZoneType.Hand) continue;
                 Fx.DiscardCard(player, card, wasCost: asCost, bus, source: source);
                 tried.Add(new Answered<ICard>(player, card));
             }

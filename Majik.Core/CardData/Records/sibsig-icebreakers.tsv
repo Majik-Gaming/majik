@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sibsig Icebreakers	hash	300980b691faba66	
+Sibsig Icebreakers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/3
+Sibsig Icebreakers	1	family:triggered(watched-event;When ~ enters^ each player discards a card.)	When this creature enters, each player discards a card.

@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> on the same card. <see cref="ManaCostCost"/>("{1}")
 ///   plus self-sacrifice; resolution moves the spellbomb to its owner's
 ///   graveyard and draws one card for the controller. Mirrors
-///   <see cref="AetherSpellbombFactory"/> / <see cref="NecrogenSpellbombFactory"/>.
+///   Aether Spellbomb and Necrogen Spellbomb.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Target legality in ActionValidator</b>: the validator does not yet

@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// each a real game.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-public sealed class InstructionRowProofTests(ITestOutputHelper output)
+public sealed partial class InstructionRowProofTests(ITestOutputHelper output)
 {
     private const string F = "line." + InstructionSpellFamily.FamilyName;
     private const string Counter = "counter";

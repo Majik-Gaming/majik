@@ -226,6 +226,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "regenerate")
             yield return With(costs + ": Regenerate all creatures.");
+        else if (partition == "players-discard")
+            yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
+                ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
+                : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
         else if (effect.Contains("Draw a card", StringComparison.Ordinal))
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))

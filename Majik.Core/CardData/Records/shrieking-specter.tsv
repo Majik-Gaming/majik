@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shrieking Specter	hash	743b753f1ab40d34	
+Shrieking Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Specter 2/2
+Shrieking Specter	1	family:combat-keyword(flying)	Flying
+Shrieking Specter	2	family:triggered(watched-event;Whenever ~ attacks^ defending player discards a card.)	Whenever this creature attacks, defending player discards a card.

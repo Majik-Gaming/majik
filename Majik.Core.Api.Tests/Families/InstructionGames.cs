@@ -26,6 +26,7 @@ internal sealed partial record InstructionGame(string Words)
     internal bool TargetsPlayer => Words.StartsWith("target ", StringComparison.OrdinalIgnoreCase);
     internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase);
     internal bool DealsDamage => DamageWords().IsMatch(Words);
+    internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
 
     internal string? PermanentTarget =>
         Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null;
@@ -69,6 +70,7 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
+        if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);
         var life = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();
         var lifelink = source is not null && Majik.Core.Combat.CombatAbilities.HasLifelink(source);
         var damage = Regenerates ? null : game.Record<DamageDealtEvent>();

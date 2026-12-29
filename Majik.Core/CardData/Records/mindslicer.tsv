@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mindslicer	hash	f8615c285e5c213c	
+Mindslicer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Horror 4/3
+Mindslicer	1	family:triggered(watched-event;When ~ dies^ each player discards their hand.)	When this creature dies, each player discards their hand.

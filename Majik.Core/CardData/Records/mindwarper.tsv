@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mindwarper	hash	717eaee366e7ae20	
+Mindwarper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Spirit 0/0
+Mindwarper	1	family:own-entry-counters(;;;;three;+1/+1;it;)	This creature enters with three +1/+1 counters on it.
+Mindwarper	2	family:simple-activation(players-discard;{2}{B}%2C Remove a +1/+1 counter from this creature: Target player discards a card. Activate only as a sorcery.)	{2}{B}, Remove a +1/+1 counter from this creature: Target player discards a card. Activate only as a sorcery.

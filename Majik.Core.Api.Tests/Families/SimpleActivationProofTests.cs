@@ -641,6 +641,16 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             run.Arrange();
             var looked = printed.Scry + printed.Surveil;
             (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            if (printed.SharedInstruction?.Discarding is not null)
+            {
+                var discards = game.Record<DiscardedEvent>();
+                game.Place(table.You, "Rest in Peace");
+                await game.ResolveAsync();
+                run.Check();
+                Assert.NotEmpty(discards);
+                Assert.All(discards, discard => Assert.Equal(ZoneType.Exile, discard.Card.Zone));
+                continue;
+            }
             // CR 614.6: a return to hand that goes to exile instead. After the costs, which may return permanents too.
             if (printed.Draws == 0 && printed.Life == 0 && (printed.ReturnsSelf || printed.Returns is not null))
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(

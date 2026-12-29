@@ -21,11 +21,13 @@ internal sealed class DrawDiscardSpellGame : BoardSpellGame
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var targeted = words.StartsWith("target player draws ", StringComparison.Ordinal);
+        var everyone = words.StartsWith("each player draws ", StringComparison.Ordinal);
         var wordsBySpace = words.Split(' ');
-        var drawWord = wordsBySpace[targeted ? 3 : 1];
+        var drawWord = wordsBySpace[targeted || everyone ? 3 : 1];
         var drawn = drawWord == "X" ? X : Array.IndexOf(Numbers, drawWord);
-        var discarded = Array.IndexOf(Numbers, wordsBySpace[^2]);
-        IReadOnlyList<Player> drawers = targeted ? [.. casters.Select(_ => foe)] : casters;
+        var discarded = Array.IndexOf(Numbers, wordsBySpace[words.EndsWith(" at random", StringComparison.Ordinal) ? ^4 : ^2]);
+        IReadOnlyList<Player> drawers = everyone ? [.. casters.SelectMany(_ => game.Players)]
+            : targeted ? [.. casters.Select(_ => foe)] : casters;
         var held = targeted ? discarded : 1;
         foreach (var drawer in drawers)
             for (var i = 0; i < held; i++) game.Place(drawer, "Grizzly Bears", ZoneType.Hand);

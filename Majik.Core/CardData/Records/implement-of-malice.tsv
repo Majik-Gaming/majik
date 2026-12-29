@@ -1,0 +1,5 @@
+card	line	proved by	text
+Implement of Malice	hash	48a56b77b1b4f583	
+Implement of Malice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Implement of Malice	1	family:simple-activation(players-discard;{B}%2C Sacrifice this artifact: Target player discards a card. Activate only as a sorcery.)	{B}, Sacrifice this artifact: Target player discards a card. Activate only as a sorcery.
+Implement of Malice	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this artifact is put into a graveyard from the battlefield, draw a card.

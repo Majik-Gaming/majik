@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marsh Crocodile	hash	52aa00618f6f563e	
+Marsh Crocodile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Creature — Crocodile 4/4
+Marsh Crocodile	1	family:triggered(watched-event;When ~ enters^ return a blue or black creature you control to its owner's hand.)	When this creature enters, return a blue or black creature you control to its owner's hand.
+Marsh Crocodile	2	family:triggered(watched-event;When ~ enters^ each player discards a card.)	When this creature enters, each player discards a card.

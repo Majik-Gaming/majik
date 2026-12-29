@@ -9,7 +9,8 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         ref object? aim, IEnumerable<object>? ranked)
     {
         var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
-        if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate))
+        if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
+                or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }))
             return null;
 
         object? best = null;

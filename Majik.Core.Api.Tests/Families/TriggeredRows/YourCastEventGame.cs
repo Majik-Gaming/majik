@@ -136,6 +136,7 @@ internal static class CastSpells
         ["a Myr"] = Of("{2}", CardType.Creature, CardSubtype.Myr),
         ["a Villain"] = Of("{1}{B}", CardType.Creature, CardSubtype.Villain),
         ["a white permanent"] = Of("{1}{W}", CardType.Creature, CardSubtype.Bear),
+        ["a green or white"] = Of("{G}", CardType.Instant),
         ["a creature or Spacecraft"] = Of("{1}{G}", CardType.Creature, CardSubtype.Bear),
         ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
     };

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sadistic Hypnotist	hash	cedc0a4fdefee4f0	
+Sadistic Hypnotist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Human Minion 2/2
+Sadistic Hypnotist	1	family:simple-activation(players-discard;Sacrifice a creature: Target player discards two cards. Activate only as a sorcery.)	Sacrifice a creature: Target player discards two cards. Activate only as a sorcery.

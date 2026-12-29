@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardType.Planeswalker"/> and the
 ///   <see cref="CardSubtype.Liliana"/> subtype (CR 205.3j). When the condition
 ///   holds, each opponent discards one card of their own choice (CR 701.8a —
-///   the discarding player chooses), mirroring <see cref="MindRotFactory"/>:
+///   the discarding player chooses), mirroring Mind Rot:
 ///     - The affected player's agent drives the pick
 ///       (<see cref="IPlayerAgent.ChooseFromHandAsync"/>, intent
 ///       <see cref="BotIntent.Discard"/>); a null / illegal pick falls back to
@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 /// The "each opponent sacrifices a creature of their choice" body is the
 /// <see cref="SheoldredsEdictFactory"/> edict shape (agent-driven pick over the
 /// "each opponent" iteration); the conditional discard rider reuses the
-/// <see cref="MindRotFactory"/> agent-driven discard. No new engine mechanic is
+/// Mind Rot agent-driven discard. No new engine mechanic is
 /// introduced — planeswalker subtype detection
 /// (<see cref="Card.HasSubtype"/>), <see cref="OracleSpellBinder.MoveToGraveyard"/>
 /// with <see cref="ZoneMoveReason.Sacrifice"/>, and Hand → Graveyard discard all
@@ -106,7 +106,7 @@ public static class LilianasTriumphFactory
     /// <param name="agent">Optional agent used to drive each affected player's
     /// "of their choice" sacrifice and discard picks. When null, the pick falls
     /// back deterministically to the first matching card in zone order
-    /// (matches <see cref="SheoldredsEdictFactory"/> / <see cref="MindRotFactory"/>).</param>
+    /// (matches <see cref="SheoldredsEdictFactory"/> / Mind Rot).</param>
     /// <param name="eventBus">Optional event bus. When supplied, each affected
     /// opponent's forced sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) so aristocrat

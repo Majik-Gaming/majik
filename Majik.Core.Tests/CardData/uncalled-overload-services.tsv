@@ -86,7 +86,6 @@ Bringer of the Last Gift	TriggerManager	Factory:owner/name/args	-	-
 Bristlebud Farmer	TriggerManager	Factory:owner/name/args	-	-
 Bristlebud Farmer	ZoneService	Factory:owner/name/args	-	-
 Brutal Cathar	TriggerManager	FrontFactory:owner/name/args	-	-
-Burglar Rat	TriggerManager	Factory:owner/name/args	-	-
 Burrenton Forge-Tender	ReplacementBus	Factory:owner/name/args	-	-
 Bygone Bishop	TriggerManager	Factory:owner/name/args	-	-
 Bygone Bishop	ZoneService	Factory:owner/name/args	-	-
@@ -524,9 +523,6 @@ Reveillark	ZoneService	Factory:owner/name/args	-	-
 Revolutionist	TriggerManager	Factory:owner/name/args	-	-
 Robber of the Rich	TriggerManager	Factory:owner/name/args	-	-
 Robber of the Rich	ZoneService	Factory:owner/name/args	-	-
-Roiling Dragonstorm	TriggerManager	Factory:owner/name/args	-	-
-Roiling Dragonstorm	ZoneService	Factory:owner/name/args	-	-
-Rotting Regisaur	TriggerManager	Factory:owner/name/args	-	-
 Roxanne, Starfall Savant	TriggerManager	Factory:owner/name/args	-	-
 Roxanne, Starfall Savant	ZoneService	Factory:owner/name/args	-	-
 Ruin Crab	TriggerManager	Factory:owner/name/args	-	-
