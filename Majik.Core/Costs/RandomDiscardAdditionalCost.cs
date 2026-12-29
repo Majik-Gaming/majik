@@ -1,7 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
-using Majik.Core.Random;
 
 namespace Majik.Core.Costs;
 
@@ -22,14 +21,7 @@ internal sealed class RandomDiscardAdditionalCost(int count) : CostWithSource, I
     {
         var hand = Eligible(caster).ToList();
         if (hand.Count < count) return false;
-        var random = GameRandomRegistry.ForChoice(caster);
-        for (var i = 0; i < count; i++)
-        {
-            var index = random.Next(hand.Count);
-            var card = hand[index];
-            hand.RemoveAt(index);
-            Fx.DiscardCard(caster, card, wasCost: true, caster.Bus, source: CostSource);
-        }
+        DiscardChoice.AtRandomAsCost(caster, hand, count, CostSource);
         return true;
     }
 

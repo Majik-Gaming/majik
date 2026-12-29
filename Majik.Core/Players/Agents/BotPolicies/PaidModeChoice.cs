@@ -19,7 +19,7 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
     internal static double PriorityBonus(IReadOnlyList<IAdditionalCost>? costs) =>
         costs?.OfType<OptionalCastPayment>().FirstOrDefault() is { } paid ? paid.Times * 0.25 : 0;
 
-    internal static PriorityAction.CastSpell ForEngine(ICard card, IAlternativeCost? alternative, GameContext game)
+    internal override PriorityAction.CastSpell? PreferOffer(ICard card, IAlternativeCost? alternative, GameContext game)
     {
         if (OptionalCastPriceDef.FaceOf(card) is { } face && OptionalCastPriceDef.Of(face) is not null)
         {
@@ -31,7 +31,7 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
                 if (way.Card != card || !way.HasOptionalPrice
                     || alternative != way.Alternative && (alternative is null || !CastCosts.SamePrice(alternative, way.Alternative))
                     || !Worth(game, card, alternative, way.Additional, definition)
-                    || offer.Offer(way) is not { } available || !game.Self.ManaPool.CanPay(available.ManaCost)) continue;
+                    || offer.Offer(way) is not { } available) continue;
                 preferred = available;
             }
             if (preferred is { } paid)
@@ -39,7 +39,7 @@ internal sealed class PaidModeChoice() : CastHold(95, 95)
                     MdfcBackFace: paid.BackFace) { ZonePermissionId = paid.ZonePermissionId, LibraryHaste = paid.LibraryHaste,
                         PermissionOfferId = paid.Id };
         }
-        return new(card, [], AlternativeCost: alternative, AdditionalCosts: DoubleCountersPolicy.PayableKicker(card, alternative, game));
+        return null;
     }
 
     internal static bool Worth(GameContext game, ICard card, IAlternativeCost? alternative,

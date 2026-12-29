@@ -39,6 +39,9 @@ internal static class CastCosts
         announced = proposal.Offered;
         if (proposal.Alternative is FaceDownCastCost && proposal.Offered.Count != 0)
             return "A face-down spell has no printed additional costs to announce (CR 708.2).";
+        if (announced.Count > 0 && (proposal.BeforeCast ?? (proposal.Card as Card)?.Ref) is { } before
+            && announced.Any(cost => cost is OptionalCastPayment payment && payment.Source != before))
+            return "The paid option names a previous object (CR 400.7).";
         if (!proposal.WithPriority && !proposal.WhileResolving) return null;
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
 

@@ -4,11 +4,14 @@ using Majik.Bot;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Spell = Majik.Core.Spells.Spell;
@@ -67,6 +70,30 @@ public sealed partial class OptionalCastPriceInAGameTests
             await facade.SubmitAsync(answer with { PlayerId = pending.PlayerId }).WaitAsync(HangGuard.Bound);
             return await Next(queue);
         }
+    }
+
+    [Fact]
+    public async Task EngineBotPaysForBuybackFromUntappedLands()
+    {
+        var seat = new TestSeat(Deck: ["Island", "Island", "Island", "Island"]);
+        using var game = new TestGame(seat, seat, playersGame: true);
+        var you = game.Alice;
+        game.SetTurn(you, turn: 6);
+        var spell = game.Place(you, "Whispers of the Muse", ZoneType.Hand);
+        var lands = Enumerable.Range(0, 6).Select(_ => (Permanent)game.Place(you, "Island")).ToArray();
+        var bot = new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+
+        Assert.True(you.ManaPool.IsEmpty);
+        var action = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(spell, action.Card);
+        Assert.Contains(action.AdditionalCosts!, cost => cost is OptionalCastPayment);
+        Assert.True(await game.ActAsync(you, action));
+        Assert.All(lands, land => Assert.True(land.IsTapped));
+        game.SetAgent(you, game.Script(you));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, spell.Zone);
     }
 
     [Theory, InlineData(70227, false), InlineData(70242, true)]

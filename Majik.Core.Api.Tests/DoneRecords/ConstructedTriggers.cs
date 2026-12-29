@@ -611,9 +611,11 @@ internal static class ConstructedTriggers
                     return;
                 }
 
-                var installed = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
-                    (card, owner, services.Stack)?.Escalate?.BuildPerModeCost(card);
-                var actual = (installed as EscalateManaAdditionalCost)?.EscalateCost;
+                var spell = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
+                    (card, owner, services.Stack);
+                var installed = spell?.Escalate?.BuildPerModeCost(card);
+                var actual = spell?.OptionalPrice is { Kind: OptionalPriceKind.Escalate, Costs: [CostDef.Mana mana] }
+                    ? ManaCost.Parse(mana.Cost) : (installed as EscalateManaAdditionalCost)?.EscalateCost;
                 if (readCost is null ? actual?.Equals(ManaCost.Parse(printed)) == true : LiveBinding.SameMana(readCost, actual))
                 {
                     claimLine?.Invoke(line.Number);

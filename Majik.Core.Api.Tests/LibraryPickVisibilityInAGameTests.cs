@@ -110,7 +110,7 @@ public class LibraryPickVisibilityInAGameTests
         t.Prompts.Where(p => p.PlayerId == t.Bob.Id).Should().OnlyContain(p => p.LibraryView == null);
     }
 
-    /// <summary>Tooth and Nail is refused in a game (Entwine, #4859), so its
+    /// <summary>Tooth and Nail is refused in a game (#5293), so its
     /// second mode resolves here against a facade seat.</summary>
     [Fact]
     public async Task ToothAndNailsSecondMode_PicksFromTheHand_AndShowsNoLibrary()
