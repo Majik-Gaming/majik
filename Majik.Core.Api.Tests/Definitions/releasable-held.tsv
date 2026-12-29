@@ -1,6 +1,6 @@
 # Cards that `tools/catalog.sh --releasable --check` lets wait: the generator would write their definition, and there is a
 # stated reason not to. A row is deleted when its card is released. One card per line, tab separated, sorted; merged row by row.
 # card, the reason
-Black Widow, Daring Operative	The generated-source guard still needs to cover the damage followed by life loss. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360544035.
+Black Widow, Daring Operative	It waited for the definitions to become data (its C# form tripped the damage scan) and goes with the next release. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Into the Time Vortex	The live resolver returns no spell body for this sorcery with cascade and rebound. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
 Tendrils of Despair	The bot sacrifice policy does not value making the chosen opponent discard two cards. See https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=361325694.
