@@ -14,6 +14,8 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
     private const string BottomThird = ", and one on the bottom of your library";
     private const string GraveyardSecond = ", one into your graveyard";
     private const string TopSecond = ", one on top of your library";
+    private const string OfLibrary = " of your library. Put ";
+    private const string ToHand = " of them into your hand";
     private const string BottomRest = " and the rest on the bottom of your library";
     private const string ChosenOrder = " in any order";
     private const string RandomOrder = " in a random order";
@@ -37,14 +39,27 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
             EffectDef.LookDestination.Hand, Top, Bottom)),
         Start + "three" + Hand + BottomThenExile => new EffectDef.LookAndDistribute(3, Seq.Of(
             EffectDef.LookDestination.Hand, Bottom, ExileForPlay)),
-        Start + "three" + Hand + BottomRest + ChosenOrder => TakeOne(3, ChosenBottom),
-        Start + "four" + Hand + BottomRest + ChosenOrder => TakeOne(4, ChosenBottom),
-        Start + "four" + Hand + BottomRest + RandomOrder => TakeOne(4, RandomBottom),
-        _ => null,
+        var phrase => ReadBottomRest(phrase),
     };
 
-    private static EffectDef.LookAndDistribute TakeOne(int count, EffectDef.LookRemainder remainder) =>
-        new(count, Seq.Of(EffectDef.LookDestination.Hand)) { Remainder = remainder };
+    private static EffectDef.LookAndDistribute? ReadBottomRest(string phrase)
+    {
+        var rest = phrase.AsSpan(Start.Length);
+        var split = rest.IndexOf(OfLibrary, StringComparison.Ordinal);
+        if (split < 0 || CardCount.Read(rest[..split], extended: true) is not { } count) return null;
+        rest = rest[(split + OfLibrary.Length)..];
+        var hand = rest.IndexOf(ToHand, StringComparison.Ordinal);
+        if (hand < 0) return null;
+        var picks = rest[..hand] is "one" ? 1 : CardCount.Read(string.Concat(rest[..hand], " cards"), extended: true);
+        if (picks is not { } take || take >= count) return null;
+        var suffix = rest[(hand + ToHand.Length)..];
+        var remainder = suffix is BottomRest + ChosenOrder ? ChosenBottom
+            : suffix is BottomRest + RandomOrder ? RandomBottom : Stay;
+        return remainder == Stay ? null : new(count, new Seq<EffectDef.LookDestination>(Enumerable.Repeat(HandDestination, take)))
+            { Remainder = remainder };
+    }
+
+    private const EffectDef.LookDestination HandDestination = EffectDef.LookDestination.Hand;
 
     internal override bool Accepts(SpellDef spell) =>
         spell is { Targets.Count: 0, Effect: EffectDef.LookAndDistribute distribution } && WordsFor(distribution) is not null;
@@ -63,9 +78,12 @@ internal sealed class LookAndDistributeSpellRow : SpellInstructionRow
                 Start + "three" + Hand + TopSecond + BottomThird,
             (3, [EffectDef.LookDestination.Hand, Bottom, ExileForPlay], Stay) =>
                 Start + "three" + Hand + BottomThenExile,
-            (3, [EffectDef.LookDestination.Hand], ChosenBottom) => Start + "three" + Hand + BottomRest + ChosenOrder,
-            (4, [EffectDef.LookDestination.Hand], ChosenBottom) => Start + "four" + Hand + BottomRest + ChosenOrder,
-            (4, [EffectDef.LookDestination.Hand], RandomBottom) => Start + "four" + Hand + BottomRest + RandomOrder,
+            var (count, destinations, order) when (order is ChosenBottom or RandomBottom)
+                && destinations.Count > 0 && destinations.Count < count && destinations.All(pick => pick == HandDestination)
+                && CardCount.Words(count, extended: true) is { } looked
+                && CardCount.Words(destinations.Count, extended: true) is { } kept
+                => Start + looked + OfLibrary + (destinations.Count == 1 ? "one" : kept[..^" cards".Length])
+                    + ToHand + BottomRest + (order == ChosenBottom ? ChosenOrder : RandomOrder),
             _ => null,
         };
 }

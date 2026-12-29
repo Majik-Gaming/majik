@@ -51,8 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   creature. Ward is currently a marker keyword across the engine (the
 ///   <see cref="Majik.Core.Keywords.WardEffect"/> trigger primitive exists
 ///   as a stand-alone check but is not yet wired into the spell-resolution
-///   path — same treatment as <see cref="KappaCannoneerFactory"/> and the
-///   rest of the ward cards), so the boots project the same {1} marker the
+///   path), so the boots project the same {1} marker the
 ///   resolution-path consultation will read once that wiring lands.
 /// - <b>Equip {1}</b> — activated ability (CR 702.6) via the shared
 ///   <see cref="EquipActivatedAbility"/> primitive, threading the

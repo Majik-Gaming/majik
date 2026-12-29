@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charging Binox	hash	ffa31cf2b2020353	
+Charging Binox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G} Creature — Beast 7/5
+Charging Binox	1	family:convoke(assist)	Assist
+Charging Binox	2	family:combat-keyword(trample)	Trample

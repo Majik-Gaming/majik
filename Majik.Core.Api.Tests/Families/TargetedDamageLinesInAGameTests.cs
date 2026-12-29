@@ -60,6 +60,7 @@ public sealed class TargetedDamageLinesInAGameTests
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null
                 || OwnSpellCostInAGameTests.PlaysCost(card, sibling)
+                || FamilyRegistry.Reader<ConvokeKeywordFamily>().Read(card, sibling) is not null
                 || FamilyRegistry.Reader<PrintedSacrificeCostFamily>().Read(card, sibling) is not null));
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
@@ -130,7 +131,7 @@ public sealed class TargetedDamageLinesInAGameTests
     /// <summary>Every other recipient, and an announced X.</summary>
     public static TheoryData<string> OtherRecipients() => new(new[]
     {
-        "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Rending Volley", "Roast",
+        "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Magmatic Sinkhole", "Pierce the Sky", "Rending Volley", "Roast",
         "Sarkhan's Catharsis", "Scorching Missile", "Sear",
         "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Unholy Heat", "Volcanic Geyser",
     }.Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage)));

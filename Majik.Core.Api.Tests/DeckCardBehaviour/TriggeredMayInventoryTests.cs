@@ -350,6 +350,9 @@ public sealed class TriggeredMayInventoryTests
             t.PlaceBuilt(t.Alice, TokenFactory.CreateFood(t.Alice));
         if (oracle?.Contains("you may sacrifice a Blood token.", StringComparison.Ordinal) == true)
             t.PlaceBuilt(t.Alice, TokenFactory.CreateBlood(t.Alice));
+        if (EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
+            "return target tapped creature ", StringComparison.Ordinal) == true)
+            ((Permanent)t.In(t.Bob, ZoneType.Battlefield, "Ornithopter")).Tap();
         var commander = drive == Drive.OwnedCommanderOnEntry ? t.Alice.Zones.Command.GetCards().Single() : null;
         var card = t.In(t.Alice, sourceZone, name);
         var bears = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Grizzly Bears");

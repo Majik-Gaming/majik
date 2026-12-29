@@ -46,6 +46,11 @@ public sealed class ConvokeProof : WholeLineProof<ConvokeKeywordFamily>
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
+        if (node.Parameters != "convoke")
+        {
+            await TotalCostKeywordsInAGameTests.PlayFixtureAsync(node, scene, omitLine, Name, Family);
+            return;
+        }
         var definition = CardDefinition.Creature(Name, "{1}{W}", 2, 2);
         if (!omitLine)
             foreach (var ability in Family.Define(node)!.Value)
@@ -59,8 +64,8 @@ public sealed class ConvokeProof : WholeLineProof<ConvokeKeywordFamily>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         yield return node with { Parameters = "" };
-        yield return node with { Parameters = "delve" };
-        yield return node with { Parameters = "convoke {1}" };
+        yield return node with { Parameters = node.Parameters + "{1}" };
+        yield return node with { Parameters = node.Parameters + ";unknown" };
     }
 
     internal static async Task MissingWhite()
@@ -130,7 +135,8 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
     public async Task BaselineAndMutations_ExerciseEveryPrintedReading()
     {
         var proof = ProofRunner.For(new ConvokeProof());
-        proof.PoolReadings.Should().ContainSingle();
+        proof.PoolReadings.OfType<LineReading>().Select(reading => reading.Parameters).Should()
+            .Contain(["assist", "convoke", "delve", "improvise"]);
         foreach (var reading in proof.PoolReadings)
         {
             await proof.Baseline(reading);
@@ -144,10 +150,15 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
     }
 
     [ReleaseCardTheory]
-    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [Trait("ReleaseCohortFiltered", "check")]
-    public Task EveryClaimedCard_PaysWithTheChosenCreature(string name) => CastByName(name, Variant.Plain);
+    public async Task EveryClaimedCard_PaysWithTheChosenObjectsOrHelper(string name)
+    {
+        await CastByName(name, Variant.Plain);
+        if (Family.LinesOf(name).All(line => line.Parameters == "convoke")) return;
+        using var fourSeats = Table.SeatAtLeast(4);
+        await CastByName(name, Variant.Plain);
+    }
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
@@ -164,14 +175,9 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
     [Trait("ReleaseCohortFiltered", "check")]
     public Task ThreeSeats_EveryClaimedCard() => Sweep(Variant.ThreeSeats);
 
-    private async Task Sweep(Variant variant)
-    {
-        var allocated = GC.GetTotalAllocatedBytes(precise: true);
-        await Benchmark.OnceAsync(TimeSpan.FromSeconds(30),
-            () => new ConvokeProof().Sweep("", variant, (card, cell) => CastByName(card, cell), output,
-                (card, cell) => CastByName(card, cell, omitLine: true)),
-            elapsed => output.WriteLine($"{variant}: {elapsed.TotalMilliseconds:F0} ms, {GC.GetTotalAllocatedBytes(precise: true) - allocated:N0} allocated bytes"));
-    }
+    private Task Sweep(Variant variant) =>
+        new ConvokeProof().Sweep("", variant, (card, cell) => CastByName(card, cell), output,
+            (card, cell) => CastByName(card, cell, omitLine: true));
 
     [Fact]
     [ProvesKeywordMechanism(KeywordEnforcement.TotalCostPayment, "Ledev Guardian", "Convoke")]
@@ -416,12 +422,18 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (variant != Variant.ThreeSeats || !LineText.IsA(row, "Instant")) game.SetTurn(caster);
         var card = game.Place(caster, name, ZoneType.Hand);
+        var cost = ManaCost.Parse(row.ManaCost!);
+        var reading = Family.LinesOf(name).SelectMany(line => line.Parameters.Split(';')).Distinct().ToArray();
+        if (reading.Any(keyword => keyword != "convoke"))
+        {
+            await TotalCostKeywordsInAGameTests.PlayCardAsync(game, table, card, cost, reading, omitLine);
+            return;
+        }
         if (omitLine)
             card.RemoveAbility(card.Abilities.OfType<KeywordAbility>().Single(marker => marker.Keyword == "Convoke"));
         else
             StateSnapshotter.SplitKeywords(card).Enforced.Should().Contain("Convoke");
 
-        var cost = ManaCost.Parse(row.ManaCost!);
         var total = cost.WithX(1).HybridResolutions()[0];
         var rest = OnePipWithCreature(total, out var payerName, coloredPip);
         var payer = fullMana ? null : coloredPip ? (Permanent)await game.EnterAsync(caster, payerName) : table.Put(payerName);

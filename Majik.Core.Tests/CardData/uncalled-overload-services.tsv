@@ -292,7 +292,6 @@ Inti, Seneschal of the Sun	ContinuousEffectsService	Factory:owner/name/args	-	-
 Inti, Seneschal of the Sun	TriggerManager	Factory:owner/name/args	-	-
 Iridescent Vinelasher	TriggerManager	Factory:owner/name/args	-	-
 Isochron Scepter	TriggerManager	Factory:owner/name/args	AzoriusControl	-
-Kappa Cannoneer	TriggerManager	Factory:owner/name/args	Affinity	-
 Karn, Legacy Reforged	TriggerManager	Factory:owner/name/args	-	-
 Karn, Scion of Urza	ContinuousEffectsService	Factory:owner/name/args	-	-
 Karn, Scion of Urza	ZoneService	Factory:owner/name/args	-	-

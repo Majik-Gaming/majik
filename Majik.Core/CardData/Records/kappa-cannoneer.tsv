@@ -1,6 +1,6 @@
 card	line	proved by	text
 Kappa Cannoneer	hash	ecaf785389ab7a58	
 Kappa Cannoneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Artifact Creature — Turtle Warrior 4/4
-Kappa Cannoneer	1	CostsPaidWithCardsInAGameTests.KappaCannoneer_Improvise_TapsTheArtifactsThePlayerChose	Improvise
-Kappa Cannoneer	2	CostsPaidWithCardsInAGameTests.KappaCannoneer_Ward4_CountersTheSpellThatIsNotPaidFor	Ward {4}
+Kappa Cannoneer	1	CostsPaidWithCardsInAGameTests.KappaCannoneer_Improvise_TapsTheArtifactsThePlayerChose, family:convoke(improvise)	Improvise
+Kappa Cannoneer	2	CostsPaidWithCardsInAGameTests.KappaCannoneer_Ward4_CountersTheSpellThatIsNotPaidFor, family:printed-mana-ward(Ward {4})	Ward {4}
 Kappa Cannoneer	3	family:triggered(watched-event;Whenever ~ or another artifact you control enters^ put a +1/+1 counter on ~. It can't be blocked this turn.)	Whenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn.

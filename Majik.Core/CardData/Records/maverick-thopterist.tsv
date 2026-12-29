@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maverick Thopterist	hash	b7e1c3ca3d4c0278	
+Maverick Thopterist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Human Artificer 2/2
+Maverick Thopterist	1	family:convoke(improvise)	Improvise
+Maverick Thopterist	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 colorless Thopter artifact creature tokens with flying.)	When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.
