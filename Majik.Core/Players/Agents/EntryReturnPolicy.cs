@@ -17,7 +17,8 @@ namespace Majik.Core.Players.Agents;
 /// The bots' one rule for a permanent whose own entry returns a permanent, to hand or from exile, or takes life, as it is
 /// cast and as it is exiled and returned. Damage it must deal (CR 603.6a) is held while it could only hit the bot's own side,
 /// or would take the bot's last life (CR 704.5a), and so is a permanent that takes it at its next step. Cast, for an entry that must return a permanent to hand (CR 400.3): with
-/// nothing else to take, it takes itself and is cast again for nothing, so it is held. One that targets any player's permanent
+/// nothing else to take, it takes itself and is cast again for nothing, so it is held. So is one that is sacrificed unless the
+/// bot sacrifices something it lacks or would rather keep (CR 118.12a). One that targets any player's permanent
 /// (CR 115.1) is held too while it could only take the bot's own, as <see cref="TargetedRemovalActivationPolicy"/> holds an
 /// activation. Not a rule of the game: the cast stays legal (CR 601.2), only the bot does not propose it.
 /// </summary>
@@ -106,6 +107,7 @@ public static class EntryReturnPolicy
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;
+            if (LosesItselfToItsPrice(frame.Effect, card, self)) return false;
             if (frame.Effect.MustDamage(frame.Targets) is { } aimed && HitsOnlyItsOwn(aimed, card, self, players)) return false;
             if (frame.Effect.MustReturn(frame.Targets) is not var (filter, needed)) continue;
             if (self.Game?.Services.Effects is not { } effects) continue;
@@ -123,6 +125,13 @@ public static class EntryReturnPolicy
         }
         return true;
     }
+
+    // "When this creature enters, sacrifice it unless you sacrifice a Forest" (CR 118.12a): with nothing it can give up, or
+    // only what is worth more, the bot would answer no and lose the card for nothing.
+    private static bool LosesItselfToItsPrice(EffectDef effect, ICard card, Player self) =>
+        effect is EffectDef.MayPay { Who: null, Price: CostDef.Sacrifice price, Otherwise: EffectDef.SacrificeSource }
+        && card is Permanent entrant && !SacrificeTradePolicy.KeepsPermanent(self, entrant,
+            (Costs.SacrificeFilteredCost)price.Bind(new CostContext(card, self) { Resolving = true }));
 
     // "At the beginning of your end step, you lose 3 life" (CR 603.2b, 704.5a): its next firing would lose the game.
     private static bool TakesTheLastLifeEachTurn(IAbility ability, ICard card, Player self) =>
