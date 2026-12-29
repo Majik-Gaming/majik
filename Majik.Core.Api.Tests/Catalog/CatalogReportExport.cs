@@ -27,6 +27,8 @@ public sealed class CatalogReportExport
             ("nodes.tsv", AbilityCatalog.FormatNodes(result)),
             ("next.tsv", AbilityCatalog.FormatNext(result)),
             ("pairs.tsv", AbilityCatalog.FormatPairs(result)),
+            ("parts.tsv", CatalogWorkReports.Parts(result)),
+            ("needs.tsv", CatalogWorkReports.Needs(result.Refused)),
             ("summary.tsv", AbilityCatalog.FormatSummary(result)),
             (AbilityCatalog.OwnersFile, result.Owners.Format()),
         })
