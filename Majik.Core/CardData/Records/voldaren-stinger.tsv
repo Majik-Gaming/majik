@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voldaren Stinger	hash	57ac416e4047d9e4	
+Voldaren Stinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Vampire Warrior 1/1
+Voldaren Stinger	1	family:conditional-self-static(last;;first strike;it's attacking;)	This creature has first strike as long as it's attacking.
+Voldaren Stinger	2	family:pump-until-end-of-turn(fixed-self-power;2;0;{2}{R})	{2}{R}: This creature gets +2/+0 until end of turn.

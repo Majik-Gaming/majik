@@ -1,19 +1,11 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
-using Majik.Core.Services;
-using Majik.Core.StateMachine;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -38,20 +30,13 @@ namespace Majik.Core.Tests.CardData;
 ///     * non-instant/sorcery cards (creatures, lands) do NOT count.
 ///   - Damage hits only a creature target (resolution-time legality).
 /// </summary>
-public class FieryImpulseTests
+public sealed class FieryImpulseTests : IDisposable
 {
-    private IEventBus _bus => _game.Services.EventBus;
-    private Majik.Core.Stack.Stack _stack => _game.Services.Stack;
-    private readonly SpellCastFlow _flow;
-    private ZoneService _zones => _game.Services.Zones;
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
 
-    public FieryImpulseTests()
-    {
-        _flow = new SpellCastFlow(_stack, _zones, _bus);
-    }
+    public void Dispose() => _game.Dispose();
 
     // -----------------------------------------------------------------------
     // Card identity / dispatch
@@ -164,22 +149,6 @@ public class FieryImpulseTests
     }
 
     // -----------------------------------------------------------------------
-    // Spell-mastery helper (programmatic)
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void IsSpellMasteryActive_CountsInstantsAndSorceriesInControllerGraveyard()
-    {
-        FieryImpulseFactory.IsSpellMasteryActive(_alice).Should().BeFalse("empty graveyard");
-
-        AddToGraveyard(_alice, new Instant("Lightning Bolt", "{R}"));
-        FieryImpulseFactory.IsSpellMasteryActive(_alice).Should().BeFalse("one is below threshold");
-
-        AddToGraveyard(_alice, new Sorcery("Lava Spike", "{R}"));
-        FieryImpulseFactory.IsSpellMasteryActive(_alice).Should().BeTrue("two reaches threshold");
-    }
-
-    // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
 
@@ -198,31 +167,11 @@ public class FieryImpulseTests
         _game.Place(owner, card, ZoneType.Graveyard);
     }
 
-    /// <summary>
-    /// Cast Fiery Impulse from Alice's hand at <paramref name="target"/> and
-    /// resolve the resulting stack object. Mirrors the UnholyHeatTests /
-    /// GalvanicDischargeTests cast harness — direct cast/resolve, no priority
-    /// loop.
-    /// </summary>
     private async Task CastAndResolveTargeting(object target)
     {
-        var fi = (Instant)_game.Game.CreateCard(_alice, "Fiery Impulse");
-        _game.Place(_alice, fi, ZoneType.Hand);
-
-        var agent = new ScriptedAgent();
-        agent.QueueTargets(new object[] { target });
-        agent.QueueMana(PaymentAnswer.Proposed);
-
-        var ctx = new GameContext(_alice, new[] { _alice, _bob },
-            _alice, 1, StepStateType.PreCombatMain, _stack);
-
-        var spell = await _flow.CastAsync(
-            _alice, fi,
-            FieryImpulseFactory.BuildSpellDefinition(_alice, t => t),
-            agent, ctx);
-
-        fi.Zone.Should().Be(ZoneType.Stack);
-
-        spell.Resolve();
+        var card = _game.Place(_alice, "Fiery Impulse", ZoneType.Hand);
+        _game.AddMana(_alice, "R");
+        (await _game.CastAsync(_alice, card, target)).Should().BeTrue();
+        await _game.ResolveAsync();
     }
 }

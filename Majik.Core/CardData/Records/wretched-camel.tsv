@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wretched Camel	hash	67c02be5d8bc32d4	
+Wretched Camel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Camel 2/1
+Wretched Camel	1	family:triggered(watched-event;When ~ dies^ if you control a Desert or there is a Desert card in your graveyard^ target player discards a card.)	When this creature dies, if you control a Desert or there is a Desert card in your graveyard, target player discards a card.

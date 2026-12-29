@@ -178,8 +178,8 @@ public static class DiscardChoice
             }
         }
 
-        // CR 101.4a: finish one player's hidden choices before the next player starts.
-        // Keep the card prompt and the departure handling in the shared decision path.
+        // CR 101.4: a player makes all of their choices before the next player in turn order starts.
+        // They stay hidden (CR 101.4a) and nothing leaves a hand until every player has chosen.
         var gameView = rc.Game;
         foreach (var player in ApnapOrdering.By(discarding, static seat => seat,
                      gameView?.AllPlayers ?? discarding, gameView?.ActivePlayer))

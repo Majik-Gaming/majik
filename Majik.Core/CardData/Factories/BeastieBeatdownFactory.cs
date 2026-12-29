@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 /// "Delirium — If there are four or more card types among cards in your
 /// graveyard, put two +1/+1 counters on the creature you control." Evaluated at
 /// RESOLUTION against the CONTROLLER's graveyard via
-/// <see cref="UnholyHeatFactory.IsDeliriumActive"/> (which counts distinct
+/// <see cref="Majik.Core.Rules.CardTypeCount.HasDelirium"/> (which counts distinct
 /// <see cref="Cards.Types.CardType"/> values, reused by Tarmogoyf / Unholy Heat
 /// / Shifting Woodland). When active, two <see cref="CounterType.PlusOnePlusOne"/>
 /// counters are placed on the controlled creature via
@@ -167,7 +167,7 @@ public static class BeastieBeatdownFactory
         // and that creature; CR 109.5 / 113.7a). Place two +1/+1 counters FIRST
         // so the boosted power is what deals damage.
         var controller = mine.Controller;
-        if (controller != null && UnholyHeatFactory.IsDeliriumActive(controller))
+        if (controller != null && Majik.Core.Rules.CardTypeCount.HasDelirium(controller))
         {
             // CR 122.1 — put two +1/+1 counters on the creature you control.
             CountersService.Add(mine, CounterType.PlusOnePlusOne, DeliriumCounters);

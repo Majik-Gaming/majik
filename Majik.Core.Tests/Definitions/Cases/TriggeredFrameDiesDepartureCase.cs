@@ -30,6 +30,7 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Symbiote Spawn", DepartureFirings.Dies),
         new("Triplicate Titan", DepartureFirings.Dies),
         new("Vengeant Vampire", DepartureFirings.Dies),
+        new("Wretched Camel", DepartureFirings.Dies, GraveyardCard: "Sunscorched Desert"), // CR 603.4: true as each dies.
         new("Wurmcoil Larva", DepartureFirings.Dies),
     ];
 }

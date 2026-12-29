@@ -25,7 +25,7 @@ namespace Majik.Core.CardText.Families;
 public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
 {
     // A final quote has its own full stop (CR 111.3). The instruction reader owns its contents and punctuation.
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^\r\n—]+)(?:\.|(?<=[""']))$")]
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?(?: [0-9]+)?) — )?(?<body>(?:When|Whenever|At) [^\r\n—]+)(?:\.|(?<=[""']))$")]
     private static partial Regex Printed();
 
     // CR 107.3m and 608.2h: the effect must define X.
@@ -139,11 +139,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         return found;
     }
 
-    // CR 603.4, 603.10: the condition of a trigger about the source's own leaving is asked of the board before the move, which
-    // counts the leaving permanent as it stands; the source's own state is read from the live card. Neither is the read of the
-    // rules, so each leaves the line unread until the last known information of the source is asked.
+    // CR 603.4, 603.10a: departure matching reads the board before the move. On resolution only a player
+    // condition can be rechecked here, since the earlier source is no longer on the battlefield.
     private static bool CanAsk(TriggerDef trigger, ConditionDef condition) =>
-        !condition.AsksTheSource && trigger is not (TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf);
+        !condition.AsksTheSource && (trigger is not (TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf)
+            || TriggerProduct.ConditionOf(condition) is { LooksBack: true });
 
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadEffect(Phrase phrase, string head, string effect,
         string? word, ConditionDef? condition)

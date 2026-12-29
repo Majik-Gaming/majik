@@ -594,8 +594,6 @@ Spellstutter Sprite	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Sphere of the Suns	TriggerManager	Factory:owner/name/args	-	-
 Spike Feeder	ReplacementBus	Factory:owner/name/args	-	-
 Spinewoods Paladin	TriggerManager	Factory:owner/name/args	-	-
-Spiteful Prankster	ContinuousEffectsService	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
-Spiteful Prankster	TriggerManager	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
 Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-

@@ -7,6 +7,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -39,6 +40,8 @@ internal enum GrantMutation
 public sealed partial class ContinuousEffectsService
 {
     private readonly List<ContinuousEffect> _effects = new();
+    private int _staticCombatCharacteristics;
+    internal bool HasStaticCombatCharacteristics => _staticCombatCharacteristics != 0;
     private readonly List<ContinuousEffect> _grantEffects = new();
     private List<ContinuousEffect>? _sacrificeRestrictions;
     private List<DefinedStaticEffect>? _staticGoads;
@@ -862,6 +865,7 @@ public sealed partial class ContinuousEffectsService
             (_controlDurations ??= []).Add(controlDuration);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
+        if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics++;
         if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
         NoteStaticGoad(effect);
         NoteBlockRule(effect);
@@ -927,6 +931,7 @@ public sealed partial class ContinuousEffectsService
         if (_effects.Remove(effect))
         {
             ForgetOrderedTypes(effect);
+            if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics--;
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(effect)) _unleashGrants--;
             if (RiotReplacement.Grants(effect)) _riotGrants--;
@@ -1803,6 +1808,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
+        if (StaticCombatPolicy.ReadsDeclaration(effect)) _staticCombatCharacteristics++;
         if (effect is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
             (_controlDurations ??= []).Add(controlDuration);
         if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
@@ -1844,6 +1850,7 @@ public sealed partial class ContinuousEffectsService
             if (!ended(e)) return false;
             dropped.Add(e);
             ForgetOrderedTypes(e);
+            if (StaticCombatPolicy.ReadsDeclaration(e)) _staticCombatCharacteristics--;
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(e)) _unleashGrants--;
             if (RiotReplacement.Grants(e)) _riotGrants--;

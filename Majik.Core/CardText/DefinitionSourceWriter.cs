@@ -62,6 +62,7 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
             ObjectFilter.IsAttachedToTheSource => "ObjectFilter.AttachedToSource",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
+            ObjectFilter.InAnotherTurn => "new ObjectFilter.InAnotherTurn()",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValue{(m.AtLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
                 + $"({DefinitionLiterals.Number(m.Value)})",
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
@@ -107,6 +108,9 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),
+            ConditionDef.Joined joined when Condition(joined.Left) is { } left && Condition(joined.Right) is { } right =>
+                $"new ConditionDef.Joined({left}, {right}, Either: {(joined.Either ? "true" : "false")}"
+                + (joined.SharedPredicate ? ", SharedPredicate: true)" : ")"),
             ConditionDef.YourTurn => "new ConditionDef.YourTurn()",
             ConditionDef.CountAtLeast bound when bound.Count.SourceIn(this) is { } quantity =>
                 $"new ConditionDef.CountAtLeast({quantity}, {DefinitionLiterals.Number(bound.Minimum)})",

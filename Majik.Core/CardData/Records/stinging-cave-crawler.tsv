@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stinging Cave Crawler	hash	e0b9716721bb8127	
+Stinging Cave Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Insect Horror 1/3
+Stinging Cave Crawler	1	family:combat-keyword(deathtouch)	Deathtouch
+Stinging Cave Crawler	2	family:triggered(watched-event;Descend 4 — Whenever ~ attacks^ if there are four or more permanent cards in your graveyard^ you draw a card and you lose 1 life.)	Descend 4 — Whenever this creature attacks, if there are four or more permanent cards in your graveyard, you draw a card and you lose 1 life.

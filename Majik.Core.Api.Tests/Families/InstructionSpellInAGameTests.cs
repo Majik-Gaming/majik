@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Xunit;
 
@@ -27,6 +28,10 @@ public sealed class InstructionSpellInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(Plays);
 
     private static readonly BorrowCreatureSpellRow BorrowCreature = new();
+
+    internal static bool ReplacesFirstParagraph(CardEntity card, PrintedLine sibling) =>
+        Family.Read(card, sibling) is { } read && InstructionSpellFamily.PartitionOf(read) == ConditionedSpellRow.Name
+        && Family.DefineSpell(read)?.Effect is EffectDef.InsteadIf;
 
     public static bool Plays(CardEntity card, PrintedLine line)
     {

@@ -67,6 +67,14 @@ public sealed partial class MillInstructionInAGameTests
         Assert.Null(new TriggeredLineFamily().Read(fixture, text));
     }
 
+    [Fact]
+    public void AQuotedTokenAttackNeedsItsOwnCreationProof()
+    {
+        const string text = "Whenever this token attacks, you may mill a card.";
+        var fixture = new CardEntity { Name = "Minion", TypeLine = "Token Creature — Minion", OracleText = text };
+        Assert.Null(new TriggeredLineFamily().Read(fixture, text));
+    }
+
     private static (Card First, Card Second) StockVictim(TestGame game, Player player) =>
         (game.Place(player, "Forest", ZoneType.Library), game.Place(player, "Island", ZoneType.Library));
 }

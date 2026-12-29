@@ -12,6 +12,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -93,9 +94,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         ["Divination", "Opt", "Lava Spike", "Ornithopter", "Phyrexian Arena", "White Knight", "Cateran Brute",
          "Tombstone, Career Criminal"];
 
-    internal static string[] GraveyardFor(string name, string[] shared) =>
-        ReturnsFromGraveyard.IsMatch(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "")
-            ? [.. shared, .. ToReturn] : shared;
+    internal static string[] GraveyardFor(string name, string[] shared)
+    {
+        var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+        if (ReturnsFromGraveyard.IsMatch(text)) shared = [.. shared, .. ToReturn];
+        // CR 603.4: make the Desert arm true before the card enters.
+        return text.Contains("there is a Desert card in your graveyard", StringComparison.Ordinal)
+            ? [.. shared, "Sunscorched Desert"] : shared;
+    }
 
     private static readonly Regex ReturnsFromGraveyard = new(
         @"(?:return|put)[^.\n]*\btarget\b[^.\n]*\bfrom your graveyard\b", RegexOptions.IgnoreCase);
@@ -107,7 +113,7 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
-    private static readonly Regex EntryTapsHost = new(EntersSelf + @", tap enchanted creature\.", EntersSelf.Options);
+    private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted creature\.", EntersSelf.Options);
     private static readonly Regex EntryDestroysFlier = new(EntersSelf + @", destroy target creature with flying\.", EntersSelf.Options);
 
     public static IEnumerable<string> Candidates()
@@ -252,6 +258,9 @@ public sealed class EntersTriggerLookBackInventoryTests
             new Seat(Hand: Hand, Battlefield: oppositeBoard,
                 Graveyard: Graveyard, Library: Library));
         t.KeepOpeningHands = witness is not null;
+        // CR 701.25a: make a plain enters surveil visible in the snapshot used for comparison.
+        t.SurveilToGraveyard = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.Any(ability => ability is
+            TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.LibraryLook { Operation: LibraryOperation.Surveil } }) == true;
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);

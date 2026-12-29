@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unholy Hunger	hash	58b20b04aa9bdf95	
+Unholy Hunger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Instant
+Unholy Hunger	1	family:destroy-target(creature)	Destroy target creature.
+Unholy Hunger	2	family:spell-instruction(conditioned;spell mastery — If there are two or more instant and/or sorcery cards in your graveyard%2C you gain 2 life)	Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, you gain 2 life.

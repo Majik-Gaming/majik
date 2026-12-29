@@ -19,6 +19,9 @@ internal sealed class MillInstructionRow : TriggerInstructionRow
         && OrderedSteps.Independent(effect);
     internal override bool MayBeOptional(EffectDef effect) => effect is EffectDef.Mill
         { Who: Drawers.You or Drawers.Target or Drawers.TriggeringPlayer, ExplicitYou: false };
+    // A token's quoted ability has its own creation and binding proof (CR 111.3, 201.5).
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        trigger is not TriggerDef.AttacksSelf { PrintedReference: "this token" };
     internal override string OptionalWords(string words) => MillEffectFamily.Players.Optional(words);
     internal override int? TargetSlot(EffectDef effect) => (effect as EffectDef.Mill)?.Who is Drawers.Target target
         ? target.Slot : null;

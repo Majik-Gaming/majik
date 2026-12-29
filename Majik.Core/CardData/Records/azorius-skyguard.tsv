@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azorius Skyguard	hash	030cb09110829e0f	
+Azorius Skyguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{U} Creature — Human Knight 3/3
+Azorius Skyguard	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Azorius Skyguard	2	family:static-bonus(of creatures_your_opponents_control -1/-0)	Creatures your opponents control get -1/-0.

@@ -420,7 +420,7 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             (!scope.View.Board.IsManaProjection || Condition.Measure.CanProjectMana(scope.View.Board))
-            && Condition.Matches(Condition.Measure.Evaluate(scope, obj.Ref));
+            && Condition.Meets(scope, obj.Ref);
 
         [DefinitionDerived("The constructor captures the graveyard measure's characteristic reads.")]
         internal override CharacteristicSet Reads { get; } = Condition?.Measure.Reads ?? CharacteristicSet.None;
@@ -750,6 +750,14 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             scope.View.Board.ActivePlayer is { } active && active == scope.You;
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record InAnotherTurn : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.ActivePlayer is { } active && active != scope.You;
 
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }

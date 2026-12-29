@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ainok Artillerist	hash	6e25c709c45ed73d	
+Ainok Artillerist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dog Archer 4/1
+Ainok Artillerist	1	family:conditional-self-static(last;;reach;it has a +1/+1 counter on it;)	This creature has reach as long as it has a +1/+1 counter on it.

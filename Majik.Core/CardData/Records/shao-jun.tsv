@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shao Jun	hash	54049da59f43b7ed	
+Shao Jun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Human Assassin 3/3
+Shao Jun	1	family:conditional-self-static(during;;flying|first strike;during your turn;)	Leap Strike — During your turn, Shao Jun has flying and first strike.
+Shao Jun	2	family:simple-activation(opponent-damage;Rope Dart — Tap two untapped artifacts you control: Shao Jun deals 1 damage to each opponent.)	Rope Dart — Tap two untapped artifacts you control: Shao Jun deals 1 damage to each opponent.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Castle Raptors	hash	a7fbe9b674f449e0	
+Castle Raptors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Soldier 3/3
+Castle Raptors	1	family:combat-keyword(flying)	Flying
+Castle Raptors	2	family:conditional-self-static(first;+0/+2;;this creature is untapped;)	As long as this creature is untapped, it gets +0/+2.
