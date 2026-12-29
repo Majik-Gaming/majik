@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faerie Formation	hash	4d11ee766f4e785b	
+Faerie Formation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Faerie 5/4
+Faerie Formation	1	family:combat-keyword(flying)	Flying
+Faerie Formation	2	family:joined-activation(;{3}{U}: Create a 1/1 blue Faerie creature token with flying. Draw a card.)	{3}{U}: Create a 1/1 blue Faerie creature token with flying. Draw a card.

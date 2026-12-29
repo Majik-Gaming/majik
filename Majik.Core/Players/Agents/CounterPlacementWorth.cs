@@ -41,6 +41,9 @@ internal static class CounterPlacementWorth
         return Side(permanent, player) * count * body;
     }
 
+    internal static int Project(Permanent permanent, Player player, EffectDef.PutCounters placement) =>
+        CanPut(permanent, player, placement) ? ValueOfPlacement(permanent, player, placement.Count) : 0;
+
     private static int Side(Permanent permanent, Player player) =>
         permanent.Controller is { } current && current.Id != player.Id
             && player.Game?.AreOpponents(player.Id, current.Id) != false ? -1 : 1;

@@ -7,6 +7,9 @@ namespace Majik.Core.CardText.Families;
 internal sealed class CreatureTokensRow : TriggerInstructionRow
 {
     internal override string Id => "creature-tokens";
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
+        { Count: QuantityDef.Fixed { Value: > 0 }, Abilities: [] or [QuotedAbilityDef] };
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreateCreatureTokens { EachPlayer: false };
 

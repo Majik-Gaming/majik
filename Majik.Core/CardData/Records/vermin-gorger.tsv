@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vermin Gorger	hash	e836822dde561d09	
+Vermin Gorger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire 2/2
+Vermin Gorger	1	family:joined-activation(;{T}%2C Sacrifice another creature: Each opponent loses 2 life and you gain 2 life.)	{T}, Sacrifice another creature: Each opponent loses 2 life and you gain 2 life.

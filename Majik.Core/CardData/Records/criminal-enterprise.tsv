@@ -1,0 +1,5 @@
+card	line	proved by	text
+Criminal Enterprise	hash	35743da1b5b77185	
+Criminal Enterprise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Criminal Enterprise	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/1 black Villain creature token with menace.)	When this enchantment enters, create a 2/1 black Villain creature token with menace.
+Criminal Enterprise	2	family:triggered(watched-event;Whenever a Villain you control dies^ ~ deals 1 damage to each opponent and you gain 1 life.)	Whenever a Villain you control dies, this enchantment deals 1 damage to each opponent and you gain 1 life.

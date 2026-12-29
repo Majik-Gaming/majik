@@ -1,0 +1,4 @@
+card	line	proved by	text
+Magus of the Bazaar	hash	d17968ed9b044d6e	
+Magus of the Bazaar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 0/1
+Magus of the Bazaar	1	family:joined-activation(;{T}: Draw two cards%2C then discard three cards.)	{T}: Draw two cards, then discard three cards.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Al Bhed Salvagers	hash	6e330022cb584015	
+Al Bhed Salvagers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Artificer Warrior 2/3
+Al Bhed Salvagers	1	family:triggered(watched-event;Whenever ~ or another creature or artifact you control dies^ target opponent loses 1 life and you gain 1 life.)	Whenever this creature or another creature or artifact you control dies, target opponent loses 1 life and you gain 1 life.

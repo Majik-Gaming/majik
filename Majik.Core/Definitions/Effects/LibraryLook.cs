@@ -14,6 +14,8 @@ public abstract partial record EffectDef
     /// player the cards (CR 401.2). The count is fixed as the instruction resolves (CR 608.2h).</summary>
     public sealed record LibraryLook : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
         public LibraryLook(LibraryOperation Operation, QuantityDef Count)

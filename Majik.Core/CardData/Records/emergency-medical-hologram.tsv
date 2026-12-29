@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emergency Medical Hologram	hash	e406288d7a819528	
+Emergency Medical Hologram	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact Creature — Illusion Doctor 0/1
+Emergency Medical Hologram	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on target creature. You gain 1 life.)	When this creature enters, put a +1/+1 counter on target creature. You gain 1 life.
