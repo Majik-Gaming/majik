@@ -1,0 +1,6 @@
+card	line	proved by	text
+Snapping Voidcraw	hash	bc73231f3e29d5e2	
+Snapping Voidcraw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Eldrazi Turtle 1/3
+Snapping Voidcraw	1	family:devoid(devoid)	Devoid
+Snapping Voidcraw	2	family:tap-for-mana(CC)	{T}: Add {C}{C}.
+Snapping Voidcraw	3	family:simple-activation(draw;{3}{C}%2C {T}: Draw a card.)	{3}{C}, {T}: Draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reality Hemorrhage	hash	1e58e0bb310f2850	
+Reality Hemorrhage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Reality Hemorrhage	1	family:devoid(devoid)	Devoid
+Reality Hemorrhage	2	family:damage-to-any-target(2)	Reality Hemorrhage deals 2 damage to any target.

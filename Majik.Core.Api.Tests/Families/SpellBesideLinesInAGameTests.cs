@@ -107,6 +107,8 @@ public sealed partial class SpellBesideLinesInAGameTests
                 await CascadeKeywordProofTests.PlayAtSeats(name, seats);
             else if (ReboundKeywordProofTests.ReadsRebound(row, line))
                 await ReboundKeywordProofTests.PlayAtSeats(name, seats);
+            else if (FamilyRegistry.Reader<DevoidFamily>().Read(row, line) is not null)
+                await DevoidInAGameTests.PlayAtSeats(name, seats);
             else if (DemonstrateInAGameTests.ReadsDemonstrate(row, line))
                 await DemonstrateInAGameTests.PlayBothCopies(name, seats);
             else if (Cycling().Match(line.Text) is { Success: true } cycling)

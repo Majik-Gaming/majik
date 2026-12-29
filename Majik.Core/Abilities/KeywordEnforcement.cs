@@ -50,7 +50,7 @@ public static class KeywordEnforcement
         [ReboundReplacement] = "a resolving hand cast is exiled and creates an optional cast at the next upkeep (CR 702.88)",
         [NinjutsuAbility] = "an activated ability of the card in the hand whose cost returns an unblocked attacking creature and which puts the card onto the battlefield tapped and attacking (CR 702.49)",
         [ZoneAbility] = "an activated ability of the card in its owner's hand or graveyard, built from the keyword line and tagged with the keyword and its zone (transmute CR 702.53, reinforce 702.77, unearth 702.84, scavenge 702.97, embalm 702.128, eternalize 702.129; CR 113.6)",
-        [Characteristic] = "a characteristic-defining keyword sets the object's characteristics as it is built, in every zone (changeling CR 702.73, 604.3, 613.3)",
+        [Characteristic] = "a characteristic-defining keyword sets the object's characteristics as it is built, in every zone (changeling CR 702.73, devoid CR 702.114, 604.3, 613.3)",
         [CrewOrSaddleAbility] = "an activated ability whose cost taps creatures with enough total power (crew CR 702.122, saddle 702.171); what \"saddled\" turns on is each card's own line, proven per card",
     };
 
@@ -84,7 +84,7 @@ public static class KeywordEnforcement
         [CrewOrSaddleAbility] = ["Crew", "Saddle"],
         [NinjutsuAbility] = ["Ninjutsu"],
         [ZoneAbility] = ["Transmute", "Reinforce", "Unearth", "Scavenge", "Embalm", "Eternalize"],
-        [Characteristic] = [Cards.Changeling.Keyword],
+        [Characteristic] = [Cards.Changeling.Keyword, CardColors.DevoidKeyword],
     };
 
     private static readonly Dictionary<string, string> RowOf = Rows
@@ -133,6 +133,10 @@ public static class KeywordEnforcement
                 && ActivationZone.Of(zoned) == Majik.Core.Keywords.ZoneKeywords.Family(family)?.Zone,
             CrewOrSaddleAbility => card.Abilities.OfType<ActivatedAbility>()
                 .Any(a => a.Label?.StartsWith(family + " ", StringComparison.OrdinalIgnoreCase) == true),
+            Characteristic when string.Equals(family, CardColors.DevoidKeyword, StringComparison.OrdinalIgnoreCase) =>
+                card is Card devoid && (Definitions.SelectedFaces.CopyOn(devoid) is { } copied
+                    ? copied.Values.Keywords.Contains(CardColors.DevoidKeyword, StringComparer.OrdinalIgnoreCase)
+                    : devoid.IsDevoid && devoid.Abilities.OfType<KeywordAbility>().Any(k => k.Keyword == CardColors.DevoidKeyword)),
             // A copy takes its characteristic from the copied object, even if a later effect removes the types.
             Characteristic => card is Card concrete && Definitions.SelectedFaces.CopyOn(concrete) is { } copy
                 ? copy.Values.Subtypes.IsSupersetOf(Effects.CreatureTypes.AllSubtypes)

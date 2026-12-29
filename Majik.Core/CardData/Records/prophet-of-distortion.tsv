@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prophet of Distortion	hash	dbfe113d0f1f8822	
+Prophet of Distortion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Eldrazi Drone 1/2
+Prophet of Distortion	1	family:devoid(devoid)	Devoid
+Prophet of Distortion	2	family:simple-activation(draw;{3}{C}: Draw a card.)	{3}{C}: Draw a card.
