@@ -181,8 +181,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/BileBlightF
 non-static card lambda	CardData/Factories/BileBlightFactory.cs	2
 non-static card lambda	CardData/Factories/BirgiGodOfStorytellingFactory.cs	7
 non-static card lambda	CardData/Factories/BirthingRitualFactory.cs	2
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/BitingRainFactory.cs	1
-non-static card lambda	CardData/Factories/BitingRainFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/BitterTriumphFactory.cs	1
 non-static card lambda	CardData/Factories/BitterTriumphFactory.cs	2
 non-static card lambda	CardData/Factories/BitterblossomFactory.cs	1
@@ -260,7 +258,6 @@ non-static card lambda	CardData/Factories/BringToLightFactory.cs	2
 non-static card lambda	CardData/Factories/BringerOfTheLastGiftFactory.cs	2
 non-static card lambda	CardData/Factories/BristlebudFarmerFactory.cs	2
 non-static card lambda	CardData/Factories/BristlyBillSpineSowerFactory.cs	2
-non-static card lambda	CardData/Factories/BrokenConcentrationFactory.cs	2
 non-static card lambda	CardData/Factories/BrotherhoodsEndFactory.cs	4
 non-static card lambda	CardData/Factories/BrowbeatFactory.cs	2
 non-static card lambda	CardData/Factories/BrutalCatharFactory.cs	1
@@ -336,8 +333,6 @@ non-static card lambda	CardData/Factories/CharFactory.cs	2
 class test: Creature	CardData/Factories/CharmingPrinceFactory.cs	1
 non-static card lambda	CardData/Factories/CharmingPrinceFactory.cs	3
 non-static card lambda	CardData/Factories/CheckLandCycleFactory.cs	1
-class test: Creature	CardData/Factories/ChillingGraspFactory.cs	1
-non-static card lambda	CardData/Factories/ChillingGraspFactory.cs	2
 non-static card lambda	CardData/Factories/ChordOfCallingFactory.cs	2
 non-static card lambda	CardData/Factories/ChromaticLanternFactory.cs	1
 non-static card lambda	CardData/Factories/ChromaticSphereFactory.cs	2
@@ -441,7 +436,6 @@ non-static card lambda	CardData/Factories/DaringWaveriderFactory.cs	3
 non-static card lambda	CardData/Factories/DarkConfidantFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/DarkRitualFactory.cs	1
 non-static card lambda	CardData/Factories/DarkRitualFactory.cs	1
-non-static card lambda	CardData/Factories/DarkWitheringFactory.cs	2
 non-static card lambda	CardData/Factories/DarksteelForgeFactory.cs	1
 non-static card lambda	CardData/Factories/DarksteelReactorFactory.cs	1
 non-static card lambda	CardData/Factories/DauthiVoidwalkerFactory.cs	2
@@ -946,7 +940,6 @@ non-static card lambda	CardData/Factories/HydroelectricSpecimenFactory.cs	2
 non-static card lambda	CardData/Factories/HydroidKrasisFactory.cs	1
 non-static card lambda	CardData/Factories/IceFactory.cs	2
 non-static card lambda	CardData/Factories/IceFangCoatlFactory.cs	1
-CardDef.Sorcery(string, string)	CardData/Factories/IchorSlickFactory.cs	1
 non-static card lambda	CardData/Factories/IchorclawMyrFactory.cs	1
 non-static card lambda	CardData/Factories/IdyllicGrangeFactory.cs	3
 non-static card lambda	CardData/Factories/IfnirDeadlandsFactory.cs	1
@@ -1973,7 +1966,6 @@ non-static card lambda	CardData/Factories/TenaciousUnderdogFactory.cs	1
 CardDef.Creature(string, string, int, int)	CardData/Factories/TenderWildguideFactory.cs	1
 non-static card lambda	CardData/Factories/TendoIceBridgeFactory.cs	2
 non-static card lambda	CardData/Factories/TendrilsOfAgonyFactory.cs	2
-CardDef.Sorcery(string, string)	CardData/Factories/TerminalAgonyFactory.cs	1
 non-static card lambda	CardData/Factories/TerminusFactory.cs	1
 non-static card lambda	CardData/Factories/TerrarionFactory.cs	3
 CardDef.Instant(string, string)	CardData/Factories/TerrorFactory.cs	1
