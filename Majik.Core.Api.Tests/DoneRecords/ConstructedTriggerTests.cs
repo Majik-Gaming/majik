@@ -688,6 +688,23 @@ public sealed class ConstructedTriggerTests
             .Problems.Should().Contain(problem => problem.Contains("the active zone differs"));
     });
 
+    [Fact]
+    public void EachPrintedCascadeRequiresItsOwnInstalledTrigger() => Visit("Apex Devastator", (row, card, record) =>
+    {
+        var triggers = ConstructedTriggers.Own(card).ToList();
+        triggers.Should().HaveCount(4);
+        Check(row, card, record, triggers: triggers).Problems.Should().BeEmpty();
+
+        triggers.RemoveAt(0);
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Cascade trigger");
+
+        triggers.Add(CascadeHelper.Build(card, card.Owner!));
+        triggers.Add(CascadeHelper.Build(card, card.Owner!));
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("installed twice");
+    });
+
     [Theory]
     [InlineData("value")]
     [InlineData("source")]

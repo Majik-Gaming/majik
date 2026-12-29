@@ -1,9 +1,13 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
 using Majik.Core.Stack;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -25,6 +29,8 @@ public static class ReturnToHandActivationPolicy
         if (frame.Effect is EffectDef.ReturnSelfToOwnersHand)
             return ability.Source is Permanent source && Threatened(ctx, self, source);
         if (frame.Effect is not EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return true;
+        // The sacrifice trade accounts for what leaves and supplies the target that makes the payment worthwhile.
+        if (ReturnsOwnTarget(frame) && ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return true;
         if (ActivationTargetPreview.Single(ability, ctx, self.Game?.Services.Effects) is not { } prompt) return true;
         var candidates = 0;
         var saved = 0;
@@ -37,6 +43,40 @@ public static class ReturnToHandActivationPolicy
         }
         // The bot's own only: every one it could be made to choose is about to be lost.
         return candidates > 0 && saved == candidates;
+    }
+
+    internal static bool ReturnsOwnTarget(ActivatedAbilityDef frame) =>
+        frame is { Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0 } },
+            Targets: [{ Max: 1, Filter: ZoneSelector { Zone: ZoneType.Battlefield } picks }] }
+        && EntryReturnPolicy.OnlyYours(picks.Filter);
+
+    internal static int BestReturnGain(ActivatedAbility ability, Player self, IReadOnlyList<Player> players,
+        Predicate<Permanent> sacrificed, out object? aim)
+    {
+        aim = null;
+        if (self.Game?.Services is not { Stack.IsEmpty: false } services) return 0;
+        var resolve = SpellDefinitionResolverFactory.Create(services.Cards, services);
+        var ctx = new GameContext(self, players, self, turnNumber: 0, currentPhase: null, services.Stack)
+        {
+            SpellDefinitions = resolve is null ? null : (card, caster) => resolve(card, caster, services.Stack),
+        };
+        if (ActivationTargetPreview.Single(ability, ctx, services.Effects) is not { } prompt) return 0;
+
+        var best = 0;
+        foreach (var candidate in prompt.LegalCandidates)
+        {
+            // CR 111.8, 400.3, 608.2b: a token cannot be recast, the owner receives the card, and the target
+            // must still be there after paying the sacrifice.
+            if (candidate is not Permanent { IsToken: false } permanent || !ReferenceEquals(permanent.Owner, self)
+                || sacrificed(permanent)) continue;
+            var gain = (SacrificeSituation.IsDoomed(permanent) || SacrificeSituation.IsAboutToBeStolen(permanent, self))
+                && Threatened(ctx, self, permanent)
+                    ? SacrificeTradePolicy.Value(permanent)
+                    : 0;
+            if (gain <= best) continue;
+            (best, aim) = (gain, permanent);
+        }
+        return best;
     }
 
     // An opposing spell or ability that targets it, or an opposing spell whose group would take it off the battlefield. One that

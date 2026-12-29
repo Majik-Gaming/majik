@@ -6,7 +6,7 @@ Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.Discov
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	Compare resolving cast and hand fallback at the printed bound
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Compare casting from committed exile objects
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	Compare the resolving cast and random bottom
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Tests	class	Keywords.CascadeActionTests	-	Shared library ordering stream and exclusive cascade bound
+Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.CascadeResolutionInAGameTests	-	Shared library ordering stream and exclusive cascade bound
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Use the shared resolving cast permission
 Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	The typed effect resolves through the shared action
 Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	The definition frames build their effects

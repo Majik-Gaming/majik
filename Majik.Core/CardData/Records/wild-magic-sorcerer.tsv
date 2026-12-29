@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild-Magic Sorcerer	hash	0feafc70c999e9f1	
+Wild-Magic Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Orc Shaman Sorcerer 4/3
+Wild-Magic Sorcerer	1	family:spell-cascade-grant(The first spell you cast from exile each turn has cascade.)	The first spell you cast from exile each turn has cascade.

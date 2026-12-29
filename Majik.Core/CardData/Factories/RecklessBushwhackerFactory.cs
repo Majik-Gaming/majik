@@ -2,7 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -39,8 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Card.WasCastForSurge"/>: if the surge cost was paid, the
 ///   resolve body applies +1/+0 pump + Haste grant to every creature the
 ///   controller controls (snapshot at resolution time per CR 608.2),
-///   reusing the <see cref="ViolentOutburstFactory.ApplyPumpAndHaste"/>
-///   helper (Layers 6/7c per CR 613.1c, EOT cleanup per CR 514.2). If
+///   in layers 6 and 7c (CR 613.1f, 613.4c, 514.2). If
 ///   the surge cost was NOT paid, the trigger silently no-ops at
 ///   intervening-if check time (CR 603.4 — trigger goes on the stack but
 ///   does nothing on resolution; v1 short-circuits the check at resolve
@@ -75,6 +74,13 @@ public static class RecklessBushwhackerFactory
     public const int PumpToughness = 0;
     /// <summary>Granted keyword — CR 702.10 Haste.</summary>
     public const string GrantedKeyword = "Haste";
+
+    private static readonly EffectDef.ModifyPt SurgePump =
+        EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(PumpPower, PumpToughness);
+
+    // The two changes share the creatures selected as the trigger resolves (CR 611.2c).
+    private static readonly EffectDef SurgeBonus = new EffectDef.Sequence(Seq.Of<EffectDef>(
+        SurgePump, EffectDef.Grant(SurgePump.Who, GrantedKeyword)));
 
     /// <summary>
     /// CR 702.115 — build the Surge alt-cost ({R}, gated on
@@ -127,9 +133,9 @@ public static class RecklessBushwhackerFactory
         var condition = Triggers.AfterZoneChange(
             (e, _) => ReferenceEquals(e.Card, abilitySource) && e.ToZone == ZoneType.Battlefield);
 
-        var effect = Effect.WithContext(
+        var effect = new Effect(
             $"{CardName}: if surge cost was paid, creatures you control get +{PumpPower}/+{PumpToughness} and gain {GrantedKeyword} until end of turn",
-            rc =>
+            async rc =>
             {
                 // CR 603.4 — intervening-if at resolution. Short-circuit
                 // when the surge cost wasn't paid (v1 collapses the
@@ -138,14 +144,8 @@ public static class RecklessBushwhackerFactory
                 // the engine convention used by other "if [cost] was
                 // paid" intervening-ifs).
                 if (!rc.SourceView(abilitySource).Cast.WasCastForSurge) return;
-
-                // CR 608.2 — snapshot the caster's battlefield creatures
-                // at resolution time and apply the pump+haste rider.
-                // Reuses Violent Outburst's helper since the printed
-                // body is structurally identical (creatures you control
-                // get +1/+0 and gain haste until end of turn).
-                var controller = rc.You(abilitySource);
-                ViolentOutburstFactory.ApplyPumpAndHaste(controller);
+                using var change = Majik.Core.Primitives.Fx.ChangeTogether(rc.You(abilitySource));
+                await SurgeBonus.Resolve(new EffectContext(rc, abilitySource)).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

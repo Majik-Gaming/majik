@@ -75,6 +75,13 @@ public abstract record CostSpellFilter
             (colors ??= CurrentCharacteristics.Colors(spell)).Count == 1;
     }
 
+    // CR 903.3. The designation follows the card, including a different face.
+    internal sealed record Commander : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            (spell.Controller ?? spell.Owner)?.Game?.Commanders.IsCommander(spell) == true;
+    }
+
     // CR 700.6: an artifact, a legendary or a Saga.
     internal sealed record Historic : CostSpellFilter
     {

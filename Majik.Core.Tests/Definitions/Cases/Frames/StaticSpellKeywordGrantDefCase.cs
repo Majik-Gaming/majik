@@ -11,6 +11,14 @@ internal sealed class StaticSpellKeywordGrantDefCase : FrameCase<StaticSpellKeyw
     protected override StaticSpellKeywordGrantDef Make() =>
         new(new CostSpellFilter.Type(CardType.Enchantment), SpellOrigin.Hand, GrantedSpellKeyword.Cascade);
 
+    internal override IEnumerable<object> Different() =>
+    [
+        Make() with { Filter = new CostSpellFilter.Commander(), From = SpellOrigin.Any },
+        Make() with { From = SpellOrigin.Exile, Ordinal = SpellGrantOrdinal.FirstEachTurn },
+        Make() with { Instances = 2, MinimumManaValue = 7 },
+        Make() with { MaximumManaValue = new QuantityDef.TurnCount(QuantityDef.TurnFact.OpponentLifeLost), DuringYourTurn = true },
+    ];
+
     protected override Shown<BuiltAbility> Built(StaticSpellKeywordGrantDef frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<StaticSpellKeywordGrantDef.Grant>(ability => ability.Definition, frame));
 

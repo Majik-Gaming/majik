@@ -51,7 +51,8 @@ internal static class ConstructedTriggers
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
     private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", Demonstrate.Keyword, "Undying", "Persist", "Living weapon",
+        "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", CascadeHelper.Keyword, Demonstrate.Keyword,
+        "Undying", "Persist", "Living weapon",
         "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword, Evolve.Keyword,
     };
 

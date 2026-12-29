@@ -757,7 +757,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         cancellable ? new[] { kind, typeof(CancelCastCommand) } : new[] { kind };
 
     /// <summary>CR 734.1 — shown once, on this player's next prompt.</summary>
-    public void NotifyActionReversed(string reason)
+    public void NotifyActionReversed(string reason) => SetNotice(reason);
+
+    public void NotifyCastUnavailable(string reason) => SetNotice(reason);
+
+    private void SetNotice(string reason)
     {
         lock (_closeLock) _notice = reason;
     }

@@ -222,6 +222,8 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
         }
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
+        if (allLines.Any(line => CascadeKeywordProofTests.ReadsCascade(row, line)))
+            CascadeKeywordProofTests.DeclineOffers(game.Script(caster));
         var cost = face.Half is not null ? face.ManaCost : row.ManaCost;
         var hasManaCost = !string.IsNullOrEmpty(cost);
         var mana = KeywordLines.Mana(face.Half is not null ? FaceCast.PoolMana(cost) : cost)

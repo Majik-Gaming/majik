@@ -369,7 +369,7 @@ public sealed class TurnState
         bool isInstantOrSorcery = false,
         bool isArtifact = false,
         ObjectRef spell = default,
-        bool treasureManaSpent = false)
+        bool treasureManaSpent = false, bool fromExile = false)
     {
         if (caster == null) return;
         caster.RecordSpellCast();
@@ -379,6 +379,7 @@ public sealed class TurnState
         if (isInstantOrSorcery) traits |= SpellCastTraits.InstantOrSorcery;
         if (isArtifact) traits |= SpellCastTraits.Artifact;
         if (treasureManaSpent) traits |= SpellCastTraits.TreasureMana;
+        if (fromExile) traits |= SpellCastTraits.FromExile;
         var mask = SpellColors.None;
         if (colors is { Count: > 0 })
             foreach (var colour in colors) mask |= Flag(colour);
@@ -408,6 +409,8 @@ public sealed class TurnState
         return _spellsCast.Count;
     }
 
+    internal bool HasCastFromExile(Player caster) => _spellTallies.GetValueOrDefault(caster.Id).FromExile;
+
     private void Tally(in SpellCast cast)
     {
         var tally = _spellTallies.GetValueOrDefault(cast.Caster);
@@ -416,6 +419,7 @@ public sealed class TurnState
         if ((cast.Traits & SpellCastTraits.InstantOrSorcery) != 0) tally.InstantOrSorcery++;
         tally.Colors |= cast.Colors;
         tally.TreasureMana |= (cast.Traits & SpellCastTraits.TreasureMana) != 0;
+        tally.FromExile |= (cast.Traits & SpellCastTraits.FromExile) != 0;
         _spellTallies[cast.Caster] = tally;
     }
 
@@ -807,6 +811,7 @@ public enum SpellCastTraits : byte
     Artifact = 4,
     /// <summary>Mana from a Treasure was spent to cast it (CR 106.3, 601.2h).</summary>
     TreasureMana = 8,
+    FromExile = 16,
 }
 
 /// <summary>The colours of a spell (CR 105.1).</summary>
@@ -829,4 +834,5 @@ internal struct SpellTally
     public int InstantOrSorcery;
     public SpellColors Colors;
     public bool TreasureMana;
+    public bool FromExile;
 }

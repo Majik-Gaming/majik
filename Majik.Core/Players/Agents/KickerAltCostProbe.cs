@@ -15,9 +15,7 @@ namespace Majik.Core.Players.Agents;
 /// <see cref="IAlternativeCostProbe"/> therefore yields zero
 /// <see cref="IAlternativeCost"/> candidates — the registry slot is
 /// re-used as the bot's per-card metadata read for "does this card
-/// have a kicker rider?", mirroring
-/// <see cref="CascadeAltCostProbe.HasCascade"/>'s
-/// discovery-only posture.
+/// have a kicker rider?".
 ///
 /// <para>The actual cast wiring for a kicked spell goes through
 /// <see cref="Majik.Core.Game.SpellCastFlow"/>'s
@@ -31,8 +29,7 @@ namespace Majik.Core.Players.Agents;
 /// <para>Identification is name-based by default — kicker is parsed
 /// on the data side but not yet modelled as a runtime
 /// <see cref="Majik.Core.Abilities.KeywordAbility"/> marker on the
-/// card (same posture as <see cref="CascadeAltCostProbe"/>'s name
-/// list and <see cref="OverloadAltCostProbe"/>'s name list). When
+/// card. When
 /// a kicker-bearing factory ships, register the card here.</para>
 /// </summary>
 public sealed class KickerAltCostProbe : IAlternativeCostProbe

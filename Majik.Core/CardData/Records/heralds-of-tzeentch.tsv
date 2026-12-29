@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heralds of Tzeentch	hash	813a2f641e3485c8	
+Heralds of Tzeentch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Demon 3/3
+Heralds of Tzeentch	1	family:combat-keyword(flying)	Flying
+Heralds of Tzeentch	2	family:cascade(1)	Cascade
