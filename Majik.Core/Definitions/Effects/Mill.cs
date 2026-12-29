@@ -1,58 +1,82 @@
 using Majik.Core.CardData;
-using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
-using Majik.Core.Services;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>Who a mill instruction names (CR 109.5, 101.4).</summary>
-public enum Millers
-{
-    You,
-    EachPlayer,
-}
-
 public abstract partial record EffectDef
 {
-    /// <summary>"Mill two cards", "each player mills a card" (CR 701.17): the named players' cards move from their libraries
-    /// to their graveyards as one event (CR 101.4, 603.2c). A library with fewer cards mills what it has (CR 701.17b), and
-    /// an empty one loses nobody the game until they draw (CR 704.5b). A player who has left mills nothing (CR 800.4a).</summary>
-    public sealed record Mill : EffectDef
+    /// <summary>The named players mill together (CR 101.4, 603.2c, 701.17a). A mandatory mill takes
+    /// what remains in a short library (CR 609.3, 701.17b). Loss comes only after a failed draw (CR 704.5b).</summary>
+    public sealed record Mill(Drawers Who, QuantityDef Count, bool ExplicitYou = false) : EffectDef
     {
-        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+        public Drawers Who { get; } = Who is Drawers.You or Drawers.Each or Drawers.Target
+            or Drawers.TriggeringPlayer or Drawers.DefendingPlayer
+            ? Who : throw new ArgumentException("Expected a player, target, event player or group.", nameof(Who));
+        public QuantityDef Count { get; } = Count ?? throw new ArgumentNullException(nameof(Count));
+        public bool ExplicitYou { get; } = !ExplicitYou || Who is Drawers.You ? ExplicitYou
+            : throw new ArgumentException("The printed 'you' can name only the controller.", nameof(ExplicitYou));
 
-        public Mill(Millers Who, QuantityDef Count)
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+        internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
+        internal override BotIntent Intent => BotIntent.Mill;
+        internal override bool HasInstructionValue => Count is QuantityDef.Fixed;
+
+        internal override int? InstructionTargetValue(GameContext game, object candidate) =>
+            Who is Drawers.Target && Count is QuantityDef.Fixed count && candidate is Player player
+                ? MillWorth.For(game.Self, player, count.Value) : null;
+
+        internal override int InstructionValue(GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            Who is Drawers.Each { Group: DamagedPlayers.Opponents } && Count is QuantityDef.Fixed count
+                ? MillWorth.ForOpponents(game, count.Value) : 0;
+
+        internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets)
         {
-            this.Who = Who is Millers.You or Millers.EachPlayer
-                ? Who
-                : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who mills.");
-            this.Count = Count ?? throw new ArgumentNullException(nameof(Count));
+            if (Count is not QuantityDef.Fixed count || MillEffectFamily.CountWords(count.Value) is not { } cards) return null;
+            return Who switch
+            {
+                Drawers.You => $"mill {cards}",
+                Drawers.Target when targets is [var target] => $"have {target.Description} mill {cards}",
+                Drawers.TriggeringPlayer => $"have that player mill {cards}",
+                _ => null,
+            };
         }
 
-        public Millers Who { get; }
-
-        public QuantityDef Count { get; }
-
-        internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
-
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            !probe.DrawsOnly && (Who == Millers.EachPlayer || ReferenceEquals(player, probe.Controller))
-                ? Math.Max(0, Count.Evaluate(probe.Context())) : 0;
+            CardsTakenFromLibrary(probe, player, defender: null);
+
+        /// <summary>Reads the public defender bound to a pending attack trigger (CR 508.5).</summary>
+        public int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player, Player? defender)
+        {
+            if (probe.DrawsOnly || player.HasLost) return 0;
+            var named = Who switch
+            {
+                Drawers.You => ReferenceEquals(probe.Controller, player),
+                Drawers.Each { Group: DamagedPlayers.Each } => true,
+                Drawers.Each => ContextOpponents.AreOpposed(probe.Controller, player),
+                Drawers.Target => probe.Targeted.Contains(player),
+                Drawers.TriggeringPlayer => ReferenceEquals(probe.TriggeringPlayer, player),
+                Drawers.DefendingPlayer => ReferenceEquals(defender, player),
+                _ => false,
+            };
+            return named ? Math.Max(0, Count is QuantityDef.Fixed count ? count.Value : Count.Evaluate(probe.Context())) : 0;
+        }
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Count.SourceIn(writer) is { } count ? $"new EffectDef.Mill(Millers.{Who}, {count})" : null;
+            Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
+                ? $"new EffectDef.Mill({who}, {count}{(ExplicitYou ? ", ExplicitYou: true" : "")})" : null;
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            var count = Count.Evaluate(context);
-            IReadOnlyList<Player> millers = Who == Millers.You
-                ? [context.Controller]
-                : [.. ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]).Where(player => !player.HasLost)];
-            MillAction.ApplyAll(millers, count);
-            return ValueTask.CompletedTask;
+            var players = Who is Drawers.You ? context.Controller.HasLost ? [] : new[] { context.Controller }
+                : Who.Resolve(context);
+            return MillAction.ApplyAllAsync(players, Count.Evaluate(context), context.Resolution);
         }
     }
 }

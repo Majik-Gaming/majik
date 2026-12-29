@@ -15,5 +15,5 @@ public static partial class ExcavatedWall
         .WithKeyword("Defender")
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}"), new CostDef.TapSelf()),
             default,
-            new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(1)), TimingDef.AnyTime));
+            new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(1)), TimingDef.AnyTime));
 }

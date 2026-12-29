@@ -201,12 +201,16 @@ public sealed class InvariantContext
         ZoneType.Exile, ZoneType.Stack, ZoneType.Command, ZoneType.Sideboard,
     };
 
-    /// <summary>Every card of every zone of every player, with the zone list holding it.</summary>
+    /// <summary>
+    /// Every card of every zone of every player, with the zone list holding it. A phased-out
+    /// permanent keeps its zone (CR 702.26d), so it is listed too, although the rules' own view
+    /// of the battlefield leaves it out (CR 702.26b).
+    /// </summary>
     public IEnumerable<(Player Holder, ZoneType Zone, ICard Card)> CardsInZones()
     {
         foreach (var player in Players)
             foreach (var zone in Zones)
-                foreach (var card in player.Zones.GetZone(zone).GetCards())
+                foreach (var card in player.Zones.GetZone(zone).RetainedCardsView)
                     yield return (player, zone, card);
     }
 

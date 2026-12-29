@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seer of the Last Tomorrow	hash	8208fb5d98da7fca	
+Seer of the Last Tomorrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Snake Cleric 1/4
+Seer of the Last Tomorrow	1	family:simple-activation(players-mill;{U}%2C {T}%2C Discard a card: Target player mills three cards.)	{U}, {T}, Discard a card: Target player mills three cards.

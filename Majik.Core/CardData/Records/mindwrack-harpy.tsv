@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mindwrack Harpy	hash	a00e32b38ef3e2a5	
+Mindwrack Harpy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment Creature — Harpy 3/2
+Mindwrack Harpy	1	family:combat-keyword(flying)	Flying
+Mindwrack Harpy	2	family:triggered(watched-event;At the beginning of combat on your turn^ each player mills three cards.)	At the beginning of combat on your turn, each player mills three cards.

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	players-mill	Baseline	passed	SimpleActivationProofTests.PlayersMill_Baseline	-
+simple-activation	players-mill	ControlChange	passed	SimpleActivationProofTests.PlayersMill_ControlChange	-
+simple-activation	players-mill	LastKnownInformation	passed	SimpleActivationProofTests.PlayersMill_SourceLeaves	-
+simple-activation	players-mill	ThreeSeats	passed	SimpleActivationProofTests.PlayersMill_Multiplayer	-
+simple-activation	players-mill	Replacement	passed	SimpleActivationProofTests.PlayersMill_Replacement	-
+simple-activation	players-mill	Copy	passed	SimpleActivationProofTests.PlayersMill_Copy	-

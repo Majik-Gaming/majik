@@ -133,7 +133,6 @@ Curious Cadaver	ZoneService	Factory:owner/name/args	-	-
 Cursecatcher	Stack	Factory:effects	-	-
 Dark Confidant	TriggerManager	Factory:owner/name/args	-	-
 Darksteel Reactor	TriggerManager	Factory:owner/name/args	-	-
-Deathcap Marionette	TriggerManager	Factory:owner/name/args	-	-
 Decree of Pain	TriggerManager	Factory:owner/name/args	-	-
 Desolation Twin	TriggerManager	Factory:owner/name/args	-	-
 Desolation Twin	ZoneService	Factory:owner/name/args	-	-
@@ -272,7 +271,6 @@ Hauntwoods Shrieker	TriggerManager	Factory:owner/name/args	-	-
 Hauntwoods Shrieker	ZoneService	Factory:owner/name/args	-	-
 Haywire Mite	TriggerManager	Factory:owner/name/args	-	-
 Heaped Harvest	TriggerManager	Factory:owner/name/args	-	-
-Hedron Crab	TriggerManager	Factory:owner/name/args	-	-
 Helga, Skittish Seer	TriggerManager	Factory:owner/name/args	-	-
 Heliod's Pilgrim	TriggerManager	Factory:owner/name/args	-	-
 Hellrider	TriggerManager	Factory:owner/name/args	-	-
@@ -517,7 +515,6 @@ Robber of the Rich	TriggerManager	Factory:owner/name/args	-	-
 Robber of the Rich	ZoneService	Factory:owner/name/args	-	-
 Roxanne, Starfall Savant	TriggerManager	Factory:owner/name/args	-	-
 Roxanne, Starfall Savant	ZoneService	Factory:owner/name/args	-	-
-Ruin Crab	TriggerManager	Factory:owner/name/args	-	-
 Ruination Guide	ContinuousEffectsService	Factory:owner/name/args	-	effect:ColorlessCreatureAnthemEffect
 Ruination Guide	TriggerManager	Factory:owner/name/args	-	effect:ColorlessCreatureAnthemEffect
 Rune-Scarred Demon	TriggerManager	Factory:owner/name/args	-	-

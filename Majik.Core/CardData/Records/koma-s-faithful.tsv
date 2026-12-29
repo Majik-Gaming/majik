@@ -1,0 +1,5 @@
+card	line	proved by	text
+Koma's Faithful	hash	a31b7269479f6ae4	
+Koma's Faithful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Elf Cleric 3/1
+Koma's Faithful	1	family:combat-keyword(lifelink)	Lifelink
+Koma's Faithful	2	family:triggered(watched-event;When ~ dies^ each player mills three cards.)	When this creature dies, each player mills three cards.

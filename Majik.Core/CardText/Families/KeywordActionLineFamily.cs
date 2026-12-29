@@ -237,7 +237,24 @@ public sealed class ScryFamily() : LibraryLookLineFamily(KeywordActionFamilies.S
 
 public sealed class SurveilFamily() : LibraryLookLineFamily(KeywordActionFamilies.Surveil, LibraryOperation.Surveil);
 
-public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill);
+public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill)
+{
+    public override Seq<AbilityDef>? Define(LineReading reading)
+    {
+        if (reading.Self is not { } kind || TryRender(reading) is not { } line || ReadAction(line) is not { Who: "you" } action)
+            return null;
+        var self = "this " + kind;
+        TriggerDef? when = action.Trigger switch
+        {
+            "enters" => new TriggerDef.EntersSelf(self),
+            "dies" => new TriggerDef.DiesSelf(self),
+            "enters or dies" => new TriggerDef.EntersOrDiesSelf(self),
+            _ => null,
+        };
+        return when is null ? null
+            : Seq.Of<AbilityDef>(new TriggeredAbilityDef(when, new EffectDef.Mill(new Drawers.You(), QuantityDef.Of(action.Amount))));
+    }
+}
 
 public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilies.Fight), IAbilitySourceWriter
 {

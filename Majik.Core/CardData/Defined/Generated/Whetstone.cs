@@ -11,5 +11,5 @@ public static partial class Whetstone
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{3}")
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{3}")),
             default,
-            new EffectDef.Mill(Millers.EachPlayer, new QuantityDef.Fixed(2)), TimingDef.AnyTime));
+            new EffectDef.Mill(new Drawers.Each(DamagedPlayers.Each), new QuantityDef.Fixed(2)), TimingDef.AnyTime));
 }

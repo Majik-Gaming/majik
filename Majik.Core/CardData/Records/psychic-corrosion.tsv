@@ -1,0 +1,4 @@
+card	line	proved by	text
+Psychic Corrosion	hash	7bf40a2a8f2a6deb	
+Psychic Corrosion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Psychic Corrosion	1	family:triggered(watched-event;Whenever you draw a card^ each opponent mills two cards.)	Whenever you draw a card, each opponent mills two cards.

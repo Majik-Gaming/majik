@@ -1571,6 +1571,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
+        if (frame.Effect is Definitions.EffectDef.Mill mill)
+            return Players.Agents.MillWorth.Offer(mill, new Definitions.EffectContext(context, Source as ICard), offered);
         if (frame.Effect is Definitions.EffectDef.GainLife gain && Source is ICard gainSource)
         {
             var amount = Math.Max(0, gain.Amount.Evaluate(new Definitions.EffectContext(context, gainSource)));

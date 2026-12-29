@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   fires on a <see cref="Majik.Core.Events.CardMovedEvent"/> filtered to
 ///   "a land entering the battlefield under the controller's control" via the
 ///   shared <see cref="Triggers.OnLandEntersUnderControl"/> predicate (same
-///   predicate as Steppe Lynx / <see cref="HedronCrabFactory"/>).
+///   predicate as Steppe Lynx / Hedron Crab).
 ///   No <see cref="TargetRequest"/>: proliferate does not target (CR 701.34a).
 /// - <b>Resolve — proliferate</b>: the engine's one proliferate primitive,
 ///   <see cref="Majik.Core.Primitives.Proliferate"/>. The controller chooses any

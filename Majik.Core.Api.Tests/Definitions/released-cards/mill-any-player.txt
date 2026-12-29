@@ -1,0 +1,67 @@
+# Players mill cards from the libraries their abilities name.
+Altar of the Brood
+Ambassador Laquatus
+Cathartic Adept
+Circle of the Land Druid
+Daggerfang Duo
+Deathcap Marionette
+Desperate Bloodseeker
+Diligent Excavator
+Drowned Secrets
+Drowner of Secrets
+Drownyard Amalgam
+Duskmantle, House of Shadow
+Extractor Demon
+Eye Collector
+Festerleech
+Flayed One
+Fleeting Memories
+Geralf's Mindcrusher
+Gnawing Vermin
+Grinding Station
+Hair-Strung Koto
+Hedron Crab
+Homarid Explorer
+Iceberg Cancrix
+Ipnu Rivulet
+Jace's Erasure
+Koma's Faithful
+Madame Hydra, Reanimated
+Memory Erosion
+Merfolk Mesmerist
+Merrow Witsniper
+Millstone
+Mindeye Drake
+Mindscour Dragon
+Mindwrack Harpy
+Mineshaft Spider
+Mysterio's Phantasm
+Nemesis of Reason
+Nephalia Drownyard
+Nimana Skydancer
+Psychic Corrosion
+Restless Reef
+Returned Centaur
+Returned Reveler
+Rotcrown Ghoul
+Ruin Crab
+Sage of Mysteries
+Sage's Row Denizen
+Screaming Phantom
+Seer of the Last Tomorrow
+Selhoff Occultist
+Shadow Stinger
+Shard of Broken Glass
+Shriekgeist
+Shriekhorn
+Sibsig Host
+Soratami Mindsweeper
+Specimen Freighter
+Sphinx Mindbreaker
+Splinterfright
+Teferi's Tutelage
+Thassa's Devourer
+Tolarian Serpent
+Tower of Murmurs
+Vedalken Entrancer
+Wall of Lost Thoughts
