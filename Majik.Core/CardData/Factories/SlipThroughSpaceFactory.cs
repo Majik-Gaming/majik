@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 /// unblockable + cantrip resolve effect are layered on here because the JSON
 /// <c>AbilityDefinition</c> schema expresses neither Devoid nor a targeted
 /// combat-restriction grant yet (same posture as
-/// Demonic Dread).
+/// <see cref="DemonicDreadFactory"/>).
 ///
 /// ## Implemented (v1)
 /// - <b>Sorcery shape</b> at printed cost {U} (mana value 1), Devoid →

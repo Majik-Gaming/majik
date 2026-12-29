@@ -155,7 +155,8 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
     private static async Task PlayLine(string name, CostModifierDef frame, Variant variant, int seats)
     {
         // Two of the counted kind, or one where the printed generic part holds no more (CR 601.2f).
-        var printed = ManaCost.Parse(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost!);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printed = ManaCost.Parse(row.ManaCost!);
         var board = SelfCostGames.Board.Standard;
         if (!printed.HasX && printed.Generic - SelfCostGames.Expected(frame, board, seats) < 1) board = board with { Yours = 1 };
         using var game = Table.New(variant, ScenarioKit.Library, atLeast: seats);
@@ -184,6 +185,7 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
         }
 
         spell.Zone.Should().Be(ZoneType.Stack, $"{name} stays cast");
+        if (CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(you));
         await game.ResolveAsync();
         // A spell that stays on the battlefield may itself be of the counted kind: it goes, so only the change above counts.
         if (spell.Zone == ZoneType.Battlefield) ScenarioKit.Leave(game, spell, ZoneType.Exile);

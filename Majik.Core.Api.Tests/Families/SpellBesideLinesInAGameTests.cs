@@ -103,6 +103,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
             else if (StormKeywordProofTests.ReadsStorm(row, line))
                 await StormKeywordProofTests.PlayAtSeats(name, seats);
+            else if (CascadeKeywordProofTests.ReadsCascade(row, line))
+                await CascadeKeywordProofTests.PlayAtSeats(name, seats);
             else if (ReboundKeywordProofTests.ReadsRebound(row, line))
                 await ReboundKeywordProofTests.PlayAtSeats(name, seats);
             else if (DemonstrateInAGameTests.ReadsDemonstrate(row, line))

@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
@@ -15,6 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(SpellCascadeGrantFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class SpellCascadeGrantProofTests
 {
     private static readonly SpellCascadeGrantFamily Family = new();
@@ -35,6 +37,32 @@ public sealed class SpellCascadeGrantProofTests
     {
         using var floor = Table.SeatAtLeast(4);
         await PlayGrant(name);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACounteredCastBeforeTheGrantArrivedStillUsedTheFirstCast(bool fromExile)
+    {
+        using var game = Table.New();
+        var (alice, bob) = (game.Alice, game.Bob);
+        game.SetTurn(alice);
+        await CastBear();
+        await ScenarioKit.Cast(game, bob, "Counterspell", "UU", game.Services.Stack.Top!);
+        await game.ResolveAsync();
+
+        game.Place(alice, fromExile ? "Wild-Magic Sorcerer" : "Maelstrom Nexus");
+        await CastBear();
+        StormKeywordProofTests.PutTriggersOnStack(game);
+        Assert.DoesNotContain(game.Services.Stack.GetAll().OfType<TriggeredAbility>(),
+            trigger => trigger.KeywordName == CascadeHelper.Keyword);
+
+        async Task CastBear()
+        {
+            var bear = game.Place(alice, "Grizzly Bears", fromExile ? ZoneType.Exile : ZoneType.Hand);
+            game.AddMana(alice, "1G");
+            await CastTestSpell(game, alice, bear, fromExile);
+        }
     }
 
     private static async Task PlayGrant(string name)
@@ -76,18 +104,23 @@ public sealed class SpellCascadeGrantProofTests
         var casts = game.Record<SpellCastEvent>();
         var card = from == ZoneType.Command ? Assert.Single(game.CommandersOf(alice)) : game.Place(alice, castName, from);
         game.AddMana(alice, mana);
-        if (from == ZoneType.Exile)
-        {
-            card.GrantRuntimeExileCast(alice, PermittedCastPrice.ItsManaCost);
-            Assert.True(await game.ActAsync(alice, new PriorityAction.CastSpell(card, [],
-                AlternativeCost: new ExileCastAlternativeCost("Cast from exile", card.RuntimeExileCastCost!))));
-        }
-        else Assert.True(await game.CastAsync(alice, card));
+        await CastTestSpell(game, alice, card, from == ZoneType.Exile);
 
         StormKeywordProofTests.PutTriggersOnStack(game);
         Assert.Equal(expected, game.Services.Stack.GetAll().OfType<TriggeredAbility>().Count(t => t.KeywordName == CascadeHelper.Keyword));
         await game.ResolveAsync();
         Assert.Equal(expected, casts.Count(cast => cast.Spell.Card.Name == "Mishra's Bauble"));
+    }
+
+    private static async Task CastTestSpell(TestGame game, Player caster, Card card, bool fromExile)
+    {
+        if (fromExile)
+        {
+            card.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
+            Assert.True(await game.ActAsync(caster, new PriorityAction.CastSpell(card, [],
+                AlternativeCost: new ExileCastAlternativeCost("Cast from exile", card.RuntimeExileCastCost!))));
+        }
+        else Assert.True(await game.CastAsync(caster, card));
     }
 
     [Theory]

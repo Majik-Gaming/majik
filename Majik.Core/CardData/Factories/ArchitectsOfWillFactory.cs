@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardType.Creature"/>; <see cref="CardType.Artifact"/> is
 ///   additively flagged via <see cref="Card.AddCardType"/> for the
 ///   printed "Artifact Creature" type-line (CR 205.2a — mirrors
-///   Shardless Agent / <see cref="ArcboundRavagerFactory"/>).
+///   <see cref="ShardlessAgentFactory"/> / <see cref="ArcboundRavagerFactory"/>).
 ///
 /// - <b>ETB trigger</b> (CR 603.6a): "When this creature enters, look at
 ///   the top three cards of target player's library, then put them back

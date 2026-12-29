@@ -29,7 +29,6 @@ Arcbound Worker	ReplacementBus	Factory:owner/name/args	-	-
 Arcbound Worker	TriggerManager	Factory:owner/name/args	-	-
 Architects of Will	TriggerManager	Factory:owner/name/args	-	-
 Archon of Cruelty	TriggerManager	Factory:owner/name/args	GrixisReanimator	-
-Ardent Plea	TriggerManager	Factory:owner/name/args	-	-
 Artist's Talent	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Ashiok, Dream Render	ContinuousEffectsService	Factory:owner/name/args	-	-
 Ashiok, Dream Render	ReplacementBus	Factory:owner/name/args	-	-
@@ -51,11 +50,9 @@ Big Game Hunter	TriggerManager	Factory:owner/name/args	-	-
 Birgi, God of Storytelling	TriggerManager	FrontFactory:owner/name/args	-	-
 Birthing Ritual	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Birthing Ritual	ZoneService	Factory:owner/name/args	SultaiMidrange	-
-Bituminous Blast	TriggerManager	Factory:owner/name/args	-	-
 Blade of the Bloodchief	ReplacementBus	Factory:owner/name/args	-	-
 Blade of the Bloodchief	TriggerManager	Factory:owner/name/args	-	-
 Blood Artist	TriggerManager	Factory:owner/name/args	-	-
-Bloodbraid Elf	TriggerManager	Factory:owner/name/args	-	-
 Bloodbraid Marauder	TriggerManager	Factory:effects	-	-
 Bloodchief Ascension	TriggerManager	Factory:owner/name/args	-	-
 Bloodhall Priest	TriggerManager	Factory:owner/name/args	-	-
@@ -141,7 +138,6 @@ Dark Confidant	TriggerManager	Factory:owner/name/args	-	-
 Darksteel Reactor	TriggerManager	Factory:owner/name/args	-	-
 Deathcap Marionette	TriggerManager	Factory:owner/name/args	-	-
 Decree of Pain	TriggerManager	Factory:owner/name/args	-	-
-Demonic Dread	TriggerManager	Factory:owner/name/args	-	-
 Desolation Twin	TriggerManager	Factory:owner/name/args	-	-
 Desolation Twin	ZoneService	Factory:owner/name/args	-	-
 Destiny Spinner	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -584,7 +580,6 @@ Servant of the Scale	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	TriggerManager	Factory:owner/name/args	-	-
 Severance Priest	ZoneService	Factory:owner/name/args	-	-
 Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-
-Shardless Agent	TriggerManager	Factory:owner/name/args	LivingEnd | Rhinos | SultaiMidrange	-
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
 Shriekmaw	TriggerManager	Factory:owner/name/args	-	-
@@ -786,7 +781,6 @@ Vexing Shusher	Stack	Factory:owner/name/args	-	-
 Vibrance	TriggerManager	Factory:owner/name/args	Rhinos	-
 Vile Aggregate	TriggerManager	Factory:owner/name/args	-	-
 Vile Aggregate	ZoneService	Factory:owner/name/args	-	-
-Violent Outburst	TriggerManager	Factory:owner/name/args	LivingEnd | Rhinos	-
 Vito, Thorn of the Dusk Rose	TriggerManager	Factory:owner/name/args	-	-
 Vivien Reid	TriggerManager	Factory:owner/name/args	-	-
 Voice of Resurgence	Stack	Factory:owner/name/args	-	-

@@ -6,6 +6,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -14,6 +15,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(CascadeKeywordFamily.FamilyName)]
+[Trait("Category", "Guard")]
 public sealed class CascadeKeywordProofTests
 {
     private static readonly CascadeKeywordFamily Family = new();
@@ -27,15 +29,24 @@ public sealed class CascadeKeywordProofTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public Task AtTwoSeats(string name) => PlayPrintedCascade(name);
+    public Task AtTwoSeats(string name) => PlayAtSeats(name, 2);
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task AtFourSeats(string name)
+    public Task AtFourSeats(string name) => PlayAtSeats(name, 4);
+
+    internal static async Task PlayAtSeats(string name, int seats)
     {
-        using var floor = TestGame.AtLeastSeats(4);
+        using var floor = TestGame.AtLeastSeats(seats);
         await PlayPrintedCascade(name);
+    }
+
+    internal static void DeclineOffers(ScriptedAgent agent)
+    {
+        var other = agent.OtherDeclarativeYesNoAnswer;
+        agent.OtherDeclarativeYesNoAnswer = prompt => prompt.StartsWith("Cascade: ", StringComparison.Ordinal)
+            ? false : other?.Invoke(prompt);
     }
 
     private static async Task PlayPrintedCascade(string name)

@@ -18,9 +18,7 @@ public partial class FactorySpellsInAGameTests
 {
     /// <summary>Cascade finds Adventurous Impulse, whose text the engine binds
     /// only in part (PartialTemplateBinds), so it is refused. TurnDriver's free-cast guard skips it before the
-    /// cast begins: it is not cast, it goes to the bottom with the rest, and
-    /// no cast is begun and reversed (no notice reaches the player), so the
-    /// guard, not the cast funnel, is the layer that stopped it.</summary>
+    /// cast begins. Cascade explains the refusal and puts the card on the bottom with the rest.</summary>
     [Fact]
     public async Task Cascade_IntoACardTheEngineRefuses_SkipsIt_AtTheFreeCast()
     {
@@ -43,8 +41,8 @@ public partial class FactorySpellsInAGameTests
         Bottom(t.Alice, 2).Should().Equal("Adventurous Impulse", "Mountain");
         t.Alice.Zones.Exile.Count.Should().Be(0);
         bolt.Zone.Should().Be(ZoneType.Library, "cascade stopped at the first nonland card with a lesser mana value");
-        t.Prompts.Should().NotContain(p => p.Contains("notice:") && p.Contains("Adventurous Impulse"),
-            "the cast was never begun, so nothing was reversed");
+        t.Prompts.Should().Contain(p => p.Contains("notice:") && p.Contains("Adventurous Impulse"),
+            "the caster is told why the exiled spell could not be cast");
     }
 
     /// <summary>A bot that sends a land play of Arena (a vanilla shell the

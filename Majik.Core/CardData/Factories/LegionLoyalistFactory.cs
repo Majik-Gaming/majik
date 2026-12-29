@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   </list>
 ///   Creatures without a live <see cref="ContinuousEffectsService"/> wired
 ///   no-op cleanly (same defensive guard as
-///   the team pump used by Reckless Bushwhacker).
+///   <see cref="ViolentOutburstFactory.ApplyPumpAndHaste"/>).
 ///
 /// ## Notes
 /// - Single-arg <see cref="Create(Player)"/> is the

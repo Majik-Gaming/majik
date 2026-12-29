@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the resolve body is produced
 /// by <see cref="BuildDefinition"/> because the JSON
 /// <c>AbilityDefinition</c> schema does not express the wish-tutor primitive
-/// (same posture as Ardent Plea).
+/// (same posture as <see cref="ArdentPleaFactory"/>).
 ///
 /// ## Implemented (v1)
 /// - Sorcery shape, mana cost {2}{R} (mana value 3).

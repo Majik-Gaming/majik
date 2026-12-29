@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// death-trigger are layered on here because the JSON
 /// <c>AbilityDefinition</c> schema expresses neither the equip activated
 /// ability nor a generic "creature dies → counter on equipped creature"
-/// trigger yet (same posture as Ardent Plea).
+/// trigger yet (same posture as <see cref="ArdentPleaFactory"/>).
 ///
 /// ## Implemented (v1)
 /// - <b>Artifact — Equipment</b> at printed cost {1}.

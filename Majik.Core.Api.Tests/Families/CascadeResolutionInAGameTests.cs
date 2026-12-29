@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -10,6 +11,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Tests the free-cast offer by mana value, legal targets, and the chosen spell face.")]
 public sealed class CascadeResolutionInAGameTests
 {
     [Theory]

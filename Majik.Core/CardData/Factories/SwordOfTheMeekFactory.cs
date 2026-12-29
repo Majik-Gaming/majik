@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   materialised from the embedded JSON definition (<c>sword-of-the-meek.json</c>)
 ///   via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   Ardent Plea; the JSON <c>AbilityDefinition</c> schema
+///   <see cref="ArdentPleaFactory"/>; the JSON <c>AbilityDefinition</c> schema
 ///   does not yet express the static boost / equip / graveyard-return shapes,
 ///   so those are layered on here.
 /// - <b>Static "equipped creature gets +1/+2"</b> — registered via

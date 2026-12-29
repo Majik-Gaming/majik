@@ -2,7 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -75,6 +75,13 @@ public static class RecklessBushwhackerFactory
     /// <summary>Granted keyword — CR 702.10 Haste.</summary>
     public const string GrantedKeyword = "Haste";
 
+    private static readonly EffectDef.ModifyPt SurgePump =
+        EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(PumpPower, PumpToughness);
+
+    // The two changes share the creatures selected as the trigger resolves (CR 611.2c).
+    private static readonly EffectDef SurgeBonus = new EffectDef.Sequence(Seq.Of<EffectDef>(
+        SurgePump, EffectDef.Grant(SurgePump.Who, GrantedKeyword)));
+
     /// <summary>
     /// CR 702.115 — build the Surge alt-cost ({R}, gated on
     /// <paramref name="turnState"/>.<see cref="TurnState.SpellsCastByPlayer"/>
@@ -126,9 +133,9 @@ public static class RecklessBushwhackerFactory
         var condition = Triggers.AfterZoneChange(
             (e, _) => ReferenceEquals(e.Card, abilitySource) && e.ToZone == ZoneType.Battlefield);
 
-        var effect = Effect.WithContext(
+        var effect = new Effect(
             $"{CardName}: if surge cost was paid, creatures you control get +{PumpPower}/+{PumpToughness} and gain {GrantedKeyword} until end of turn",
-            rc =>
+            async rc =>
             {
                 // CR 603.4 — intervening-if at resolution. Short-circuit
                 // when the surge cost wasn't paid (v1 collapses the
@@ -137,17 +144,8 @@ public static class RecklessBushwhackerFactory
                 // the engine convention used by other "if [cost] was
                 // paid" intervening-ifs).
                 if (!rc.SourceView(abilitySource).Cast.WasCastForSurge) return;
-
-                // CR 608.2. The creatures affected are determined as this resolves.
-                var controller = rc.You(abilitySource);
-                var creatures = controller.Zones.Battlefield.GetCards().Creatures().ToList();
-                using var change = Majik.Core.Primitives.Fx.ChangeTogether(controller);
-                foreach (var creature in creatures)
-                {
-                    if (creature.ActiveEffects is not { } layers) continue;
-                    layers.Register(PtEffects.PumpUntilEndOfTurn(creature, PumpPower, PumpToughness));
-                    layers.Register(AbilityEffects.GrantUntilEndOfTurn(creature, GrantedKeyword));
-                }
+                using var change = Majik.Core.Primitives.Fx.ChangeTogether(rc.You(abilitySource));
+                await SurgeBonus.Resolve(new EffectContext(rc, abilitySource)).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

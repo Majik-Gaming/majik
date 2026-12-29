@@ -55,12 +55,18 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
                 ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
                 : lines.Any(IsSacrificeDamageRestriction)
                     ? PlaySacrificeDamageRestriction(name, lines)
-                    : Plays(name, Variant.Plain),
+                    : PlaysCascadeBlockRestriction(name)
+                        ? CombatRestrictionSpellsInAGameTests.PlayCascadeBlockRestriction(name)
+                        : Plays(name, Variant.Plain),
         canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
-            || Family.LinesOf(name).Any(IsSacrificeDamageRestriction) || PlaysReboundPump(name));
+            || Family.LinesOf(name).Any(IsSacrificeDamageRestriction) || PlaysReboundPump(name) || PlaysCascadeBlockRestriction(name));
 
     private static bool IsGroundBlockRestriction(FoundLine line) =>
         line.Parameters == "spell;Target creature without flying can't block this turn.";
+
+    private static bool PlaysCascadeBlockRestriction(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } row && CascadeKeywordProofTests.ReadsCascade(row)
+        && Family.LinesOf(name).Any(line => line.Parameters == "spell;Target creature can't block this turn.");
 
     /// <summary>Cards whose line does not hold yet, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty
