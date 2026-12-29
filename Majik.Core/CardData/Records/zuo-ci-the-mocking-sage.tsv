@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zuo Ci, the Mocking Sage	hash	a7a0df937978c608	
+Zuo Ci, the Mocking Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Legendary Creature — Human Advisor 1/2
+Zuo Ci, the Mocking Sage	1	family:static-keyword(hexproof)	Hexproof
+Zuo Ci, the Mocking Sage	2	family:blocking-pair(by;creatures with horsemanship)	Zuo Ci can't be blocked by creatures with horsemanship.
