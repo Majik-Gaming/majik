@@ -294,8 +294,9 @@ public sealed class FactoryPowerToughnessInAGameTests
     public async Task ReclaimerSacrificesALandAndFetchesAnotherTapped()
     {
         var t = LiveTable.Create(
-            new Seat(Battlefield: ["Elvish Reclaimer", "Forest", "Wastes", "Wastes"], Library: ["City of Brass"]),
-            new Seat());
+            new Seat(Battlefield: ["Elvish Reclaimer", "Forest", "Wastes", "Wastes"], Library: ["City of Brass"],
+                Graveyard: ["Plains", "Island", "Opt"]),
+            new Seat(Graveyard: ["Swamp"]));
         var source = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Elvish Reclaimer");
         var sacrificed = t.In(t.Alice, ZoneType.Battlefield, "Forest");
         var fetched = (Permanent)t.In(t.Alice, ZoneType.Library, "City of Brass");
@@ -303,10 +304,15 @@ public sealed class FactoryPowerToughnessInAGameTests
         var shuffles = new List<LibraryShuffledEvent>();
         t.Facade.EventBus.Subscribe<LibraryShuffledEvent>(shuffles.Add);
 
-        await t.RunAsync(t.InMain(() => Activate(source)), maxTurns: 1);
+        await t.RunAsync(t.InMain(() =>
+        {
+            AssertSize(source, (1, 2)); // two land cards of its controller's; a third card there is no land
+            return Activate(source);
+        }), maxTurns: 1);
 
         t.Problems.Should().BeEmpty();
         sacrificed.Zone.Should().Be(ZoneType.Graveyard);
+        AssertSize(source, (3, 4)); // the sacrificed land is the third
         source.IsTapped.Should().BeTrue();
         fetched.Zone.Should().Be(ZoneType.Battlefield);
         fetched.IsTapped.Should().BeTrue();
