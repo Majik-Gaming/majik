@@ -249,6 +249,12 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 ? sentence.Replace(" tapped.", ".", StringComparison.Ordinal) : sentence[..^1] + " tapped.";
             yield return With(costs + effect.Replace(sentence, changed, StringComparison.Ordinal));
         }
+        else if (partition == "damage" && CountDamageWords.Read(effect[2..]) is { } damage)
+        {
+            var noun = damage.Count.Noun;
+            yield return With(costs + effect.Replace(noun,
+                noun == "creatures you control" ? "artifacts you control" : "creatures you control", StringComparison.Ordinal));
+        }
         else if (partition is "lose-life" or "opponent-damage")
         {
             var changed = Regex.Replace(effect, @"\b([0-9]+) (life|damage)\b",

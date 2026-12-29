@@ -231,11 +231,16 @@ public record TargetRequest(
     /// <summary>The request of a defined ability for <paramref name="spec"/>: what <paramref name="effect"/> is
     /// for, and the instructions themselves (<see cref="Effect"/>).</summary>
     internal static TargetRequest For(Majik.Core.Targeting.TargetSpec spec, Majik.Core.Definitions.EffectDef effect) =>
-        For(spec, effect.Intent) with
+        (For(spec, effect.Intent) with
         {
             Effect = effect,
             Description = CardText.Families.CountedTurnChangeFamily.TargetWords(effect, spec) ?? spec.Description,
-        };
+        }).WithCountedDamagePrompt(spec);
+
+    internal TargetRequest WithCountedDamagePrompt(Majik.Core.Targeting.TargetSpec spec) =>
+        Effect is { } effect && effect.CountedDamage() is not null
+            ? new CountedDamageTargetRequest(this, CardText.Families.DamageRow.CountedTargetWords(effect, spec) ?? Description)
+            : this;
 
     /// <summary>True when <see cref="LegalCandidates"/> is the engine's legal
     /// pool synthesized from the description (the card shipped no pool of its
@@ -314,6 +319,18 @@ public record TargetRequest(
                 ? equipment : null,
         };
     }
+}
+
+/// <summary>The display label and source of a counted-damage prompt (CR 113.7a, 400.7).</summary>
+internal sealed record CountedDamageTargetRequest : TargetRequest
+{
+    internal CountedDamageTargetRequest(TargetRequest request, string promptDescription)
+        : base(request) => PromptDescription = promptDescription;
+
+    internal string PromptDescription { get; }
+    internal Card? Source { get; init; }
+    internal ObjectRef? SourceObject { get; init; }
+    internal bool SourceIsSpell { get; init; }
 }
 
 /// <summary>

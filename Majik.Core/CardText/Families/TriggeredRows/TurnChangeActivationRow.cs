@@ -14,7 +14,7 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
     internal override bool HasTriggerRoute => false;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.ModifyPt), InstructionHost.Activation,
         ["until end of turn, "], "until end of turn", [typeof(EffectDef.GrantKeywords), typeof(EffectDef.Sequence), typeof(EffectDef.WhereX)])
-    { TakesCountedTurnChange = true };
+    { CountedCandidate = CountedTurnChangeFamily.Candidate };
 
     protected override bool Holds(TurnChange change) => false;
     internal override bool MatchesExposed(EffectDef effect) => TurnChangeRows.Of(effect)?.Who is Affected.Target

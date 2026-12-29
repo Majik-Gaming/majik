@@ -1,0 +1,4 @@
+card	line	proved by	text
+Immolating Gyre	hash	365288c846d149ed	
+Immolating Gyre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Immolating Gyre	1	family:spell-instruction(damage;Immolating Gyre deals X damage to each creature and planeswalker you don't control%2C where X is the number of instant and sorcery cards in your graveyard)	Immolating Gyre deals X damage to each creature and planeswalker you don't control, where X is the number of instant and sorcery cards in your graveyard.

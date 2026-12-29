@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warfire Javelineer	hash	317b85532d699e07	
+Warfire Javelineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Minotaur Warrior 2/3
+Warfire Javelineer	1	family:triggered(watched-event;When ~ enters^ it deals X damage to target creature an opponent controls^ where X is the number of instant and sorcery cards in your graveyard.)	When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of instant and sorcery cards in your graveyard.
