@@ -264,7 +264,7 @@ public static class LandActivatedAbilityBinder
         @"(?<rest>.*)$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.Singleline);
 
-    // "Earthbend N." (CR 701.59; Ba Sing Se "{2}{G}, {T}: Earthbend 2. Activate
+    // "Earthbend N." (CR 701.66; Ba Sing Se "{2}{G}, {T}: Earthbend 2. Activate
     // only as a sorcery."). The keyword-action reminder text ("Target land you
     // control becomes a 0/0 creature with haste that's still a land. Put N +1/+1
     // counters on it. When it dies or is exiled, return it to the battlefield
@@ -1196,7 +1196,7 @@ public static class LandActivatedAbilityBinder
 
     // ----------------------------------------------------------------------
     // Earthbend N — Ba Sing Se "{2}{G}, {T}: Earthbend 2. Activate only as a
-    // sorcery." (CR 701.59). Pays down the v1 deferral
+    // sorcery." (CR 701.66). Pays down the v1 deferral
     // ba-sing-se-earthbend-target-land-animate.
     //
     // Earthbend is the one land-animate shape ManlandBinder cannot reach: its
@@ -1205,7 +1205,7 @@ public static class LandActivatedAbilityBinder
     // (Majik.Core.Keywords.EarthbendAction — used by Badgermole Cub + Dai Li
     // Indoctrination): it animates the target land to a 0/0 creature with haste
     // that's still a land (no creature subtype), puts N +1/+1 counters on it (so
-    // an N/N), and attaches the one-shot "when it dies or is exiled, return it
+    // an N/N), and registers the one-shot "when it dies or is exiled, return it
     // tapped" DelayedTriggeredAbility (CR 603.7a). This binder wires Ba Sing Se's
     // activated ability to it.
     //
@@ -1216,12 +1216,8 @@ public static class LandActivatedAbilityBinder
     //     controller's battlefield lands (Ba Sing Se itself is a legal target).
     //   - Resolution: CR 608.2b legality recheck (the chosen land must STILL be a
     //     battlefield land the controller controls), then EarthbendAction.Apply
-    //     against the live per-game CES. The return-tapped DelayedTriggeredAbility
-    //     EarthbendAction attaches to the target is registered with the live
-    //     TriggerManager so it fires in a real match (when threaded; off-harness
-    //     builds rely on TriggerManager.SyncCardRegistration on the next zone
-    //     change). The animate continuous effect has NO duration (CR 701.59 —
-    //     persists while the land is on the battlefield; self-prunes on leave).
+    //     against the live per-game CES. The animate continuous effect has no
+    //     duration (CR 701.66a) and ends when the land changes zones.
     // ----------------------------------------------------------------------
     private static void BindEarthbend(
         Permanent land, Player controller, ContinuousEffectsService effects,
@@ -1236,7 +1232,6 @@ public static class LandActivatedAbilityBinder
             $"{land.Name}: Earthbend {n} (animate target land you control)",
             rc =>
             {
-                var triggersInPlay = ResolvingGame.Triggers(rc, triggers);
                 if (FirstChosen(ability) is not Permanent target) return;
                 // CR 608.2b — resolve-time legality recheck: the chosen land must
                 // still be on the battlefield and still controlled by the
@@ -1246,20 +1241,7 @@ public static class LandActivatedAbilityBinder
                 var you = rc.You(land);
                 if (!ReferenceEquals(target.Controller, you)) return;
 
-                // Snapshot the target's abilities so we can register ONLY the
-                // return-tapped delayed trigger EarthbendAction newly attaches.
-                var before = target.Abilities.OfType<TriggeredAbility>().ToHashSet();
-                Majik.Core.Keywords.EarthbendAction.Apply(target, you, n, ResolvingGame.Effects(rc, effects));
-                if (triggersInPlay != null)
-                {
-                    foreach (var trig in target.Abilities.OfType<TriggeredAbility>())
-                    {
-                        if (!before.Contains(trig))
-                        {
-                            triggersInPlay.RegisterTriggeredAbility(trig);
-                        }
-                    }
-                }
+                Majik.Core.Keywords.EarthbendAction.Apply(target, you, n, ResolvingGame.Effects(rc, effects), rc, land, triggers);
             });
 
         ability = new ActivatedAbility(
@@ -2066,7 +2048,7 @@ public static class LandActivatedAbilityBinder
             .Cast<object>()
             .ToList();
 
-    /// <summary>CR 701.59 / 601.2c — the lands <paramref name="controller"/>
+    /// <summary>CR 701.66 / 601.2c — the lands <paramref name="controller"/>
     /// controls on the battlefield ("target land you control"). The source land
     /// (Ba Sing Se) is itself a legal Earthbend target, so it is NOT excluded.</summary>
     private static IReadOnlyList<object> GatherAnyDamageTargets(GameContext ctx)

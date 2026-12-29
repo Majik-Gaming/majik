@@ -155,7 +155,7 @@ public sealed class CopiedBattlefieldAbilityVisibilityInAGameTests
     }
 
     [Fact]
-    public async Task EarthbendsAttachedDelayedTriggerReturnsTheCopiedPermanentExactlyOnce()
+    public async Task EarthbendsDelayedTriggerReturnsTheCopiedPermanentExactlyOnce()
     {
         using var game = new TestGame();
         var land = (Permanent)game.Place(game.Alice, "Forest");
@@ -163,11 +163,14 @@ public sealed class CopiedBattlefieldAbilityVisibilityInAGameTests
         game.Script(game.Alice).QueueTargets([land]);
         await game.EnterAsync(game.Alice, "Badgermole Cub");
         await game.ResolveAsync();
-        var delayed = land.Abilities.OfType<DelayedTriggeredAbility>().Should().ContainSingle().Which;
+        var delayed = game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>()
+            .Should().ContainSingle().Which;
+        delayed.About.Names(land).Should().BeTrue();
         var before = land.Ref;
 
         CopyEffects.RegisterCopy(game.Services.Effects, land, donor);
-        land.Abilities.Should().Contain(ability => ReferenceEquals(ability, delayed));
+        game.Services.Triggers.WaitingOrDelayed.Should().Contain(delayed);
+        land.Abilities.Should().NotContain(delayed);
         game.Leave(land, ZoneType.Exile);
         game.Services.Triggers.PendingCount.Should().Be(1);
         await game.ResolveAsync();
