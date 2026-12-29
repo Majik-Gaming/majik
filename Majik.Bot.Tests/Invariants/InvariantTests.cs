@@ -71,6 +71,17 @@ public class InvariantDetectionTests
     }
 
     [Fact]
+    public void CardZones_AVanishedCard_IsFoundWhileAnotherCardIsPhasedOut()
+    {
+        var bear = Put(ZoneType.Battlefield);
+        bear.SetPhasedStatus(new PhasedStatus(_facade.Alice.Id));
+        var lost = Put(ZoneType.Hand, "Lost");
+        _facade.Alice.Zones.Hand.RemoveCard(lost).Should().BeTrue();
+
+        Kinds(new CardZoneInvariant(), Game()).Should().Equal("card-vanished|Lost");
+    }
+
+    [Fact]
     public void StateBasedActions_ZeroToughness_AndADeadPlayerStillPlaying_ArePending()
     {
         Put(ZoneType.Battlefield, "Husk", toughness: 0);
