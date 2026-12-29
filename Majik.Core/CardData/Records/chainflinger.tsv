@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chainflinger	hash	21904a5025f02966	
+Chainflinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Beast 2/2
+Chainflinger	1	family:targeted-damage-activation(any-target;{1}{R}%2C {T}: This creature deals 1 damage to any target.)	{1}{R}, {T}: This creature deals 1 damage to any target.
+Chainflinger	2	family:targeted-damage-activation(any-target;Threshold — {2}{R}%2C {T}: This creature deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.)	Threshold — {2}{R}, {T}: This creature deals 2 damage to any target. Activate only if there are seven or more cards in your graveyard.

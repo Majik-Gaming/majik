@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haunter of Nightveil	hash	0ee570685bffb68f	
+Haunter of Nightveil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Creature — Spirit 3/4
+Haunter of Nightveil	1	family:static-bonus(of creatures_your_opponents_control -1/-0)	Creatures your opponents control get -1/-0.

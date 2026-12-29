@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armory Veteran	hash	da2f45530698c942	
+Armory Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Orc Warrior 2/2
+Armory Veteran	1	family:conditional-self-static(first;;menace;this creature is equipped;)	As long as this creature is equipped, it has menace.

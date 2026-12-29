@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pouncing Lynx	hash	58500284cc1b2f94	
+Pouncing Lynx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat 2/1
+Pouncing Lynx	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.

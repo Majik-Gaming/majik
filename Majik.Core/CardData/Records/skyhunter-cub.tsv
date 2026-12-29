@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyhunter Cub	hash	0f60c4a772080a16	
+Skyhunter Cub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat Knight 2/2
+Skyhunter Cub	1	family:conditional-self-static(first;+1/+1;flying;this creature is equipped;)	As long as this creature is equipped, it gets +1/+1 and has flying.

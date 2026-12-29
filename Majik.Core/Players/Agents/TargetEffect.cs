@@ -52,6 +52,8 @@ public readonly record struct TargetEffect(
     /// </summary>
     public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request)
     {
+        if (ConditionedDamage(ctx, self, request) is { } damage)
+            return new TargetEffect(TargetPolarity.Harmful, Damage: damage);
         if (OfSlot(request.Effect, request.RequirementIndex) is { } effect)
             return effect.UnreadDamage && request.EstimatedDamage > 0
                 ? effect with { Damage = request.EstimatedDamage } : effect;
@@ -60,6 +62,20 @@ public readonly record struct TargetEffect(
             : request.Intent.HasAny(BotIntent.BenefitsTarget)
                 ? new TargetEffect(TargetPolarity.Beneficial)
                 : Unknown;
+    }
+
+    // Forecast from the announced caster's visible position. Resolution still checks the condition again (CR 608.2c).
+    internal static int? ConditionedDamage(GameContext ctx, Player self, TargetRequest request)
+    {
+        if (request.CopyRetarget is not null || ctx.Stack.LatestCastBy(self)?.Card is not Card card) return null;
+        var (effect, slot) = InstructionOf(request.Effect ?? PrintedEffect(card), request, request.RequirementIndex);
+        if (effect is not EffectDef.InsteadIf
+            {
+                If.AsksOnlyPlayers: true,
+                Usually: EffectDef.DealDamage { Recipient: Affected.Target usual, Amount: QuantityDef.Fixed baseDamage },
+                Instead: EffectDef.DealDamage { Recipient: Affected.Target other, Amount: QuantityDef.Fixed extraDamage },
+            } choice || usual.Slot != slot || other != usual) return null;
+        return choice.If.HoldsFor(self, card, ctx.AllPlayers) ? extraDamage.Value : baseDamage.Value;
     }
 
     // For this joined instruction the public body and the printed counters give the agent a damage estimate.

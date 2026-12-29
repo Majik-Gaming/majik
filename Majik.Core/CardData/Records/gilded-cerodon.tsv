@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gilded Cerodon	hash	1fd3d23e79151974	
+Gilded Cerodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Beast 4/4
+Gilded Cerodon	1	family:triggered(watched-event;Whenever ~ attacks^ if you control a Desert or there is a Desert card in your graveyard^ target creature can't block this turn.)	Whenever this creature attacks, if you control a Desert or there is a Desert card in your graveyard, target creature can't block this turn.

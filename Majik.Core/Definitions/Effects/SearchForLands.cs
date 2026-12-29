@@ -61,10 +61,14 @@ public abstract partial record EffectDef
         /// <summary>The move to hand follows the reveal with “then” instead of “and”.</summary>
         public bool ThenPutInHand { get; init; }
 
-        internal override Cards.BotIntent Intent => Zones != SearchZones.Library || LandQuality.Words(Finds) is null
+        /// <summary>A search of the library for something other than a land. The bots judge a land search by its
+        /// <see cref="Cards.BotIntent.Ramp"/> and by the mana they lack.</summary>
+        private bool Tutors => Zones == SearchZones.Library && !LandQuality.Is(Finds);
+
+        internal override Cards.BotIntent Intent => Zones != SearchZones.Library || Tutors
             ? Cards.BotIntent.Tutor : Cards.BotIntent.Ramp;
 
-        internal override bool HasInstructionValue => Zones == SearchZones.Library;
+        internal override bool HasInstructionValue => Tutors;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
             Players.Agents.SearchWorth.Gain(game.Self, this);
@@ -102,7 +106,7 @@ public abstract partial record EffectDef
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = Finds != ObjectFilter.Any,
-                JudgesDestination = true,
+                JudgesDestination = Tutors,
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;
@@ -137,6 +141,13 @@ internal static class LandQuality
     /// <summary>A land card or one basic land type, without the legacy alternatives joined by "or".</summary>
     internal static bool IsSingleLand(ObjectFilter filter) =>
         filter == Land || filter == BasicLand || SingleSubtype(WithoutBasic(filter)) is not null;
+
+    /// <summary>Whether <see cref="Words"/> names the filter: a land card, or basic land types.</summary>
+    internal static bool Is(ObjectFilter filter) =>
+        filter == Land || filter == BasicLand || OnlyLandTypes(WithoutBasic(filter));
+
+    private static bool OnlyLandTypes(ObjectFilter filter) => filter is ObjectFilter.Or(var left, var right)
+        ? OnlyLandTypes(left) && OnlyLandTypes(right) : SingleSubtype(filter) is not null;
 
     private static ObjectFilter WithoutBasic(ObjectFilter filter) =>
         filter is ObjectFilter.And(var left, var right) && left == Basic ? right : filter;

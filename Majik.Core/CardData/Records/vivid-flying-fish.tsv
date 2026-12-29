@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vivid Flying Fish	hash	d89f3e6897b530e9	
+Vivid Flying Fish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Fish Lizard 1/1
+Vivid Flying Fish	1	family:conditional-self-static(last;;flying;it's attacking;)	This creature has flying as long as it's attacking.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akawalli, the Seething Tower	hash	d63e0543b110f636	
+Akawalli, the Seething Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Legendary Creature — Fungus 3/3
+Akawalli, the Seething Tower	1	family:conditional-self-static(first;+2/+2;trample;there are four or more permanent cards in your graveyard;)	Descend 4 — As long as there are four or more permanent cards in your graveyard, Akawalli gets +2/+2 and has trample.
+Akawalli, the Seething Tower	2	family:conditional-self-static(first;an additional +2/+2;# and can't be blocked by more than one creature;there are eight or more permanent cards in your graveyard;)	Descend 8 — As long as there are eight or more permanent cards in your graveyard, Akawalli gets an additional +2/+2 and can't be blocked by more than one creature.

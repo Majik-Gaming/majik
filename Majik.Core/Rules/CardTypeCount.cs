@@ -1,6 +1,7 @@
 using System.Numerics;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Players;
 
 namespace Majik.Core.Rules;
 
@@ -8,6 +9,8 @@ namespace Majik.Core.Rules;
 /// it. A definition counts it with a layer <see cref="Layers.Quantity"/>.</summary>
 public static class CardTypeCount
 {
+    internal static bool HasDelirium(Player player) => Distinct(player.Zones.Graveyard.CardsView) >= 4;
+
     public static int Distinct(IEnumerable<ICard> cards)
     {
         ArgumentNullException.ThrowIfNull(cards);

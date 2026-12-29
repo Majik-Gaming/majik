@@ -190,6 +190,7 @@ internal static partial class TriggeredLineGames
                     payments.Add((question.For, accepted));
             };
         var victims = Victims(game, words, you);
+        if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words, source);
         words.Own?.Arrange(game, you, words, () => source);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
         if (words.Loses + words.Damage + words.YouLose > 0 || words.Dealt is not null)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spartan Veteran	hash	a8c41d64b7596c14	
+Spartan Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Soldier 1/1
+Spartan Veteran	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Spartan Veteran	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{2})	{2}: This creature gets +1/+0 until end of turn.

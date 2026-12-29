@@ -55,8 +55,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-                // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.
-                : CardDefinition.Creature(name, "{1}", 2, line.Contains("-1/-1 counter", StringComparison.Ordinal) ? 7 : 2);
+                : line.Contains("you control no creatures", StringComparison.Ordinal)
+                    ? CardDefinition.Enchantment(name, "{1}")
+                    // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.
+                    : CardDefinition.Creature(name, "{1}", 2, line.Contains("-1/-1 counter", StringComparison.Ordinal) ? 7 : 2);
         foreach (var (word, type) in new[] { ("this artifact", CardType.Artifact), ("this enchantment", CardType.Enchantment),
             ("this land", CardType.Land), ("other enchantments", CardType.Enchantment) })
             if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);

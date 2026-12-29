@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dampening Pulse	hash	503353a07578b37f	
+Dampening Pulse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Dampening Pulse	1	family:static-bonus(of creatures_your_opponents_control -1/-0)	Creatures your opponents control get -1/-0.

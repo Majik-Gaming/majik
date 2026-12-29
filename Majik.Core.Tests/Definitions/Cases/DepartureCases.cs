@@ -70,7 +70,8 @@ internal sealed class DepartureCases(
         }
 
         if (declaration.Origin is { } by)
-            return new(declaration.Entry.Firings, by, declaration.Entry.GraveyardTiming, declaration.Entry.Unproved);
+            return new(declaration.Entry.Firings, by, declaration.Entry.GraveyardTiming, declaration.Entry.Unproved,
+                declaration.Entry.GraveyardCard);
         if (origins is not null)
             return new(firings, string.Join(", ", origins.Distinct(StringComparer.Ordinal)));
         if (selfDeparture is not null)

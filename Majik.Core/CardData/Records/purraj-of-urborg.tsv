@@ -1,0 +1,5 @@
+card	line	proved by	text
+Purraj of Urborg	hash	61dd36559bc86288	
+Purraj of Urborg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Cat Warrior 2/3
+Purraj of Urborg	1	family:conditional-self-static(last;;first strike;it's attacking;)	Purraj has first strike as long as it's attacking.
+Purraj of Urborg	2	family:triggered(watched-event;Whenever a player casts a black spell^ you may pay {B}. If you do^ put a +1/+1 counter on ~.)	Whenever a player casts a black spell, you may pay {B}. If you do, put a +1/+1 counter on Purraj.

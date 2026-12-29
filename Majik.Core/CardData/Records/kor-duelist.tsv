@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Duelist	hash	cb796bf4e6ac15b5	
+Kor Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kor Soldier 1/1
+Kor Duelist	1	family:conditional-self-static(first;;double strike;this creature is equipped;)	As long as this creature is equipped, it has double strike.

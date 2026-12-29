@@ -1,0 +1,5 @@
+card	line	proved by	text
+Far Wanderings	hash	b529bbd5ce37fb5d	
+Far Wanderings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Far Wanderings	1	family:land-search-spell(tapped;basic land;that card)	Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Far Wanderings	2	family:spell-instruction(conditioned;Search your library for a basic land card%2C put that card onto the battlefield tapped%2C then shuffle ^ Threshold — If there are seven or more cards in your graveyard%2C instead search your library for up to three basic land cards%2C put them onto the battlefield tapped%2C then shuffle)	Threshold — If there are seven or more cards in your graveyard, instead search your library for up to three basic land cards, put them onto the battlefield tapped, then shuffle.

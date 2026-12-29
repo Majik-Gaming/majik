@@ -10,7 +10,8 @@ public sealed partial class StaticBonusFamily
 {
     public const string TurnHexproof = "turn-hexproof";
 
-    private const string DuringYourTurn = "During your turn, ";
+    private const string DuringYourTurn = StaticClause.DuringYourTurn;
+    private static readonly StaticClause.Guard OwnTurn = new(StaticClause.Placement.During, "during your turn");
     private const string SingularHexproof = " has hexproof.";
     private const string PluralHexproof = " have hexproof.";
     private const string And = " and ";
@@ -20,16 +21,18 @@ public sealed partial class StaticBonusFamily
     {
         if (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
 
+        var (guard, body) = StaticClause.SplitGuard(line).SingleOrDefault();
+        if (guard != OwnTurn) return null;
         string? self = null;
         string? group = null;
-        if (line.EndsWith(SingularHexproof, StringComparison.Ordinal))
+        if (body.EndsWith(SingularHexproof, StringComparison.Ordinal))
         {
-            self = line[DuringYourTurn.Length..^SingularHexproof.Length];
+            self = body[..^SingularHexproof.Length];
             if (!SelfReference.IsWholeReference(self, card)) return null;
         }
-        else if (line.EndsWith(PluralHexproof, StringComparison.Ordinal))
+        else if (body.EndsWith(PluralHexproof, StringComparison.Ordinal))
         {
-            group = line[DuringYourTurn.Length..^PluralHexproof.Length];
+            group = body[..^PluralHexproof.Length];
             // Find the end of the self-reference before reading the group. A printed name may itself contain " and ".
             if (Normalised(group, card).StartsWith(OwnName + And, StringComparison.Ordinal))
             {
@@ -68,9 +71,9 @@ public sealed partial class StaticBonusFamily
     private static string? PrintTurnHexproof(Parts parts, string? self)
     {
         if (parts.IncludesSource ? string.IsNullOrEmpty(self) : self is not null) return null;
-        if (parts.Group is null) return DuringYourTurn + self + SingularHexproof;
+        if (parts.Group is null) return OwnTurn.Print(self + SingularHexproof, "");
         var group = TurnGroupWords(parts.Group.Filter);
-        return DuringYourTurn + (parts.IncludesSource ? self + And : "") + group + PluralHexproof;
+        return OwnTurn.Print((parts.IncludesSource ? self + And : "") + group + PluralHexproof, "");
     }
 
     // CR 109.5, 113.6, 613.1f: the selector uses the current controller's turn and matches the source by identity,
