@@ -59,14 +59,7 @@ public static class PaymentOfferPolicy
                 return KeepsFromCounter(mana, (offer.AtStake as Majik.Core.Spells.ISpell)?.Card);
 
             case UnpaidConsequence.SacrificePermanent:
-                // A permanent kept by a discard: keep it while the hand pays.
-                if (onlyDiscards && offer.AtStake is ICard kept)
-                    return hand >= discards && mana <= ManaValue(kept) + 1;
-                if (hasOther) return false;
-                if (offer.AtStake is ICard land && CurrentCharacteristics.HasType(land, CardType.Land)) return true;
-                if (offer.AtStake is ICard permanent)
-                    return mana <= ManaValue(permanent) + 1;
-                return mana <= 1;
+                return KeepPermanentPolicy.ShouldPay(offer, mana, discards, hand, hasOther);
 
             case UnpaidConsequence.OpponentBenefits:
                 return !hasOther && mana <= 1;
@@ -89,7 +82,7 @@ public static class PaymentOfferPolicy
                     [BeholdAdditionalCost] => false,
                     [SacrificeFilteredCost { Resolving: true } sacrifice] =>
                         offer is not { ConditionalEffect.Effect: { } effect, SacrificeBenefit: { } context }
-                        || !SacrificeGain.WorthResolutionPayment(effect.Then, context, sacrifice),
+                        || effect.Then is not { } benefit || !SacrificeGain.WorthResolutionPayment(benefit, context, sacrifice),
                     [TapUntappedPermanentsCost { Requirement.Resolving: true } tap] =>
                         TapCostPolicy.SpareForResolution(offer.Payer, tap.EligibleToTap(offer.Payer)).Count < tap.Requirement.Count,
                     _ => true,
@@ -103,7 +96,7 @@ public static class PaymentOfferPolicy
 
     // Paying would leave the bot unable to cast a card in hand that costs at least as much mana and that it could cast
     // before it untaps: any card on its own turn, an instant or a card with flash on another's (CR 117.1a, 702.8a).
-    private static bool ManaIsWantedForACard(Player payer, ManaCost price, int mana)
+    internal static bool ManaIsWantedForACard(Player payer, ManaCost price, int mana, int minimumWorth = 0)
     {
         if (mana <= 0 || payer.Zones.Hand.Count == 0 || payer.Game is not { } game) return false;
         var ownTurn = ReferenceEquals(game.Services.Effects.ActivePlayer, payer);
@@ -114,7 +107,7 @@ public static class PaymentOfferPolicy
             if (CurrentCharacteristics.HasType(card, CardType.Land)) return false;
             var cost = PrintedCost(card);
             var minimum = cost.CheapestTotal;
-            if (minimum < mana || minimum > available) return false;
+            if (minimum < Math.Max(mana, minimumWorth) || minimum > available) return false;
             if (!ownTurn && !CurrentCharacteristics.HasType(card, CardType.Instant)
                 && !card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>()
                     .Any(k => string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase)))
@@ -132,7 +125,7 @@ public static class PaymentOfferPolicy
     /// <summary>Whether a bot pays this much mana to keep a spell, or an ability when <paramref name="spell"/> is null.</summary>
     internal static bool KeepsFromCounter(int mana, ICard? spell) => mana <= (spell is null ? 0 : ManaValue(spell)) + 2;
 
-    private static int ManaValue(ICard card) => PrintedCost(card).TotalValue;
+    internal static int ManaValue(ICard card) => PrintedCost(card).TotalValue;
 
     private static ManaCost PrintedCost(ICard card)
     {

@@ -845,6 +845,8 @@ public sealed class TurnDriver
         // of your upkeep / end step / draw step" triggers can fire.
         if (_activePlayerForStepEvents != null)
         {
+            if (phase == StepStateType.Upkeep && _activePlayerForStepEvents.Game?.TracksUpkeepControl == true)
+                _activePlayerForStepEvents.UpkeepSerial++;
             _eventBus?.Publish(new Majik.Core.Events.StepStartedEvent(phase, _activePlayerForStepEvents));
         }
     }

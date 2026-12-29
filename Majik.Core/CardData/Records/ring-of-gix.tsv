@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ring of Gix	hash	550e86bbe3a924f2	
+Ring of Gix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Ring of Gix	1	family:echo({3})	Echo {3}
+Ring of Gix	2	family:simple-activation(tap-target;{1}%2C {T}: Tap target artifact%2C creature%2C or land.)	{1}, {T}: Tap target artifact, creature, or land.

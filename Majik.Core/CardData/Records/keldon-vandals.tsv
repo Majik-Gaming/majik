@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keldon Vandals	hash	96ae0d29906fd793	
+Keldon Vandals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Rogue 4/1
+Keldon Vandals	1	family:echo({2}{R})	Echo {2}{R}
+Keldon Vandals	2	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.

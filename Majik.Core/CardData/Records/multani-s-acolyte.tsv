@@ -1,0 +1,5 @@
+card	line	proved by	text
+Multani's Acolyte	hash	58f46f3a29450f5e	
+Multani's Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Elf 2/1
+Multani's Acolyte	1	family:echo({G}{G})	Echo {G}{G}
+Multani's Acolyte	2	family:enters-draw(1)	When this creature enters, draw a card.

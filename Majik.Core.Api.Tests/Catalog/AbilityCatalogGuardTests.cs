@@ -196,7 +196,7 @@ public sealed class AbilityCatalogGuardTests
     }
 
     [Fact]
-    public void TheFamiliesFile_HasTheNewColumns_AndTheNextFileIsOrderedByCardsUnlocked()
+    public void TheFamiliesFile_HasTheNewColumns_AndTheNextFileFollowsTheParts()
     {
         var result = AbilityCatalog.Build();
         AbilityCatalog.FamiliesHeader.Split('\t').Should().EndWith(
@@ -205,7 +205,7 @@ public sealed class AbilityCatalogGuardTests
 
         result.Next.Should().NotBeEmpty();
         result.Next.Select(u => u.Id).Should().OnlyHaveUniqueItems();
-        result.Next.Select(u => (u.Unlocks, u.Share)).Should().BeInDescendingOrder();
+        result.Next.Select(u => u.PartRank ?? int.MaxValue).Should().BeInAscendingOrder();
         result.Next.Should().OnlyContain(u => u.Unlocks <= u.Cards, "a unit unlocks only cards it touches");
         // #5889: the cards refused only for a missing definition are a unit of their own.
         var definition = result.Next.Should().ContainSingle(u => u.Id == CatalogUnlocks.Definition).Which;

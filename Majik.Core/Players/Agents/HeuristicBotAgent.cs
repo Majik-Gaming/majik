@@ -215,7 +215,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return new PriorityAction.PlayLand(land);
 
         bool Accepts(ICard card, bool backFace) => !_failedThisTurn.Contains(card.InstanceId)
-            && SeatCardView.Of(ctx.Self, card).MayKnowFace && LandPlay.WhyNot(card, ctx, backFace) is null;
+            && SeatCardView.Of(ctx.Self, card).MayKnowFace && LandPlay.WhyNot(card, ctx, backFace) is null
+            && (backFace || LandPlayPreference.Survives(card, ctx.Self));
     }
 
     /// <summary>Score every castable spell across hand + graveyard, pick

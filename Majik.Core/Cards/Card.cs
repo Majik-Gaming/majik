@@ -832,6 +832,8 @@ public partial class Card : ICard
             && previousZone != ZoneType.Battlefield
             && value == ZoneType.Battlefield)
         {
+            if (Controller is { Game.TracksUpkeepControl: true } controller)
+                entering.LiveState.RecordControlAcquisition(controller);
             // CR 400.7, 611.3c. A committed entry records this incarnation before characteristic reads or observers.
             if (recordsBattlefieldEntry)
                 (Controller ?? Owner)?.Game?.Services.TurnState.RecordPermanentEnteredBattlefield(entering);

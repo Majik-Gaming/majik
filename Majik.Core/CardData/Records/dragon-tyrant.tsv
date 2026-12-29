@@ -1,0 +1,7 @@
+card	line	proved by	text
+Dragon Tyrant	hash	7c77c9b1855e6c78	
+Dragon Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{R}{R} Creature — Dragon 6/6
+Dragon Tyrant	1	family:combat-keyword(flying;trample)	Flying, trample
+Dragon Tyrant	2	family:combat-keyword(double strike)	Double strike
+Dragon Tyrant	3	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {R}{R}{R}{R}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {R}{R}{R}{R}.
+Dragon Tyrant	4	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
