@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -26,6 +27,11 @@ public sealed class FetchLandMigrationInAGameTests
         var fetch = game.Place(game.Alice, "Flooded Strand");
         var shock = (Permanent)game.Alice.Zones.Library.GetCards().Single();
         game.Script(game.Alice).QueueYesNo(pay);
+        var questions = new List<YesNo>();
+        game.Services.Decisions.Decided += entry =>
+        {
+            if (entry.Decision is YesNo { Context.Reason: DecisionReason.AsEnters } offered) questions.Add(offered);
+        };
         var paidFrom = new List<ZoneType>();
         bool? arrivedTapped = null;
         game.Services.EventBus.Subscribe<LifePaidEvent>(e =>
@@ -38,15 +44,21 @@ public sealed class FetchLandMigrationInAGameTests
         });
 
         (await game.ActivateAsync(game.Alice, Activation(fetch))).Should().BeTrue();
+        var stackAbility = game.Services.Stack.Top.Should().BeAssignableTo<IActivatedAbility>().Subject;
+        StateSnapshotter.BuildActivatedAbilityDescription(stackAbility, game.Alice).Should()
+            .Be("Flooded Strand: search library for Plains or Island and put onto battlefield");
         await game.ResolveAsync();
 
         game.Alice.LifeTotal.Should().Be(remaining);
         arrivedTapped.Should().Be(tapped);
         shock.Controller.Should().BeSameAs(game.Alice);
-        var questions = game.Script(game.Alice).YesNoAsked;
-        if (life == 3) questions.Should().Equal(["Pay 2 life for Hallowed Fountain to enter untapped?"]);
+        if (life == 3)
+        {
+            var question = questions.Should().ContainSingle().Which;
+            question.For.Should().BeSameAs(game.Alice);
+            question.Context.Prompt.Should().Be("Pay 2 life for Hallowed Fountain to enter untapped?");
+        }
         else questions.Should().BeEmpty("Rule 119.4 precludes paying 2 life with 1 life left");
-        game.Script(game.Bob).YesNoAsked.Should().BeEmpty();
         paidFrom.Should().Equal(life == 3 && pay ? [ZoneType.Library] : [],
             "Rule 614.12a puts the choice and payment before entry");
     }
@@ -69,7 +81,8 @@ public sealed class FetchLandMigrationInAGameTests
     public async Task AForbiddenSearchStillShuffles_AndTheCostsStayPaid()
     {
         using var game = new TestGame(alice: new(Deck: ["Island", "Swamp"]));
-        await game.EnterAsync(game.Bob, "Ashiok, Dream Render");
+        var restriction = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(RuleEffects.LimitLibrarySearch(restriction, topCards: 0));
         var fetch = game.Place(game.Alice, "Flooded Strand");
         var shuffled = game.Record<LibraryShuffledEvent>();
 

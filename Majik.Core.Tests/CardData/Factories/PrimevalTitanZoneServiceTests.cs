@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Tests for tutor / fetch routing through <see cref="ZoneService"/>.
 ///
 /// Until this slice, <see cref="PrimevalTitanFactory"/> (and friends —
-/// <see cref="ScapeshiftFactory"/>, <see cref="FetchLandCycleFactory"/>,
+/// <see cref="ScapeshiftFactory"/>, the fetch lands,
 /// the <c>SearchForTomorrow</c> path) moved tutored lands onto the
 /// battlefield with raw <c>Zones.Library.RemoveCard</c> +
 /// <c>Zones.Battlefield.AddCard</c>. That bypasses

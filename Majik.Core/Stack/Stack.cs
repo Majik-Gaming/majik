@@ -578,6 +578,12 @@ public class Stack
             or { Definition: ActivatedAbilityDef
                     { Targets.Count: 0, Effect: EffectDef.ReturnCostCard or EffectDef.PutOwnedCommander },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
+            or { Definition: ActivatedAbilityDef
+                    {
+                        Targets.Count: 0, Costs: [CostDef.TapSelf, CostDef.Life, CostDef.SacrificeSelf],
+                        Effect: EffectDef.SearchForLands,
+                    },
+                Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: CyclingDef,
                 Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] };
 

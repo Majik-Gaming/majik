@@ -486,13 +486,9 @@ public class ActivatedAbilityPolicyTests
     public void TypedFetch_ScoresFromTheSearchAndKeepsTheLowLifeBuffer(int life, bool hasTarget, bool cracks)
     {
         using var game = new TestGame(alice: new(Life: life, Deck: [hasTarget ? "Hallowed Fountain" : "Swamp"]));
-        var frame = new ActivatedAbilityDef(
-            Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.Life(1), CostDef.SacrificeSelf.ThisLand), default,
-            new EffectDef.SearchForLands(LandQuality.Of(false, [CardSubtype.Plains, CardSubtype.Island]),
-                FoundLandsGo.OntoTheBattlefield), TimingDef.AnyTime);
-        var fetch = game.Place(game.Alice, new Land("Fetch fixture"));
-        var ability = frame.Bind(fetch, game.Alice, printedLine: "Search your library for a Plains or Island card, put it onto the battlefield.");
-        fetch.AddAbility(ability);
+        var fetch = game.Place(game.Alice, "Flooded Strand");
+        var ability = fetch.Abilities.OfType<ActivatedAbility>().Single();
+        ability.Definition.Should().BeOfType<ActivatedAbilityDef>().Which.Effect.Should().BeOfType<EffectDef.SearchForLands>();
         var context = game.Context(game.Alice);
         var weights = ArchetypeWeights.Default;
         var delta = ActivatedAbilityPolicy.ProjectActivateDelta(ability, context, game.Alice, weights);

@@ -15,6 +15,7 @@ public sealed class LandDefinitionFormsInAGameTests
     [Theory]
     [InlineData("Azorius Chancery", "land-enters-return-a-land", typeof(TriggeredAbilityDef))]
     [InlineData("Flooded Strand", "fetch-land", typeof(ActivatedAbilityDef))]
+    [InlineData("Hallowed Fountain", "pay-life-or-enters-tapped", typeof(PayLifeOrEntersTappedDef))]
     public void Generator_WritesTheSharedForm(string name, string family, Type form)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;

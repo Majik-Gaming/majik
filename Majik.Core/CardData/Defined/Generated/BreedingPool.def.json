@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BreedingPool", "name": "Breeding Pool",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Island"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

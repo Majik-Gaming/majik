@@ -17,7 +17,7 @@ namespace Majik.Core.CardData.Factories;
 /// for a basic land card, put it onto the battlefield, then shuffle.</c>
 ///
 /// Identical shape to the Onslaught / Zendikar fetchland cycle
-/// (see <see cref="FetchLandCycleFactory"/>) but the library predicate
+/// but the library predicate
 /// restricts to <b>basic</b> lands only (CR 205.4a) — i.e. any card with the
 /// Basic supertype and the Land card type. Unlike the colour-pair fetches it
 /// does not pick up dual-typed nonbasics, but it pulls in any of the five
@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   search the controller's library for a basic land card, put it onto
 ///   the battlefield untapped, then shuffle.
 /// - Self-sacrifice + 1-life payment inlined in the resolve closure (same
-///   trick as <see cref="FetchLandCycleFactory"/> / <see cref="WastelandFactory"/>)
+///   trick as <see cref="WastelandFactory"/>)
 ///   because <see cref="AdditionalCost.Sacrifice"/>.Pay() is a no-op stub.
 /// - <see cref="AdditionalCost.Tap"/> is the declared cost so the ability's
 ///   <c>CanPay</c> gate still reads correctly.

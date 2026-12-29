@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WateryGrave", "name": "Watery Grave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Island", "Swamp"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}

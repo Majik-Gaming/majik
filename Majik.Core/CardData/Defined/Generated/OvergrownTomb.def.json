@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "OvergrownTomb", "name": "Overgrown Tomb",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Forest"]},
+    "abilities": [{"$type": "PayLifeOrEntersTappedDef", "life": 2}]
+  }]}
+}
