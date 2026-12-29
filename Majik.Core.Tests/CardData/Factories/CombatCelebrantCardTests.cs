@@ -2,7 +2,6 @@ using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -19,26 +18,17 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Tests for <see cref="CombatCelebrantFactory"/>.
-///
-/// Combat Celebrant — {2}{R} Creature — Human Warrior 4/1:
-///   "If this creature hasn't been exerted this turn, you may exert it as it
-///    attacks. When you do, untap all other creatures you control and after
-///    this phase, there is an additional combat phase. (An exerted creature
-///    won't untap during your next untap step.)"
-/// </summary>
+/// <summary>Combat Celebrant as printed; its exert line is played in Majik.Core.Api.Tests.</summary>
 [Trait("Color", "R")]
-public class CombatCelebrantFactoryTests
+public class CombatCelebrantCardTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
-    private Player _bob => _game.Bob;
 
     [Fact]
     public void CombatCelebrant_IsRedHumanWarrior_4_1()
     {
-        var card = CombatCelebrantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Combat Celebrant", _alice);
 
         card.Should().BeOfType<Creature>();
         card.Name.Should().Be("Combat Celebrant");

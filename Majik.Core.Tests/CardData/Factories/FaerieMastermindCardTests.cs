@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -12,15 +11,15 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>Factory shape. Draw behavior is exercised by DrawTriggersInAGameTests.</summary>
-public class FaerieMastermindFactoryTests
+/// <summary>Faerie Mastermind as printed; its lines are played in Majik.Core.Api.Tests.</summary>
+public class FaerieMastermindCardTests
 {
     private readonly Player _alice = new("Alice", 20);
 
     [Fact]
     public void Identity_FaerieRogue_2_1_AtCost1U()
     {
-        var fm = FaerieMastermindFactory.Create(_alice);
+        var fm = (Creature)NamedCardFactory.Create("Faerie Mastermind", _alice);
 
         fm.Name.Should().Be("Faerie Mastermind");
         fm.ManaCost.Should().Be("{1}{U}");
@@ -47,7 +46,7 @@ public class FaerieMastermindFactoryTests
     [Fact]
     public void HasFlash_Flying_OneTrigger_OneActivatedAbility()
     {
-        var fm = FaerieMastermindFactory.Create(_alice);
+        var fm = (Creature)NamedCardFactory.Create("Faerie Mastermind", _alice);
 
         CombatAbilities.HasFlying(fm).Should().BeTrue();
         TimingRules.CanCastAtInstantSpeed(fm).Should().BeTrue();

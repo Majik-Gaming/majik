@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -13,27 +12,12 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Unit tests for <see cref="GlorybringerFactory"/> (Amonkhet, {3}{R}{R}).
-///
-/// Creature — Dragon 4/4. Oracle text (verified against Scryfall):
-///   "Flying, haste
-///    You may exert this creature as it attacks. When you do, it deals 4
-///    damage to target non-Dragon creature an opponent controls. (An
-///    exerted creature won't untap during your next untap step.)"
-///
-/// Covers:
-///   - Identity / shape / NamedCardFactory dispatch.
-///   - Flying + Haste keyword markers (CR 702.9 / 702.10).
-/// The exert line is proved in real games
-/// (<c>Majik.Core.Api.Tests/Families</c>).
-/// </summary>
+/// <summary>Glorybringer as printed; its exert line is played in Majik.Core.Api.Tests.</summary>
 [Trait("Color", "R")]
-public class GlorybringerFactoryTests
+public class GlorybringerCardTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
-    private Player _bob => _game.Bob;
 
     // -------------------------------------------------------------------------
     // Identity
@@ -42,7 +26,7 @@ public class GlorybringerFactoryTests
     [Fact]
     public void Create_ShipsDragonShape()
     {
-        var dragon = GlorybringerFactory.Create(_alice);
+        var dragon = (Creature)NamedCardFactory.Create("Glorybringer", _alice);
 
         dragon.Should().BeOfType<Creature>();
         dragon.Name.Should().Be("Glorybringer");
@@ -58,7 +42,7 @@ public class GlorybringerFactoryTests
     [Fact]
     public void Create_AttachesFlying_Haste()
     {
-        var dragon = GlorybringerFactory.Create(_alice);
+        var dragon = (Creature)NamedCardFactory.Create("Glorybringer", _alice);
 
         var keywords = dragon.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword)
