@@ -58,8 +58,6 @@ Devourer of Destiny: line 2
 Drakuseth, Maw of Flames: line 2
 Drana, Kalastria Bloodchief: line 2
 Dreadwing: line 1
-Dredger's Insight: line 1
-Dredger's Insight: line 2
 Drogskol Reinforcements: line 2
 Drogskol Reinforcements: line 3
 Dross Hopper: line 1
@@ -88,7 +86,6 @@ Glory to the Empire!: line 1
 Glory to the Empire!: line 2
 Glorybringer: line 1
 Glorybringer: line 2
-Goblin Guide: line 2
 Gratuitous Violence: line 1
 Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
@@ -145,7 +142,6 @@ Magus of the Moon: line 1
 Mana Vapors: line 1
 Marauding Mako: line 1
 Market Festival: line 2
-Matter Reshaper: line 1
 Megatog: line 1
 Mind Drill Assailant: line 1
 Mind Drill Assailant: line 2
@@ -185,7 +181,6 @@ Roiling Vortex: line 2
 Roiling Vortex: line 3
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
-Satyr Wayfinder: line 1
 Scavenger Grounds: line 2
 Scavenging Ooze: line 1
 Sea's Claim: line 2

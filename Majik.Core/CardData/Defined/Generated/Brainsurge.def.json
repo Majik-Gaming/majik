@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Brainsurge", "name": "Brainsurge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 4}},
+      {"effect": {"$type": "PutFromHandOnTop", "count": 2}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

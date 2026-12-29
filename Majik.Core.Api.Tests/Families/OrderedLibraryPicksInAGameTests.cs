@@ -1,7 +1,10 @@
 using Majik.Bot;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Diagnostics;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -446,5 +449,29 @@ public sealed class OrderedLibraryPicksInAGameTests
         await game.ResolveAsync();
 
         Assert.Single(game.Alice.Zones.Hand.CardsView);
+    }
+
+    // ── Four bots ───────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ASeededFourSeatBotGamePlaysTheFiveCards()
+    {
+        string[] five = ["Brainstorm", Guide, Reshaper, Satyr, Insight];
+        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 40)]);
+        using var game = new TestGame(seat, seat, seat, seed: 5, dave: seat);
+        foreach (var player in game.Players)
+        {
+            game.SetAgent(player, new HeuristicBotAgent());
+            foreach (var land in new[] { "Forest", "Forest", "Island", "Mountain", "Wastes" }) game.Place(player, land);
+            foreach (var name in five) game.Place(player, name, ZoneType.Hand);
+        }
+
+        var casts = game.Record<SpellCastEvent>();
+        using var faults = EngineDiagnostics.Collect();
+
+        await game.PlayOnAsync(game.Alice, 1, 20);
+
+        Assert.Empty(faults.Faults);
+        Assert.Superset(five.ToHashSet(), casts.Select(cast => cast.Spell.Card.Name).ToHashSet());
     }
 }

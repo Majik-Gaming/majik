@@ -182,7 +182,6 @@ public static partial class PartialTemplateBinds
         @"Brain Pry",
         @"Brainbite",
         @"Brainspoil",
-        @"Brainsurge",
         @"Brave the Wilds",
         @"Breach the Multiverse",
         @"Break Down the Door",
