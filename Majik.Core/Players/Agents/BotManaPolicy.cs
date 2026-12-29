@@ -53,12 +53,18 @@ public static class BotManaPolicy
         return payable is null ? PaymentAnswer.Cancelled : request.OrBackOut(request.AnswerFrom(payable));
     }
 
+    /// <summary>The payment of a bot that listed <paramref name="sources"/> in battlefield order. That order can take three Eldrazi
+    /// Spawns for generic mana beside two untapped lands, so a list with a token in it is chosen again: the engine's proposal,
+    /// then the payment search, which gives up as few as it can (CR 601.2g, 605.3a).</summary>
     internal static PaymentAnswer EnginePayment(PaymentRequest request, List<ICard>? sources)
     {
         if (sources is not { Count: > 0 }) return CompletePayment(request, PaymentAnswer.Proposed);
         foreach (var source in sources)
-            if (source is Permanent { IsToken: true } && request.Proposal is not null)
-                return PaymentAnswer.Proposed;
+        {
+            if (source is not Permanent { IsToken: true }) continue;
+            var fewest = CompletePayment(request, PaymentAnswer.Proposed);
+            return fewest.IsCancelled ? request.OrBackOut(request.AnswerFrom(sources)) : fewest;
+        }
         return CompletePayment(request, request.AnswerFrom(sources));
     }
 

@@ -193,6 +193,58 @@ public sealed partial class QuotedTokenInAGameTests
         Assert.Equal(freeMana ? 2 : 1, spawns.Count(spawn => spawn.IsPresentOnBattlefield));
     }
 
+    // {3}{R}: the Mountain, both Wastes and one Spawn, whatever entered first.
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Emrakul's Hatcher", true, true)]
+    [InlineData("Emrakul's Hatcher", true, false)]
+    [InlineData("Emrakul's Hatcher", false, true)]
+    [InlineData("Emrakul's Hatcher", false, false)]
+    public async Task BothBotsGiveUpOneSpawnBesideTheirLands(string name, bool shipped, bool landsFirst)
+    {
+        using var game = Table(4, name);
+        var you = game.Alice;
+        void Lands()
+        {
+            foreach (var land in new[] { "Mountain", "Wastes", "Wastes" }) game.Place(you, land);
+        }
+
+        if (landsFirst) Lands();
+        game.Enter(you, name);
+        await game.ResolveAsync();
+        if (!landsFirst) Lands();
+        var spawns = Tokens(game).ToArray();
+        game.SetAgent(you, shipped ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent());
+        game.SetTurn(you);
+        var giant = game.Place(you, "Hill Giant", ZoneType.Hand);
+
+        Assert.True(await game.CastAsync(you, giant));
+
+        Assert.Equal(2, spawns.Count(spawn => spawn.IsPresentOnBattlefield));
+    }
+
+    // CR 605.3a: the Spawn's ability has no {T}, so a tapped one counts when the bot looks for what it can cast.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BothBotsFindTheSpellTheirTappedSpawnsPay(bool shipped)
+    {
+        using var game = Table(4, "Dread Drone");
+        var you = game.Alice;
+        game.Enter(you, "Dread Drone");
+        await game.ResolveAsync();
+        foreach (var spawn in Tokens(game)) spawn.Tap();
+        game.Place(you, "Forest");
+        var bears = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        IPlayerAgent bot = shipped ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+        game.SetTurn(you);
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(you));
+
+        Assert.Same(bears, Assert.IsType<PriorityAction.CastSpell>(action).Card);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

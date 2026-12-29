@@ -696,7 +696,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Blood-Moon-retyped lands are picked by their NEW mana profile.
         var pool = self.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => !p.IsTapped)
+            // CR 605.3a: a tapped token can still pay by its own sacrifice (an Eldrazi Spawn), which has no {T}.
+            .Where(p => !p.IsTapped || p.IsToken)
             .Where(p => HasActivatableManaAbility(p, spend))
             .ToList();
 
