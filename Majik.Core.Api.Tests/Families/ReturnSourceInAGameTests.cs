@@ -18,7 +18,9 @@ public sealed class ReturnSourceInAGameTests
     private static readonly IReadOnlyDictionary<string, (string Cost, string Return, int Power, int Toughness, string? Keyword)>
         Auras = new Dictionary<string, (string, string, int, int, string?)>(StringComparer.Ordinal)
         {
+            ["Agoraphobia"] = ("1U", "2U", -3, 2, null),
             ["Conviction"] = ("1W", "W", 3, 5, null),
+            ["Mourning"] = ("1B", "B", 0, 2, null),
             ["Shimmering Wings"] = ("U", "U", 2, 2, "Flying"),
             ["Viscerid Armor"] = ("1U", "1U", 3, 3, null),
             ["Whip Silk"] = ("G", "G", 2, 2, "Reach"),
@@ -28,9 +30,14 @@ public sealed class ReturnSourceInAGameTests
     /// <summary>The Auras whose enchant line is played here (see AttachedCombatRestrictionInAGameTests).</summary>
     internal static bool Selects(CardEntity card) => Auras.ContainsKey(card.Name);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Agoraphobia", 2)]
+    [InlineData("Agoraphobia", 4)]
     [InlineData("Conviction", 2)]
     [InlineData("Conviction", 4)]
+    [InlineData("Mourning", 2)]
+    [InlineData("Mourning", 4)]
     [InlineData("Shimmering Wings", 2)]
     [InlineData("Shimmering Wings", 4)]
     [InlineData("Viscerid Armor", 2)]

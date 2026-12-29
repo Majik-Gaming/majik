@@ -39,11 +39,13 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
         CreatureYouDontControl,
         Player,
         Opponent,
+        CreatureCardInAGraveyard,
     }
 
     private static readonly IReadOnlyDictionary<string, Host> Hosts = new Dictionary<string, Host>(StringComparer.Ordinal)
     {
         ["creature"] = Host.Creature,
+        ["creature card in a graveyard"] = Host.CreatureCardInAGraveyard,
         ["artifact"] = Host.Artifact,
         ["artifact or creature"] = Host.ArtifactOrCreature,
         ["red or green creature"] = Host.RedOrGreenCreature,

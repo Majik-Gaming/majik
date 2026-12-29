@@ -1,0 +1,6 @@
+card	line	proved by	text
+Agoraphobia	hash	3b37143ebf4cfa3e	
+Agoraphobia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Agoraphobia	1	family:enchant-creature(creature)	Enchant creature
+Agoraphobia	2	family:static-bonus(enchanted -5/-0)	Enchanted creature gets -5/-0.
+Agoraphobia	3	family:simple-activation(return-self;{2}{U}: Return this Aura to its owner's hand.)	{2}{U}: Return this Aura to its owner's hand.
