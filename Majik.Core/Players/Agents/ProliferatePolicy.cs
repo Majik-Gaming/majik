@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Players;
@@ -6,20 +7,12 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>
 /// Values the same candidates for announcing an activation and answering its proliferate choice (CR 701.34).
-/// Every kind on a selected recipient must be favorable or redundant. Unclassified markers can have card-specific effects.
+/// A permanent's counter kinds are worth what <see cref="CounterWords.HolderValue"/> says one more is worth to its controller,
+/// as for doubling them. A candidate is chosen when its kinds together favor the chooser.
 /// </summary>
 public static class ProliferatePolicy
 {
-    /// <summary>Counter kinds whose holder is worse off with one more.</summary>
-    public static readonly IReadOnlySet<CounterType> HarmfulToHolder = new HashSet<CounterType>
-    {
-        CounterType.MinusOneMinusOne,
-        CounterType.MinusZeroMinusOne,
-        CounterType.Stun,
-        CounterType.Poison,
-        new("Age"),
-        new("Rad"),
-    };
+    private static readonly CounterType Rad = new("Rad");
 
     /// <summary>
     /// Answer a proliferate prompt (<see cref="BotIntent.Proliferate"/> with a
@@ -51,45 +44,37 @@ public static class ProliferatePolicy
         var value = 0;
         foreach (var candidate in Primitives.Proliferate.Candidates(game.AllPlayers))
             if (candidate is not Permanent permanent || givesUp?.Invoke(permanent) != true)
-                value += GainFor(game.Self, candidate);
+                value += Math.Max(0, GainFor(game.Self, candidate));
         return value;
     }
 
     private static int GainFor(Player chooser, object candidate)
     {
-        var (holder, counters) = candidate switch
+        var (holder, forHolder) = candidate switch
         {
-            Permanent permanent => (permanent.Controller ?? permanent.Owner, permanent.Counters.All),
-            Player player => (player, player.AllCounters),
-            _ => (null, null),
+            Permanent permanent => (permanent.Controller ?? permanent.Owner, ForController(permanent)),
+            Player player => (player, ForPlayer(player)),
+            _ => (null, 0),
         };
-        if (holder is null || counters is null) return 0;
+        if (holder is null) return 0;
+        return ReferenceEquals(holder, chooser) ? forHolder : -forHolder;
+    }
 
-        var own = ReferenceEquals(holder, chooser);
+    private static int ForController(Permanent permanent)
+    {
         var value = 0;
-        foreach (var (kind, count) in counters)
-        {
-            if (count <= 0) continue;
-            var change = ValueToHolder(kind);
-            if (change is null || (own ? change < 0 : change > 0)) return 0;
-            value += Math.Abs(change.Value);
-        }
+        foreach (var (kind, count) in permanent.Counters.All)
+            if (count > 0) value += CounterWords.HolderValue(permanent, kind);
         return value;
     }
 
-    private static int? ValueToHolder(CounterType kind)
+    private static int ForPlayer(Player player)
     {
-        if (HarmfulToHolder.Contains(kind)) return -1;
-        return kind.Name switch
-        {
-            "+1/+1" or "Loyalty" or "Energy" or "Experience" or "Level"
-                or "Shield" or "Mining" or "Quest" or "Storage" or "Oil" or "Nest" or "Fellowship" or "Ki" => 1,
-            // An extra copy of a keyword or finality does not add another ability or replacement (CR 122.1b, 122.1h).
-            "Flying" or "First strike" or "Double strike" or "Deathtouch" or "Haste" or "Hexproof"
-                or "Indestructible" or "Lifelink" or "Menace" or "Reach" or "Shadow" or "Trample"
-                or "Vigilance" or "Finality" => 0,
-            // Lore, defense, burden, charge, slumber, bounty and other markers depend on the object or the board.
-            _ => null,
-        };
+        // CR 704.5c. Ten of them lose the game, which no other counter a player has makes up for.
+        if (player.PoisonCounters > 0) return -1;
+        var value = 0;
+        foreach (var (kind, count) in player.AllCounters)
+            if (count > 0) value += kind == Rad ? -1 : 1;
+        return value;
     }
 }

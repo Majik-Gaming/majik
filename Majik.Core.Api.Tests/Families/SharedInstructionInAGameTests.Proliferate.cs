@@ -140,6 +140,34 @@ public sealed partial class SharedInstructionInAGameTests
         Assert.Equal(total, target.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
+    // CR 614.16, 616.1: the player who proliferates puts the counters, on permanents and on players, one kind after another.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThePlayerWhoProliferatesPutsEveryCounter(bool own)
+    {
+        const string name = "Karn's Bastion";
+        using var game = new TestGame(carol: new(), dave: new(),
+            definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        game.Place(own ? game.Alice : game.Bob, "Vorinclex, Monstrous Raider");
+        var bastion = (Permanent)game.Place(game.Alice, name);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        bear.Counters.Add(CounterType.PlusOnePlusOne);
+        bear.Counters.Add(CounterType.Stun);
+        game.Alice.GainEnergy(1);
+        game.Carol.AddPoisonCounters(1);
+        int[] Counts() => [bear.Counters.Count(CounterType.PlusOnePlusOne), bear.Counters.Count(CounterType.Stun),
+            game.Alice.EnergyCounters, game.Carol.PoisonCounters];
+        var before = Counts();
+        game.Script(game.Alice).QueueChoice(options => options);
+        game.AddMana(game.Alice, "4");
+
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(bastion.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.Equal(before.Select(count => count + (own ? 2 : 0)), Counts());
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

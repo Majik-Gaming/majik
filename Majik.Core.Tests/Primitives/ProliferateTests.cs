@@ -88,6 +88,46 @@ public sealed class ProliferateTests(ITestOutputHelper output)
         chosen.Should().NotContain(new object[] { ownWithered, theirWalker });
     }
 
+    [Theory]
+    [InlineData("Charge")]
+    [InlineData("Spore")]
+    [InlineData("Oil")]
+    [InlineData("Page")]
+    [InlineData("Quest")]
+    [InlineData("Loyalty")]
+    [InlineData("Shield")]
+    public void Policy_AddsAResourceCounterToItsOwnPermanentOnly(string kind)
+    {
+        var own = OnBattlefield(_alice, "Own", (new CounterType(kind), 1));
+        var theirs = OnBattlefield(_bob, "Theirs", (new CounterType(kind), 1));
+
+        ProliferatePolicy.Choose(_alice, [own, theirs]).Should().Equal(own);
+    }
+
+    [Fact]
+    public void Policy_ValuesEveryKindOfOneRecipientTogether()
+    {
+        var marked = OnBattlefield(_alice, "Marked", (CounterType.Loyalty, 3), (CounterType.Charge, 1));
+        var stunned = OnBattlefield(_alice, "Stunned", (CounterType.PlusOnePlusOne, 1), (CounterType.Stun, 1));
+        var flying = OnBattlefield(_alice, "Flying", (CounterType.Flying, 1));
+        var shrunk = OnBattlefield(_bob, "Shrunk", (CounterType.MinusOneMinusOne, 1), (CounterType.Flying, 1));
+
+        ProliferatePolicy.Choose(_alice, [marked, stunned, flying, shrunk]).Should().Equal(marked, shrunk);
+    }
+
+    [Fact]
+    public void Policy_LetsPoisonDecideForAPlayer()
+    {
+        foreach (var player in new[] { _alice, _bob })
+        {
+            player.AddPoisonCounters(1);
+            player.GainEnergy(2);
+            player.AddCounters(CounterType.Experience, 1);
+        }
+
+        ProliferatePolicy.Choose(_alice, [_alice, _bob]).Should().Equal(_bob);
+    }
+
     [Fact]
     public async Task RunAsync_AsksTheControllersAgent_OneOptionalMultiPick_AndTheBotAnswersWithThePolicy()
     {

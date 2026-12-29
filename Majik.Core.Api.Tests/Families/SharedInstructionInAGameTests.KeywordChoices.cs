@@ -100,6 +100,36 @@ public sealed partial class SharedInstructionInAGameTests
         Assert.Equal(1, against.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAddToTheirOwnChargeAndPoisonAnOpponentWithEnergy(bool client)
+    {
+        const string name = "Karn's Bastion";
+        using var game = new TestGame(seed: 338, carol: new(), dave: new(),
+            definitions: new Dictionary<string, CardDefinition> { [name] = Generated(name) });
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 338))
+            : new HeuristicBotAgent());
+        var ability = Assert.Single(((Permanent)game.Place(game.Alice, name)).Abilities.OfType<ActivatedAbility>());
+        var own = (Permanent)game.Place(game.Alice, "Coretapper");
+        var theirs = (Permanent)game.Place(game.Bob, "Coretapper");
+        own.Counters.Add(CounterType.Charge);
+        theirs.Counters.Add(CounterType.Charge);
+        Assert.True(InstructionWorth.ActivationGain(ability, game.Context()) > 0);
+        game.Bob.AddPoisonCounters(1);
+        game.Bob.GainEnergy(3);
+
+        game.AddMana(game.Alice, "4");
+        Assert.True(await game.ActivateAsync(game.Alice, ability));
+        await game.ResolveAsync();
+
+        Assert.Equal(2, own.Counters.Count(CounterType.Charge));
+        Assert.Equal(1, theirs.Counters.Count(CounterType.Charge));
+        Assert.Equal(2, game.Bob.PoisonCounters);
+        Assert.Equal(4, game.Bob.EnergyCounters);
+    }
+
     [Fact]
     public void ACreatureIsNotTradedForTreasureWithNothingToCast()
     {

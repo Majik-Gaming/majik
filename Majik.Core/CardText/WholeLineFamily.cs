@@ -135,7 +135,6 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     // A historical citation can name a paragraph the shared spell frame already defines.
     private protected virtual LineReading? SharedSpellReading(LineReading reading) => null;
 
-
     /// <summary>Why a line that this family's header claims is not read, for the generator's refusal; null when the
     /// line is not the family's.</summary>
     internal virtual string? Refusal(CardEntity card, PrintedLine line) => null;
