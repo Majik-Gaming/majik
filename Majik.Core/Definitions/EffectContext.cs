@@ -95,6 +95,12 @@ public class EffectContext
     /// <summary>The bearer of a card's ability, including sources outside the battlefield (CR 113.7).</summary>
     internal Card? SourceCard => (Source ?? _resolution.SourceCard ?? _card) as Card;
 
+    /// <summary>The first graveyard object the departing source became (CR 400.7e, 603.6c).</summary>
+    internal Card? DepartedSourceInGraveyard() =>
+        SourceCard is { Zone: Zones.ZoneType.Graveyard, HasLeftTheGame: false } card && card is not Permanent { IsToken: true }
+        && _resolution.SourceObject is { } departed && card.Ref.CardId == departed.CardId
+        && card.Ref.Incarnation - departed.Incarnation == 1 ? card : null;
+
     internal Permanent? CurrentSource => SourceHasLeft ? null : Source;
 
     /// <summary>CR 400.7 — the source has left the battlefield since the ability

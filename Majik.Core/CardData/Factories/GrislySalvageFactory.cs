@@ -19,8 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Card shape comes from the embedded JSON (<c>grisly-salvage.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
-/// <see cref="CardDefinitionFactory"/> (same data-only Instant shape as
-/// <see cref="NoxiousRevivalFactory"/>). The resolve-time body lives in
+/// <see cref="CardDefinitionFactory"/>. The resolve-time body lives in
 /// <see cref="BuildResolveEffect"/> because the reveal-and-choose closure
 /// needs the live caster (not expressible in the data-only JSON schema).
 ///

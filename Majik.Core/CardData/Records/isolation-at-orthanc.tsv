@@ -1,0 +1,4 @@
+card	line	proved by	text
+Isolation at Orthanc	hash	db28884ec4db4395	
+Isolation at Orthanc	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Isolation at Orthanc	1	family:spell-instruction(put-into-library;put target creature into its owner's library second from the top)	Put target creature into its owner's library second from the top.

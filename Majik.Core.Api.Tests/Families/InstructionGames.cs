@@ -25,6 +25,7 @@ internal sealed partial record InstructionGame(string Words)
     internal bool Regenerates => Words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase);
     internal bool TargetsPlayer => TargetsOpponent || Words.StartsWith("target player ", StringComparison.OrdinalIgnoreCase);
     internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase);
+    internal LibraryMoveObserver? LibraryMove => LibraryMoveObserver.Read(Words);
     internal bool DealsDamage => DamageWords().IsMatch(Words);
     internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
 
@@ -74,6 +75,7 @@ internal sealed partial record InstructionGame(string Words)
         if (UntapsSource && source is not null) return WatchUntap(game, source);
         if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);
         if (QualifiedLibrarySearchObserver.Reads(Words)) return new QualifiedLibrarySearchObserver(Words).Watch(game, you);
+        if (LibraryMove is { } move) return move.Watch(game, chosen is Card target ? [target] : source is null ? [] : [source]);
         var life = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();
         var lifelink = source is not null && Majik.Core.Combat.CombatAbilities.HasLifelink(source);
         var damage = Regenerates ? null : game.Record<DamageDealtEvent>();

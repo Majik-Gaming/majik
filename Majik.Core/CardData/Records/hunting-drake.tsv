@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hunting Drake	hash	ee778a96e56c1bc2	
+Hunting Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Drake 2/2
+Hunting Drake	1	family:combat-keyword(flying)	Flying
+Hunting Drake	2	family:triggered(watched-event;When ~ enters^ put target red or green creature on top of its owner's library.)	When this creature enters, put target red or green creature on top of its owner's library.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keeper of the Cadence	hash	bad3e56d226c7146	
+Keeper of the Cadence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Wizard 2/5
+Keeper of the Cadence	1	family:simple-activation(put-into-library;{3}: Put target artifact%2C instant%2C or sorcery card from a graveyard on the bottom of its owner's library.)	{3}: Put target artifact, instant, or sorcery card from a graveyard on the bottom of its owner's library.

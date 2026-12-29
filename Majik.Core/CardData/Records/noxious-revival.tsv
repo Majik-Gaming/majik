@@ -1,4 +1,4 @@
 card	line	proved by	text
 Noxious Revival	hash	de3ed981e6d70490	
-Noxious Revival	0	-	{G/P} Instant
-Noxious Revival	1	-	Put target card from a graveyard on top of its owner's library.
+Noxious Revival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/P} Instant
+Noxious Revival	1	family:spell-instruction(put-into-library;put target card from a graveyard on top of its owner's library)	Put target card from a graveyard on top of its owner's library.

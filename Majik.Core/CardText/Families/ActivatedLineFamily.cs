@@ -194,7 +194,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         var targets = new List<string>(frame.Targets.Count);
         foreach (var target in frame.Targets)
         {
-            if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+            if (TargetSpecSource.TryWrite(target, writer, frame.Effect, targets.Count) is not { } source) return null;
             targets.Add(source);
         }
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Time Ebb	hash	b23b07aa9386aafa	
+Time Ebb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Time Ebb	1	family:spell-instruction(put-into-library;put target creature on top of its owner's library)	Put target creature on top of its owner's library.

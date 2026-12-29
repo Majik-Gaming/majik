@@ -1,0 +1,4 @@
+card	line	proved by	text
+Griptide	hash	da6ca8449c08bbc4	
+Griptide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Griptide	1	family:spell-instruction(put-into-library;put target creature on top of its owner's library)	Put target creature on top of its owner's library.
