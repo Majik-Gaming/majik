@@ -23,8 +23,8 @@ public static class CascadeHelper
 {
     internal const string Keyword = "Cascade";
 
-    /// <summary>Build the stack keyword. Older stored granted triggers can already carry the cast mana value.</summary>
-    internal static TriggeredAbility Build(ICard spell, Player caster, int? manaValue = null, TriggerIdentity? restored = null)
+    /// <summary>One instance on <paramref name="spell"/>, printed or given as <paramref name="caster"/> casts it.</summary>
+    internal static TriggeredAbility Build(ICard spell, Player caster, TriggerIdentity? restored = null)
     {
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(caster);
@@ -34,18 +34,15 @@ public static class CascadeHelper
             controller: caster,
             condition: new ThisSpellCast(),
             effects: [new Effect($"{spell.Name} — Cascade (CR 702.85a)",
-                async ctx =>
-                {
-                    // CR 202.3e, 608.2h. The firing retained the value announced on the cast.
-                    if ((ctx.TriggeringAmount ?? manaValue) is { } value)
-                        await CascadeAction.CascadeAsync(ctx, ctx.Controller, value).ConfigureAwait(false);
-                })],
+                // CR 202.3e, 608.2h. The firing holds the value announced on the cast. Every firing matched a cast, so one
+                // without it is a fault of the engine and never a cascade that finds nothing.
+                async ctx => await CascadeAction.CascadeAsync(ctx, ctx.Controller, ctx.TriggeringAmount
+                    ?? throw new InvalidOperationException("Cascade needs the spell's mana value as cast.")).ConfigureAwait(false))],
             // Cascade functions only while the spell is on the stack (CR 702.85a).
             activeZones: [ZoneType.Stack])
         {
             KeywordName = Keyword,
-            KeywordValue = manaValue,
-            Program = TriggerProgram.OfKeyword(Keyword, manaValue),
+            Program = TriggerProgram.OfKeyword(Keyword),
         };
     }
 
