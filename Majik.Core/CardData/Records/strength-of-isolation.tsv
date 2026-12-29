@@ -1,0 +1,6 @@
+card	line	proved by	text
+Strength of Isolation	hash	58b960be026bc53b	
+Strength of Isolation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Strength of Isolation	1	family:enchant-creature(creature)	Enchant creature
+Strength of Isolation	2	family:static-bonus(enchanted +1/+2 protection from black)	Enchanted creature gets +1/+2 and has protection from black.
+Strength of Isolation	3	family:discard-cast(Madness {W})	Madness {W}

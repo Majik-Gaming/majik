@@ -1,0 +1,7 @@
+card	line	proved by	text
+Order of Sacred Dusk	hash	95ea3df80b71f078	
+Order of Sacred Dusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{B} Creature — Vampire Knight 5/5
+Order of Sacred Dusk	1	family:convoke(convoke)	Convoke
+Order of Sacred Dusk	2	family:combat-keyword(flying;lifelink;haste)	Flying, lifelink, haste
+Order of Sacred Dusk	3	family:exalted(1)	Exalted
+Order of Sacred Dusk	4	family:static-bonus(of other_Vampires_you_control exalted)	Other Vampires you control have exalted.

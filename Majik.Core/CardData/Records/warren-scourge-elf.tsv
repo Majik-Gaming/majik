@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warren-Scourge Elf	hash	7a4f225672c0074a	
+Warren-Scourge Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Warrior 1/1
+Warren-Scourge Elf	1	family:intrinsic-color-protection(Goblins)	Protection from Goblins

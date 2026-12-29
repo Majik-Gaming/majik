@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spectrum Sentinel	hash	2f7daa276e882e00	
+Spectrum Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Soldier 1/2
+Spectrum Sentinel	1	family:intrinsic-color-protection(multicolored)	Protection from multicolored
+Spectrum Sentinel	2	family:triggered(watched-event;Whenever a nonbasic land an opponent controls enters^ you gain 1 life.)	Whenever a nonbasic land an opponent controls enters, you gain 1 life.

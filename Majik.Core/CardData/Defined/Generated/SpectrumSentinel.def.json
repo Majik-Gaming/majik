@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SpectrumSentinel", "name": "Spectrum Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ProtectionDef", "text": "multicolored"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "AnOpponent",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Basic"}}
+          ]}
+        },
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

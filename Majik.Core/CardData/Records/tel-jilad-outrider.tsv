@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tel-Jilad Outrider	hash	a4858065ddd5e2be	
+Tel-Jilad Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Warrior 3/1
+Tel-Jilad Outrider	1	family:intrinsic-color-protection(artifacts)	Protection from artifacts

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enemy of the Guildpact	hash	fa9ab638e959566a	
+Enemy of the Guildpact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Spirit 4/2
+Enemy of the Guildpact	1	family:intrinsic-color-protection(multicolored)	Protection from multicolored

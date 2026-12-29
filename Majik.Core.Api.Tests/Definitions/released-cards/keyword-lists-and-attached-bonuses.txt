@@ -1,0 +1,53 @@
+# Cards with protection, ward, exalted and "can't" bonuses now work as printed.
+Aether Tunnel
+Angelic Curator
+Azorius First-Wing
+Beloved Chaplain
+Blood Baron of Vizkopa
+Chains of Custody
+Commander Eesha
+Crystal Carapace
+Dragonstalker
+Elite Inquisitor
+Enemy of the Guildpact
+First Sliver's Chosen
+Grave Bramble
+Greensleeves, Maro-Sorcerer
+Guardian of the Guildpact
+Guildscorn Ward
+Harbinger of Spring
+Holy Mantle
+Horizon Drake
+Kitsune Riftwalker
+Maniacal Rage
+Merchant of Truth
+Midnight Duelist
+Mistcutter Hydra
+Mistmeadow Skulk
+Nacatl Savage
+Nath's Buffoon
+Needlebug
+Order of Sacred Dusk
+Petrified Wood-Kin
+Rashel, Fist of Torm
+Sabertooth Nishoba
+Shoreline Raider
+Skylasher
+Soldier of the Pantheon
+Sparkhunter Masticore
+Spectrum Sentinel
+Spirit of the Night
+Strength of Isolation
+Strength of Lunacy
+Super Strength
+Tel-Jilad Archers
+Tel-Jilad Chosen
+Tel-Jilad Fallen
+Tel-Jilad Outrider
+Teysa, Envoy of Ghosts
+Tricks of the Trade
+Unquestioned Authority
+Warren-Scourge Elf
+Winged Boots
+Yavimaya Scion
+Zarda, the Power Princess

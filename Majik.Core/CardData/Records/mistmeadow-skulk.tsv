@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mistmeadow Skulk	hash	a8e0f568af9a9be8	
+Mistmeadow Skulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kithkin Rogue 1/1
+Mistmeadow Skulk	1	family:intrinsic-color-protection(lifelink;mana value 3 or greater)	Lifelink, protection from mana value 3 or greater

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harbinger of Spring	hash	7cddbabbe5c01f46	
+Harbinger of Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spirit 2/1
+Harbinger of Spring	1	family:intrinsic-color-protection(non-Spirit creatures)	Protection from non-Spirit creatures
+Harbinger of Spring	2	family:soulshift(4)	Soulshift 4

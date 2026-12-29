@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soldier of the Pantheon	hash	90cabcb57e85273f	
+Soldier of the Pantheon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 2/1
+Soldier of the Pantheon	1	family:intrinsic-color-protection(multicolored)	Protection from multicolored
+Soldier of the Pantheon	2	family:triggered(watched-event;Whenever an opponent casts a multicolored spell^ you gain 1 life.)	Whenever an opponent casts a multicolored spell, you gain 1 life.

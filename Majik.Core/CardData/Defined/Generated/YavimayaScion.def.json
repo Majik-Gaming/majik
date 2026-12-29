@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "YavimayaScion", "name": "Yavimaya Scion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "ProtectionDef", "text": "artifacts"}]
+  }]}
+}
