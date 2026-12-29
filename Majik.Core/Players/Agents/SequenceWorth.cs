@@ -5,6 +5,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Services;
 
 namespace Majik.Core.Players.Agents;
 
@@ -103,7 +104,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             GainLife(_you, gain.Value);
         else if (step.Who is Drawers.Each group)
         {
-            foreach (var player in game.AllPlayers)
+            foreach (var player in ApnapOrdering.Players(game))
                 if (LifeGainRiderPolicy.Includes(group, _you, player)) GainLife(player, gain.Value);
         }
         else if (step.Who is Drawers.Target && target is Player recipient)
@@ -122,7 +123,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
         else if (step.Who == LifeLosers.EachPlayer)
         {
             _everyoneLoses = true;
-            foreach (var player in game.AllPlayers) LoseLife(player, loss.Value);
+            foreach (var player in ApnapOrdering.Players(game)) LoseLife(player, loss.Value);
         }
         else if (step.Who == LifeLosers.Target && target is Player recipient)
             LoseLife(recipient, loss.Value);

@@ -6,3 +6,4 @@ Majik.Core.Api.Tests/Families/JoinedActivationLineGames.cs	Majik.Core.Api.Tests	
 Majik.Core.Tests/Multiplayer/ThreeSeatJoinedInstructionGames.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatJoinedInstructionGames	-	Released joined lines that name opponents in games of three seats
 Majik.Core/Players/Agents/SequenceWorth.cs	Majik.Core.Api.Tests	class	Families.JoinedNamedLifeInAGameTests	-	Both bots weigh a named player's life in each step of a joined ability
 Majik.Core.Api.Tests/Families/JoinedNamedLifeInAGameTests.cs	Majik.Core.Api.Tests	class	Families.JoinedNamedLifeInAGameTests	-	Named life in joined abilities at two and four seats
+Majik.Core.Api.Tests/Families/PaidPriceMeetsStandingBonusTests.cs	Majik.Core.Api.Tests	class	Families.PaidPriceMeetsStandingBonusTests	-	Buyback, entwine and mana by sacrifice beside bonuses for hand, life, draws and spells
