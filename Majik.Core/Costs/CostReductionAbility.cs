@@ -606,7 +606,7 @@ public static class CostReduction
 
         bool MeetsRequirement(ConditionDef requirement, Card casting) =>
             requirement is ConditionDef.CountAtLeast bound ? ReadQuantity(bound.Count, casting) >= bound.Minimum
-                : requirement.HoldsFor(caster, casting);
+                : requirement.HoldsFor(caster, casting, allPlayers);
 
         int ReadQuantity(QuantityDef quantity, Card casting)
         {

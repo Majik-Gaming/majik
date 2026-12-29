@@ -12,7 +12,7 @@ public abstract partial record ConditionDef
     {
         internal override bool AsksTheSource => Count.NeedsCastValues;
         internal override bool AsksOnlyPlayers => Count.CanReadForPlayer;
-        internal override bool HoldsFor(Player you, Card spell) => Count.ForCast(you, spell) >= Minimum;
+        internal override bool HoldsFor(Player you, Card spell, IEnumerable<Player>? roster = null) => Count.ForCast(you, spell) >= Minimum;
 
         internal override bool Holds(EffectContext context) => Count.Evaluate(context) >= Minimum;
 
@@ -24,8 +24,6 @@ public abstract partial record ConditionDef
         internal override Func<Abilities.TriggeredAbility, bool> BindTriggerCheck() =>
             firing => firing.Source is Permanent source && Holds(source, firing.Controller);
 
-        internal override ObjectFilter AsFilter() => Count.CanReadForPlayer
-            ? new ObjectFilter.LivePlayerCountAtLeast(Count, Minimum)
-            : throw new NotSupportedException("This count needs a source or a resolving ability.");
+        internal override ObjectFilter AsFilter() => Count.AtLeastForPlayer(Minimum);
     }
 }

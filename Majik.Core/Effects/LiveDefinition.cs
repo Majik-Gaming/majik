@@ -130,7 +130,7 @@ internal static class LiveDefinition
             && Supports(f.Condition, inAttackRule, liveOnlyConditions),
         ObjectFilter.GraveyardQuantity count => Supports(count.Condition.Cards.Filter, inAttackRule, liveOnlyConditions),
         ObjectFilter.AnyOpponentWith f => liveOnlyConditions && Supports(f.Condition, inAttackRule, liveOnlyConditions),
-        ObjectFilter.ControlsGreatest or ObjectFilter.LivePlayerCountAtLeast => liveOnlyConditions,
+        ObjectFilter.ControlsGreatest or ObjectFilter.LivePlayerCountAtLeast or ObjectFilter.LiveLifeGainedAtLeast => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -206,7 +206,8 @@ internal static class LiveDefinition
         // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
         ObjectFilter.AnyOpponentWith condition => AnyOpponentWith(condition.Condition, scope, obj),
         ObjectFilter.LivePlayerCountAtLeast count => scope.You is { } player
-            && (scope.ProposedSpell is { } spell ? count.Count.ForCast(player, spell) : count.Count.For(player)) >= count.Minimum,
+            && count.Count.For(player) >= count.Minimum,
+        ObjectFilter.LiveLifeGainedAtLeast life => scope.You is { } recipient && recipient.LifeGainedThisTurn >= life.Minimum,
         ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players),
         ObjectFilter.GraveyardQuantity count => count.Condition.Meets(scope),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),

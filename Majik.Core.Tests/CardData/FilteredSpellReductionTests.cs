@@ -135,7 +135,7 @@ public class FilteredSpellReductionTests
     [InlineData("This spell costs {2} less to cast for each artifact creature you control.", true)]
     [InlineData("Affinity for artifacts and draw two cards", false)]
     [InlineData("This spell costs {2} less to cast for each creature you control. Draw a card.", false)]
-    [InlineData("This spell costs {U} less to cast for each creature you control.", false)]
+    [InlineData("This spell costs {G} less to cast for each green creature you control.", true)]
     public void BattlefieldReductionGrammarReadsTheWholeClause(string clause, bool supported) =>
         GrammarConsumesTheWholeClauseOrDeclinesIt(clause, supported);
 

@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -21,6 +22,7 @@ public abstract partial record QuantityDef
     {
         internal override int Evaluate(EffectContext context) => Count(context.Controller, context.SourceCard?.Ref);
         internal override bool CanReadForPlayer => true;
+        internal override ObjectFilter AtLeastForPlayer(int minimum) => new ObjectFilter.LivePlayerCountAtLeast(this, minimum);
         internal override int For(Player you) => Count(you, null);
         internal override int OnSource(Permanent source, Player you) => Count(you, source.Ref);
 

@@ -1,6 +1,7 @@
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Game;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -68,6 +69,10 @@ public abstract partial record QuantityDef : IDefinitionData
     /// bound, read as the targets are chosen (CR 601.2c) and again as the ability resolves (CR 608.2b).
     /// Only a number counted for a player has one.</summary>
     internal virtual bool CanReadForPlayer => false;
+
+    /// <summary>A live filter for a printed threshold that can be checked without an instruction resolving.</summary>
+    internal virtual ObjectFilter AtLeastForPlayer(int minimum) =>
+        throw new NotSupportedException("This count has no live player filter.");
 
     // CR 601.2a, 601.2f: the proposed spell is already absent from its old zone.
     internal virtual int ForCast(Players.Player you, Cards.Card spell) => For(you);

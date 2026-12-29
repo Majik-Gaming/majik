@@ -1,3 +1,6 @@
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -18,5 +21,14 @@ public abstract partial record ConditionDef
     {
         internal override bool AsksOnlyPlayers => Condition.AsksOnlyPlayers;
         internal override ObjectFilter AsFilter() => new ObjectFilter.AnyOpponentWith(Condition.AsFilter());
+
+        internal override bool HoldsFor(Player you, Card spell, IEnumerable<Player>? roster = null)
+        {
+            if (you.Game is { } game && (roster is null || ReferenceEquals(roster, game.Players)))
+                return base.HoldsFor(you, spell, roster);
+            if (roster is null) throw new InvalidOperationException("An opponent's board requires the player roster.");
+            return roster.Any(player => player is { IsInGame: true } && ContextOpponents.AreOpposed(you, player)
+                && Condition.HoldsFor(player, spell, roster));
+        }
     }
 }

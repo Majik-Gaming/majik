@@ -37,7 +37,8 @@ internal static partial class TriggeredIfWitness
     private sealed record Count(int Needed, bool Another, IReadOnlyList<Thing> Things);
 
     private sealed record Thing(CardType Type, CardSubtype[] Subtypes, int Power = 1, bool Green = false, bool Blue = false,
-        bool Token = false, bool Legendary = false, bool Marked = false, bool ExplicitColorless = false);
+        bool Token = false, bool Legendary = false, CounterType? Mark = null, bool ExplicitColorless = false,
+        bool ArtifactCreature = false, bool Nontoken = false);
 
     internal const string Kicked = "it was kicked";
 
@@ -82,7 +83,7 @@ internal static partial class TriggeredIfWitness
         if (words.StartsWith(legendary, StringComparison.Ordinal) && ThingOf(words[legendary.Length..]) is { } legend)
             return legend with { Legendary = true };
         if (words.StartsWith(nontoken, StringComparison.Ordinal) && ThingOf(words[nontoken.Length..]) is { Token: false } permanent)
-            return permanent;
+            return permanent with { Nontoken = true };
         if (words.EndsWith(" planeswalker", StringComparison.Ordinal))
             return SubtypeOf(words[..^" planeswalker".Length]) is { } walker ? new(CardType.Planeswalker, [walker]) : null;
         return words switch
@@ -91,7 +92,9 @@ internal static partial class TriggeredIfWitness
             "enchantment" => new(CardType.Enchantment, []),
             "creature" or "creatures" => new(CardType.Creature, []),
             "colorless creature" => new(CardType.Creature, [], ExplicitColorless: true),
-            "creature with a counter on it" => new(CardType.Creature, [], Marked: true),
+            "artifact creature" => new(CardType.Creature, [], ArtifactCreature: true),
+            "creature with a counter on it" => new(CardType.Creature, [], Mark: CounterType.Charge),
+            "creature with a +1/+1 counter on it" => new(CardType.Creature, [], Mark: CounterType.PlusOnePlusOne),
             "lands" => new(CardType.Land, []),
             "token" or "tokens" => new(CardType.Artifact, [], Token: true),
             "green permanent" => new(CardType.Enchantment, [], Green: true),
@@ -143,7 +146,7 @@ internal static partial class TriggeredIfWitness
         else if (condition == "you have max speed") you.Speed = 4;
         else if (condition == Greatest) Place(game, you, Artifact(you, 16));
         else if (Read(condition) is { } count && count.Things[0] is var first
-            && (first.Type != CardType.Creature || first.Legendary || first.Marked || first.ExplicitColorless))
+            && (first.Type != CardType.Creature || first.Legendary || first.Mark is not null || first.ExplicitColorless))
             for (var i = 0; i < count.Needed; i++) Place(game, you, Fixture(you, count.Things[0], i));
     }
 
@@ -217,6 +220,15 @@ internal static partial class TriggeredIfWitness
             {
                 var counted = !count!.Another && Is(source, thing) ? 1 : 0;
                 for (var i = counted; i < count.Needed - (met ? 0 : 1); i++) Place(game, you, Fixture(you, thing, i));
+                // CR 111.6, 122.1. The wrong token status or counter kind misses an otherwise exact match.
+                if (!met && thing.Nontoken) Place(game, you, Fixture(you, thing with { Token = true }, 200));
+                if (!met && thing.Mark == CounterType.PlusOnePlusOne)
+                    Place(game, you, Fixture(you, thing with { Mark = CounterType.Charge }, 200));
+                if (!met && thing.ArtifactCreature)
+                {
+                    Place(game, you, Fixture(you, thing with { Type = CardType.Artifact, ArtifactCreature = false }, 200));
+                    Place(game, you, Fixture(you, thing with { ArtifactCreature = false }, 201));
+                }
             }
 
             Assert.True(frame.If!.Holds(source, you) == met, $"'{condition}' is {(met ? "true" : "false")} here");
@@ -231,7 +243,7 @@ internal static partial class TriggeredIfWitness
     };
 
     private static bool Is(Permanent source, Thing thing) =>
-        thing is { Type: CardType.Creature, Subtypes.Length: 0, Legendary: false, Marked: false }
+        thing is { Type: CardType.Creature, Subtypes.Length: 0, Legendary: false, Mark: null, ArtifactCreature: false }
         && source.GetEffectivePower() >= thing.Power;
 
     private static Permanent Fixture(Player you, Thing thing, int number)
@@ -246,11 +258,12 @@ internal static partial class TriggeredIfWitness
             CardType.Land => CardDefinition.Land(name),
             _ => CardDefinition.Enchantment(name, cost),
         };
+        if (thing.ArtifactCreature) builder.WithType(CardType.Artifact);
         if (thing.Subtypes.Length > 0) builder.WithSubtypes(thing.Subtypes);
         if (thing.Legendary) builder.WithSupertype(CardSupertype.Legendary);
         var card = (Permanent)DefinitionBuild.Build(builder.Build(), you);
         card.IsToken = thing.Token;
-        if (thing.Marked) card.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        if (thing.Mark is { } kind) card.Counters.Add(kind, 1);
         return card;
     }
 
