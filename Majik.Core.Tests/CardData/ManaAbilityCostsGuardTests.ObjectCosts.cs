@@ -69,7 +69,7 @@ public sealed partial class ManaAbilityCostsGuardTests
                 }
                 Assert.True(await game.ActAsync(game.Bob, new PriorityAction.ActivateManaAbility(source, ability)), label);
 
-                if (game.Bob.ManaPool.Counts != ManaCounts.Of(ability.ManaGenerated)
+                if (game.Bob.ManaPool.Counts != ManaCounts.Of(ability.ManaGenerated, source.HasSupertype(CardSupertype.Snow))
                     || !game.Alice.ManaPool.IsEmpty || !game.Carol.ManaPool.IsEmpty)
                     failures.Add($"{label}: the controller did not receive exactly the produced mana");
                 if (!before.SequenceEqual(bystanders.Select(p => (p.Zone, p.IsTapped))))
