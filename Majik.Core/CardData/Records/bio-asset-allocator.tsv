@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bio-Asset Allocator	hash	1c52f55b5fd7dc0d	
+Bio-Asset Allocator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Artifact Creature — Borg 3/4
+Bio-Asset Allocator	1	family:static-grant(Artifact creatures you control;;;Whenever this creature attacks%2C each opponent loses 1 life and you gain 1 life.)	Artifact creatures you control have "Whenever this creature attacks, each opponent loses 1 life and you gain 1 life."

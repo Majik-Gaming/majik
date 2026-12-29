@@ -1,0 +1,5 @@
+card	line	proved by	text
+Impolite Entrance	hash	11a0f60c3c57d6ae	
+Impolite Entrance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Impolite Entrance	1	family:spell-instruction(turn-change;target creature gains trample and haste until end of turn)	Target creature gains trample and haste until end of turn.
+Impolite Entrance	2	family:draw-cards(1)	Draw a card.

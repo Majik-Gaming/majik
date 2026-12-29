@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyrider Trainee	hash	d20e663b2f130097	
+Skyrider Trainee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 3/3
+Skyrider Trainee	1	family:conditional-self-static(last;;flying;it's enchanted;)	This creature has flying as long as it's enchanted.

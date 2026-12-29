@@ -1,0 +1,6 @@
+card	line	proved by	text
+Steelburr Champion	hash	2429ce8554d57fce	
+Steelburr Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Mouse Soldier 1/1
+Steelburr Champion	1	family:printed-offspring({1}{W})	Offspring {1}{W}
+Steelburr Champion	2	family:combat-keyword(vigilance)	Vigilance
+Steelburr Champion	3	family:triggered(watched-event;Whenever an opponent casts a noncreature spell^ put a +1/+1 counter on ~.)	Whenever an opponent casts a noncreature spell, put a +1/+1 counter on this creature.

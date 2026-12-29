@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rowan's Battleguard	hash	69f2186f927256a4	
+Rowan's Battleguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Knight 3/3
+Rowan's Battleguard	1	family:combat-keyword(first strike)	First strike
+Rowan's Battleguard	2	family:conditional-self-static(first;+3/+0;;you control a Rowan planeswalker;)	As long as you control a Rowan planeswalker, this creature gets +3/+0.

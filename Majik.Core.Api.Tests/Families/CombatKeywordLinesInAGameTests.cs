@@ -394,6 +394,10 @@ public sealed class CombatKeywordLinesInAGameTests
     private static async Task Vigilance(CombatSubject subject)
     {
         var name = subject.Shown;
+        // CR 611.3a. A card may also give its vigilance to the creature beside it.
+        var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+        var shares = text.Split('\n').Any(line => line.StartsWith("Other creatures you control ", StringComparison.Ordinal)
+            && line.Contains("have vigilance", StringComparison.Ordinal));
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         var bears = Other(g, You(g), "Grizzly Bears");
@@ -404,13 +408,18 @@ public sealed class CombatKeywordLinesInAGameTests
             fought.Attacked(card).Should().BeTrue($"{name} attacks");
             tapped.Should().NotContain(t => ReferenceEquals(t.Permanent, card), $"{name} has vigilance: attacking does not tap it (CR 702.20b)");
             card.IsTapped.Should().BeFalse();
-            // CR 611.3a. A card may also give its vigilance to the creature beside it.
-            var shares = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?
-                .Contains("Other creatures you control have vigilance", StringComparison.Ordinal) == true;
             tapped.Any(t => ReferenceEquals(t.Permanent, bears)).Should().Be(!shares,
                 "Grizzly Bears attacked beside it and was tapped unless the card gives it vigilance (CR 508.1f, 702.20b)");
             fought.Refused.Should().BeEmpty();
         });
+        if (shares)
+        {
+            using var withoutGrant = NewGame(subject.Variant);
+            var companion = Other(withoutGrant, You(withoutGrant), "Grizzly Bears");
+            var normalCombat = await Fight(withoutGrant, You(withoutGrant), [companion]);
+            normalCombat.Attacked(companion).Should().BeTrue();
+            companion.IsTapped.Should().BeTrue("without the grant, the same creature taps to attack");
+        }
     }
 
     /// <summary>CR 702.10b — it attacks the turn it came under its controller's control.</summary>

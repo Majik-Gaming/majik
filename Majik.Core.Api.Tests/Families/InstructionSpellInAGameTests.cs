@@ -47,15 +47,19 @@ public sealed class InstructionSpellInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name)
-    {
-        foreach (var line in Family.LinesOf(name))
-            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain, seats: 4);
-    }
+    public Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name) => Plays(name, seats: 4);
 
-    private static async Task Plays(string name)
+    private static Task Plays(string name) => Plays(name, seats: 2);
+
+    private static async Task Plays(string name, int seats)
     {
+        if (SpellParagraphsInAGameTests.DestroysThenShrinks(name))
+        {
+            await SpellParagraphsInAGameTests.PlayDestroyThenShrink(name, seats);
+            return;
+        }
+
         foreach (var line in Family.LinesOf(name))
-            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain);
+            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain, seats);
     }
 }

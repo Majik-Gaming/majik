@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dovin's Automaton	hash	227e25156a90733e	
+Dovin's Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Homunculus 3/3
+Dovin's Automaton	1	family:conditional-self-static(first;+2/+2;vigilance;you control a Dovin planeswalker;)	As long as you control a Dovin planeswalker, this creature gets +2/+2 and has vigilance.

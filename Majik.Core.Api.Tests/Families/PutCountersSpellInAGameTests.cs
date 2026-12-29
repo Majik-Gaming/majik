@@ -2,6 +2,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Adventures;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -90,7 +91,7 @@ public sealed class PutCountersSpellInAGameTests
             land.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
             placements.Should().HaveCount(given.Length, "each permanent gets one placement");
             placements.Should().OnlyContain(placed => placed.Amount == shape.Count);
-            card.Zone.Should().Be(card.AdventureSpec is null ? ZoneType.Graveyard : ZoneType.Library);
+            card.Zone.Should().Be(ResolvedZone(card));
         }
     }
 
@@ -132,8 +133,15 @@ public sealed class PutCountersSpellInAGameTests
         await game.ResolveAsync();
 
         mine.Should().OnlyContain(creature => creature.Counters.Count(CounterType.PlusOnePlusOne) == 0);
-        card.Zone.Should().Be(card.AdventureSpec is null ? ZoneType.Graveyard : ZoneType.Library);
+        card.Zone.Should().Be(ResolvedZone(card));
     }
+
+    private static ZoneType ResolvedZone(Card card) => card.AdventureSpec?.Kind switch
+    {
+        InsetKind.Adventure => ZoneType.Exile,
+        InsetKind.Omen => ZoneType.Library,
+        _ => ZoneType.Graveyard
+    };
 
     private const string Mana = "GGGGGGWWWW";
 

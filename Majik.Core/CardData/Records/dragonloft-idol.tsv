@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonloft Idol	hash	0d903c8c20c3f4c1	
+Dragonloft Idol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Gargoyle 3/3
+Dragonloft Idol	1	family:conditional-self-static(first;+1/+1;flying|trample;you control a Dragon;)	As long as you control a Dragon, this creature gets +1/+1 and has flying and trample.

@@ -179,6 +179,7 @@ public sealed class TargetedDamageLinesInAGameTests
     public static TheoryData<string, int, string> CombatInstants() => new()
     {
         { "Arrows of Justice", 4, "{2}{R/W}" },
+        { "Burning Oil", 3, "{1}{R}" },
         { "Cosmium Blast", 4, "{1}{W}" },
         { "Divine Arrow", 4, "{1}{W}" },
         { "Dragon's Presence", 5, "{2}{W}" },

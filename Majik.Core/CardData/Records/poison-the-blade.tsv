@@ -1,0 +1,5 @@
+card	line	proved by	text
+Poison the Blade	hash	fb5d661f399b12c5	
+Poison the Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Poison the Blade	1	family:spell-instruction(turn-change;target creature gains deathtouch until end of turn)	Target creature gains deathtouch until end of turn.
+Poison the Blade	2	family:draw-cards(1)	Draw a card.

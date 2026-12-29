@@ -1,0 +1,5 @@
+card	line	proved by	text
+Captain's Defense	hash	d53c9f465771a13d	
+Captain's Defense	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Captain's Defense	1	family:spell-instruction(turn-change;target blocking creature gets +2/+2 until end of turn)	Target blocking creature gets +2/+2 until end of turn.
+Captain's Defense	2	family:draw-cards(1)	Draw a card.

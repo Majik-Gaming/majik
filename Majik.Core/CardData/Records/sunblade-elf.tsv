@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunblade Elf	hash	b95b24914b05ebad	
+Sunblade Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Warrior 1/1
+Sunblade Elf	1	family:conditional-self-static(last;+1/+1;;you control a Plains;)	This creature gets +1/+1 as long as you control a Plains.
+Sunblade Elf	2	family:pump-until-end-of-turn(team;1;1;{4}{W})	{4}{W}: Creatures you control get +1/+1 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Wizardry	hash	a226bef4d5ac9ec3	
+Goblin Wizardry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Goblin Wizardry	1	family:fixed-creature-token-spell(Create two 1/1 red Goblin Wizard creature tokens with prowess.)	Create two 1/1 red Goblin Wizard creature tokens with prowess.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armory Guard	hash	0933099302ba8d75	
+Armory Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Giant Soldier 2/5
+Armory Guard	1	family:conditional-self-static(last;;vigilance;you control a Gate;)	This creature has vigilance as long as you control a Gate.

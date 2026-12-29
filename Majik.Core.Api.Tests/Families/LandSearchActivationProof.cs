@@ -196,8 +196,9 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
             .ToHashSet(StringComparer.Ordinal);
     }
 
-    internal static ActivatedAbility Search(Permanent source) =>
+    internal static ActivatedAbility Search(Permanent source, string? line = null) =>
         source.Abilities.OfType<ActivatedAbility>().Where(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.SearchForLands })
+            .Where(ability => line is null || ability.Label == line)
             .Should().ContainSingle().Which;
 
     /// <summary>
@@ -225,7 +226,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
         for (var turn = 1; turn <= (untapAt > 0 ? 2 : 1); turn++)
         {
             var permanent = source();
-            var ability = Search(permanent);
+            var ability = Search(permanent, line);
             ability.Label.Should().Be(line);
             if (costs.Contains("Discard a card")) game.Place(you, "Memnite", ZoneType.Hand);
             if (costs.Any(c => c is "Sacrifice a land" or "Sacrifice a Forest or Plains")) game.Place(you, "Plains");

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hedge Troll	hash	051e98a86bade2ac	
+Hedge Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Troll Cleric 2/2
+Hedge Troll	1	family:conditional-self-static(last;+1/+1;;you control a Plains;)	This creature gets +1/+1 as long as you control a Plains.
+Hedge Troll	2	family:regenerate-self({W})	{W}: Regenerate this creature.

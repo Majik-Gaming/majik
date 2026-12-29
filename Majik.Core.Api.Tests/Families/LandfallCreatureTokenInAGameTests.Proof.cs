@@ -85,13 +85,19 @@ public sealed partial class LandfallCreatureTokenInAGameTests
 
         internal override Task PlayCard(TestGame game, Table table, string card)
         {
-            table.Put(card);
-            var line = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Split('\n')
+            var source = table.Put(card);
+            var printing = EmbeddedCardRepository.Shared.GetByName(card)!;
+            var line = printing.OracleText!.Split('\n')
                 .Single(l => l.StartsWith("Landfall", StringComparison.Ordinal));
-            return Verify(game, table.You, Expected.Of(line));
+            // CR 611.3a: a team bonus changes even the tokens this trigger just made.
+            var bonus = PrintedLines.Of(printing).Where(printed => printed.Text.StartsWith("Other creatures you control get ", StringComparison.Ordinal))
+                .Select(printed => StaticBonusLinesInAGameTests.Family.Read(printing, printed))
+                .OfType<LineReading>().Select(reading => StaticBonusFamily.Parse(reading.Parameters)?.Change ?? (0, 0)).ToArray();
+            return Verify(game, table.You, Expected.Of(line), source, (bonus.Sum(change => change.Item1), bonus.Sum(change => change.Item2)));
         }
 
-        private static async Task Verify(TestGame game, Player you, Expected expected)
+        private static async Task Verify(TestGame game, Player you, Expected expected, Permanent? source = null,
+            (int Power, int Toughness) bonus = default)
         {
             game.Enter(you, "Forest");
             await game.ResolveAsync();
@@ -104,10 +110,18 @@ public sealed partial class LandfallCreatureTokenInAGameTests
                 Assert.Equal(string.Join(' ', expected.Subtypes) + " Token", token.Name);
                 Assert.Equal(expected.Subtypes.Order(), token.GetEffectiveSubtypes().Order());
                 Assert.Equal([expected.Color], token.GetEffectiveColors());
-                Assert.Equal((expected.Power, expected.Toughness), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+                Assert.Equal((expected.Power, expected.Toughness), token.PrintedPowerToughness);
+                Assert.Equal((expected.Power + bonus.Power, expected.Toughness + bonus.Toughness),
+                    (token.GetEffectivePower(), token.GetEffectiveToughness()));
                 Assert.Equal(expected.Flying, token.HasEffectiveKeyword("Flying"));
                 Assert.Equal(expected.Defender, token.HasEffectiveKeyword("Defender"));
             });
+            if (bonus != default)
+            {
+                game.Leave(source!, ZoneType.Exile);
+                Assert.All(tokens, token => Assert.Equal((expected.Power, expected.Toughness),
+                    (token.GetEffectivePower(), token.GetEffectiveToughness())));
+            }
             if (expected.Dies is { } dies) await VerifyDeath(game, you, tokens[0], dies);
         }
 

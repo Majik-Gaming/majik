@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sejiri Merfolk	hash	5490b5866605258a	
+Sejiri Merfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Soldier 2/1
+Sejiri Merfolk	1	family:conditional-self-static(first;;first strike|lifelink;you control a Plains;)	As long as you control a Plains, this creature has first strike and lifelink.

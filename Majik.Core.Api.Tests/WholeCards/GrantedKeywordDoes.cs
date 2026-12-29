@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Rules;
@@ -49,6 +50,8 @@ internal static class GrantedKeywordDoes
         var other = controller == game.Alice ? game.Bob : game.Alice;
         var why = $"{card}: {keyword} on {holder.Name}";
         Creature Blocker(string name) => (Creature)game.Place(other, name);
+        Creature TallBlocker() => (Creature)game.Place(other, (Card)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Wall", "", 0, 40).Build(), other));
         // Another line of the card may ask its controller for a target as the combat starts: the permanent used.
         game.Script(controller).QueueTargets([holder]);
         switch (keyword)
@@ -105,12 +108,20 @@ internal static class GrantedKeywordDoes
                 break;
             case "deathtouch":
                 // A blocker that no combat damage of these creatures would kill by its amount (CR 702.2b, 704.5h).
-                var wall = (Creature)game.Place(other, (Card)DefinitionBuild.Build(
-                    CardDefinition.Creature("Fixture Wall", "", 0, 40).Build(), other));
+                var wall = TallBlocker();
                 var touched = await KeywordLines.Fight(game, controller, [holder], (wall, holder));
                 touched.Blocked(wall, holder).Should().BeTrue(why);
                 touched.DealtBy(holder, wall).Should().BeInRange(1, 39, why);
                 wall.Zone.Should().Be(ZoneType.Graveyard, $"{why} (CR 702.2b, 704.5h)");
+                break;
+            case "wither":
+                var shrunk = TallBlocker();
+                var withered = await KeywordLines.Fight(game, controller, [holder], (shrunk, holder));
+                withered.Blocked(shrunk, holder).Should().BeTrue(why);
+                var damage = withered.DealtBy(holder, shrunk);
+                damage.Should().BePositive(why);
+                shrunk.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(damage, $"{why} (CR 702.80a, 120.3d)");
+                shrunk.MarkedDamage.Should().Be(0, why);
                 break;
             case "lifelink":
                 var life = controller.LifeTotal;

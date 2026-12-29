@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jorubai Murk Lurker	hash	20ddc5721f19be71	
+Jorubai Murk Lurker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Leech 1/3
+Jorubai Murk Lurker	1	family:conditional-self-static(last;+1/+1;;you control a Swamp;)	This creature gets +1/+1 as long as you control a Swamp.
+Jorubai Murk Lurker	2	family:pump-activation(target;{1}{B}: Target creature gains lifelink until end of turn.)	{1}{B}: Target creature gains lifelink until end of turn.

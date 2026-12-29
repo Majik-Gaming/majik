@@ -1,0 +1,4 @@
+card	line	proved by	text
+Renegade Firebrand	hash	754d8014d699f8c1	
+Renegade Firebrand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 3/2
+Renegade Firebrand	1	family:conditional-self-static(first;+1/+0;first strike;you control a Chandra planeswalker;)	As long as you control a Chandra planeswalker, this creature gets +1/+0 and has first strike.
