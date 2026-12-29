@@ -88,10 +88,13 @@ internal static partial class RouteComparison
         var aimAtSource = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Any(ability => ability.When is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source: not null } });
+        var graveyardPayments = Seq.Of<CostDef>(after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
+            .Where(ability => ability.ActivatedFrom == ZoneType.Graveyard).SelectMany(ability => ability.Costs)
+            .Where(cost => cost is CostDef.Sacrifice).Distinct().ToArray());
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -114,7 +117,7 @@ internal static partial class RouteComparison
 
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
-        bool prepareCounterTarget = false)
+        bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -211,7 +214,11 @@ internal static partial class RouteComparison
                 {
                     if (spell && zone == ZoneType.Battlefield) continue;
                     await Game($"activate from the {zone}", zone, async (table, subject) =>
-                        Used($"activated {index}", await Activate(table.Game, table.Game.Alice, subject, index)));
+                    {
+                        if (zone == ZoneType.Graveyard && graveyardPayments.Count > 0)
+                            RequiredCastPaymentFixture.Supply(table.Game, table.Game.Alice, graveyardPayments);
+                        return Used($"activated {index}", await Activate(table.Game, table.Game.Alice, subject, index));
+                    });
                 }
                 if (spell) continue;
                 // The effect lasts as long as it says, and what it gave is used in combat.

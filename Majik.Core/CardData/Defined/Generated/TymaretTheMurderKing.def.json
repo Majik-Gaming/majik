@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "TymaretTheMurderKing", "name": "Tymaret, the Murder King",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Zombie", "Warrior"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Tymaret"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

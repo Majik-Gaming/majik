@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -14,7 +13,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="MetalworkColossusFactory"/>.
+/// Unit tests for <c>Metalwork Colossus</c>.
 ///
 /// Card: Metalwork Colossus — Artifact Creature — Construct
 ///   {11}, 10/10 (Kaladesh).
@@ -65,7 +64,7 @@ public class MetalworkColossusTests
     [Fact]
     public void MetalworkColossus_Identity()
     {
-        var c = MetalworkColossusFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Metalwork Colossus", _alice);
 
         c.Name.Should().Be("Metalwork Colossus");
         c.ManaCost.Should().Be("{11}");
@@ -103,7 +102,7 @@ public class MetalworkColossusTests
     [Fact]
     public void NoNoncreatureArtifacts_FullCost()
     {
-        var colossus = MetalworkColossusFactory.Create(_alice);
+        var colossus = (Creature)NamedCardFactory.Create("Metalwork Colossus", _alice);
 
         var effective = CostReduction.GetEffectiveCost(colossus, _alice);
 
@@ -114,7 +113,7 @@ public class MetalworkColossusTests
     [Fact]
     public void NoncreatureArtifacts_ReduceByTotalManaValue()
     {
-        var colossus = MetalworkColossusFactory.Create(_alice);
+        var colossus = (Creature)NamedCardFactory.Create("Metalwork Colossus", _alice);
 
         // Two noncreature artifacts: {3} + {2} = 5 total mana value.
         PutOnBattlefield(_alice, ArtifactPermanent(_alice, "Worn Powerstone", "{3}"));
@@ -129,7 +128,7 @@ public class MetalworkColossusTests
     [Fact]
     public void NoncreatureArtifacts_ExceedingCost_FloorsAtZero()
     {
-        var colossus = MetalworkColossusFactory.Create(_alice);
+        var colossus = (Creature)NamedCardFactory.Create("Metalwork Colossus", _alice);
 
         // {8} + {6} = 14 total mana value > {11}.
         PutOnBattlefield(_alice, ArtifactPermanent(_alice, "Big Artifact", "{8}"));
@@ -144,7 +143,7 @@ public class MetalworkColossusTests
     [Fact]
     public void ArtifactCreatures_DoNotCountTowardReduction()
     {
-        var colossus = MetalworkColossusFactory.Create(_alice);
+        var colossus = (Creature)NamedCardFactory.Create("Metalwork Colossus", _alice);
 
         // An ARTIFACT CREATURE — must NOT count ("noncreature artifacts").
         var artCreature = new Creature("Test Golem", "{5}", power: 5, toughness: 5);
@@ -166,7 +165,7 @@ public class MetalworkColossusTests
     [Fact]
     public void OffBattlefieldArtifacts_DoNotCount()
     {
-        var colossus = MetalworkColossusFactory.Create(_alice);
+        var colossus = (Creature)NamedCardFactory.Create("Metalwork Colossus", _alice);
 
         // A noncreature artifact in hand — not "you control" on the
         // battlefield, so it must not reduce.
@@ -184,39 +183,9 @@ public class MetalworkColossusTests
     // -------------------------------------------------------------------------
 
     [Fact]
-    public void GraveyardRecursion_AbilityShape()
-    {
-        var colossus = MetalworkColossusFactory.Create(_alice);
-
-        var ability = colossus.Abilities.OfType<ActivatedAbility>().Single();
-        ability.Costs.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeFilteredCost>(
-                "the only cost is sacrificing two artifacts");
-        ability.Effects.Should().NotBeEmpty();
-    }
-
-    [Fact]
-    public void GraveyardRecursion_ReturnsCardToHand()
-    {
-        var colossus = MetalworkColossusFactory.Create(_alice);
-
-        // Card is in the graveyard.
-        _alice.Zones.Graveyard.AddCard(colossus);
-        colossus.SetZone(ZoneType.Graveyard);
-
-        var ability = colossus.Abilities.OfType<ActivatedAbility>().Single();
-        ability.Resolve();
-
-        _alice.Zones.Hand.GetCards().Should().Contain(colossus,
-            "the activated ability returns the card from graveyard to its owner's hand");
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(colossus);
-        colossus.Zone.Should().Be(ZoneType.Hand);
-    }
-
-    [Fact]
     public void GraveyardRecursion_FromNonGraveyardZone_IsNoOp()
     {
-        var colossus = MetalworkColossusFactory.Create(_alice);
+        var colossus = (Creature)NamedCardFactory.Create("Metalwork Colossus", _alice);
 
         // Card is on the battlefield, not the graveyard.
         PutOnBattlefield(_alice, colossus);

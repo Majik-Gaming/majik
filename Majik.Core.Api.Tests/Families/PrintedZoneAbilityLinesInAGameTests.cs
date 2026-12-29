@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -61,13 +62,23 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
     /// <summary>One printed line of a card the proof plays.</summary>
     public sealed record Line(string Card, int Number, string Text, Reading Ability);
 
-    /// <summary>The cards this proof plays: not a card with faces, not an Aura (it waits for its own proof, #4895).</summary>
-    public static bool Selects(CardEntity row) => row.Faces.Count == 0 && !row.TypeLine.Contains("Aura", StringComparison.Ordinal);
+    /// <summary>Graveyard abilities on an Aura can use the same game since the card starts in the graveyard (CR 113.6b).</summary>
+    public static bool Selects(CardEntity row) => row.Faces.Count == 0
+        && (!row.TypeLine.Contains("Aura", StringComparison.Ordinal)
+            || PrintedLines.Of(row).Any(line => GeneratedGraveyardReturn(row, line)));
+
+    private static bool GeneratedGraveyardReturn(CardEntity row, PrintedLine line) =>
+        GeneratedCardInventory.Contains(row.Name) && Family.Read(row, line) is { } reading
+        && Family.Define(reading) is [ActivatedAbilityDef
+        {
+            ActivatedFrom: ZoneType.Graveyard, Effect: EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource },
+        }];
 
     /// <summary>A line of a card is played when every line of the card is covered: this family's, a combat keyword, "enters
     /// tapped", or one a test of the card proves.</summary>
     public static bool Plays(CardEntity row, PrintedLine line)
     {
+        if (GeneratedGraveyardReturn(row, line)) return true;
         var combat = FamilyRegistry.LineFamily("combat-keyword");
         var tapped = FamilyRegistry.LineFamily("enters-tapped");
         foreach (var other in PrintedLines.Of(row).Where(l => l.Number > 0))

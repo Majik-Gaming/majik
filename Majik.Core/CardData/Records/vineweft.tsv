@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vineweft	hash	bc5e44fbbe39ac90	
+Vineweft	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Vineweft	1	family:enchant-creature(creature)	Enchant creature
+Vineweft	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Vineweft	3	family:zone-ability(graveyard;{4}{G})	{4}{G}: Return this card from your graveyard to your hand.

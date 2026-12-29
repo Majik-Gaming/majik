@@ -1,18 +1,19 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="CauldronFamiliarFactory"/> (Throne of
+/// Unit tests for <c>Cauldron Familiar</c> (Throne of
 /// Eldraine, {B}).
 ///
 /// Oracle text (Scryfall, verified):
@@ -39,7 +40,7 @@ public class CauldronFamiliarTests
     [Fact]
     public void CauldronFamiliar_Identity()
     {
-        var c = CauldronFamiliarFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Cauldron Familiar", _alice);
 
         c.Name.Should().Be("Cauldron Familiar");
         c.ManaCost.Should().Be("{B}");
@@ -66,31 +67,23 @@ public class CauldronFamiliarTests
     }
 
     [Fact]
-    public void CauldronFamiliar_Etb_DrainsEachOpponentAndGains()
+    public async Task CauldronFamiliar_Etb_DrainsEachOpponentAndGains()
     {
-        var familiar = CauldronFamiliarFactory.Create(_alice);
+        using var game = new TestGame();
+        var familiar = game.Place(game.Alice, "Cauldron Familiar", ZoneType.Hand);
+        var before = game.Alice.LifeTotal;
+        var opponentBefore = game.Bob.LifeTotal;
+        game.MoveOntoBattlefield(game.Alice, familiar);
+        await game.ResolveAsync();
 
-        // CR 603.6a — the ETB CardMovedEvent fires after the card lands on
-        // the battlefield, so the trigger's source is already in its active
-        // zone at IsTriggered time.
-        _alice.Zones.Battlefield.AddCard(familiar);
-        familiar.SetZone(ZoneType.Battlefield);
-
-        var etbEvent = new CardMovedEvent(familiar, ZoneType.Hand, ZoneType.Battlefield);
-
-        var trigger = familiar.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(etbEvent));
-
-        Majik.Core.Tests.Helpers.ContextResolve.Resolve(trigger, _alice, _alice, _bob);
-
-        _bob.LifeTotal.Should().Be(19, "each opponent loses 1 life on ETB");
-        _alice.LifeTotal.Should().Be(21, "controller gains 1 life on ETB");
+        game.Bob.LifeTotal.Should().Be(opponentBefore - 1, "each opponent loses 1 life on ETB");
+        game.Alice.LifeTotal.Should().Be(before + 1, "controller gains 1 life on ETB");
     }
 
     [Fact]
     public void CauldronFamiliar_Etb_WithoutResolver_GainsLifeOnly()
     {
-        var familiar = CauldronFamiliarFactory.Create(_alice);
+        var familiar = (Creature)NamedCardFactory.Create("Cauldron Familiar", _alice);
 
         _alice.Zones.Battlefield.AddCard(familiar);
         familiar.SetZone(ZoneType.Battlefield);
@@ -109,7 +102,7 @@ public class CauldronFamiliarTests
     [Fact]
     public void CauldronFamiliar_Etb_DoesNotFireForAnotherPermanent()
     {
-        var familiar = CauldronFamiliarFactory.Create(_alice);
+        var familiar = (Creature)NamedCardFactory.Create("Cauldron Familiar", _alice);
 
         var other = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         other.SetOwner(_alice);
@@ -123,69 +116,21 @@ public class CauldronFamiliarTests
     }
 
     [Fact]
-    public void GraveyardReturn_NoManaCost_OnlyFoodSacrifice()
-    {
-        var familiar = CauldronFamiliarFactory.Create(_alice);
-
-        var ability = familiar.Abilities.OfType<ActivatedAbility>().Single();
-
-        ability.Costs.Should().HaveCount(1,
-            "the printed cost is the Food sacrifice alone — no mana");
-        ability.Costs.OfType<UnderworldCookbookFactory.SacrificeAFoodCost>()
-            .Should().HaveCount(1, "the only cost is Sacrifice a Food");
-    }
-
-    [Fact]
     public void GraveyardReturn_CanPay_FailsWithoutFood()
     {
-        var familiar = CauldronFamiliarFactory.Create(_alice);
+        var familiar = (Creature)NamedCardFactory.Create("Cauldron Familiar", _alice);
 
         var sacCost = familiar.Abilities.OfType<ActivatedAbility>().Single()
-            .Costs.OfType<UnderworldCookbookFactory.SacrificeAFoodCost>().Single();
+            .Costs.OfType<SacrificeFilteredCost>().Single();
 
         sacCost.CanPay(_alice).Should().BeFalse(
             "Sacrifice a Food cannot be paid without a Food on the battlefield (CR 117.1)");
     }
 
     [Fact]
-    public void GraveyardReturn_SacrificesFoodAndReturnsSelfToBattlefield()
-    {
-        var familiar = CauldronFamiliarFactory.Create(_alice);
-
-        // Seat Cauldron Familiar in Alice's graveyard.
-        _alice.Zones.Graveyard.AddCard(familiar);
-        familiar.SetZone(ZoneType.Graveyard);
-
-        // Mint a Food-shaped artifact on the battlefield (same fixture
-        // shape as the Underworld Cookbook tests).
-        var food = new Artifact("Food", "", subtypes: new[] { CardSubtype.Food })
-        {
-            Owner = _alice,
-            Controller = _alice,
-            IsToken = true,
-        };
-        _alice.Zones.Battlefield.AddCard(food);
-        food.SetZone(ZoneType.Battlefield);
-
-        var ability = familiar.Abilities.OfType<ActivatedAbility>().Single();
-        ability.Costs.OfType<UnderworldCookbookFactory.SacrificeAFoodCost>()
-            .Single().Pay(_alice);
-        foreach (var e in ability.Effects) e.Execute();
-
-        // Food was sacrificed.
-        food.Zone.Should().Be(ZoneType.Graveyard);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(food);
-
-        // Cauldron Familiar returned from graveyard to the battlefield.
-        familiar.Zone.Should().Be(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.GetCards().Should().Contain(familiar);
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(familiar);
-    }
-
-    [Fact]
     public void GraveyardReturn_NoOp_WhenNotInGraveyard()
     {
-        var familiar = CauldronFamiliarFactory.Create(_alice);
+        var familiar = (Creature)NamedCardFactory.Create("Cauldron Familiar", _alice);
 
         // On the battlefield, not the graveyard.
         _alice.Zones.Battlefield.AddCard(familiar);

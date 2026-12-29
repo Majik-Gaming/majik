@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "MetalworkColossus", "name": "Metalwork Colossus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{11}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 10,
+      "toughness": 10
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "ManaValue",
+          "filter": {"$type": "Both",
+            "left": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+            "right": {"$type": "Type", "value": "Artifact"}
+          }
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Artifact"}]},
+          "count": 2, "noun": "two artifacts"
+        }],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}
