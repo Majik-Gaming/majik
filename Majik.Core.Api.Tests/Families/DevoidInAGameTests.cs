@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -9,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Rules;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -107,6 +109,7 @@ public sealed class DevoidInAGameTests(ITestOutputHelper output)
     {
         Assert.Empty(CurrentCharacteristics.Colors(card));
         Assert.Contains(card.Abilities.OfType<KeywordAbility>(), marker => marker.Keyword == "Devoid");
+        Assert.Contains("Devoid", StateSnapshotter.SplitKeywords(card).Enforced);
     }
 
     [Theory]
@@ -137,6 +140,7 @@ public sealed class DevoidInAGameTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [ProvesKeywordMechanism(KeywordEnforcement.Characteristic, Vestige, "Devoid")]
     public async Task AGeneratedCreatureCostsRedManaAndEntersColorless()
     {
         var row = EmbeddedCardRepository.Shared.GetByName(Vestige)!;
@@ -163,8 +167,18 @@ public sealed class DevoidInAGameTests(ITestOutputHelper output)
         using var game = new TestGame();
         var card = (Permanent)game.Place(game.Alice, Vestige);
         AssertColorlessWithDevoid(card);
+        var blue = ColorEffects.BecomesColors(card, [ManaColor.Blue]);
+        game.Services.Effects.Register(blue);
+        Assert.Equal([ManaColor.Blue], CurrentCharacteristics.Colors(card));
+        Assert.Contains("Devoid", StateSnapshotter.SplitKeywords(card).Enforced);
+        game.Services.Effects.Unregister(blue);
+        var allColors = ColorEffects.AllColors(card, Selector.Source);
+        game.Services.Effects.Register(allColors);
+        Assert.Equal(5, CurrentCharacteristics.Colors(card).Count);
+        game.Services.Effects.Unregister(allColors);
         game.Services.Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(card));
         Assert.Empty(card.Abilities);
+        Assert.DoesNotContain("Devoid", StateSnapshotter.SplitKeywords(card).Enforced);
         Assert.Empty(CurrentCharacteristics.Colors(card));
         game.Services.Effects.Register(ColorEffects.BecomesColors(card, [ManaColor.Blue]));
         Assert.Equal([ManaColor.Blue], CurrentCharacteristics.Colors(card));
@@ -179,6 +193,7 @@ public sealed class DevoidInAGameTests(ITestOutputHelper output)
         CopyEffects.RegisterCopy(game.Services.Effects, card, bear);
         Assert.Equal([ManaColor.Green], CurrentCharacteristics.Colors(card));
         Assert.False(card.HasEffectiveKeyword("Devoid"));
+        Assert.DoesNotContain("Devoid", StateSnapshotter.SplitKeywords(card).Enforced);
     }
 
     [Fact]
