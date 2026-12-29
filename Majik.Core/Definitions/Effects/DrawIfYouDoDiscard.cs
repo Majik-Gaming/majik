@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -14,6 +15,8 @@ public abstract partial record EffectDef
     public sealed record DrawIfYouDoDiscard(Draw Drawing, Discard Discarding) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Draw | BotIntent.CardAdvantage;
+
+        internal override TriggerOffer EventAmountNeeds => Drawing.EventAmountNeeds | Discarding.EventAmountNeeds;
 
         internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
             Drawing.Count is QuantityDef.Fixed { Value: var drawn }

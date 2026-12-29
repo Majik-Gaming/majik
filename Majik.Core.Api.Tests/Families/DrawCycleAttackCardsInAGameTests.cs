@@ -1,0 +1,372 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The cards whose triggers watch draws, damage, cycling and attacks, at the corners their lines meet
+/// (CR 120.3, 603.2, 603.10a, 608.2b, 701.43, 702.29).</summary>
+public sealed class DrawCycleAttackCardsInAGameTests
+{
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Curiosity_SimultaneousDamageToTwoOpponentsDrawsTwice(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: Math.Max(seats, 3));
+        var you = game.Alice;
+        var host = (Permanent)game.Place(you, "Grizzly Bears");
+        ((Permanent)game.Place(you, "Curiosity")).AttachTo(host);
+        game.SetTurn(you);
+        var hand = you.Zones.Hand.Count;
+        game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueYesNo(true);
+
+        using (game.Game.EnterScope())
+        using (Fx.ChangeTogether(game.Services.Effects))
+        {
+            Fx.DealDamageFrom(host, game.Bob, 1);
+            Fx.DealDamageFrom(host, game.Carol, 1);
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal(hand + 2, you.Zones.Hand.Count);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Curiosity_TramplingAttackerThatDiesStillDraws(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var host = (Creature)game.Place(you, "Colossal Dreadmaw");
+        ((Permanent)game.Place(you, "Curiosity")).AttachTo(host);
+        var rats = (Creature)game.Place(game.Bob, "Typhoid Rats");
+        host.ClearSummoningSickness();
+        game.SetTurn(you);
+        // Read after the draw step, whose card is not the Curiosity's.
+        var hand = 0;
+        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            hand = you.Zones.Hand.Count;
+            return PriorityAction.Pass;
+        });
+        game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(host, game.Bob)]));
+        game.Script(game.Bob).QueueBlockers(new BlockPlan([new(rats, host)]));
+        game.Script(you).QueueCombatDamage(1, 5);
+        game.Script(you).QueueYesNo(true);
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(ZoneType.Graveyard, host.Zone);
+        Assert.Equal(15, game.Bob.LifeTotal);
+        Assert.Equal(hand + 1, you.Zones.Hand.Count);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MaskOfMemory_AnEmptyLibraryMayStillBeChosen(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var host = (Creature)game.Place(you, "Grizzly Bears");
+        ((Permanent)game.Place(you, "Mask of Memory")).AttachTo(host);
+        var card = game.Place(you, "Forest", ZoneType.Hand);
+        host.ClearSummoningSickness();
+        game.SetTurn(you);
+        var discards = game.Record<DiscardedEvent>();
+        game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(host, game.Bob)]));
+        game.Script(you).QueueYesNo(true);
+        // The library runs out after the draw step, so the Mask is what tries to draw from it.
+        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            foreach (var held in you.Zones.Library.GetCards().ToList())
+                game.Services.Zones.MoveCard(held, ZoneType.Library, ZoneType.Exile, you);
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(you);
+
+        // The loss comes only after the discard (CR 704.5b, 704.3); at four seats the loser's cards then leave the game.
+        Assert.Single(discards, discarded => discarded.Player == you && discarded.Card == card);
+        Assert.True(you.HasLost);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Aurelia_OneThatReturnsAttacksForTheFirstTimeAgain(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var aurelia = (Creature)game.Place(you, "Aurelia, the Warleader");
+        var shift = game.Place(you, "Cloudshift", ZoneType.Hand);
+        aurelia.ClearSummoningSickness();
+        game.SetTurn(you);
+        game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
+        game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
+        game.Script(you).QueueAttackers(Attack(game, "Aurelia, the Warleader"));
+        game.Script(you).QueuePriorityAt(StepStateType.EndOfCombat, _ =>
+        {
+            KeywordLines.Give(game, you, "W");
+            game.Script(you).QueueTargets([aurelia]);
+            return new PriorityAction.CastSpell(shift, []);
+        });
+
+        await game.RunTurnAsync(you);
+
+        // The first object attacks, the returned one attacks in the combat that was booked, and once more in its own.
+        Assert.Equal(3, game.Services.TurnState.CombatPhasesThisTurn);
+        Assert.Equal(20 - 3 * 3, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CombatCelebrant_TwoOfThemGiveThreeCombatsAndEachIsExertedOnce(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var first = (Creature)game.Place(you, "Combat Celebrant");
+        var second = (Creature)game.Place(you, "Combat Celebrant");
+        first.ClearSummoningSickness();
+        second.ClearSummoningSickness();
+        game.SetTurn(you);
+        game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(first, game.Bob)]));
+        game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(second, game.Bob)]));
+        game.Script(you).QueueYesNo(true);
+        game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(first, game.Bob)]));
+        var combatsBeforeMain = 0;
+        game.Script(you).QueuePriorityAt(StepStateType.PostCombatMain, _ =>
+        {
+            combatsBeforeMain = game.Services.TurnState.CombatPhasesThisTurn;
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(3, combatsBeforeMain);
+        Assert.Equal(20 - 3 * 4, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Glorybringer_WithNoLegalTargetIsExertedAllTheSame(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var dragon = (Creature)game.Place(you, "Glorybringer");
+        var other = (Creature)game.Place(game.Bob, "Shivan Dragon");
+        dragon.ClearSummoningSickness();
+        game.SetTurn(you);
+        game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(dragon, game.Bob)]));
+        game.Script(you).QueueYesNo(true);
+
+        await game.RunTurnAsync(you);
+        Assert.Equal(0, other.Damage);
+        await game.RunTurnAsync(game.Bob, 3);
+        await game.RunTurnAsync(you, 4 + seats);
+
+        Assert.True(dragon.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task LightningRift_CyclingAndTypecyclingByAnyPlayerMayBePaidFor(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.Place(you, "Lightning Rift");
+        game.SetTurn(you);
+
+        foreach (var (actor, name, mana) in new[] { (you, "Barren Moor", "B"), (you, "Ash Barrens", "C"), (game.Bob, "Barren Moor", "B") })
+        {
+            game.Script(you).QueueTargets([game.Bob]);
+            game.Script(you).QueueYesNo(true);
+            KeywordLines.Give(game, you, "C");
+            await Cycle(game, actor, name, mana);
+            await game.ResolveAsync();
+        }
+
+        Assert.Equal(20 - 3 * 2, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task LightningRift_ATargetGoneBeforeThePaymentCostsNothing(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.Place(you, "Lightning Rift");
+        var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.SetTurn(you);
+        game.Script(you).QueueTargets([bear]);
+        KeywordLines.Give(game, you, "C");
+
+        await Cycle(game, you, "Barren Moor", "B");
+        // The ability is on the stack with its target before the payment is asked.
+        game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            game.Services.Zones.MoveCard(bear, ZoneType.Battlefield, ZoneType.Hand, game.Bob);
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+
+        Assert.Equal(1, you.ManaPool.Total);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FaerieMastermind_TwoDrawOnTheSecondCardAndNoChainFollows(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var first = (Permanent)game.Place(you, "Faerie Mastermind");
+        game.Place(you, "Faerie Mastermind");
+        game.SetTurn(you);
+        var hand = you.Zones.Hand.Count;
+
+        for (var draws = 0; draws < 2; draws++)
+        {
+            KeywordLines.Give(game, you, "3U");
+            Assert.True(await game.ActivateAsync(you, Assert.Single(first.Abilities.OfType<ActivatedAbility>())));
+            await game.ResolveAsync();
+        }
+
+        // Two of your own, and one from each Mastermind for each opponent's second card.
+        Assert.Equal(hand + 2 + 2 * (game.Players.Count() - 1), you.Zones.Hand.Count);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OrcishBowmasters_ATargetGoneMeansNoDamageAndNoArmy(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.Place(you, "Orcish Bowmasters");
+        var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.SetTurn(game.Bob, StepStateType.Upkeep);
+        game.Script(you).QueueTargets([bear]);
+        game.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            game.Services.Zones.MoveCard(bear, ZoneType.Battlefield, ZoneType.Hand, game.Bob);
+            return PriorityAction.Pass;
+        });
+        using (game.Game.EnterScope()) Fx.DrawCardsForTests(game.Bob, 1);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, bear.Zone);
+
+        Assert.DoesNotContain(you.Zones.Battlefield.GetCards().OfType<Permanent>(),
+            permanent => permanent.HasSubtype(CardSubtype.Army));
+    }
+
+    // Near misses: another creature, damage to a creature, your own life, and a card that is attached to nothing.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CuriosityAndMask_OtherDamageDrawsNothing(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var host = (Creature)game.Place(you, "Grizzly Bears");
+        var other = (Creature)game.Place(you, "Grizzly Bears");
+        var wall = (Creature)game.Place(game.Bob, "Wall of Stone");
+        ((Permanent)game.Place(you, "Curiosity")).AttachTo(host);
+        ((Permanent)game.Place(you, "Mask of Memory")).AttachTo(host);
+        game.Place(you, "Mask of Memory");
+        game.SetTurn(you);
+        var hand = you.Zones.Hand.Count;
+
+        using (game.Game.EnterScope())
+        {
+            Fx.DealDamageFrom(other, game.Bob, 1);
+            Fx.DealDamageFrom(host, wall, 1);
+            Fx.DealDamageFrom(host, you, 1);
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal(hand, you.Zones.Hand.Count);
+        Assert.Empty(game.Services.Stack.GetAll());
+    }
+
+    // CR 109.5: "you" and "an opponent" are those of Curiosity's controller, not of the creature's.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Curiosity_OnAnOpponentsCreatureWatchesYourOpponents(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var theirs = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        ((Permanent)game.Place(you, "Curiosity")).AttachTo(theirs);
+        game.SetTurn(game.Bob);
+        var hand = you.Zones.Hand.Count;
+        var bobs = game.Bob.Zones.Hand.Count;
+
+        using (game.Game.EnterScope()) Fx.DealDamageFrom(theirs, you, 1);
+        await game.ResolveAsync();
+        Assert.Equal(hand, you.Zones.Hand.Count);
+
+        game.Script(you).QueueYesNo(true);
+        using (game.Game.EnterScope()) Fx.DealDamageFrom(theirs, game.Bob, 1);
+        await game.ResolveAsync();
+        Assert.Equal(hand + 1, you.Zones.Hand.Count);
+        Assert.Equal(bobs, game.Bob.Zones.Hand.Count);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OrcishBowmasters_EnteringHitsACreatureAndAnArmyYouHaveBecomesAnOrc(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var archer = game.Place(you, "Orcish Bowmasters", ZoneType.Hand);
+        var wall = (Creature)game.Place(game.Bob, "Wall of Stone");
+        var army = (Creature)game.Place(you, "Grizzly Bears");
+        army.AddSubtype(CardSubtype.Army);
+        game.SetTurn(you);
+        game.Script(you).QueueTargets([wall]);
+        KeywordLines.Give(game, you, "1B");
+
+        Assert.True(await game.CastAsync(you, archer));
+        await game.ResolveAsync();
+
+        Assert.Equal(1, wall.Damage);
+        using (game.Game.EnterScope()) Assert.True(CurrentCharacteristics.HasSubtype(army, CardSubtype.Orc));
+        Assert.Equal(3, army.GetPower());
+    }
+
+    private static Func<IReadOnlyList<Permanent>, CombatPlan> Attack(TestGame game, string name) => eligible =>
+        new([.. eligible.Where(attacker => attacker.Name == name)
+            .Select(attacker => new AttackerDeclaration(attacker, game.Bob))]);
+
+    private static async Task Cycle(TestGame game, Player player, string name, string mana)
+    {
+        var card = game.Place(player, name, ZoneType.Hand);
+        KeywordLines.Give(game, player, mana);
+        var cycling = Assert.Single(card.Abilities.OfType<ActivatedAbility>()
+            .Where(ability => ability.Costs.OfType<DiscardSelfCost>().Any(cost => cost.Cycling)));
+        Assert.True(await game.ActivateAsync(player, cycling));
+    }
+}

@@ -1,7 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
@@ -24,6 +27,9 @@ public sealed class ExertAsItAttacksAbility : IStaticAbility
 {
     private readonly IReadOnlyList<IEffect>? _whenYouDo;
     private readonly Func<Permanent, Player, IReadOnlyList<TargetRequest>>? _targets;
+
+    // The linked ability of a definition: the whole of it, targets included.
+    private readonly TriggeredAbilityDef? _frame;
 
     /// <param name="source">The permanent with the ability.</param>
     /// <param name="controller">Its controller as it was built.</param>
@@ -55,6 +61,13 @@ public sealed class ExertAsItAttacksAbility : IStaticAbility
         OnlyIfNotExertedThisTurn = onlyIfNotExertedThisTurn;
     }
 
+    /// <summary>The ability of a definition, whose linked ability is <paramref name="whenYouDo"/>.</summary>
+    internal ExertAsItAttacksAbility(Permanent source, Player controller, string description,
+        TriggeredAbilityDef whenYouDo, bool onlyIfNotExertedThisTurn)
+        : this(source, controller, description,
+            whenYouDo.Targets.Count > 0 ? TargetRequest.For(whenYouDo.Targets[0], whenYouDo.Effect).Intent : BotIntent.None,
+            onlyIfNotExertedThisTurn: onlyIfNotExertedThisTurn) => _frame = whenYouDo;
+
     /// <summary>The permanent with the ability.</summary>
     public Permanent Permanent { get; }
 
@@ -79,13 +92,22 @@ public sealed class ExertAsItAttacksAbility : IStaticAbility
     public bool MayBePaid(Permanent attacker) =>
         attacker.IsPresentOnBattlefield && !(OnlyIfNotExertedThisTurn && attacker.ExertedThisTurn);
 
+    /// <summary>What the question about <paramref name="attacker"/> tells a bot: a linked ability with no legal target
+    /// gains nothing for the untap step the creature loses (CR 603.3d).</summary>
+    internal BotIntent IntentFor(Permanent attacker, GameContext? game) =>
+        _frame is { Targets.Count: > 0 } frame && game is not null
+        && !TargetFeasibility.HasLegalTargets(
+            [.. frame.Targets.Select(spec => TargetRequest.For(spec, frame.Effect))], game, attacker)
+            ? BotIntent.CostToDecline : Intent;
+
     /// <summary><paramref name="player"/> paid the cost for
     /// <paramref name="attacker"/>: the linked ability that now triggers, or
     /// null when the card prints none.</summary>
     public ITriggeredAbility? Paid(Permanent attacker, Player player) =>
         // CR 603.12 — its source and controller are the permanent and the
         // player who paid the cost.
-        _whenYouDo is null
+        _frame is not null ? _frame.Build(attacker, player)
+        : _whenYouDo is null
             ? null
             : ReflexiveTrigger.Create(attacker, player, Description, _whenYouDo, _targets?.Invoke(attacker, player));
 
