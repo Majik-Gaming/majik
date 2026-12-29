@@ -199,6 +199,7 @@ internal static class ConstructedTriggers
         var typedLines = new List<(TextWhen When, string Effect)>();
         var checkedWard = new HashSet<(int Face, SectionGate? Gate)>();
         var checkedWardMarkers = new HashSet<(int Face, SectionGate? Gate)>();
+        var checkedCyclingMarkers = new HashSet<int>();
         HashSet<EquipActivatedAbility>? extraEquip = null;
         var checkedCycling = false;
         var checkedOffspring = false;
@@ -246,7 +247,8 @@ internal static class ConstructedTriggers
             {
                 foreach (var cycling in definitions.OfType<CyclingDef>())
                 {
-                    Marker(ZoneKeywords.Cycling, null);
+                    // CR 702.29e. Each printed activation has its own typecycling marker; the family marker is shared.
+                    if (checkedCyclingMarkers.Add(side)) Marker(ZoneKeywords.Cycling, null);
                     if (cycling.Quality.Count > 0) Marker(cycling.KeywordName, null);
                     Cycling(cycling);
                 }

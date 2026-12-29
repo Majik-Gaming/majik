@@ -125,8 +125,14 @@ public sealed class PredefinedTokenLinesInAGameTests
             new Seat(Hand: [card], Battlefield: [.. PayingLands(row.ManaCost), .. creature]),
             new Seat());
         var cast = t.In(t.Alice, ZoneType.Hand, card);
+        ICard[] otherCards = [];
 
-        await t.RunAsync(t.InMain(() => LiveTable.Cast(cast)));
+        await t.RunAsync(t.InMain(() =>
+        {
+            // CR 103.8c. The starting player draws on turn one in multiplayer.
+            otherCards = t.Alice.Zones.Hand.GetCards().Where(inHand => !ReferenceEquals(inHand, cast)).ToArray();
+            return LiveTable.Cast(cast);
+        }));
 
         t.Problems.Should().BeEmpty();
         cast.Zone.Should().Be(claim.IsSpell ? ZoneType.Graveyard : ZoneType.Battlefield);
@@ -141,7 +147,7 @@ public sealed class PredefinedTokenLinesInAGameTests
         }
         else made.Should().BeEmpty("it does not create them when it enters");
         t.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
-        t.Alice.Zones.Hand.GetCards().Should().BeEmpty("the line only creates tokens");
+        t.Alice.Zones.Hand.GetCards().Should().Equal(otherCards, "the line only creates tokens");
         t.Alice.LifeTotal.Should().Be(20);
         t.Bob.LifeTotal.Should().Be(20);
     }
