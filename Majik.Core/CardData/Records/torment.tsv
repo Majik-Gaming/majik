@@ -1,0 +1,5 @@
+card	line	proved by	text
+Torment	hash	bf55acacc0c07042	
+Torment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Torment	1	family:enchant-creature(creature)	Enchant creature
+Torment	2	family:static-bonus(enchanted -3/-0)	Enchanted creature gets -3/-0.

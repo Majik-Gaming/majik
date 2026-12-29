@@ -1,24 +1,20 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
 using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="AnimateDeadFactory"/>.
+/// Build and play the printed reanimation Aura.
 ///
 /// Covers:
 /// - Card identity (Enchantment + Aura subtype, mana cost, owner/controller).
@@ -27,21 +23,23 @@ namespace Majik.Core.Tests.CardData;
 /// - Resolve effect reanimates the chosen creature + auto-attaches the aura.
 /// - LTB trigger sacrifices the attached creature on leave-battlefield.
 /// </summary>
-public class AnimateDeadFactoryTests
+public class AnimateDeadDefinitionTests : IDisposable
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
 
+    public void Dispose() => _game.Dispose();
+
     [Fact]
     public void AnimateDead_Identity()
     {
-        var c = AnimateDeadFactory.Create(_alice);
+        var c = _game.Game.CreateCard(_alice, "Animate Dead");
 
         c.Name.Should().Be("Animate Dead");
-        c.Should().BeOfType<Enchantment>();
+        var enchantment = c.Should().BeOfType<Enchantment>().Subject;
         c.HasType(CardType.Enchantment).Should().BeTrue();
         c.HasSubtype(CardSubtype.Aura).Should().BeTrue();
-        c.IsAura.Should().BeTrue();
+        enchantment.IsAura.Should().BeTrue();
         c.ManaCost.Should().Be("{1}{B}");
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
@@ -50,7 +48,7 @@ public class AnimateDeadFactoryTests
     [Fact]
     public void AnimateDead_DispatchesViaNamedCardFactory()
     {
-        var c = NamedCardFactory.Create("Animate Dead", _alice);
+        var c = _game.Game.CreateCard(_alice, "Animate Dead");
 
         c.Should().BeOfType<Enchantment>("Animate Dead is an Enchantment");
         c.Name.Should().Be("Animate Dead");
@@ -75,10 +73,9 @@ public class AnimateDeadFactoryTests
         var giant = new Creature("Hill Giant", "{3}{R}", 3, 3);
         _game.Place(bob, giant, ZoneType.Graveyard);
 
-        var aura = AnimateDeadFactory.Create(alice);
-
-        var def = AnimateDeadFactory.BuildSpellDefinition(
-            aura, new[] { alice, bob });
+        var aura = _game.Place(alice, "Animate Dead", ZoneType.Hand);
+        var resolve = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, _game.Services)!;
+        var def = resolve(aura, alice, _game.Services.Stack)!;
 
         def.TargetRequests.Should().HaveCount(1);
         var request = def.TargetRequests[0];
