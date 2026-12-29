@@ -53,6 +53,10 @@ public partial class Card : ICard
 
     internal Majik.Core.CardData.IPrintedCardBuild? PrintedBuild { get; set; }
 
+    /// <summary>What the spell reads of its payment (CR 601.2h), for a card that a hand-written factory builds. A card
+    /// with a definition says it there.</summary>
+    internal Payments.PaymentPreference? PaymentWish { get; set; }
+
     /// <summary>CR 614.12 — what this object chose as it entered; null when it
     /// has chosen nothing.</summary>
     internal ChoiceSlots? ChoicesMade => _object?.Choices;

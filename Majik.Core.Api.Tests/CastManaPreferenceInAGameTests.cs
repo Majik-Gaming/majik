@@ -143,6 +143,124 @@ public sealed class CastManaPreferenceInAGameTests
         }
     }
 
+    // CR 601.2h, 202.2: the exile compares the target's mana value with the colors spent.
+    [Fact]
+    public async Task PrismaticEndingSpendsEnoughColorsForItsTarget()
+    {
+        foreach (var seat in Enum.GetValues<Payer>())
+        {
+            using var game = new TestGame();
+            PutLands(game, "Plains,Plains,Plains,Island,Swamp");
+            game.SetTurn(game.Alice);
+            var target = game.Place(game.Bob, "Centaur Courser");
+            var ending = game.Place(game.Alice, "Prismatic Ending", ZoneType.Hand);
+            if (seat == Payer.Automatic) game.Script(game.Alice).QueueX(2);
+            else game.SetAgent(game.Alice, AnnounceXThenAskBot.Wrap(Bot(game, seat), 2));
+
+            (await game.CastAsync(game.Alice, ending, target)).Should().BeTrue();
+            await game.ResolveAsync();
+
+            target.Zone.Should().Be(ZoneType.Exile, "{0} spends three colors", seat);
+        }
+    }
+
+    [Fact]
+    public async Task BringToLightFindsACardForFiveColors()
+    {
+        using var game = new TestGame(alice: new(Deck: [.. Enumerable.Repeat("Air Elemental", 4)]));
+        PutLands(game, "Forest,Forest,Forest,Island,Plains,Swamp,Mountain");
+        game.SetTurn(game.Alice);
+        var spell = game.Place(game.Alice, "Bring to Light", ZoneType.Hand);
+
+        await Cast(game, Payer.Automatic, spell);
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Exile.GetCards().Should().ContainSingle(card => card.Name == "Air Elemental");
+    }
+
+    // CR 601.2h, 603.4: each "if {R}{R} was spent" is a condition of its own. One payment can meet both.
+    [Theory]
+    [InlineData("Vibrance", "Mountain,Mountain,Mountain,Mountain,Forest,Forest", ManaColor.Red, 2, ManaColor.Green, 2)]
+    [InlineData("Vibrance", "Swamp,Swamp,Swamp,Forest,Mountain,Mountain,Forest", ManaColor.Red, 2, ManaColor.Green, 2)]
+    [InlineData("Vibrance", "Swamp,Swamp,Swamp,Mountain,Forest,Forest", ManaColor.Red, 0, ManaColor.Green, 2)]
+    [InlineData("Wistfulness", "Forest,Forest,Forest,Forest,Forest,Island,Island", ManaColor.Blue, 2, ManaColor.Green, 2)]
+    public async Task ASpellWithTwoColorConditionsMeetsAsManyAsItsLandsAllow(
+        string name, string lands, ManaColor first, int firstSpent, ManaColor second, int secondSpent)
+    {
+        foreach (var seat in Enum.GetValues<Payer>())
+        {
+            using var game = StartGame(seat, lands);
+            var creature = game.Place(game.Alice, name, ZoneType.Hand);
+
+            (await game.CastAsync(game.Alice, creature)).Should().BeTrue();
+
+            creature.ManaSpent.Total.Should().Be(5);
+            creature.ManaSpent.OfColor(first).Should().BeGreaterThanOrEqualTo(firstSpent, "{0} pays", seat);
+            creature.ManaSpent.OfColor(second).Should().BeGreaterThanOrEqualTo(secondSpent, "{0} pays", seat);
+        }
+    }
+
+    // With exactly the mana it needs floating, nothing is left to choose and nobody is asked.
+    [Fact]
+    public async Task ExactFloatingManaPaysWithoutAPrompt()
+    {
+        using var game = StartGame(Payer.Automatic, "Forest,Island");
+        game.AddMana(game.Alice, "WU");
+        var explosives = (Permanent)game.Place(game.Alice, "Engineered Explosives", ZoneType.Hand);
+        game.Script(game.Alice).QueueX(2);
+        var asked = false;
+        game.Script(game.Alice).QueueMana(_ =>
+        {
+            asked = true;
+            return PaymentAnswer.Proposed;
+        });
+
+        await Cast(game, Payer.Automatic, explosives);
+        await game.ResolveAsync();
+
+        asked.Should().BeFalse();
+        explosives.Counters.Count(CounterType.Charge).Should().Be(2);
+    }
+
+    [Fact]
+    public void TheBestCountIsOpenWhenFloatingManaPaysAndALandCouldCountMore()
+    {
+        using var game = StartGame(Payer.Automatic, "Forest,Island");
+        game.AddMana(game.Alice, "RRR");
+        var prism = game.Place(game.Alice, "Pentad Prism", ZoneType.Hand);
+
+        var request = new PaymentRequest(TotalCost.ForCast(prism, game.Alice, game.Players), PaymentContext.For(game.Alice), prism);
+
+        request.Preference.Should().Be(new PaymentPreferenceView(PaymentMeasure.Colors, null, null, null, 1, null));
+    }
+
+    // The engine proposes no Treasure, so the bot sizes the creature by the colors its symbols need at least.
+    [Fact]
+    public void ABotSizesAConvergeCreatureThatNeedsATreasure()
+    {
+        using var game = StartGame(Payer.Automatic, "Forest");
+        Majik.Core.Tokens.TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        var elf = game.Place(game.Alice, "Skyrider Elf", ZoneType.Hand);
+
+        Majik.Bot.Search.PayableColors.Count(game.Alice, elf, 0).Should().Be(2);
+    }
+
+    // CR 106.3: Rain of Riches asks for Treasure mana only while there is some.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOrdinarySpellAsksForTreasureManaOnlyWithATreasure(bool treasure)
+    {
+        using var game = StartGame(Payer.Automatic, "Forest,Forest");
+        game.Place(game.Alice, "Rain of Riches");
+        if (treasure) Majik.Core.Tokens.TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        var bear = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+
+        var wish = PaymentPreference.For(TotalCost.ForCast(bear, game.Alice, game.Players), PaymentContext.For(game.Alice));
+
+        (wish is not null).Should().Be(treasure);
+    }
+
     [Fact]
     public async Task AFreeProposalDoesNotTakeDamageForASpareColor()
     {

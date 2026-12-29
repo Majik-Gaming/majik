@@ -47,10 +47,12 @@ internal static class CastKeywordGrants
         return instances ?? (IReadOnlyList<TriggeredAbility>)[];
     }
 
-    // CR 106.3, 601.2h-i. Use the same grant for the proposal as for the cast event.
+    // CR 106.3, 601.2h-i. Mana from a Treasure is worth spending while something the caster controls reads it of this
+    // cast (the grant of AsCast, or a cast trigger's "if") and the caster has such mana, floating or in a Treasure.
     internal static bool WantsTreasureMana(Card spell, Player caster)
     {
-        if (caster.Game is not { } game || game.Services.TurnState.HasCastWithTreasureMana(caster)) return false;
+        if (caster.Game is not { } game) return false;
+        var first = !game.Services.TurnState.HasCastWithTreasureMana(caster);
         var players = game.Players;
         for (var p = 0; p < players.Count; p++)
         {
@@ -62,13 +64,24 @@ internal static class CastKeywordGrants
                 var abilities = source.Abilities;
                 for (var j = 0; j < abilities.Count; j++)
                 {
-                    if (abilities[j] is StaticSpellKeywordGrantDef.Grant
-                        { Definition: { Ordinal: SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn } grant }
-                        && grant.Gives(spell, spell.Zone, firstPaidWithTreasureMana: true)) return true;
+                    if (abilities[j] is TriggeredAbility { ReadsTreasureManaOfYourCasts: true }
+                        || first && abilities[j] is StaticSpellKeywordGrantDef.Grant
+                            { Definition: { Ordinal: SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn } grant }
+                        && grant.Gives(spell, spell.Zone, firstPaidWithTreasureMana: true))
+                        return HasTreasureMana(caster);
                 }
             }
         }
         return false;
+
+        static bool HasTreasureMana(Player caster)
+        {
+            foreach (var unit in caster.ManaPool.Units)
+                if (unit.Treasure) return true;
+            foreach (var source in Payments.Payment.ManaSources(caster))
+                if (source is Permanent { IsTapped: false } && Mana.ManaUnit.IsTreasureSource(source)) return true;
+            return false;
+        }
     }
 
     private static TriggeredAbility Build(GrantedSpellKeyword keyword, Spells.ISpell spell, Player caster) => keyword switch

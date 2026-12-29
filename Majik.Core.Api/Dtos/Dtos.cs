@@ -1063,7 +1063,13 @@ public sealed record ManaPaymentViewDto(
 
 /// <summary>The payment measure, any printed threshold, the proposal's value and the best value in its tier.
 /// A null best means the proposal search could not establish one.</summary>
-public sealed record PaymentPreferenceDto(string Measure, string? Color, int? AtLeast, int? AtMost, int? Proposed, int? Best);
+public sealed record PaymentPreferenceDto(string Measure, string? Color, int? AtLeast, int? AtMost, int? Proposed, int? Best)
+{
+    /// <summary>For the measure "Amounts", the printed amounts ("{R}{R}"): each counts one when the payment spends it.
+    /// Omitted for the other measures.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Amounts { get; init; }
+}
 
 /// <summary>
 /// CR 601.2h — a choice between floating units. The plans that pay from the

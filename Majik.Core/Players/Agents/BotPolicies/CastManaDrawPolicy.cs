@@ -17,6 +17,8 @@ internal static class CastManaDrawPolicy
             && game.SpellDefinitions?.Invoke(card, request.Context.Payer) is { } definition
             && CastManaDrawForecast.Reads(definition.Effect))
             cap = Cap(game, request.Context.Payer, card, definition);
+        // With no Treasure mana to spend, the bot pays as for any other spell.
+        if (wish.Measure == PaymentMeasure.Treasure && (request.Proposal is not { } plan || wish.Count(plan) == 0)) return null;
         return request.PreferredAnswer(wish, cap);
     }
 

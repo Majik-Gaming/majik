@@ -23,7 +23,7 @@ public static partial class Payment
             return WithTreasure(cost, context, original, steps!, match);
 
         var actual = wish.Count(original);
-        var target = wish.AtLeast ?? (wish.Measure == PaymentMeasure.Colors
+        var target = wish.AtLeast ?? wish.Amounts?.Count ?? (wish.Measure == PaymentMeasure.Colors
             ? Math.Min(5, original.Assignments.Length) : original.Assignments.Length);
         if (colorCap is { } cap) target = Math.Min(target, cap);
         var capped = colorCap < Math.Min(5, original.Assignments.Length);
@@ -34,6 +34,7 @@ public static partial class Payment
         var allowance = limit?.Prompt?.Part(1_200) ?? new PromptSearchBudget(1_200);
         var status = new SearchLimitStatus(allowance);
         var omittedAlternatives = false;
+        var poolSettles = false;
         var baseline = steps!;
         var ranks = baseline.Select(CostRank).Where(rank => rank > 0).OrderDescending().ToArray();
         // A cap is hard. A printed "unless" is met at its threshold. For a
@@ -50,7 +51,9 @@ public static partial class Payment
             List<IManaAbility> selected = [];
             if (!payer.SpendablePool(cost.Spend).CanPay(goal))
             {
-                if (baseline.Count == 0 || !context.Search.TryAutoSelectSources(payer, goal, SourceChoice.Empty,
+                // Mana that floats and pays is spent as before, although tapping instead could count more.
+                if (baseline.Count == 0) poolSettles = true;
+                if (poolSettles || !context.Search.TryAutoSelectSources(payer, goal, SourceChoice.Empty,
                         out var choice, context.Exclude, cost.Spend, status)) continue;
                 selected = choice.Steps!.ToList();
             }
@@ -62,11 +65,11 @@ public static partial class Payment
             var result = wish.Count(plan);
             if (colorCap is { } bound && result > bound || (less ? result > count : result < count)) continue;
             steps = selected;
-            ChargePreferenceBudget(limit?.Prompt, allowance, omittedAlternatives);
+            ChargePreferenceBudget(limit?.Prompt, allowance, omittedAlternatives || poolSettles);
             return plan;
         }
 
-        ChargePreferenceBudget(limit?.Prompt, allowance, omittedAlternatives);
+        ChargePreferenceBudget(limit?.Prompt, allowance, omittedAlternatives || poolSettles);
         return original;
     }
 
@@ -89,26 +92,43 @@ public static partial class Payment
     {
         foreach (var plain in match.HybridResolutions())
         {
-            for (var mask = 1; mask < 32; mask++)
+            foreach (var wanted in WaysToCount(preference, count))
             {
-                if (preference.Measure == PaymentMeasure.Colors
-                    ? BitOperations.PopCount((uint)mask) != count
-                    : !BitOperations.IsPow2(mask) || preference.Color is { } color && mask != 1 << (int)color)
-                    continue;
-
                 var converted = plain;
                 var needed = 0;
-                for (var i = 0; i < 5; i++)
+                for (var i = 0; i < wanted.Length; i++)
                 {
-                    if ((mask & (1 << i)) == 0) continue;
                     var type = (ManaColor)i;
-                    var add = Math.Max(0, (preference.Measure == PaymentMeasure.Colors ? 1 : count) - Pips(plain, type));
+                    var add = Math.Max(0, wanted[i] - Pips(plain, type));
                     needed += add;
                     if (needed > plain.PlainGeneric) break;
                     if (add > 0) converted = converted.Combine(ManaCost.OfType(type, add));
                 }
                 if (needed <= plain.PlainGeneric) yield return converted.WithGeneric(converted.Generic - needed);
             }
+        }
+    }
+
+    // The mana of each color that a payment must spend for the spell to count this much, once for each way.
+    private static IEnumerable<int[]> WaysToCount(PaymentPreference preference, int count)
+    {
+        var amounts = preference.Amounts;
+        for (var mask = 1; mask < 1 << (amounts?.Count ?? 5); mask++)
+        {
+            if (preference.Measure is PaymentMeasure.Colors or PaymentMeasure.Amounts
+                ? BitOperations.PopCount((uint)mask) != count
+                : !BitOperations.IsPow2(mask) || preference.Color is { } color && mask != 1 << (int)color)
+                continue;
+
+            var wanted = new int[5];
+            for (var i = 0; amounts is null ? i < 5 : i < amounts.Count; i++)
+            {
+                if ((mask & (1 << i)) == 0) continue;
+                if (amounts is null) wanted[i] = preference.Measure == PaymentMeasure.Colors ? 1 : count;
+                else
+                    for (var c = 0; c < wanted.Length; c++) wanted[c] = Math.Max(wanted[c], Pips(amounts[i], (ManaColor)c));
+            }
+            yield return wanted;
         }
     }
 
@@ -164,7 +184,7 @@ public static partial class Payment
         }
     }
 
-    private static int Pips(ManaCost cost, ManaColor color) => color switch
+    internal static int Pips(ManaCost cost, ManaColor color) => color switch
     {
         ManaColor.White => cost.White,
         ManaColor.Blue => cost.Blue,

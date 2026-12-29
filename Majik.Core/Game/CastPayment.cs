@@ -55,7 +55,7 @@ public sealed class CastPayment
         ArgumentNullException.ThrowIfNull(context);
         if (cost.ManaToPay.PhyrexianPips.Count == 0 && context.Payer.SpendablePool(cost.Spend).CanPay(cost.Match)
             && !PaymentRequest.HasFloatingChoice(cost, context)
-            && (cost.ManaToPay.IsZero || PaymentPreference.For(cost, context) is null))
+            && !PaymentPreference.LeavesAChoice(cost, context))
             return Payment.Propose(cost, context) ?? PaymentPlan.Empty;
         // An answer that returns the proposal goes on to payment when there
         // is one or nothing can pay (the cast then fails and is reversed,
