@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
-using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
