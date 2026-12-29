@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "WizardsSchool", "name": "Wizards' School",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}"], "price": {"cost": "{1}"}},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}"], "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

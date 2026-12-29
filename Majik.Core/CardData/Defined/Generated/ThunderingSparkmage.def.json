@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ThunderingSparkmage", "name": "Thundering Sparkmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX", "amount": "PartySize",
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }]
+  }]}
+}

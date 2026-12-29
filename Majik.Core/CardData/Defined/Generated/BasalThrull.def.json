@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BasalThrull", "name": "Basal Thrull",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Thrull"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}{B}"], "sacrificeSelf": true}]
+  }]}
+}

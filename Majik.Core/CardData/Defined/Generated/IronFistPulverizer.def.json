@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "IronFistPulverizer", "name": "Iron-Fist Pulverizer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 2,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "this creature"
+          }},
+          {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

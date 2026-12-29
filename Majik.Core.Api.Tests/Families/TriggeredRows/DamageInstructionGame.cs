@@ -30,6 +30,8 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
         ["this creature deals 1 damage to any target"] = (1, Hit.LastOpponent),
         // After the source's own event, "it" is the source (CR 603.2, 608.2h).
         ["it deals 2 damage to any target"] = (2, Hit.LastOpponent),
+        ["this creature deals damage to any target equal to the number of Mountains you control"] = (2, Hit.LastOpponent),
+        ["this creature deals X damage to target creature, where X is the number of Mountains you control"] = (2, Hit.OpposingCreature),
         ["this creature deals 2 damage to any target"] = (2, Hit.OpposingCreature),
         ["this creature deals 2 damage to target creature"] = (2, Hit.OpposingCreature),
         ["this creature deals 1 damage to another target creature"] = (1, Hit.OpposingCreature),
@@ -71,6 +73,11 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
     {
         if (words == EachOtherOpponent) return;
         var (_, on) = Wordings[words];
+        if (words.Contains("Mountains you control", StringComparison.Ordinal))
+        {
+            game.Place(you, "Mountain");
+            game.Place(you, "Mountain");
+        }
         var foe = game.Players.Last(seat => seat != you);
         // Creatures of a side no head watches; a creature of yours too, so "an opponent controls" has one to refuse.
         _victims[game] = [Victim(game, foe), Victim(game, foe)];

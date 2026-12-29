@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TribalFlames", "name": "Tribal Flames",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "BasicLandTypesOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Tribal Flames"
+        },
+        "amountPlacement": "DefinedX", "domain": true
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

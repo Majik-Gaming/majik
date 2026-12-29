@@ -1,0 +1,5 @@
+card	line	proved by	text
+Archaeological Dig	hash	89a6f6a1371e6761	
+Archaeological Dig	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Archaeological Dig	1	family:tap-for-mana(C)	{T}: Add {C}.
+Archaeological Dig	2	family:sacrifice-for-mana(any color;tap)	{T}, Sacrifice this land: Add one mana of any color.

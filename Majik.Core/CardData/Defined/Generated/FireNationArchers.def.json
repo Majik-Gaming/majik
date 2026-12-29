@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "FireNationArchers", "name": "Fire Nation Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Archer"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents",
+            "printedSource": "this creature"
+          }},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+              "colors": ["Red"], "subtypes": ["Soldier"], "keywords": []
+            },
+            "join": "Sentence"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

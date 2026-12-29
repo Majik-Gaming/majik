@@ -1,0 +1,4 @@
+card	line	proved by	text
+Witch's Cauldron	hash	d4be0b876bcbea9a	
+Witch's Cauldron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Artifact
+Witch's Cauldron	1	family:joined-activation(;{1}{B}%2C {T}%2C Sacrifice a creature: You gain 1 life and draw a card.)	{1}{B}, {T}, Sacrifice a creature: You gain 1 life and draw a card.

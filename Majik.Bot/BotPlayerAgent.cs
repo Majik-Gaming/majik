@@ -360,8 +360,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     /// strategy answers auto-pay and only a source made to be spent for mana
     /// can complete the cost (a Treasure, an Eldrazi Spawn or Scion, Lotus
     /// Bloom, Chromatic Sphere: its cost sacrifices only itself, and it is a
-    /// token or not a creature), the bot names the sources itself. A creature
-    /// card that sacrifices itself (Wild Cantor) or a cost that sacrifices
+    /// token or neither a creature nor a land), the bot names the sources itself. A
+    /// creature card or a land that sacrifices itself (Wild Cantor, Crystal Vein) or a cost that sacrifices
     /// another permanent (Phyrexian Tower) is never chosen here.
     /// </summary>
     private IReadOnlyList<ICard> SpendManaTokensIfNeeded(

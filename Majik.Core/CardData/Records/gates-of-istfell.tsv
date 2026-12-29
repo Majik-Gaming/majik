@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gates of Istfell	hash	c1ef62410e9d58f6	
+Gates of Istfell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Gates of Istfell	1	family:enters-tapped(this)	This land enters tapped.
+Gates of Istfell	2	family:tap-for-mana(W)	{T}: Add {W}.
+Gates of Istfell	3	family:joined-activation(;{2}{W}{U}{U}%2C {T}%2C Sacrifice this land: You gain 2 life and draw two cards.)	{2}{W}{U}{U}, {T}, Sacrifice this land: You gain 2 life and draw two cards.

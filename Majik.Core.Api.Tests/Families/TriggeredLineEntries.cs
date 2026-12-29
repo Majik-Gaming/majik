@@ -71,10 +71,12 @@ internal static partial class TriggeredLineGames
     internal static int EntryPower(Entry entry) => ReadNoun(Nouns(entry.Noun)[0]).PowerAtLeast ?? 3;
 
     /// <summary>The one noun, or the two that "or" joins: a "nontoken" before the first and a "creature" after the second are
-    /// said of both (CR 205.2a, 205.3). The "or" of "power 2 or less" joins no nouns.</summary>
+    /// said of both (CR 205.2a, 205.3). The "or" of "power 2 or less" joins no nouns. "Historic" is any of three (CR 700.6).</summary>
     private static string[] Nouns(string noun)
     {
         var words = noun.Split(' ');
+        if (Array.IndexOf(words, "historic") is >= 0 and var historic && words[(historic + 1)..] is ["permanent"])
+            return [.. new[] { "legendary permanent", "artifact", "Saga" }.Select(kind => string.Join(' ', words[..historic].Append(kind)))];
         var or = Array.IndexOf(words, "or");
         if (or < 0 || words[or + 1] is "greater" or "less") return [noun];
         var before = words[0] == "nontoken" ? 1 : 0;

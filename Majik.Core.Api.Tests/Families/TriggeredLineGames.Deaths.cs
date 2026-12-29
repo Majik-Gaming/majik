@@ -193,7 +193,9 @@ internal static partial class TriggeredLineGames
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words, source);
         words.Own?.Arrange(game, you, words, () => source);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
-        if (words.Loses + words.Damage + words.YouLose > 0 || words.Dealt is not null)
+        if (words.Loses + words.Damage + words.YouLose > 0 || words.Dealt is not null
+            || words.Own is JoinedSeatChangesEffectGame
+                && JoinedInstructionObservation.Read(words.OwnWords!) is { ReducesLife: true })
             foreach (var player in game.Players) player.GainLife(200);
         var (many, _, _) = Departing(words.Trigger);
         var graveyard = OnlyToTheGraveyard(words.Trigger);

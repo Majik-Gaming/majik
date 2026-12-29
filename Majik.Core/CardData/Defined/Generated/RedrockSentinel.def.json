@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RedrockSentinel", "name": "Redrock Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Land"},
+            "count": 1, "noun": "a land"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

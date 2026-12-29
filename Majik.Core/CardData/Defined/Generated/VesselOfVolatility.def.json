@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VesselOfVolatility", "name": "Vessel of Volatility",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{R}{R}{R}"],
+      "price": {"cost": "{1}{R}"},
+      "sacrificeSelf": true, "tap": false
+    }]
+  }]}
+}

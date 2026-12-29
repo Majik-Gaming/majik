@@ -937,8 +937,8 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             var mode = modal.Modes[index];
             foreach (var target in mode.Targets)
-                requests.Add(TargetRequest.For(target, mode.Effect.Intent, printedMinTargets: target.Min, modeIndex: index)
-                    with { Effect = mode.Effect });
+                requests.Add((TargetRequest.For(target, mode.Effect.Intent, printedMinTargets: target.Min, modeIndex: index)
+                    with { Effect = mode.Effect }).WithCountedDamagePrompt(target));
         }
 
         return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],

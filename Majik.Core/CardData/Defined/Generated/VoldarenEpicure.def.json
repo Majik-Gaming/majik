@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "VoldarenEpicure", "name": "Voldaren Epicure",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "it"}},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Blood"}, "join": "Sentence"}
+      ]}
+    }]
+  }]}
+}

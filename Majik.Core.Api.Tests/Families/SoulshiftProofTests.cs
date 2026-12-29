@@ -137,7 +137,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
         {
             "Body of Jukai", "Burr Grafter", "Scuttling Death", "Crawling Filth", "Forked-Branch Garami", "Gibbering Kami", "Hundred-Talon Kami", "Kami of Empty Graves",
             "Kami of Lunacy", "Kami of the Palace Fields", "Kami of the Tended Garden", "Nightsoil Kami", "Promised Kannushi", "Rootrunner", "Thousand-legged Kami",
-            "Torii Watchward", "Venerable Kumo", "Vine Kami", "Pus Kami",
+            "Thief of Hope", "Torii Watchward", "Venerable Kumo", "Vine Kami", "Pus Kami",
         });
         foreach (var name in pool.Except(refused.Select(card => card.Name)))
         {

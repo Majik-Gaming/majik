@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="ChromaticStarFactory"/>.
+/// Unit tests for Chromatic Star.
 ///
 /// Chromatic Star — Artifact {1}.
 ///   "{T}, Sacrifice Chromatic Star: Add one mana of any color.
@@ -41,7 +41,7 @@ public class ChromaticStarTests
     [Fact]
     public void ChromaticStar_IsArtifact_OneCost()
     {
-        var star = ChromaticStarFactory.Create(_alice);
+        var star = (Artifact)NamedCardFactory.Create("Chromatic Star", _alice);
 
         star.Name.Should().Be("Chromatic Star");
         star.HasType(CardType.Artifact).Should().BeTrue();
@@ -68,7 +68,7 @@ public class ChromaticStarTests
     [Fact]
     public void ChromaticStar_HasFiveManaAbilities_OnePerColor()
     {
-        var star = ChromaticStarFactory.Create(_alice);
+        var star = (Artifact)NamedCardFactory.Create("Chromatic Star", _alice);
         var mas = star.Abilities.OfType<ManaAbility>().ToList();
 
         mas.Should().HaveCount(5, "one ManaAbility per WUBRG colour");
@@ -88,7 +88,7 @@ public class ChromaticStarTests
     [Fact]
     public void ChromaticStar_HasOneTriggeredAbility_ForLTB()
     {
-        var star = ChromaticStarFactory.Create(_alice);
+        var star = (Artifact)NamedCardFactory.Create("Chromatic Star", _alice);
         star.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
     }
 
@@ -99,7 +99,7 @@ public class ChromaticStarTests
     [Fact]
     public void ChromaticStar_Activate_ProducesChosenColor_AndSacrificesStar()
     {
-        var star = ChromaticStarFactory.Create(_alice);
+        var star = (Artifact)NamedCardFactory.Create("Chromatic Star", _alice);
         _alice.Zones.Battlefield.AddCard(star);
         star.SetZone(ZoneType.Battlefield);
 
@@ -142,7 +142,7 @@ public class ChromaticStarTests
     [Fact]
     public void ChromaticStar_DiesTrigger_ConditionMatchesBattlefieldToGraveyard()
     {
-        var star = ChromaticStarFactory.Create(_alice);
+        var star = (Artifact)NamedCardFactory.Create("Chromatic Star", _alice);
         star.SetZone(ZoneType.Battlefield);
 
         var ltb = star.Abilities.OfType<TriggeredAbility>().Single();
@@ -169,7 +169,7 @@ public class ChromaticStarTests
         _alice.Zones.Library.AddCard(top);
         top.SetZone(ZoneType.Library);
 
-        var star = ChromaticStarFactory.Create(_alice);
+        var star = (Artifact)NamedCardFactory.Create("Chromatic Star", _alice);
         // Star is conceptually in the graveyard at resolve time (activeZones
         // = {Graveyard} keeps the trigger attached across the LTB hop).
         _alice.Zones.Graveyard.AddCard(star);

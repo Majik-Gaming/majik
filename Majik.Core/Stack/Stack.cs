@@ -576,7 +576,8 @@ public class Stack
             { Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: ActivatedAbilityDef
-                    { Targets.Count: 0, Effect: EffectDef.ReturnCostCard or EffectDef.PutOwnedCommander },
+                    { Targets.Count: 0, Effect: EffectDef.ReturnCostCard or EffectDef.PutOwnedCommander
+                        or EffectDef.Instructions { Steps.Count: 2 or 3 } },
                 Effects: [ActivatedAbilityDef.BoundEffect] }
             or { Definition: CyclingDef,
                 Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] };

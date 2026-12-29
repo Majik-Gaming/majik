@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "OrzhovaTheChurchOfDeals", "name": "Orzhova, the Church of Deals",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}{B}"}, "TapSelf"],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

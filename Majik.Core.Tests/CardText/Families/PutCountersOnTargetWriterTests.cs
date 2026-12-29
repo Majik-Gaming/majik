@@ -195,7 +195,7 @@ public sealed class PutCountersOnTargetWriterTests
 
     // The frame's own reading and the pool's lines: the whole line is the family's, or no family's.
     [Theory]
-    [InlineData("When this creature enters, put a +1/+1 counter on target creature. You gain 1 life.")]
+    [InlineData("When this creature enters, put a +1/+1 counter on target creature. You may gain 1 life.")]
     [InlineData("When this creature enters, put X +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put six +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put a +1/+1 counters on target creature.")]

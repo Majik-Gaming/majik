@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hornswoggle	hash	5be8d3218e49cc1c	
+Hornswoggle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Hornswoggle	1	family:ordered-steps-spell(counter target creature spell. You create a Treasure token)	Counter target creature spell. You create a Treasure token.

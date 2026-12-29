@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spawn of Thraxes	hash	e116cdeabd7c148c	
+Spawn of Thraxes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 5/5
+Spawn of Thraxes	1	family:combat-keyword(flying)	Flying
+Spawn of Thraxes	2	family:triggered(watched-event;When ~ enters^ it deals damage to any target equal to the number of Mountains you control.)	When this creature enters, it deals damage to any target equal to the number of Mountains you control.

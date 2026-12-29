@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AbandonedOutpost", "name": "Abandoned Outpost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SphinxOfMagosi", "name": "Sphinx of Magosi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            },
+            "join": "CommaThen"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

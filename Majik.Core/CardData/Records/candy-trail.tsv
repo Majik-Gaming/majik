@@ -1,0 +1,5 @@
+card	line	proved by	text
+Candy Trail	hash	c5807597aef9566f	
+Candy Trail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Food Clue
+Candy Trail	1	family:scry(you;2;this enters)	When this artifact enters, scry 2.
+Candy Trail	2	family:joined-activation(;{2}%2C {T}%2C Sacrifice this artifact: You gain 3 life and draw a card.)	{2}, {T}, Sacrifice this artifact: You gain 3 life and draw a card.

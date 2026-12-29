@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TinderFarm", "name": "Tinder Farm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}{W}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

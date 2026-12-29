@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CastleSengir", "name": "Castle Sengir",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}"], "price": {"cost": "{1}"}},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}"], "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

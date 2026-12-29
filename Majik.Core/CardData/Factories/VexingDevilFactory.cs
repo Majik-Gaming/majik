@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the effect walks "each opponent" (supplied by the optional
 ///   <c>opponentResolver</c> — the Player aggregate doesn't expose an
 ///   opponents list at v1, so the caller threads it through, mirroring
-///   <see cref="VoldarenEpicureFactory"/> / <see cref="CreepingChillFactory"/>):
+///   <see cref="CreepingChillFactory"/>):
 ///   <list type="number">
 ///     <item>Each opponent is asked, in turn order, "may have it deal 4
 ///       damage to them" via <see cref="IPlayerAgent.ChooseYesNoAsync"/>
@@ -76,7 +76,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Live "each opponent" enumeration</b>: no <c>Player.Opponents</c>
 ///   accessor exists at v1; the resolver-injection pattern is shared with
-///   <see cref="VoldarenEpicureFactory"/> / <see cref="CreepingChillFactory"/>.
+///   <see cref="CreepingChillFactory"/>.
 ///   Without a resolver the whole ETB body no-ops.
 /// - <b>Damage-source tracking</b>: <see cref="Fx.DealDamage"/> doesn't
 ///   thread the Devil through as the damage source, matching the rest of the

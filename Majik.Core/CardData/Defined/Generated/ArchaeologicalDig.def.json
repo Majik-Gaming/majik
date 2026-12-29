@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ArchaeologicalDig", "name": "Archaeological Dig",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

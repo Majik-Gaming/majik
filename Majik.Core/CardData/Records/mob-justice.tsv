@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mob Justice	hash	6c17d692762e5be8	
+Mob Justice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Mob Justice	1	family:spell-instruction(damage;Mob Justice deals damage to target player or planeswalker equal to the number of creatures you control)	Mob Justice deals damage to target player or planeswalker equal to the number of creatures you control.

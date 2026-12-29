@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "LotlethGiant", "name": "Lotleth Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Giant"], "power": 6, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          }}},
+          "multiplier": 1
+        },
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "amountPlacement": "AfterInstruction"
+      },
+      "targets": [{"description": "target opponent"}],
+      "word": "Undergrowth"
+    }]
+  }]}
+}

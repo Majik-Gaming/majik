@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prismite	hash	9d760453de81ca35	
+Prismite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Golem 2/1
+Prismite	1	family:pay-and-tap-for-mana({2};any color;;)	{2}: Add one mana of any color.

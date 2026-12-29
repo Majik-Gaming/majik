@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CoriMountainStalwart", "name": "Cori Mountain Stalwart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents",
+          "printedSource": "this creature"
+        }},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]},
+      "word": "Flurry"
+    }]
+  }]}
+}
