@@ -30,6 +30,7 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
             required = required.Where(keys.Contains).ToArray();
             names = filter.Names.Concat(declarations.Select(game => game.Card)).ToHashSet(StringComparer.Ordinal);
         }
+        using var allTheoryRows = CardFilter.EveryCard();
         var slots = SecondEffectReads.Catalog(names);
         var evidence = SecondEffectEvidence.Discover(declarations);
         var check = SecondEffectEvidence.Check(slots, evidence, required,

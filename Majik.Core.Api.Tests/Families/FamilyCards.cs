@@ -51,8 +51,14 @@ public static class FamilyCards
     internal static bool ReleaseUses(WholeLineFamily family)
     {
         var filter = CardFilter.Current;
-        return !filter.IsActive || filter.Names.Select(EmbeddedCardRepository.Shared.GetByName)
-            .OfType<CardEntity>().Any(row => PrintedLines.Of(row).Any(line => family.Read(row, line) is not null));
+        if (!filter.IsActive) return true;
+
+        var prefixes = family.CitationNames.Select(name => CardRecords.FamilyProofPrefix + name + "(").ToArray();
+        // A recorded claim is relevant even if the reader can no longer read its line.
+        return filter.Names.Select(EmbeddedCardRepository.Shared.GetByName).OfType<CardEntity>().Any(row =>
+            CardRecords.All.TryGetValue(row.Name, out var record) && record.Lines.SelectMany(line => line.ProvedBy)
+                .Any(citation => prefixes.Any(prefix => citation.StartsWith(prefix, StringComparison.Ordinal)))
+            || PrintedLines.Of(row).Any(line => line.Number > 0 && family.Read(row, line) is not null));
     }
 
     /// <summary>The numbers of the lines of a card that some family reads whole
