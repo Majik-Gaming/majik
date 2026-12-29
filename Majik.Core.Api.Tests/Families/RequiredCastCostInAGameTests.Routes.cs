@@ -1,8 +1,12 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
+using Majik.Core.Payments;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -39,6 +43,65 @@ public sealed partial class RequiredCastCostInAGameTests
         Assert.Equal(ZoneType.Graveyard, fodder.Zone);
         await game.ResolveAsync();
         Assert.True(card.IsPresentOnBattlefield);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AutomaticPaymentUsesTheOnlyPlainsAndTapsTheRequiredWhiteCreatures(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var plains = (Permanent)game.Place(you, "Plains");
+        var creatures = Enumerable.Range(0, 3)
+            .Select(_ => (Permanent)game.Place(you, "Soltari Foot Soldier")).ToArray();
+        var target = game.Place(game.Bob, "Grizzly Bears");
+        var spell = game.Place(you, "Gaze of Justice", ZoneType.Hand);
+        var proposed = false;
+        game.Script(you).QueueMana(request =>
+        {
+            Assert.True(request.AutoPayAvailable);
+            proposed = true;
+            return PaymentAnswer.Proposed;
+        });
+
+        Assert.True(await game.CastAsync(you, spell, target));
+
+        Assert.True(proposed);
+        Assert.True(plains.IsTapped);
+        Assert.All(creatures, creature => Assert.True(creature.IsTapped));
+        Assert.Equal(1, Assert.IsType<Spells.Spell>(game.Services.Stack.Top).TotalManaSpentThisCast);
+        Assert.Equal(ZoneType.Battlefield, target.Zone);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, target.Zone);
+    }
+
+    [Theory]
+    [InlineData("Putrid Goblin", true)]
+    [InlineData("Butcher Ghoul", false)]
+    public async Task CascadePaysARequiredSacrificeAndTheCreatureReturnsOnce(string name, bool persist)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var creature = (Permanent)game.Place(you, name);
+        var rites = game.Place(you, "Village Rites", ZoneType.Library);
+        you.Zones.Library.RemoveCard(rites);
+        you.Zones.Library.InsertCardAt(0, rites);
+        var elf = game.Place(you, "Bloodbraid Elf", ZoneType.Hand);
+        game.AddMana(you, "{2}{R}{G}");
+        game.Script(you).QueueYesNo(true);
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+
+        Assert.True(await game.CastAsync(you, elf));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, rites.Zone);
+        Assert.Same(creature, Assert.Single(sacrifices).SacrificedCard);
+        Assert.True(creature.IsPresentOnBattlefield);
+        Assert.Same(you, creature.Controller);
+        Assert.Equal(1, creature.Counters.Count(persist ? CounterType.MinusOneMinusOne : CounterType.PlusOnePlusOne));
     }
 
     [Fact]

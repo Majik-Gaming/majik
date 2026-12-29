@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("Checks how required prices interact with casting routes, return triggers and bot choices.")]
 public sealed partial class RequiredCastCostInAGameTests
 {
     [Theory]
