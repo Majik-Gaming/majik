@@ -1,0 +1,5 @@
+card	line	proved by	text
+Farfinder	hash	210c1c36ff4c351a	
+Farfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Creature — Fox 1/1
+Farfinder	1	family:combat-keyword(vigilance)	Vigilance
+Farfinder	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Final Vengeance	hash	383b85be62b4e28c	
+Final Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Final Vengeance	1	family:printed-sacrifice-cost(a creature or enchantment)	As an additional cost to cast this spell, sacrifice a creature or enchantment.
+Final Vengeance	2	family:targeted-removal-spell(exile;target creature)	Exile target creature.

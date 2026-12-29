@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.CardText;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Definitions;
 
@@ -74,6 +75,16 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent => Restrictions is [CombatRestriction.CannotBeBlocked]
             ? BotIntent.Buff | BotIntent.CombatTrick | BotIntent.BenefitsTarget
             : BotIntent.Removal;
+
+        internal override bool HasInstructionValue => Duration is null && Restrictions is [CombatRestriction.CannotBeBlocked]
+            && Who is Affected.ThisObject or Affected.Target { Distributive: false, JoinedSource: null };
+
+        internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
+            HasInstructionValue && candidate is Permanent permanent ? TurnChangeWorth.Unblockable(game, permanent) : null;
+
+        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+            HasInstructionValue && Who is Affected.ThisObject && source is Permanent permanent
+                && givesUp?.Invoke(permanent) != true ? TurnChangeWorth.Unblockable(game, permanent) : 0;
 
         internal override ValueTask Resolve(EffectContext context)
         {

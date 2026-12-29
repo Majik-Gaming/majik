@@ -22,9 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// Card identity (name, {2}{G}{G}, 4/4, Creature — Beast) is loaded from
 /// <c>Majik.Core/CardData/Cards/obstinate-baloth.json</c> via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
-/// <see cref="CardDefinitionFactory"/>. The ETB lifegain trigger is attached in
-/// code below — same posture as <see cref="KitchenFinksFactory"/> (self-ETB
-/// "you gain N life") and <see cref="BorderlandRangerFactory"/>.
+/// <see cref="CardDefinitionFactory"/>. The factory attaches its own entry trigger for the life gain.
 ///
 /// ## Implemented (v1)
 /// - 4/4 Creature — Beast at {2}{G}{G}.

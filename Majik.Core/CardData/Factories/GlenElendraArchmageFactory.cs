@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 2/2 Creature — Faerie Wizard, mana cost {1}{U}{U}.
 /// - <see cref="KeywordAbility"/> "Flying" marker (CR 702.9).
 /// - <b>Persist (CR 702.79)</b>: wired via the shared
-///   <see cref="PersistFactory.Build(Creature)"/> primitive.
+///   <see cref="KeywordTriggers"/> primitive.
 /// - <b>Activated ability (CR 113.3b)</b>: "{U}, Sacrifice Glen Elendra
 ///   Archmage: Counter target noncreature spell."
 ///   - Cost: <see cref="ManaCostCost"/>("{U}") + <see cref="AdditionalCost.Sacrifice"/>
@@ -163,7 +163,8 @@ public static class GlenElendraArchmageFactory
         // ----------------------------------------------------------------
         // Persist (CR 702.79) — from the shared primitive.
         // ----------------------------------------------------------------
-        PersistFactory.Build(card);
+        card.AddAbility(new KeywordAbility(ReturnOnDeath.PersistKeyword, card, owner));
+        card.AddAbility(KeywordTriggers.Build(ReturnOnDeath.PersistKeyword, card, owner));
 
         return card;
     }

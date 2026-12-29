@@ -1,0 +1,6 @@
+card	line	proved by	text
+Omen of the Hunt	hash	2d8214de83e1d6aa	
+Omen of the Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Omen of the Hunt	1	family:flash(this)	Flash
+Omen of the Hunt	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	When this enchantment enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Omen of the Hunt	3	family:simple-activation(scry;{2}{G}%2C Sacrifice this enchantment: Scry 2.)	{2}{G}, Sacrifice this enchantment: Scry 2.

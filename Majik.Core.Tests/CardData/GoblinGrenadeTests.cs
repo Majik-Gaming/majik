@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -18,7 +17,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="GoblinGrenadeFactory"/> — Sorcery {R} (Fallen Empires).
+/// Tests for <c>Goblin Grenade</c> — Sorcery {R} (Fallen Empires).
 ///
 /// "As an additional cost to cast this spell, sacrifice a Goblin.
 ///  Goblin Grenade deals 5 damage to any target."
@@ -45,7 +44,7 @@ public class GoblinGrenadeTests
     public void Identity_NameTypeAndManaCost()
     {
         var owner = new Player("Alice", 20);
-        var card = GoblinGrenadeFactory.Create(owner);
+        var card = (Sorcery)NamedCardFactory.Create("Goblin Grenade", owner);
 
         card.Name.Should().Be("Goblin Grenade");
         card.ManaCost.Should().Be("{R}");
@@ -73,10 +72,10 @@ public class GoblinGrenadeTests
     [Fact]
     public void SpellDefinition_DeclaresSacGoblinCost_AndAnyTarget()
     {
-        var def = GoblinGrenadeFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Goblin Grenade");
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeAGoblinAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Goblin Grenade prints 'As an additional cost to cast this spell, sacrifice a Goblin.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -84,7 +83,7 @@ public class GoblinGrenadeTests
         def.TargetRequests[0].MinTargets.Should().Be(1);
         def.TargetRequests[0].MaxTargets.Should().Be(1);
         def.TargetRequests[0].Description.Should().Be("any target");
-        def.TargetRequests[0].Intent.Should().Be(BotIntent.Removal);
+        def.TargetRequests[0].Intent.Should().Be(BotIntent.Burn);
     }
 
     // -----------------------------------------------------------------------
@@ -202,7 +201,7 @@ public class GoblinGrenadeTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var card = GoblinGrenadeFactory.Create(alice);
+        var card = (Sorcery)NamedCardFactory.Create("Goblin Grenade", alice);
         alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 
@@ -213,7 +212,7 @@ public class GoblinGrenadeTests
         var ctx = new GameContext(
             alice, new[] { alice, bob }, alice, 1, StepStateType.PreCombatMain, stack);
 
-        var def = GoblinGrenadeFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Goblin Grenade");
 
         var act = async () => await flow.CastAsync(alice, card, def, agent, ctx);
 
@@ -230,7 +229,7 @@ public class GoblinGrenadeTests
 
     private static void Resolve(object target)
     {
-        var def = GoblinGrenadeFactory.BuildSpellDefinition(resolver: t => t);
+        var def = RequiredCastDefinitionTest.Build("Goblin Grenade");
         var chosen = new ChosenSpellParams(
             ModeIndex: null,
             X: null,

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Warmonger Hellkite	hash	232db1b6cc36f752	
+Warmonger Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 5/5
+Warmonger Hellkite	1	family:combat-keyword(flying)	Flying
+Warmonger Hellkite	2	family:static-combat-restriction(All creatures;each combat if able)	All creatures attack each combat if able.
+Warmonger Hellkite	3	family:simple-activation(turn-change;{1}{R}: Attacking creatures get +1/+0 until end of turn.)	{1}{R}: Attacking creatures get +1/+0 until end of turn.

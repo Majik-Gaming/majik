@@ -12,6 +12,7 @@ internal sealed class WatchedDeathDepartureCases : DepartureCase.Named
         new("Rat King, Pale Piper", new DepartureFirings(1, 1, 1)),
         new("Rotlung Reanimator", DepartureFirings.Dies),
         new("Sultai Flayer", DepartureFirings.Dies),
+        new("Totentanz, Swarm Piper", DepartureFirings.Dies),
         new("Ulvenwald Observer", DepartureFirings.Dies),
         // "Vela or another creature you control leaves the battlefield": exile is a leaving too.
         new("Vela the Night-Clad", new DepartureFirings(1, 1, 1)),

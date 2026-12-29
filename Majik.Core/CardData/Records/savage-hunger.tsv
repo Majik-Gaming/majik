@@ -1,0 +1,6 @@
+card	line	proved by	text
+Savage Hunger	hash	5d29a57a295852ee	
+Savage Hunger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Savage Hunger	1	family:enchant-creature(creature)	Enchant creature
+Savage Hunger	2	family:static-bonus(enchanted +1/+0 trample)	Enchanted creature gets +1/+0 and has trample.
+Savage Hunger	3	family:cycling({2})	Cycling {2}

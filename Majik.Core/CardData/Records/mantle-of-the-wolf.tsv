@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mantle of the Wolf	hash	e0f07262cb9bf461	
+Mantle of the Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Mantle of the Wolf	1	family:enchant-creature(creature)	Enchant creature
+Mantle of the Wolf	2	family:static-bonus(enchanted +4/+4)	Enchanted creature gets +4/+4.
+Mantle of the Wolf	3	family:triggered(self-trigger-creature-token;When ~ is put into a graveyard from the battlefield^ create two 2/2 green Wolf creature tokens.)	When this Aura is put into a graveyard from the battlefield, create two 2/2 green Wolf creature tokens.

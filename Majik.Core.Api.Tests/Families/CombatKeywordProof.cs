@@ -159,7 +159,7 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
         "defender" => "vigilance",
         "indestructible" => "hexproof",
         "hexproof" => "indestructible",
-        "battle cry" => "vigilance",
+        "battle cry" or "shadow" or "horsemanship" or "skulk" or "flanking" => "vigilance",
         _ => throw new ArgumentOutOfRangeException(nameof(keyword), keyword, "Unknown combat keyword"),
     };
 }

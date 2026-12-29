@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian of the Great Conduit	hash	350c3a5fdb40b449	
+Guardian of the Great Conduit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elemental 2/4
+Guardian of the Great Conduit	1	family:combat-keyword(reach)	Reach
+Guardian of the Great Conduit	2	family:conditional-self-static(first;+2/+0;vigilance;you control a Nissa planeswalker;)	As long as you control a Nissa planeswalker, this creature gets +2/+0 and has vigilance.

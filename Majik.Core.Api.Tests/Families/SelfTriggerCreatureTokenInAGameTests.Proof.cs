@@ -133,7 +133,8 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             if (EmbeddedCardRepository.Shared.GetByName(card)!.TypeLine.Contains("Aura", StringComparison.Ordinal))
                 game.Place(table.You, "Grizzly Bears");
             return Verify(game, table.You, table.Foe, Expected.Of(line.Reading.Parameters),
-                () => TriggeredLineProofTests.Entry(game, table, card), () => table.Put(card), alone: false);
+                () => TriggeredLineProofTests.Entry(game, table, card),
+                () => CreatureAuraEnchantGame.PlaceSource(game, table, card), alone: false);
         }
 
         // The source arrives by the event the words name, or is already there when it is about to leave or attack.

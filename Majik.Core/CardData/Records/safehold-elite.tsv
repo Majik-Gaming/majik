@@ -1,4 +1,4 @@
 card	line	proved by	text
 Safehold Elite	hash	a76dde902e5a125e	
-Safehold Elite	0	-	{1}{G/W} Creature — Elf Scout 2/2
-Safehold Elite	1	-	Persist
+Safehold Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/W} Creature — Elf Scout 2/2
+Safehold Elite	1	family:triggered-keyword(Persist)	Persist

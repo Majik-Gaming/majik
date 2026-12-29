@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hymn to Tourach	hash	60b8ad9424fac25e	
+Hymn to Tourach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Sorcery
+Hymn to Tourach	1	family:spell-instruction(players-discard;target player discards two cards at random)	Target player discards two cards at random.

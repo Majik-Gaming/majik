@@ -1,4 +1,6 @@
 using FluentAssertions;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -33,7 +35,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily(StaticGrantFamily.FamilyName)]
-public sealed class StaticGrantLinesInAGameTests
+public sealed partial class StaticGrantLinesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -128,6 +130,8 @@ public sealed class StaticGrantLinesInAGameTests
             else if (IsSelfTap(quote))
                 (await Fire(game, table, mine, quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
             else if (IsEntryExile(quote)) await EntersAndExiles(game, table.You, table.Foe, mine, card, name, parts.Subject);
+            else if (quote.StartsWith("Whenever this creature attacks, ", StringComparison.Ordinal))
+                await AttacksAndDoesAsPrinted(game, table.You, table.Foe, mine, quote);
             else await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
 
             if (card.IsPresentOnBattlefield) game.Leave(card, ZoneType.Graveyard);
@@ -175,6 +179,9 @@ public sealed class StaticGrantLinesInAGameTests
             }
             else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
             card = aura;
+            // An Aura can trigger on entry and grant a trigger at the same time (CR 603.6a, 611.3b).
+            await game.ResolveAsync();
+            game.Services.Effects.ExpireEndOfTurn();
         }
         game.CheckStateBasedActions();
         card.Controller.Should().BeSameAs(table.You);
@@ -201,6 +208,8 @@ public sealed class StaticGrantLinesInAGameTests
         if (host.Zone == ZoneType.Battlefield)
         {
             ScenarioKit.Leave(game, card);
+            // Effects from an already resolved trigger last through their own duration (CR 611.2a, 514.2).
+            game.Services.Effects.ExpireEndOfTurn();
             game.CheckStateBasedActions();
             Expect(host, parts, false, $"{name}: the grant ends with its source (CR 611.3a)");
         }
@@ -292,7 +301,13 @@ public sealed class StaticGrantLinesInAGameTests
             game.Leave((Permanent)game.Place(foe, "Metallic Sliver"), ZoneType.Graveyard);
         else if (Starts("Whenever another creature dies"))
             game.Leave((Permanent)game.Place(you, "Metallic Sliver"), ZoneType.Graveyard);
-        else if (Starts("Whenever a creature you control enters")) game.Enter(you, "Metallic Sliver");
+        else if (Starts("Whenever a creature you control enters"))
+        {
+            // CR 109.5: "you" is the bearer's controller, so another player's creature must not trigger it.
+            game.Enter(foe, "Metallic Sliver");
+            game.Services.Triggers.PendingCount.Should().Be(0, $"'{quote}' watches only its controller's creatures");
+            game.Enter(you, "Metallic Sliver");
+        }
         else if (Starts("When this creature dies")) game.Leave(bearer, ZoneType.Graveyard);
         else if (IsSelfTap(quote)) Fx.Tap(bearer, foe).Should().BeTrue();
         else if (Starts("At the beginning of"))
@@ -409,6 +424,13 @@ public sealed class StaticGrantLinesInAGameTests
     internal static async Task ConnectsAndDoesAsPrinted(TestGame game, Core.Players.Player you, Core.Players.Player foe,
         Permanent bearer, string quote, string name)
     {
+        var paidToken = PaidArtifactToken().Match(quote);
+        var tokens = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToHashSet();
+        if (paidToken.Success)
+        {
+            KeywordLines.Give(game, you, KeywordLines.Mana(paidToken.Groups[1].Value));
+            game.Script(you).QueueYesNo(true);
+        }
         var hand = you.Zones.Hand.Count;
         var library = you.Zones.Library.Count;
         var counters = bearer.Counters.Count(CounterType.PlusOnePlusOne);
@@ -421,6 +443,41 @@ public sealed class StaticGrantLinesInAGameTests
             bearer.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(counters + 1, $"{name}: the bearer gets the counter");
         else if (quote.Contains("exile the top card of your library", StringComparison.Ordinal))
             (library - you.Zones.Library.Count).Should().Be(1, $"{name}: the top card is exiled");
+        else if (paidToken.Success)
+        {
+            var token = you.Zones.Battlefield.CardsView.OfType<Creature>().Should()
+                .ContainSingle(card => card.IsToken && !tokens.Contains(card)).Subject;
+            token.Name.Should().Be(paidToken.Groups[2].Value + " Token");
+            (token.BasePower, token.BaseToughness).Should().Be((1, 1));
+            CurrentCharacteristics.HasType(token, CardType.Artifact).Should().BeTrue();
+            CardColors.GetColors(token).Should().BeEmpty();
+            you.ManaPool.IsEmpty.Should().BeTrue();
+        }
         else throw new NotSupportedException($"{name}: a quote these games do not know: {quote}");
+    }
+
+    [GeneratedRegex(@"you may pay ((?:\{[^}]+\})+)\. If you do, create a 1/1 colorless (\w+) artifact creature token\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex PaidArtifactToken();
+
+    [GeneratedRegex(@"^Whenever this creature attacks, (?:it deals (\d+) damage to any target|each opponent loses (\d+) life and you gain (\d+) life)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex AttackLifeChange();
+
+    private static async Task AttacksAndDoesAsPrinted(TestGame game, Player you, Player foe, Permanent bearer, string quote)
+    {
+        var reading = AttackLifeChange().Match(quote);
+        reading.Success.Should().BeTrue($"the test supports the printed quote '{quote}'");
+        var before = game.Players.Select(player => (Player: player, Life: player.LifeTotal)).ToArray();
+        if (reading.Groups[1].Success) game.Script(you).QueueTargets([foe]);
+        game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)bearer, foe));
+        await game.ResolveAsync();
+
+        var targeted = reading.Groups[1].Success;
+        var loss = int.Parse(reading.Groups[targeted ? 1 : 2].Value, CultureInfo.InvariantCulture);
+        var gain = targeted ? 0 : int.Parse(reading.Groups[3].Value, CultureInfo.InvariantCulture);
+        foreach (var (player, life) in before)
+        {
+            var change = player == you ? gain : !targeted || player == foe ? -loss : 0;
+            player.LifeTotal.Should().Be(life + change);
+        }
     }
 }

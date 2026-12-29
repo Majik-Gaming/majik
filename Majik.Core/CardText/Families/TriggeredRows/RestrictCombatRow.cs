@@ -10,6 +10,15 @@ namespace Majik.Core.CardText.Families;
 internal sealed class RestrictCombatRow : TriggerInstructionRow
 {
     internal override string Id => "restrict-combat";
+    internal override InstructionExposure Exposure { get; } =
+        new(typeof(EffectDef.RestrictCombat), InstructionHost.Activation, [], "can't be blocked this turn");
+
+    internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.RestrictCombat
+        { Duration: null, Restrictions: [CombatRestriction.CannotBeBlocked],
+            Who: Affected.ThisObject or Affected.Target { Slot: 0, JoinedSource: null } };
+
+    internal override EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) =>
+        session.Read<EffectDef.RestrictCombat>(NodeKind.Effect, phrase);
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.RestrictCombat
         or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.RestrictCombat] };

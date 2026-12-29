@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyshroud Poacher	hash	c3ae0a1be105eec5	
+Skyshroud Poacher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Human Rebel 2/2
+Skyshroud Poacher	1	family:simple-activation(search-library;{3}%2C {T}: Search your library for an Elf permanent card%2C put it onto the battlefield%2C then shuffle.)	{3}, {T}: Search your library for an Elf permanent card, put it onto the battlefield, then shuffle.

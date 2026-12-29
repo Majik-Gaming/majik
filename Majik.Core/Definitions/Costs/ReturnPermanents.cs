@@ -42,6 +42,15 @@ public abstract partial record CostDef
         internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => question.TapsOrUntaps
             || !Players.Agents.ObjectCostActivationPolicy.OnlySpentLands(question.Ability, Count, question.Self);
 
+        internal override string? RequiredCastWords() => Count == 1 ? $"return {Object}" : null;
+
+        internal override IAdditionalCost AsAdditionalCost() => (Count, Noun) switch
+        {
+            (1, "a permanent") => new ReturnAPermanentAdditionalCost(),
+            (1, _) => new ReturnPermanentYouControlAdditionalCost(Noun, Named(Count, Noun)!.Matches),
+            _ => base.AsAdditionalCost(),
+        };
+
         internal override ICost Bind(CostContext context) =>
             new ReturnPermanentYouControlCost(Noun, Named(Count, Noun)!.Matches, Count);
     }

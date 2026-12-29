@@ -1,0 +1,6 @@
+card	line	proved by	text
+Galvanic Arc	hash	8a675469e314d27b	
+Galvanic Arc	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Galvanic Arc	1	family:enchant-creature(creature)	Enchant creature
+Galvanic Arc	2	family:triggered(watched-event;When ~ enters^ it deals 3 damage to any target.)	When this Aura enters, it deals 3 damage to any target.
+Galvanic Arc	3	family:static-bonus(enchanted first strike)	Enchanted creature has first strike.

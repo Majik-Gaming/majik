@@ -7,8 +7,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Tests.Helpers;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -173,146 +173,47 @@ public class DominatorDroneFactoryTests
         _bob.Zones.Exile.GetCards().Should().BeEmpty();
     }
 
-    // ─── ETB intervening-if drain (CR 603.4 / 119.3) ────────────────────────
-
-    [Fact]
-    public void Etb_FiresForSelfEntering_NotOtherCard()
+    // CR 603.4: another colorless creature must be under the Drone's controller.
+    [Theory]
+    [InlineData(null, false, 20)]
+    [InlineData("Grizzly Bears", false, 20)]
+    [InlineData("Memnite", true, 20)]
+    [InlineData("Memnite", false, 18)]
+    public async Task EntryDrainsEachOpponentOnlyWithAnotherColorlessCreatureYouControl(
+        string? other, bool opponentControlsIt, int opponentLife)
     {
-        var c = DominatorDroneFactory.Create(_alice);
-        var etb = c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
+        using var game = new TestGame(carol: new());
+        if (other is not null) game.Place(opponentControlsIt ? game.Bob : game.Alice, other);
 
-        var selfEvt = new CardMovedEvent(c, ZoneType.Hand, ZoneType.Battlefield);
-        etb.Condition.Matches(selfEvt, etb).Should().BeTrue(
-            "the ETB trigger fires when Dominator Drone itself enters");
+        game.Enter(game.Alice, "Dominator Drone");
+        await game.ResolveAsync();
 
-        var other = new Creature("Grizzly Bears", "1G", 2, 2) { Owner = _alice };
-        var otherEvt = new CardMovedEvent(other, ZoneType.Hand, ZoneType.Battlefield);
-        etb.Condition.Matches(otherEvt, etb).Should().BeFalse(
-            "the ETB trigger fires only for this specific card");
+        game.Alice.LifeTotal.Should().Be(20);
+        game.Bob.LifeTotal.Should().Be(opponentLife);
+        game.Players[2].LifeTotal.Should().Be(opponentLife);
     }
 
     [Fact]
-    public void Etb_InterveningIf_FalseWhenNoOtherColorlessCreature()
+    public async Task AnotherCreatureEnteringDoesNotTriggerTheDrone()
     {
-        // CR 603.4 — only another COLORLESS creature satisfies the condition.
-        var drone = DominatorDroneFactory.Create(_alice);
-        drone.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(drone);
+        using var game = new TestGame();
+        game.Place(game.Alice, "Dominator Drone");
 
-        var etb = drone.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
+        game.Enter(game.Alice, "Memnite");
+        await game.ResolveAsync();
 
-        // Only the Drone itself on the battlefield — "another" excludes it,
-        // so the intervening-if is false.
-        etb.InterveningIf!().Should().BeFalse(
-            "no OTHER colorless creature ⇒ intervening-if condition is unmet");
+        game.Bob.LifeTotal.Should().Be(20);
     }
 
     [Fact]
-    public void Etb_InterveningIf_FalseWhenOtherCreatureIsColored()
+    public async Task EntryRechecksTheConditionWhenItResolves()
     {
-        var drone = DominatorDroneFactory.Create(_alice);
-        drone.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(drone);
+        using var game = new TestGame();
+        var other = game.Place(game.Alice, "Memnite");
+        game.Enter(game.Alice, "Dominator Drone");
+        game.Leave(other, ZoneType.Graveyard);
+        await game.ResolveAsync();
 
-        // A coloured creature does not satisfy "another colorless creature".
-        var greenBear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        greenBear.SetOwner(_alice);
-        greenBear.SetController(_alice);
-        greenBear.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(greenBear);
-
-        var etb = drone.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
-
-        etb.InterveningIf!().Should().BeFalse(
-            "a coloured creature does not count as 'another colorless creature'");
-    }
-
-    [Fact]
-    public void Etb_InterveningIf_TrueWithAnotherColorlessCreature()
-    {
-        var drone = DominatorDroneFactory.Create(_alice);
-        drone.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(drone);
-
-        // A colorless creature (no pips → empty color set) Alice controls.
-        var hedron = new Creature("Hedron Crawler", "{3}", 1, 1);
-        hedron.SetOwner(_alice);
-        hedron.SetController(_alice);
-        hedron.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(hedron);
-
-        var etb = drone.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
-
-        etb.InterveningIf!().Should().BeTrue(
-            "controlling another colorless creature satisfies the intervening-if");
-    }
-
-    [Fact]
-    public void Etb_InterveningIf_IgnoresOpponentColorlessCreatures()
-    {
-        var drone = DominatorDroneFactory.Create(_alice);
-        drone.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(drone);
-
-        // A colorless creature controlled by the OPPONENT — does not count
-        // ("you control").
-        var bobDrone = new Creature("Bob's Drone", "{2}", 1, 1);
-        bobDrone.SetOwner(_bob);
-        bobDrone.SetController(_bob);
-        bobDrone.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bobDrone);
-
-        var etb = drone.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
-
-        etb.InterveningIf!().Should().BeFalse(
-            "'you control' — an opponent's colorless creature does not count");
-    }
-
-    [Fact]
-    public void Etb_Drain_EachOpponentLosesTwoLife()
-    {
-        var drone = DominatorDroneFactory.Create(_alice);
-
-        var etb = drone.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
-
-        // Resolve through the live game context (resolver-null bug-class fix).
-        ContextResolve.Resolve(etb, _alice, _alice, _bob);
-
-        _bob.LifeTotal.Should().Be(18,
-            "Dominator Drone's ETB drains 2 life from each opponent");
-    }
-
-    /// <summary>PROD-PATH guard (resolver-null bug class).</summary>
-    [Fact]
-    public void Etb_Drain_EachOpponentLosesTwoLife_OnProdBuild()
-    {
-        var drone = (Creature)NamedCardFactory.Create("Dominator Drone", _alice);
-
-        var etb = drone.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
-
-        ContextResolve.Resolve(etb, _alice, _alice, _bob);
-
-        _bob.LifeTotal.Should().Be(18,
-            "the prod-built ETB drain reads opponents from the live context (not inert)");
-    }
-
-    [Fact]
-    public void Etb_Drain_NoLiveGame_NoOps()
-    {
-        var drone = DominatorDroneFactory.Create(_alice);
-
-        var etb = drone.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
-
-        foreach (var e in etb.Effects) e.Execute();
-
-        _bob.LifeTotal.Should().Be(20, "no live game ⇒ drain no-ops");
+        game.Bob.LifeTotal.Should().Be(20);
     }
 }

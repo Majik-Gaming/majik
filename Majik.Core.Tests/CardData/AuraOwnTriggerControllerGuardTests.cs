@@ -46,6 +46,12 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).
         ["Curiosity"] = "the Aura's controller",
+        // The departure games change the Aura's controller and leave the host's controller in place.
+        ["Elephant Guide"] = "the Aura's controller",
+        ["Failed Conversion"] = "the Aura's controller",
+        ["Griffin Guide"] = "the Aura's controller",
+        ["Most Wanted"] = "the Aura's controller",
+        ["Valor of the Worthy"] = "the Aura's controller",
         // "draw a card": the Aura's controller (StickyFingers_DiesTrigger_DrawsForTheAurasController).
         ["Sticky Fingers"] = "the Aura's controller",
         // "return that card to its owner's hand": the artifact's owner.

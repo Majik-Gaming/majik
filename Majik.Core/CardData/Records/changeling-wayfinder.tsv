@@ -1,0 +1,5 @@
+card	line	proved by	text
+Changeling Wayfinder	hash	5920c5fa55fee302	
+Changeling Wayfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Creature — Shapeshifter 1/2
+Changeling Wayfinder	1	family:changeling(changeling)	Changeling
+Changeling Wayfinder	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.

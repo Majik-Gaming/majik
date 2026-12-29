@@ -41,7 +41,7 @@ internal readonly record struct PendingDiscard(
     Player Player, ICard Card, bool WasCost, IEventBus? Bus, bool ForCycling, ICard? Source);
 
 /// <summary>CR 701.9c. The public facts established before discard events are published.</summary>
-internal readonly record struct DiscardReceipt(ICard Card, bool KnownNonland);
+internal readonly record struct DiscardReceipt(DiscardedEvent Discard, bool KnownNonland);
 
 /// <summary>The discards of one open simultaneous move (CR 603.2c): collected as each is made, and announced
 /// together once every card has moved.</summary>

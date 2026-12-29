@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Abilities;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
@@ -9,12 +10,8 @@ namespace Majik.Core.CardText.Families;
 /// Anything not named here is refused.</summary>
 internal static class TurnChangeRows
 {
-    /// <summary>The keywords whose granted marker is all the engine needs to honour them.</summary>
-    internal static ImmutableArray<string> Keywords { get; } =
-    [
-        "Deathtouch", "Double strike", "Fear", "First strike", "Flying", "Haste", "Hexproof", "Indestructible", "Intimidate",
-        "Lifelink", "Menace", "Reach", "Shroud", "Trample", "Vigilance",
-    ];
+    /// <summary>Fixed keyword grants that this instruction can build and print.</summary>
+    internal static ImmutableArray<string> Keywords { get; } = KeywordGrants.Names(KeywordGrants.Use.Turn);
 
     /// <summary>A fixed power and toughness change, a grant of <see cref="Keywords"/>, or the two in that order about the
     /// same object or group. Null for any other effect.</summary>
@@ -38,7 +35,7 @@ internal static class TurnChangeRows
             || !grant.Keywords.All(k => k.Value is null && Keywords.Contains(k.Name, StringComparer.Ordinal)))) return null;
 
         var who = pump?.Who ?? grant!.Who;
-        return who is Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent
+        return who is Affected.ThisObject or Affected.Each or Affected.TriggeringPermanent or Affected.AttachedHost
             || who is Affected.Target { Slot: 0, JoinedSource: null }
             ? new TurnChange(who, power, toughness, [.. grant?.Keywords.Select(k => k.Name) ?? []])
             : null;
@@ -49,6 +46,35 @@ internal static class TurnChangeRows
     {
         if (quantity is QuantityDef.Fixed stated) return stated.Value;
         return quantity is QuantityDef.Negated { Inner: QuantityDef.Fixed { Value: 0 } } ? 0 : null;
+    }
+
+    private const string Duration = " until end of turn";
+    private const string Leading = "until end of turn, ";
+
+    internal static EffectDef? Read(Phrase words, IGrammar grammar)
+    {
+        var first = words.Text.StartsWith(Leading, StringComparison.OrdinalIgnoreCase);
+        var phrase = first ? words with { Text = words.Text[Leading.Length..] + Duration } : words;
+        var gets = phrase.Text.Contains(" get", StringComparison.Ordinal);
+        EffectDef? effect = !gets ? grammar.Read<EffectDef.GrantKeywords>(NodeKind.Effect, phrase)
+            : phrase.Text.Contains(" gain", StringComparison.Ordinal) ? grammar.Read<EffectDef.Sequence>(NodeKind.Effect, phrase)
+            : grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase);
+        return effect is not null && Of(effect) is not null ? first ? PlaceDurationFirst(effect) : effect : null;
+    }
+
+    private static EffectDef PlaceDurationFirst(EffectDef effect) => effect is EffectDef.Sequence sequence
+        ? new EffectDef.Sequence(Seq.Of<EffectDef>([.. sequence.Steps.Select(PlaceDurationFirst)]))
+        : effect is IPrintsDurationFirst part ? part.Printing(true) : effect;
+
+    internal static bool DurationFirst(EffectDef effect) => effect is EffectDef.Sequence sequence
+        ? sequence.Steps.OfType<IPrintsDurationFirst>().Any(part => part.DurationFirst)
+        : effect is IPrintsDurationFirst { DurationFirst: true };
+
+    internal static string? RenderWithLeadingDuration(EffectDef effect, IRenderer renderer)
+    {
+        if (!DurationFirst(effect)) return null;
+        var printed = renderer.Render(NodeKind.Effect, effect);
+        return printed.EndsWith(Duration, StringComparison.Ordinal) ? Leading + printed[..^Duration.Length] : null;
     }
 
     /// <summary>What "you may" asks before an effect of this list (CR 603.5); null for any other effect.</summary>

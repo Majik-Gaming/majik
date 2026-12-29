@@ -1,0 +1,5 @@
+card	line	proved by	text
+Farbog Revenant	hash	6b9a1bdc79b3c6ec	
+Farbog Revenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Spirit 1/3
+Farbog Revenant	1	family:combat-keyword(skulk)	Skulk
+Farbog Revenant	2	family:combat-keyword(lifelink)	Lifelink

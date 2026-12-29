@@ -9,7 +9,10 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -21,6 +24,7 @@ public sealed class SacrificeUnlessInAGameTests
     [Theory]
     [InlineData("Rupture Spire", 2)]
     [InlineData("Albino Troll", 1)]
+    [InlineData("Drifter il-Dal", 2)]
     public void ReadsWholePrintedLine(string name, int number)
     {
         var card = Assert.Single(AbilityCatalog.Pool(), card => card.Name == name);
@@ -72,6 +76,42 @@ public sealed class SacrificeUnlessInAGameTests
         var mutant = Assert.Single(runner.Mutations(reading).OfType<LineReading>(),
             candidate => candidate.Parameters.EndsWith($"unless you pay {changedPrice}.", StringComparison.Ordinal));
         Assert.True(await runner.Kills(reading, mutant));
+    }
+
+    [Theory]
+    [InlineData("Chromium", "{W}{U}{B}", true, "Plains", "Island", "Swamp")]
+    [InlineData("Chromium", "{W}{U}{B}", false, "Plains", "Island", "Swamp")]
+    [InlineData("Citanul Centaurs", "{3}{G}", true, "Forest", "Wastes", "Wastes", "Wastes")]
+    [InlineData("Citanul Centaurs", "{3}{G}", false, "Forest", "Wastes", "Wastes", "Wastes")]
+    [InlineData("Drifter il-Dal", "{U}", true, "Island")]
+    [InlineData("Drifter il-Dal", "{U}", false, "Island")]
+    public async Task ThePrintedUpkeepPaymentIsThePriceOfKeepingTheCreature(
+        string name, string price, bool pay, params string[] lands)
+    {
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, name);
+        var sources = lands.Select(land => (Permanent)game.Place(game.Alice, land)).ToArray();
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var questions = new List<string>();
+        game.Script(game.Alice).OtherDeclarativeYesNoAnswer = question =>
+        {
+            questions.Add(question);
+            return pay;
+        };
+        game.SetTurn(game.Alice);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal($"{name}: pay {price} or sacrifice {name}?", Assert.Single(questions));
+        Assert.All(sources, land => Assert.Equal(pay, land.IsTapped));
+        Assert.Equal(pay ? ZoneType.Battlefield : ZoneType.Graveyard, source.Zone);
+        if (pay) Assert.Empty(sacrifices);
+        else
+        {
+            var sacrifice = Assert.Single(sacrifices);
+            Assert.Same(source, sacrifice.SacrificedCard);
+            Assert.Same(game.Alice, sacrifice.SacrificingPlayer);
+        }
     }
 
     [Theory]

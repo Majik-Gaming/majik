@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trespassing Souleater	hash	cfa8519e06164782	
+Trespassing Souleater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Phyrexian Construct 2/2
+Trespassing Souleater	1	family:simple-activation(restrict-combat;{U/P}: This creature can't be blocked this turn.)	{U/P}: This creature can't be blocked this turn.

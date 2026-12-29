@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Lookout	hash	48196f3146039905	
+Elvish Lookout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf 1/1
+Elvish Lookout	1	family:static-keyword(shroud)	Shroud

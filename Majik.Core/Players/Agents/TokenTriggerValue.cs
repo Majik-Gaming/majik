@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Tokens;
@@ -20,8 +21,11 @@ public static class TokenTriggerValue
         if (source.Controller is not { } you || !source.IsPresentOnBattlefield) return 0;
         var abilities = source.EffectiveAbilities;
         var points = 0.0;
+        var returnValue = 0.0;
         for (var index = 0; index < abilities.Count; index++)
         {
+            if (abilities[index] is TriggeredAbility { KeywordName: ReturnOnDeath.PersistKeyword or UndyingFactory.Keyword } returns)
+                returnValue = Math.Max(returnValue, ReturningCreaturePolicy.KeptPoints(source, returns.KeywordName));
             if (abilities[index] is TriggeredAbility { Definition: { When: TriggerDef.DiesSelf } death })
                 points += GroupRemovalPolicy.DeathPoints(death, source, you);
             if (abilities[index] is not TriggeredAbility
@@ -46,7 +50,8 @@ public static class TokenTriggerValue
                 ? Points(Forecast(new(you, tokens.TokenSpec(), count), source))
                 : count * ((double)tokens.Power + tokens.Toughness + tokens.Keywords.Count) * (tokens.CannotBlock ? 0.75 : 1);
         }
-        return points;
+        // CR 400.7. Even with both persist and undying, at most one returns this card.
+        return points + returnValue;
     }
 
     // Forecast only the public, deterministic token replacements. Never spend a replacement's one opportunity.

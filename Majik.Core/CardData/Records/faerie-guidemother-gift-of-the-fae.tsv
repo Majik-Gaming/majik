@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faerie Guidemother // Gift of the Fae	hash	a4d16e8d05332dfb	
+Faerie Guidemother // Gift of the Fae	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} // {1}{W} Creature — Faerie // Sorcery — Adventure 1/1
+Faerie Guidemother // Gift of the Fae	1	family:combat-keyword(flying)	Faerie Guidemother: Flying
+Faerie Guidemother // Gift of the Fae	2	family:pump-until-end-of-turn(spell-grant;2;1;Flying)	Gift of the Fae: Target creature gets +2/+1 and gains flying until end of turn.

@@ -55,9 +55,12 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
                 ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
                 : lines.Any(IsSacrificeDamageRestriction)
                     ? PlaySacrificeDamageRestriction(name, lines)
-                    : Plays(name, Variant.Plain),
+                    : lines.Any(IsHasteAndUnblockableActivation)
+                        ? PlayHasteAndUnblockableActivation(name, lines)
+                        : Plays(name, Variant.Plain),
         canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
-            || Family.LinesOf(name).Any(IsSacrificeDamageRestriction) || PlaysReboundPump(name) || PlaysCascadeBlockRestriction(name));
+            || Family.LinesOf(name).Any(IsSacrificeDamageRestriction)
+            || Family.LinesOf(name).Any(IsHasteAndUnblockableActivation) || PlaysReboundPump(name) || PlaysCascadeBlockRestriction(name));
 
     private static bool IsGroundBlockRestriction(FoundLine line) =>
         line.Parameters == "spell;Target creature without flying can't block this turn.";

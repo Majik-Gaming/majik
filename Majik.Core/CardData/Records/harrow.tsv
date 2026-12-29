@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harrow	hash	856f9d7acdf37a40	
+Harrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Harrow	1	family:printed-sacrifice-cost(a land)	As an additional cost to cast this spell, sacrifice a land.
+Harrow	2	family:land-search-spell(battlefield;basic land;them;up to 2)	Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.

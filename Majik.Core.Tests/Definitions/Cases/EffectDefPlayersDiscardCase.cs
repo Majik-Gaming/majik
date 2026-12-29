@@ -11,6 +11,9 @@ internal sealed class EffectDefPlayersDiscardCase : RecordCase<EffectDef.Players
         new EffectDef.PlayersDiscard(new Drawers.Target(1), 2),
         new EffectDef.PlayersDiscard(new Drawers.Target(0), 3),
         new EffectDef.PlayersDiscard(new Drawers.Target(0), 2, ObjectFilter.Is(CardType.Land)),
+        new EffectDef.PlayersDiscard(new Drawers.Target(0), 2, AtRandom: true),
+        new EffectDef.PlayersDiscard(new Drawers.Target(0), 1, Amount: DiscardAmount.AnnouncedX, AtRandom: true),
+        new EffectDef.PlayersDiscard(new Drawers.You(), 1, Amount: DiscardAmount.Hand),
     ];
 
     internal override IEnumerable<RefusedDefinition> Refused() =>

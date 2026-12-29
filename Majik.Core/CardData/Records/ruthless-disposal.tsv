@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ruthless Disposal	hash	a45efc2d05b3c6a1	
+Ruthless Disposal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Ruthless Disposal	1	family:printed-sacrifice-cost(discard a card and sacrifice a creature)	As an additional cost to cast this spell, discard a card and sacrifice a creature.
+Ruthless Disposal	2	family:spell-instruction(turn-change;two target creatures each get -13/-13 until end of turn)	Two target creatures each get -13/-13 until end of turn.

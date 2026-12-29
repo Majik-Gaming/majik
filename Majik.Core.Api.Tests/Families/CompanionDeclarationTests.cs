@@ -95,7 +95,7 @@ public sealed class CompanionDeclarationTests
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = text }, text));
 
     [Fact]
-    public void ReadsARealShortNameAndKeepsWojekBodyguardRefused()
+    public void ReadsARealShortNameAndAdmitsWojekBodyguard()
     {
         const string shortened = "Brutus can't block alone.";
         var named = new CardEntity { Name = "Brutus, the Loud", TypeLine = "Legendary Creature — Ogre", OracleText = shortened };
@@ -104,7 +104,7 @@ public sealed class CompanionDeclarationTests
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Enchantment", OracleText = Combined }, Combined));
         var wojek = EmbeddedCardRepository.Shared.GetByName("Wojek Bodyguard")!;
         Assert.NotNull(Family.Read(wojek, Combined));
-        Assert.NotEmpty(CardPlayability.RefusedIn([wojek.Name], EmbeddedCardRepository.Shared));
+        Assert.Empty(CardPlayability.RefusedIn([wojek.Name], EmbeddedCardRepository.Shared));
     }
 
     [Fact]

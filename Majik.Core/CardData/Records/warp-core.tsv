@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warp Core	hash	136c788468b53907	
+Warp Core	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Warp Core	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this artifact enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Warp Core	2	family:put-counters-activation({1}%2C {T};2 charge;target Spacecraft;Activate only as a sorcery.)	{1}, {T}: Put two charge counters on target Spacecraft. Activate only as a sorcery.

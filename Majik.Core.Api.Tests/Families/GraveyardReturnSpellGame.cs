@@ -109,10 +109,8 @@ internal static class GraveyardReturnSpellGame
 
     /// <summary>What another line of the card costs beside its mana (CR 601.2b, 118.8): an artifact of the caster's to
     /// sacrifice.</summary>
-    private static void PayableCosts(TestGame game, CardEntity row, Player caster)
-    {
-        if (row.OracleText!.Contains("sacrifice an artifact", StringComparison.Ordinal)) game.Place(caster, "Mind Stone");
-    }
+    private static void PayableCosts(TestGame game, CardEntity row, Player caster) =>
+        ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
 
     private static LineReading ReadingOf(string name) =>
         Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;

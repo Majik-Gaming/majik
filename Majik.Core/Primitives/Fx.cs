@@ -616,14 +616,16 @@ public static class Fx
         if (card.Zone == ZoneType.Hand) return null;
 
         // CR 701.9c: a card discarded into an unrevealed hidden zone has no usable characteristics.
-        receipt?.Add(new(card, card.Zone != ZoneType.Library && card is not Card { IsExiledFaceDown: true }
-            && !CurrentCharacteristics.HasType(card, CardType.Land)));
+        var knownNonland = receipt is not null && card.Zone != ZoneType.Library
+            && card is not Card { IsExiledFaceDown: true } && !CurrentCharacteristics.HasType(card, CardType.Land);
 
         // CR 702.35a — a card with madness exiled this way triggers.
         if (card is Card { Zone: ZoneType.Exile } madnessCard && MadnessCatalog.CostFor(madnessCard) is { } cost)
             Keywords.Madness.Trigger(player, madnessCard, cost);
 
-        return new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source };
+        var result = new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source };
+        receipt?.Add(new(result, knownNonland));
+        return result;
     }
 
     /// <summary>

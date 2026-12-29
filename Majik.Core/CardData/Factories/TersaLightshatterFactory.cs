@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   On resolve it exiles a uniformly-random card from the controller's
 ///   graveyard (CR 701.20; the "at random" pick uses the per-game
 ///   <see cref="GameRandom"/> via <see cref="GameRandomRegistry"/>, same as
-///   <see cref="BurningInquiryFactory"/>) and stamps the reusable
+///   Burning Inquiry) and stamps the reusable
 ///   "you may play that card this turn" permission
 ///   (<see cref="ExilePlayPermission.GrantUntil"/> with
 ///   <see cref="ExilePlayExpiry.EndOfTurn"/>) — which covers BOTH the

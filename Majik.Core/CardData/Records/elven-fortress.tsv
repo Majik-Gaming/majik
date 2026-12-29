@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elven Fortress	hash	3b6a88db8dfdeb8b	
+Elven Fortress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Elven Fortress	1	family:simple-activation(turn-change;{1}{G}: Target blocking creature gets +0/+1 until end of turn.)	{1}{G}: Target blocking creature gets +0/+1 until end of turn.

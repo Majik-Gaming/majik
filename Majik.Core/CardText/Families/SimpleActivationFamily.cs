@@ -18,7 +18,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     // Earlier fixed draws and the established self-regeneration family keep their printed frames.
     private static readonly IAbilitySourceWriter[] EarlierWriters =
         [new ArtifactSacrificeDrawFamily(), new SacrificeSourceFixedDrawFamily(), new SourceCounterDrawFamily(),
-            new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily()];
+            new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily(), new CombatRestrictionThisTurnFamily()];
 
     private static readonly Lazy<SimpleActivationFamily> SharedReader = new(() => new());
 
@@ -36,7 +36,9 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, SimpleInstructionRows.PhaseOut),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming a copy", SimpleInstructionRows.BecomeCopy),
             new(Scenario.Replacement, "CR 614.1: no rule or counter replaces a restriction on an untap step",
-                SimpleInstructionRows.HoldTarget)],
+                SimpleInstructionRows.HoldTarget),
+            new(Scenario.Replacement, "CR 611.1, 614.1: the change is continuous.", TurnChangeActivationRow.Partition),
+            new(Scenario.Replacement, "CR 611.2a, 614.1: a combat restriction is continuous.", "restrict-combat")],
     };
 
     private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line)
@@ -117,7 +119,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         var offers = TriggerOffer.Source;
         if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) offers |= TriggerOffer.SourcePermanent;
         if (ItIsTheSource(frame)) offers |= TriggerOffer.It;
-        return InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
+        var row = InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
+        return row is TurnChangeActivationRow && PumpActivationFamily.OwnsTurnChange(frame) ? null : row;
     }
 
     private protected override bool NamesTheSource(string words, ActivatedAbilityDef frame, CardEntity card) =>

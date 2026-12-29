@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Denial	hash	29f84c9b3c8fc24b	
+Wall of Denial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Wall 0/8
+Wall of Denial	1	family:combat-keyword(defender;flying)	Defender, flying
+Wall of Denial	2	family:static-keyword(shroud)	Shroud

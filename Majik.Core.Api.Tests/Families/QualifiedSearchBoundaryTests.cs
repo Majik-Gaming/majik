@@ -22,7 +22,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
-public sealed class QualifiedSearchBoundaryTests
+public sealed partial class QualifiedSearchBoundaryTests
 {
     private const string Kirk = "Captain Kirk, Boldly Going";
     private const string Enterprise = "Starship Enterprise";

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Reach for the Sky	hash	8e0d58698a7ccaf5	
+Reach for the Sky	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Reach for the Sky	1	family:flash(this)	Flash
+Reach for the Sky	2	family:enchant-creature(creature)	Enchant creature
+Reach for the Sky	3	family:static-bonus(enchanted +3/+2 reach)	Enchanted creature gets +3/+2 and has reach.
+Reach for the Sky	4	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this Aura is put into a graveyard from the battlefield, draw a card.

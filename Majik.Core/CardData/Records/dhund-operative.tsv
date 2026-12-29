@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dhund Operative	hash	5a8ecf3fef5879d9	
+Dhund Operative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Rogue 2/2
+Dhund Operative	1	family:conditional-self-static(first;+1/+0;deathtouch;you control an artifact;)	As long as you control an artifact, this creature gets +1/+0 and has deathtouch.

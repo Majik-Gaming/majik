@@ -9,7 +9,7 @@ namespace Majik.Core.CardText.Families;
 /// count takes. X is read only for a choice during resolution (CR 107.3f).</summary>
 public sealed partial class TapPermanentsCostFamily : INodeFamily<CostDef.TapPermanents>
 {
-    [GeneratedRegex(@"^Tap (?<amount>an|another|(?:X|two|three|four|five|six|seven|eight|nine|ten)(?: other)?) untapped (?<noun>[A-Za-z/-]+(?: [A-Za-z/-]+)*) you control$")]
+    [GeneratedRegex(@"^Tap (?<amount>an|another|(?:X|two|three|four|five|six|seven|eight|nine|ten)(?: other)?) untapped (?<noun>[A-Za-z/,-]+(?: [A-Za-z/,-]+)*) you control$")]
     private static partial Regex Printed();
 
     public string Id => "cost.tap-permanents";

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cunning Lethemancer	hash	4f38d00f3ed13b4a	
+Cunning Lethemancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Wizard 2/2
+Cunning Lethemancer	1	family:triggered(watched-event;At the beginning of your upkeep^ each player discards a card.)	At the beginning of your upkeep, each player discards a card.

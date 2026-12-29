@@ -1,0 +1,5 @@
+card	line	proved by	text
+Conclave Evangelist	hash	9cdcf315f4475cef	
+Conclave Evangelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G/W}{G/W} Creature — Elephant Cleric 4/4
+Conclave Evangelist	1	family:triggered-keyword(Myriad)	Myriad
+Conclave Evangelist	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create a token that's a copy of ~.)	Whenever this creature deals combat damage to a player, create a token that's a copy of this creature.

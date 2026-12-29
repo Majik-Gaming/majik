@@ -9,9 +9,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Costs;
 
 // #4014 — CR 601.2f-h: the cost classes behind the printed wordings
-// AdditionalCostSentence reads, beyond the older single-wording classes. A
-// sacrifice asks which permanents (ISacrificeChoiceCost, #4041); the others
-// pay the first eligible object until #4133 makes them ask.
+// AdditionalCostSentence reads, beyond the older single-wording classes.
 
 /// <summary>"Exile a creature card from your graveyard", "exile an instant or
 /// sorcery card from your graveyard" (CR 601.2h).</summary>
@@ -94,7 +92,7 @@ public sealed class RevealACardAdditionalCost : IAdditionalCost
 }
 
 /// <summary>"Return a land you control to its owner's hand" (CR 601.2h).</summary>
-public sealed class ReturnPermanentYouControlAdditionalCost : IAdditionalCost, IRemovesPermanentCost
+public sealed class ReturnPermanentYouControlAdditionalCost : IAdditionalCost, IRemovesPermanentCost, IChooseCardsCost
 {
     private readonly Func<Permanent, bool> _eligible;
 
@@ -107,18 +105,21 @@ public sealed class ReturnPermanentYouControlAdditionalCost : IAdditionalCost, I
     public string Description { get; }
     public Permanent? Returned { get; private set; }
 
-    private List<Permanent> Eligible(Player caster) =>
-        Majik.Core.Primitives.SacrificeChoice.Controlled(caster).OfType<Permanent>()
-            .Where(p => p.IsPresentOnBattlefield && ReferenceEquals(p.Controller ?? caster, caster) && _eligible(p))
-            .ToList();
+    public int CardCount => 1;
+    public BotIntent ChoiceIntent => BotIntent.None;
+    public IReadOnlyList<ICard>? ChosenCards { get; private set; }
+    public void ChooseCards(IReadOnlyList<ICard>? chosen) => ChosenCards = chosen;
 
-    public bool CanPay(Player caster) => caster != null && Eligible(caster).Count > 0;
+    public IReadOnlyList<ICard> EligibleCards(Player player) =>
+        Players.Agents.SacrificeTradePolicy.LeastValuableFirst(
+            Primitives.SacrificeChoice.Controlled(player).Where(_eligible));
+
+    public bool CanPay(Player caster) => caster != null && EligibleCards(caster).Count > 0;
 
     public bool Pay(Player caster)
     {
-        if (caster == null) return false;
-        var pick = Eligible(caster).FirstOrDefault();
-        if (pick == null) return false;
+        if (!CanPay(caster)) return false;
+        var pick = (Permanent)Majik.Core.Costs.ChosenCards.Resolve(this, caster).Single();
         Majik.Core.Primitives.Fx.BounceToHand(pick, Majik.Core.Services.ZoneServiceRegistry.Get(caster));
         Returned = pick;
         return true;
@@ -172,23 +173,28 @@ public sealed class TapUntappedPermanentsAdditionalCost : IAdditionalCost, ITapC
 }
 
 /// <summary>"Put a -1/-1 counter on a creature you control" (CR 122.1).</summary>
-public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost
+public sealed class MinusCounterOnCreatureAdditionalCost : IAdditionalCost, IChooseCardsCost
 {
     public string Description => "put a -1/-1 counter on a creature you control";
     public bool SpendsOtherPermanent(object source) => true;
     public Permanent? Countered { get; private set; }
 
-    private static Permanent? Candidate(Player caster) =>
-        Majik.Core.Primitives.SacrificeChoice.Controlled(caster).Creatures()
-            .FirstOrDefault(c => c.IsPresentOnBattlefield && ReferenceEquals(c.Controller ?? caster, caster)
-                // "That cost can't be paid" on a creature that can't get one.
-                && Majik.Core.Services.CountersService.CanPut(c, CounterType.MinusOneMinusOne));
+    public int CardCount => 1;
+    public BotIntent ChoiceIntent => BotIntent.None;
+    public IReadOnlyList<ICard>? ChosenCards { get; private set; }
+    public void ChooseCards(IReadOnlyList<ICard>? chosen) => ChosenCards = chosen;
 
-    public bool CanPay(Player caster) => caster != null && Candidate(caster) != null;
+    public IReadOnlyList<ICard> EligibleCards(Player player) =>
+        Players.Agents.SacrificeTradePolicy.LeastValuableFirst(
+            Primitives.SacrificeChoice.Controlled(player).Creatures()
+                .Where(c => Services.CountersService.CanPut(c, CounterType.MinusOneMinusOne)));
+
+    public bool CanPay(Player caster) => caster != null && EligibleCards(caster).Count > 0;
 
     public bool Pay(Player caster)
     {
-        if (caster == null || Candidate(caster) is not { } creature) return false;
+        if (!CanPay(caster)) return false;
+        var creature = (Permanent)Majik.Core.Costs.ChosenCards.Resolve(this, caster).Single();
         Majik.Core.Services.CountersService.Add(
             creature, CounterType.MinusOneMinusOne, 1, replacements: null, byEffect: false);
         Countered = creature;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charge Through	hash	5e7cebbb64e580f6	
+Charge Through	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Charge Through	1	family:spell-instruction(turn-change;target creature gains trample until end of turn)	Target creature gains trample until end of turn.
+Charge Through	2	family:draw-cards(1)	Draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blade Instructor	hash	c4f3f71b170ca336	
+Blade Instructor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/1
+Blade Instructor	1	family:triggered-keyword(Mentor)	Mentor

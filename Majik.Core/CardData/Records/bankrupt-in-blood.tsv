@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bankrupt in Blood	hash	c95c03e472d28d65	
+Bankrupt in Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Bankrupt in Blood	1	family:printed-sacrifice-cost(two creatures)	As an additional cost to cast this spell, sacrifice two creatures.
+Bankrupt in Blood	2	family:draw-cards(3)	Draw three cards.

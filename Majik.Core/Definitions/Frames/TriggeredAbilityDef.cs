@@ -636,13 +636,13 @@ public abstract partial record TriggerDef : IDefinitionData
     }
 
     /// <summary>The beginning of upkeep on any active player's turn (CR 503.1a, 603.2).</summary>
-    public sealed record EachUpkeep : TriggerDef
+    public sealed record EachUpkeep(bool NamesEachPlayer = false) : TriggerDef
     {
         private static readonly ITriggerCondition Condition =
             new EventTriggerCondition<StepStartedEvent>(static (e, ability) => Begins(e, ability, StepStateType.Upkeep));
 
         internal override Referent Referent => Referent.TriggeringPlayer;
-        internal override string Words => "beginning of each upkeep";
+        internal override string Words => NamesEachPlayer ? "beginning of each player's upkeep" : "beginning of each upkeep";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 
@@ -872,7 +872,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
-        var description = $"{card.Name}: {When.Words}";
+        var description = $"{card.Name}: {carriedProgram?.Keyword ?? When.Words}";
         if (effect is EffectDef.GivePromisedCardGift)
             description = $"{card.Name}: {PermanentCardGiftDef.GiftKeyword}";
         else if (effect is EffectDef.ConniveSelf connive)
@@ -914,7 +914,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             IsReflexive = When is TriggerDef.Reflexive,
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
             // CR 702.1. The keyword supplied the ability.
-            KeywordName = effect.TriggerKeyword,
+            KeywordName = carriedProgram?.Keyword ?? effect.TriggerKeyword,
         };
         trigger.Program = carriedProgram ?? (EachModeOncePerTurn
             ? new TriggerProgram.ModeHistoryFrameProgram(this, trigger.Id, modeRequest!.Modes.Count) { Granter = granter }

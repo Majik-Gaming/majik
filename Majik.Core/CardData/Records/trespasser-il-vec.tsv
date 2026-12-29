@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trespasser il-Vec	hash	3eee82a873bda142	
+Trespasser il-Vec	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Rogue 3/1
+Trespasser il-Vec	1	family:pump-activation(self;Discard a card: This creature gains shadow until end of turn.)	Discard a card: This creature gains shadow until end of turn.

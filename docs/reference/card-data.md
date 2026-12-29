@@ -126,6 +126,14 @@ on the firing so the stack entry retains them through resolution.
 
 ## Keyword parsing (data side, not gameplay)
 
+A standalone keyword that represents one triggered ability can be read by
+[TriggeredKeywordFamily](../../Majik.Core/CardText/Families/TriggeredKeywordFamily.cs)
+when its entry in [KeywordTriggers](../../Majik.Core/Abilities/KeywordTriggers.cs)
+takes no number and has no existing reader for keyword lists. The same entry supplies
+the ability when a definition, a token or an effect gives that keyword. A keyword
+with a typed trigger definition, such as mentor, uses the printed-trigger builder
+for announcement, target checks and restoration in a copied game (CR 603.3d, 608.2b).
+
 `Majik.Core/CardData/Parsing/`:
 - `KeywordRegistry` — catalog of known keywords (Official / Parameterized / Custom / CardName).
 - `KeywordParser` — lightweight tokenizer used by the binders to recognize keyword lines on Scryfall oracle text.

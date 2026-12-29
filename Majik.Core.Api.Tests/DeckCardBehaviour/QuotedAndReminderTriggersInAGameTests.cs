@@ -22,6 +22,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// (CR 702.115a).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Checks trigger ownership for quoted text, reminder text, copied permanents and control changes.")]
 public sealed class QuotedAndReminderTriggersInAGameTests
 {
     private static TestGame Stocked(TestGame game)

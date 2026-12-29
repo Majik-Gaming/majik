@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crop Rotation	hash	ce59b082fb8c880e	
+Crop Rotation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Crop Rotation	1	family:printed-sacrifice-cost(a land)	As an additional cost to cast this spell, sacrifice a land.
+Crop Rotation	2	family:land-search-spell(battlefield;land;that card)	Search your library for a land card, put that card onto the battlefield, then shuffle.

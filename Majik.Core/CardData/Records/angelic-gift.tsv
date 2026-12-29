@@ -1,0 +1,6 @@
+card	line	proved by	text
+Angelic Gift	hash	77b102464f1d1d54	
+Angelic Gift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Angelic Gift	1	family:enchant-creature(creature)	Enchant creature
+Angelic Gift	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Angelic Gift	3	family:static-bonus(enchanted flying)	Enchanted creature has flying.

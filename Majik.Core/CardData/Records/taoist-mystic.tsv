@@ -1,0 +1,4 @@
+card	line	proved by	text
+Taoist Mystic	hash	3e41716534dc7fab	
+Taoist Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Mystic 2/2
+Taoist Mystic	1	family:blocking-pair(by;creatures with horsemanship)	This creature can't be blocked by creatures with horsemanship.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bogardan Lancer	hash	62e893b31f315083	
+Bogardan Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Knight 1/1
+Bogardan Lancer	1	family:bloodthirst(1)	Bloodthirst 1
+Bogardan Lancer	2	family:combat-keyword(flanking)	Flanking

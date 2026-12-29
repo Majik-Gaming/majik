@@ -13,6 +13,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -141,6 +142,8 @@ public static partial class CastJudge
         if (!EntryReturnPolicy.WorthCasting(card, self, game, free) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         definition ??= game.SpellDefinitions?.Invoke(card, self);
+        if (CastWayDef.RequiredOf(card) is not null
+            && BotPolicies.HoldRequiredCastPayment.Holds(game, card, definition, alternative, additional: null)) return false;
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
@@ -149,6 +152,7 @@ public static partial class CastJudge
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition) || AttackProtectionPolicy.HoldsSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;
+        if (DiscardWorth.HoldsSpell(definition, card, game)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, game)) return false;
         if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;

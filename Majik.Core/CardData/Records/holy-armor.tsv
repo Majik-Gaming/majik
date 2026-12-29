@@ -1,0 +1,6 @@
+card	line	proved by	text
+Holy Armor	hash	ed89e821959d7a06	
+Holy Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Holy Armor	1	family:enchant-creature(creature)	Enchant creature
+Holy Armor	2	family:static-bonus(enchanted +0/+2)	Enchanted creature gets +0/+2.
+Holy Armor	3	family:simple-activation(turn-change;{W}: Enchanted creature gets +0/+1 until end of turn.)	{W}: Enchanted creature gets +0/+1 until end of turn.

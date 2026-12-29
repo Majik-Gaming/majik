@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	untap-source	Baseline	passed	SimpleActivationProofTests.SelfUntapOnThePrintedCard	-
+simple-activation	untap-source	ControlChange	passed	SimpleActivationProofTests.SelfUntapUnderAnotherController	-
+simple-activation	untap-source	LastKnownInformation	passed	SourceAndTurnGames.AStolenCrabUntapsButABlinkedCrabIsAnotherObject	-
+simple-activation	untap-source	ThreeSeats	passed	SimpleActivationProofTests.SelfUntapAtThreeSeats	-
+simple-activation	untap-source	Replacement	passed	SourceAndTurnGames.CrabUntapsOnlyItselfOrLosesOneStunCounter	-
+simple-activation	untap-source	Copy	passed	SimpleActivationProofTests.SelfUntapAsATokenCopy	-

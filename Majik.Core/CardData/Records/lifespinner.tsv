@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lifespinner	hash	aa44bbf8b51769ad	
+Lifespinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spirit 3/3
+Lifespinner	1	family:simple-activation(search-library;{T}%2C Sacrifice three Spirits: Search your library for a legendary Spirit permanent card%2C put it onto the battlefield%2C then shuffle.)	{T}, Sacrifice three Spirits: Search your library for a legendary Spirit permanent card, put it onto the battlefield, then shuffle.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burning Oil	hash	e20b7b68f21e0837	
+Burning Oil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Burning Oil	1	family:targeted-damage(spell;3;attacking-or-blocking-creature)	Burning Oil deals 3 damage to target attacking or blocking creature.
+Burning Oil	2	family:flashback-keyword({3}{W})	Flashback {3}{W}

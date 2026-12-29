@@ -119,6 +119,10 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             if (condition is ConditionDef.GraveyardCount graveyard)
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
             var before = Read(original ?? card);
+            // What this card's condition adds may also be counted by another of its lines (a Gate for "for each Gate").
+            // Only there does a line that changes no size leave the size to the other line's game.
+            var readsSize = parts.Becomes is not null || parts.Change is not null || !PrintedLines.Of(row).Any(other =>
+                other.Text != line.Text && other.Text.Contains(" for each ", StringComparison.Ordinal));
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
                 Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
@@ -138,20 +142,22 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 continue;
             }
 
+            // CR 611.3a: before the condition is true the line gives nothing, or an effect that always holds would pass.
+            before.Keywords.Intersect(parts.Keywords.Select(k => k.ToLowerInvariant())).Should().BeEmpty($"{name}: {parts.Condition} is false");
             var alone = original is null ? before : has;
-            if (original is not null) Expect(card, has, $"{name}: the copy is itself a token");
+            if (original is not null) Expect(card, has, readsSize, $"{name}: the copy is itself a token");
 
             // "It's enchanted" asks the creature, whoever controls the Aura; the others ask for your permanents.
             if (condition.AsFilter() is Core.Targeting.ObjectFilter.YouControlOne or Core.Targeting.ObjectFilter.YouControlSeveral
                 or Core.Targeting.ObjectFilter.NonlandEntriesForYou)
             {
                 ConditionArrangement.Satisfy(game, table.Foe, card, condition.AsFilter());
-                Expect(card, alone, $"{name}: an opponent's permanents do not count");
+                Expect(card, alone, readsSize, $"{name}: an opponent's permanents do not count");
             }
             var undo = ConditionArrangement.Satisfy(game, table.You, card, condition.AsFilter());
-            Expect(card, has, $"{name}: {parts.Condition} is true");
+            Expect(card, has, readsSize, $"{name}: {parts.Condition} is true");
             undo();
-            Expect(card, alone, $"{name}: the added permanent is gone");
+            Expect(card, alone, readsSize, $"{name}: the added permanent is gone");
             game.Leave(card, ZoneType.Graveyard);
         }
     }
@@ -162,10 +168,10 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
         return (power, toughness, [.. StaticBonusProof.Keywords(card)]);
     }
 
-    private static void Expect(Permanent card, (int Power, int Toughness, string[] Keywords) expected, string because)
+    private static void Expect(Permanent card, (int Power, int Toughness, string[] Keywords) expected, bool readsSize, string because)
     {
         var (power, toughness, keywords) = Read(card);
-        (power, toughness).Should().Be((expected.Power, expected.Toughness), because);
+        if (readsSize) (power, toughness).Should().Be((expected.Power, expected.Toughness), because);
         keywords.Should().Equal(expected.Keywords, because);
     }
 }

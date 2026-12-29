@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
@@ -23,6 +24,8 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class BloodthirstLinesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableDictionary<string, string>.Empty;
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        Plays(name, Bearers().Single(entry => entry.Card == name).Parameter, Variant.Plain));
 
     // Derive the game expectations from the printed token, independently of the family reader.
     internal static IEnumerable<(string Card, string Parameter)> Bearers() =>

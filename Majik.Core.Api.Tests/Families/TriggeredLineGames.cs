@@ -263,7 +263,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|" + WatchedEntersOrAttacksEventGame.Head
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\."")|(?<=\.'""))$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each player's upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\."")|(?<=\.'""))$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]
@@ -449,6 +449,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
+        if (effect.StartsWith("you may have ", StringComparison.Ordinal)
+            && TriggeredEffectGame.Reading(trigger, effect, TriggeredEffectGame.All.OfType<PlayersDiscardEffectGame>())
+                is { } optionalDiscard) return optionalDiscard;
         // CR 603.5: "you may have S get ..." is the same change, chosen as the ability resolves.
         var mayHave = effect.StartsWith("you may have ", StringComparison.Ordinal);
         if (mayHave) effect = effect["you may have ".Length..];
@@ -1089,7 +1092,7 @@ internal static partial class TriggeredLineGames
             default:
                 var step = words.Trigger switch
                 {
-                    "At the beginning of your upkeep" or EachStepEventGame.Upkeep => StepStateType.Upkeep,
+                    "At the beginning of your upkeep" or EachStepEventGame.Upkeep or EachStepEventGame.EachPlayersUpkeep => StepStateType.Upkeep,
                     "At the beginning of your draw step" or EachPlayerStepEventGame.Draw => StepStateType.Draw,
                     ExileGraveyardCardBranchInstructionGame.Head => StepStateType.PreCombatMain,
                     "At the beginning of your end step" or EachPlayerStepEventGame.End => StepStateType.End,
@@ -1250,7 +1253,7 @@ internal static partial class TriggeredLineGames
     private static async Task Step(TestGame game, Player you, TriggeredWords words, Permanent source, Board board,
         StepStateType step, bool sourceLeaves)
     {
-        var active = words.Trigger is EachStepEventGame.Upkeep or EachStepEventGame.Combat
+        var active = words.Trigger is EachStepEventGame.Upkeep or EachStepEventGame.EachPlayersUpkeep or EachStepEventGame.Combat
             or EachPlayerStepEventGame.Draw or EachPlayerStepEventGame.End
             ? game.Players.Last(player => player != you) : you;
         game.SetTurn(active);
@@ -1346,6 +1349,7 @@ internal static partial class TriggeredLineGames
             payments.Attach(game.Game);
         }
         Target(game, you, words, targets, () => source, foe);
+        if (step == StepStateType.CombatDamage) OtherLines.DeclineMyriad(game, you, foe, attackers);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var attack = new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]);
         game.Script(you).QueueAttackers(_ =>
@@ -1435,7 +1439,7 @@ internal static partial class TriggeredLineGames
             moment = moment with { Named = [.. picked] };
         }
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
-        if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings); return; }
+        if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings, sacrificed); return; }
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");

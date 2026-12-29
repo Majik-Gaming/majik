@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blessing	hash	969da503225fe111	
+Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Enchantment — Aura
+Blessing	1	family:enchant-creature(creature)	Enchant creature
+Blessing	2	family:simple-activation(turn-change;{W}: Enchanted creature gets +1/+1 until end of turn.)	{W}: Enchanted creature gets +1/+1 until end of turn.

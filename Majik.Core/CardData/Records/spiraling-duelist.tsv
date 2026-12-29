@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiraling Duelist	hash	b80ec84c6bb51049	
+Spiraling Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Berserker 3/1
+Spiraling Duelist	1	family:conditional-self-static(last;;double strike;you control three or more artifacts;)	Metalcraft — This creature has double strike as long as you control three or more artifacts.

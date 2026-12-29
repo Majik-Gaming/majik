@@ -1,0 +1,7 @@
+card	line	proved by	text
+Gift of Strands	hash	4294ba9e769eb9ce	
+Gift of Strands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Gift of Strands	1	family:flash(this)	Flash
+Gift of Strands	2	family:enchant-creature(creature)	Enchant creature
+Gift of Strands	3	family:triggered(watched-event;When ~ enters^ scry 2.)	When this Aura enters, scry 2.
+Gift of Strands	4	family:static-bonus(enchanted +3/+3)	Enchanted creature gets +3/+3.

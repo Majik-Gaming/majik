@@ -201,6 +201,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "", result.Destination == ZoneType.Exile);
         }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var oracle = SelfAsTilde(name, row.OracleText ?? "");
+        var simpleDiscard = Regex.IsMatch(oracle, EntersSelf + @", (?:each player discards|discard) a card\.", EntersSelf.Options);
+        var returnsColoredCreature = Regex.IsMatch(oracle,
+            EntersSelf + @", return a blue or black creature you control to its owner's hand\.", EntersSelf.Options);
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
         var trackHexproof = row.OracleText?.Contains(" target creature you control gains hexproof until end of turn.",
@@ -210,6 +214,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var destroysFlier = EntryDestroysFlier.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var tapsOwnLands = trackGroupTap && row.OracleText!.Contains("tap all lands you control", StringComparison.OrdinalIgnoreCase);
         var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
+            ?? (NamedCardFactory.DeclaredDefinitionOf(name) is null ? null
+                : QualifiedLibrarySearchObserver.LibraryWitnesses(row.OracleText ?? "").FirstOrDefault())
             ?? PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
@@ -224,6 +230,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
+        if (returnsColoredCreature) board = [.. board, "Stinkweed Imp"];
         if (trackGroupTap)
         {
             board = [.. board, "Isamaru, Hound of Konda", "Hill Giant"];
@@ -242,6 +249,10 @@ public sealed class EntersTriggerLookBackInventoryTests
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
+        if (simpleDiscard)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);
+        if (returnsColoredCreature)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Stinkweed Imp").InstanceId);
         if (needsExtraTarget)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked || tapsHost)
@@ -256,9 +267,16 @@ public sealed class EntersTriggerLookBackInventoryTests
 
         var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
             || rules.Contains("exile target tapped creature ", StringComparison.Ordinal));
+        var returnsRecentCards = row.OracleText?.Contains(
+            "in your graveyard that were put there from the battlefield this turn", StringComparison.Ordinal) == true;
         var steps = t.InMain(
             () =>
             {
+                // CR 400.7. A card the return can find must move from the battlefield during this turn.
+                if (returnsRecentCards)
+                    using (t.Facade.Game.EnterScope())
+                        t.Facade.Game.Services.Zones.MoveCard(
+                            t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears"), ZoneType.Battlefield, ZoneType.Graveyard);
                 // Tap after the turn's untap step so both games stock the printed tapped-creature filter.
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
@@ -287,7 +305,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 return LiveTable.Cast(bounce);
             }
             // Back in hand, it is what her enters ability discards, if it discards.
-            if (moved && card.Zone == ZoneType.Hand && !t.PreferTargets.Contains(card.InstanceId))
+            if (!simpleDiscard && moved && card.Zone == ZoneType.Hand && !t.PreferTargets.Contains(card.InstanceId))
                 t.PreferTargets.Insert(0, card.InstanceId);
             return steps(p);
         }

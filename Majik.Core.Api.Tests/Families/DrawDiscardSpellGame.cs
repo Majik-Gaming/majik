@@ -12,6 +12,7 @@ internal sealed class DrawDiscardSpellGame : BoardSpellGame
 
     internal override string Row => "draw-discard";
     internal override string Words => "draw two cards, then discard a card";
+    internal override bool SharesItsBoardWithMutants => true;
     internal override IEnumerable<string> OtherWords =>
         ["discard a card, then draw two cards", "draw two cards, then discard a card at random", "draw two cards",
             "target player draws two card, then discards four cards", "target player draws two cards, then discard four cards",
@@ -21,22 +22,37 @@ internal sealed class DrawDiscardSpellGame : BoardSpellGame
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var targeted = words.StartsWith("target player draws ", StringComparison.Ordinal);
+        var everyone = words.StartsWith("each player draws ", StringComparison.Ordinal);
+        var random = words.EndsWith(" at random", StringComparison.Ordinal);
         var wordsBySpace = words.Split(' ');
-        var drawWord = wordsBySpace[targeted ? 3 : 1];
+        var drawWord = wordsBySpace[targeted || everyone ? 3 : 1];
         var drawn = drawWord == "X" ? X : Array.IndexOf(Numbers, drawWord);
-        var discarded = Array.IndexOf(Numbers, wordsBySpace[^2]);
-        IReadOnlyList<Player> drawers = targeted ? [.. casters.Select(_ => foe)] : casters;
+        var discarded = Array.IndexOf(Numbers, wordsBySpace[random ? ^4 : ^2]);
+        IReadOnlyList<Player> drawers = everyone ? [.. casters.SelectMany(_ => game.Players)]
+            : targeted ? [.. casters.Select(_ => foe)] : casters;
         var held = targeted ? discarded : 1;
         foreach (var drawer in drawers)
             for (var i = 0; i < held; i++) game.Place(drawer, "Grizzly Bears", ZoneType.Hand);
 
-        string Seen(Func<Player, (int Hand, int Library)> of) => string.Join(" ", game.Players.Select(p => of(p).ToString()));
-        (int, int) Now(Player p) => (p.Zones.Hand.Count, p.Zones.Library.Count);
-        var before = game.Players.ToDictionary(p => p, Now);
-        return new(() => Seen(Now), Seen(p =>
+        foreach (var seat in drawers.Distinct())
+            for (var i = seat.Zones.Library.Count; i < drawn * drawers.Count(drawer => drawer == seat); i++)
+                game.Place(seat, "Forest", ZoneType.Library);
+
+        var questions = DiscardInstructionGame.ObserveQuestions(game);
+        string Seen(Func<Player, (int Hand, int Library, int Prompts)> of) =>
+            string.Join(" ", game.Players.Select(seat => of(seat).ToString()));
+        return new(() => Seen(seat => (seat.Zones.Hand.Count, seat.Zones.Library.Count, questions(seat))), Seen(seat =>
         {
-            var times = drawers.Count(drawer => drawer == p);
-            return (before[p].Item1 + times * (drawn - discarded), before[p].Item2 - times * drawn);
+            var times = drawers.Count(drawer => drawer == seat);
+            var hand = seat.Zones.Hand.Count;
+            var prompts = 0;
+            for (var i = 0; i < times; i++)
+            {
+                hand += drawn;
+                if (!random && hand > discarded) prompts += discarded;
+                hand -= discarded;
+            }
+            return (hand, seat.Zones.Library.Count - times * drawn, prompts);
         }))
         {
             Chosen = targeted ? [foe] : [],

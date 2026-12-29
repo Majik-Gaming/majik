@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vivisection	hash	03303841fd3fecfa	
+Vivisection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Vivisection	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
+Vivisection	2	family:draw-cards(3)	Draw three cards.

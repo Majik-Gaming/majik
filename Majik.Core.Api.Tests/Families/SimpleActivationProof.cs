@@ -52,7 +52,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var name = Host(original).Name;
         var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
             ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
-            : line.Contains("Enchanted creature phases out", StringComparison.Ordinal)
+            : line.Contains(": Enchanted creature ", StringComparison.Ordinal)
                 ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 // The fixture must survive the spare -1/-1 counters stocked to pay a counter-removal cost.
@@ -138,6 +138,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (partition == SearchInstructionRow.Name)
+        {
+            yield return With(costs + effect.Replace("then shuffle", "then shuffle and draw a card", StringComparison.Ordinal));
+            yield return With(costs + (effect.Contains("onto the battlefield", StringComparison.Ordinal)
+                ? effect.Replace("onto the battlefield", "into your hand", StringComparison.Ordinal)
+                : effect.Replace("into your hand", "onto the battlefield", StringComparison.Ordinal)));
+        }
         else if (partition == SimpleInstructionRows.PutOwnedCommander)
         {
             yield return With(costs + (effect.Contains("into your hand", StringComparison.Ordinal)
@@ -185,6 +192,18 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (except < 0 ? effect.TrimEnd('.') + ", except it isn't legendary."
                 : effect[..except] + "."));
         }
+        else if (partition == UntapSourceRow.Partition)
+            yield return With(costs + ": Untap target creature.", SimpleInstructionRows.UntapTarget);
+        else if (partition == TurnChangeActivationRow.Partition)
+        {
+            var power = Regex.Replace(effect, @"[+-]\d+(?=/)", number => $"+{Math.Abs(int.Parse(number.Value)) + 1}");
+            if (power != effect) yield return With(costs + power);
+            yield return With(costs + effect.Replace("until end of turn", "until your next turn", StringComparison.OrdinalIgnoreCase));
+            if (effect.Contains("flying", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("flying", "reach", StringComparison.Ordinal));
+        }
+        else if (partition == "restrict-combat")
+            yield return With(costs + effect.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));
         else if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
         {
             var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);
@@ -226,6 +245,10 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         }
         else if (partition == "regenerate")
             yield return With(costs + ": Regenerate all creatures.");
+        else if (partition == "players-discard")
+            yield return With(costs + (effect.Contains(" a card", StringComparison.Ordinal)
+                ? effect.Replace(" a card", " two cards", StringComparison.Ordinal)
+                : Regex.Replace(effect, @"\b(?:two|three|four|five) cards\b", "a card")));
         else if (effect.Contains("Draw a card", StringComparison.Ordinal))
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))

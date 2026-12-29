@@ -77,7 +77,7 @@ namespace Majik.Core.CardData.Factories;
 /// until-end-of-turn "when this dies, return it tapped under its owner's
 /// control" trigger with no counter — so the grant uses
 /// <see cref="Majik.Core.Effects.AbilityEffects"/> grant (expiresAtEndOfTurn) rather than
-/// <see cref="Majik.Core.Keywords.PersistFactory"/>, but reuses Persist's
+/// <see cref="KeywordTriggers"/>, but reuses Persist's
 /// validated death-trigger wiring (OnDies).
 ///
 /// ## Deferred (v1 gaps)
@@ -94,7 +94,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## References
 ///
-/// - <see cref="Majik.Core.Keywords.PersistFactory"/> — the death-trigger
+/// - <see cref="KeywordTriggers"/> — the death-trigger
 ///   wiring this factory mirrors (OnDies and a graveyard →
 ///   battlefield return body).
 /// - <see cref="ApostlesBlessingFactory"/> — EOT <see cref="Majik.Core.Effects.AbilityEffects"/> grant
@@ -239,7 +239,7 @@ public static class MalakirRebirthFactory
     /// Build the granted "When this creature dies, return it to the
     /// battlefield tapped under its owner's control" trigger.
     ///
-    /// Mirrors <see cref="Majik.Core.Keywords.PersistFactory"/>'s validated
+    /// Mirrors <see cref="KeywordTriggers"/>'s validated
     /// death-trigger shape: <see cref="Triggers.OnDies"/> (Battlefield →
     /// Graveyard self), matched before the move (CR 603.10a).
     ///

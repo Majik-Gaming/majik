@@ -63,6 +63,11 @@ public abstract partial record EffectDef
     {
         internal override Payments.PaymentPreference? PaymentWish => Count.PaymentWish;
 
+        internal override int? CastPaymentValue(Game.GameContext game, Cards.ICard card, Game.SpellDefinition spell) =>
+            Count is QuantityDef.Fixed draw
+                ? draw.Value > game.Self.Zones.Library.Count ? 0 : draw.Value * Players.Agents.CreatureSacrificeActivationPolicy.PointsPerCard
+                : null;
+
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Count is QuantityDef.Fixed cards ? cards.Value : 1;
 
         internal override double OpenHitReward => Count is QuantityDef.Fixed cards

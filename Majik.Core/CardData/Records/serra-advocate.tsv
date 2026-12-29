@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serra Advocate	hash	e401cf61c38866d9	
+Serra Advocate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 2/2
+Serra Advocate	1	family:combat-keyword(flying)	Flying
+Serra Advocate	2	family:simple-activation(turn-change;{T}: Target attacking or blocking creature gets +2/+2 until end of turn.)	{T}: Target attacking or blocking creature gets +2/+2 until end of turn.

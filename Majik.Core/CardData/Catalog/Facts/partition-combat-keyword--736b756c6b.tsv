@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+combat-keyword	skulk	Baseline	passed	CombatKeywordProofTests.Baseline_EveryPrintedCombatKeywordList	-
+combat-keyword	skulk	ControlChange	passed	CombatKeywordCells.ControlChange	-
+combat-keyword	skulk	LastKnownInformation	passed	CombatKeywordCells.RemovingEvasionAfterTheDeclarationKeepsTheBlock	-
+combat-keyword	skulk	ThreeSeats	passed	CombatKeywordCells.ThreeSeats	-
+combat-keyword	skulk	Replacement	excluded	-	CR 702.118b, 509.1b, 614.1: skulk changes block legality and produces no event
+combat-keyword	skulk	Copy	passed	CombatKeywordCells.Copy	-

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Flayer Husk	hash	695d955cbe66b015	
+Flayer Husk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Flayer Husk	1	family:living-weapon(germ)	Living weapon
+Flayer Husk	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Flayer Husk	3	family:equip({2})	Equip {2}

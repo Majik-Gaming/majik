@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shu Cavalry	hash	d9c0ae6056249d00	
+Shu Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Shu Cavalry	1	family:combat-keyword(horsemanship)	Horsemanship

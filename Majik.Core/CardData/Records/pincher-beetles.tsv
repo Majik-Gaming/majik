@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pincher Beetles	hash	6084e7db0362604a	
+Pincher Beetles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect 3/1
+Pincher Beetles	1	family:static-keyword(shroud)	Shroud

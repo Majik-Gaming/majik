@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ratcatcher	hash	c67f8a4443a330da	
+Ratcatcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Ogre Rogue 4/4
+Ratcatcher	1	family:color-evasion(fear)	Fear
+Ratcatcher	2	family:triggered(watched-event;At the beginning of your upkeep^ you may search your library for a Rat card^ reveal it^ put it into your hand^ then shuffle.)	At the beginning of your upkeep, you may search your library for a Rat card, reveal it, put it into your hand, then shuffle.

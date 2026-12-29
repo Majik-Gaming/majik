@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warlord's Elite	hash	cecbadf5ae219c18	
+Warlord's Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 4/4
+Warlord's Elite	1	family:printed-sacrifice-cost(tap two untapped artifacts^ creatures^ and/or lands you control)	As an additional cost to cast this spell, tap two untapped artifacts, creatures, and/or lands you control.

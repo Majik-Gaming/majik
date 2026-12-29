@@ -253,7 +253,7 @@ internal static class TargetedRemovalSpellGame
         await Board(game, variant == Variant.Copy ? owner : you, instant, EntryHistoryPhrase.HasRelativeClause(words));
 
         var caster = variant == Variant.Copy ? owner : you;
-        var payment = ScenarioKit.SupplyPrintedSacrifice(game, caster, row);
+        var payment = ScenarioKit.SupplyPrintedCastCosts(game, caster, row);
         var named = Named(game, caster, words);
         named.Should().NotBeEmpty($"the board has something \"{words}\" names");
         var picked = Pick(named, caster);
@@ -325,8 +325,11 @@ internal static class TargetedRemovalSpellGame
         // An Aura whose creature left goes to the graveyard (CR 704.5m); nothing else does, but what another line of the
         // card sacrificed to pay for it (CR 118.8).
         var gone = untouched.Where(p => p != payment && p.Zone != ZoneType.Battlefield && !p.HasSubtype(CardSubtype.Aura)).ToList();
-        gone.Should().HaveCount(row.OracleText!.Contains("sacrifice a creature", StringComparison.Ordinal) ? 1 : 0);
+        gone.Should().HaveCount(payment is null && MaySacrificeForMana(row) ? 1 : 0);
     }
+
+    private static bool MaySacrificeForMana(CardEntity row) =>
+        AdditionalCostSentence.Find(row.OracleText)?.StartsWith("sacrifice a creature or pay ", StringComparison.Ordinal) == true;
 
     /// <summary>CR 608.2b, 701.6a, 400.7: a countered spell removes nothing; a target that left and came back is a new object
     /// the spell does not remove.</summary>
@@ -343,14 +346,12 @@ internal static class TargetedRemovalSpellGame
         var named = Named(game, you, words);
         var picked = Pick(named, you);
         List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(Picks(words) - 1)];
-        var before = Permanents(game);
-
         var spell = game.Place(you, name, ZoneType.Hand);
         // CR 101.2: a spell that can't be countered has no countered case.
         if (!row.OracleText!.Contains("can't be countered", StringComparison.Ordinal))
         {
-            // What a cost sacrifices, the caster pays in mana instead here.
-            ScenarioKit.SupplyPrintedSacrifice(game, you, row);
+            var payment = ScenarioKit.SupplyPrintedCastCosts(game, you, row);
+            var before = Permanents(game);
             Pay(game, you, row, words, targets.Count, OtherMana(row));
             game.Script(you).QueueTargets([.. targets]);
             (await game.CastAsync(you, spell)).Should().BeTrue();
@@ -360,11 +361,11 @@ internal static class TargetedRemovalSpellGame
             var left = Permanents(game);
             left.Select(Id).Should().BeSubsetOf(before.Select(Id));
             (before.Count - left.Count).Should().BeLessThanOrEqualTo(
-                row.OracleText!.Contains("sacrifice a creature", StringComparison.Ordinal) ? 1 : 0, "a countered spell does not resolve");
+                payment is not null || MaySacrificeForMana(row) ? 1 : 0, "a countered spell does not resolve");
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         }
 
-        ScenarioKit.SupplyPrintedSacrifice(game, you, row);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         Pay(game, you, row, words, targets.Count, OtherMana(row));
         game.Script(you).QueueTargets([.. targets]);
         (await game.CastAsync(you, spell)).Should().BeTrue();

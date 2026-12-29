@@ -73,7 +73,8 @@ public sealed partial class LibraryRevealGuardTests
         var reveals = 0;
         var silent = new SortedSet<string>(StringComparer.Ordinal);
 
-        await RouteComparison.PlayAsync(card, null, Found, game =>
+        var candidates = Found.Concat(Families.QualifiedLibrarySearchObserver.LibraryWitnesses(text, revealOnly: true)).ToArray();
+        await RouteComparison.PlayAsync(card, null, candidates, game =>
         {
             var inLibraries = game.Players.SelectMany(p => p.Zones.Library.GetCards()).ToList();
             var shown = new HashSet<ICard>(ReferenceEqualityComparer.Instance);

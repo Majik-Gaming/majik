@@ -1,0 +1,6 @@
+card	line	proved by	text
+Laughing Mad	hash	71bc82db6993c8e8	
+Laughing Mad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Laughing Mad	1	family:printed-sacrifice-cost(discard a card)	As an additional cost to cast this spell, discard a card.
+Laughing Mad	2	family:draw-cards(2)	Draw two cards.
+Laughing Mad	3	family:flashback-keyword({3}{R})	Flashback {3}{R}

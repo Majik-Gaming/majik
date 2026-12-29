@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scarscale Ritual	hash	fbc402645839b35c	
+Scarscale Ritual	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/B} Sorcery
+Scarscale Ritual	1	family:printed-sacrifice-cost(put a -1/-1 counter on a creature you control)	As an additional cost to cast this spell, put a -1/-1 counter on a creature you control.
+Scarscale Ritual	2	family:draw-cards(2)	Draw two cards.

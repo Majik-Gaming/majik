@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boggart Sprite-Chaser	hash	eb11b1349854e6ab	
+Boggart Sprite-Chaser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 1/2
+Boggart Sprite-Chaser	1	family:conditional-self-static(first;+1/+1;flying;you control a Faerie;)	As long as you control a Faerie, this creature gets +1/+1 and has flying.

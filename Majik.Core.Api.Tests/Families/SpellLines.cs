@@ -18,7 +18,7 @@ internal static class SpellLines
     public static Card InHandWithItsMana(TestGame game, CardEntity row)
     {
         var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
-        ScenarioKit.SupplyPrintedSacrifice(game, game.Alice, row);
+        ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
         game.AddMana(game.Alice, Mana(row.ManaCost));
         return card;
     }

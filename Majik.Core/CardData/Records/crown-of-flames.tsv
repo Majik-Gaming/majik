@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crown of Flames	hash	982e6a6982810d60	
+Crown of Flames	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Crown of Flames	1	family:enchant-creature(creature)	Enchant creature
+Crown of Flames	2	family:simple-activation(turn-change;{R}: Enchanted creature gets +1/+0 until end of turn.)	{R}: Enchanted creature gets +1/+0 until end of turn.
+Crown of Flames	3	family:simple-activation(return-self;{R}: Return this Aura to its owner's hand.)	{R}: Return this Aura to its owner's hand.

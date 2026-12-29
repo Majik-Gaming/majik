@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hammer Dropper	hash	c537936bb24b2538	
+Hammer Dropper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Creature — Giant Soldier 5/2
+Hammer Dropper	1	family:triggered-keyword(Mentor)	Mentor

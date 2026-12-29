@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eerie Procession	hash	50b1ce11037c26ad	
+Eerie Procession	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery — Arcane
+Eerie Procession	1	family:spell-instruction(search-library;search your library for an Arcane card%2C reveal that card%2C put it into your hand%2C then shuffle)	Search your library for an Arcane card, reveal that card, put it into your hand, then shuffle.

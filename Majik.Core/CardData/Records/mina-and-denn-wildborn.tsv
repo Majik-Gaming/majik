@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mina and Denn, Wildborn	hash	a8435181bea0cf86	
+Mina and Denn, Wildborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Legendary Creature — Elf Ally 4/4
+Mina and Denn, Wildborn	1	family:additional-land-play-each-turn(1)	You may play an additional land on each of your turns.
+Mina and Denn, Wildborn	2	family:simple-activation(turn-change;{R}{G}%2C Return a land you control to its owner's hand: Target creature gains trample until end of turn.)	{R}{G}, Return a land you control to its owner's hand: Target creature gains trample until end of turn.

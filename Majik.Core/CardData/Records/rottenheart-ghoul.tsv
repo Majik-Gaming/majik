@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rottenheart Ghoul	hash	6bf2f07cff8bbce5	
+Rottenheart Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 2/4
+Rottenheart Ghoul	1	family:triggered(watched-event;When ~ dies^ target player discards a card.)	When this creature dies, target player discards a card.

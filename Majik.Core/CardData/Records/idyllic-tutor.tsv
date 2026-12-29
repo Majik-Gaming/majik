@@ -1,0 +1,4 @@
+card	line	proved by	text
+Idyllic Tutor	hash	b5766574eac1be46	
+Idyllic Tutor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Idyllic Tutor	1	family:spell-instruction(search-library;search your library for an enchantment card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for an enchantment card, reveal it, put it into your hand, then shuffle.

@@ -32,7 +32,7 @@ public static class InstructionWorth
             return best;
         }
 
-        return (frame.Effect.InstructionValue(game, source, givesUp), null);
+        return (frame.Effect.ActivationInstructionValue(game, source, ability, givesUp), null);
     }
 
     public static int? ActivationGain(IActivatedAbility ability, GameContext game)

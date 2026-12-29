@@ -510,7 +510,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         DragonstormEntryInAGameTests.PlaysLine(card, line) && WatchedDeathInAGameTests.PlaysLine(card, line)
-        && WholeHandRedrawEffectGame.PlaysLine(card, line) && QuotedCreatureTokenEffectGame.PlaysLine(card, line);
+        && WholeHandRedrawEffectGame.PlaysLine(card, line) && QuotedCreatureTokenEffectGame.PlaysLine(card, line)
+        && PlayersDiscardEffectGame.PlaysLine(card, line) && QualifiedLibrarySearchEffectGame.PlaysLine(card, line);
 
     // ── Baseline ────────────────────────────────────────────────────────
 
@@ -731,7 +732,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
                 continue;
             }
-            var source = table.Put(name);
+            var source = CreatureAuraEnchantGame.PlaceSource(game, table, name);
             if (words is null)
                 await CountOnLuckInAGameTests.VerifyUpkeep(game, table.You);
             else

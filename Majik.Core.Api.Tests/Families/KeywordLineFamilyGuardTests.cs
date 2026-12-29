@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Layers;
 using Xunit;
 
@@ -269,7 +270,7 @@ public sealed class KeywordLineFamilyGuardTests
     [InlineData("Wings of the Guard", "Melee")]
     [InlineData("Wings of the Guard", "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)")]
     public void TheMeleeReader_TakesAWholeLineOnACreatureCard(string card, string line) =>
-        FamilyRegistry.LineFamily("melee").ParametersOf(PrintedProbe(card, line), line).Should().Be("this");
+        FamilyRegistry.Reader<TriggeredKeywordFamily>().ParametersOf(PrintedProbe(card, line), line).Should().Be("Melee");
 
     [Theory]
     [InlineData("Wings of the Guard", "Flying, melee")]                    // another keyword beside it
@@ -278,7 +279,7 @@ public sealed class KeywordLineFamilyGuardTests
     [InlineData("Wings of the Guard", "Melee 2")]
     [InlineData("Glory to the Empire!", "Melee")]                          // not a creature card
     public void TheMeleeReader_LeavesAnythingElse(string card, string line) =>
-        FamilyRegistry.LineFamily("melee").ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
+        FamilyRegistry.Reader<TriggeredKeywordFamily>().ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
     [InlineData(KeywordEnforcement.CyclingAbility, "Cycling")]

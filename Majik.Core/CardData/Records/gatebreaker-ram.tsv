@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gatebreaker Ram	hash	eda7bb5710daed97	
+Gatebreaker Ram	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Sheep 2/2
+Gatebreaker Ram	1	family:self-count-bonus(+1/+1 Gate you control)	This creature gets +1/+1 for each Gate you control.
+Gatebreaker Ram	2	family:conditional-self-static(first;;vigilance|trample;you control two or more Gates;)	As long as you control two or more Gates, this creature has vigilance and trample.

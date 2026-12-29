@@ -207,6 +207,7 @@ public sealed class DiesTriggerForkTests
         foreach (var name in names)
         {
             using var game = Table3();
+            OtherLines.DeclineUnscriptedEntrySearch(game);
             var card = ControlledNotOwned.Put(game, game.Alice, game.Bob, name);
             await game.ResolveAsync(); // Settle any entry trigger first.
             Kill(game, card);

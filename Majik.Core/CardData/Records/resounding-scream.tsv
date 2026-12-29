@@ -1,0 +1,6 @@
+card	line	proved by	text
+Resounding Scream	hash	2c1592a329b761b7	
+Resounding Scream	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Resounding Scream	1	family:spell-instruction(players-discard;target player discards a card at random)	Target player discards a card at random.
+Resounding Scream	2	family:cycling({5}{U}{B}{R})	Cycling {5}{U}{B}{R}
+Resounding Scream	3	family:triggered(watched-event;When you cycle this card^ target player discards two cards at random.)	When you cycle this card, target player discards two cards at random.

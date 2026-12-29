@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benalish Cavalry	hash	060e60f13405621a	
+Benalish Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 2/2
+Benalish Cavalry	1	family:combat-keyword(flanking)	Flanking

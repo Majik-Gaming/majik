@@ -145,13 +145,18 @@ public sealed class TapCostClassGuardTests
     [
         .. TapAndUntapBoards(),
         new("Adaptive Gemguard", ["Memnite"], []),
+        new("Altar Golem", ["Memnite", "Memnite", "Memnite", "Memnite"], ["Memnite", "Memnite", "Memnite"]),
         new("Ancestor's Prophet", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"]),
         new("Captain Janeway, Endgame", ["Wastes", "Wastes"], ["Wastes"]),
+        new("Cloudgoat Ranger", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling", "Woodland Changeling"]),
         new("Crackling Perimeter", ["Boros Guildgate"], ["Forest"]),
         new("Crookclaw Elder", ["Woodland Changeling"], []),
+        new("Honor-Worn Shaku", ["Isamaru, Hound of Konda"], []),
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),
         new("Larder Zombie", ["Memnite", "Memnite"], ["Memnite"]),
+        new("Saradoc, Master of Buckland", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
+        new("Myr Turbine", [.. Enumerable.Repeat("Alpha Myr", 5)], [.. Enumerable.Repeat("Alpha Myr", 4)]),
         new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
         new("Siege Zombie", ["Memnite", "Memnite"], ["Memnite"]),
         new("Skystrike Officer", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
@@ -201,7 +206,11 @@ public sealed class TapCostClassGuardTests
     ];
 
     // Tap costs paid to cast a spell; proven in their own real-game tests.
-    private static readonly HashSet<string> SpellCosts = ["Battle Screech"];
+    private static readonly HashSet<string> SpellCosts =
+    [
+        "Battle Screech", "Fear of Exposure", "Gaze of Justice", "Group Project", "Guardian of the Great Door",
+        "Shared Discovery", "Warlord's Elite",
+    ];
 
     [Fact]
     [Trait("ReleaseCohortFiltered", "check")]

@@ -245,8 +245,11 @@ internal static class LiveDefinition
         ObjectFilter.ToughnessCompared f => obj is Permanent tough && tough.IsEffectivelyCreature() // CR 208.3
             && (f.AtLeast ? tough.GetEffectiveToughness() >= f.Value : tough.GetEffectiveToughness() <= f.Value),
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
-            && scope.Source is { } source && source.IsEffectivelyCreature()
-            && candidate.GetEffectivePower() < source.GetEffectivePower(),
+            && scope.Source is { } source
+            // CR 608.2b, 608.2h: a target's comparison reads the exact source object, even after it leaves.
+            && candidate.GetEffectivePower() < (scope.TargetSource is { } named
+                ? ObjectViews.CreatureBodyOf(source, named).Power
+                : source.IsEffectivelyCreature() ? source.GetEffectivePower() : null),
         ObjectFilter.HigherPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } greaterSource && greaterSource.IsEffectivelyCreature()
             && candidate.GetEffectivePower() > greaterSource.GetEffectivePower(),

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wei Scout	hash	d8d879c515cb1997	
+Wei Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Soldier Scout 1/1
+Wei Scout	1	family:combat-keyword(horsemanship)	Horsemanship

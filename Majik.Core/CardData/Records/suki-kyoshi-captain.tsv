@@ -1,0 +1,5 @@
+card	line	proved by	text
+Suki, Kyoshi Captain	hash	10681189bf031983	
+Suki, Kyoshi Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Warrior Ally 3/3
+Suki, Kyoshi Captain	1	family:static-bonus(group-pt-other Warrior +1/+1)	Other Warriors you control get +1/+1.
+Suki, Kyoshi Captain	2	family:simple-activation(turn-change;{3}{W}: Attacking Warriors you control gain double strike until end of turn.)	{3}{W}: Attacking Warriors you control gain double strike until end of turn.

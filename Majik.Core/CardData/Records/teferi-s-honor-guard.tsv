@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teferi's Honor Guard	hash	b4f2571cbb72dac4	
+Teferi's Honor Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/2
+Teferi's Honor Guard	1	family:combat-keyword(flanking)	Flanking
+Teferi's Honor Guard	2	family:simple-activation(phase-out;{U}{U}: This creature phases out.)	{U}{U}: This creature phases out.

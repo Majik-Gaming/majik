@@ -446,6 +446,12 @@ internal static partial class RouteComparison
             game.SetTurn(game.Alice);
             var subject = game.Place(game.Alice, card, zone);
             (subject as Permanent)?.ClearSummoningSickness();
+            var row = EmbeddedCardRepository.Shared.GetByName(card);
+            var clause = AdditionalCostSentence.Find(row?.OracleText);
+            if (clause is not null && CardText.Families.CastCostRows.ReadRequired(clause) is [CostDef.Sacrifice sacrifice]
+                && !sacrifice.AsAdditionalCost().CanPay(game.Alice))
+                Families.RequiredCastPaymentFixture.Supply(game, game.Alice, Seq.Of<CostDef>(sacrifice));
+
             var table = new Table(game, subject);
             foreach (var player in game.Players)
             {

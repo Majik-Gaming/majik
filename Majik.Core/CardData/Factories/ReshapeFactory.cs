@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// battlefield, then shuffles (CR 701.19a / CR 701.20a) — with the cost
 /// helper swapped: instead of Improvise (CR 702.127), Reshape prints a
 /// <b>mandatory</b> "sacrifice an artifact" additional cost (CR 601.2f),
-/// the artifact analogue of <see cref="BoneSplintersFactory"/>'s
+/// the artifact analogue of <c>Bone Splinters</c>'s
 /// "sacrifice a creature" rider. Both halves reuse existing engine
 /// primitives — the artifact tutor (mirroring Whir of Invention) and the
 /// <see cref="SacrificeAnArtifactAdditionalCost"/> additional-cost rail

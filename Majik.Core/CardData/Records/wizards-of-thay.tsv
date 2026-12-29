@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wizards of Thay	hash	e1b2183b4a986490	
+Wizards of Thay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 3/3
+Wizards of Thay	1	family:triggered-keyword(Myriad)	Myriad
+Wizards of Thay	2	family:spell-cost-reduction(1;instant and sorcery)	Instant and sorcery spells you cast cost {1} less to cast.
+Wizards of Thay	3	family:flash-permission(sorcery)	You may cast sorcery spells as though they had flash.

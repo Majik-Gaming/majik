@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// routine (CR 701.10) routed through <see cref="ZoneService"/> like the
 /// bounce cycle, but instead of Echoing Truth's "target permanent + same-name
 /// sweep" it sweeps EVERY artifact a TARGET PLAYER owns. The single
-/// "target player" request mirrors <see cref="MindRotFactory"/>.
+/// "target player" request mirrors Mind Rot.
 ///
 /// ## Implemented (v1)
 /// - <b>Instant shape</b> at printed cost {1}{U}. The base shape
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BuildDefinition"/>).
 /// - <b>Target player</b> — <see cref="BuildDefinition"/> returns a
 ///   <see cref="SpellDefinition"/> with a single 1..1 "target player"
-///   <see cref="TargetRequest"/> (mirrors <see cref="MindRotFactory"/>).
+///   <see cref="TargetRequest"/> (mirrors Mind Rot).
 /// - <b>Return all artifacts target player owns</b> — on resolution, after a
 ///   CR 608.2b legality re-check that the chosen target is still a
 ///   <see cref="Player"/>, the resolve snapshots every battlefield in the game

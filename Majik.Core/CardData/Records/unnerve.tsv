@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unnerve	hash	096501e933add5fd	
+Unnerve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Unnerve	1	family:spell-instruction(players-discard;each opponent discards two cards)	Each opponent discards two cards.

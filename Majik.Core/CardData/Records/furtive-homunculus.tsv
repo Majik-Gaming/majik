@@ -1,0 +1,4 @@
+card	line	proved by	text
+Furtive Homunculus	hash	75dd21648598a587	
+Furtive Homunculus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Homunculus 2/1
+Furtive Homunculus	1	family:combat-keyword(skulk)	Skulk

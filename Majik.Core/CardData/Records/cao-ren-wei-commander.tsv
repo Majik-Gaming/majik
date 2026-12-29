@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cao Ren, Wei Commander	hash	1f076101013eb6f3	
+Cao Ren, Wei Commander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Human Soldier Warrior 3/3
+Cao Ren, Wei Commander	1	family:combat-keyword(horsemanship)	Horsemanship
+Cao Ren, Wei Commander	2	family:triggered(watched-event;When ~ enters^ you lose 3 life.)	When Cao Ren enters, you lose 3 life.

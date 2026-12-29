@@ -21,10 +21,15 @@ public abstract partial record CostDef : IDefinitionData
     /// amount is bound to the payer when the ability resolves.</summary>
     internal virtual (bool Supported, ManaCost? Mana) ResolutionPrice() => default;
 
-    /// <summary>The additional cost a cast pays for this part of a flashback cost (CR 601.2h, 702.34a). The parts a
-    /// printed flashback cost may hold are those of <c>FlashbackCostRows</c>; any other is refused.</summary>
+    /// <summary>The additional cost a cast pays for this part of a printed price (CR 118.8, 601.2h).</summary>
     internal virtual IAdditionalCost AsAdditionalCost() =>
-        throw new NotSupportedException($"{GetType().Name} is no part of a flashback cost (CR 702.34a).");
+        throw new NotSupportedException($"{GetType().Name} is no part of a supported cast cost (CR 118.8).");
+
+    /// <summary>The required cast clause for this part, or null when its words have no reader.</summary>
+    internal virtual string? RequiredCastWords() => null;
+
+    // A legacy binder may still read what its concrete cost paid.
+    internal virtual IAdditionalCost BindLegacyAdditionalCost(Events.IEventBus? bus) => AsAdditionalCost();
 
     /// <summary>What paying this takes from a bot for good, in <see cref="Players.Agents.SacrificeTradePolicy.Value"/> points.
     /// Zero for mana and tapping, and for a sacrifice of a choice, which is valued on the board by its eligible permanents.</summary>

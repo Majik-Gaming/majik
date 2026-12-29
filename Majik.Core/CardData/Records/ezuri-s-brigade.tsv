@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ezuri's Brigade	hash	1a0ba306b1784d6b	
+Ezuri's Brigade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elf Warrior 4/4
+Ezuri's Brigade	1	family:conditional-self-static(first;+4/+4;trample;you control three or more artifacts;)	Metalcraft — As long as you control three or more artifacts, this creature gets +4/+4 and has trample.

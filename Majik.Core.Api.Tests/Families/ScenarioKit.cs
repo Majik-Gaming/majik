@@ -1,6 +1,9 @@
 using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -20,19 +23,19 @@ public static class ScenarioKit
         {
             [DiscardACardAdditionalCost] => 1,
             [DiscardCardsAdditionalCost many] => many.Count,
+            [DiscardFilteredCost] => 1,
             _ => 0,
         } : 0;
 
-    internal static Card? SupplyPrintedSacrifice(TestGame game, Player caster, Majik.Core.CardData.CardEntity row)
+    // The returned object lets removal games check the sacrifice before resolving the spell.
+    internal static Card? SupplyPrintedCastCosts(TestGame game, Player caster, CardEntity row, bool includeDiscard = true)
     {
-        if (AdditionalCostSentence.Find(row.OracleText) is not { } clause
-            || !clause.StartsWith("sacrifice ", StringComparison.Ordinal)
-            || Majik.Core.CardText.Families.PrintedSacrificeCostFamily.CostOf(clause["sacrifice ".Length..]) is not { } cost)
-            return null;
-        var card = game.Place(caster, PrintedSacrificeProof.Fodder(cost.Noun));
-        if (((ISacrificeChoiceCost)cost.AsAdditionalCost()).EligiblePermanents(caster).Count > 1)
-            game.Script(caster).QueueChoice(_ => [card]);
-        return card;
+        if (AdditionalCostSentence.Find(row.OracleText) is not { } clause) return null;
+        var costs = CastCostRows.ReadRequired(clause);
+        var payment = RequiredCastPaymentFixture.Supply(game, caster,
+            new Seq<CostDef>(costs.Where(cost => includeDiscard || cost is not CostDef.Discard)));
+        payment.PreferReturnsAndSacrifices();
+        return payment.FirstSacrifice;
     }
 
     /// <summary>Distinct cards from the top, so a test can say which card went where.</summary>

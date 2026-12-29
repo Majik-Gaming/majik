@@ -180,7 +180,6 @@ Plague Engineer: line 2
 Plague Engineer: line 3
 Pongify: line 1
 Pyroblast: line 1
-Quicksand: line 2
 Rancor: line 3
 Rapid Hybridization: line 1
 Ratchet Bomb: line 1

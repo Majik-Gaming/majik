@@ -36,6 +36,16 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         (await RunAsync("Gleancrawler", scenario, requireResponse: true)).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("Lava Zombie")]
+    [InlineData("Marsh Crocodile")]
+    [InlineData("Silver Drake")]
+    public async Task AnEntryTriggerMayReturnItsNewObject(string name)
+    {
+        var scenario = Scenarios.Single(s => s.Name == "enters, exiled and put back");
+        (await RunAsync(name, scenario, requireResponse: true)).Should().BeNull();
+    }
+
     [Fact]
     public async Task NoAbilityMovesItsCardAfterTheCardHasMovedOn()
     {
@@ -93,8 +103,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     private static readonly IReadOnlySet<string> TakesWhateverIsThere = new HashSet<string>
     {
         "Boggart Trawler", "Bojuka Bog", "Cabal Therapist", "Emrakul, the World Anew",
-        "Kozilek, Butcher of Truth", "Lava Zombie", "Magus of the Disk", "Nevinyrral's Disk", "Rest in Peace", "Scavenger Grounds",
-        "Silver Drake",
+        "Kozilek, Butcher of Truth", "Magus of the Disk", "Nevinyrral's Disk", "Rest in Peace", "Scavenger Grounds",
         "Tranquil Grove",
     };
 
@@ -296,8 +305,12 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     // These fixtures have no competing zone replacements for the card that the response returned.
     private static ZoneType? SweepDestination(EffectDef effect, Card subject, Player you)
     {
-        if (subject is not Permanent { IsPresentOnBattlefield: true } permanent
-            || effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
+        if (subject is not Permanent { IsPresentOnBattlefield: true } permanent) return null;
+        if (effect is EffectDef.ReturnChosenToOwnersHand { UpTo: false } returned
+            && returned.From.Includes(permanent, you)
+            && you.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => returned.From.Includes(card, you)) <= returned.Count)
+            return ZoneType.Hand;
+        if (effect.Removes is not { } sweep || sweep.ManaValue?.Value == QuantityDef.AnnouncedX
             || !sweep.Includes(permanent, you)) return null;
 
         return effect switch
@@ -307,6 +320,22 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 && (destroy.CantBeRegenerated || !permanent.HasRegenerationShield) => ZoneType.Graveyard,
             _ => null,
         };
+    }
+
+    private static ZoneType? ReentryDestination(TestGame game, Card card)
+    {
+        var stack = game.Services.Stack;
+        if (stack.Top is TriggeredAbility { Definition: { Optional: false, If: null } frame } top
+            && SweepDestination(frame.Effect, card, top.Controller) is { } destination)
+            return destination;
+
+        // Another firing of this source may be above its mandatory return choice (CR 603.3b, 608.2d).
+        foreach (var ability in stack.GetAll().OfType<TriggeredAbility>())
+            if (ReferenceEquals(ability.Source, card)
+                && ability.Definition is { Optional: false, If: null, Effect: EffectDef.ReturnChosenToOwnersHand returned }
+                && SweepDestination(returned, card, ability.Controller) is { } returnTo)
+                return returnTo;
+        return null;
     }
 
     // The response leaves exactly one object in one zone. If a sweep picks the new object,
@@ -345,8 +374,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 if (scenario.Back)
                 {
                     game.Place(card.Owner!, card, from);
-                    if (game.Services.Stack.Top is TriggeredAbility { Definition: { Optional: false, If: null } frame } sweep)
-                        ReentrySweep = SweepDestination(frame.Effect, card, sweep.Controller);
+                    ReentrySweep = ReentryDestination(game, card);
                 }
                 else if (from == ZoneType.Battlefield && card.Zone == ZoneType.Graveyard
                     && game.Services.Stack.Top is TriggeredAbility

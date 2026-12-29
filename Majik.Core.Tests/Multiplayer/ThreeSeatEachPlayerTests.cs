@@ -196,6 +196,26 @@ public class ThreeSeatEachPlayerTests
         }
     }
 
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [ThreeSeatCase("Borrowing the East Wind", 1, Each, "1GG", true)]
+    [ThreeSeatCase("Rolling Earthquake", 1, Each, "1R", false)]
+    public async Task HorsemanshipDamageReachesEverySeatAndThePrintedCreatures(string spell, string mana, bool hitsRiders)
+    {
+        var riders = GiveEach("Shu Cavalry");
+        var walkers = GiveEach("Grizzly Bears");
+        _game.Script(Alice).QueueX(1);
+
+        await CastAsync(spell, mana);
+
+        EveryoneIsAt(19);
+        foreach (var player in Everyone)
+        {
+            ((Permanent)riders[player]).MarkedDamage.Should().Be(hitsRiders ? 1 : 0);
+            ((Permanent)walkers[player]).MarkedDamage.Should().Be(hitsRiders ? 0 : 1);
+        }
+    }
+
     [Fact]
     [ThreeSeatProof("All Is Dust", 1, Each)]
     public async Task AllIsDust_EachPlayerSacrificesTheirColoredPermanents()

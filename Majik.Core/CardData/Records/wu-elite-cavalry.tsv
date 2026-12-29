@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wu Elite Cavalry	hash	717deae2637b6777	
+Wu Elite Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Soldier 2/3
+Wu Elite Cavalry	1	family:combat-keyword(horsemanship)	Horsemanship

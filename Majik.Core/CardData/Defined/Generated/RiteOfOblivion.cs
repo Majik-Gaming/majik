@@ -12,7 +12,7 @@ public static partial class RiteOfOblivion
     public const string CardName = "Rite of Oblivion";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{W}{B}")
-        .WithAbility(new PrintedSacrificeDef(new CostDef.Sacrifice(!ObjectFilter.Is(CardType.Land), 1, "a nonland permanent")))
+        .WithAbility(new CastWayDef(Seq.Of<CostDef>(new CostDef.Sacrifice(!ObjectFilter.Is(CardType.Land), 1, "a nonland permanent"))))
         .WithAbility(new FlashbackDef(Seq.Of<CostDef>(new CostDef.Mana("{2}{W}{B}"))))
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((!ObjectFilter.Is(CardType.Land) & ObjectFilter.Any)), 1, 1, new TargetRules()))),
             new EffectDef.Exile(new Affected.Target(0)));

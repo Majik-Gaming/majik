@@ -1,0 +1,4 @@
+card	line	proved by	text
+Specter's Wail	hash	9cade94dc1fafe67	
+Specter's Wail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Specter's Wail	1	family:spell-instruction(players-discard;target player discards a card at random)	Target player discards a card at random.

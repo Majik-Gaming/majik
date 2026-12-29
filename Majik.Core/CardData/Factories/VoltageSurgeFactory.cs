@@ -89,7 +89,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the first artifact on the caster's battlefield deterministically.
 ///   Real agent-driven sacrifice prompting awaits the
 ///   ITarget / TargetResolver pipeline (same v1 posture as
-///   <see cref="TrashForTreasureFactory"/> / Bone Splinters).
+///   <c>Trash for Treasure</c> / Bone Splinters).
 /// - <b>Bot probe</b>: no
 ///   <see cref="AlternativeCostProbeRegistry"/> entry for the
 ///   optional sacrifice — same posture as Burst Lightning prior to

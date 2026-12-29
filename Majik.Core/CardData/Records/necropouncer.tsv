@@ -1,0 +1,6 @@
+card	line	proved by	text
+Necropouncer	hash	6ad3d99fdaf2ebf4	
+Necropouncer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact — Equipment
+Necropouncer	1	family:living-weapon(germ)	Living weapon
+Necropouncer	2	family:static-bonus(equipped +3/+1 haste)	Equipped creature gets +3/+1 and has haste.
+Necropouncer	3	family:equip({2})	Equip {2}

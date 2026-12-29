@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Rules;
@@ -36,9 +37,12 @@ internal static class GrantedKeywordDoes
                 .Define(new LineReading(StaticBonusLinesInAGameTests.Family.Name, line.Parameters))!.Value.Single();
             return new StaticBonusGroupWorld.Line((ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords);
         })]);
-        table.Arrive(card);
         var holder = world.Holder(keyword);
         holder.Should().NotBeNull($"{card} gives {keyword} to some permanent");
+        var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+        if (CreatureAuraEnchantGame.HasOrdinaryDefinition(row))
+            AttachedCombatRestrictionInAGameTests.PlaceAura(game, table, card, holder!, textRoute: false);
+        else table.Arrive(card);
         holder!.ClearSummoningSickness();
         await Does(game, holder, keyword, card, world.ReadsEntryHistory);
     }
@@ -49,6 +53,8 @@ internal static class GrantedKeywordDoes
         var other = controller == game.Alice ? game.Bob : game.Alice;
         var why = $"{card}: {keyword} on {holder.Name}";
         Creature Blocker(string name) => (Creature)game.Place(other, name);
+        Creature TallBlocker() => (Creature)game.Place(other, (Card)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Wall", "", 0, 40).Build(), other));
         // Another line of the card may ask its controller for a target as the combat starts: the permanent used.
         game.Script(controller).QueueTargets([holder]);
         switch (keyword)
@@ -72,6 +78,17 @@ internal static class GrantedKeywordDoes
                 var feared = await KeywordLines.Fight(game, controller, [holder], (colourless, holder));
                 feared.Attacked(holder).Should().BeTrue(why);
                 feared.Blocked(colourless, holder).Should().BeFalse($"{why} (CR 702.13b)");
+                break;
+            case "horsemanship":
+                ColorEvasionProof.CheckOffer(game, other, holder, Blocker("Grizzly Bears"))
+                    .Should().BeFalse($"{why} (CR 702.31b)");
+                await ColorEvasionProof.Fight(game, controller, other, holder, Blocker("Wei Scout"), mayBlock: true);
+                break;
+            case "skulk":
+                var power = holder.GetEffectivePower();
+                var larger = SkulkBlocker(power + 1);
+                ColorEvasionProof.CheckOffer(game, other, holder, larger).Should().BeFalse($"{why} (CR 702.118b)");
+                await ColorEvasionProof.Fight(game, controller, other, holder, SkulkBlocker(power), mayBlock: true);
                 break;
             case "vigilance":
                 (await Attack(game, holder)).Attacked(holder).Should().BeTrue(why);
@@ -105,12 +122,20 @@ internal static class GrantedKeywordDoes
                 break;
             case "deathtouch":
                 // A blocker that no combat damage of these creatures would kill by its amount (CR 702.2b, 704.5h).
-                var wall = (Creature)game.Place(other, (Card)DefinitionBuild.Build(
-                    CardDefinition.Creature("Fixture Wall", "", 0, 40).Build(), other));
+                var wall = TallBlocker();
                 var touched = await KeywordLines.Fight(game, controller, [holder], (wall, holder));
                 touched.Blocked(wall, holder).Should().BeTrue(why);
                 touched.DealtBy(holder, wall).Should().BeInRange(1, 39, why);
                 wall.Zone.Should().Be(ZoneType.Graveyard, $"{why} (CR 702.2b, 704.5h)");
+                break;
+            case "wither":
+                var shrunk = TallBlocker();
+                var withered = await KeywordLines.Fight(game, controller, [holder], (shrunk, holder));
+                withered.Blocked(shrunk, holder).Should().BeTrue(why);
+                var damage = withered.DealtBy(holder, shrunk);
+                damage.Should().BePositive(why);
+                shrunk.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(damage, $"{why} (CR 702.80a, 120.3d)");
+                shrunk.MarkedDamage.Should().Be(0, why);
                 break;
             case "lifelink":
                 var life = controller.LifeTotal;
@@ -145,5 +170,9 @@ internal static class GrantedKeywordDoes
 
         Task<KeywordLines.Fought> Attack(TestGame g, Permanent attacker) => currentTurn
             ? KeywordLines.FightInCurrentTurn(g, controller, [attacker]) : KeywordLines.Fight(g, controller, [attacker]);
+
+        Permanent SkulkBlocker(int power) =>
+            game.Place(other, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Creature("Fixture blocker", "{0}", power, 5), other));
     }
 }

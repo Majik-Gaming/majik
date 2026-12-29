@@ -59,7 +59,11 @@ internal static class CountedSizeGame
         using var game = new TestGame(new TestSeat(Deck: ScenarioKitDeck), new TestSeat(Deck: ScenarioKitDeck), playersGame: true);
         var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
         Table.Count();
+        var triggers = game.Services.Triggers;
+        var mark = triggers.PendingCount;
         game.MoveOntoBattlefield(game.Alice, card);
+        // The entry trigger has its own line game.
+        triggers.Withdraw(triggers.QueuedSince(mark));
         card.ClearSummoningSickness();
         var puts = new List<Put> { new(card, row, true, ZoneType.Battlefield, false, IsSource: true) };
 
@@ -137,6 +141,7 @@ internal static class CountedSizeGame
         {
             if (ReferenceEquals(damage.Source, card)) dealt = card.GetEffectivePower();
         });
+        OtherLines.DeclineMyriad(game, game.Alice, game.Bob, [card]);
         var fought = await KeywordLines.Fight(game, game.Alice, [card]);
         fought.DealtBy(card, game.Bob).Should().Be(dealt, $"{name} deals the damage of its size");
     }

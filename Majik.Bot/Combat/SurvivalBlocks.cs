@@ -48,7 +48,7 @@ internal static class SurvivalBlocks
     /// <summary>The combat damage <paramref name="attacker"/> gets through its
     /// blockers: all of it unblocked, or with fewer blockers than may block it
     /// (menace, CR 702.111b); the excess over their toughness with trample
-    /// (CR 702.19b); otherwise none (CR 509.1h).</summary>
+    /// (CR 702.19b), once flanking and rampage have resolved (CR 702.23b, 702.25a); otherwise none (CR 509.1h).</summary>
     public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
@@ -58,12 +58,14 @@ internal static class SurvivalBlocks
         {
             if (!ReferenceEquals(block.Attacker, attacker)) continue;
             blockers++;
-            soaked += Math.Max(0, block.Blocker.GetEffectiveToughness());
+            soaked += Math.Max(0, BlockKeywordForecast.BlockerToughness(block.Blocker, attacker));
         }
 
         var damage = AttackerPumpForecast.UnblockedDamage(attacker, boosted);
         if (blockers < CombatDeclarationRules.MinBlockers(attacker)) return damage;
-        return CombatAbilities.HasTrample(attacker) ? Math.Max(0, damage - soaked) : 0;
+        if (!CombatAbilities.HasTrample(attacker)) return 0;
+        var rampage = (long)BlockKeywordForecast.RampageBonus(attacker, blockers) * (CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1);
+        return (int)Math.Clamp(damage + rampage - soaked, 0, int.MaxValue);
     }
 
     /// <summary>The life and poison counters <paramref name="attackers"/>
@@ -132,7 +134,7 @@ internal static class SurvivalBlocks
     {
         var completed = blocks.ToList();
         var left = spare
-            .OrderBy(c => Evaluation.PermanentWorth.Points(c))
+            .OrderBy(c => Evaluation.PermanentWorth.CombatLoss(c, scale: 1))
             .ToList();
         var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
         if (remaining is not null)

@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -36,12 +37,15 @@ public sealed partial class FabricateLinesInAGameTests
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("fabricate");
     public static readonly IReadOnlyDictionary<string, string> NotYet = FrozenDictionary<string, string>.Empty;
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(PlayBothChoices);
     public static TheoryData<string> Cards() => Family.Cards();
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task EachNamedCardResolvesBothChoices(string name)
+    public Task EachNamedCardResolvesBothChoices(string name) => PlayBothChoices(name);
+
+    private static async Task PlayBothChoices(string name)
     {
         var value = int.Parse(Family.LinesOf(name).Single().Text.AsSpan("Fabricate ".Length), CultureInfo.InvariantCulture);
         await Play(name, value, counters: true);
@@ -61,10 +65,10 @@ public sealed partial class FabricateLinesInAGameTests
     public void CompletedCardsPassTheDeckGate(int seats)
     {
         var cards = Family.PlayedCards();
-        cards.Should().HaveCount(12);
+        cards.Should().HaveCount(13);
         CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
-        CardPlayability.RefusedIn(["Angel of Invention", "Cayth, Famed Mechanist", "Cultivator of Blades",
-            "Marionette Master"], EmbeddedCardRepository.Shared, seats).Should().HaveCount(4);
+        CardPlayability.RefusedIn(["Cayth, Famed Mechanist", "Cultivator of Blades", "Marionette Master"],
+            EmbeddedCardRepository.Shared, seats).Should().HaveCount(3);
     }
 
     [Fact]

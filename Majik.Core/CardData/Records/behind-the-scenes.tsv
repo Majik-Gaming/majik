@@ -1,0 +1,5 @@
+card	line	proved by	text
+Behind the Scenes	hash	031b1f3fb4c20f5b	
+Behind the Scenes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Behind the Scenes	1	family:static-bonus(creatures-you-control skulk)	Creatures you control have skulk.
+Behind the Scenes	2	family:pump-until-end-of-turn(team;1;1;{4}{W})	{4}{W}: Creatures you control get +1/+1 until end of turn.

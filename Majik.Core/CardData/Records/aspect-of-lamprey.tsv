@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aspect of Lamprey	hash	5739b5873cbc0958	
+Aspect of Lamprey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment — Aura
+Aspect of Lamprey	1	family:enchant-creature(creature you control)	Enchant creature you control
+Aspect of Lamprey	2	family:triggered(watched-event;When ~ enters^ target opponent discards two cards.)	When this Aura enters, target opponent discards two cards.
+Aspect of Lamprey	3	family:static-bonus(enchanted lifelink)	Enchanted creature has lifelink.

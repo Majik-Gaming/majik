@@ -16,7 +16,6 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[PlaysFamily(MyriadKeywordFamily.FamilyName)]
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed class GoldlustTriadInAGameTests

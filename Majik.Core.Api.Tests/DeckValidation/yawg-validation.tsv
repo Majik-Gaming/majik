@@ -44,7 +44,7 @@ Spymaster's Vault	2	DeckLandLinesInAGameTests.SpymastersVault_DoesNotTapForGreen
 Spymaster's Vault	3	BattlefieldExitLedgerInAGameTests.Vault_ConnivesForCreaturesThatReachedGraveyards, BattlefieldExitLedgerInAGameTests.Vault_CountsACreatureCopyThatDiesWhileItsAbilityIsOnTheStack, DeckLandLinesInAGameTests.SpymastersVault_ConnivesForEachCreatureThatDiedThisTurn, DeckLandLinesInAGameTests.SpymastersVault_WithNoCreatureDeadThisTurn_ConnivesZero	{B}, {T}: Target creature you control connives X, where X is the number of creatures that died this turn.
 Strangleroot Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Spirit 2/1
 Strangleroot Geist	1	family:combat-keyword(haste)	Haste
-Strangleroot Geist	2	family:undying(this)	Undying
+Strangleroot Geist	2	family:triggered-keyword(Undying)	Undying
 Swamp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Basic Land — Swamp
 Underground Mortuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Swamp Forest
 Underground Mortuary	1	DeckLandLinesInAGameTests.ASurveilLand_EntersTapped_AndSurveilsOne, ReplacementsInAGameTests.UndergroundMortuary_EntersTapped, family:enters-tapped(this)	This land enters tapped.
@@ -61,7 +61,7 @@ Yawgmoth, Thran Physician	1	ProtectionInAGameTests.YawgmothCannotTargetHimselfAn
 Yawgmoth, Thran Physician	2	LifePaymentBoundaryInAGameTests.Yawgmoth_AtOneLife_IsActivatable_AndPayingLosesTheGame, YawgmothAndShockLandLinesInAGameTests.Yawgmoth_NoTarget_SacrificingYoungWolf_PutsNoMinusCounterAnywhere, YawgmothAndShockLandLinesInAGameTests.Yawgmoth_PaysLife_SacrificesAnother_PutsTheCounter_AndDraws, YawgmothAndShockLandLinesInAGameTests.Yawgmoth_WithNoOtherCreatureOfYours_IsNotActivatable, YawgmothAndShockLandLinesInAGameTests.Yawgmoth_WithNoTargetChosen_StillPaysSacrificesAndDraws	Pay 1 life, Sacrifice another creature: Put a -1/-1 counter on up to one target creature and draw a card.
 Yawgmoth, Thran Physician	3	ProliferateInAGameTests.Yawgmoth_BBDiscard_ProliferatesWhatThePlayerChooses, ProliferateInAGameTests.Yawgmoth_Proliferate_IsOfferedOnlyWithBBAndACardInHand	{B}{B}, Discard a card: Proliferate.
 Young Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Wolf 1/1
-Young Wolf	1	GraveyardFunnelInAGameTests.VisceraSeer_SacrificingYoungWolfTwice_ItReturnsOnce_ThenStaysDead, GraveyardFunnelInAGameTests.VisceraSeer_SacrificingYoungWolf_ItReturnsWithAPlusOneCounter, family:undying(this)	Undying
+Young Wolf	1	GraveyardFunnelInAGameTests.VisceraSeer_SacrificingYoungWolfTwice_ItReturnsOnce_ThenStaysDead, GraveyardFunnelInAGameTests.VisceraSeer_SacrificingYoungWolf_ItReturnsWithAPlusOneCounter, family:triggered-keyword(Undying)	Undying
 Fatal Push	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
 Fatal Push	1	FactorySpellsInAGameTests.FatalPush_WithoutRevolt_DestroysOnlyManaValueTwoOrLess	Destroy target creature if it has mana value 2 or less.
 Fatal Push	2	FactorySpellsInAGameTests.FatalPush_Revolt_CountsOnlyHerPermanents_ThisTurn, FactorySpellsInAGameTests.FatalPush_WithRevolt_DestroysManaValueFourOrLess	Revolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.

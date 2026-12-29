@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ethersworn Adjudicator	hash	1a49a0359db95379	
+Ethersworn Adjudicator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Artifact Creature — Vedalken Knight 4/4
+Ethersworn Adjudicator	1	family:combat-keyword(flying)	Flying
+Ethersworn Adjudicator	2	family:targeted-removal-activation(destroy;{1}{W}{B}%2C {T}: Destroy target creature or enchantment.)	{1}{W}{B}, {T}: Destroy target creature or enchantment.
+Ethersworn Adjudicator	3	family:simple-activation(untap-source;{2}{U}: Untap this creature.)	{2}{U}: Untap this creature.

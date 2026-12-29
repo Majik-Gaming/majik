@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rancid Rats	hash	e334e78c58f6a4d8	
+Rancid Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Rat 1/1
+Rancid Rats	1	family:combat-keyword(skulk)	Skulk
+Rancid Rats	2	family:combat-keyword(deathtouch)	Deathtouch

@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   convert to loyalty removal (CR 306.7); player targets become life loss
 ///   (CR 120.3).
 /// - <b>Persist (CR 702.79)</b>: wired via the shared
-///   <see cref="PersistFactory.Build(Creature)"/> primitive. The ETB damage
+///   <see cref="KeywordTriggers"/> primitive. The ETB damage
 ///   trigger fires again on Persist-return when the return is routed through
 ///   <see cref="Services.ZoneService"/> — the canonical Persist+ETB damage
 ///   pattern that turned Murderous Redcap into a Shadowmoor staple.
@@ -114,7 +114,8 @@ public static class MurderousRedcapFactory
         // Persist (CR 702.79) — keyword marker + death trigger from the
         // shared primitive.
         // ----------------------------------------------------------------
-        PersistFactory.Build(card);
+        card.AddAbility(new KeywordAbility(ReturnOnDeath.PersistKeyword, card, owner));
+        card.AddAbility(KeywordTriggers.Build(ReturnOnDeath.PersistKeyword, card, owner));
 
         return card;
     }

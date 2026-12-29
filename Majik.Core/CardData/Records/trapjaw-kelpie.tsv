@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trapjaw Kelpie	hash	c5781121d0099801	
+Trapjaw Kelpie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G/U}{G/U} Creature — Beast 3/3
+Trapjaw Kelpie	1	family:flash(this)	Flash
+Trapjaw Kelpie	2	family:triggered-keyword(Persist)	Persist

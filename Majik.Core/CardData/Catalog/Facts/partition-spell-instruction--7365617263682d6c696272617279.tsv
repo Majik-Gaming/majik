@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	search-library	Baseline	passed	InstructionRowProofTests.Search_Baseline	-
+spell-instruction	search-library	ControlChange	passed	InstructionRowProofTests.Search_ControlChange	-
+spell-instruction	search-library	LastKnownInformation	passed	InstructionRowProofTests.Search_Countered	-
+spell-instruction	search-library	ThreeSeats	passed	InstructionRowProofTests.Search_ThreeSeats	-
+spell-instruction	search-library	Replacement	passed	InstructionRowProofTests.Search_RestInPeace	-
+spell-instruction	search-library	Copy	passed	InstructionRowProofTests.Search_Copy	-

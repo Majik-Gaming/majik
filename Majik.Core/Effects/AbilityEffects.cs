@@ -24,7 +24,9 @@ public static class AbilityEffects
     /// <summary>"Gains [keyword] until end of turn".</summary>
     public static DefinedEffect GrantUntilEndOfTurn(
         Permanent target, string keyword, ObjectTracking tracking = ObjectTracking.ThisObject) =>
-        new(OnOne(Add(keyword), DurationDef.UntilEndOfTurn), Layer.Abilities, Required(target), tracking: tracking);
+        Majik.Core.Abilities.KeywordTriggers.Has(keyword)
+            ? Gains(target, new AbilityGrant(GrantedAbility.Keyword(keyword)), untilEndOfTurn: true, tracking)
+            : new(OnOne(Add(keyword), DurationDef.UntilEndOfTurn), Layer.Abilities, Required(target), tracking: tracking);
 
     /// <summary>"Loses [keyword] until end of turn".</summary>
     public static DefinedEffect RemoveUntilEndOfTurn(Permanent target, string keyword) =>
