@@ -139,7 +139,7 @@ public static class PatientNaturalistFactory
                 var controller = ctx.You(abilitySource);
 
                 // 1. CR 701.13 — mill three. Fx.Mill returns the milled cards
-                //    (now in the graveyard); clamped to library size, empty
+                //    (CR 701.17c, wherever they lie); clamped to library size, empty
                 //    library is a clean no-op (CR 104.3c).
                 var milled = Fx.Mill(controller, MillCount);
 
@@ -162,19 +162,17 @@ public static class PatientNaturalistFactory
                             .ConfigureAwait(false)
                         : milledLands[0];
 
-                    // Move the chosen land graveyard→hand through the registered
-                    // ZoneService when available (so CardMovedEvent fires); fall
-                    // back to raw zone mutation for shape/dispatcher-test paths.
+                    // Move the chosen land to hand from where it lies (CR 701.17c),
+                    // through the registered ZoneService when available (so
+                    // CardMovedEvent fires).
                     var zones = ZoneServiceRegistry.Get(controller);
                     if (zones != null)
                     {
-                        zones.MoveCard(land, ZoneType.Graveyard, ZoneType.Hand, controller);
+                        zones.MoveCard(land, land.Zone, ZoneType.Hand, controller);
                     }
                     else
                     {
-                        controller.Zones.Graveyard.RemoveCard(land);
-                        controller.Zones.Hand.AddCard(land);
-                        land.SetZone(ZoneType.Hand);
+                        ZoneService.MoveNonbattlefieldCards([land], ZoneType.Hand);
                     }
                 }
                 else

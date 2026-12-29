@@ -18,7 +18,10 @@ public static class MillAction
     /// <summary>
     /// Move up to <paramref name="count"/> cards from the top of
     /// <paramref name="player"/>'s library into their graveyard. Returns
-    /// the cards actually milled in milled order (first milled first).
+    /// the milled cards an effect can refer to, first milled first: every one
+    /// that reached a public zone, the graveyard or wherever a replacement
+    /// sent it (CR 701.17c). Read a card's <see cref="ICard.Zone"/> to move it
+    /// on, and count only the graveyard for words that name it.
     /// <paramref name="count"/> &lt;= 0 is a no-op returning an empty list.
     /// </summary>
     public static IReadOnlyList<ICard> Apply(Player player, int count)
@@ -81,10 +84,7 @@ public static class MillAction
 
     private static IReadOnlyList<ICard> Announce(Player player, int count, List<ICard> taken)
     {
-        // CR 701.17a, 614.6. A card exiled instead was not milled.
-        var graveyard = player.Zones.Graveyard;
-        var milled = taken.Where(card => card is Card concrete
-            ? ReferenceEquals(concrete.HeldBy, graveyard) : graveyard.ContainsCard(card)).ToList();
+        var milled = taken.Where(CanBeReferredTo).ToList();
 
         // CR 701.17b — told to mill more than the library holds, the player
         // mills what is there; the instruction's number is the event's.
@@ -92,4 +92,13 @@ public static class MillAction
             new Majik.Core.Events.KeywordActionEvent(KeywordActionFamilies.Mill, player, count, milled));
         return milled;
     }
+
+    // CR 701.17c, 400.2. A milled card is found in the zone it moved to from the library, if that zone is public:
+    // one exiled face up instead is still found. One sent to a hand, back into a library or face down is not.
+    private static bool CanBeReferredTo(ICard card) => card.Zone switch
+    {
+        ZoneType.Library or ZoneType.Hand => false,
+        ZoneType.Exile => card is not Card { IsExiledFaceDown: true },
+        _ => true,
+    };
 }

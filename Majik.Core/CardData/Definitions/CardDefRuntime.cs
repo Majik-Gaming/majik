@@ -2024,17 +2024,15 @@ public static class CardDefRuntime
 
                 if (pick == null) return;
 
-                // The zone service announces the move, so "cards leave your
-                // graveyard" triggers (Dredger's Insight's own) see it.
+                // CR 701.17c. From where the card lies, which a replacement may have changed. The zone service
+                // announces the move, so "cards leave your graveyard" triggers see one that leaves it.
                 if (ZoneServiceRegistry.Get(you) is { } zones)
                 {
-                    zones.MoveCard(pick, ZoneType.Graveyard, ZoneType.Hand, you);
+                    zones.MoveCard(pick, pick.Zone, ZoneType.Hand, you);
                 }
                 else
                 {
-                    you.Zones.Graveyard.RemoveCard(pick);
-                    you.Zones.Hand.AddCard(pick);
-                    pick.SetZone(ZoneType.Hand);
+                    ZoneService.MoveNonbattlefieldCards([pick], ZoneType.Hand);
                 }
             });
     }
