@@ -1,4 +1,5 @@
 Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs	Majik.Core.Api.Tests	class	Catalog.CatalogCalculationTests	-	Part rank uses the open row membership and preserves standalone work counts
+Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs	Majik.Core.Api.Tests	class	Catalog.CatalogDemandTests	-	The demand report reads work units in catalog rank order
 Majik.Core.Api.Tests/Catalog/CatalogPartPlan.cs	Majik.Core.Api.Tests	class	Catalog.CatalogPartPlanTests	-	Residual reading order, pairing and deterministic ties
 Majik.Core.Api.Tests/Catalog/CatalogUnlocks.cs	Majik.Core.Api.Tests	class	Catalog.CatalogUnlocksTests	-	Refusal details share the legacy unlock calculation
 Majik.Core.Api.Tests/Catalog/CatalogWorkReports.cs	Majik.Core.Api.Tests	class	Catalog.CatalogPartPlanTests	-	Refused-card report joins each open line to its rows and readings
