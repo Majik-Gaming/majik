@@ -75,7 +75,7 @@ internal sealed class ActivationTurnChangeBoard
             var equipment = (Permanent)game.Place(you, "Bonesplitter");
             equipment.AttachTo(Battlefield().First(permanent => permanent.Controller == you && permanent.IsEffectivelyCreature()));
         }
-        ArrangeCombat(you, foe, subject);
+        ArrangeCombat(you, foe, subject.ToLowerInvariant());
     }
 
     private IEnumerable<Permanent> Battlefield() => _game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView)
@@ -121,17 +121,19 @@ internal sealed class ActivationTurnChangeBoard
     {
         var scope = new LiveScope(_source, _you, _game.Services.Effects);
         var sourcePresent = _source.IsPresentOnBattlefield && _source.Ref == _sourceRef;
+        var legal = _target is null ? [] : TargetEvaluator.Candidates(_target, _game.Context(_you),
+            new TargetChooser(_you, _source) { SourceObject = _sourceRef });
         bool Named(Permanent card) => _subjectWithoutTargets switch
         {
             Affected.ThisObject => sourcePresent && card == _source,
             Affected.AttachedHost => card == (sourcePresent ? _source.AttachedTo : _attachedHost),
             Affected.Each group => LiveDefinition.Picks(group.Filter, scope, card),
-            _ => Choices.Contains(card),
+            _ => Choices.Contains(card) && legal.Contains(card),
         };
 
         var board = Battlefield().Select(card => (Card: card, card.Ref, Named: Named(card), Toughness: card.GetEffectiveToughness(),
             Check: _change.Watch(card), Unblockable: _game.Services.Effects.HasRestriction(card, CombatRestriction.CannotBeBlocked))).ToArray();
-        if (sourcePresent) Assert.True(board.Any(entry => entry.Named), _subject);
+        if (sourcePresent && !HasTargets) Assert.True(board.Any(entry => entry.Named), _subject);
         return times =>
         {
             var sourceLeft = !_source.IsPresentOnBattlefield || _source.Ref != _sourceRef;

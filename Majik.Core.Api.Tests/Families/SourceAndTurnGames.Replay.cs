@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Threading.Channels;
-using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -26,57 +25,65 @@ public sealed partial class SourceAndTurnGames
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var table = Position();
         using var live = table.Facade;
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
-        table.PreferTargets.Add(table.Bob.Id);
-        table.YesNoAnswer = accept;
-        GameSnapshot? saved = null;
-        PromptDto? question = null;
-        string? after = null;
-        table.Observe = prompt =>
+        var shock = table.In(table.Alice, ZoneType.Hand, "Shock");
+        var activated = false;
+        var cast = false;
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(seed));
+        var question = await Next(prompts);
+        while (!IsUntap(question))
         {
-            if (IsUntap(prompt) && saved is null)
+            GameCommand command;
+            if (!activated && question.PlayerId == table.Alice.Id && question.LegalActions?.ActivatableAbilities
+                    .FirstOrDefault(ability => ability.PermanentInstanceId == source.InstanceId) is { } ability)
             {
-                Assert.True(source.IsTapped);
-                question = prompt;
-                saved = live.SaveSnapshot();
+                command = new ActivateAbilityCommand(source.InstanceId, ability.AbilityId);
+                activated = true;
             }
-            else if (saved is not null && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) && after is null)
+            else if (activated && !cast && question.PlayerId == table.Alice.Id
+                && question.LegalActions?.CastableCardIds.Contains(shock.InstanceId) == true)
             {
-                Assert.Equal(!accept, source.IsTapped);
-                after = StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount);
+                command = LiveTable.Cast(shock);
+                cast = true;
             }
-        };
-        await table.RunAsync(table.InMain(
-            () => new ActivateAbilityCommand(source.InstanceId, Assert.Single(source.Abilities.OfType<ActivatedAbility>()).Id),
-            () => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Shock"))), maxTurns: 1);
-        Assert.Empty(table.Problems);
-        Assert.NotNull(saved);
-        Assert.NotNull(after);
+            else if (question.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))) command = new ChooseTargetsCommand([table.Bob.Id]);
+            else if (question.ExpectedKinds.Contains(nameof(ChooseManaCommand))) command = new ChooseManaCommand([]);
+            else command = SnapshotReplayTests.NextCommand(live, question);
+            await Submit(live, question, command);
+            question = await Next(prompts);
+        }
+        Assert.True(source.IsTapped);
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var after = await Finish(live, prompts, question);
 
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-        var prompts = Channel.CreateUnbounded<PromptDto>();
+        var repeated = Channel.CreateUnbounded<PromptDto>();
         using var replay = await GameFacade.FromSnapshot(
-            JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!,
-            () => Position().Facade, f => f.SubscribePrompts(p => prompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
-        var restored = await ReadUntil(IsUntap);
-        Assert.Equal(question!.PlayerId, restored.PlayerId);
+            saved, () => Position().Facade, f => f.SubscribePrompts(p => repeated.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var newer)) restored = newer;
+        Assert.True(IsUntap(restored));
+        Assert.Equal(question.PlayerId, restored.PlayerId);
         Assert.Equal(question.YesNoView, restored.YesNoView);
-        var untaps = new List<PermanentUntappedEvent>();
-        replay.EventBus.Subscribe<PermanentUntappedEvent>(untaps.Add);
-        await replay.SubmitAsync(new ChooseYesNoCommand(accept) { PlayerId = restored.PlayerId }).WaitAsync(HangGuard.Bound);
-        await ReadUntil(prompt => prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
-        Assert.Equal(accept ? 1 : 0, untaps.Count);
-        Assert.Equal(after, StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount));
+        Assert.Equal(after, await Finish(replay, repeated, restored));
 
-        async Task<PromptDto> ReadUntil(Func<PromptDto, bool> matches)
+        async Task<string> Finish(GameFacade game, Channel<PromptDto> queue, PromptDto prompt)
         {
-            while (true)
-            {
-                var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
-                if (matches(prompt)) return prompt;
-            }
+            var untaps = new List<PermanentUntappedEvent>();
+            game.EventBus.Subscribe<PermanentUntappedEvent>(untaps.Add);
+            await Submit(game, prompt, new ChooseYesNoCommand(accept));
+            Assert.Contains(nameof(PassPriorityCommand), (await Next(queue)).ExpectedKinds);
+            Assert.Equal(accept ? 1 : 0, untaps.Count);
+            var pyromancer = Assert.IsAssignableFrom<Permanent>(game.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == name));
+            Assert.Equal(!accept, pyromancer.IsTapped);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         }
 
+        static Task<PromptDto> Next(Channel<PromptDto> queue) => queue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+        static Task Submit(GameFacade game, PromptDto prompt, GameCommand command) =>
+            game.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
         static bool IsUntap(PromptDto prompt) => prompt.YesNoView?.Question.Contains("untap this creature", StringComparison.Ordinal) == true;
         static LiveTable Position() => LiveTable.Create(
             new Seat(Hand: ["Shock"], Battlefield: [name, "Mountain"]), new Seat(), new Seat(), new Seat());
