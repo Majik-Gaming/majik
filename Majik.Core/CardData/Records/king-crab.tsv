@@ -1,0 +1,4 @@
+card	line	proved by	text
+King Crab	hash	6462da5e647375d0	
+King Crab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Crab 4/5
+King Crab	1	family:simple-activation(put-into-library;{1}{U}%2C {T}: Put target green creature on top of its owner's library.)	{1}{U}, {T}: Put target green creature on top of its owner's library.

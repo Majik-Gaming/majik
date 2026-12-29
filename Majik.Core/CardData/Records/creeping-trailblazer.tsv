@@ -1,0 +1,5 @@
+card	line	proved by	text
+Creeping Trailblazer	hash	8a8dc420043d33ef	
+Creeping Trailblazer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Elemental 2/2
+Creeping Trailblazer	1	family:static-bonus(group-pt-other Elemental +1/+0)	Other Elementals you control get +1/+0.
+Creeping Trailblazer	2	family:simple-activation(turn-change;{2}{R}{G}: This creature gets +1/+1 until end of turn for each Elemental you control.)	{2}{R}{G}: This creature gets +1/+1 until end of turn for each Elemental you control.

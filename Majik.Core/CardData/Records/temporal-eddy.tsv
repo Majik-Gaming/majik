@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temporal Eddy	hash	24629a73998957b3	
+Temporal Eddy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Temporal Eddy	1	family:spell-instruction(put-into-library;put target creature or land on top of its owner's library)	Put target creature or land on top of its owner's library.

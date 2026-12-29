@@ -47,9 +47,23 @@ public sealed class TriggeredFrameFamilyTests
 
     private const string AtarkaLine = "Whenever a Dragon you control attacks, it gains double strike until end of turn.";
 
-    [Theory]
-    [InlineData("Whenever you cast a spell, you may put a +1/+1 counter on this creature.")]
-    public void UnfilteredControllerCastsNeedAWholeLinePartition(string line) => Read(line).Should().BeNull();
+    [Fact]
+    public void AnUnfilteredControllerCastCanPutAnOptionalCounterOnTheSource()
+    {
+        const string line = "Whenever you cast a spell, you may put a +1/+1 counter on this creature.";
+        var frame = Read(line).Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.Effect.Should().Be(new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1));
+        frame.Optional.Should().BeTrue();
+        Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void AnUnfilteredControllerCastDoesNotSupplyXToASourceCounter()
+    {
+        const string line = "Whenever you cast a spell, you may put X +1/+1 counters on this creature.";
+        Read(line).Should().BeNull();
+        new TriggeredLineFamily().Read(Creature(oracle: line), line).Should().BeNull();
+    }
 
     [Fact]
     public void AtarkaReadsAndWritesOneDeclaredAttackersUntargetedGrant()
@@ -567,6 +581,8 @@ public sealed class TriggeredFrameFamilyTests
 
     [Theory]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksSelf))]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn for each artifact you control.",
+        nameof(TriggerDef.AttacksSelf))]
     [InlineData("Whenever this creature attacks or blocks, it gets +2/+0 until end of turn.", nameof(TriggerDef.AttacksOrBlocksSelf))]
     [InlineData("When this creature enters, target creature gets +1/+1 until end of turn.", nameof(TriggerDef.EntersSelf))]
     [InlineData("When this creature dies, target creature gets -1/-1 until end of turn.", nameof(TriggerDef.DiesSelf))]
@@ -665,18 +681,38 @@ public sealed class TriggeredFrameFamilyTests
 
     [Theory]
     [InlineData("Whenever this creature deals combat damage to a player, put a +1/+1 counter on target creature.", "combat-damage")]
-    public void AnUnprovedCombinationCannotClaimOrRereadALine(string line, string partition)
+    public void ACombatDamageCounterUsesTheSharedWatchedEventPartition(string line, string partition)
     {
         var family = new TriggeredLineFamily();
         var canonical = line.Replace("this creature", "~", StringComparison.Ordinal).Replace(',', '^');
         Read(line).Should().NotBeNull();
-        family.Read(Creature(oracle: line), line).Should().BeNull();
+        var reading = family.Read(Creature(oracle: line), line).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(WatchedEventPartition.Name + ";");
+        family.TryRender(reading).Should().Be(line);
         family.TryRender(new LineReading(family.Name, $"{partition};{canonical}", "this creature")).Should().BeNull();
+    }
+
+    [Fact]
+    public void AnOptionalAttackCounterRetainsItsTarget()
+    {
+        const string line = "Whenever this creature attacks, you may put a +1/+1 counter on target creature.";
+        var frame = Read(line).Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.Optional.Should().BeTrue();
+        frame.Effect.Should().Be(new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1));
+        frame.Targets.Should().ContainSingle();
+        Render(frame).Should().Be(line);
+    }
+
+    [Fact]
+    public void ACombatDamageCounterDoesNotClaimAnUnrecognizedTargetRestriction()
+    {
+        const string line = "Whenever this creature deals combat damage to a player, put a +1/+1 counter on target creature that was dealt damage this way.";
+        new TriggeredLineFamily().Read(Creature(oracle: line), line).Should().BeNull();
     }
 
     [Theory]
     // CR 603.5: "may" and payments.
-    [InlineData("Whenever this creature attacks, you may put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever this creature attacks, you may put X +1/+1 counters on target creature.")]
     [InlineData("Whenever this creature attacks, you may pay {X}. If you do, it gets +2/+0 until end of turn.")]
     // Events no record types.
     [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
@@ -690,7 +726,7 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("Whenever this creature attacks, it gets +2/+0 until your next turn.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of combat.")]
-    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn for each artifact you control.")]
+    [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn for each artifact you control with an odd mana value.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn and you gain 1 life.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. Activate only once each turn.")]
     [InlineData("Whenever this creature attacks, it gets +2/+0 until end of turn. This ability triggers only once each turn.")]

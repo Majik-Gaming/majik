@@ -12,7 +12,7 @@ internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
         if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate
                 or EffectDef.PlayersDiscard { Who: Drawers.Target, UnlessKind: null }
                 or EffectDef.Mill { Who: Drawers.Target }
-                or EffectDef.RestrictCombat { HasInstructionValue: true }))
+                or EffectDef.RestrictCombat { HasInstructionValue: true } or EffectDef.PutIntoLibrary))
             return null;
 
         object? best = null;

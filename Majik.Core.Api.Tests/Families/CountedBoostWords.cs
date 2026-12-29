@@ -1,0 +1,236 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.CardText.Families;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The independent board and expectation for a temporary bonus whose printed axes multiply one count.</summary>
+internal sealed partial record CountedBoostWords(string FixedWords, string Noun)
+{
+    [GeneratedRegex(@"(?<slot>, where X is (?:the number of )?(?<noun>.+)$)|(?<slot> for each (?<noun>.+?))(?= until end of turn$| and gains? |$)")]
+    private static partial Regex CountSlot();
+
+    [GeneratedRegex(@"^[Dd]omain — ")]
+    private static partial Regex DomainLabel();
+
+    internal static CountedBoostWords? Of(string words)
+    {
+        if (!words.Contains(" get", StringComparison.Ordinal)
+            || !words.Contains("until end of turn", StringComparison.OrdinalIgnoreCase)) return null;
+        var match = CountSlot().Match(words);
+        if (!match.Success) return null;
+        var slot = match.Groups["slot"];
+        var template = DomainLabel().Replace(words.Remove(slot.Index, slot.Length), "")
+            .Replace("+X", "+1", StringComparison.Ordinal).Replace("-X", "-1", StringComparison.Ordinal);
+        return new(template, match.Groups["noun"].Value);
+    }
+
+    private static readonly CardSubtype[] BasicTypes =
+        [CardSubtype.Plains, CardSubtype.Island, CardSubtype.Swamp, CardSubtype.Mountain, CardSubtype.Forest];
+
+    private static readonly CardSubtype[] PartyRoles =
+        [CardSubtype.Cleric, CardSubtype.Rogue, CardSubtype.Warrior, CardSubtype.Wizard];
+
+    internal bool CountsGraveyardCards => Noun == "cards in your graveyard";
+
+    internal bool CountsGraveyardCardTypes => Noun == "card types among cards in your graveyard";
+
+    internal bool CountsGreatestPower => Noun is "the greatest power among creatures you control"
+        or "the greatest power among other creatures you control";
+
+    internal CardSubtype? CreatureSubtype => Subtype(Noun) is { } subtype
+        && SubtypeClasses.PermanentType(subtype) == CardType.Creature ? subtype : null;
+
+    internal void Arrange(TestGame game)
+    {
+        foreach (var (seat, index) in game.Players.Select((seat, index) => (seat, index)))
+        {
+            for (var copy = 0; copy <= index; copy++)
+            {
+                switch (Noun)
+                {
+                    case "card in your hand":
+                    case "cards in your hand":
+                        game.Place(seat, "Island", ZoneType.Hand);
+                        break;
+                    case "permanent card in your graveyard":
+                    case "permanent cards in your graveyard":
+                    case "creature card in your graveyard":
+                    case "creature cards in your graveyard":
+                    case "card in your graveyard":
+                    case "cards in your graveyard":
+                    case "card types among cards in your graveyard":
+                        game.Place(seat, "Grizzly Bears", ZoneType.Graveyard);
+                        game.Place(seat, "Lightning Bolt", ZoneType.Graveyard);
+                        break;
+                    case "basic land type among lands you control":
+                    case "basic land types among lands you control":
+                        game.Place(seat, "Stomping Ground");
+                        game.Place(seat, index == 0 ? "Forest" : "Island");
+                        break;
+                    case "creature in your party":
+                    case "creatures in your party":
+                        PutType(game, seat, copy == 0 ? CardSubtype.Rogue : CardSubtype.Warrior);
+                        break;
+                    default:
+                        if (Subtype(Noun) is { } subtype) PutType(game, seat, subtype);
+                        else game.Place(seat, Witness(Noun));
+                        break;
+                }
+            }
+        }
+    }
+
+    private static string Witness(string noun) => noun switch
+    {
+        "creature you control" or "creatures you control" or "other creature you control"
+            or "the greatest power among creatures you control" or "the greatest power among other creatures you control" => "Grizzly Bears",
+        "your devotion to green" => "Elvish Mystic",
+        "your devotion to blue" => "Merfolk Looter",
+        "your devotion to black" => "Walking Corpse",
+        "legendary creatures you control" => "Isamaru, Hound of Konda",
+        "snow lands you control" or "snow permanents you control" => "Snow-Covered Swamp",
+        "artifacts you control" or "artifact you control" or "artifact creatures you control" => "Ornithopter",
+        "Swamp you control" => "Swamp",
+        "Forest you control" => "Forest",
+        "land you control" or "lands you control" or "differently named lands you control" => "Mountain",
+        "Zombies on the battlefield" => "Walking Corpse",
+        "Elves on the battlefield" => "Llanowar Elves",
+        "Clerics on the battlefield" => "Soul Warden",
+        "Elemental you control" or "Elementals you control" => "Spark Elemental",
+        "Foods you control" => "Gingerbrute",
+        "Vampires you control" => "Vampire Nighthawk",
+        "enchantment you control" or "enchantments you control" => "Fervor",
+        "Goblins you control" => "Mons's Goblin Raiders",
+        _ => throw new InvalidOperationException($"No witness for the printed count '{noun}'."),
+    };
+
+    private static CardSubtype? Subtype(string noun)
+    {
+        var tail = noun.EndsWith(" on the battlefield", StringComparison.Ordinal) ? " on the battlefield" : " you control";
+        if (!noun.EndsWith(tail, StringComparison.Ordinal)) return null;
+        var word = noun[..^tail.Length];
+        if (word.StartsWith("other ", StringComparison.Ordinal)) word = word["other ".Length..];
+        if (word.Length == 0 || !char.IsUpper(word[0])) return null;
+        return AffectedGroupFamily.SubtypeByPlural(word) ?? (Enum.TryParse<CardSubtype>(word, out var subtype) ? subtype : null);
+    }
+
+    private static void PutType(TestGame game, Player you, CardSubtype subtype)
+    {
+        var name = $"Witness {subtype}";
+        var card = SubtypeClasses.PermanentType(subtype) switch
+        {
+            CardType.Land => CardDefinition.Land(name),
+            CardType.Artifact => CardDefinition.Artifact(name, ""),
+            CardType.Enchantment => CardDefinition.Enchantment(name, ""),
+            _ => CardDefinition.Creature(name, "", 2, 5),
+        };
+        var permanent = (Permanent)game.Place(you, DefinitionBuild.Build(card.WithSubtype(subtype).Build(), you));
+        if (subtype == CardSubtype.Aura)
+        {
+            var host = (Permanent)game.Place(you, "Grizzly Bears");
+            permanent.AttachTo(host);
+        }
+    }
+
+    internal int Count(TestGame game, Player you, Permanent? source = null)
+    {
+        var board = game.Players.Where(p => p.IsInGame).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .Where(p => p.IsPresentOnBattlefield).ToArray();
+        var ours = board.Where(p => p.Controller == you).ToArray();
+        var grave = you.Zones.Graveyard.GetCards();
+        var lands = ours.Where(p => CurrentCharacteristics.HasType(p, CardType.Land)).ToArray();
+        return Noun switch
+        {
+            "card in your hand" or "cards in your hand" => you.Zones.Hand.Count,
+            "creature card in your graveyard" or "creature cards in your graveyard" => grave.Count(c => c.HasType(CardType.Creature)),
+            "permanent card in your graveyard" or "permanent cards in your graveyard" =>
+                grave.Count(c => new[] { CardType.Artifact, CardType.Battle, CardType.Creature,
+                    CardType.Enchantment, CardType.Land, CardType.Planeswalker }.Any(c.HasType)),
+            "card in your graveyard" or "cards in your graveyard" => grave.Count(),
+            "card types among cards in your graveyard" => DistinctCardTypes(grave),
+            "basic land type among lands you control" or "basic land types among lands you control" =>
+                BasicTypes.Count(t => lands.Any(c => CurrentCharacteristics.HasSubtype(c, t))),
+            "differently named lands you control" => lands.Select(c => c.Name).Distinct(StringComparer.Ordinal).Count(),
+            "land you control" or "lands you control" => lands.Length,
+            "creature you control" or "creatures you control" => ours.Count(c => c.IsEffectivelyCreature()),
+            "other creature you control" => ours.Count(c => c != source && c.IsEffectivelyCreature()),
+            "the greatest power among creatures you control" or "the greatest power among other creatures you control" =>
+                ours.Where(c => c.IsEffectivelyCreature() && (!Noun.Contains("other", StringComparison.Ordinal) || c != source))
+                    .Select(c => c.GetEffectivePower()).DefaultIfEmpty(0).Max(),
+            "creature in your party" or "creatures in your party" =>
+                Party(0, []),
+            "your devotion to green" => Devotion('G'),
+            "your devotion to blue" => Devotion('U'),
+            "your devotion to black" => Devotion('B'),
+            "legendary creatures you control" => ours.Count(c => c.IsEffectivelyCreature()
+                && CurrentCharacteristics.HasSupertype(c, CardSupertype.Legendary)),
+            "snow lands you control" => lands.Count(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow)),
+            "snow permanents you control" => ours.Count(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow)),
+            "artifacts you control" or "artifact you control" => ours.Count(c => CurrentCharacteristics.HasType(c, CardType.Artifact)),
+            "artifact creatures you control" => ours.Count(c => c.IsEffectivelyCreature() && CurrentCharacteristics.HasType(c, CardType.Artifact)),
+            "enchantment you control" or "enchantments you control" => ours.Count(c => CurrentCharacteristics.HasType(c, CardType.Enchantment)),
+            "Swamp you control" => OfSubtype(lands, CardSubtype.Swamp),
+            "Forest you control" => OfSubtype(lands, CardSubtype.Forest),
+            "Zombies on the battlefield" => OfSubtype(board, CardSubtype.Zombie),
+            "Elves on the battlefield" => OfSubtype(board, CardSubtype.Elf),
+            "Clerics on the battlefield" => OfSubtype(board, CardSubtype.Cleric),
+            "Elemental you control" or "Elementals you control" => OfSubtype(ours, CardSubtype.Elemental),
+            "Foods you control" => OfSubtype(ours, CardSubtype.Food),
+            "Vampires you control" => OfSubtype(ours, CardSubtype.Vampire),
+            "Goblins you control" => OfSubtype(ours, CardSubtype.Goblin),
+            _ when Subtype(Noun) is { } subtype => OfSubtype(
+                (Noun.EndsWith(" on the battlefield", StringComparison.Ordinal) ? board : ours)
+                    .Where(c => c != source || !Noun.StartsWith("other ", StringComparison.Ordinal)), subtype),
+            _ => throw new InvalidOperationException($"No expectation for the printed count '{Noun}'."),
+        };
+
+        int Devotion(char color) => ours.Sum(c => (c.ManaCost ?? "").Split('}').Count(symbol => symbol.Contains(color)));
+
+        int Party(int role, HashSet<Permanent> chosen)
+        {
+            if (role == PartyRoles.Length) return chosen.Count;
+            var best = Party(role + 1, chosen);
+            foreach (var candidate in ours.Where(c => c.IsEffectivelyCreature()
+                && CurrentCharacteristics.HasSubtype(c, PartyRoles[role])))
+            {
+                if (!chosen.Add(candidate)) continue;
+                best = Math.Max(best, Party(role + 1, chosen));
+                chosen.Remove(candidate);
+            }
+            return best;
+        }
+
+        static int OfSubtype(IEnumerable<Permanent> cards, CardSubtype type) =>
+            cards.Count(c => CurrentCharacteristics.HasSubtype(c, type));
+    }
+
+    internal static int DistinctCardTypes(IEnumerable<ICard> cards) =>
+        Enum.GetValues<CardType>().Count(type => cards.Any(card => card.HasType(type)));
+
+    internal TurnChangeWords Change(TestGame game, Player you, Permanent? source = null)
+    {
+        var axes = TurnChangeWords.Of(FixedWords);
+        var amount = Count(game, you, source);
+        return axes with { Power = axes.Power * amount, Toughness = axes.Toughness * amount };
+    }
+}
+
+internal sealed partial record TriggeredWords
+{
+    internal CountedBoostWords? Boost { get; init; }
+
+    private static TriggeredWords? InterpretBoost(string trigger, string effect)
+    {
+        if (effect.EndsWith(CountedAttackPumpInAGameTests.Pump, StringComparison.Ordinal)
+            && TriggeredEffectGame.Reading(trigger, effect) is { } attackPump) return attackPump;
+        return CountedBoostWords.Of(effect) is { } counted
+            ? Of($"{trigger}, {counted.FixedWords}.") with { Boost = counted }
+            : null;
+    }
+}

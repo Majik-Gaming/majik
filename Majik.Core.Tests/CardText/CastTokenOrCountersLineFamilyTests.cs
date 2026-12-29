@@ -60,10 +60,25 @@ public sealed class CastTokenOrCountersLineFamilyTests
         Assert.Null(Family.Read(Card(changed), changed));
     }
 
-    [Theory]
-    [InlineData("Whenever you cast a noncreature spell, put three +1/+1 counters on target creature.")]
-    public void TheNewFilterDoesNotOpenOtherRawFrames(string text)
+    [Fact]
+    public void AnUnrestrictedTargetUsesTheSharedTriggerFamily()
     {
+        const string text = "Whenever you cast a noncreature spell, put three +1/+1 counters on target creature.";
+        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, Card(text), out _);
+        Assert.NotNull(frame);
+        Assert.Equal(new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 3), frame.Effect);
+        Assert.Equal("target creature", TargetPhraseFamily.Print(Assert.Single(frame.Targets)));
+        Assert.Null(Family.Read(Card(text), text));
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(Card(text), text);
+        Assert.NotNull(reading);
+        Assert.Equal(text, family.TryRender(reading));
+    }
+
+    [Fact]
+    public void ANoncreatureCastDoesNotSupplyXToACounterTrigger()
+    {
+        const string text = "Whenever you cast a noncreature spell, put X +1/+1 counters on target creature.";
         Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, Card(text), out _));
         Assert.Null(new TriggeredLineFamily().Read(Card(text), text));
     }

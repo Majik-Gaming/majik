@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghoul's Feast	hash	3b6cea54f5ed9a2d	
+Ghoul's Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Ghoul's Feast	1	family:spell-instruction(turn-change;target creature gets +X/+0 until end of turn%2C where X is the number of creature cards in your graveyard)	Target creature gets +X/+0 until end of turn, where X is the number of creature cards in your graveyard.

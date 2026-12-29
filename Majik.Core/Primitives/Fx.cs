@@ -534,7 +534,11 @@ public static class Fx
     /// <param name="eventBus">Optional explicit bus. When supplied the
     /// <see cref="DiscardedEvent"/> is published there directly; otherwise the
     /// player's registered bus (via <see cref="EventBusRegistry"/>) is used.</param>
-    public static void DiscardCard(Player player, ICard card, bool wasCost, IEventBus? eventBus = null, bool forCycling = false, ICard? source = null)
+    public static void DiscardCard(Player player, ICard card, bool wasCost, IEventBus? eventBus = null, bool forCycling = false, ICard? source = null) =>
+        DiscardCard(player, card, wasCost, eventBus, forCycling, source, receipt: null);
+
+    internal static void DiscardCard(Player player, ICard card, bool wasCost, IEventBus? eventBus,
+        bool forCycling, ICard? source, List<DiscardReceipt>? receipt)
     {
         if (player is null) throw new ArgumentNullException(nameof(player));
         if (card is null) throw new ArgumentNullException(nameof(card));
@@ -597,25 +601,31 @@ public static class Fx
 
         var discard = new PendingDiscard(player, card, wasCost, bus, forCycling, source);
         // CR 603.2c — a discard made with others is announced with them.
-        if (zones?.JoinDiscards() is { } together) together.Add(discard);
-        else if (Settle(discard) is { } discarded) bus?.Publish(discarded);
+        if (zones?.JoinDiscards() is { } together) together.Add(discard, receipt);
+        else if (Settle(discard, receipt) is { } discarded) bus?.Publish(discarded);
     }
 
     /// <summary>What a discard does once the card has moved, short of announcing it: the event to publish,
     /// or null when nothing was discarded.</summary>
-    internal static DiscardedEvent? Settle(PendingDiscard discard)
+    internal static DiscardedEvent? Settle(PendingDiscard discard, List<DiscardReceipt>? receipt)
     {
-        var (player, card, wasCost, bus, forCycling, source) = discard;
+        var (player, card, wasCost, _, forCycling, source) = discard;
 
         // CR 614.6 — a discard that was replaced by nothing never happened: the card is
         // still in the hand, so nothing was discarded.
         if (card.Zone == ZoneType.Hand) return null;
 
+        // CR 701.9c: a card discarded into an unrevealed hidden zone has no usable characteristics.
+        var knownNonland = receipt is not null && card.Zone != ZoneType.Library
+            && card is not Card { IsExiledFaceDown: true } && !CurrentCharacteristics.HasType(card, CardType.Land);
+
         // CR 702.35a — a card with madness exiled this way triggers.
         if (card is Card { Zone: ZoneType.Exile } madnessCard && MadnessCatalog.CostFor(madnessCard) is { } cost)
             Keywords.Madness.Trigger(player, madnessCard, cost);
 
-        return new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source };
+        var result = new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source };
+        receipt?.Add(new(result, knownNonland));
+        return result;
     }
 
     /// <summary>

@@ -15,7 +15,6 @@ internal sealed class ConstructedActivationComparison : IConstructedLineComparis
     /// Mana and loyalty abilities are counted below and are #6319's.</summary>
     private static readonly Dictionary<string, string> NotComparedYet = new(StringComparer.Ordinal)
     {
-        ["adapt"] = "#6319",
         ["fetch-land"] = "#6319",
         ["zone-ability"] = "#6319",
     };

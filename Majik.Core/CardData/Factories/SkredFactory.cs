@@ -21,9 +21,9 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Instant card shape ({R}, Red) — built via the fluent
-///   <see cref="CardDef"/> DSL, same shape as <see cref="DefileFactory"/>.
+///   <see cref="CardDef"/> DSL, same shape as a Swamp-counted spell.
 /// - 1..1 "target creature" <see cref="TargetRequest"/> (Intent: Removal),
-///   mirrors <see cref="DefileFactory.BuildSpellDefinition"/>'s target shape.
+///   mirrors a counted creature spell's target shape.
 /// - Resolve effect (<see cref="BuildSpellDefinition"/>):
 ///   1. <c>N</c> = number of snow permanents the caster controls — scans the
 ///      controller's battlefield for permanents carrying the
@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   is a no-op via <see cref="Fx.DealDamage"/>'s amount-≤-0 guard.
 ///
 /// ## Notes
-/// - Unlike <see cref="DefileFactory"/> (which counts only the
+/// - Unlike a Swamp-counted spell (which counts only the
 ///   <see cref="CardSubtype.Swamp"/> land subtype), Skred counts the Snow
 ///   <em>supertype</em> across ALL permanent types — this is the key
 ///   difference between the two cards and is reflected in
@@ -82,7 +82,7 @@ public static class SkredFactory
 
     /// <summary>
     /// Build the resolve-time <see cref="SpellDefinition"/>. Mirrors
-    /// <see cref="DefileFactory.BuildSpellDefinition"/>'s shape modulo the
+    /// a counted creature spell's shape modulo the
     /// snow-count read and the damage-only body (no -X/-X pump).
     /// </summary>
     /// <param name="caster">Spell controller — whose snow-permanent count is

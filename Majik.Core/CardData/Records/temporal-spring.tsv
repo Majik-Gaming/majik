@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temporal Spring	hash	9172b26bcffb86ed	
+Temporal Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Sorcery
+Temporal Spring	1	family:spell-instruction(put-into-library;put target permanent on top of its owner's library)	Put target permanent on top of its owner's library.

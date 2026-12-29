@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mold Adder	hash	9992e741cc9a23f9	
+Mold Adder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Fungus Snake 1/1
+Mold Adder	1	family:triggered(watched-event;Whenever an opponent casts a blue or black spell^ you may put a +1/+1 counter on ~.)	Whenever an opponent casts a blue or black spell, you may put a +1/+1 counter on this creature.

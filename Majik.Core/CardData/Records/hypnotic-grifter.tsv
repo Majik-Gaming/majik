@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hypnotic Grifter	hash	cb6cd36481493aa9	
+Hypnotic Grifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Rogue 1/2
+Hypnotic Grifter	1	family:simple-activation(keyword-action;{3}: This creature connives.)	{3}: This creature connives.

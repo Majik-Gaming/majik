@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plant Elemental	hash	983f068c4cfcfd4b	
+Plant Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant Elemental 3/4
+Plant Elemental	1	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice a Forest.)	When this creature enters, sacrifice it unless you sacrifice a Forest.

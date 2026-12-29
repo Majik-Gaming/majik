@@ -1,0 +1,5 @@
+card	line	proved by	text
+Looming Hoverguard	hash	fe0abba5e4444043	
+Looming Hoverguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Drone 3/3
+Looming Hoverguard	1	family:combat-keyword(flying)	Flying
+Looming Hoverguard	2	family:triggered(watched-event;When ~ enters^ put target artifact on top of its owner's library.)	When this creature enters, put target artifact on top of its owner's library.

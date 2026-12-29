@@ -43,8 +43,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Mode 0 — Put a +1/+1 counter on target creature you control</b>
 ///   (CR 122 / CR 613.7b): slot 0 gathers the controller's battlefield
 ///   creatures; the counter-driven +1/+1 resolves in the
-///   <see cref="ContinuousEffectsService"/> counter postlude. Same target-counter
-///   body as <see cref="GenerousVisitorFactory"/>.
+///   <see cref="ContinuousEffectsService"/> counter postlude.
 /// - <b>Mode 1 — This creature fights target creature token</b>
 ///   (CR 701.12 Fight): slot 1 gathers battlefield creature <em>tokens</em>
 ///   (<see cref="Permanent.IsToken"/>, CR 111). Routed through
@@ -270,7 +269,7 @@ public static class HivespineWolverineFactory
     /// Honours the agent-set target (slot 0); falls back to the first legal
     /// controller-creature deterministically (no-agent dispatcher posture). The
     /// counter-driven +1/+1 resolves in the <see cref="ContinuousEffectsService"/>
-    /// postlude (CR 613.7b). Same body as <see cref="GenerousVisitorFactory"/>.
+    /// postlude (CR 613.7b). Same counter-placement service.
     /// </summary>
     private static void ExecuteCounter(Player controller, TriggeredAbility etb)
     {

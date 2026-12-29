@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rushwood Elemental	hash	c2dbfc38d14bf910	
+Rushwood Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{G}{G}{G} Creature — Elemental 4/4
+Rushwood Elemental	1	family:combat-keyword(trample)	Trample
+Rushwood Elemental	2	family:triggered(watched-event;At the beginning of your upkeep^ you may put a +1/+1 counter on ~.)	At the beginning of your upkeep, you may put a +1/+1 counter on this creature.

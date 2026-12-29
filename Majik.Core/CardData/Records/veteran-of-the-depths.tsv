@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veteran of the Depths	hash	6d6763917e166256	
+Veteran of the Depths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Merfolk Soldier 2/2
+Veteran of the Depths	1	family:triggered(watched-event;Whenever ~ becomes tapped^ you may put a +1/+1 counter on it.)	Whenever this creature becomes tapped, you may put a +1/+1 counter on it.

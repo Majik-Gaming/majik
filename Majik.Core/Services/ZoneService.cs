@@ -1,5 +1,7 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.Exceptions;
@@ -109,9 +111,18 @@ public partial class ZoneService
 
     // CR 118.12, 400.7j, 608.2h: the paid instruction may name the resulting object.
     internal static ValueTask<IReadOnlyList<CommittedZoneMove>> SacrificeForPaymentAsync(SacrificePayment payment,
-        ICard card, ObjectRef expected, ResolutionContext ctx) =>
-        (payment.Payer.Game?.Services.Zones ?? ZoneServiceRegistry.Get(payment.Payer) ?? Game.GameBuilder.BuildDetached().Services.Zones)
-            .MoveCardsReportingAsync([SacrificeMove(card, payment.Cause) with { ExpectedObject = expected }], ctx);
+        IReadOnlyList<Card> cards, ImmutableArray<PaidObject> snapshots, ResolutionContext ctx)
+    {
+        var zones = payment.Payer.Game?.Services.Zones ?? ZoneServiceRegistry.Get(payment.Payer)
+            ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        if (cards.Count == 1)
+            return zones.MoveCardsReportingAsync([SacrificeMove(cards[0], payment.Cause) with { ExpectedObject = snapshots[0].Object }], ctx);
+
+        var moves = new ZoneMove[cards.Count];
+        for (var i = 0; i < moves.Length; i++)
+            moves[i] = SacrificeMove(cards[i], payment.Cause) with { ExpectedObject = snapshots[i].Object };
+        return zones.MoveCardsReportingAsync(moves, ctx);
+    }
 
     private static ZoneMove SacrificeMove(ICard card, SacrificeCause cause) =>
         new(card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause };

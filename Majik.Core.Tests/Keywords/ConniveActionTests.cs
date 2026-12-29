@@ -149,10 +149,12 @@ public class ConniveActionTests
     }
 
     [Fact]
-    public void ApplyN_DrawsAllThenDiscardsAll_AgentSeesEveryDrawnCard()
+    public void ApplyN_DrawsAllThenDiscards_AgentSeesEveryDrawnCard()
     {
         var alice = _game.Alice;
         var bear = _game.Place(alice, new Creature("Bear", "1G", 2, 2));
+        var held = new Card("Held Spell", "{1}");
+        _game.Place(alice, held, ZoneType.Hand);
 
         // Connive 2: draws 2 cards (a land + a nonland), THEN discards 2.
         // Per CR 701.50d the draws happen first as a batch, so the agent sees
@@ -162,18 +164,42 @@ public class ConniveActionTests
         var spell = new Card("Spell", "{1}"); spell.SetOwner(alice);
         _game.Place(alice, spell, ZoneType.Library);
 
-        var maxHandSeen = 0;
+        var asked = false;
         var agent = new ScriptedAgent();
-        agent.QueueFromHand(hand => { maxHandSeen = System.Math.Max(maxHandSeen, hand.Count); return hand[0]; });
-        agent.QueueFromHand(hand => { maxHandSeen = System.Math.Max(maxHandSeen, hand.Count); return hand[0]; });
+        agent.QueueFromHand(hand =>
+        {
+            asked = true;
+            hand.Should().BeEquivalentTo(new ICard[] { held, land, spell });
+            alice.Zones.Graveyard.GetCards().Should().BeEmpty("both draws precede the discards (CR 701.50d)");
+            return land;
+        });
+        agent.QueueFromHand(spell);
         AgentRegistry.Set(alice, agent);
 
         ConniveAction.ApplyNAsync(bear, bear.Ref, 2, ResolutionContext.Legacy).Sync();
 
-        maxHandSeen.Should().Be(2,
-            "connive 2 draws both cards BEFORE discarding (CR 701.50d) — the agent's first discard prompt sees a 2-card hand");
-        alice.Zones.Hand.GetCards().Should().BeEmpty("both drawn cards were discarded");
+        asked.Should().BeTrue("the player chooses two of three cards");
+        alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(held);
+        alice.Zones.Graveyard.GetCards().Should().BeEquivalentTo(new ICard[] { land, spell });
         bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
             "exactly one of the two discarded cards was a nonland → one +1/+1 counter");
+    }
+
+    [Fact]
+    public void ApplyN_DiscardsAShortHandWithoutAsking()
+    {
+        var alice = _game.Alice;
+        var bear = _game.Place(alice, new Creature("Bear", "1G", 2, 2));
+        var spell = new Card("Spell", "{1}");
+        _game.Place(alice, spell, ZoneType.Library);
+        var agent = new ScriptedAgent();
+        agent.QueueFromHand(_ => throw new InvalidOperationException("Every card must be discarded."));
+        AgentRegistry.Set(alice, agent);
+
+        ConniveAction.ApplyNAsync(bear, bear.Ref, 2, ResolutionContext.Legacy).Sync();
+
+        alice.Zones.Hand.GetCards().Should().BeEmpty();
+        alice.Zones.Graveyard.GetCards().Should().ContainSingle().Which.Should().BeSameAs(spell);
+        bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
 }

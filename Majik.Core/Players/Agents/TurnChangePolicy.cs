@@ -9,6 +9,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 
@@ -53,7 +54,9 @@ public static class TurnChangePolicy
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
-        var change = TurnChangeRows.Of(frame.Effect)!;
+        var sacrificesSource = frame.Effect is EffectDef.WhereX && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf);
+        if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: source, sacrificesSource: sacrificesSource)
+            is not { } change || Empty(change)) return false;
         var shrinks = Shrinks(change);
         var givenUp = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
         if (!shrinks && givenUp > 0) return false;
@@ -75,15 +78,21 @@ public static class TurnChangePolicy
     /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>, whose whole effect is a
     /// change until end of turn, or tokens for one turn (<see cref="BriefTokenPolicy"/>): it lacks a target it must have,
     /// kills nothing worth it, or its moment has not come. False for any other spell.</summary>
-    public static bool HoldsSpell(SpellDefinition? definition, ICard card, Player self, GameContext game)
+    public static bool HoldsSpell(SpellDefinition? definition, ICard card, Player self, GameContext game) =>
+        HoldsSpell(definition, card, self, game, out _);
+
+    /// <summary>Also reports a counted spell with zero bonus and no other instruction.</summary>
+    public static bool HoldsSpell(SpellDefinition? definition, ICard card, Player self, GameContext game, out bool empty)
     {
+        empty = false;
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0) return false;
         // A card cast from exile may not be there later.
         if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game, effect);
         if (PhaseOutPolicy.Aims(effect) is { } phasing) return PhaseOutPolicy.HoldsSpell(definition, phasing, card, game);
-        if (TurnChangeRows.Of(effect) is not { } change) return false;
+        if (InstructionWorth.ObservedTurnChange(effect, self, spell: card) is not { } change) return false;
+        if (Empty(change)) return empty = true;
         // CR 702.40a, 702.85a: storm and cascade have an effect of their own.
         if (card.Abilities.Any(ability => ability is ITriggeredAbility { Condition.EventType: var type }
             && (type == typeof(SpellCastEvent) || type == typeof(SpellCastOrCopiedEvent)))) return false;
@@ -112,7 +121,8 @@ public static class TurnChangePolicy
     /// such bonus: the caller judges it.</summary>
     internal static bool? HelpsOnEntry(TriggeredAbilityDef frame, Permanent entrant, GameContext game)
     {
-        if (TurnChangeRows.Of(frame.Effect) is not { } change || Shrinks(change) || Weakens(change)) return null;
+        if (InstructionWorth.ObservedTurnChange(frame.Effect, game.Self, source: entrant) is not { } change
+            || Empty(change) || Shrinks(change) || Weakens(change)) return null;
         var spec = change.Who is Affected.Target target && target.Slot < frame.Targets.Count ? frame.Targets[target.Slot] : null;
         var filter = (change.Who is Affected.Each group ? group.Filter : spec?.Filter) as ZoneSelector;
         if (filter is null && change.Who is not Affected.ThisObject) return null;
@@ -148,28 +158,54 @@ public static class TurnChangePolicy
 
     /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
     /// for a creature the bot wants to help or an entrant whose growth it can stop.</summary>
-    public static bool ServesNow(TargetRequest request, object candidate, GameContext game)
+    public static bool ServesNow(TargetRequest request, object candidate, GameContext game) =>
+        ServesNow(request, candidate, game, null);
+
+    internal readonly record struct TargetObservation(TurnChange? Change, bool Sorcery);
+
+    internal static TargetObservation? ObserveTarget(TargetRequest? request, GameContext game)
+    {
+        if (request?.Effect is not EffectDef.WhereX effect || TurnChangeRows.Of(effect) is null) return null;
+        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+        return new(InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card), IsSorcery(cast));
+    }
+
+    internal static bool ServesNow(TargetRequest request, object candidate, GameContext game, TargetObservation? observed)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(game);
         if (candidate is not Permanent permanent) return false;
+        if (observed is { } known) return ServesChange(known.Change, known.Sorcery);
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
-        var effect = request.Effect;
-        // A spell's request carries no effect: its definition does, a mode's for the targets of that mode (CR 700.2c).
-        if (effect is null && cast is not null && game.SpellDefinitions?.Invoke(cast.Card, game.Self)?.AsAnnounced(cast.Additional) is { } spell)
-            effect = spell.Effect is EffectDef.Modal modal
-                ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
-                : spell.Effect;
+        var effect = AimedEffect(request, game, cast);
         // A mode's request doesn't say which of the mode's targets it asks for.
         if (request.ModeIndex is null && (effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true
             || RecentEntryActivationPolicy.HelpsRecentTarget(request, effect)))
             return permanent.Controller == game.Self && CountersServeNow(permanent, game);
-        return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
+        return InstructionWorth.ObservedTurnChange(effect, game.Self, spell: cast?.Card) is { Who: Affected.Target } change
+            && ServesChange(change, IsSorcery(cast));
+
+        bool ServesChange(TurnChange? value, bool sorcery) => value is { Who: Affected.Target } change
+            && !Empty(change)
             && (EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change)
                     // A creature it can kill is worth more than the counter it stops.
                     && KillGain(change, [permanent], game.Self) >= KillGain(change, request.LegalCandidates.OfType<Permanent>(), game.Self)
-                || Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game));
+                || Serves(permanent, change, sorcery, game.Self, game));
     }
+
+    // A spell's request carries no effect: its definition does, a mode's for the targets of that mode (CR 700.2c).
+    private static EffectDef? AimedEffect(TargetRequest request, GameContext game, CastInProgress? cast)
+    {
+        if (request.Effect is { } effect) return effect;
+        if (cast is null || game.SpellDefinitions?.Invoke(cast.Card, game.Self)?.AsAnnounced(cast.Additional) is not { } spell)
+            return null;
+        return spell.Effect is EffectDef.Modal modal
+            ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
+            : spell.Effect;
+    }
+
+    private static bool IsSorcery(CastInProgress? cast) =>
+        cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery);
 
     // Counters that help each of several chosen creatures stay, so every one of the bot's own gains: first those the
     // coming damage counts for, which fight now or are ready to attack.
@@ -275,9 +311,12 @@ public static class TurnChangePolicy
     /// neither a help nor a harm until the creature is known: another player's creature it kills is worth the creature, the
     /// bot's own one it kills costs as much, and one that lives through it is worth less than 1. Null for any other effect.
     /// </summary>
-    public static double? WorthOfATrade(EffectDef? effect, object candidate, Player self)
+    public static double? WorthOfATrade(EffectDef? effect, object candidate, Player self) =>
+        WorthOfATrade(InstructionWorth.ObservedTurnChange(effect, self), candidate, self);
+
+    internal static double? WorthOfATrade(TurnChange? value, object candidate, Player self)
     {
-        if (effect is null || TurnChangeRows.Of(effect) is not { Who: Affected.Target, Power: > 0, Toughness: < 0 } change
+        if (value is not { Who: Affected.Target, Power: > 0, Toughness: < 0 } change
             || candidate is not Permanent creature) return null;
         var own = ReferenceEquals(creature.Controller, self);
         if (!creature.IsEffectivelyCreature() || !Dies(creature, change.Toughness))
@@ -289,8 +328,14 @@ public static class TurnChangePolicy
     /// <summary>Whether <paramref name="effect"/> only takes power and <paramref name="candidate"/> is a creature that would
     /// use it on <paramref name="self"/> in this combat: the target such a change is for.</summary>
     public static bool WeakensAnEnemyInCombat(EffectDef? effect, object candidate, Player self) =>
-        effect is not null && TurnChangeRows.Of(effect) is { } change && Weakens(change)
+        WeakensAnEnemyInCombat(InstructionWorth.ObservedTurnChange(effect, self), candidate, self);
+
+    internal static bool WeakensAnEnemyInCombat(TurnChange? value, object candidate, Player self) =>
+        value is { } change && Weakens(change)
         && candidate is Permanent creature && FightsYou(creature, self);
+
+    private static bool Empty(TurnChange change) =>
+        change is { Amount: not null, Power: 0, Toughness: 0, Keywords.Length: 0 };
 
     private static bool Weakens(TurnChange change) => change is { Power: < 0, Toughness: 0, Keywords.Length: 0 };
 

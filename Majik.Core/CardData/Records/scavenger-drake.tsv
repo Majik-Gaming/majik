@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scavenger Drake	hash	1a76ac5660e1ebc9	
+Scavenger Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Drake 1/1
+Scavenger Drake	1	family:combat-keyword(flying)	Flying
+Scavenger Drake	2	family:triggered(watched-event;Whenever another creature dies^ you may put a +1/+1 counter on ~.)	Whenever another creature dies, you may put a +1/+1 counter on this creature.

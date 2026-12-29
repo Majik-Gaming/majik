@@ -24,6 +24,7 @@ public abstract partial record QuantityDef
         internal override int ForCast(Players.Player you, Cards.Card spell) => Inner.ForCast(you, spell) * Multiplier;
 
         internal override int? Printed => Inner.Printed * Multiplier;
+        internal override int? XMultiplier => Inner is X ? Multiplier : base.XMultiplier;
 
         internal override int? OpponentMultiplier => Inner is Opponents ? Multiplier : null;
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oran-Rief Ooze	hash	7b482718ef3b1eb5	
+Oran-Rief Ooze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Ooze 2/2
+Oran-Rief Ooze	1	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you control)	When this creature enters, put a +1/+1 counter on target creature you control.
+Oran-Rief Ooze	2	family:triggered(watched-event;Whenever ~ attacks^ put a +1/+1 counter on each attacking creature with a +1/+1 counter on it.)	Whenever this creature attacks, put a +1/+1 counter on each attacking creature with a +1/+1 counter on it.

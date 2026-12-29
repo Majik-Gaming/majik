@@ -1,0 +1,5 @@
+card	line	proved by	text
+Endless Wurm	hash	5a40fb56a6d06f0e	
+Endless Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Wurm 9/9
+Endless Wurm	1	family:combat-keyword(trample)	Trample
+Endless Wurm	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you sacrifice an enchantment.)	At the beginning of your upkeep, sacrifice this creature unless you sacrifice an enchantment.

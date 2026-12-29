@@ -49,11 +49,13 @@ public sealed class LibraryTakeGuardTests
     [Fact]
     public void AnInstructionThatDraws_SaysWhatItTakes()
     {
-        var draws = new Regex(@"\bFx\.DrawCardsAsync\(");
+        var draws = new Regex(@"\bFx\.(DrawCards|Connive)Async\(");
         var folder = Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "Definitions");
         var silent = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
             .Where(file => File.ReadAllText(file) is var text && draws.IsMatch(text)
-                && !text.Contains(nameof(EffectDef.CardsTakenFromLibrary), StringComparison.Ordinal))
+                && !text.Contains(nameof(EffectDef.CardsTakenFromLibrary), StringComparison.Ordinal)
+                // A keyword action says it in its own case, which the shared record reads.
+                && !text.Contains("override int CardsDrawn(", StringComparison.Ordinal))
             .Select(Path.GetFileNameWithoutExtension)
             .Where(name => !Unread.Contains(name!));
 

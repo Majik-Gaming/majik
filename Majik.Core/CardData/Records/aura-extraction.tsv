@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aura Extraction	hash	a125a68c8c471f78	
+Aura Extraction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Aura Extraction	1	family:spell-instruction(put-into-library;put target enchantment on top of its owner's library)	Put target enchantment on top of its owner's library.
+Aura Extraction	2	family:cycling({2})	Cycling {2}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sacred Mesa	hash	d934e46ca3a60aee	
+Sacred Mesa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Sacred Mesa	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you sacrifice a Pegasus.)	At the beginning of your upkeep, sacrifice this enchantment unless you sacrifice a Pegasus.
+Sacred Mesa	2	family:simple-activation(creature-token;{1}{W}: Create a 1/1 white Pegasus creature token with flying.)	{1}{W}: Create a 1/1 white Pegasus creature token with flying.

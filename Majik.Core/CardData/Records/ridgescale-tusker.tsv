@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ridgescale Tusker	hash	17404578378f253d	
+Ridgescale Tusker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Pangolin Beast 5/5
+Ridgescale Tusker	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other creature you control.)	When this creature enters, put a +1/+1 counter on each other creature you control.

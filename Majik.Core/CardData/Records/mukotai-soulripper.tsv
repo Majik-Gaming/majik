@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mukotai Soulripper	hash	ae48c7264b12b091	
+Mukotai Soulripper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact — Vehicle 4/3
+Mukotai Soulripper	1	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another artifact or creature. If you do^ put a +1/+1 counter on ~ and it gains menace until end of turn.)	Whenever this Vehicle attacks, you may sacrifice another artifact or creature. If you do, put a +1/+1 counter on this Vehicle and it gains menace until end of turn.
+Mukotai Soulripper	2	family:crew(2)	Crew 2

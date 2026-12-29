@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dark Revenant	hash	8459070ece630e12	
+Dark Revenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Spirit 2/2
+Dark Revenant	1	family:combat-keyword(flying)	Flying
+Dark Revenant	2	family:triggered(watched-event;When ~ dies^ put it on top of its owner's library.)	When this creature dies, put it on top of its owner's library.

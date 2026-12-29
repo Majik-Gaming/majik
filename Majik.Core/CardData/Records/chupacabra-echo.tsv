@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chupacabra Echo	hash	f5204878cbbf0764	
+Chupacabra Echo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Beast Horror Spirit 3/2
+Chupacabra Echo	1	family:triggered(watched-event;Fathomless descent — When ~ enters^ target creature an opponent controls gets -X/-X until end of turn^ where X is the number of permanent cards in your graveyard.)	Fathomless descent — When this creature enters, target creature an opponent controls gets -X/-X until end of turn, where X is the number of permanent cards in your graveyard.
