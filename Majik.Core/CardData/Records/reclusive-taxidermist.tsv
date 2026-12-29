@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reclusive Taxidermist	hash	d2f7081260451838	
+Reclusive Taxidermist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 1/2
+Reclusive Taxidermist	1	family:conditional-self-static(last;+3/+2;;there are four or more creature cards in your graveyard;)	This creature gets +3/+2 as long as there are four or more creature cards in your graveyard.
+Reclusive Taxidermist	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crashing Centaur	hash	66a6b6d7c3804681	
+Crashing Centaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Centaur 3/4
+Crashing Centaur	1	family:pump-activation(self;{G}%2C Discard a card: This creature gains trample until end of turn.)	{G}, Discard a card: This creature gains trample until end of turn.
+Crashing Centaur	2	family:conditional-self-static(first;+2/+2;shroud;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +2/+2 and has shroud.

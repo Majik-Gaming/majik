@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inquisitor's Ox	hash	477e677e9d0a0096	
+Inquisitor's Ox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Ox 2/5
+Inquisitor's Ox	1	family:conditional-self-static(last;+1/+0;vigilance;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +1/+0 and has vigilance as long as there are four or more card types among cards in your graveyard.

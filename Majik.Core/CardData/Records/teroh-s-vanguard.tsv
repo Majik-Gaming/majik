@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teroh's Vanguard	hash	33c91cc266c555d4	
+Teroh's Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Nomad 2/3
+Teroh's Vanguard	1	family:flash(this)	Flash
+Teroh's Vanguard	2	family:conditional-self-static(first;;;there are seven or more cards in your graveyard;When this creature enters%2C creatures you control gain protection from black until end of turn.)	Threshold — As long as there are seven or more cards in your graveyard, this creature has "When this creature enters, creatures you control gain protection from black until end of turn."

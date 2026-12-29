@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nantuko Calmer	hash	98d709b31ba2dd8f	
+Nantuko Calmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Insect Druid 2/3
+Nantuko Calmer	1	family:targeted-removal-activation(destroy;{G}%2C {T}%2C Sacrifice this creature: Destroy target enchantment.)	{G}, {T}, Sacrifice this creature: Destroy target enchantment.
+Nantuko Calmer	2	family:conditional-self-static(last;+1/+1;;there are seven or more cards in your graveyard;)	Threshold — This creature gets +1/+1 as long as there are seven or more cards in your graveyard.

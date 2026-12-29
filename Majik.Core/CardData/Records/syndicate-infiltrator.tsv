@@ -1,0 +1,5 @@
+card	line	proved by	text
+Syndicate Infiltrator	hash	488bb18dc692310d	
+Syndicate Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Creature — Vampire Wizard 3/3
+Syndicate Infiltrator	1	family:combat-keyword(flying)	Flying
+Syndicate Infiltrator	2	family:conditional-self-static(first;+2/+2;;there are five or more mana values among cards in your graveyard;)	As long as there are five or more mana values among cards in your graveyard, this creature gets +2/+2.

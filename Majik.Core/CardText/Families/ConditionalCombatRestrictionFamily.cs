@@ -114,7 +114,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     /// <summary>The condition of a form. "Defending player controls X" and "defending player is Y" are read as "you control
     /// X" and "you're Y", and only where the form takes a defending player.</summary>
     internal static PrintedCondition? ReadCondition(string words, CardEntity? card, bool defendingForm) =>
-        ReadAnyCondition(words, card, defendingForm) is { } read && LiveDefinition.Supports(read.Condition.AsFilter(), inAttackRule: true) ? read : null;
+        ReadAnyCondition(words, card, defendingForm) is { Condition: not ConditionDef.GraveyardCount } read
+        && LiveDefinition.Supports(read.Condition.AsFilter(), inAttackRule: true) ? read : null;
 
     // A condition only the live game reads (the hands, the turn's damage) is no rule's: a static restriction is built on a filter the layer
     // engine's view can ask, so a line that words one this way stays unread.
@@ -214,20 +215,22 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     }
 
     // The filters the conditions make (ConditionDef.AsFilter over the noun family's terms).
-    internal static string? WriteFilter(ObjectFilter filter) => filter switch
+    internal static string? WriteFilter(ObjectFilter filter, DefinitionSourceWriter? writer = null) => filter switch
     {
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => $"ObjectFilter.Is(CardSubtype.{subtype})",
         ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
+        ObjectFilter.GraveyardQuantity count when writer?.Condition(count.Condition) is { } source =>
+            $"new ObjectFilter.GraveyardQuantity({source})",
         ObjectFilter.NotTheSource => "ObjectFilter.Other",
         ObjectFilter.IsAToken => "ObjectFilter.Token",
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
         ObjectFilter.WithKeyword { Keyword: var keyword } => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(keyword)})",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PowerAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
-        ObjectFilter.Not(var inner) => WriteFilter(inner) is { } not ? $"!{not}" : null,
-        ObjectFilter.And(var left, var right) => Join(left, "&", right),
-        ObjectFilter.Or(var left, var right) => Join(left, "|", right),
+        ObjectFilter.Not(var inner) => WriteFilter(inner, writer) is { } not ? $"!{not}" : null,
+        ObjectFilter.And(var left, var right) => Join(left, "&", right, writer),
+        ObjectFilter.Or(var left, var right) => Join(left, "|", right, writer),
         ObjectFilter.YouControlOne { Matching: var one } =>
             WriteFilter(one) is { } a ? $"ObjectFilter.YouControlA({a})" : null,
         ObjectFilter.YouControlSeveral { Count: var count, Matching: var several } =>
@@ -254,8 +257,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         _ => null,
     };
 
-    private static string? Join(ObjectFilter left, string op, ObjectFilter right) =>
-        WriteFilter(left) is { } a && WriteFilter(right) is { } b ? $"({a} {op} {b})" : null;
+    private static string? Join(ObjectFilter left, string op, ObjectFilter right, DefinitionSourceWriter? writer) =>
+        WriteFilter(left, writer) is { } a && WriteFilter(right, writer) is { } b ? $"({a} {op} {b})" : null;
 
     /// <summary>Gives the printed lines of a card built from its text to the permanent, as its own static abilities.</summary>
     internal static void Bind(ICard card, CardEntity entity, ContinuousEffectsService? effects)

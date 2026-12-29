@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soul Swallower	hash	afe76bcab8b18bc9	
+Soul Swallower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Wurm 3/3
+Soul Swallower	1	family:combat-keyword(trample)	Trample
+Soul Swallower	2	family:triggered(watched-event;Delirium — At the beginning of your upkeep^ if there are four or more card types among cards in your graveyard^ put three +1/+1 counters on ~.)	Delirium — At the beginning of your upkeep, if there are four or more card types among cards in your graveyard, put three +1/+1 counters on this creature.

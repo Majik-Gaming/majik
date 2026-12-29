@@ -1,0 +1,4 @@
+card	line	proved by	text
+Backwoods Survivalists	hash	98e99a35ab503837	
+Backwoods Survivalists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Warrior 4/3
+Backwoods Survivalists	1	family:conditional-self-static(last;+1/+1;trample;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +1/+1 and has trample as long as there are four or more card types among cards in your graveyard.

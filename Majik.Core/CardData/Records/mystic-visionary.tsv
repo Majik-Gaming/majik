@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mystic Visionary	hash	96a82a2f307fb8f8	
+Mystic Visionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Nomad Mystic 2/1
+Mystic Visionary	1	family:conditional-self-static(last;;flying;there are seven or more cards in your graveyard;)	Threshold — This creature has flying as long as there are seven or more cards in your graveyard.

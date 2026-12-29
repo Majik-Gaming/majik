@@ -256,6 +256,11 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
 
     internal override CharacteristicSet Reads => Filter.Reads;
 
+    // CR 108.2b, 704.5d: a token may still be in the zone while state-based actions are pending.
+    internal bool IncludesGraveyardCard(EffectScope scope, int index) =>
+        scope.View.Board.Objects[index] is { IsToken: false } card
+        && SourceSelector.Admits(Filter, scope, card);
+
     public override IReadOnlyList<ObjectRef> Select(EffectScope scope)
     {
         List<ObjectRef>? picked = null;
