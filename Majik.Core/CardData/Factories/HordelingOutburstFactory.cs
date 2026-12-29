@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Sorcery shape, mana cost {1}{R}{R}.
 /// - No target requests — the effect resolves entirely on the caster.
 /// - Resolve effect via <see cref="BuildResolveEffect"/>:
-///     calls <see cref="TokenFactory.CreateOnBattlefield"/> three times, each with a
+///     creates all three at once with a
 ///     <see cref="TokenFactory.TokenSpec"/> for a 1/1 red Goblin creature token
 ///     (CR 111 / 111.4).
 /// </summary>
@@ -81,7 +81,7 @@ public static class HordelingOutburstFactory
 
         return new IEffect[]
         {
-            Effect.WithContext(
+            new Effect(
                 $"{CardName}: create three 1/1 red Goblin creature tokens.",
                 rc =>
                 {
@@ -93,11 +93,8 @@ public static class HordelingOutburstFactory
                         // CR 111.4 — printed "1/1 red Goblin creature token".
                         Colors: new[] { ManaColor.Red });
 
-                    // Create three tokens (CR 111 — one token per "create").
-                    for (var i = 0; i < TokenCount; i++)
-                    {
-                        TokenFactory.CreateOnBattlefield(spec, caster, ResolvingGame.Zones(rc, zones));
-                    }
+                    return TokenFactory.CreateOnBattlefieldAsync(spec, rc.YouOf(caster), TokenCount, rc,
+                        fallback: ResolvingGame.Zones(rc, zones));
                 }),
         };
     }

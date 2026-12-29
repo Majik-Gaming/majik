@@ -140,7 +140,7 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
 
                     if (controlledByCaster)
                     {
-                        CreateGoblinTokens(youPlayer, zones);
+                        await CreateGoblinTokensAsync(youPlayer, rc, zones).ConfigureAwait(false);
                     }
                 }),
             });
@@ -151,10 +151,8 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
     /// under <paramref name="caster"/>'s control. The token carries both the
     /// Phyrexian and Goblin creature subtypes (CR 205.3m).
     /// </summary>
-    public static void CreateGoblinTokens(Player caster, ZoneService? zones = null)
+    private static ValueTask CreateGoblinTokensAsync(Player caster, ResolutionContext rc, ZoneService? zones)
     {
-        ArgumentNullException.ThrowIfNull(caster);
-
         var spec = new TokenFactory.TokenSpec(
             Power: TokenPower,
             Toughness: TokenToughness,
@@ -162,9 +160,6 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
             Keywords: null,
             Colors: new[] { ManaColor.Red });
 
-        for (var i = 0; i < TokenCount; i++)
-        {
-            TokenFactory.CreateOnBattlefield(spec, caster, zones);
-        }
+        return TokenFactory.CreateOnBattlefieldAsync(spec, caster, TokenCount, rc, fallback: ResolvingGame.Zones(rc, zones));
     }
 }

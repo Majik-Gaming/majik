@@ -1,0 +1,4 @@
+card	line	proved by	text
+Farmer Cotton	hash	41be1a328d65a821	
+Farmer Cotton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{W} Legendary Creature — Halfling Peasant 1/1
+Farmer Cotton	1	family:triggered(watched-event;When ~ enters^ create X 1/1 white Halfling creature tokens and X Food tokens.)	When this creature enters, create X 1/1 white Halfling creature tokens and X Food tokens.

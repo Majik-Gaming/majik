@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -48,7 +49,8 @@ public static class AmassAction
         CardSubtype subtype,
         int count,
         IDecisions? decisions = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        ResolutionContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (count < 0) count = 0;
@@ -57,7 +59,9 @@ public static class AmassAction
         // "If you don't control an Army creature, create a 0/0 black [subtype]
         // Army creature token."
         if (!ArmiesOf(player).Any())
-            TokenFactory.CreateArmy(player, subtype, services?.Zones ?? ZoneServiceRegistry.Get(player));
+            await TokenFactory.CreateOnBattlefieldAsync(TokenFactory.ArmySpec(subtype), player, 1,
+                context ?? ResolutionContext.For(player, null, null, null, ct),
+                fallback: services?.Zones ?? ZoneServiceRegistry.Get(player)).ConfigureAwait(false);
 
         // "Choose an Army creature you control."
         var armies = ArmiesOf(player).ToList();

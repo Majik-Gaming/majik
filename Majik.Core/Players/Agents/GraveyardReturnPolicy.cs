@@ -70,10 +70,15 @@ public static class GraveyardReturnPolicy
         return score;
     }
 
+    private static readonly EffectDef.ReturnFromGraveyard ReanimationTarget =
+        new(new Affected.Target(0), new ReturnTo.Battlefield());
+
     /// <summary>Find the return that acts on this target, including one beside a targetless instruction.</summary>
     public static EffectDef.ReturnFromGraveyard? ForTarget(TargetRequest request)
     {
         if (request.Effect is EffectDef.ReturnFromGraveyard back) return back;
+        if (request.Effect is EffectDef.ReanimateAndAttach reanimate
+            && request.RequirementIndex == (reanimate.TargetSlot ?? 0)) return ReanimationTarget;
         if (request.Effect is EffectDef.Sequence sequence)
             for (var slot = 0; slot < sequence.Steps.Count; slot++)
                 if (sequence.Steps[slot] is EffectDef.ReturnFromGraveyard { Who: Affected.Target target } step

@@ -151,6 +151,8 @@ public sealed class ResolutionPaymentReachGuardTests
         // May-pay triggers.
         s["Lightning Rift"] = () => AliceCycles(battlefield: ["Lightning Rift"]);
         s["Bloodthirsty Adversary"] = () => AliceCasts("Bloodthirsty Adversary", battlefield: ["Mountain", "Mountain", "Mountain"]);
+        s["Dance of the Dead"] = () => AliceCasts("Dance of the Dead", graveyard: ["Grizzly Bears"], maxTurns: 3,
+            target: t => t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
         s["Eldrazi Obligator"] = () => AliceCasts("Eldrazi Obligator", bob: new Seat(Battlefield: ["Grizzly Bears"]));
         s["Frenzied Goblin"] = () => Play(
             new Seat(Battlefield: ["Frenzied Goblin", .. AliceLands]), new Seat(Battlefield: ["Grizzly Bears"]),

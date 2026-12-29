@@ -86,6 +86,13 @@ public static class MobilizeHelper
         TriggerManager triggers) =>
         SacrificeAtNextEndStep(source, controller, tokens, triggers, ResolutionContext.For(controller, null, null, null));
 
+    internal static void SacrificeAtNextEndStep(ICard source, Player controller, IReadOnlyList<TokenFactory.TokenEntrant> tokens,
+        TriggerManager triggers, ResolutionContext context)
+    {
+        if (tokens.Count > 0)
+            NextEndStep.Sacrifice(context, source, controller, TokenFactory.AboutEntrants(tokens), triggers);
+    }
+
     internal static void SacrificeAtNextEndStep(ICard source, Player controller, IReadOnlyList<Permanent> tokens,
         TriggerManager triggers, ResolutionContext context)
     {

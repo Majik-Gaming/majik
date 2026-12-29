@@ -201,10 +201,9 @@ public static class OriginSpellbombFactory
             Toughness: MyrToughness,
             Subtypes: new[] { CardSubtype.Myr },
             Keywords: null,
-            Colors: Array.Empty<ManaColor>());
+            Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
-        var token = TokenFactory.CreateOnBattlefield(spec, controller, zones);
-        token.AddCardType(CardType.Artifact);
+        TokenFactory.CreateOnBattlefield(spec, controller, zones);
     }
 
     /// <summary>

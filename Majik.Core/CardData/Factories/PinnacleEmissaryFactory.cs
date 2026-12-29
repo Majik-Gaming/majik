@@ -213,15 +213,9 @@ public static class PinnacleEmissaryFactory
             // CR 105 / CR 111.4 — printed "colourless" token. Explicit
             // empty colour list stamps the colourless override on the
             // resulting Card.TokenColorsOverride.
-            Colors: Array.Empty<ManaColor>());
+            Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
         var drone = TokenFactory.CreateOnBattlefield(spec, controller, zoneService);
-
-        // CR 301.1 + CR 302.1 — Artifact creature token. Promote to
-        // Artifact card type so HasType(Artifact) returns true (mirrors
-        // the AddCardType pattern used on Pinnacle Emissary itself and
-        // by Karn Scion of Urza's Construct tokens).
-        drone.AddCardType(CardType.Artifact);
 
         return drone;
     }
