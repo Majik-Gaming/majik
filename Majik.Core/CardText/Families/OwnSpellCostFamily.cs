@@ -31,18 +31,19 @@ public sealed partial class OwnSpellCostFamily : WholeLineFamily, IAbilitySource
         var words = card is null || text.Contains("his spell costs ", StringComparison.Ordinal)
             ? text : Normalised(text, card);
         if (CostModifierFamily.ReadSpellReduction(words) is not null) return null;
-        return Parse(words, card) is null ? null : new(Name, words);
+        // Done records separate citations with commas.
+        return Parse(words, card) is null ? null : new(Name, words.Replace(',', '^'));
     }
 
     protected override string? PrintLine(LineReading reading) =>
-        Frames(reading, null) is null ? null : reading.Parameters;
+        Frames(reading, null) is null ? null : reading.Parameters.Replace('^', ',');
 
     public override Seq<AbilityDef>? Define(LineReading reading) => Frames(reading, null);
 
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => Frames(reading, card);
 
     private static Seq<AbilityDef>? Frames(LineReading reading, CardEntity? card) =>
-        reading is { Family: FamilyName, Self: null, Rest: null } ? Parse(reading.Parameters, card) : null;
+        reading is { Family: FamilyName, Self: null, Rest: null } ? Parse(reading.Parameters.Replace('^', ','), card) : null;
 
     internal static Seq<AbilityDef>? Parse(string line, CardEntity? card = null)
     {

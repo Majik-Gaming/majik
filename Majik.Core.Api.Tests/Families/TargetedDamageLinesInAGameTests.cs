@@ -12,6 +12,7 @@ using Majik.Core.Cards;
 using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
+using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -275,13 +276,20 @@ public sealed class TargetedDamageLinesInAGameTests
         Family.LinesOf(name).Should().ContainSingle();
         row.ManaCost.Should().Be(cost);
         LineText.IsA(row, "Instant").Should().Be(instant);
+        var canTargetPlaneswalker = PrintedLines.Of(row).Any(line =>
+            line.Text.Contains("damage to target creature or planeswalker", StringComparison.Ordinal));
+        var expectedTarget = canTargetPlaneswalker ? TargetSpec.CreatureOrPlaneswalker() : TargetSpec.CreaturePermanent;
 
         foreach (var threeSeats in new[] { false, true })
         {
             using var game = new TestGame(alice: new(Deck: [name]), carol: threeSeats ? new() : null);
             var opponent = threeSeats ? game.Carol : game.Bob;
-            var target = (Permanent)game.Place(opponent, threeSeats ? "Grizzly Bears" : "Wall of Stone");
-            var lethal = amount >= target.GetEffectiveToughness();
+            var creature = (Permanent)game.Place(opponent, threeSeats ? "Grizzly Bears" : "Wall of Stone");
+            var planeswalker = canTargetPlaneswalker ? (Permanent)await game.EnterAsync(opponent, "Karn Liberated") : null;
+            var target = threeSeats && planeswalker is not null ? planeswalker : creature;
+            var hitsPlaneswalker = ReferenceEquals(target, planeswalker);
+            var initialLoyalty = planeswalker?.Counters.Count(CounterType.Loyalty) ?? 0;
+            var lethal = amount >= (hitsPlaneswalker ? initialLoyalty : target.GetEffectiveToughness());
             var bystander = (Permanent)game.Place(game.Alice, "Wall of Stone");
             var targetRef = target.Ref;
             var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
@@ -291,7 +299,7 @@ public sealed class TargetedDamageLinesInAGameTests
             card.Controller.Should().BeSameAs(game.Alice);
             card.Definition.Should().NotBeNull("the deck builds this spell from its generated definition");
             var face = card.Definition!.Faces.Should().ContainSingle().Subject;
-            face.Spell!.Targets.Should().Equal(TargetSpec.CreaturePermanent);
+            face.Spell!.Targets.Should().Equal(expectedTarget);
             face.Spell.Effect.Should().Be(new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount)));
             game.Place(game.Alice, card, ZoneType.Hand);
             game.SetTurn(opponent);
@@ -308,7 +316,7 @@ public sealed class TargetedDamageLinesInAGameTests
                 game.SetTurn(game.Alice);
             }
 
-            (await game.CastAsync(game.Alice, card, target)).Should().BeTrue($"{name} is cast on a creature (CR 115.1a)");
+            (await game.CastAsync(game.Alice, card, target)).Should().BeTrue($"{name} is cast on a legal target (CR 115.1a)");
             var spell = game.Services.Stack.Top.Should().BeOfType<StackSpell>().Subject;
             spell.Program!.Origin.Should().Be(new SpellProgramOrigin(Face: face));
             spell.ChosenX.Should().BeNull();
@@ -325,15 +333,22 @@ public sealed class TargetedDamageLinesInAGameTests
             await game.ResolveAsync();
 
             var request = game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Subject;
-            (request.Description, request.MinTargets, request.MaxTargets).Should().Be(("target creature", 1, 1),
-                "one creature is chosen at casting (CR 601.2c)");
-            request.LegalCandidates.Should().BeEquivalentTo(new object[] { target, bystander });
+            (request.Description, request.MinTargets, request.MaxTargets).Should().Be((expectedTarget.Description, 1, 1),
+                "one permanent of a printed kind is chosen at casting (CR 601.2c)");
+            object[] candidates = planeswalker is null ? [creature, bystander] : [creature, bystander, planeswalker];
+            request.LegalCandidates.Should().BeEquivalentTo(candidates);
             var hit = hits.Should().ContainSingle().Subject;
             (hit.SourceCard, hit.TargetCard, hit.Amount, hit.DamageType).Should().Be((card, target, amount, DamageType.Spell));
             history.DamageCount.Should().Be(previous + 1);
             history.WasDealtDamageBy(targetRef, source, combat: false).Should().BeTrue();
             target.Zone.Should().Be(lethal ? ZoneType.Graveyard : ZoneType.Battlefield);
-            if (!lethal) target.MarkedDamage.Should().Be(amount);
+            if (hitsPlaneswalker)
+            {
+                creature.MarkedDamage.Should().Be(0);
+                if (!lethal) target.Counters.Count(CounterType.Loyalty).Should()
+                    .Be(initialLoyalty - amount, "damage removes that much loyalty (CR 120.3c)");
+            }
+            else if (!lethal) target.MarkedDamage.Should().Be(amount);
             bystander.MarkedDamage.Should().Be(0);
             game.Players.Should().OnlyContain(seat => seat.LifeTotal == 20);
             cycles.Should().BeEmpty();

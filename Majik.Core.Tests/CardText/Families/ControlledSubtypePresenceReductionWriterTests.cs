@@ -41,6 +41,20 @@ public sealed class ControlledSubtypePresenceReductionWriterTests
     }
 
     [Theory]
+    [InlineData("During your turn, this spell costs {2}{U}{U} less to cast.")]
+    [InlineData("This spell costs {X} less to cast, where X is your devotion to white.")]
+    public void CommasInThePrintedLineSurviveARecordCitation(string line)
+    {
+        var card = Host(line);
+        var reading = Assert.IsType<LineReading>(Family.Read(card, line));
+        var citation = Family.Cite(reading);
+        Assert.DoesNotContain(',', citation);
+        Assert.Equal(reading, Family.Uncite(citation, card));
+        Assert.Equal(line, Family.TryRender(reading));
+        Assert.NotNull(Family.Define(reading));
+    }
+
+    [Theory]
     [InlineData("This spell costs {2} less to cast for each Dragon you control.")]
     [InlineData("This spell costs {X} less to cast if you control a Dragon.")]
     [InlineData("This spell costs {02} less to cast if you control a Dragon.")]

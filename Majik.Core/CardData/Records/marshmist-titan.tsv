@@ -1,4 +1,4 @@
 card	line	proved by	text
 Marshmist Titan	hash	d99ea7a77b5f0ca4	
 Marshmist Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Giant 4/5
-Marshmist Titan	1	family:own-spell-cost(This spell costs {X} less to cast, where X is your devotion to black.)	This spell costs {X} less to cast, where X is your devotion to black.
+Marshmist Titan	1	family:own-spell-cost(This spell costs {X} less to cast^ where X is your devotion to black.)	This spell costs {X} less to cast, where X is your devotion to black.
