@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EssenceScatter", "name": "Essence Scatter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target creature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

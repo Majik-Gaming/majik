@@ -18,9 +18,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Type line: Snow Land (no land subtypes — unlike the Sulfurous Mire snow
 /// dual, which is a Swamp Mountain).
 ///
-/// Fileless JSON card (#1713): dispatch is source-generated from
-/// <c>Majik.Core/CardData/Cards/tresserhorn-sinks.json</c>; there is no
-/// hand-written wrapper factory. Created in tests via the production
+/// The packed definition is built through the production
 /// <see cref="NamedCardFactory.Create(string, Player)"/> path.
 ///
 /// Covers the card's UNIQUE behaviour:
@@ -29,9 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Two mana abilities producing {B} and {R} respectively (CR 605.1 — mana
 ///   abilities don't use the stack).
 ///
-/// "This land enters tapped" (CR 614.1c) is applied on the production load
-/// path by <see cref="EntersTappedBinder"/> from the oracle text, not by the
-/// fileless JSON dispatch (same posture as the Sulfurous Mire snow dual).
+/// The definition supplies the enters-tapped replacement (CR 614.1d).
 /// </summary>
 [Trait("Color", "C")]
 public class TresserhornSinksFactoryTests

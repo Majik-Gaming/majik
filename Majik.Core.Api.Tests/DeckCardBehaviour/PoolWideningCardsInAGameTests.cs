@@ -358,11 +358,25 @@ public sealed class PoolWideningCardsInAGameTests
         await g.ResolveAsync();
         bears.Zone.Should().Be(ZoneType.Graveyard, "one mana is not {2}");
 
+        var cycled = g.Record<CardCycledEvent>();
         g.AddMana(g.Alice, "2");
         (await g.ActivateAsync(g.Alice, NonMana(spare))).Should().BeTrue();
         spare.Zone.Should().Be(ZoneType.Graveyard);
         await g.ResolveAsync();
         g.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Forest");
+        cycled.Should().ContainSingle().Which.Should().Match<CardCycledEvent>(
+            e => ReferenceEquals(e.Card, spare) && e.Player == g.Alice);
+    }
+
+    [Fact]
+    public async Task MiscalculationCannotCycleFromTheLibrary()
+    {
+        using var game = new TestGame();
+        var card = game.Place(game.Alice, "Miscalculation", ZoneType.Library);
+        game.AddMana(game.Alice, "2");
+
+        (await game.ActivateAsync(game.Alice, NonMana(card))).Should().BeFalse("cycling activates only from hand (CR 702.29a)");
+        card.Zone.Should().Be(ZoneType.Library);
     }
 
     [Theory]

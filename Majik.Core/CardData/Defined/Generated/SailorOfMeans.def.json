@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SailorOfMeans", "name": "Sailor of Means",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+    }]
+  }]}
+}

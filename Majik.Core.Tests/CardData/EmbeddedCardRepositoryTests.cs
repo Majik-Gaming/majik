@@ -201,7 +201,7 @@ public class EmbeddedCardRepositoryTests
         // rather than trusted from the gz.
         var repo = new EmbeddedCardRepository();
         repo.HasRules("Dovin's Veto").Should().BeTrue(
-            "DovinsVetoFactory carries [CardName(\"Dovin's Veto\")]");
+            "Dovin's Veto is registered by its packed definition");
         repo.HasRules("Forest").Should().BeTrue(
             "basic lands have inline fallbacks in NamedCardFactory");
     }

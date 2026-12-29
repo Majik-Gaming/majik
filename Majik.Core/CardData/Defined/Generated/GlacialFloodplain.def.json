@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GlacialFloodplain", "name": "Glacial Floodplain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Island"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

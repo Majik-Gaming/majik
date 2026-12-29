@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory"/> — same posture as the other
 ///   data-backed factories.
 /// - <b>Mode 0 — "Counter target spell." (CR 701.5)</b>: the vanilla hard
-///   counter, mirroring <see cref="CancelFactory.BuildSpellDefinition"/>. Any
+///   counter, mirroring Cancel. Any
 ///   spell on the stack is a legal target (no type filter, no "unless pays"
 ///   rider). On resolution the target spell is removed from the stack via
 ///   <see cref="OracleSpellBinder.RemoveFromStack"/> and moved to its owner's
@@ -174,7 +174,7 @@ public static class TwistRealityFactory
     /// <summary>
     /// Mode 0 — "Counter target spell." (CR 701.5). Vanilla hard counter:
     /// remove the target spell from the stack and move it to its owner's
-    /// graveyard. Mirrors <see cref="CancelFactory"/>.
+    /// graveyard. Mirrors Cancel.
     /// </summary>
     private static IEffect BuildCounterEffect(
         ChosenSpellParams p,

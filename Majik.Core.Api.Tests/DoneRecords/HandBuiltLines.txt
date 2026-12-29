@@ -94,7 +94,6 @@ Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
 Grist, the Hunger Tide: line 3
 Grist, the Hunger Tide: line 4
-Grumgully, the Generous: line 1
 Harbinger of the Seas: line 1
 Heartfire Hero: line 1
 Heartfire Hero: line 2
@@ -106,8 +105,6 @@ Hope of Ghirapur: line 2
 Hostile Investigator: line 1
 Hostile Investigator: line 2
 Hulking Raptor: line 2
-Imperious Perfect: line 1
-Imperious Perfect: line 2
 Innkeeper's Talent: line 1
 Innkeeper's Talent: line 2
 Innkeeper's Talent: line 3
@@ -158,14 +155,12 @@ Mounted Archers: line 2
 Mystical Tutor: line 1
 Nature's Claim: line 1
 Nettlecyst: line 2
-Of One Mind: line 1
 Orcish Bowmasters: line 2
 Outcaster Greenblade: line 1
 Outcaster Greenblade: line 2
 Overabundance: line 1
 Pacifism: line 2
 Path to Exile: line 1
-Pearl of Wisdom: line 1
 Pernicious Deed: line 1
 Phyrexian Altar: line 1
 Phyrexian Tower: line 2
@@ -207,8 +202,6 @@ Smash to Smithereens: line 1
 Snakeskin Veil: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
-Spineseeker Centipede: line 1
-Spineseeker Centipede: line 2
 Spirit Mantle: line 2
 Splinter Twin: line 2
 Spreading Seas: line 3
@@ -254,7 +247,6 @@ Wall of Frost: line 2
 Warping Wail: line 1
 Whiptongue Hydra: line 2
 Whir of Invention: line 2
-Wildfire Wickerfolk: line 2
 Worldly Tutor: line 1
 Yawgmoth, Thran Physician: line 2
 Yawgmoth, Thran Physician: line 3

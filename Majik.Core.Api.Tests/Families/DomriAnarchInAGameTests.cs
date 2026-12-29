@@ -6,6 +6,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -369,8 +370,9 @@ public sealed class DomriAnarchInAGameTests
         using (game.Game.EnterScope())
         {
             TargetPoolDefaults.IsCounterable(Top(game)).Should().BeFalse();
-            var counterspell = Majik.Core.CardData.Factories.CounterspellFactory
-                .BuildSpellDefinition(o => o, game.Services.Stack);
+            var card = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
+            var resolve = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, game.Services)!;
+            var counterspell = resolve(card, game.Bob, game.Services.Stack)!;
             TargetPoolDefaults.HasOpposingStackTarget(counterspell, game.Context(game.Bob)).Should().BeFalse();
         }
     }

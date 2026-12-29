@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -16,7 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// ones of the kind may be chosen, and the chosen one is countered and no other (CR 115.1a, 701.6a).</summary>
 internal sealed partial class CounterSpellGame : BoardSpellGame
 {
-    // One card of each kind. Those of the first list are cast only onto an empty stack, so a game has one of them.
+    // One card of each kind. Those of the first list need sorcery timing: Arrange gives each of them flash (CR 702.8a).
     private static readonly (string Name, string Mana)[] SorcerySpeed =
         [("Grizzly Bears", "1G"), ("Mind Stone", "2"), ("Glorious Anthem", "1WW"), ("Chaplain's Blessing", "W"), ("Craw Wurm", "4GG")];
 
@@ -38,10 +39,12 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         if (CounterAbilityGame.NamesAbilities(noun)) return CounterAbilityGame.Arrange(game, casters[0], foe, noun);
         var first = SorcerySpeed.FirstOrDefault(card => Is(card.Name, noun), SorcerySpeed[0]);
         game.SetTurn(foe);
+        // Every kind is on the stack together, so that a spell the words don't name is there to be left out.
         var spells = new List<Spell>();
-        foreach (var (name, mana) in Instants.Prepend(first))
+        foreach (var (name, mana) in SorcerySpeed.Except([first]).Prepend(first).Concat(Instants))
         {
             var card = game.Place(foe, name, ZoneType.Hand);
+            if (!Instants.Contains((name, mana))) card.AddAbility(new KeywordAbility("Flash", card, foe));
             object[] targets = name is "Shock" or "Lightning Helix" ? [casters[0]] : [];
             spells.Add(CannotBeCounteredGames.Cast(game, foe, card, mana, targets).GetAwaiter().GetResult());
         }

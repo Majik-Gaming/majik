@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (unlike Force-of-Will's not-your-turn gate — CR 118.9 applies, but
 ///   Flare of Denial has no printed timing clause).
 /// - Resolve: counter target spell (any spell, CR 701.5 — same logic as
-///   <see cref="CounterspellFactory"/>).
+///   Counterspell).
 ///
 /// Bot probe: <see cref="FlareOfDenialAltCostProbe"/> surfaces sacrifice
 /// candidates for the heuristic bot agent; it must be registered in
@@ -57,7 +57,7 @@ public static class FlareOfDenialFactory
 
     /// <summary>
     /// Build the "counter target spell" SpellDefinition for Flare of Denial.
-    /// Identical in effect to <see cref="CounterspellFactory.BuildSpellDefinition"/>
+    /// Identical in effect to Counterspell
     /// — any spell is a legal target; no filter at resolution time.
     /// </summary>
     /// <param name="targetResolver">Target resolver from the caller's
