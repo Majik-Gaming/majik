@@ -474,11 +474,8 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     {
         internal static GroupCount? For(Selector affects, Layer layer)
         {
-            if (layer < Layer.Abilities || affects is not ZoneSelector
-                {
-                    Zone: ZoneType.Battlefield,
-                    Filter: ObjectFilter.And(ObjectFilter.SourceMatches(var condition), var recipients),
-                }) return null;
+            if (layer < Layer.Abilities || affects is not ZoneSelector { Zone: ZoneType.Battlefield } group
+                || group.Filter is not ObjectFilter.And(ObjectFilter.SourceMatches(var condition), var recipients)) return null;
             var (noun, minimum) = condition switch
             {
                 ObjectFilter.YouControlOne(var matching) => (matching, 1),

@@ -13,6 +13,7 @@ Caterwauling Boggart
 Crowned Ceratok
 Cryptothrall
 Crystalline Sliver
+Divine Sacrament
 Duskshell Crawler
 Exava, Rakdos Blood Witch
 Ferocity of the Wilds
@@ -28,6 +29,7 @@ Greater Auramancy
 Hagra Constrictor
 Hanna's Custody
 Heart Sliver
+Hellspur Posse Boss
 Hero of the Dunes
 Horned Sliver
 Howlpack Resurgence

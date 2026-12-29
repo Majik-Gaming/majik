@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -9,6 +10,8 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.TestSupport;
 using Xunit;
 
@@ -44,6 +47,9 @@ public sealed class StaticGroupClausesInAGameTests
 
         ScenarioKit.Leave(game, first);
         (second.GetEffectivePower(), second.GetEffectiveToughness()).Should().Be((2, 2));
+        game.MoveOntoBattlefield(game.Alice, first);
+        first.Ref.Should().NotBe(identity);
+        (second.GetEffectivePower(), second.GetEffectiveToughness()).Should().Be((3, 3));
     }
 
     [Theory]
@@ -59,7 +65,7 @@ public sealed class StaticGroupClausesInAGameTests
         creature.GetEffectivePower().Should().Be(4);
         creature.HasEffectiveKeyword("Haste").Should().BeTrue();
 
-        var second = (Permanent)game.Place(game.Bob, "Lovisa Coldeyes");
+        var second = TokenFactory.CreateCopies(first, game.Bob, 1, game.Services.Zones).Single();
         creature.GetEffectivePower().Should().Be(6);
         game.Services.Effects.Register(AbilityEffects.LoseAll(first));
         creature.GetEffectivePower().Should().Be(4);
@@ -192,6 +198,7 @@ public sealed class StaticGroupClausesInAGameTests
     [InlineData("Other outlaws you control have vigilance and haste.")]
     [InlineData("Creatures you control that are Zombies and/or tokens get +1/+1 and have flying.")]
     [InlineData("During turns other than yours, creatures you control get -0/-2.")]
+    [InlineData("Threshold — White creatures get an additional +1/+1 as long as there are seven or more cards in your graveyard.")]
     [InlineData("Test Ability — Creatures with flying your opponents control get -1/-0.")]
     public void AGroupClausePrintsBackAndRejectsARider(string text)
     {
@@ -232,6 +239,39 @@ public sealed class StaticGroupClausesInAGameTests
         after.Damage(opponent).Should().Be(2);
         ally.GetEffectivePower().Should().Be(3);
         opponent.GetEffectivePower().Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheBossLetsItsNewMercenariesTapOnlyAtSorcerySpeed(int seats)
+    {
+        using var game = Open(seats);
+        game.SetTurn(game.Alice);
+        var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var boss = (Permanent)game.Enter(game.Alice, "Hellspur Posse Boss");
+        await game.ResolveAsync();
+
+        boss.HasEffectiveKeyword("Haste").Should().BeFalse();
+        target.HasEffectiveKeyword("Haste").Should().BeFalse();
+        var mercenaries = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.Name == "Mercenary Token").ToArray();
+        mercenaries.Should().HaveCount(2).And.OnlyContain(token => token.HasEffectiveKeyword("Haste"));
+        var ability = mercenaries[0].Abilities.OfType<ActivatedAbility>().Single();
+
+        game.SetTurn(game.Alice, StepStateType.BeginningOfCombat);
+        Offered().Should().BeFalse();
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+        Offered().Should().BeTrue();
+        (await game.ActivateAsync(game.Alice, ability, target)).Should().BeTrue();
+        mercenaries[0].IsTapped.Should().BeTrue();
+        ScenarioKit.Leave(game, boss);
+        mercenaries[1].HasEffectiveKeyword("Haste").Should().BeFalse();
+        await game.ResolveAsync();
+        (target.GetEffectivePower(), target.GetEffectiveToughness()).Should().Be((3, 2));
+
+        bool Offered() => PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects)
+            .ActivatableAbilities.Any(item => item.AbilityId == ability.Id);
     }
 
     private static TestGame Open(int seats)

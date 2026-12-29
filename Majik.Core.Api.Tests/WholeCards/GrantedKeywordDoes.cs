@@ -46,7 +46,7 @@ internal static class GrantedKeywordDoes
         {
             var source = table.Arrive(card);
             foreach (var guard in world.Conditions)
-                StaticGroupConditionGame.Satisfy(game, source, guard);
+                if (!StaticGroupConditionGame.Holds(game, source, guard)) StaticGroupConditionGame.Satisfy(game, source, guard);
         }
         holder!.ClearSummoningSickness();
         await Does(game, holder, keyword, card, world.ReadsEntryHistory);

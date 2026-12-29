@@ -10,7 +10,7 @@ namespace Majik.Core.CardText.Families;
 internal static partial class StaticClause
 {
     private static readonly Regex GroupBonusShape = new(
-        @"^(?<subject>.+?) (?<also>also )?(?:gets? (?<power>[+-][0-9]+)/(?<toughness>[+-][0-9]+)(?: and ha(?:ve|s) (?<gets>[a-z ,]+))?|ha(?:ve|s) (?<has>[a-z ,]+))\.$",
+        @"^(?<subject>.+?) (?<also>also )?(?:gets? (?<additional>an additional )?(?<power>[+-][0-9]+)/(?<toughness>[+-][0-9]+)(?: and ha(?:ve|s) (?<gets>[a-z ,]+))?|ha(?:ve|s) (?<has>[a-z ,]+))\.$",
         RegexOptions.CultureInvariant);
 
     internal static Match MatchGroupBonus(string text) => GroupBonusShape.Match(text);
@@ -69,7 +69,8 @@ internal static partial class StaticClause
         if (guard is { } when && (condition = ReadGroupCondition(when.Words)) is null) return null;
 
         var also = match.Groups["also"].Value;
-        var written = $"{subject} {also}{PrintBonus(size?.ToString(), keywords, plural: !each)}";
+        var bonus = PrintBonus(size?.ToString(), keywords, plural: !each, additional: match.Groups["additional"].Success);
+        var written = $"{subject} {also}{bonus}";
         if (written + "." != body) return null;
         var printed = WithLabel(guard is { } read ? read.Print(written, ".") : written + ".", label);
         return new((ZoneSelector)Selector.Permanents(filter), condition, size, keywords, printed);

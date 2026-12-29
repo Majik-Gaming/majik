@@ -494,6 +494,7 @@ Mind's Eye	1	an opponent	ThreeSeatMayPayTests.MindsEye_AsksForEachCardEitherOppo
 Mindcrank	1	an opponent	ThreeSeatAnOpponentTests.Mindcrank_MillsWhicheverOpponentLostLife	Whenever an opponent loses life, that player mills that many cards.
 Mindscour Dragon	2	an opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever this creature deals combat damage to an opponent, target player mills four cards.
 Mindslicer	1	each player	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each player discards their hand.
+Mindwhisker	2	an opponent	ThreeSeatAnOpponentControlsTests.MindwhiskerWeakensBothOpponentsAtItsControllersThreshold	Threshold — As long as there are seven or more cards in your graveyard, creatures your opponents control get -1/-0.
 Mindwrack Harpy	2	each player	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	At the beginning of combat on your turn, each player mills three cards.
 Mnemonic Nexus	1	each player	ThreeSeatShuffleRedrawTests.EachPlayerShufflesAndDrawsAsPrinted	Each player shuffles their graveyard into their library.
 Mogg Jailer	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly	This creature can't attack if defending player controls an untapped creature with power 2 or less.
@@ -533,6 +534,7 @@ Obstinate Baloth	2	an opponent	-	If a spell or ability an opponent controls caus
 Obyra, Dreaming Duelist	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another Faerie you control enters, each opponent loses 1 life.
 Oko, Thief of Crowns	3	an opponent	ThreeSeatAnOpponentTests.Oko_ExchangesWithACreatureOfEitherOpponent	−5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less.
 Omnath, Locus of Creation	2	each opponent	ThreeSeatEachOpponentTests.Omnath_ThirdLandfall_DealsFourToEachOpponent	Landfall — Whenever a land you control enters, you gain 4 life if this is the first time this ability has resolved this turn. If it's the second time, add {R}{G}{W}{U}. If it's the third time, Omnath deals 4 damage to each opponent and each planeswalker you don't control.
+One-Eyed Scarecrow	2	an opponent	ThreeSeatAnOpponentControlsTests.AStaticPenaltyReachesBothOpponentsFliers	Creatures with flying your opponents control get -1/-0.
 Opportunistic Dragon	2	an opponent	OpportunisticDragonThreeSeatTests.EitherOpponentsArtifactMayBeTaken_AndYourOwnMayNot	When this creature enters, choose target Human or artifact an opponent controls. For as long as this creature remains on the battlefield, gain control of that permanent, it loses all abilities, and it can't attack or block.
 Orc Sureshot	1	an opponent	ThreeSeatAnOpponentControlsTests.OrcSureshot_AnotherCreatureEntering_TargetsACreatureOfEitherOpponent	Whenever another creature you control enters, target creature an opponent controls gets -1/-1 until end of turn.
 Orcish Bowmasters	2	an opponent	ThreeSeatAnOpponentTests.OrcishBowmasters_ShootsWhenEitherOpponentDraws	When this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.
@@ -675,6 +677,7 @@ Slipstream Eel	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheT
 Slithery Stalker	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, exile target green or white creature an opponent controls.
 Smallpox	1	each player	ThreeSeatEachPlayerTests.Smallpox_EachPlayerLosesOneDiscardsAndSacrificesACreatureAndALand	Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.
 Smelt-Ward Minotaur	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerCanDenyEitherOpponentsBlocker	Whenever you cast an instant or sorcery spell, target creature an opponent controls can't block this turn.
+Smog Elemental	2	an opponent	ThreeSeatAnOpponentControlsTests.AStaticPenaltyReachesBothOpponentsFliers	Creatures with flying your opponents control get -1/-1.
 Sneering Shadewriter	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Soaring Show-Off	2	each player	EachPlayerDrawsThreeSeatTests.SoaringShowOffsEntryDrawsForAllThree	When this creature enters, each player draws a card.
 Soaring Thought-Thief	3	an opponent	-	As long as an opponent has eight or more cards in their graveyard, Rogues you control get +1/+0.

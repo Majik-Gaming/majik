@@ -1,7 +1,9 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -14,6 +16,21 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class StaticGroupBotGameTests
 {
+    [Fact]
+    public void MarrowGnawerValuesOnlyTheRatsRemainingAfterPayment()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var source = (Permanent)game.Place(game.Alice, "Marrow-Gnawer");
+        var ability = source.Abilities.OfType<ActivatedAbility>().Single();
+        var cost = ability.Costs.OfType<ISacrificeChoiceCost>().Single();
+        game.Place(game.Carol, "Typhoid Rats");
+        SacrificeGain.OfAbility(ability, cost, game.Alice, game.Players, [source]).Should().Be(0);
+
+        var rat = (Permanent)game.Place(game.Alice, "Typhoid Rats");
+        game.Place(game.Alice, "Typhoid Rats");
+        SacrificeGain.OfAbility(ability, cost, game.Alice, game.Players, [rat]).Should().Be(4);
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(2, true)]

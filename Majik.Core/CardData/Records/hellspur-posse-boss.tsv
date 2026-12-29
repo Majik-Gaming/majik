@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hellspur Posse Boss	hash	39ed2f389c793a24	
+Hellspur Posse Boss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Lizard Rogue 2/4
+Hellspur Posse Boss	1	family:static-bonus(group-clause Other outlaws you control have haste.)	Other outlaws you control have haste.
+Hellspur Posse Boss	2	family:triggered(watched-event;When ~ enters^ create two 1/1 red Mercenary creature tokens with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.")	When this creature enters, create two 1/1 red Mercenary creature tokens with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."

@@ -154,6 +154,9 @@ public static class SacrificeGain
                 && Recipients(put.Who, source, self, fodder) is { } recipients)
                 return CreatureSacrificeActivationPolicy.CounterBonus * put.Count * recipients;
 
+            if (SacrificeTokenGain.Counted(definition.Effect, ability, self, payment.InOrder, payment.Each) is { } tokens)
+                return tokens;
+
             if (DoubleCountersPolicy.SacrificeTarget(definition) is { } doubling)
             {
                 if (self.Game?.Services.Stack is not { } stack) return 0;

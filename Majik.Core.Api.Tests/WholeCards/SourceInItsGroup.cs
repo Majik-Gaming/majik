@@ -59,8 +59,23 @@ internal static class SourceInItsGroup
             StaticBonusProof.Stats(source).Should().Be((printedPower + power, printedToughness + toughness), $"{name} and its own bonus");
         foreach (var keyword in given)
             source.HasEffectiveKeyword(keyword).Should().BeTrue($"{name} is in the group it gives {keyword}");
-        foreach (var keyword in named.Except(given, StringComparer.OrdinalIgnoreCase).Where(k => !Prints(row, k)))
+        var selfGrants = SelfGrants(game, source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var keyword in named.Except(given, StringComparer.OrdinalIgnoreCase).Where(k => !Prints(row, k) && !selfGrants.Contains(k)))
             source.HasEffectiveKeyword(keyword).Should().BeFalse($"{name} is not in the group it gives {keyword}");
+    }
+
+    // A different printed static ability can give this keyword to the source independently.
+    private static IEnumerable<string> SelfGrants(TestGame game, Permanent source)
+    {
+        if (NamedCardFactory.DefinitionOf(source.Name)?.Faces is not [var face]) yield break;
+        foreach (var ability in face.Abilities.OfType<AbilityDef.Static>())
+        {
+            if (ability.Effect.Affects is not SourceSelector { Filter: var condition }
+                || !StaticGroupConditionGame.Holds(game, source, condition)) continue;
+            foreach (var part in ability.Effect.Parts)
+                if (part is LayerPart.Abilities { Change: AbilityChange.AddAbilities added })
+                    foreach (var keyword in added.Added.OfType<AbilityDef.Keyword>()) yield return keyword.Name;
+        }
     }
 
     private static bool SubjectSaysOther(string line)
