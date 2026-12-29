@@ -99,7 +99,8 @@ public static class SacrificeChoice
 
     internal static async Task<IReadOnlyList<Permanent>> ChooseFromOrderedCostAsync(
         Majik.Core.Decisions.IDecisions decisions, Majik.Core.Game.GameContext ctx, Player payer,
-        IReadOnlyList<Permanent> ordered, int count, string description, CancellationToken ct, bool mayFinish)
+        IReadOnlyList<Permanent> ordered, int count, string description, CancellationToken ct, bool mayFinish,
+        bool forTotalPower = false)
     {
         if (!mayFinish && ordered.Count <= count) return ordered;
         var chosen = await decisions.Ask(Majik.Core.Decisions.DeclarativeChoice.Of(payer, ctx, new ChoiceRequest(
@@ -110,7 +111,7 @@ public static class SacrificeChoice
             Candidates: ordered.Cast<object>().ToList(),
             Intent: BotIntent.Sacrifice,
             Optional: mayFinish)
-        { Cancellable = true }), ct).ConfigureAwait(false);
+        { Cancellable = true, SacrificeForTotalPower = forTotalPower }), ct).ConfigureAwait(false);
         return chosen.Cast<Permanent>().ToList();
     }
 

@@ -280,6 +280,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             if (line.Contains("with prowess", StringComparison.Ordinal))
                 yield return With(line.Replace("with prowess", "with flying", StringComparison.Ordinal));
         }
+        foreach (var price in SacrificePriceFixture.Mutations(line)) yield return With(price);
         var mutated = OrdinalCastGame.ChangeOrdinal(line);
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");

@@ -75,6 +75,25 @@ public static class SacrificeTradePolicy
             .Select(x => x.Permanent)
             .ToList();
 
+    // Compare the same prefix the picker offers first. Paying with the threatened permanent cannot keep it.
+    internal static bool KeepsPermanent(Player payer, Permanent kept, Costs.SacrificeFilteredCost price)
+    {
+        if (SacrificeSituation.IsDoomed(kept)) return false;
+        var left = price.SacrificeCount;
+        long power = price.Selection.MinimumPower ?? 0;
+        long cost = 0;
+        foreach (var candidate in price.EligiblePermanents(payer))
+        {
+            var strength = power > 0 ? candidate.GetEffectivePower() : 0;
+            if (power > 0 && strength <= 0) continue;
+            if (ReferenceEquals(candidate, kept)) return false;
+            cost += CostOfGivingUp(candidate);
+            if (--left <= 0 && (power -= strength) <= 0)
+                return cost < CostOfGivingUp(kept);
+        }
+        return false;
+    }
+
     /// <summary>What giving up <paramref name="permanent"/> costs now: nothing when it is leaving anyway
     /// (<see cref="SacrificeSituation.IsDoomed"/>); a counter gained for one that returns; else its
     /// <see cref="GiveUpValue"/> plus what it is still doing in combat.</summary>
@@ -199,6 +218,11 @@ public static class SacrificeTradePolicy
             && request.Intent.HasAny(BotIntent.Sacrifice)
             && candidates.Count > 0 && candidates.All(c => c is Permanent))
         {
+            if (request.SacrificeForTotalPower)
+            {
+                answer = request.Optional ? [] : candidates.Where(card => ((Permanent)card).GetEffectivePower() > 0).Take(1).ToArray();
+                return true;
+            }
             // The shared choice (SacrificeChoice) lists the candidates least
             // valuable first with the ability's source last, so the first ones
             // are given up.

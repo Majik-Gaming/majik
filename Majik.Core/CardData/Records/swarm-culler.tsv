@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swarm Culler	hash	dc43ecc18e5cca29	
+Swarm Culler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Insect Warrior 2/4
+Swarm Culler	1	family:combat-keyword(flying)	Flying
+Swarm Culler	2	family:triggered(watched-event;Whenever ~ becomes tapped^ you may sacrifice another creature or artifact. If you do^ draw a card.)	Whenever this creature becomes tapped, you may sacrifice another creature or artifact. If you do, draw a card.

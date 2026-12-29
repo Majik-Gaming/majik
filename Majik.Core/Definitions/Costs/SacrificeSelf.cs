@@ -26,6 +26,12 @@ public abstract partial record CostDef
             question.Effect is EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens
             && Players.Agents.ObjectCostActivationPolicy.NeedsTheLand(question);
 
-        internal override ICost Bind(CostContext context) => Primitives.Costs.SacrificeSelf(context.Permanent);
+        internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (true, null);
+
+        internal override ICost Bind(CostContext context) => context.Resolving
+            // Negating "another" restricts payment to this incarnation (CR 400.7, 701.21a).
+            ? new SacrificeFilteredCost(!Targeting.ObjectFilter.Other, 1, $"sacrifice {PrintedReference ?? "this permanent"}", context.Card)
+                { Resolving = true, SourceHasLeft = context.SourceHasLeft }
+            : Primitives.Costs.SacrificeSelf(context.Permanent);
     }
 }

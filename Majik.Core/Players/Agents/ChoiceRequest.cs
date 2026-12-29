@@ -107,6 +107,9 @@ public sealed record ChoiceRequest(
     /// </summary>
     public bool Cancellable { get; init; }
 
+    // A bot completes a threshold sacrifice as soon as it has paid enough (CR 118.3).
+    internal bool SacrificeForTotalPower { get; init; }
+
     /// <summary>
     /// CR 701.38a. Set on a ballot and on nothing else: whose vote it is, for a bot to weigh
     /// (<see cref="VotePolicy"/>). Only <see cref="Majik.Core.Keywords.VoteAction"/> sets it

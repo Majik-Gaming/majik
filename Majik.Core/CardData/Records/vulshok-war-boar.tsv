@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vulshok War Boar	hash	74dbb359818f7243	
+Vulshok War Boar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Boar Beast 5/5
+Vulshok War Boar	1	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice an artifact.)	When this creature enters, sacrifice it unless you sacrifice an artifact.

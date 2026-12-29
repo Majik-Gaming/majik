@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benthic Criminologists	hash	c3450de6ff176065	
+Benthic Criminologists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Merfolk Wizard 4/5
+Benthic Criminologists	1	family:triggered(watched-event;Whenever ~ enters or attacks^ you may sacrifice an artifact. If you do^ draw a card.)	Whenever this creature enters or attacks, you may sacrifice an artifact. If you do, draw a card.

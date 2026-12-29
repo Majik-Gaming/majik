@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rogue Elephant	hash	5ca8b78d0b3b6fe5	
+Rogue Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elephant 3/3
+Rogue Elephant	1	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice a Forest.)	When this creature enters, sacrifice it unless you sacrifice a Forest.

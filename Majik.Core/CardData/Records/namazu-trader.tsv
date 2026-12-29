@@ -1,0 +1,5 @@
+card	line	proved by	text
+Namazu Trader	hash	f82c9e1fac51ade2	
+Namazu Trader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Fish Citizen 3/4
+Namazu Trader	1	family:triggered(watched-event;When ~ enters^ you lose 1 life and create a Treasure token.)	When this creature enters, you lose 1 life and create a Treasure token.
+Namazu Trader	2	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature or artifact. If you do^ surveil 2.)	Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, surveil 2.
