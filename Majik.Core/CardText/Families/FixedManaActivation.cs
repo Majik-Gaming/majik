@@ -6,7 +6,8 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>Bind the fixed output row to a permanent's immediate mana activation (CR 602.1, 605.1a, 605.3b).</summary>
-internal readonly record struct FixedManaActivation(string Output, string? Price, bool Tap, string? Sacrifice, bool Once)
+internal readonly record struct FixedManaActivation(string Output, string? Price, bool Tap, string? Sacrifice, bool Once,
+    CostDef? MaterialCost = null)
 {
     internal const string Add = ": Add ";
     private static readonly string Limit = " " + ActivationRestrictionText.Print(TimingDef.OncePerTurn);
@@ -22,6 +23,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
         if (FixedManaOutputRow.Read(text[(cut + Add.Length)..(end - 1)]) is not { } output) return null;
         string? price = null;
         string? sacrifice = null;
+        CostDef? material = null;
         var tap = false;
         foreach (var cost in text[..cut].Split(", "))
         {
@@ -30,10 +32,12 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
             else if (sacrifice is null && card is not null && IsPermanent(card) && cost.StartsWith("Sacrifice ", StringComparison.Ordinal)
                 && Grammar.Engine.Start(card).Read<CostDef.SacrificeSelf>(NodeKind.Cost, new Phrase(cost, card))
                     is { PrintedReference: { } self }) sacrifice = self;
+            else if (material is null && (card is null || IsPermanent(card)) && ReadMaterial(cost, card) is { } choice)
+                material = choice;
             else return null;
         }
 
-        var activation = new FixedManaActivation(output, price, tap, sacrifice, once);
+        var activation = new FixedManaActivation(output, price, tap, sacrifice, once, material);
         return activation.Print() == text ? activation : null;
     }
 
@@ -43,18 +47,32 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
     internal static bool IsPrice(string price) =>
         price.Length > 0 && PriceSymbols.IsMatch(price) && ManaCostFamily.IsFixedCost(price);
 
+    private static CostDef? ReadMaterial(string text, CardEntity? card)
+    {
+        var phrase = new Phrase(text, card);
+        if (text.StartsWith("Tap ", StringComparison.Ordinal)) return TapPermanentsCostFamily.Read(phrase, resolving: false);
+        return text.StartsWith("Sacrifice ", StringComparison.Ordinal)
+            && Grammar.Engine.Start(card).Read<CostDef.Sacrifice>(NodeKind.Cost, phrase) is { Group: null } sacrifice
+            ? sacrifice : null;
+    }
+
     internal string? Print()
     {
-        if (Price is null && Sacrifice is null || FixedManaOutputRow.Print(Output) is not { } printed) return null;
+        if (Price is null && Sacrifice is null && MaterialCost is null
+            || MaterialCost is not null && (Price is not null || Sacrifice is not null || Once)
+            || FixedManaOutputRow.Print(Output) is not { } printed) return null;
         var costs = new List<string>(3);
         if (Price is not null) costs.Add(Price);
         if (Tap) costs.Add("{T}");
         if (Sacrifice is not null) costs.Add("Sacrifice " + Sacrifice);
+        if (MaterialCost is CostDef.Sacrifice sacrifice) costs.Add("Sacrifice " + sacrifice.Noun);
+        if (MaterialCost is CostDef.TapPermanents tap) costs.Add("Tap " + tap.Object);
         return string.Join(", ", costs) + Add + printed + "." + (Once ? Limit : "");
     }
 
     internal TapManaDef Define() => new(new Seq<string>(FixedManaOutputRow.Options(Output).Select(LineText.Symbols)),
-        Price is null ? null : new CostDef.Mana(Price), SacrificeSelf: Sacrifice is not null, Tap: Tap, OnceEachTurn: Once);
+        Price is null ? null : new CostDef.Mana(Price), SacrificeSelf: Sacrifice is not null, Tap: Tap, OnceEachTurn: Once,
+        MaterialCost: MaterialCost);
 
     internal static string Write(TapManaDef mana)
     {
