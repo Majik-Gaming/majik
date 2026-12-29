@@ -59,7 +59,9 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 \-]+(?:\|[A-Za-z0-9 \-]+)*))?$",
         RegexOptions.CultureInvariant);
 
-    public StaticBonusFamily() : base("static-bonus", "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
+    internal const string FamilyName = "static-bonus";
+
+    public StaticBonusFamily() : base(FamilyName, "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
     {
         Info = Info with
         {
@@ -134,7 +136,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         (int, int)? change = m.Groups["power"].Success
             ? (Number(m.Groups["power"].Value), Number(m.Groups["toughness"].Value))
             : null;
-        var reading = new LineReading(Name, Cite(equipment ? Equipped : Enchanted, change, keywords));
+        // Zero has no effect on a characteristic, but the printed sign belongs to the reading.
+        var negativeZero = m.Groups["power"].Value == "-0" || m.Groups["toughness"].Value == "-0";
+        var printedPt = negativeZero ? $"{m.Groups["power"].Value}/{m.Groups["toughness"].Value}" : null;
+        var reading = new LineReading(Name, Cite(equipment ? Equipped : Enchanted, change, keywords, printedPt));
         // The reading has to print as the line: a spelling of a list the rules do not use is not read.
         return PrintLine(reading) == line ? reading : null;
     }
@@ -159,8 +164,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             // The one line EquippedCreatureGetsFamily reads: it is that family's, whoever asks.
             ({ Power: >= 0 }, null) when parts.Equipment && SignOf(reading.Parameters) == '+' => null,
             (null, null) => null,
-            ({ } change, null) => $"{subject} gets {Signed(change.Power)}/{Signed(change.Toughness)}.",
-            ({ } change, { }) => $"{subject} gets {Signed(change.Power)}/{Signed(change.Toughness)} and {keywords}.",
+            ({ } change, null) => $"{subject} gets {AttachedNumbers(reading, change)}.",
+            ({ } change, { }) => $"{subject} gets {AttachedNumbers(reading, change)} and {keywords}.",
             (null, { }) => $"{subject} {keywords}.",
         };
     }
@@ -284,11 +289,25 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         _ => $"{string.Join(", ", keywords[..^1])}, and {keywords[^1]}",
     };
 
-    private static string Cite(string subject, (int Power, int Toughness)? change, ImmutableArray<string> keywords) =>
+    private static string AttachedNumbers(LineReading reading, (int Power, int Toughness) change)
+    {
+        var power = Signed(change.Power);
+        var toughness = Signed(change.Toughness);
+        if (reading.Parameters.Contains("-0", StringComparison.Ordinal))
+        {
+            var printed = Parameters.Match(reading.Parameters);
+            if (printed.Groups["power"].Value == "-0") power = "-0";
+            if (printed.Groups["toughness"].Value == "-0") toughness = "-0";
+        }
+        return $"{power}/{toughness}";
+    }
+
+    private static string Cite(string subject, (int Power, int Toughness)? change, ImmutableArray<string> keywords,
+        string? attachedNumbers = null) =>
         string.Join(' ', new[]
         {
             subject,
-            change is { } c ? $"{Signed(c.Power)}/{Signed(c.Toughness)}" : null,
+            attachedNumbers ?? (change is { } c ? $"{Signed(c.Power)}/{Signed(c.Toughness)}" : null),
             keywords.IsEmpty ? null : string.Join('|', keywords),
         }.OfType<string>());
 

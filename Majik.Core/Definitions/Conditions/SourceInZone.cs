@@ -17,9 +17,15 @@ public abstract partial record ConditionDef
             throw new NotSupportedException("A source-zone condition requires the firing's source object.");
 
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
-            firing.Source is Card source && source.Zone == Zone
+            firing.Source is Card source && SourceIsInZone(source)
             && firing.SourceObject is { } named && TrackedObject.StillNames(source, named)
             && (Zone is not (ZoneType.Graveyard or ZoneType.Hand or ZoneType.Library)
                 || firing.Controller.Zones.GetZone(Zone).ContainsCard(source));
+
+        private bool SourceIsInZone(Card source) => Zone switch
+        {
+            ZoneType.Battlefield => source.IsPresentOnBattlefield,
+            _ => source.Zone == Zone,
+        };
     }
 }
