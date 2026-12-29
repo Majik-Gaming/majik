@@ -159,7 +159,7 @@ public sealed partial class PlayersDiscardInAGameTests
                 await game.ResolveAsync();
             }
             else game.Place(player, "Craw Wurm");
-            game.Place(player, "Swamp");
+            game.AddMana(player, "B");
             game.Place(game.Players[3], "Forest", ZoneType.Hand);
             var bot = Bot(player, client, seed: 3);
             game.SetAgent(player, bot);
