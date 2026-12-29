@@ -8,6 +8,10 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Costs;
+using Majik.Core.Payments;
+using Majik.Core.Mana;
+using Majik.Core.ValueObjects;
 using Majik.Core.Primitives;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -157,6 +161,32 @@ public sealed partial class StaticPlayerFactsInAGameTests
         creature.GetEffectivePower().Should().Be(after);
         game.Bob.LoseLife(1);
         creature.GetEffectivePower().Should().Be(before);
+    }
+
+    /// <summary>CR 119.4, 601.2g, 611.3a. Life paid for mana can end a bonus that another mana ability of the payment reads.</summary>
+    [Theory]
+    [InlineData(29, false, false)]
+    [InlineData(30, true, false)]
+    [InlineData(31, true, true)]
+    public void APaymentKnowsThatPayingLifeEndsABonus(int life, bool lifeLast, bool lifeFirst)
+    {
+        using var game = Table(2);
+        game.Alice.LifeTotal = life;
+        game.Place(game.Alice, "Serra Ascendant");
+        var caryatid = (Permanent)game.Place(game.Alice, "Ilysian Caryatid");
+        caryatid.ClearSummoningSickness();
+        var confluence = (Permanent)game.Place(game.Alice, "Mana Confluence");
+        var total = TotalCost.OfMana(ManaCost.Parse("RRG"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+
+        Payment.IsPayable(total, context).Should().Be(lifeLast);
+        Works(caryatid, confluence).Should().Be(lifeLast);
+        Works(confluence, caryatid).Should().Be(lifeFirst);
+
+        bool Works(Permanent first, Permanent second) => Uses(first).Any(one => Uses(second).Any(two =>
+            Payment.Validate(total, Payment.PlanWith(total, context, [one, two]), context).IsValid));
+        static ManaAbilityUse[] Uses(Permanent source) =>
+            [.. source.EffectiveAbilities.OfType<ManaAbility>().Select((_, index) => ManaAbilityUse.Of(source, index))];
     }
 
     [Theory]

@@ -32,6 +32,6 @@ public abstract partial record ConditionDef
 
         internal override ObjectFilter AsFilter() => Negated ? !Count.AtLeastForPlayer(Minimum) : Count.AtLeastForPlayer(Minimum);
 
-        private bool Meets(int current) => (current >= Minimum) != Negated;
+        internal bool Meets(int current) => (current >= Minimum) != Negated;
     }
 }

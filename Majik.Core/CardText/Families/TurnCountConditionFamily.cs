@@ -62,7 +62,7 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
 
     public string Render(ConditionDef.CountAtLeast node, IRenderer renderer)
     {
-        if (node.Count is QuantityDef.LifeGainedThisTurn)
+        if (node is { Negated: false, Count: QuantityDef.LifeGainedThisTurn })
             return node.Minimum == 1 ? "You gained life this turn"
                 : $"You've gained {DefinitionLiterals.Number(node.Minimum)} or more life this turn";
         foreach (var (words, fact) in Events)

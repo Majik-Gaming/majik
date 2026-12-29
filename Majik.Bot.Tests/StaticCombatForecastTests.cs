@@ -74,6 +74,45 @@ public sealed class StaticCombatForecastTests
         await Compare(game, [companion, loner], loner, 4, 4, companionDies ? companion : null);
     }
 
+    /// <summary>CR 120.3f, 510.1c, 510.4. First-strike lifelink gains all the damage dealt, not only what kills the
+    /// blocker, before a bonus reads its controller's life for the regular step.</summary>
+    [Theory]
+    [InlineData(24)]
+    [InlineData(25)]
+    [InlineData(29)]
+    public async Task LifelinkBeyondLethalDamageCountsBeforeTheRegularStep(int life)
+    {
+        using var game = new TestGame();
+        game.Alice.LifeTotal = life;
+        var linker = game.Place(game.Alice, new Creature("Linker", "", 5, 5));
+        linker.AddAbility(new KeywordAbility("First strike"));
+        linker.AddAbility(new KeywordAbility("Lifelink"));
+        var ascendant = (Permanent)game.Place(game.Alice, "Serra Ascendant");
+        await Compare(game, [linker, ascendant], linker, 1, 1, null);
+        Assert.Equal(life + 5 + (life + 5 >= 30 ? 6 : 1), game.Alice.LifeTotal);
+    }
+
+    /// <summary>CR 120.3c, 120.3f. Lifelink works on damage to a planeswalker, which is no damage to life.</summary>
+    [Fact]
+    public void FirstStrikeLifelinkAgainstAPlaneswalkerCountsBeforeTheRegularStep()
+    {
+        using var game = new TestGame();
+        game.Alice.LifeTotal = 25;
+        var linker = game.Place(game.Alice, new Creature("Linker", "", 5, 5));
+        linker.AddAbility(new KeywordAbility("First strike"));
+        linker.AddAbility(new KeywordAbility("Lifelink"));
+        var ascendant = (Permanent)game.Place(game.Alice, "Serra Ascendant");
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        using var scope = game.Game.EnterScope();
+        Permanent[] attackers = [linker, ascendant];
+        var sizes = AttackerPumpForecast.For(game.Alice)!.Project(attackers, out var combat);
+
+        var forecast = BlockCombatEval.ProjectDamage(BlockPlan.None, attackers, lifeAttackers: new HashSet<Permanent> { ascendant },
+            boosted: sizes, combat: combat);
+
+        Assert.Equal(6, forecast.Through);
+    }
+
     /// <summary>CR 506.4c. An attack on a planeswalker is no threat to life, whatever else the board holds.</summary>
     [Fact]
     public void AnAttackOnAPlaneswalkerDoesNotRaiseTheWorthOfLife()

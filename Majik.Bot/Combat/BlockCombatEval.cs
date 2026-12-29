@@ -344,9 +344,11 @@ internal static class BlockCombatEval
                     power = (int)Math.Clamp((long)power + change, 0, int.MaxValue);
                 if (power == 0) return;
                 var deathtouch = Has(source, "Deathtouch");
+                var fights = false;
                 foreach (var recipient in recipients.Where(Alive)
                              .OrderBy(c => remaining[c] - assigned.GetValueOrDefault(c)))
                 {
+                    fights = true;
                     var already = assigned.GetValueOrDefault(recipient);
                     var lethal = Math.Max(0, remaining[recipient] - already);
                     var damage = Math.Min(power, deathtouch ? Math.Min(1, lethal) : lethal);
@@ -377,6 +379,9 @@ internal static class BlockCombatEval
                     recordThrough?.Invoke(source, power);
                     projection?.RecordHit(source, power, first);
                 }
+                // More than lethal damage to a creature, or damage to a planeswalker, still gains the life (CR 120.3f, 510.1c).
+                else if (first && power > 0 && (spill || fights))
+                    earlyPlayerDamage?.Add(source.Controller, null, power, Has(source, "Lifelink"), infect: false);
             }
         }
 
