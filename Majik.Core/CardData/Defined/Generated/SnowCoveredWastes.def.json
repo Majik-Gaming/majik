@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SnowCoveredWastes", "name": "Snow-Covered Wastes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Basic", "Snow"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"]}]
+  }]}
+}

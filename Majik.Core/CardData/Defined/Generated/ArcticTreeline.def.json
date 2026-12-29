@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ArcticTreeline", "name": "Arctic Treeline",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Plains"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

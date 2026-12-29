@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FalkenrathCelebrants", "name": "Falkenrath Celebrants",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Blood"}
+      }
+    ]
+  }]}
+}
