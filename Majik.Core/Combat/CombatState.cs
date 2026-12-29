@@ -118,6 +118,8 @@ public sealed record Block(ObjectRef Blocker, ObjectRef Attacker, bool Declared)
 /// </summary>
 public sealed class CombatState
 {
+    internal enum DamageProgress { Starting, FirstStrike, BetweenStrikes, Regular, Dealt }
+
     private sealed record Data(
         ImmutableList<Attack> Attacks,
         ImmutableList<Block> Blocks,
@@ -127,7 +129,8 @@ public sealed class CombatState
         ImmutableHashSet<ObjectRef> DeclaredBlockers,
         ImmutableHashSet<ObjectRef> NewlyBlockedAttackers,
         bool BlockersDeclared,
-        bool CombatDamageDealt)
+        DamageProgress DamageStep,
+        ImmutableHashSet<ObjectRef>? FirstStrikers = null)
     {
         public static readonly Data Empty = new(
             ImmutableList<Attack>.Empty,
@@ -138,7 +141,7 @@ public sealed class CombatState
             ImmutableHashSet<ObjectRef>.Empty,
             ImmutableHashSet<ObjectRef>.Empty,
             BlockersDeclared: false,
-            CombatDamageDealt: false);
+            DamageProgress.Starting);
     }
 
     private readonly Majik.Core.Game.Game _game;
@@ -309,7 +312,10 @@ public sealed class CombatState
     public bool BlockersDeclared => _data.BlockersDeclared;
 
     /// <summary>CR 510.2 — combat damage has been dealt this combat.</summary>
-    public bool CombatDamageDealt => _data.CombatDamageDealt;
+    public bool CombatDamageDealt => _data.DamageStep == DamageProgress.Dealt;
+
+    internal DamageProgress DamageStep => _data.DamageStep;
+    internal ImmutableHashSet<ObjectRef>? FirstStrikers => _data.FirstStrikers;
 
     // ------------------------------------------------------------------
     // Questions about one permanent
@@ -752,7 +758,13 @@ public sealed class CombatState
     }
 
     /// <summary>CR 510.2 — this combat's damage has been dealt.</summary>
-    internal void MarkCombatDamageDealt() => Current = _data with { CombatDamageDealt = true };
+    // CR 510.4 — copies keep the current step and the original first-strike roster.
+    internal void StartFirstStrike(ImmutableHashSet<ObjectRef> creatures) =>
+        _data = _data with { DamageStep = DamageProgress.FirstStrike, FirstStrikers = creatures };
+
+    internal void MarkFirstStrikeDamageDealt() => _data = _data with { DamageStep = DamageProgress.BetweenStrikes };
+    internal void StartRegularDamage() => _data = _data with { DamageStep = DamageProgress.Regular };
+    internal void MarkCombatDamageDealt() => Current = _data with { DamageStep = DamageProgress.Dealt };
 
     /// <summary>
     /// CR 506.4 — remove <paramref name="permanent"/> from combat, for an

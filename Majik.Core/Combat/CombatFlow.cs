@@ -1,6 +1,8 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Combat.Declarations;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -286,7 +288,8 @@ public sealed class CombatFlow
         GameContext ctx,
         CancellationToken ct,
         Func<StepStateType, CancellationToken, Task>? grantStepPriority,
-        Action<StepStateType>? enterStep)
+        Action<StepStateType>? enterStep,
+        bool resumingDamage = false)
     {
         if (attacker.Game is not { Combat: { } combat } game) return;
 
@@ -299,39 +302,48 @@ public sealed class CombatFlow
         // attacking or blocking since is in (CR 508.4, 509.4; one that arrived
         // attacking after blockers were declared is unblocked), one that left
         // is out (CR 506.4).
-        enterStep?.Invoke(StepStateType.CombatDamage);
+        if (!resumingDamage) enterStep?.Invoke(StepStateType.CombatDamage);
 
-        // CR 510.4 — two combat damage steps when an attacking or blocking
-        // creature has first strike or double strike as the first one begins.
-        HashSet<ObjectRef>? firstStrikers = null;
-        foreach (var creature in combat.AttackingOrBlocking())
-            if (CombatAbilities.HasFirstOrDoubleStrike(creature))
-                (firstStrikers ??= []).Add(creature.Ref);
-
-        if (firstStrikers is not null)
+        // CR 510.4 — save the first step's eligibility for the regular step and for a fork at any of its questions.
+        if (combat.DamageStep == CombatState.DamageProgress.Starting)
         {
-            await AssignAndDealDamage(combat, c => firstStrikers.Contains(c.Ref), agents, ctx, ct, firstStrike: true);
-            await CleanupAfterDamageAsync(game, ct);
+            ImmutableHashSet<ObjectRef>.Builder? first = null;
+            foreach (var creature in combat.AttackingOrBlocking())
+                if (CombatAbilities.HasFirstOrDoubleStrike(creature))
+                    (first ??= ImmutableHashSet.CreateBuilder<ObjectRef>()).Add(creature.Ref);
+            if (first is not null) combat.StartFirstStrike(first.ToImmutable());
+        }
 
-            // CR 510.3–4, 104.1, 800.4j. Finish this priority round before
-            // entering the next step, even if the active player has left.
-            if (game.Players.Count(p => !p.HasLost) < 2) return;
-            if (grantStepPriority is not null) await grantStepPriority(StepStateType.CombatDamage, ct);
-            ct.ThrowIfCancellationRequested();
-            if (game.Players.Count(p => !p.HasLost) < 2 || game.Combat != combat || game.PeriodEnding is not null) return;
-            enterStep?.Invoke(StepStateType.CombatDamage);
+        if (combat.FirstStrikers is { } firstStrikers)
+        {
+            if (combat.DamageStep == CombatState.DamageProgress.FirstStrike)
+            {
+                await AssignAndDealDamage(combat, c => firstStrikers.Contains(c.Ref), agents, ctx, ct, firstStrike: true);
+                combat.MarkFirstStrikeDamageDealt();
+                await CleanupAfterDamageAsync(game, ct);
+            }
 
-            // CR 510.4 checks first-step eligibility as that step began, and double strike now.
+            if (combat.DamageStep == CombatState.DamageProgress.BetweenStrikes)
+            {
+                // CR 510.3–4, 104.1, 800.4j — finish this priority round even if the active player has left.
+                if (game.Players.Count(static p => !p.HasLost) < 2) return;
+                if (grantStepPriority is not null) await grantStepPriority(StepStateType.CombatDamage, ct);
+                ct.ThrowIfCancellationRequested();
+                if (game.Players.Count(static p => !p.HasLost) < 2 || game.Combat != combat || game.PeriodEnding is not null) return;
+                combat.StartRegularDamage();
+                enterStep?.Invoke(StepStateType.CombatDamage);
+            }
+
+            // CR 510.4 — check first-step eligibility as that step began, and double strike now.
             await AssignAndDealDamage(combat, c => !firstStrikers.Contains(c.Ref) || CombatAbilities.HasDoubleStrike(c), agents, ctx, ct);
-            await CleanupAfterDamageAsync(game, ct);
         }
         else
         {
             await AssignAndDealDamage(combat, static _ => true, agents, ctx, ct);
-            await CleanupAfterDamageAsync(game, ct);
         }
 
         combat.MarkCombatDamageDealt();
+        await CleanupAfterDamageAsync(game, ct);
 
         // CR 511.3 — combat is over: every creature is removed from combat, so
         // one that was attacking or blocking is no longer reported as such in
@@ -356,7 +368,7 @@ public sealed class CombatFlow
     /// #4125 — CR 510.1, 510.2: every attacking and blocking creature's
     /// combat damage for the step is assigned first, from the creatures as
     /// they are now (<see cref="CombatDamageAssignment"/>), then all of it is
-    /// dealt, each through the damage funnel.
+    /// dealt as one event through the damage funnel.
     /// </summary>
     private async Task AssignAndDealDamage(
         CombatState combat,
@@ -399,14 +411,8 @@ public sealed class CombatFlow
             choices.Rebuild();
         }
 
-        // CR 510.2 — all combat damage of the step is dealt at once: one
-        // lifelink gain per source (CR 119.9, 702.15b).
-        using var simultaneous = Majik.Core.Effects.DamageFunnel.Simultaneously();
-        foreach (var damage in assigned!)
-        {
-            Majik.Core.Effects.DamageFunnel.Deal(damage.Target, damage.Amount, damage.Source,
-                combat: true, bus: _replacements, events: _bus, firstStrike: firstStrike);
-        }
+        await DamageFunnel.DealTogetherAsync(assigned!, ctx, agents.GetValueOrDefault(combat.AttackingPlayer),
+            _bus, _replacements, firstStrike, ct).ConfigureAwait(false);
     }
 
     // CR 510.1c-e. Keep a completed division only for the same source

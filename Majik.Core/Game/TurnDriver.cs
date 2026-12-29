@@ -720,10 +720,13 @@ public sealed class TurnDriver
     /// </summary>
     private async Task RunDeclaredCombatAsync(Player activePlayer, StepStateType? priorityIn, CancellationToken ct)
     {
-        if (priorityIn is not null)
+        // CR 510.2–4 — a copy at a replacement question still owes that step's damage.
+        var pendingDamage = priorityIn == StepStateType.CombatDamage
+            && activePlayer.Game?.Combat is { CombatDamageDealt: false };
+        if (priorityIn is not null && !pendingDamage)
         {
             await PriorityRound(activePlayer, ct);
-            // The combat damage step's round is the last before the end of combat (CR 510.3).
+            // A completed combat damage step's last round comes before the end of combat (CR 510.3).
             if (priorityIn == StepStateType.CombatDamage || GameIsOver() || PeriodEnded(activePlayer)) return;
         }
         if (activePlayer.Game?.Combat is null) return;
@@ -731,8 +734,9 @@ public sealed class TurnDriver
         var ctx = new GameContext(
             activePlayer, _players, activePlayer, _currentTurnNumber, _currentPhase, _stack) { RefusesUnimplementedCards = true };
         Task StepPriority(StepStateType _, CancellationToken roundCt) => PriorityRound(activePlayer, roundCt);
-        if (priorityIn == StepStateType.DeclareBlockers)
-            await _combatFlow.RunCombatDamageAsync(activePlayer, _agents, ctx, ct, StepPriority, EnterStep);
+        if (priorityIn == StepStateType.DeclareBlockers || pendingDamage)
+            await _combatFlow.RunCombatDamageAsync(activePlayer, _agents, ctx, ct, StepPriority, EnterStep,
+                resumingDamage: pendingDamage);
         else
             // CR 509.4, 510.3–4 — same in-step priority machinery RunCombat supplies.
             await _combatFlow.RunCombatFromBlocksAsync(activePlayer, _agents, ctx, ct, StepPriority, EnterStep);
