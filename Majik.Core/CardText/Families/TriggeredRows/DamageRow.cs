@@ -27,6 +27,7 @@ internal sealed partial class DamageRow : TriggerInstructionRow
 
     internal override string Id => "damage";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = [" deals "];
     internal override bool MatchesJoined(EffectDef effect) => Matches(effect)
         && effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed } damage
         && (damage.Players == DamagedPlayers.You || damage.Recipient is Affected.Target);

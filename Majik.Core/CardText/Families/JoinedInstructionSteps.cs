@@ -10,6 +10,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
     internal static readonly JoinedInstructionSteps Activation = new(InstructionHost.Activation);
     internal static readonly JoinedInstructionSteps Trigger = new(InstructionHost.Trigger);
     internal static readonly JoinedInstructionSteps Spell = new(InstructionHost.Spell);
+    private readonly InstructionHost _host = host;
     private readonly bool _trigger = host == InstructionHost.Trigger;
 
     private static readonly IReadOnlyList<TriggerInstructionRow> TriggerRows =
@@ -23,6 +24,49 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
 
     internal static bool HasJoin(ReadOnlySpan<char> words) => words.Contains(" and ", StringComparison.Ordinal)
         || words.Contains(", ", StringComparison.Ordinal) || words.Contains(". ", StringComparison.Ordinal);
+
+    private static readonly System.Collections.Immutable.ImmutableArray<string> ActivationWords =
+        [.. ActivationRows.SelectMany(row => row.JoinedWords).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>Whether the words can be two or more steps of an activation: they open with a step's words
+    /// (<see cref="TriggerInstructionRow.JoinedWords"/>), each further sentence does too, and so does what follows a
+    /// joiner. It allocates nothing; most lines with a comma or an "and" end here.</summary>
+    internal static bool MayJoin(ReadOnlySpan<char> words)
+    {
+        if (!Opens(words)) return false;
+        var joined = false;
+        while (NextJoin(words, out var length) is var at and >= 0)
+        {
+            var sentence = words[at] == '.';
+            words = words[(at + length)..];
+            if (words.StartsWith("and ", StringComparison.Ordinal)) words = words[4..];
+            if (words.StartsWith("then ", StringComparison.OrdinalIgnoreCase)) words = words[5..];
+            if (Opens(words)) joined = true;
+            else if (sentence) return false;
+        }
+        return joined;
+    }
+
+    private static int NextJoin(ReadOnlySpan<char> words, out int length)
+    {
+        for (var i = 0; i < words.Length; i++)
+        {
+            length = words[i] is ',' or '.' && words[i..] is [_, ' ', ..] ? 2
+                : words[i] == ' ' && words[i..].StartsWith(" and ", StringComparison.Ordinal) ? 5 : 0;
+            if (length > 0) return i;
+        }
+        length = 0;
+        return -1;
+    }
+
+    private static bool Opens(ReadOnlySpan<char> words)
+    {
+        var step = NextJoin(words, out _) is var end and >= 0 ? words[..end] : words;
+        foreach (var known in ActivationWords)
+            if (known[0] == ' ' ? step.Contains(known, StringComparison.Ordinal)
+                : step.StartsWith(known, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
 
     internal TriggerInstructionRow? Row(EffectDef step)
     {
@@ -40,15 +84,15 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         return _trigger
             ? TriggerProduct.ReadOwnWords(words, session, TriggerRows)
                 ?? grammar.Read<EffectDef>(NodeKind.Effect, words)
-                ?? InstructionRows.Read(words, grammar, host, (TriggerOffer)int.MaxValue)
+                ?? InstructionRows.Read(words, grammar, _host, (TriggerOffer)int.MaxValue)
                 ?? ReadJoined(words, session)
-            : InstructionRows.Read(words, grammar, host, (TriggerOffer)int.MaxValue)
+            : InstructionRows.Read(words, grammar, _host, (TriggerOffer)int.MaxValue)
                 ?? ReadJoined(words, session)
                 ?? TriggerProduct.ReadOwnWords(words, session, ActivationRows)
                 ?? grammar.Read<EffectDef>(NodeKind.Effect, words);
     }
 
-    private IReadOnlyList<TriggerInstructionRow> JoinedRows => host switch
+    private IReadOnlyList<TriggerInstructionRow> JoinedRows => _host switch
     {
         InstructionHost.Trigger => JoinedTriggerRows,
         InstructionHost.Spell => SpellRows,
@@ -76,7 +120,7 @@ internal sealed class JoinedInstructionSteps(InstructionHost host) : IStepReader
         foreach (var step in joined.Steps)
         {
             if (Row(step) is not { } row) return false;
-            var needs = row.Needs(step, host);
+            var needs = row.Needs(step, _host);
             if (saidSource) needs &= ~TriggerOffer.It;
             if ((needs & ~offers) != 0) return false;
             saidSource = OrderedSteps.Antecedent(step, saidSource ? Referent.Source : Referent.None) == Referent.Source;

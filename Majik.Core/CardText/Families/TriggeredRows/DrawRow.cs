@@ -10,6 +10,7 @@ internal sealed class DrawRow : TriggerInstructionRow
 
     internal override string Id => "draw";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["draw ", "you draw "];
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: > 0 } };
     internal override bool Records(EffectDef effect) => effect is EffectDef.Draw;
     internal override bool Matches(EffectDef effect) =>

@@ -7,6 +7,7 @@ internal sealed class OpponentDamageRow : TriggerInstructionRow
 {
     internal override string Id => "opponent-damage";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = [" deals "];
     internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.DealDamage),
         InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger, [], FixedOpponentDamage.Opponents);

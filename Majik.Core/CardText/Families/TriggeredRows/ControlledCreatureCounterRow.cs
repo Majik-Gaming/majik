@@ -17,6 +17,7 @@ internal sealed class ControlledCreatureCounterRow : TriggerInstructionRow
 
     internal override string Id => "controlled-creature-counter";
     internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["put "];
     internal override bool MatchesJoined(EffectDef effect) => Matches(effect);
     internal override bool TakesJoined(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         targets is [var target] && (Takes(effect, targets) || One(targets, Zones.ZoneType.Battlefield)

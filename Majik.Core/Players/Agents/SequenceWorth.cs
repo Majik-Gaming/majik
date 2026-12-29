@@ -86,8 +86,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             LoseLife(_you, loss.Value);
         else if (step.Who == LifeLosers.EachOpponent)
         {
-            foreach (var opponent in game.AllPlayers)
-                if (ContextOpponents.AreOpposed(_you, opponent)) LoseLife(opponent, loss.Value);
+            foreach (var opponent in ContextOpponents.Of(game.AllPlayers, _you)) LoseLife(opponent, loss.Value);
         }
         else if (target is Player recipient)
             LoseLife(recipient, loss.Value);
@@ -102,9 +101,7 @@ internal ref struct SequenceWorth(GameContext game, ICard? source, object? targe
             Damage(_you, damage.Value);
         else if (step.Players == DamagedPlayers.Opponents)
         {
-            foreach (var opponent in game.AllPlayers)
-                if (!opponent.HasLost && ContextOpponents.AreOpposed(_you, opponent))
-                    Damage(opponent, damage.Value);
+            foreach (var opponent in ContextOpponents.Of(game.AllPlayers, _you)) Damage(opponent, damage.Value);
         }
         else if (step.Recipient is Affected.Target && target is Player or Permanent)
             Damage(target, damage.Value);

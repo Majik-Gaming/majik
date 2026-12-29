@@ -11,6 +11,7 @@ internal sealed class LibraryLookRow : TriggerInstructionRow
 {
     internal override string Id => "library-look";
     internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["scry ", "surveil ", "you scry ", "you surveil "];
     internal override bool Records(EffectDef effect) => effect is EffectDef.LibraryLook;
     internal override bool Matches(EffectDef effect) => effect is EffectDef.LibraryLook { Count: QuantityDef.Fixed { Value: > 0 } };
     internal override bool MayBeOptional(EffectDef effect) => true;

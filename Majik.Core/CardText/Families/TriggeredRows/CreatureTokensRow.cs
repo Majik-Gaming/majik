@@ -8,6 +8,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 {
     internal override string Id => "creature-tokens";
     internal override InstructionHost JoinedHosts => InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["create ", "you create "];
     internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
         { Count: QuantityDef.Fixed { Value: > 0 }, Abilities: [] or [QuotedAbilityDef] };
 

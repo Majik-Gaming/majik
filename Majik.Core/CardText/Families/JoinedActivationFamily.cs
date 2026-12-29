@@ -12,12 +12,21 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
         [new ActivatedLootFamily(), new ActivatedPairedDrawFamily(), new ActivatedConditionalStepsFamily(),
             new ActivatedDrawThenHandEntryFamily(), new DoubleCountersActivationFamily()];
 
-    public JoinedActivationFamily() : base(FamilyName, "CR 602.2b", "CR 608.2b", "CR 608.2c", "CR 704.3") =>
+    private readonly bool _asksEveryJoin;
+
+    public JoinedActivationFamily() : this(false) { }
+
+    /// <summary>With <paramref name="asksEveryJoin"/>, the family without its test of the words, for the guard that the
+    /// test hides no line.</summary>
+    internal JoinedActivationFamily(bool asksEveryJoin) : base(FamilyName, "CR 602.2b", "CR 608.2b", "CR 608.2c", "CR 704.3")
+    {
+        _asksEveryJoin = asksEveryJoin;
         Info = Info with
         {
             Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360545223",
             Form = ProofForm.PerCardGames,
         };
+    }
 
     protected override IReadOnlyList<string> RequiredWords { get; } = [": "];
 
@@ -27,7 +36,7 @@ public sealed class JoinedActivationFamily : ActivatedLineFamily
         if (colon < 0) return false;
         var instruction = line.AsSpan(colon + 2);
         var timing = instruction.IndexOf(". Activate ", StringComparison.Ordinal);
-        return JoinedInstructionSteps.HasJoin(timing < 0 ? instruction : instruction[..timing]);
+        return _asksEveryJoin || JoinedInstructionSteps.MayJoin(timing < 0 ? instruction : instruction[..timing]);
     }
 
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => Older;
