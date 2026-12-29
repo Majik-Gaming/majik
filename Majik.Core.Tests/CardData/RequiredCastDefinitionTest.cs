@@ -12,8 +12,9 @@ internal static class RequiredCastDefinitionTest
 {
     internal static SpellDefinition Build(string name, Player? caster = null)
     {
-        caster ??= new Player("Caster", 20);
-        return Build(NamedCardFactory.Create(name, caster), caster);
+        if (caster is not null) return Build(NamedCardFactory.Create(name, caster), caster);
+        using var game = new TestGame();
+        return Build(NamedCardFactory.Create(name, game.Alice), game.Alice);
     }
 
     internal static SpellDefinition Build(ICard card, Player caster) =>

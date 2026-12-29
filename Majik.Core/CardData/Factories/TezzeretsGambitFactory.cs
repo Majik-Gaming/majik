@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// <c>Majik.Core/CardData/Cards/tezzerets-gambit.json</c> via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> and built
 /// through <see cref="CardDefinitionFactory"/> — same posture as
-/// <see cref="WildGuessFactory"/> (draw-two sorcery from JSON). The Phyrexian
+/// <c>Wild Guess</c> (draw-two sorcery from JSON). The Phyrexian
 /// mana symbol {U/P} (CR 107.4f — payable with {U} or 2 life) parses in the
 /// JSON manaCost exactly like Porcelain Legionnaire's {2}{W/P}; it is a
 /// cost-payment OPTION, not an additional cost, so it shapes no

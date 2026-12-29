@@ -1,5 +1,5 @@
 card	line	proved by	text
 Magma Rift	hash	dcf8ce5287db6665	
-Magma Rift	0	-	{2}{R} Sorcery
+Magma Rift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
 Magma Rift	1	family:printed-sacrifice-cost(a land)	As an additional cost to cast this spell, sacrifice a land.
-Magma Rift	2	-	Magma Rift deals 5 damage to target creature.
+Magma Rift	2	family:targeted-damage(spell;5;creature)	Magma Rift deals 5 damage to target creature.

@@ -9,6 +9,7 @@ using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -295,7 +296,7 @@ public sealed class TargetedDamageLinesInAGameTests
             var cycles = game.Record<CardCycledEvent>();
             var shuffles = game.Record<LibraryShuffledEvent>();
             var cycling = card.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Definition is CyclingDef { Quality.Count: > 0 });
-            ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
+            var payment = ScenarioKit.SupplyPrintedCastCosts(game, game.Alice, row);
             game.AddMana(game.Alice, SpellLines.Mana(cost));
 
             if (!instant)
@@ -324,7 +325,9 @@ public sealed class TargetedDamageLinesInAGameTests
             var request = game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Subject;
             (request.Description, request.MinTargets, request.MaxTargets).Should().Be(("target creature", 1, 1),
                 "one creature is chosen at casting (CR 601.2c)");
-            request.LegalCandidates.Should().BeEquivalentTo(new object[] { target, bystander });
+            var legal = new List<object> { target, bystander };
+            if (payment is Permanent { } paid && paid.HasType(CardType.Creature)) legal.Add(paid);
+            request.LegalCandidates.Should().BeEquivalentTo(legal);
             var hit = hits.Should().ContainSingle().Subject;
             (hit.SourceCard, hit.TargetCard, hit.Amount, hit.DamageType).Should().Be((card, target, amount, DamageType.Spell));
             history.DamageCount.Should().Be(previous + 1);

@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   declared on the <see cref="SpellDefinition"/>. <see cref="SpellCastFlow"/>
 ///   refuses the cast when the caster controls no creature (CR 601.2g —
 ///   additional cost that can't be paid → cast is illegal). Same posture
-///   as <see cref="EldritchEvolutionFactory"/> / <see cref="BoneSplintersFactory"/>.
+///   as <see cref="EldritchEvolutionFactory"/> / <c>Bone Splinters</c>.
 /// - Resolve effect:
 ///   1. Reads the sacrificed creature's MV from the paid additional-cost
 ///      payment (CR 202.3). Target MV = sac.MV + 1 — EXACT, not

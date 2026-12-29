@@ -1,5 +1,5 @@
 card	line	proved by	text
 Fiery Conclusion	hash	1f3bd3bda207fc7f	
-Fiery Conclusion	0	-	{1}{R} Instant
+Fiery Conclusion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
 Fiery Conclusion	1	family:printed-sacrifice-cost(a creature)	As an additional cost to cast this spell, sacrifice a creature.
-Fiery Conclusion	2	-	Fiery Conclusion deals 5 damage to target creature.
+Fiery Conclusion	2	family:targeted-damage(spell;5;creature)	Fiery Conclusion deals 5 damage to target creature.

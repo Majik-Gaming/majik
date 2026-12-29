@@ -304,6 +304,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         var card = you.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == row.Name);
         game.Place(you, card, ZoneType.Hand);
         game.SetTurn(you);
+        ScenarioKit.SupplyPrintedCastCosts(game, you, row);
         GraveyardReturnSpellGame.Stock(game);
         var (_, words) = GraveyardReturnSpellGame.Parts(reading);
         var named = GraveyardReturnSpellGame.Named(you, words);

@@ -125,6 +125,46 @@ public sealed partial class RequiredCastCostInAGameTests
     }
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task BothPartsAreNominatedAfterTargetsAndPaidBeforeTheSpellResolves(int seats)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var card = PlaceGenerated(game, "Ruthless Disposal");
+        game.AddMana(you, "{4}{B}");
+        var target = game.Place(game.Bob, "Hill Giant");
+        var fodder = game.Place(you, "Grizzly Bears");
+        var decoy = game.Place(you, "Memnite");
+        Assert.Empty(Offers(game, card));
+        var kept = game.Place(you, "Forest", ZoneType.Hand);
+        var discarded = game.Place(you, "Mountain", ZoneType.Hand);
+        game.Script(you).QueueChoice(candidates =>
+        {
+            Assert.Single(game.Script(you).TargetRequestsSeen);
+            Assert.DoesNotContain(card, candidates);
+            return [discarded];
+        });
+        game.Script(you).QueueChoice(candidates =>
+        {
+            Assert.Contains(decoy, candidates);
+            return [fodder];
+        });
+
+        Assert.True(await game.CastAsync(you, card, target, fodder));
+        var spell = Assert.IsType<Spells.Spell>(game.Services.Stack.Top);
+        Assert.Equal([ObjectCostAction.Discard, ObjectCostAction.Sacrifice], spell.PaidObjects.Select(part => part.Action));
+        Assert.Equal(ZoneType.Hand, kept.Zone);
+        Assert.Equal(ZoneType.Graveyard, discarded.Zone);
+        Assert.Equal(ZoneType.Graveyard, fodder.Zone);
+        Assert.Equal(ZoneType.Battlefield, target.Zone);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
+        Assert.Equal(ZoneType.Graveyard, fodder.Zone);
+        Assert.Equal(ZoneType.Battlefield, decoy.Zone);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task BotsHoldAWitheringBoonThatWouldPayTheirLastLife(bool client)
