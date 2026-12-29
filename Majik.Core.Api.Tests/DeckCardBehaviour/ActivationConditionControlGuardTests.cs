@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -101,8 +102,41 @@ public sealed partial class ActivationConditionControlGuardTests
             .Append("Falkenrath Pit Fighter")
             .Append("Sungold Sentinel")
             .Append("Skarrgan Hellkite")
-            .Append("Hall of Oracles");
+            .Append("Hall of Oracles")
+            .Append("Xerex Strobe-Knight");
         scenarios.Should().BeEquivalentTo(cards);
+    }
+
+    [Fact]
+    public async Task XerexStrobeKnightCountsSpellsCastByItsNewController()
+    {
+        using var game = new TestGame(carol: new());
+        game.SetTurn(game.Bob, turn: 2);
+        var knight = Steal(game, "Xerex Strobe-Knight");
+        knight.ClearSummoningSickness();
+        var ability = knight.Abilities.OfType<ActivatedAbility>().Single();
+
+        // CR 109.5, 601.2i, 602.5. Two casts by the previous controller do not qualify the new one.
+        await CastAndResolve(game.Alice);
+        await CastAndResolve(game.Alice);
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeFalse();
+        await CastAndResolve(game.Bob);
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeFalse();
+        knight.IsTapped.Should().BeFalse();
+
+        await CastAndResolve(game.Bob);
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeTrue();
+        await game.ResolveAsync();
+        knight.IsTapped.Should().BeTrue();
+        var token = game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(card => card.IsToken).Which;
+        token.HasEffectiveKeyword("Vigilance").Should().BeTrue();
+        (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((2, 2));
+
+        async Task CastAndResolve(Player caster)
+        {
+            await ScenarioKit.Cast(game, caster, "Shock", "R", game.Carol);
+            await game.ResolveAsync();
+        }
     }
 
     [Fact]
