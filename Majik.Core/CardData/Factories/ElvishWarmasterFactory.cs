@@ -146,11 +146,12 @@ public static class ElvishWarmasterFactory
             return ReferenceEquals(entered.Controller, controller);
         }));
 
-        var tokenEffect = Effect.WithContext(
+        // CR 614.12: finish applying entry replacements before the token is on the battlefield.
+        var tokenEffect = new Effect(
             $"{CardName}: create a 1/1 green Elf Warrior creature token",
-            rc => TokenFactory.CreateOnBattlefield(
+            rc => TokenFactory.CreateOnBattlefieldAsync(
                 new TokenFactory.TokenSpec(1, 1, [CardSubtype.Elf, CardSubtype.Warrior], Colors: [ManaColor.Green]),
-                rc.You(card), ResolvingGame.Zones(rc, zoneService)));
+                rc.You(card), 1, rc, fallback: zoneService));
 
         var tokenTrigger = new TriggeredAbility(
             source: card,
