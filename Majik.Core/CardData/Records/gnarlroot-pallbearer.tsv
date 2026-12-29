@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnarlroot Pallbearer	hash	7470a873a756354b	
+Gnarlroot Pallbearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Treefolk Druid 5/5
+Gnarlroot Pallbearer	1	family:combat-keyword(trample)	Trample
+Gnarlroot Pallbearer	2	family:triggered(watched-event;When ~ enters^ target creature gets +X/+X until end of turn^ where X is the number of creature cards in your graveyard.)	When this creature enters, target creature gets +X/+X until end of turn, where X is the number of creature cards in your graveyard.

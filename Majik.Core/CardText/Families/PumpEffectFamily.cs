@@ -24,10 +24,17 @@ public sealed class PumpEffectFamily : INodeFamily<EffectDef.ModifyPt>
         Exclusions = [new ScenarioExclusion(Scenario.Replacement, "CR 613.4c, 614.1: a power and toughness change is a continuous effect (CR 611.1), not an event; no replacement effect modifies it")],
     };
 
-    public EffectDef.ModifyPt? Read(Phrase phrase, IGrammar grammar)
+    public EffectDef.ModifyPt? Read(Phrase phrase, IGrammar grammar) => ReadParts(phrase, grammar, sweep: false);
+
+    internal static EffectDef.ModifyPt? ReadSweep(Phrase phrase, IGrammar grammar) => ReadParts(phrase, grammar, sweep: true);
+
+    private static EffectDef.ModifyPt? ReadParts(Phrase phrase, IGrammar grammar, bool sweep)
     {
         if (Printed.Match(phrase.Text) is not { Success: true } m) return null;
-        if (EffectPhrases.Subject(grammar, phrase, m.Groups["s"].Value) is not { } who) return null;
+        var subject = m.Groups["s"].Value;
+        var who = sweep ? AffectedGroupFamily.ReadSweepGroup(SliceInfo.Lower(subject), phrase.Card)
+            : EffectPhrases.Subject(grammar, phrase, subject);
+        if (who is null || sweep && who is Affected.Each { ManaValue: not null }) return null;
         if (!EffectPhrases.Agrees(who, m.Groups["v"].Value, "get")) return null;
         return EffectPhrases.Duration(grammar, phrase, m.Groups["d"].Value) is { } duration
             ? EffectPhrases.Pump(grammar, phrase, who, m.Groups["p"].Value, m.Groups["t"].Value, duration)
@@ -35,6 +42,9 @@ public sealed class PumpEffectFamily : INodeFamily<EffectDef.ModifyPt>
     }
 
     public string Render(EffectDef.ModifyPt node, IRenderer renderer) =>
-        $"{renderer.Render(NodeKind.Filter, node.Who)} {EffectPhrases.Verb(node.Who, "get")} " +
+        Print(node, renderer, renderer.Render(NodeKind.Filter, node.Who));
+
+    internal static string Print(EffectDef.ModifyPt node, IRenderer renderer, string subject) =>
+        $"{subject} {EffectPhrases.Verb(node.Who, "get")} " +
         $"{EffectPhrases.Pair(renderer, node.Power, node.Toughness)} {renderer.Render(NodeKind.Duration, node.Duration)}";
 }

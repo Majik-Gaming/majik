@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -10,6 +11,16 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Values a bound instruction from public state and the targets the rules offer.</summary>
 public static class InstructionWorth
 {
+    internal static TurnChange? ObservedTurnChange(EffectDef? effect, Player you, ICard? spell = null,
+        Permanent? source = null, bool sacrificesSource = false)
+    {
+        if (effect is null || TurnChangeRows.Of(effect) is not { } change) return null;
+        if (change.Amount is not { } amount) return change;
+        if (AmountForecast.For(amount, you, spell as Card, source, sacrificesSource) is not { } observed) return null;
+        var magnitude = Math.Max(0, observed);
+        return change with { Power = checked(change.Power * magnitude), Toughness = checked(change.Toughness * magnitude) };
+    }
+
     internal static bool Prefers(object candidate, int value, object? current, int currentValue) =>
         current is null || value > currentValue || value == currentValue
             && candidate is Player player && current is Player before && OpponentThreat.HasLessLife(player, before);

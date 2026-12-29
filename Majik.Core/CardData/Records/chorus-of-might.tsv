@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chorus of Might	hash	29b975b728f9f949	
+Chorus of Might	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Chorus of Might	1	family:spell-instruction(turn-change;until end of turn%2C target creature gets +1/+1 for each creature you control and gains trample)	Until end of turn, target creature gets +1/+1 for each creature you control and gains trample.

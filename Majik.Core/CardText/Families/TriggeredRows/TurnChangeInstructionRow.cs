@@ -12,12 +12,15 @@ internal abstract class TurnChangeInstructionRow : TriggerInstructionRow
     private const string Have = "have ";
 
     internal override bool Records(EffectDef effect) =>
-        effect is EffectDef.ModifyPt or EffectDef.GrantKeywords
+        effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.WhereX { AmountPlacement: not null }
             or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] };
 
     internal override bool Matches(EffectDef effect) => TurnChangeRows.Of(effect) is { } change && Holds(change);
 
     protected abstract bool Holds(TurnChange change);
+
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        effect is EffectDef.WhereX bound && CountedSentence.NeedsSource(bound.Amount) ? TriggerOffer.Source : TriggerOffer.None;
 
     internal override bool Joins(EffectDef effect) => false;
 

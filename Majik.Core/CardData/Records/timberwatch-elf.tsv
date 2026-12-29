@@ -1,0 +1,4 @@
+card	line	proved by	text
+Timberwatch Elf	hash	b2ed3165043ce3aa	
+Timberwatch Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf 1/2
+Timberwatch Elf	1	family:simple-activation(turn-change;{T}: Target creature gets +X/+X until end of turn%2C where X is the number of Elves on the battlefield.)	{T}: Target creature gets +X/+X until end of turn, where X is the number of Elves on the battlefield.

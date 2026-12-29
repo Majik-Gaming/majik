@@ -65,6 +65,7 @@ public sealed class CountedAmountsInAGameTests
         ["Lord of Extinction"] = (7, 7),         // seven cards in the two graveyards
         ["Loxodon Punisher"] = (2, 2),           // no Equipment
         ["Maro"] = (3, 3),                       // three cards in hand
+        ["Kagemaro, First to Suffer"] = (3, 3),  // three cards in hand
         ["Matca Rioters"] = (3, 3),              // Forest, Swamp, Mountain
         ["Militant Inquisitor"] = (2, 3),        // no Equipment
         ["Myr Adapter"] = (1, 1),                // no Equipment

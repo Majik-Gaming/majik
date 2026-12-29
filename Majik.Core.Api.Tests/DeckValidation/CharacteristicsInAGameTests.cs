@@ -821,6 +821,7 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 704.5f. Sturmgeist, Soramaro, Maro, Masumaro, Psychosis Crawler and Tishana are as large as their caster's hand.
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
                 or "Tishana, Voice of Thunder" or "Masumaro, First to Live" or "Maro"
+            || text.Contains("power and toughness are each equal to the number of cards in your hand", StringComparison.Ordinal)
             ? new[] { "Grizzly Bears" } : [];
         var answer = SpellItAnswers(printed);
         string[] abilitySource = AnswersAnActivation(printed) ? [CounterAbilityGame.PumpSource, "Mountain"] : [];

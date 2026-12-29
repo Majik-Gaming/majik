@@ -11,7 +11,6 @@ namespace Majik.Core.CardText.Families;
 internal sealed class CountedAttackPumpRow : TriggerInstructionRow
 {
     internal const string Name = "counted-attack-pump";
-    private const string WhereX = ", where X is ";
     private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);
     private static readonly ObjectFilter Controlled = Creature & ObjectFilter.YouControl;
     private static readonly ObjectFilter Attacking = Creature & ObjectFilter.Attacking;
@@ -46,14 +45,14 @@ internal sealed class CountedAttackPumpRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
-        var at = phrase.Text.LastIndexOf(WhereX, StringComparison.Ordinal);
-        if (at < 0 || !phrase.Text.AsSpan(0, at).EndsWith(" +X/+X until end of turn", StringComparison.Ordinal)
-            || session.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(at + WhereX.Length)..] })
-                is not QuantityDef.OpponentsAttackedThisTurn amount)
+        if (!phrase.Text.Contains(" +X/+X until end of turn" + CountedSentence.WhereX, StringComparison.Ordinal)
+            || CountedSentence.ReadWhereX(phrase, session) is not { } slot
+            || !slot.Head.EndsWith(" +X/+X until end of turn", StringComparison.Ordinal)
+            || slot.Amount is not QuantityDef.OpponentsAttackedThisTurn amount)
             return null;
         // A target-shaped near miss must leave no slot for another row's reading.
         var probe = Grammar.Engine.Start(phrase.Card ?? session.Card);
-        if (probe.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase with { Text = phrase.Text[..at] }) is not { } pump)
+        if (probe.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase with { Text = slot.Head }) is not { } pump)
             return null;
         var effect = new EffectDef.WhereX(amount, pump);
         return Matches(effect) ? effect : null;
@@ -61,5 +60,5 @@ internal sealed class CountedAttackPumpRow : TriggerInstructionRow
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.WhereX bound && Matches(bound)
-            ? renderer.Render(NodeKind.Effect, bound.Then) + WhereX + renderer.Render(NodeKind.Quantity, bound.Amount) : null;
+            ? renderer.Render(NodeKind.Effect, bound.Then) + CountedSentence.WhereX + renderer.Render(NodeKind.Quantity, bound.Amount) : null;
 }

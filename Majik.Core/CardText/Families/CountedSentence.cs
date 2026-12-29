@@ -11,7 +11,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal static partial class CountedSentence
 {
-    private const string ForEach = " for each ";
+    internal const string ForEach = " for each ";
     private const string EqualTo = " equal to ";
     private const string Draw = "draw";
 

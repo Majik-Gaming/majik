@@ -11,6 +11,12 @@ public abstract partial record EffectDef
     /// as in CR 107.1b's Chameleon Colossus example.</summary>
     internal sealed record WhereX(QuantityDef Amount, EffectDef Then) : EffectDef
     {
+        internal CountedSentence.Placement? AmountPlacement { get; init; }
+        internal bool Domain { get; init; }
+        internal bool SweepSubject { get; init; }
+
+        internal override EffectDef ChangeAbout(Affected who) => this with { Then = Then.ChangeAbout(who) };
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer | Then.EventAmountNeeds;
 
         internal override bool ReadsAnnouncedX => false;
@@ -23,17 +29,23 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Then.Links;
 
-        internal override Cards.BotIntent Intent => Then.Intent;
+        internal override Cards.BotIntent Intent =>
+            AmountPlacement is not null && TurnChangeRows.Of(this) is { Who: Affected.Target } change
+                ? change is { Power: <= 0, Toughness: <= 0, Keywords.Length: 0 } ? Cards.BotIntent.Removal
+                    : change is { Power: >= 0, Toughness: >= 0 }
+                        ? Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick | Cards.BotIntent.BenefitsTarget
+                        : Then.Intent
+                : Then.Intent;
 
         internal override string? SelfWords => Then.SelfWords;
 
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
+            AmountPlacement is null ? Then.CardsTakenFromLibrary(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player) : 0;
 
         public override bool TakesLife() => Then.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
-            Then.LifeChange(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
+            AmountPlacement is null ? Then.LifeChange(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player) : 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Write(writer, Then.SourceIn(writer));
 
@@ -42,8 +54,13 @@ public abstract partial record EffectDef
 
         private string? Write(DefinitionSourceWriter writer, string? effect) =>
             effect is not null && Amount.SourceIn(writer) is { } amount
-                ? $"new EffectDef.WhereX({amount},\n                {effect})"
+                ? $"new EffectDef.WhereX({amount},\n                {effect})" + PrintedSource(writer)
                 : null;
+
+        private string PrintedSource(DefinitionSourceWriter writer) => AmountPlacement is { } position
+            ? writer.Using("Majik.Core.CardText.Families", $" {{ AmountPlacement = CountedSentence.Placement.{position}"
+                + (Domain ? ", Domain = true" : "") + (SweepSubject ? ", SweepSubject = true" : "") + " }")
+            : "";
 
         internal override ValueTask Resolve(EffectContext context) =>
             Then.Resolve(context.WithX(Math.Max(0, Amount.Evaluate(context))));

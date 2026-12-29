@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grotag Bug-Catcher	hash	18f8881c3af5444d	
+Grotag Bug-Catcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 1/2
+Grotag Bug-Catcher	1	family:combat-keyword(trample)	Trample
+Grotag Bug-Catcher	2	family:triggered(watched-event;Whenever ~ attacks^ it gets +1/+0 until end of turn for each creature in your party.)	Whenever this creature attacks, it gets +1/+0 until end of turn for each creature in your party.

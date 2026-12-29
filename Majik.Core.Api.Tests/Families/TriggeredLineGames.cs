@@ -317,6 +317,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         // its false side is TriggerConditionsOnCardsInAGameTests'.
         if (InterveningIf().Match(effect) is { Success: true } asked && TriggeredIfWitness.Knows(asked.Groups["if"].Value))
             return Of($"{trigger}, {asked.Groups["rest"].Value}.") with { If = asked.Groups["if"].Value };
+        if (InterpretBoost(trigger, effect) is { } boost) return boost;
         // A later instruction can name the entrants. The creation itself is no permanent subject.
         if (effect.StartsWith("create ", StringComparison.Ordinal)
             && TriggeredEffectGame.Reading(trigger, effect) is { } creation) return creation;
@@ -887,7 +888,7 @@ internal static partial class TriggeredLineGames
 
     /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
     private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named, bool Lifelink, Permanent? Original = null,
-        Player? CopyCreator = null)
+        Player? CopyCreator = null, int BoostAmount = 1)
     {
         public Dictionary<Permanent, State> States => Snap.States;
     }
@@ -928,7 +929,7 @@ internal static partial class TriggeredLineGames
         if (!words.ChangesAPlayer && (stillPresent || !IsSource(words.Subject)))
             named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
         words.Own?.Prepare(game, words, named);
-        return new(snap, named, lifelink);
+        return new(snap, named, lifelink, BoostAmount: words.Boost?.Count(game, you, permanentSource) ?? 1);
     }
 
     /// <summary>
@@ -939,6 +940,7 @@ internal static partial class TriggeredLineGames
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
         Permanent? source, bool sourceLeaves = false, Func<Task<Permanent>>? castEntry = null)
     {
+        words.Boost?.Arrange(game);
         if (words.Own is CounterThenRevealFirstLandEffectGame counterThenReveal)
         {
             await counterThenReveal.Play(game, you, source!, words, sourceLeaves);
@@ -1565,13 +1567,13 @@ internal static partial class TriggeredLineGames
             var counters = words.Counters * doubled * firings;
             // CR 122.1a: a counter on a permanent that is no creature changes no power or toughness.
             var fromCounters = permanent.IsEffectivelyCreature() ? counterPower * doubled * firings : 0;
-            var toughness = was.Toughness + words.Toughness * firings + fromCounters;
+            var toughness = was.Toughness + words.Toughness * moment.BoostAmount * firings + fromCounters;
             if (!after.TryGetValue(permanent, out var now))
             {
                 toughness.Should().BeLessThanOrEqualTo(0, $"{label}: only a toughness of 0 takes it off (CR 704.5f)");
                 continue;
             }
-            now.Power.Should().Be(was.Power + words.Power * firings + fromCounters, label);
+            now.Power.Should().Be(was.Power + words.Power * moment.BoostAmount * firings + fromCounters, label);
             now.Toughness.Should().Be(toughness, label);
             var had = was.Keywords.Split(',');
             var gained = counterGrants is not null && counters > 0 && permanent.IsEffectivelyCreature()
