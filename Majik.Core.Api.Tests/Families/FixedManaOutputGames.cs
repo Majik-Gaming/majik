@@ -148,6 +148,46 @@ public sealed class FixedManaOutputGames
         Assert.Equal(0, game.Services.Triggers.PendingCount);
     }
 
+    [Fact]
+    public async Task TheChoiceBetweenTwoRedAbilitiesNamesThePriceAndTheSacrifice()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Satyr Hedonist", "Enduring Vitality", "Mountain"]), new());
+        using var facade = table.Facade;
+        var satyr = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Satyr Hedonist");
+        satyr.ClearSummoningSickness();
+        var mountain = table.In(table.Alice, ZoneType.Battlefield, "Mountain");
+        string[]? labels = null;
+        table.ChoiceAnswer = p =>
+        {
+            if (p.Label?.StartsWith("Choose a mana ability", StringComparison.Ordinal) != true) return null;
+            labels = [.. p.ChoiceOptions!.Select(o => o.Label)];
+            return new ChoiceCommand(p.ChoiceView!.Kind,
+                [p.ChoiceOptions!.Single(o => o.Label.Contains("add {R}{R}{R}", StringComparison.Ordinal)).Id]);
+        };
+        var step = 0;
+        int? red = null;
+
+        await table.RunAsync(p =>
+        {
+            if (p.PlayerId != table.Alice.Id || !table.IsMain) return null;
+            switch (step++)
+            {
+                case 0: return new ActivateManaAbilityCommand(mountain.InstanceId, "R");
+                case 1: return new ActivateManaAbilityCommand(satyr.InstanceId, "R");
+                default:
+                    red ??= table.Alice.ManaPool.Red;
+                    return null;
+            }
+        }, maxTurns: 1);
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(labels);
+        Assert.Single(labels, l => l.EndsWith("add {R}{R}{R}. Costs {R} from your mana pool. Sacrifices Satyr Hedonist", StringComparison.Ordinal));
+        Assert.Single(labels, l => l.EndsWith("add {R}", StringComparison.Ordinal));
+        Assert.Equal(3, red);
+        Assert.Equal(ZoneType.Graveyard, satyr.Zone);
+    }
+
     private sealed class WhilePresent(Permanent source) : IAdditionalCost
     {
         public bool SawSacrifice { get; private set; }

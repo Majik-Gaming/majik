@@ -29,17 +29,18 @@ public static class BotManaPolicy
 
     /// <summary>
     /// A source a bot spends for mana: its cost sacrifices only itself and it
-    /// is a token or not a creature (a Treasure, an Eldrazi Spawn or Scion,
-    /// Lotus Bloom, Chromatic Sphere). A creature card that sacrifices itself
-    /// (Wild Cantor) or a cost that sacrifices another permanent (Phyrexian
-    /// Tower) is never chosen this way.
+    /// is a token or neither a creature nor a land (a Treasure, an Eldrazi Spawn
+    /// or Scion, Lotus Bloom, Chromatic Sphere). A creature card or a land that
+    /// sacrifices itself (Wild Cantor, Crystal Vein) or a cost that sacrifices
+    /// another permanent (Phyrexian Tower) is never chosen this way.
     /// </summary>
     public static bool MadeToBeSpent(IManaAbility ability)
     {
         ArgumentNullException.ThrowIfNull(ability);
         return ability.CostSacrificesOnlyItsSource
             && ability.Source is Permanent source
-            && (source.IsToken || !source.IsEffectivelyCreature());
+            && (source.IsToken
+                || !source.IsEffectivelyCreature() && !CurrentCharacteristics.HasType(source, Cards.Types.CardType.Land));
     }
 
     /// <summary>Keep a payable choice or use the engine's free proposal. When the cost needs a consumable source,
