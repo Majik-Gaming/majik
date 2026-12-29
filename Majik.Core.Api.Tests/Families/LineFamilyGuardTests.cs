@@ -439,16 +439,21 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     /// played: every claim's card is a row of that family's theory, no card
     /// listed as not holding yet is claimed, and no citation has a comma.</summary>
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryClaim_IsOfACardItsLineProofPlays()
     {
+        var filter = Majik.TestSupport.CardFilter.Current;
+        var cards = filter.IsActive ? filter.Of(FamilyCards.PoolLines(), row => row.Card.Name) : null;
         FamilyRegistry.LineFamilies.Select(f => f.Name).Should().OnlyHaveUniqueItems();
         foreach (var family in FamilyRegistry.LineFamilies)
         {
-            if (family.ClaimsNoCardYet) family.All().Should().BeEmpty($"{family.Name} claims no card yet");
-            else family.All().Should().NotBeEmpty($"{family.Name} reads at least one card");
-            family.Claims().Select(c => c.Item1.Card).Distinct()
-                .Should().BeEquivalentTo(family.PlayedCards(), family.Name).And.NotIntersectWith(family.NotYet().Keys);
-            family.Claims().Select(c => c.Citation).Should().OnlyContain(c =>
+            if (!FamilyCards.ReleaseUses(family)) continue;
+            if (family.ClaimsNoCardYet) family.All(cards).Should().BeEmpty($"{family.Name} claims no card yet");
+            else if (cards is null) family.All().Should().NotBeEmpty($"{family.Name} reads at least one card");
+            var claims = family.ClaimsWithScope(cards).ToArray();
+            claims.Select(c => c.Key.Card).Distinct()
+                .Should().BeEquivalentTo(family.PlayedCards(cards), family.Name).And.NotIntersectWith(family.NotYet().Keys);
+            claims.Select(c => c.Citation).Should().OnlyContain(c =>
                 family.CitationNames.Any(n => c.StartsWith(CardRecords.FamilyProofPrefix + n + "(", StringComparison.Ordinal)) && !c.Contains(','));
             family.NotYet().Keys.Should().BeInAscendingOrder(StringComparer.Ordinal);
             family.NotYet().Values.Should().OnlyContain(v => v.StartsWith('#'), "each names its open item first");

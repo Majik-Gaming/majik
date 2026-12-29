@@ -1,0 +1,5 @@
+card	line	proved by	text
+Khalni Hydra	hash	a27f0331e8082cd2	
+Khalni Hydra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{G}{G}{G}{G}{G}{G} Creature — Hydra 8/8
+Khalni Hydra	1	family:own-spell-cost(This spell costs {G} less to cast for each green creature you control.)	This spell costs {G} less to cast for each green creature you control.
+Khalni Hydra	2	family:combat-keyword(trample)	Trample

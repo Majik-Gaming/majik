@@ -22,16 +22,23 @@ internal sealed partial class CountedWords
 
     private readonly string _verb;
     private readonly Match _noun;
+    private readonly string _special;
 
-    private CountedWords(string verb, Match noun) => (_verb, _noun) = (verb, noun);
+    private CountedWords(string verb, Match noun, string special = "") => (_verb, _noun, _special) = (verb, noun, special);
 
     /// <summary>The words of <paramref name="instruction"/>, in either capital, or null when they say no counted amount.</summary>
     internal static CountedWords? Of(string instruction, bool readsTokenCounts = false)
     {
         if (instruction.Length == 0) return null;
+        const string greatestPower = "draw cards equal to the greatest power among creatures you control";
+        if (string.Equals(instruction, greatestPower, StringComparison.OrdinalIgnoreCase))
+            return new("draw cards", Match.Empty, "greatest power among creatures you control");
         var sentence = Sentence().Match(char.ToLowerInvariant(instruction[0]) + instruction[1..]);
         if (!sentence.Success) return null;
-        var noun = Noun().Match(sentence.Groups["noun"].Value);
+        var nounWords = sentence.Groups["noun"].Value;
+        if (nounWords is "opponents you have" or "creature that died this turn")
+            return new(sentence.Groups["verb"].Value, Match.Empty, nounWords);
+        var noun = Noun().Match(nounWords);
         return noun.Success && (readsTokenCounts || !noun.Groups["distinct"].Success && !noun.Groups["nontoken"].Success)
             && (Head(noun) is not { Length: > 0 } head || head is "creature" or "artifact" or "land" or "instant and sorcery"
                 || Enum.TryParse<CardSubtype>(head, out _))
@@ -58,6 +65,26 @@ internal sealed partial class CountedWords
     /// words name a kind.</summary>
     internal void Arrange(TestGame game)
     {
+        if (_special == "opponents you have") return;
+        if (_special == "creature that died this turn")
+        {
+            foreach (var seat in game.Players)
+                game.Leave((Permanent)game.Place(seat, "Grizzly Bears"), ZoneType.Graveyard);
+            game.Leave((Permanent)game.Place(game.Alice, "Ornithopter"), ZoneType.Exile);
+            game.Leave((Permanent)game.Place(game.Alice, "Island"), ZoneType.Graveyard);
+            return;
+        }
+        if (_special == "greatest power among creatures you control")
+        {
+            for (var i = 0; i < game.Players.Count; i++)
+            {
+                var seat = game.Players[i];
+                game.Place(seat, "Grizzly Bears");
+                var definition = CardDefinition.Creature("Fixture Large Creature", "", i + 3, 8).Build();
+                game.Place(seat, (Card)DefinitionBuild.Build(definition, seat));
+            }
+            return;
+        }
         var seats = game.Players.ToList();
         for (var seatIndex = 0; seatIndex < seats.Count; seatIndex++)
         {
@@ -141,6 +168,11 @@ internal sealed partial class CountedWords
     internal int Count(TestGame game, Player you, ICard? source = null, IReadOnlySet<Permanent>? excluded = null)
     {
         var permanents = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
+        if (_special == "opponents you have") return game.Players.Count(seat => seat.IsInGame && game.Game.AreOpponents(you.Id, seat.Id));
+        if (_special == "creature that died this turn") return game.Services.TurnState.CreaturesDiedThisTurn;
+        if (_special == "greatest power among creatures you control")
+            return permanents.Where(card => card.Controller == you && card.IsEffectivelyCreature()
+                && excluded?.Contains(card) != true).Select(card => card.GetEffectivePower()).DefaultIfEmpty(0).Max();
         var counted = game.Players.Where(seat => EverySeat || seat == you).SelectMany(seat => Zone switch
         {
             ZoneType.Graveyard => seat.Zones.Graveyard.GetCards().Where(card => card is not Permanent { IsToken: true }),

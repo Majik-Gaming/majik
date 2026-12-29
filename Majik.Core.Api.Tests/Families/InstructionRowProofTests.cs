@@ -1,6 +1,8 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -36,19 +38,32 @@ public sealed partial class InstructionRowProofTests(ITestOutputHelper output)
     private const string EndTurn = "end-turn";
     private const string UntapGroup = "untap-group";
 
+    private static readonly Lazy<HashSet<string>> ReleaseRows = new(() =>
+    {
+        var reader = new InstructionSpellFamily();
+        return CardFilter.Current.Names.Select(EmbeddedCardRepository.Shared.GetByName).OfType<CardEntity>()
+            .SelectMany(card => PrintedLines.Of(card).Select(line => reader.Read(card, line)))
+            .OfType<LineReading>().Select(InstructionSpellFamily.PartitionOf).ToHashSet(StringComparer.Ordinal);
+    });
+
+    private static bool Runs(string row) => !CardFilter.Current.IsActive || ReleaseRows.Value.Contains(row);
+
     private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
 
-    private static Task Baseline(string row) => ProofRunner.For(new InstructionSpellProof()).Baseline(
+    private static Task Baseline(string row) => Runs(row) ? ProofRunner.For(new InstructionSpellProof()).Baseline(
         new LineReading(InstructionSpellFamily.FamilyName, $"{row};{Game(row).Words}",
-            row == OpponentDamage ? OpponentDamageSpellGame.Source : null));
+            row == OpponentDamage ? OpponentDamageSpellGame.Source : null)) : Task.CompletedTask;
 
-    private Task Sweep(string row, Variant variant) => new InstructionSpellProof().Sweep(row, variant, (name, variant) => Game(row).PlayCard(name, variant), output);
+    private Task Sweep(string row, Variant variant) => Runs(row)
+        ? new InstructionSpellProof().Sweep(row, variant, (name, variant) => Game(row).PlayCard(name, variant), output)
+        : Task.CompletedTask;
 
-    private Task Countered(string row) =>
-        new InstructionSpellProof().Sweep(row, Variant.Plain, Game(row).CounteredThenCastAgain, output);
+    private Task Countered(string row) => Runs(row)
+        ? new InstructionSpellProof().Sweep(row, Variant.Plain, Game(row).CounteredThenCastAgain, output)
+        : Task.CompletedTask;
 
-    private Task RestInPeace(string row) => new InstructionSpellProof().Sweep(row, Variant.Plain,
-        (name, variant) => Game(row).Play(name, variant, 2, restInPeace: true), output);
+    private Task RestInPeace(string row) => Runs(row) ? new InstructionSpellProof().Sweep(row, Variant.Plain,
+        (name, variant) => Game(row).Play(name, variant, 2, restInPeace: true), output) : Task.CompletedTask;
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = TurnChange)]
     public Task TurnChange_Baseline() => Baseline(TurnChange);

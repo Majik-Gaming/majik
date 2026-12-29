@@ -1,0 +1,5 @@
+card	line	proved by	text
+Siren Reaver	hash	b409f4785c2fd645	
+Siren Reaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Siren Pirate 3/2
+Siren Reaver	1	family:own-spell-cost(Raid — This spell costs {1} less to cast if you attacked this turn.)	Raid — This spell costs {1} less to cast if you attacked this turn.
+Siren Reaver	2	family:combat-keyword(flying)	Flying

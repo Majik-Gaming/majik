@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -21,7 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily(ControlledSubtypePresenceReductionFamily.FamilyName)]
+[OwnCardRows("The spell asks for the smaller payment only when its caster controls the printed subtype.")]
 public sealed class ControlledSubtypePresenceReductionInAGameTests
 {
     private const string Lore = "Draconic Lore";
@@ -60,6 +61,7 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
         foreach (var (own, opposing) in new[] { (0, 0), (0, 1), (1, 0), (2, 1) })
         {
             using var game = new TestGame(carol: new TestSeat(Deck: ["Forest"]));
+            Table.Count();
             for (var i = 0; i < own; i++) game.Place(game.Carol, witness);
             for (var i = 0; i < opposing; i++) game.Place(game.Bob, witness);
             var spell = game.Place(game.Carol, name, ZoneType.Hand);

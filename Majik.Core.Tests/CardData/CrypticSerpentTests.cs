@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -13,7 +12,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="CrypticSerpentFactory"/>.
+/// Tests for the registered Cryptic Serpent definition.
 ///
 /// Cryptic Serpent (Hour of Devastation, {5}{U}{U}):
 ///   Creature — Serpent 6/5.
@@ -38,7 +37,7 @@ public class CrypticSerpentTests
     [Fact]
     public void CrypticSerpent_Identity()
     {
-        var serpent = CrypticSerpentFactory.Create(_alice);
+        var serpent = (Creature)NamedCardFactory.Create("Cryptic Serpent", _alice);
 
         serpent.Name.Should().Be("Cryptic Serpent");
         serpent.ManaCost.Should().Be("{5}{U}{U}");
@@ -75,7 +74,7 @@ public class CrypticSerpentTests
     {
         // 0 instants / sorceries in graveyard → no reduction. Pays
         // {5}{U}{U}: generic = 5, U pips = 2.
-        var serpent = CrypticSerpentFactory.Create(_alice);
+        var serpent = (Creature)NamedCardFactory.Create("Cryptic Serpent", _alice);
 
         var effective = CostReduction.GetEffectiveCost(serpent, _alice);
 
@@ -88,7 +87,7 @@ public class CrypticSerpentTests
     {
         // 4 instants / sorceries in graveyard → reduction by 4 generic.
         // Pays {1}{U}{U}: generic = 1, U pips = 2.
-        var serpent = CrypticSerpentFactory.Create(_alice);
+        var serpent = (Creature)NamedCardFactory.Create("Cryptic Serpent", _alice);
         SeedGraveyardWithSpells(_alice, instants: 2, sorceries: 2);
 
         var effective = CostReduction.GetEffectiveCost(serpent, _alice);
@@ -101,7 +100,7 @@ public class CrypticSerpentTests
     public void CrypticSerpent_FiveInstantsOrSorceriesInGraveyard_ReducesToUU()
     {
         // 5 in graveyard → reduction = 5 generic. Pays {U}{U}.
-        var serpent = CrypticSerpentFactory.Create(_alice);
+        var serpent = (Creature)NamedCardFactory.Create("Cryptic Serpent", _alice);
         SeedGraveyardWithSpells(_alice, instants: 3, sorceries: 2);
 
         var effective = CostReduction.GetEffectiveCost(serpent, _alice);
@@ -115,7 +114,7 @@ public class CrypticSerpentTests
     {
         // 8 → reduction = 8 generic. Printed generic = 5; floors at 0.
         // Coloured pips untouched (CR 118.7a) — still pays {U}{U}.
-        var serpent = CrypticSerpentFactory.Create(_alice);
+        var serpent = (Creature)NamedCardFactory.Create("Cryptic Serpent", _alice);
         SeedGraveyardWithSpells(_alice, instants: 4, sorceries: 4);
 
         var effective = CostReduction.GetEffectiveCost(serpent, _alice);
@@ -127,7 +126,7 @@ public class CrypticSerpentTests
     [Fact]
     public void CrypticSerpent_NonInstantSorceryGraveyardCards_DoNotReduce()
     {
-        var serpent = CrypticSerpentFactory.Create(_alice);
+        var serpent = (Creature)NamedCardFactory.Create("Cryptic Serpent", _alice);
         AddToGraveyard(_alice, new Creature("Bear A", "{1}{G}", 2, 2));
         AddToGraveyard(_alice, new Creature("Bear B", "{1}{G}", 2, 2));
         AddToGraveyard(_alice, new Land("Plains",

@@ -49,6 +49,7 @@ public sealed class SweeperInventoryInAGameTests
     /// or aims it away from the battlefield: not this class.</summary>
     private static readonly Regex Qualified = new(
         @"you\s+control|you\s+don't\s+control|opponents?\s+controls?|player\s+controls|that\s+player|defending\s+player"
+        + @"|\bspells\s+and\s+abilities\s+from\s+the\s+stack\b"
         + @"|graveyard|librar|hand\b(?![^.]*owners?'?\s+hands?)|target\s+(?:player|opponent)|blocking|attacking|tapped\s+creatures|you\s+own",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 

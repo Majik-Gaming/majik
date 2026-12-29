@@ -2,9 +2,11 @@ using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Xunit;
 
@@ -21,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    +1/+1 until end of turn.)
 ///    When this creature enters, scry 2."
 ///
-/// Covers the printed shape: identity, Flying, no prowess without a game, and the
+/// Covers the printed shape: identity, flying, the prowess cast trigger, and the
 /// enters trigger. What it does in a game (cost, prowess, scry) is proved in
 /// Majik.Core.Api.Tests/TurnHistoryCostModifiersInAGameTests.
 /// </summary>
@@ -37,7 +39,7 @@ public class StormwingEntityFactoryTests
     [Fact]
     public void StormwingEntity_Identity()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
         c.Name.Should().Be("Stormwing Entity");
         c.ManaCost.Should().Be("{3}{U}{U}");
@@ -55,7 +57,7 @@ public class StormwingEntityFactoryTests
     [Fact]
     public void StormwingEntity_HasFlyingMarker()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Any(k => k.Keyword == "Flying")
@@ -67,14 +69,12 @@ public class StormwingEntityFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void SingleArg_ShapeOnly_DoesNotWireProwess()
+    public void TheGeneratedCardWiresProwess()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
         c.Abilities.OfType<TriggeredAbility>()
-            .Where(t => t != null)
-            .Should().NotContain(t => t.Effects.Any(e => e.Description.Contains("prowess")),
-                "single-arg dispatcher path is shape-only — no Prowess pump trigger");
+            .Should().Contain(t => t.Condition is EventTriggerCondition<SpellCastEvent>);
     }
 
     // -----------------------------------------------------------------------
@@ -84,10 +84,10 @@ public class StormwingEntityFactoryTests
     [Fact]
     public void HasEtbTrigger()
     {
-        var c = StormwingEntityFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Stormwing Entity", _alice);
 
-        c.Abilities.OfType<TriggeredAbility>()
-            .Any(t => t.Effects.Any(e => e.Description.Contains("scry", System.StringComparison.OrdinalIgnoreCase)))
-            .Should().BeTrue("Stormwing Entity has an ETB scry 2 trigger");
+        var scryTwo = new EffectDef.LibraryLook(LibraryOperation.Scry, QuantityDef.Of(2));
+        c.Definition!.Faces[0].Abilities.OfType<TriggeredAbilityDef>()
+            .Should().Contain(t => t.When is TriggerDef.EntersSelf && t.Effect == scryTwo);
     }
 }

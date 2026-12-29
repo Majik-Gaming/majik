@@ -19,7 +19,9 @@ public abstract partial record QuantityDef
         internal override bool NeedsCastValues => Inner.NeedsCastValues;
         internal override Payments.PaymentPreference? PaymentWish => Multiplier > 0 ? Inner.PaymentWish : null;
 
+        internal override bool CanReadForPlayer => Inner.CanReadForPlayer;
         internal override int For(Players.Player you) => Inner.For(you) * Multiplier;
+        internal override int ForCast(Players.Player you, Cards.Card spell) => Inner.ForCast(you, spell) * Multiplier;
 
         internal override int? Printed => Inner.Printed * Multiplier;
 

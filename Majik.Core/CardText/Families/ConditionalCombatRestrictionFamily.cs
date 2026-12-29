@@ -252,6 +252,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
         ObjectFilter.WithAttached { Attachment: var attachment } =>
             WriteFilter(attachment) is { } a ? $"ObjectFilter.HasAttached({a})" : null,
         ObjectFilter.IsAttackingAlone => "new ObjectFilter.IsAttackingAlone()",
+        ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } => "ObjectFilter.HasCounters()",
         ObjectFilter.WithCounters { Kind: { } kind, AtLeast: var atLeast } when kind == CounterType.PlusOnePlusOne =>
             $"ObjectFilter.HasCounters(CounterType.PlusOnePlusOne, {DefinitionLiterals.Number(atLeast)})",
         _ => null,

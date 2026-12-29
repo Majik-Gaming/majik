@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fungal Colossus	hash	46b6d58af98f6200	
+Fungal Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Fungus Beast 5/5
+Fungal Colossus	1	family:own-spell-cost(This spell costs {X} less to cast^ where X is the number of differently named lands you control.)	This spell costs {X} less to cast, where X is the number of differently named lands you control.

@@ -140,13 +140,15 @@ public static partial class FamilyAudit
 
     /// <summary>The part of guard 2 that plays nothing (the catalog asks it, L8): every distinct reading the pool prints is among the
     /// <c>Baseline</c> cases and belongs to a declared partition. A family proved in the scenarios has every one of its readings.</summary>
-    public static IReadOnlyList<AuditFailure> Planned(AuditedFamily family)
+    public static IReadOnlyList<AuditFailure> Planned(AuditedFamily family) => Planned(family, null);
+
+    private static IReadOnlyList<AuditFailure> Planned(AuditedFamily family, IReadOnlySet<object>? readings)
     {
         var failures = new List<AuditFailure>();
         if (family.Info.Form != ProofForm.Scenarios || !family.HasMatchingProof) return failures;
         var proof = family.Proof!;
         var cases = proof.Cases.ToHashSet();
-        foreach (var reading in proof.PoolReadings.Union(proof.PrintedReadings))
+        foreach (var reading in readings ?? proof.PoolReadings.Union(proof.PrintedReadings))
         {
             if (!cases.Contains(reading))
                 failures.Add(new(family.Id, FailureKind.ReadingNotPlayed, $"the pool prints {reading}, which no Baseline case plays"));
@@ -158,8 +160,9 @@ public static partial class FamilyAudit
 
     // ── Guard 2: EveryReading_IsPlayed ────────────────────────────────────
 
-    internal static Task<IReadOnlyList<AuditFailure>> RegisteredReadings(string familyId) =>
-        CheckReadings([Registered(familyId)], FamilyRegistry.Cells);
+    internal static Task<IReadOnlyList<AuditFailure>> RegisteredReadings(string familyId,
+        IReadOnlySet<object>? readings = null) =>
+        CheckReadings([Registered(familyId)], FamilyRegistry.Cells, readings);
 
     /// <summary>A distinct reading in the pool with no <c>Baseline</c> case, or one that does not pass;
     /// a reading with no partition; a dependent family with no pair proof (set and not set). For fixture families.</summary>
@@ -170,15 +173,15 @@ public static partial class FamilyAudit
     }
 
     private static async Task<IReadOnlyList<AuditFailure>> CheckReadings(
-        IReadOnlyList<AuditedFamily> families, IReadOnlyList<ProofCell> cells)
+        IReadOnlyList<AuditedFamily> families, IReadOnlyList<ProofCell> cells, IReadOnlySet<object>? readings = null)
     {
         var failures = new List<AuditFailure>();
         foreach (var family in Played(families))
         {
             var proof = family.Proof!;
-            failures.AddRange(Planned(family));
+            failures.AddRange(Planned(family, readings));
 
-            foreach (var reading in proof.Cases)
+            foreach (var reading in proof.Cases.Where(reading => readings is null || readings.Contains(reading)))
             {
                 try
                 {

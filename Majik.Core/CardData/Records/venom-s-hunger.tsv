@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venom's Hunger	hash	220c70be6b151de5	
+Venom's Hunger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
+Venom's Hunger	1	family:own-spell-cost(This spell costs {2} less to cast if you control a Villain.)	This spell costs {2} less to cast if you control a Villain.
+Venom's Hunger	2	family:ordered-steps-spell(destroy target creature. You gain 2 life)	Destroy target creature. You gain 2 life.
