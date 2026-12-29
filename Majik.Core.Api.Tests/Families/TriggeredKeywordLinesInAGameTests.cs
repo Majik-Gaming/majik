@@ -129,6 +129,7 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
             attacks.Add(new(pupil, foe));
             for (var i = 0; i < instances; i++) script.QueueTargets([pupil]);
         }
+        var copiesInCombat = -1;
         if (keyword == "Myriad")
         {
             var copies = (seats - 2) * instances;
@@ -138,7 +139,7 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
             {
                 var combat = game.Game.Combat!;
                 var tokens = combat.AttackingCreatures().Where(card => card.IsToken && card.Name == name).ToArray();
-                Assert.Equal(copies, tokens.Length);
+                copiesInCombat = tokens.Length;
                 Assert.All(tokens, token => Assert.True(token.IsTapped && combat.AttackOf(token) is { Declared: false }));
                 var defenders = game.Players.Where(player => player != you && player != foe)
                     .SelectMany(player => Enumerable.Repeat(player.Id, instances));
@@ -164,6 +165,7 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
                 Assert.Equal(fired, bearer.Counters.Count(CounterType.PlusOnePlusOne));
                 break;
             case "Myriad":
+                Assert.Equal((seats - 2) * fired, copiesInCombat);
                 Assert.Equal((seats - 2) * fired, moves.Count(move =>
                     move.ToZone == ZoneType.Exile && move.Card is Permanent { IsToken: true } && move.Card.Name == name));
                 break;
