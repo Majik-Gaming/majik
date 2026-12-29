@@ -1,0 +1,5 @@
+card	line	proved by	text
+Forerunner of Slaughter	hash	98dcdfdcdf6d5f6c	
+Forerunner of Slaughter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Eldrazi Drone 3/2
+Forerunner of Slaughter	1	family:devoid(devoid)	Devoid
+Forerunner of Slaughter	2	family:pump-activation(target;{1}: Target colorless creature gains haste until end of turn.)	{1}: Target colorless creature gains haste until end of turn.

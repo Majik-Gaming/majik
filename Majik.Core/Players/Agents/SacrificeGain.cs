@@ -115,6 +115,13 @@ public static class SacrificeGain
             // CR 400.3, 400.7: the source in its owner's hand is kept; the bots' return rule says when that is wanted.
             if (definition.Effect is EffectDef.ReturnSelfToOwnersHand) return SacrificeTradePolicy.Value(source);
 
+            if (ReturnToHandActivationPolicy.ReturnsOwnTarget(definition))
+            {
+                var fixedSacrifices = TargetPoolDefaults.SacrificedByCosts(ability);
+                return ReturnToHandActivationPolicy.BestReturnGain(concrete, self, players,
+                    permanent => payment.Takes(permanent, 1) || fixedSacrifices.Contains(permanent), out aim);
+            }
+
             // One fixed draw or life gain. A draw from an empty library loses the game (CR 704.5b).
             if (definition.Effect is EffectDef.Draw { Count: QuantityDef.Fixed cards })
                 return cards.Value > self.Zones.Library.Count

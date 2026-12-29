@@ -1,0 +1,5 @@
+card	line	proved by	text
+Forceful Denial	hash	eb2b9d778cb0de16	
+Forceful Denial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Forceful Denial	1	family:cascade(1)	Cascade
+Forceful Denial	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

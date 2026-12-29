@@ -1,4 +1,5 @@
 card	line	wording	proved by	text
+Abaddon the Despoiler	2	an opponent	CascadeGrantThreeSeatTests.AbaddonCountsLifeLostByBothOtherSeatsBeforeItArrived	Mark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.
 Abhorrent Oculus	3	each opponent	ThreeSeatEachOpponentTests.AbhorrentOculus_ManifestsDreadAtEachOpponentsUpkeep	At the beginning of each opponent's upkeep, manifest dread.
 Aboleth Spawn	3	an opponent	-	Probing Telepathy — Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger, you may copy that ability. You may choose new targets for the copy.
 Abominable Treefolk	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

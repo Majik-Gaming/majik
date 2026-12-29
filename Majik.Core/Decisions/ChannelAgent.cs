@@ -63,6 +63,8 @@ internal sealed class ChannelAgent : IPlayerAgent
 
     public void NotifyActionReversed(string reason) => Agent.NotifyActionReversed(reason);
 
+    public void NotifyCastUnavailable(string reason) => Agent.NotifyCastUnavailable(reason);
+
     private Task<TAnswer> Ask<TAnswer>(Decision<TAnswer> decision, CancellationToken ct) =>
         Channel.AskThrough(this, decision, ct);
 

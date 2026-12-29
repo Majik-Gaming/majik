@@ -1,5 +1,4 @@
 using Majik.Core.CardData;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
@@ -23,8 +22,7 @@ public sealed class CastFromHandKeywordGrantFamily : WholeLineFamily, IAbilitySo
     private static readonly string[] PermanentTypes = ["Artifact", "Creature", "Enchantment", "Land", "Planeswalker", "Battle"];
     private static readonly LineReading Reading = new(FamilyName, EnchantmentCascade);
 
-    private static readonly StaticSpellKeywordGrantDef Grant = new(
-        new CostSpellFilter.Type(CardType.Enchantment), SpellOrigin.Hand, GrantedSpellKeyword.Cascade);
+    private static StaticSpellKeywordGrantDef Grant => SpellCascadeGrantFamily.Parse(Printed)!;
 
     public CastFromHandKeywordGrantFamily()
         : base(FamilyName, "CR 601.2i", "CR 604.1", "CR 109.5", "CR 702.85a", "CR 702.85c", "CR 707.10") =>

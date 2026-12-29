@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deepfathom Skulker	hash	83a5e9b9f58fac3a	
+Deepfathom Skulker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Eldrazi 4/4
+Deepfathom Skulker	1	family:devoid(devoid)	Devoid
+Deepfathom Skulker	2	family:triggered(watched-event;Whenever a creature you control deals combat damage to a player^ you may draw a card.)	Whenever a creature you control deals combat damage to a player, you may draw a card.
+Deepfathom Skulker	3	family:combat-restriction-this-turn(activated;{3}{C};target creature;can't be blocked)	{3}{C}: Target creature can't be blocked this turn.

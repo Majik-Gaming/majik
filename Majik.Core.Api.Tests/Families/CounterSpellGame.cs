@@ -68,6 +68,7 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         var board = Arrange(game, [you], foe, words);
         game.SetTurn(you);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(you));
         var face = FaceCast.Printing(row, PrintedLines.Of(row).Single(line => family.Read(row, line) == reading));
         var spell = game.Place(you, name, ZoneType.Hand);
         game.Script(you).QueueX(X);

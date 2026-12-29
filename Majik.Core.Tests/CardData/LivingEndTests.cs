@@ -6,7 +6,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Game;
-using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -96,63 +95,6 @@ public class LivingEndTests
 
         card.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Living End has no cascade; a cascade from it would exile more cards and cast another spell.");
-    }
-
-    [Fact]
-    public void Cascade_ExilesUntilNonlandWithLowerMV_AndKeepsEligibleInExile()
-    {
-        // Library top → bottom: Mountain, Forest, Lava Spike ({R}, MV 1),
-        // Big Spell ({5}, MV 5 = NOT eligible, must be MV < 5).
-        // Cascade walks: Mountain (land → skip), Forest (land → skip),
-        // Lava Spike (nonland, MV 1 < 5 → eligible, stop).
-        var mountain = NamedCardFactory.Create("Mountain", _alice);
-        var forest = NamedCardFactory.Create("Forest", _alice);
-        var spike = new Sorcery("Lava Spike", "{R}") { Owner = _alice };
-        spike.SetOwner(_alice);
-        foreach (var c in new ICard[] { mountain, forest, spike })
-        {
-            _alice.Zones.Library.AddCard(c);
-            c.SetZone(ZoneType.Library);
-        }
-
-        var captured = CascadeAction.Cascade(_alice, sourceManaValue: 5, willCast: _ => true);
-
-        captured.Should().NotBeNull();
-        captured!.Eligible.Should().BeSameAs(spike);
-        captured.Exiled.Should().Equal(new ICard[] { mountain, forest, spike });
-        // The two lands are bottomed in random order; the eligible spike
-        // stays in exile awaiting CastFromExileAlternativeCost.
-        captured.Bottomed.Should().BeEquivalentTo(new ICard[] { mountain, forest });
-        spike.Zone.Should().Be(ZoneType.Exile);
-        mountain.Zone.Should().Be(ZoneType.Library);
-        forest.Zone.Should().Be(ZoneType.Library);
-    }
-
-    [Fact]
-    public void Cascade_NoEligibleCard_BottomsEverything()
-    {
-        // Library has only lands + a heavy spell at exactly MV 5 (NOT < 5).
-        // Cascade finds nothing eligible (MV must be strictly less than 5).
-        var m = NamedCardFactory.Create("Mountain", _alice);
-        var heavy = new Sorcery("Big Spell", "{5}") { Owner = _alice };
-        heavy.SetOwner(_alice);
-
-        foreach (var c in new ICard[] { m, heavy })
-        {
-            _alice.Zones.Library.AddCard(c);
-            c.SetZone(ZoneType.Library);
-        }
-
-        var captured = CascadeAction.Cascade(_alice, sourceManaValue: 5, willCast: _ => true);
-
-        // Heavy has MV 5 == sourceManaValue, so NOT eligible (CR 702.85a —
-        // "less than"). Mountain is a land → skip. Library exhausts with
-        // no eligible card; both bottom.
-        captured.Should().NotBeNull();
-        captured!.Eligible.Should().BeNull();
-        captured.Bottomed.Should().BeEquivalentTo(new ICard[] { m, heavy });
-        m.Zone.Should().Be(ZoneType.Library);
-        heavy.Zone.Should().Be(ZoneType.Library);
     }
 
     // -----------------------------------------------------------------------

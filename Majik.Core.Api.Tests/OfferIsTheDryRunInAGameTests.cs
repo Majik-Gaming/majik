@@ -39,16 +39,21 @@ public sealed class OfferIsTheDryRunInAGameTests
 
     // ── A cast an effect offers (CR 702.62a, 702.85a), #4102 and #4422 ──
 
-    private async Task<ICard> CascadeFromShardlessAgentAsync()
+    private async Task<ICard> CascadeAsync(bool granted = false, Action? offered = null)
     {
         Library("Grizzly Bears");
         var bears = Alice.Zones.Library.GetCards().Single(c => c.Name == "Grizzly Bears");
-        var agent = _game.Place(Alice, "Shardless Agent", ZoneType.Hand);
-        _game.AddMana(Alice, "1GU");
-        // Answered only if the cast is offered.
-        _game.Script(Alice).QueueYesNo(true);
+        if (granted) _game.Place(Alice, "Maelstrom Nexus");
+        var source = _game.Place(Alice, granted ? "Centaur Courser" : "Shardless Agent", ZoneType.Hand);
+        _game.AddMana(Alice, granted ? "2G" : "1GU");
+        _game.Script(Alice).OtherDeclarativeYesNoAnswer = question =>
+        {
+            if (!question.StartsWith("Cascade: ", StringComparison.Ordinal)) return null;
+            offered?.Invoke();
+            return true;
+        };
 
-        (await _game.CastAsync(Alice, agent)).Should().BeTrue();
+        (await _game.CastAsync(Alice, source)).Should().BeTrue();
         await _game.ResolveAsync();
         return bears;
     }
@@ -65,18 +70,23 @@ public sealed class OfferIsTheDryRunInAGameTests
     }
 
     [Theory]
-    [InlineData("Trinisphere")]
-    [InlineData("Teferi, Time Raveler")]
-    public async Task Cascade_ACastTheGameWouldRefuse_IsNotOffered(string piece)
+    [InlineData("Trinisphere", false, "its total cost {3} cannot be paid")]
+    [InlineData("Trinisphere", true, "its total cost {3} cannot be paid")]
+    [InlineData("Teferi, Time Raveler", false, "can cast spells only any time they could cast a sorcery")]
+    [InlineData("Teferi, Time Raveler", true, "can cast spells only any time they could cast a sorcery")]
+    public async Task Cascade_ACastTheGameWouldRefuse_IsNotOffered(string piece, bool granted, string reason)
     {
         _game.Enter(Bob, piece);
         var reversed = _game.Record<CastReversedEvent>();
+        var offers = 0;
 
-        var bears = await CascadeFromShardlessAgentAsync();
+        var bears = await CascadeAsync(granted, () => offers++);
 
         bears.Zone.Should().Be(ZoneType.Library, "it could not be cast, so it went to the bottom (CR 702.85a)");
+        offers.Should().Be(0, "the dry run refuses before the player is asked (CR 601.3, 601.2f)");
         reversed.Should().BeEmpty("a cast the game would refuse is never begun (CR 601.2)");
         _game.Script(Alice).ActionsReversed.Should().BeEmpty();
+        _game.Script(Alice).UnavailableCasts.Should().ContainSingle(notice => notice.Contains(reason, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -85,18 +95,22 @@ public sealed class OfferIsTheDryRunInAGameTests
         _game.Enter(Bob, "Trinisphere");
         var lands = Enumerable.Range(0, 3).Select(_ => _game.Place(Alice, "Forest")).Cast<Permanent>().ToList();
 
-        var bears = await CascadeFromShardlessAgentAsync();
+        var bears = await CascadeAsync();
 
         bears.Zone.Should().Be(ZoneType.Battlefield);
         lands.Should().OnlyContain(l => l.IsTapped);
     }
 
-    [Fact]
-    public async Task Cascade_WithNothingInTheWay_IsCast()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Cascade_WithNothingInTheWay_IsCast(bool granted)
     {
-        var bears = await CascadeFromShardlessAgentAsync();
+        var offers = 0;
+        var bears = await CascadeAsync(granted, () => offers++);
 
         bears.Zone.Should().Be(ZoneType.Battlefield);
+        offers.Should().Be(1);
     }
 
     [Theory]

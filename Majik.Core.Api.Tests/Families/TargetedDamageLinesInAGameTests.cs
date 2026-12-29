@@ -51,6 +51,7 @@ public sealed class TargetedDamageLinesInAGameTests
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
+                || CascadeKeywordProofTests.ReadsCascade(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null));
 
@@ -173,8 +174,22 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)OtherRecipients()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithCycling()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)SplitSpells()).Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)WithCascade()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0]))
             .Concat(WithSelfCycleTrigger().Select(row => (string)row[0])));
+
+    public static TheoryData<string> WithCascade() => [.. Family.PlayedCards()
+        .Where(name => CascadeKeywordProofTests.ReadsCascade(EmbeddedCardRepository.Shared.GetByName(name)!))];
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(WithCascade))]
+    public async Task TheSpellDealsItsPrintedCreatureDamageBesideCascade(string name)
+    {
+        await TargetedDamageSpellGame.Plays(name, Variant.Plain);
+        using var floor = Table.SeatAtLeast(4);
+        await TargetedDamageSpellGame.Plays(name, Variant.Plain);
+    }
 
     public static TheoryData<string, int, string> CombatInstants() => new()
     {

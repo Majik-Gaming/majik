@@ -143,10 +143,6 @@ public static class LivingEndFactory
             }),
         })
     {
-        // #4318 — with no creature card in a graveyard and no creature on the
-        // battlefield, all three clauses move nothing (CR 701.21, 608.2c).
-        WouldChangeSomething = probe => probe.Ctx.AllPlayers.Any(pl =>
-            pl.Zones.Graveyard.GetCards().Any(c => CurrentCharacteristics.HasType(c, CardType.Creature))
-            || pl.Zones.Battlefield.GetCards().Any(c => CurrentCharacteristics.HasType(c, CardType.Creature))),
+        WouldChangeSomething = Majik.Core.Players.Agents.GraveyardExchangePolicy.ImprovesPosition,
     };
 }

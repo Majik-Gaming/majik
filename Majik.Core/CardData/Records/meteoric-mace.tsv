@@ -1,0 +1,6 @@
+card	line	proved by	text
+Meteoric Mace	hash	dbce4a74ba5a2d9d	
+Meteoric Mace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Artifact — Equipment
+Meteoric Mace	1	family:static-bonus(equipped +4/+0 trample)	Equipped creature gets +4/+0 and has trample.
+Meteoric Mace	2	family:equip({4})	Equip {4}
+Meteoric Mace	3	family:cascade(1)	Cascade

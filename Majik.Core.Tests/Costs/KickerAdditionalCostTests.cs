@@ -193,7 +193,6 @@ public class KickerAdditionalCostTests
     public void Probe_AlwaysYieldsZeroAlternativeCostCandidates()
     {
         // Kicker is an additional cost, not an alternative cost —
-        // mirrors CascadeAltCostProbe's discovery-only posture.
         var bl = Burst();
         _game.Place(_alice, bl, ZoneType.Hand);
 

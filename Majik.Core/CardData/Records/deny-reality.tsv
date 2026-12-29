@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deny Reality	hash	80978e24f532f11c	
+Deny Reality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Sorcery
+Deny Reality	1	family:cascade(1)	Cascade
+Deny Reality	2	family:spell-instruction(return-to-hand;return target permanent to its owner's hand)	Return target permanent to its owner's hand.

@@ -76,7 +76,8 @@ public sealed class DestroyTargetLinesInAGameTests
             && (Cycling.Read(card, sibling.RecordText) is { } cycling && Cycling.Define(cycling) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
-                || (UncounterableSibling.Is(card, sibling) || StormKeywordProofTests.ReadsStorm(card, sibling))
+                || (UncounterableSibling.Is(card, sibling) || StormKeywordProofTests.ReadsStorm(card, sibling)
+                    || CascadeKeywordProofTests.ReadsCascade(card, sibling))
                     && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
     }
 
@@ -100,7 +101,7 @@ public sealed class DestroyTargetLinesInAGameTests
             // An opponent's permanent, and the caster's own ("target", not "you don't control").
             foreach (var own in new[] { false, true })
             {
-                using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
+                using var game = new TestGame(alice: new(Deck: CascadeKeywordProofTests.ReadsCascade(row) ? [] : ScenarioKit.Library));
                 var card = SpellLines.InHandWithItsMana(game, row);
                 var controller = own ? game.Alice : game.Bob;
                 var target = await Arrive(game, controller, Example[type]);
@@ -132,7 +133,7 @@ public sealed class DestroyTargetLinesInAGameTests
             : kinds.Contains("creature") ? "Darksteel Colossus" : null;
         if (lasting is not null)
         {
-            using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
+            using var game = new TestGame(alice: new(Deck: CascadeKeywordProofTests.ReadsCascade(row) ? [] : ScenarioKit.Library));
             var card = SpellLines.InHandWithItsMana(game, row);
             var target = (Permanent)game.Place(game.Bob, lasting);
             (await game.CastAsync(game.Alice, card, target)).Should().BeTrue($"{lasting} is a legal target");

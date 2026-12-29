@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ingenuity Engine	hash	29add971c70bab76	
+Ingenuity Engine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact
+Ingenuity Engine	1	family:cascade(1)	Cascade
+Ingenuity Engine	2	family:simple-activation(return-target;{1}%2C {T}%2C Sacrifice an artifact: Return target artifact you control to its owner's hand.)	{1}, {T}, Sacrifice an artifact: Return target artifact you control to its owner's hand.

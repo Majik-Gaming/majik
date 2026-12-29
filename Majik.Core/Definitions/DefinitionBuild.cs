@@ -222,10 +222,15 @@ public static class DefinitionBuild
                     when printed.Types.Contains(CardType.Instant) || printed.Types.Contains(CardType.Sorcery):
                     if (markers) frames.Add(new KeywordAbility(Rebound.Keyword, card, owner));
                     break;
-                // CR 702.40, 702.144. These triggers function while the card is a spell.
-                case AbilityDef.Keyword { Name: StormHelper.Keyword or Demonstrate.Keyword, Value: null } spellKeyword:
+                // CR 702.40, 702.85, 702.144. These triggers function while the card is a spell.
+                case AbilityDef.Keyword { Name: StormHelper.Keyword or CascadeHelper.Keyword or Demonstrate.Keyword, Value: null } spellKeyword:
                     if (markers) frames.Add(new KeywordAbility(spellKeyword.Name, card, owner));
-                    frames.Add(spellKeyword.Name == StormHelper.Keyword ? StormHelper.Build(card, owner) : Demonstrate.Build(card, owner));
+                    frames.Add(spellKeyword.Name switch
+                    {
+                        StormHelper.Keyword => StormHelper.Build(card, owner),
+                        CascadeHelper.Keyword => CascadeHelper.Build(card, owner),
+                        _ => Demonstrate.Build(card, owner),
+                    });
                     break;
                 // A keyword that is a triggered ability built from its bearer: the marker on a card being
                 // built, and the trigger on it or on a copy of it (CR 707.2).

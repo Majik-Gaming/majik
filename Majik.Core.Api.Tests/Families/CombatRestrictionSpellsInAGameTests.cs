@@ -143,23 +143,36 @@ public sealed class CombatRestrictionSpellsInAGameTests
             CombatAbilities.HasKeyword(target, "Shroud").Should().BeTrue("shroud, CR 702.18");
     }
 
-    [Theory]
-    [InlineData("Demonic Dread", "1BR", true, 0, 0)]
-    [InlineData("Slip Through Space", "U", false, 0, 1)]
-    public async Task RetainedFactoriesCastTheSharedBody(string name, string mana, bool block, int pump, int draws)
+    [Fact]
+    public async Task SlipThroughSpaceCastsTheSharedBody()
     {
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
-        var target = (Permanent)game.Place(block ? game.Bob : game.Alice, "Grizzly Bears");
-        var spell = await ScenarioKit.Cast(game, game.Alice, name, mana, target);
+        var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var spell = await ScenarioKit.Cast(game, game.Alice, "Slip Through Space", "U", target);
         var body = game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>().Should().ContainSingle().Which;
         body.Program!.Origin.Route.Should().Be(ScryfallCardFactory.SpellDefinitionSource.Adapted);
         var hand = game.Alice.Zones.Hand.GetCards().Count();
-        if (name == "Demonic Dread") game.Script(game.Alice).QueueYesNo(false);
         await game.ResolveAsync();
-        HasRestriction(game, target, block).Should().BeTrue();
-        target.GetEffectivePower().Should().Be(2 + pump);
-        game.Alice.Zones.Hand.GetCards().Should().HaveCount(hand + draws);
-        if (draws > 0) ((Card)spell).IsDevoid.Should().BeTrue("CR 702.114");
+        HasRestriction(game, target, block: false).Should().BeTrue();
+        target.GetEffectivePower().Should().Be(2);
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(hand + 1);
+        ((Card)spell).IsDevoid.Should().BeTrue("CR 702.114");
+    }
+
+    internal static async Task PlayCascadeBlockRestriction(string name)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        var you = game.Alice;
+        var target = game.Place(game.Players[^1], "Grizzly Bears");
+        var bystander = game.Place(game.Players[^1], "Grizzly Bears");
+        var attacker = game.Place(you, "Hill Giant");
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        CascadeKeywordProofTests.DeclineOffers(game.Script(you));
+        await ScenarioKit.Cast(game, you, name, SpellLines.Mana(row.ManaCost), target);
+        await game.ResolveAsync();
+
+        CombatRestrictionGames.Offered(game, (Permanent)target, (Permanent)attacker).Should().BeFalse();
+        CombatRestrictionGames.Offered(game, (Permanent)bystander, (Permanent)attacker).Should().BeTrue();
     }
 
     [Fact]

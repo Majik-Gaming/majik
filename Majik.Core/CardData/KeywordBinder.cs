@@ -156,12 +156,13 @@ public static class KeywordBinder
         // The keyword-name list has neither the number nor reliable occurrence counts.
         result.AddRange(PrintedKeywordLines.Parse(entity.OracleText)
             .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k) || k.Name == PrintedManaWardDef.WardKeyword
-                || k is { Name: Myriad.Keyword or StormHelper.Keyword or Demonstrate.Keyword, Parameter: null }));
+                || k is { Name: Myriad.Keyword or StormHelper.Keyword or CascadeHelper.Keyword or Demonstrate.Keyword, Parameter: null }));
         return result;
     }
 
     private static bool NeedsPrintedDetails(string name) =>
-        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name is Myriad.Keyword or StormHelper.Keyword or Demonstrate.Keyword or PrintedManaWardDef.WardKeyword;
+        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name)
+        || name is Myriad.Keyword or StormHelper.Keyword or CascadeHelper.Keyword or Demonstrate.Keyword or PrintedManaWardDef.WardKeyword;
 
     public static void Bind(ICard card, CardEntity entity, Player controller,
         ContinuousEffectsService? effects = null)
