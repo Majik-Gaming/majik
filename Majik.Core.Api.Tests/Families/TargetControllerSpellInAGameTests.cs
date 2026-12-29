@@ -344,7 +344,7 @@ public sealed class TargetControllerSpellInAGameTests
     public async Task ABot_TakesAFoesLand_NotItsOwn(string name, bool client)
     {
         using var game = Start();
-        foreach (var land in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Swamp" }) game.Place(game.Alice, land);
+        var own = new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Swamp" }.Select(land => game.Place(game.Alice, land)).ToList();
         var theirs = game.Place(game.Bob, "Island");
         game.SetAgent(game.Alice, client
             ? new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
@@ -354,7 +354,7 @@ public sealed class TargetControllerSpellInAGameTests
         await game.ResolveAsync();
 
         theirs.Zone.Should().Be(ZoneType.Graveyard);
-        game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(6);
+        own.Should().OnlyContain(land => land.Zone == ZoneType.Battlefield);
     }
 
     // CR 608.2b: a target that is still there but may no longer be named is illegal too. Nothing happens to anyone, a later
