@@ -25,7 +25,7 @@ internal static class PaymentCharacteristicStability
         bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null,
         bool payerPowerOnly = false, ViewSelector? selection = null, Permanent? reader = null,
         CharacteristicSet counterWrites = PowerAndToughness | CharacteristicSet.Abilities, bool manaTriggers = false,
-        bool localManaGrantsMayChange = false, bool survivingRowsOnly = false)
+        bool localManaGrantsMayChange = false, bool survivingRowsOnly = false, HashSet<ICard>? changing = null)
     {
         if (payer.Game is not { } game) return true;
         var hasDepartures = departures is { Count: > 0 };
@@ -36,6 +36,7 @@ internal static class PaymentCharacteristicStability
         Dictionary<ICard, CharacteristicSet>? writesByDeparture = null;
         Dictionary<ICard, CharacteristicSet>? unfilteredWritesByCard = null;
         var writers = new List<Writer>();
+        ContinuousEffect? current = null;
         var hasCopy = false;
         foreach (var (effect, definition) in effects)
         {
@@ -53,10 +54,12 @@ internal static class PaymentCharacteristicStability
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs));
             var you = hasDepartures ? EffectController(effect, anchor) : null;
+            current = effect;
             AddDefinition(definition, anchor, you, opaque || leaves || LegacyReadVaries(legacyRead, anchor, you),
                 legacyRead?.Reads ?? CharacteristicSet.None, (effect as DefinedEffect)?.Condition, fixedOnRecipient);
         }
 
+        current = null;
         // Legacy callbacks have a known write even when their inputs are opaque.
         // A creature's typed characteristic-defining count is the same read as a layer 7a formula.
         if ((changes & PaymentReadInputs.Counters) != 0 && counterWrites != CharacteristicSet.None)
@@ -99,17 +102,34 @@ internal static class PaymentCharacteristicStability
             foreach (var writer in writers)
             {
                 if (!writer.Varies && (writer.Reads & varying) == 0) continue;
-                if ((writer.Writes & reads) != 0 || exactAbilities && writer.ChangesExactAbilities
-                    || haste && writer.ChangesHaste || manaTriggers && writer.ChangesManaTriggers
-                    || writer.ChangesManaRestriction)
-                    return false;
+                if (ChangesARead(writer))
+                {
+                    if (changing is null) return false;
+                    if (writer.ChangesManaRestriction) return false;
+                }
                 varying |= writer.Writes;
                 // These writes can change whether any static ability, including
                 // one with a P/T callback, exists on a source (CR 613.6).
                 if (writer.ChangesStaticAbilities) varying = CharacteristicSet.All;
             }
         } while (before != varying);
+        if (changing is not null)
+        {
+            // CR 611.3a, 613.6. Name the objects that a varying write can reach. Every other
+            // object keeps its opening characteristics through the whole payment.
+            var active = writers.Where(writer => ChangesARead(writer)
+                && (writer.Varies || (writer.Reads & varying) != 0)).ToArray();
+            if (active.Length != 0)
+                foreach (var card in game.Players.SelectMany(player => player.Zones.Battlefield.CardsView))
+                    if (!changing.Contains(card) && active.Any(writer => writer.Effect is not { } effect
+                            || writer.Granted || Reaches(effect, card, useFilters: true)))
+                        changing.Add(card);
+            return true;
+        }
         return (reads & varying) == 0 && (selection is null || !SelectorVaries(selection, reader, payer));
+
+        bool ChangesARead(Writer writer) => (writer.Writes & reads) != 0 || exactAbilities && writer.ChangesExactAbilities
+            || haste && writer.ChangesHaste || manaTriggers && writer.ChangesManaTriggers || writer.ChangesManaRestriction;
 
         bool Departs(ICard? card) => card is not null && departures?.Contains(card) == true;
 
@@ -133,7 +153,8 @@ internal static class PaymentCharacteristicStability
             && ((read.Inputs & changes) != 0 || read.Objects is { } objects && SelectorVaries(objects, anchor, you));
 
         void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, Player? you, bool varies,
-            CharacteristicSet legacyReads = CharacteristicSet.None, BoundDuration? bound = null, bool fixedOnRecipient = false)
+            CharacteristicSet legacyReads = CharacteristicSet.None, BoundDuration? bound = null, bool fixedOnRecipient = false,
+            bool granted = false)
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
                 | CharacteristicSet.Controller | legacyReads;
@@ -178,10 +199,10 @@ internal static class PaymentCharacteristicStability
                 writers.Add(new(writes, inputs,
                     varies || part is LayerPart.Opaque or LayerPart.Text
                         || QuantityVaries(formula?.Power, anchor, you) || QuantityVaries(formula?.Toughness, anchor, you),
-                    exact, writesHaste, triggers, staticAbilities, restrictsMana));
+                    exact, writesHaste, triggers, staticAbilities, restrictsMana, current, granted));
 
                 foreach (var ability in StaticAbilitiesOf(part))
-                    AddDefinition(ability.Effect, null, null, varies || hasDepartures);
+                    AddDefinition(ability.Effect, null, null, varies || hasDepartures, granted: true);
             }
         }
 
@@ -272,24 +293,27 @@ internal static class PaymentCharacteristicStability
             foreach (var (effect, definition) in effects)
             {
                 if (definition is null) return CharacteristicSet.All;
-                var affectsCard = effect is not IDefinedEffect data || definition.Affects switch
-                {
-                    SourceSelector when data.Anchor is { } source => ReferenceEquals(source, card),
-                    AttachedToSelector when effect is DefinedStaticEffect { Anchor.AttachedTo: { } host } =>
-                        ReferenceEquals(host, card),
-                    // Prove filter exclusions against the wider set of writes.
-                    // Writers cannot exclude each other by assuming each other absent.
-                    ZoneSelector { Zone: ZoneType.Battlefield } zone when useFilters
-                        && (effect is DefinedStaticEffect || data.Anchor is null) =>
-                        CouldMatch(zone.Filter, card, EffectController(effect, data.Anchor), UnfilteredWritesOn(card)),
-                    _ => true,
-                };
+                var affectsCard = Reaches(effect, card, useFilters);
                 // A granted static ability may write on a different object (CR 611.3a).
                 foreach (var part in definition.Parts)
                     writes |= (affectsCard ? WritesToBearer(part) : CharacteristicSet.None) | GrantedWrites(part);
             }
             return writes;
         }
+
+        bool Reaches(ContinuousEffect effect, ICard card, bool useFilters) =>
+            effect is not IDefinedEffect data || data.Def.Affects switch
+            {
+                SourceSelector when data.Anchor is { } source => ReferenceEquals(source, card),
+                AttachedToSelector when effect is DefinedStaticEffect { Anchor.AttachedTo: { } host } =>
+                    ReferenceEquals(host, card),
+                // Prove filter exclusions against the wider set of writes.
+                // Writers cannot exclude each other by assuming each other absent.
+                ZoneSelector { Zone: ZoneType.Battlefield } zone when useFilters
+                    && (effect is DefinedStaticEffect || data.Anchor is null) =>
+                    CouldMatch(zone.Filter, card, EffectController(effect, data.Anchor), UnfilteredWritesOn(card)),
+                _ => true,
+            };
 
         bool QuantityVaries(Quantity? quantity, Permanent? anchor, Player? you) => quantity switch
         {
@@ -402,5 +426,6 @@ internal static class PaymentCharacteristicStability
 
     private readonly record struct Writer(CharacteristicSet Writes, CharacteristicSet Reads, bool Varies,
         bool ChangesExactAbilities = false, bool ChangesHaste = false, bool ChangesManaTriggers = false,
-        bool ChangesStaticAbilities = false, bool ChangesManaRestriction = false);
+        bool ChangesStaticAbilities = false, bool ChangesManaRestriction = false, ContinuousEffect? Effect = null,
+        bool Granted = false);
 }

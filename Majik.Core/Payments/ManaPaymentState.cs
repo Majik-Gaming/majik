@@ -104,6 +104,26 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return LegacyBoard.DuringManaPayment(game, this, through);
     }
 
+    // One position asks for the same rows once for each output of a card that takes a material.
+    private ManaCharacteristics? MaterialView(Sublayer through)
+    {
+        if (_materialView is not { } kept || !ReferenceEquals(kept.Of, this) || kept.Through != through)
+            _materialView = kept = new(this, through, CharacteristicView(through, needsBoardFacts: true));
+        return kept.View;
+    }
+
+    private KeptView? _materialView;
+
+    // The copy of a state keeps the reference, so the view names the state it belongs to. It is no part of a state's value.
+    private sealed class KeptView(ManaPaymentState of, Sublayer through, ManaCharacteristics? view)
+    {
+        internal ManaPaymentState Of { get; } = of;
+        internal Sublayer Through { get; } = through;
+        internal ManaCharacteristics? View { get; } = view;
+        public override bool Equals(object? obj) => obj is KeptView;
+        public override int GetHashCode() => 0;
+    }
+
     internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false,
         IReadOnlySet<ICard>? knownDepartures = null, CardSubtype? intrinsicSubtype = null)
     {
@@ -841,7 +861,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var through = ManaRead.Through(filter?.Reads ?? CharacteristicSet.All);
         if (before.ReservedByOpaqueCost.IsEmpty && !ObjectPayment.HasMaterialEffects(Payer, through, !tap)
             && (filter is null || ManaRead.InputsOf(filter) == PaymentReadInputs.None)) return null;
-        var projection = before.CharacteristicView(through, needsBoardFacts: true);
+        var projection = before.MaterialView(through);
         if (projection is null && before.ReservedByOpaqueCost.IsEmpty) return null;
         if (projection is null || filter is null || !before.ReservedByOpaqueCost.IsEmpty
             || before.HasUnprojectedMana && (ManaRead.InputsOf(filter) & PaymentReadInputs.UnspentMana) != 0

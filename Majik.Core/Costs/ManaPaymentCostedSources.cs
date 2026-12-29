@@ -586,6 +586,9 @@ public sealed partial class ManaPaymentResolver
                 hasChoices = true;
             }
         var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
+        // CR 601.2g, 613. Only the permanents an effect can change during this payment need every order.
+        var material = materialVaries && !unknownVictims ? openingReads?.Material : null;
+        if (material is not null) chosenFromElsewhere.UnionWith(material.Changing);
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
         var preserveCostOrder = false;
         // A trigger may force ordered payment without distinguishing the
@@ -652,10 +655,12 @@ public sealed partial class ManaPaymentResolver
 
         var tapOrder = RequiredOrder();
         var orderedPayment = tapOrder != TapOrder.Free;
+        var tapsFirst = material is { TapsKeepChoices: true } && boardReaders.All(a => openingReads!.Varies(a) == false);
+        preserveCostOrder |= tapsFirst;
         var orderedDamage = fixedDamage is null
             && InterleavesLifeAndTriggeredDamage(groups.SelectMany(g => g.Abilities), keepLastLife || lifeKeptBack > 0);
         // RequiredOrder proves the grant's characteristic read is fixed before this phase can run.
-        var plainGroups = PlainPhaseOff.Value || unknownVictims || orderedPayment ? [] : DecidedFirst(
+        var plainGroups = PlainPhaseOff.Value || unknownVictims || orderedPayment && !tapsFirst ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
                 && !chosenFromElsewhere.Contains(g.Source)
                 && IsPlain(g.Abilities, snowMatters, landsStay, tapGrantsStay: true, openingReads: openingReads)
@@ -671,13 +676,17 @@ public sealed partial class ManaPaymentResolver
             ? null : ExchangeableTokens.On(payer, groups);
         var stableTaps = !readsBoard && !unknownVictims && openingReads?.StableDepartures == true
             && groups.All(group => group.Abilities.All(OnlyTapsAndPaysMana));
+        var needsChoiceSearch = hasChoices || hasSourceOnlyCosts && !stableTaps;
+        var capacity = needsChoiceSearch && (!materialVaries || material is not null)
+            ? ChoiceCapacity.On(groups, cost, openingReads) : null;
+        if (capacity is not null && capacity.LeastActivations(initial) is null) return null;
         var byIdentity = false;
         var alike = tapOrder == TapOrder.Distinct ? [] : GroupAlike(ordered, opening, chosenFromElsewhere,
             openingReads, exchangeDepartures, tokens, stableTaps, out byIdentity);
-        var needsChoiceSearch = hasChoices || hasSourceOnlyCosts && !stableTaps;
-        var choiceGroups = !materialVaries && !unknownVictims && needsChoiceSearch
-            ? GroupChoiceResources(groups, opening, payer, spend, openingReads, departures ?? PossibleDepartures(groups, sacrificeVictims),
-                otherCosts.ToHashSet(ReferenceEqualityComparer.Instance), groupSensitive)
+        var choiceGroups = (!materialVaries || material is not null) && !unknownVictims && needsChoiceSearch
+            ? GroupChoiceResources(groups, opening, payer, spend, openingReads,
+                material?.Inert ?? departures ?? PossibleDepartures(groups, sacrificeVictims),
+                otherCosts.ToHashSet(ReferenceEqualityComparer.Instance), groupSensitive, material)
             : null;
         if (choiceGroups is not null)
         {
@@ -718,8 +727,6 @@ public sealed partial class ManaPaymentResolver
         // the point where what is left cannot reach the cost.
         var bound = everySource ? OutputBound.On(options, ordered, cost, spend, openingReads, FreeTap) : null;
         var countsAllUsed = everySource && !OutputBoundOff.Value;
-        var capacity = !materialVaries && needsChoiceSearch ? ChoiceCapacity.On(groups, cost, openingReads) : null;
-        if (capacity is not null && capacity.LeastActivations(initial) is null) return null;
         // The per-state capacity check pays for itself on boards with shared
         // resources. Keep the original traversal of distinct sources.
         var remainingCapacity = choiceGroups is null ? null : capacity;
@@ -758,7 +765,7 @@ public sealed partial class ManaPaymentResolver
             int? MaximumOrderedNet()
             {
                 if (usedOnce) return MostNet(ordered.Select(group => group.Abilities).ToArray());
-                if (departures is null) return null;
+                if ((material?.Departures ?? departures) is not { } leaving) return null;
                 var repeated = ordered.Where(group => group.Repeated || ManaPaymentState.CanUseMoreThanOnce(group.Abilities)).ToArray();
                 if (repeated.Length == 0 || repeated.Any(group => group.Abilities.Any(ability =>
                         ManaPaymentState.SacrificeOf(ability)?.SacrificeCount is not > 0))) return null;
@@ -766,7 +773,7 @@ public sealed partial class ManaPaymentResolver
                 // A repeatable sacrifice consumes at least one of the opening
                 // victims. Multiple outlets share that bound (CR 601.2g).
                 return MostNet(ordered.Except(repeated).Select(group => group.Abilities).ToArray())
-                    + departures.Count * repeated.Max(group => MostNet([group.Abilities]));
+                    + leaving.Count * repeated.Max(group => MostNet([group.Abilities]));
             }
         }
 
@@ -778,7 +785,7 @@ public sealed partial class ManaPaymentResolver
         // start's spare mana must all feed a price before it is refused (a
         // Refractor beside thirty lands).
         var openingUnits = Count(opening).Total;
-        var order = witnessOnly
+        var order = firstWitness
             ? starts.Select((steps, found) => (steps, found))
                 .OrderBy(s => Math.Abs(cost.CheapestTotal - openingUnits
                     - s.steps.Sum(step => ProjectedManaAbility.CountsOf(step).Total)))

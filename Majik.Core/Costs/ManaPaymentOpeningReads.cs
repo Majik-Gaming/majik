@@ -34,7 +34,8 @@ public sealed partial class ManaPaymentResolver
                     && payer.Game?.Services.Effects.HasSacrificeRestrictions == true
                 || !PaymentCharacteristicStability.IsFixed(payer, reads, PaymentReadInputs.All, departures: departures,
                     survivingRowsOnly: true))
-                return new OpeningReads { MaterialChoicesVary = true };
+                return OpeningReads.WithVaryingMaterial(abilities, departures is null || filters.Contains(null) ? null
+                    : MaterialScope.Of(abilities, material, reads, departures, payer), payer);
         }
         return OpeningReads.Prove(abilities, departures, payer);
     }
@@ -61,7 +62,18 @@ public sealed partial class ManaPaymentResolver
         internal bool HasClosedConditions => _conditions.ContainsValue(false);
         internal bool StableDepartures { get; private init; }
         internal bool StableLandTypes { get; private init; }
-        internal bool MaterialChoicesVary { get; init; }
+        internal bool MaterialChoicesVary { get; private set; }
+
+        /// <summary>What can change while the material choices vary. Null when that can't be told.</summary>
+        internal MaterialScope? Material { get; private set; }
+
+        internal static OpeningReads WithVaryingMaterial(IEnumerable<IManaAbility> abilities, MaterialScope? material, Player payer)
+        {
+            var reads = material is null ? new OpeningReads() : Prove(abilities, material.Departures, payer);
+            reads.MaterialChoicesVary = true;
+            reads.Material = material;
+            return reads;
+        }
 
         internal bool? Condition(IManaAbility ability) =>
             ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead: { } read }
