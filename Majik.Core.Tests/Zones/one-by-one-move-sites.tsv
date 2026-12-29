@@ -1,7 +1,6 @@
 # kind	file	count (#5293; shrink-only; MAJIK_UPDATE_ONE_BY_ONE_MOVE_SITES=1)
 loop	CardData/Factories/AmpedRaptorFactory.cs	1
 loop	CardData/Factories/BorborygmosEnragedFactory.cs	1
-loop	CardData/Factories/DigThroughTimeFactory.cs	1
 loop	CardData/Factories/FactOrFictionFactory.cs	1
 loop	CardData/Factories/FallenShinobiFactory.cs	1
 loop	CardData/Factories/GalvanicRelayFactory.cs	1

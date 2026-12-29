@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Tests.Combo;
@@ -112,42 +113,31 @@ public sealed class BelcherManaLineTests
 
     // -----------------------------------------------------------------------
     // (b) Whir of Invention → Charbelcher onto battlefield, then activate
-    //
-    // SURFACED ENGINE GAP (Phase B finding, 2026-06-13): Whir of Invention is
-    // {X}{U}{U}{U} — a VARIABLE-X spell. The autonomous priority-loop cast
-    // dispatch (TurnDriver.DispatchCast) does NOT prompt for X (no ChooseXAsync
-    // call) nor handle Improvise on that path, so a scripted/bot agent cannot
-    // cast Whir through ChoosePriorityActionAsync at all — the cast is silently
-    // rejected and Whir stays in hand. (Whir's tutor effect itself is correct —
-    // proven by WhirOfInventionFactoryTests.Resolve_XEquals3_... — and the
-    // Charbelcher→battlefield→activate→kill tail is correct, proven below.)
-    //
-    // Fixing the autonomous-loop variable-X / improvise cast is NOT small (it
-    // touches the cast dispatcher shared by every bot cast), so it is recorded
-    // as a deferral with these two tests as its regression. See report.
     // -----------------------------------------------------------------------
 
     [Fact]
-    public async Task WhirOfInvention_VariableXCast_OnAutonomousLoop_IsRejected_DeferredGap()
+    public async Task WhirOfInvention_UsesImproviseAtXFour_ToFindCharbelcher()
     {
-        // Regression marker for the surfaced gap: casting the variable-X Whir
-        // through the agent priority loop leaves it in hand (cast rejected).
-        // When the autonomous-loop variable-X/improvise cast is wired up, this
-        // test will start failing — that is the signal to convert it into the
-        // full Whir line (see the tail-proof test below for the rest).
-        var library = new List<string> { "Whir of Invention", "Goblin Charbelcher" };
+        var library = new List<string> { "Whir of Invention" };
         library.AddRange(BelcherLines.MdfcFrontLibrary(40));
+        library.Add("Goblin Charbelcher");
 
+        var improvised = 0;
         var line = new ScriptedLineAgent
         {
-            OnChooseTargets = (ctx, _) => new object[] { ctx.Opponents[0] },
-            OnChooseX = (_, _) => 4, // would tutor Charbelcher (MV 4) IF X were prompted
+            OnChooseX = (_, _) => 4,
             OnChoose = (ctx, req) =>
             {
-                var charbelcher = req.ResolveCandidates(ctx)
-                    .OfType<ICard>()
-                    .FirstOrDefault(c => c.Name == "Goblin Charbelcher");
-                return charbelcher != null ? new object[] { charbelcher } : null;
+                var cards = req.ResolveCandidates(ctx).OfType<ICard>();
+                if (req.PaysPartOfTotal is { Kind.Keyword: "Improvise" })
+                {
+                    var artifacts = cards.Where(card => card.Name == "Bonesplitter").Cast<object>().ToArray();
+                    improvised = artifacts.Length;
+                    return artifacts;
+                }
+                return req.Intent == BotIntent.Tutor
+                    ? [cards.Should().ContainSingle(c => c.Name == "Goblin Charbelcher", req.Description).Which]
+                    : null;
             },
         };
 
@@ -157,7 +147,7 @@ public sealed class BelcherManaLineTests
             opponentLife: 15,
             battlefield: new[]
             {
-                "Island", "Island", "Island", "Island", "Island",
+                "Island", "Island", "Island", "Island", "Island", "Bonesplitter", "Bonesplitter",
             });
 
         harness.TapForMana("Island")
@@ -167,6 +157,13 @@ public sealed class BelcherManaLineTests
                .TapForMana("Island");
         line.Then(ctx =>
         {
+            // The opening shuffle may draw Charbelcher. Set up the tutor's target in the library.
+            if (ctx.Self.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == "Goblin Charbelcher") is { } drawn)
+            {
+                var game = ctx.Self.Game!;
+                using var scope = game.EnterScope();
+                game.Services.Zones.MoveCard(drawn, ZoneType.Hand, ZoneType.Library);
+            }
             var whir = ctx.Self.Zones.Hand.GetCards()
                 .First(c => c.Name == "Whir of Invention");
             return new PriorityAction.CastSpell(
@@ -175,24 +172,17 @@ public sealed class BelcherManaLineTests
 
         await harness.RunAsync(maxTurns: 2, seed: 33);
 
-        harness.Belcher.Zones.Hand.GetCards()
-            .Should().Contain(c => c.Name == "Whir of Invention",
-                "DEFERRED GAP: the autonomous priority-loop cast dispatch does not " +
-                "prompt for X on a variable-X spell, so Whir cannot be cast this way " +
-                "and stays in hand. Remove this assertion when the gap is fixed.");
+        improvised.Should().Be(2, "the two artifacts pay the generic mana the islands could not cover");
+        harness.Belcher.Zones.Graveyard.GetCards()
+            .Should().Contain(c => c.Name == "Whir of Invention");
         harness.Belcher.Zones.Battlefield.GetCards()
-            .Should().NotContain(c => c.Name == "Goblin Charbelcher",
-                "Whir never resolved, so it tutored nothing");
+            .Should().Contain(c => c.Name == "Goblin Charbelcher");
     }
 
     [Fact]
     public async Task WhirLine_Tail_CharbelcherFromWhirTutor_ThenActivate_Kills()
     {
-        // Proves the WHOLE Whir line EXCEPT the variable-X cast dispatch (the
-        // deferred gap above): Whir's tutor puts Goblin Charbelcher onto the
-        // battlefield → tap mana → activate → kill. We materialize the tutor's
-        // result (Charbelcher onto the battlefield) the way Whir's resolution
-        // would, then drive the rest of the line through the real engine.
+        // Start at the tutor's result to exercise the activation independently.
         var line = new ScriptedLineAgent
         {
             OnChooseTargets = (ctx, _) => new object[] { ctx.Opponents[0] },

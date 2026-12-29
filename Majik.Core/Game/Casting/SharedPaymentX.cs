@@ -16,7 +16,9 @@ internal static class SharedPaymentX
         largest = null;
         var kinds = TotalCostPayments.KindsOn(card, caster);
         var assist = allowAssist && Assist.Has(card);
-        if (kinds.Count == 0 && !assist) return false;
+        // The existing convoke-only announcement and the bots' reserve policy
+        // already handle their own X. Size casts that use the other payments here.
+        if (!assist && kinds.All(kind => kind.PaysItsColours)) return false;
 
         var mana = new ManaAvailability(PaymentContext.For(caster));
         long capacity = (long)mana.Potential + kinds.Sum(kind => kind.Candidates(card, caster).Count)

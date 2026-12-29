@@ -18,11 +18,14 @@ namespace Majik.Core.Game.Casting;
 /// and what the spell keeps of its payment.</summary>
 internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, ICastStage
 {
-    async Task<CastProposal> IStage<CastProposal, CastStageContext>.RunAsync(
+    Task<CastProposal> IStage<CastProposal, CastStageContext>.RunAsync(
+        CastProposal proposal, CastStageContext context, CancellationToken ct) =>
+        proposal.Assisting is null ? RunAsync(proposal, context, ct) : PayWithAssistAsync(proposal, context, ct);
+
+    private async Task<CastProposal> PayWithAssistAsync(
         CastProposal proposal, CastStageContext context, CancellationToken ct)
     {
-        if (proposal.Assisting is not null)
-            proposal = await Assist.PayAsync(proposal, context, ct).ConfigureAwait(false);
+        proposal = await Assist.PayAsync(proposal, context.Game, context.Journal, ct).ConfigureAwait(false);
         return await RunAsync(proposal, context, ct).ConfigureAwait(false);
     }
 
@@ -36,7 +39,7 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
         {
             // CR 601.2g-h, 702.66a: a mana ability can put new cards into this
             // graveyard. Ask before exiling any of them, keeping earlier choices.
-            var newParts = await TotalCostPayments.ChooseAsync(proposal.Card, proposal.Caster, context.Agent,
+            var newParts = await TotalCostPayments.ChooseAsync(proposal.Card, proposal.Caster,
                 context.Game, paying, proposal.Additional, proposal.Alternative, proposal.Context!, ct, before)
                 .ConfigureAwait(false);
             if (newParts.Count > 0)
@@ -72,6 +75,9 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
                 CastRiders = help.CastRiders.AddRange(receipt.CastRiders),
             };
         }
+        // Murktide Regent checks how many cards its completed cast delved.
+        if (proposal.Card is Card card && proposal.Additional.Exists(part => part is DelveCost))
+            card.SetPendingDelveExiledCount(proposal.Additional.OfType<DelveCost>().Sum(part => part.ReductionAmount));
         if (proposal.Payment is { } payment)
         {
             StampWhatWasSpent(proposal, receipt);
@@ -88,9 +94,6 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
     {
         if (proposal.Card is not Card card) return;
         card.SetPendingCastColorCounts(receipt.ColorCounts);
-        // Murktide Regent checks how many cards its completed cast delved.
-        if (proposal.Additional.Exists(part => part is DelveCost))
-            card.SetPendingDelveExiledCount(proposal.Additional.OfType<DelveCost>().Sum(part => part.ReductionAmount));
         if (proposal.Alternative is MadnessAlternativeCost)
         {
             card.MarkCastForMadness();

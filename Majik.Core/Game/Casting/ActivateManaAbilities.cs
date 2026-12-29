@@ -24,7 +24,13 @@ namespace Majik.Core.Game.Casting;
 /// </summary>
 internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, CastStageContext>, ICastStage
 {
-    async Task<CastProposal> IStage<CastProposal, CastStageContext>.RunAsync(
+    Task<CastProposal> IStage<CastProposal, CastStageContext>.RunAsync(
+        CastProposal proposal, CastStageContext context, CancellationToken ct) =>
+        proposal.Payment is not null && proposal.Total is { Mana.PlainGeneric: > 0 } && Assist.Has(proposal.Card)
+            ? RunWithAssistAsync(proposal, context, ct)
+            : RunAsync(proposal, context, ct);
+
+    private async Task<CastProposal> RunWithAssistAsync(
         CastProposal proposal, CastStageContext context, CancellationToken ct)
     {
         var helper = await Assist.PrepareAsync(proposal, context, ct).ConfigureAwait(false);
@@ -55,7 +61,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
 
         // CR 702.51a / 702.66a / 702.126a — what pays part of the locked-in total.
         var parts = await TotalCostPayments.ChooseAsync(
-            card, caster, agent, ctx, proposal.Total!, proposal.Additional, alternative, paymentContext, ct).ConfigureAwait(false);
+            card, caster, ctx, proposal.Total!, proposal.Additional, alternative, paymentContext, ct).ConfigureAwait(false);
         var additional = proposal.Additional.AddRange(parts);
         var total = proposal.Total!.PaidWith(parts);
         if (parts.Count > 0) total = total.WithSpend(CastSpend.For(card, caster, alternative, additional, proposal.X));
@@ -99,7 +105,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             Plan = plan,
             GraveyardBeforeMana = !plan.Activations.IsEmpty && cost.ManaToPay.PlainGeneric > 0
                 && !proposal.Additional.Exists(part => part is DelveCost)
-                && TotalCostPayments.KindsOn(card, caster).Any(kind => kind.FromGraveyard)
+                && TotalCostPayments.HasKind(card, caster, "Delve")
                 ? caster.Zones.Graveyard.GetCards().OfType<Card>().Select(c => c.Ref).ToHashSet()
                 : null,
         }, cost);

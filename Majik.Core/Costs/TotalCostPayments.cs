@@ -120,8 +120,8 @@ public static class TotalCostPayments
             card => DelveResourceRank(card) == 0,
             (spell, chosen) => new DelveCost(spell, chosen)),
         new("Improvise", "CR 702.126a", "tap", "untapped artifacts you control", FromGraveyard: false,
-            (_, caster) => CheapestToTapFirst(ImproviseAdditionalCost.AvailableArtifacts(caster)),
-            TappingCostsNothing,
+            (_, caster) => CheapestToTapFirst(ImproviseAdditionalCost.AvailableArtifacts(caster), preserveBlockers: true),
+            card => card is Permanent permanent && TapRank(permanent, preserveBlockers: true) == 0,
             (spell, chosen) => new ImproviseAdditionalCost(spell, chosen.OfType<Permanent>().ToList())),
         new("Convoke", "CR 702.51a", "tap", "untapped creatures you control", FromGraveyard: false,
             (_, caster) => CheapestToTapFirst(ConvokeAdditionalCost.AvailableCreatures(caster)),
@@ -155,13 +155,14 @@ public static class TotalCostPayments
         return found is not null ? found : Array.Empty<TotalCostPaymentKind>();
     }
 
-    internal static bool HasConvoke(ICard spell, Player caster)
+    internal static bool HasConvoke(ICard spell, Player caster) => HasKind(spell, caster, "Convoke");
+
+    internal static bool HasKind(ICard spell, Player caster, string keyword)
     {
-        const string convoke = "Convoke";
         if (LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
-            return characteristics.HasKeyword(convoke);
+            return characteristics.HasKeyword(keyword);
         foreach (var ability in spell.Abilities)
-            if (ability is KeywordAbility marker && marker.Keyword.Equals(convoke, StringComparison.OrdinalIgnoreCase))
+            if (ability is KeywordAbility marker && marker.Keyword.Equals(keyword, StringComparison.OrdinalIgnoreCase))
                 return true;
         return false;
     }
@@ -248,13 +249,12 @@ public static class TotalCostPayments
     /// then with a tap of another permanent and a source made to be spent
     /// as well (<see cref="BotManaPolicy.MayTapOrSpend"/>).</param>
     internal static async Task<IReadOnlyList<IPaysPartOfTotal>> ChooseAsync(
-        ICard spell, Player caster, IPlayerAgent agent, GameContext ctx, TotalCost total,
+        ICard spell, Player caster, GameContext ctx, TotalCost total,
         IEnumerable<IAdditionalCost>? already, IAlternativeCost? alternative,
         PaymentContext payment, CancellationToken ct, IReadOnlySet<ObjectRef>? graveyardBeforeMana = null)
     {
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(agent);
         ArgumentNullException.ThrowIfNull(total);
 
         var result = new List<IPaysPartOfTotal>();
@@ -307,7 +307,7 @@ public static class TotalCostPayments
                 PaysPartOfTotal = new TotalCostPaymentHint(recommended, kind, spell, rest),
             };
 
-            var picks = await Majik.Core.Decisions.AgentDecisions.Of(agent)
+            var picks = await payment.Decisions!
                 .Ask(Majik.Core.Decisions.DeclarativeChoice.Of(caster, ctx, request), ct).ConfigureAwait(false);
 
             // In the offered order, so the same answer always pays the same way.
@@ -398,22 +398,22 @@ public static class TotalCostPayments
             ? 2
             : CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature) ? 1 : 0;
 
-    // Tapping it costs a bot nothing: it has no ability to activate, and it is
-    // not a creature that could attack or block.
+    // A creature that cannot attack can convoke beside the mana reserved
+    // for the next spell. Improvise also accounts for its value as a blocker.
     private static bool TappingCostsNothing(ICard card) =>
         card is Permanent p && TapRank(p) == 0;
 
-    private static IReadOnlyList<ICard> CheapestToTapFirst(IEnumerable<Permanent> permanents) =>
+    private static IReadOnlyList<ICard> CheapestToTapFirst(IEnumerable<Permanent> permanents, bool preserveBlockers = false) =>
         permanents.Select((p, index) => (p, index))
-            .OrderBy(t => TapRank(t.p)).ThenBy(t => t.index)
+            .OrderBy(t => TapRank(t.p, preserveBlockers)).ThenBy(t => t.index)
             .Select(t => (ICard)t.p).ToList();
 
     // 0: nothing lost by tapping it. 1: an attacker, blocker or ability's source.
     // 2: a mana source (tapping it for mana pays as much or more).
-    internal static int TapRank(Permanent p)
+    internal static int TapRank(Permanent p, bool preserveBlockers = false)
     {
         if (p.Abilities.OfType<IManaAbility>().Any()) return 2;
-        if (p.IsEffectivelyCreature()) return 1;
+        if (p.IsEffectivelyCreature() && (preserveBlockers || !p.HasSummoningSickness)) return 1;
         return p.Abilities.OfType<IActivatedAbility>().Any() ? 1 : 0;
     }
 

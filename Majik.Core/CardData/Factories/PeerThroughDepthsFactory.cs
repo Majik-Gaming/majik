@@ -51,7 +51,7 @@ public static class PeerThroughDepthsFactory
     /// Materialise the Instant card shape (name / Instant / Arcane / {1}{U})
     /// from the embedded JSON definition. Resolve behaviour is supplied on
     /// demand via <see cref="BuildResolveEffect"/>, mirroring
-    /// <see cref="Majik.Core.CardData.Defined.Generated.DigThroughTime"/> / <see cref="EchoingTruthFactory"/>.
+    /// Dig Through Time / <see cref="EchoingTruthFactory"/>.
     /// </summary>
     public static Instant Create(Player owner)
     {

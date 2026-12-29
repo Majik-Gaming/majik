@@ -63,9 +63,7 @@ internal static class Assist
 
     internal static async Task<Helper?> PrepareAsync(CastProposal proposal, CastStageContext stage, CancellationToken ct)
     {
-        if (proposal.Payment is null || proposal.Total is not { Mana.PlainGeneric: > 0 } total || !Has(proposal.Card))
-            return null;
-
+        var total = proposal.Total!;
         var caster = proposal.Caster;
         var others = stage.Game.AllPlayers.Where(p => p != caster && p.IsInGame).ToArray();
         if (others.Length == 0) return null;
@@ -139,7 +137,8 @@ internal static class Assist
         return cost.Leaving(Remaining(cost.ManaToPay, expected));
     }
 
-    internal static async Task<CastProposal> PayAsync(CastProposal proposal, CastStageContext stage, CancellationToken ct)
+    internal static async Task<CastProposal> PayAsync(
+        CastProposal proposal, GameContext game, ProposalJournal journal, CancellationToken ct)
     {
         if (proposal.Assisting is not { } helper) return proposal;
         var full = proposal.ToPay!.Leaving(proposal.BeforeAssist!);
@@ -153,7 +152,7 @@ internal static class Assist
                 try
                 {
                     using var choice = new ProposalPipeline.ChoiceScope(proposal.Caster);
-                    amount = await PlayerDecisions.Of(player).Ask(Number(player, ForHelper(stage.Game, player), proposal.Card,
+                    amount = await PlayerDecisions.Of(player).Ask(Number(player, ForHelper(game, player), proposal.Card,
                         $"Assist: how much generic mana will you pay for {proposal.Card.Name}?",
                         0, max, Math.Min(max, AssistPolicy.Suggested(player, proposal))), ct).ConfigureAwait(false);
                     if (await RefreshAsync(proposal, ct).ConfigureAwait(false) || player.HasLost) amount = 0;
@@ -190,7 +189,7 @@ internal static class Assist
                 .ConfigureAwait(false);
             if (!contribution.Paid) throw new InvalidOperationException(contribution.Failure);
             var spent = contribution.Spent;
-            stage.Journal.Record(() =>
+            journal.Record(() =>
             {
                 if (player.IsInGame) player.RefundMana(spent);
             });

@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// Convoke) instead of Convoke. Both halves reuse existing engine primitives —
 /// the X-bounded library tutor (mirroring Chord of Calling) and the
 /// <see cref="ImproviseAdditionalCost"/> cast-flow rail (mirroring
-/// <see cref="Majik.Core.CardData.Defined.Generated.KappaCannoneer"/>) — so no new mechanic is introduced.
+/// Kappa Cannoneer) — so no new mechanic is introduced.
 ///
 /// ## Base shape
 /// Name / Instant / {X}{U}{U}{U} are materialised from the embedded JSON
