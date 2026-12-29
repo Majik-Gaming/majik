@@ -1,0 +1,5 @@
+card	line	proved by	text
+Will of the Naga	hash	d4f3aeed32947305	
+Will of the Naga	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Will of the Naga	1	family:convoke(delve)	Delve
+Will of the Naga	2	family:spell-instruction(hold-untap;tap up to two target creatures. Those creatures don't untap during their controller's next untap step)	Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.

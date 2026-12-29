@@ -1,0 +1,5 @@
+card	line	proved by	text
+Organic Extinction	hash	6cab19faae3679ed	
+Organic Extinction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{W}{W} Sorcery
+Organic Extinction	1	family:convoke(improvise)	Improvise
+Organic Extinction	2	family:group-removal(destroy;all nonartifact creatures)	Destroy all nonartifact creatures.

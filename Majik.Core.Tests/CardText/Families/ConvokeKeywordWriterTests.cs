@@ -32,23 +32,38 @@ public sealed class ConvokeKeywordWriterTests
     }
 
     [Fact]
-    public void EveryPoolOccurrenceIsReadOnlyWhenItIsAStandaloneSpellKeyword()
+    public void EveryPoolOccurrenceIsReadOnlyWhenTheWholeLineIsASpellPayment()
     {
+        string[] spellPayments = ["Convoke", "Delve", "Improvise", "Assist"];
         var pool = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
-        var occurrences = pool.SelectMany(card => PrintedLines.Of(card).Skip(1)
-            .Where(line => line.Text.Split([", ", "; "], StringSplitOptions.None).Contains("Convoke", StringComparer.OrdinalIgnoreCase))
-            .Select(line => (Card: card, Line: line))).ToList();
+        var occurrences = pool.SelectMany(card => PrintedLines.Of(card).Skip(1).Select(line =>
+                (Card: card, Line: line, Words: line.Text.Split([", ", "; "], StringSplitOptions.None))))
+            .Where(entry => entry.Words.Intersect(spellPayments, StringComparer.OrdinalIgnoreCase).Any()).ToList();
 
         occurrences.Should().NotBeEmpty();
-        foreach (var (card, line) in occurrences)
+        foreach (var (card, line, words) in occurrences)
         {
             var reading = Family.Read(card, line.RecordText);
-            if (line.Text == "Convoke" && line.Section.Kind == SectionKind.None
-                && LineText.HasOneFace(card) && card.Faces.Count <= 1 && !LineText.IsA(card, "Land"))
-                reading.Should().Be(new LineReading("convoke", "convoke"), $"{card.Name} prints standalone Convoke");
+            if (words.All(word => spellPayments.Contains(word, StringComparer.OrdinalIgnoreCase))
+                && line.Section.Kind == SectionKind.None && LineText.HasOneFace(card)
+                && card.Faces.Count <= 1 && !LineText.IsA(card, "Land"))
+                reading.Should().Be(new LineReading("convoke", string.Join(';', words).ToLowerInvariant()),
+                    $"{card.Name} prints a complete spell payment line");
             else
-                reading.Should().BeNull($"{card.Name} prints Convoke in another reading or context");
+                reading.Should().BeNull($"{card.Name} prints a payment keyword in another reading or context");
         }
+    }
+
+    [Theory]
+    [InlineData("Delve, improvise", "Delve", "Improvise")]
+    [InlineData("Assist, convoke", "Assist", "Convoke")]
+    public void ReadsAndWritesTheWholeList(string line, string first, string second)
+    {
+        var row = new CardEntity { Name = "Two payment keywords", TypeLine = "Creature", OracleText = line };
+        var reading = Family.Read(row, line);
+        reading.Should().NotBeNull();
+        Family.TryRender(reading!).Should().Be(line);
+        Family.Define(reading!)!.Value.Should().Equal(new AbilityDef.Keyword(first), new AbilityDef.Keyword(second));
     }
 
     [Theory]
@@ -56,7 +71,6 @@ public sealed class ConvokeKeywordWriterTests
     [InlineData("Creature", "Convoke.")]
     [InlineData("Creature", "Convoke {1}")]
     [InlineData("Creature", "Convoke, convoke")]
-    [InlineData("Creature", "Convoke, delve")]
     [InlineData("Creature", "Flash; convoke")]
     [InlineData("Creature", "\"Convoke\"")]
     [InlineData("Creature", "Artifact spells you cast have convoke.")]

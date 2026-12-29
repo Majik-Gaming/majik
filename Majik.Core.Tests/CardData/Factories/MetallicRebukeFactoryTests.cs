@@ -95,7 +95,7 @@ public class MetallicRebukeFactoryTests
         var keywords = rebuke.Abilities.OfType<KeywordAbility>().ToList();
 
         keywords.Should().Contain(k => k.Keyword == "Improvise",
-            "CR 702.127 — Improvise marker surfaces card to bot's ImproviseAltCostProbe");
+            "CR 702.127 — Improvise marker marks the spell for part payment");
     }
 
     // ── SpellDefinition shape ─────────────────────────────────────────────────
@@ -247,31 +247,6 @@ public class MetallicRebukeFactoryTests
 
         bobBolt.Zone.Should().NotBe(ZoneType.Graveyard,
             "Bob paid {3}; Metallic Rebuke's counter no-ops, Lightning Bolt survives (CR 118.4)");
-    }
-
-    // ── Bot probe surfaces Metallic Rebuke via ImproviseAltCostProbe ─────────
-
-    [Fact]
-    public void ImproviseAltCostProbe_MetallicRebukeWithArtifacts_YieldsCandidate()
-    {
-        var rebuke = MetallicRebukeFactory.Create(_alice);
-        rebuke.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(rebuke);
-
-        SeedArtifact(_alice, "Sol Ring");
-        SeedArtifact(_alice, "Mox Opal");
-
-        var probe = new ImproviseAltCostProbe();
-        var candidates = probe.CandidatesFor(rebuke, _alice, Ctx()).ToList();
-
-        candidates.Should().HaveCount(1);
-        var c = candidates[0].Should().BeOfType<ImproviseAlternativeCost>().Subject;
-        // Printed {2}{U}: min(generic=2, available=2) = 2 tapped → {0}{U}
-        c.AdditionalCost.ReductionAmount.Should().Be(2,
-            "default chooser picks min(generic, available) = min(2, 2) = 2");
-        c.AlternativeManaCost.Generic.Should().Be(0,
-            "{2}{U} − {2} improvise = {U}");
-        c.AlternativeManaCost.Blue.Should().Be(1);
     }
 
     // ── support: capture the mana cost handed to the mana-source prompt ───────

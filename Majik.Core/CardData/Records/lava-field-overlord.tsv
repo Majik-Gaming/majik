@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lava-Field Overlord	hash	580096f0d99344cd	
+Lava-Field Overlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{R}{R} Creature — Dragon 5/4
+Lava-Field Overlord	1	family:convoke(assist)	Assist
+Lava-Field Overlord	2	family:combat-keyword(flying)	Flying
+Lava-Field Overlord	3	family:triggered(watched-event;When ~ enters^ it deals 4 damage to target creature an opponent controls.)	When this creature enters, it deals 4 damage to target creature an opponent controls.

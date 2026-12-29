@@ -29,10 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>3/3 Creature — Faerie Wizard, {U}</b>, owner / controller wired.
 /// - <b>Flying (CR 702.9) + Ward {2} (CR 702.21)</b> attached as
 ///   <see cref="KeywordAbility"/> markers (the NamedCardFactory path does not
-///   run the KeywordBinder, so attach inline — same wiring as
-///   <see cref="KappaCannoneerFactory"/>'s Ward marker). Ward's
-///   battlefield-attached counter trigger is not yet a primitive; the marker is
-///   structural-only, matching Kappa Cannoneer's posture.
+///   run the KeywordBinder, so attach inline). This factory installs the Ward marker.
 /// - #4050 — the counters it enters with are a replacement (CR 122.6, 614.1c)
 ///   that EntersWithCountersBinder registers from the oracle text: it enters
 ///   with them, and no player gets priority while it has none.

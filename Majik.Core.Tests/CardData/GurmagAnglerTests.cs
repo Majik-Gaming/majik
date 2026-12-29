@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -52,7 +51,7 @@ public class GurmagAnglerTests
     [Fact]
     public void GurmagAngler_IsCreature_ZombieFish_5_5_AtCost7B()
     {
-        var ang = GurmagAnglerFactory.Create(_alice);
+        var ang = (Creature)NamedCardFactory.Create("Gurmag Angler", _alice);
 
         ang.Name.Should().Be("Gurmag Angler");
         ang.ManaCost.Should().Be("{6}{B}");
@@ -68,7 +67,7 @@ public class GurmagAnglerTests
     [Fact]
     public void GurmagAngler_HasDelveKeyword_AndNoTriggeredOrActivatedAbilities()
     {
-        var ang = GurmagAnglerFactory.Create(_alice);
+        var ang = (Creature)NamedCardFactory.Create("Gurmag Angler", _alice);
 
         var keywords = ang.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).ToList();
@@ -137,7 +136,7 @@ public class GurmagAnglerTests
 
     private Creature AnglerInHand(Player owner)
     {
-        var a = GurmagAnglerFactory.Create(owner);
+        var a = (Creature)NamedCardFactory.Create("Gurmag Angler", owner);
         a.SetZone(ZoneType.Hand);
         owner.Zones.Hand.AddCard(a);
         return a;

@@ -112,7 +112,7 @@ public static class ChordOfCallingFactory
     /// pip matching the creature's colour, per CR 702.51b) into the mana
     /// payment. Tests + bots pre-select the creature list, mirroring the
     /// deferred agent prompt pattern used by
-    /// <see cref="KappaCannoneerFactory.BuildAdditionalCost"/> for
+    /// <see cref="Majik.Core.Costs.TotalCostPayments"/> for
     /// Improvise.
     /// </summary>
     public static ConvokeAdditionalCost BuildAdditionalCost(

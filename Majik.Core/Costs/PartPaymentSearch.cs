@@ -146,7 +146,9 @@ internal sealed class PartPaymentSearch
                     ? new ConvokeAssignment.Payer(ConvokeAssignment.PayerOf(creature).Colours & costColours, true)
                     : ConvokeAssignment.Payer.Generic;
                 if (_rest.PlainGeneric == 0 && ConvokeAssignment.For(_rest, [payer]).Paid < 1) continue;
-                var rank = onBattlefield && candidate is Permanent permanent ? TotalCostPayments.TapRank(permanent) : 0;
+                var rank = onBattlefield && candidate is Permanent permanent
+                    ? TotalCostPayments.TapRank(permanent, preserveBlockers: !kind.Keyword.PaysItsColours)
+                    : kind.Keyword.IsFree(candidate) ? 0 : TotalCostPayments.DelveResourceRank(candidate);
                 all.Add(new Candidate(candidate, k, rank, all.Count, payer, onBattlefield));
             }
         }

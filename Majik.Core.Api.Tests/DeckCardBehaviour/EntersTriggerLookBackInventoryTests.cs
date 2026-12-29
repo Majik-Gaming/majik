@@ -301,7 +301,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var movedWithoutTargeting = false;
 
         var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
-            || rules.Contains("exile target tapped creature ", StringComparison.Ordinal));
+            || rules.Contains("exile target tapped creature ", StringComparison.Ordinal)
+            || rules.Contains("return target tapped creature ", StringComparison.Ordinal));
         var returnsRecentCards = row.OracleText?.Contains(
             "in your graveyard that were put there from the battlefield this turn", StringComparison.Ordinal) == true;
         var steps = t.InMain(

@@ -104,6 +104,15 @@ internal abstract class ManaAbilitiesStage<TProposal, TContext> : IStage<TPropos
     protected abstract void Recheck(TProposal proposal, TContext context);
 }
 
+// CR 601.2h: both contributions to an assisted cast commit through the
+// same payment stage, after mana abilities for both players have resolved.
+internal static class ProposalPayment
+{
+    internal static ValueTask<PaymentReceipt> CommitAsync(
+        TotalCost cost, PaymentPlan plan, PaymentContext context, ProducedMana mana, CancellationToken ct) =>
+        Payment.PayActivatedAsync(cost, plan, context, mana, ct, proposal: true);
+}
+
 /// <summary>
 /// CR 601.2h — "The player pays the total cost. ... Partial payments are not
 /// allowed." The one place a proposal's costs are paid, with the objects still available
@@ -141,8 +150,8 @@ internal abstract class PayCostsStage<TProposal, TContext> : IStage<TProposal, T
         var before = PaidCosts.Remember(proposal.ToPay!, proposal.Plan, proposal.Context!);
         if (before is not null) context.Journal.Record(before.Undo);
         var departures = player.Game?.DepartureCount;
-        var receipt = await Payment.PayActivatedAsync(
-            proposal.ToPay!, proposal.Plan, proposal.Context!, proposal.Mana!, ct, proposal: true).ConfigureAwait(false);
+        var receipt = await ProposalPayment.CommitAsync(
+            proposal.ToPay!, proposal.Plan, proposal.Context!, proposal.Mana!, ct).ConfigureAwait(false);
         if (!receipt.Paid) throw new InvalidOperationException(receipt.Failure);
         if (departures != player.Game?.DepartureCount)
         {

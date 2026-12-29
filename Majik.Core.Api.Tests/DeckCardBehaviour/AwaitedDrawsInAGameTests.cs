@@ -25,7 +25,6 @@ public sealed class AwaitedDrawsInAGameTests
     [InlineData("Pearl of Wisdom", 2)]
     [InlineData("Of One Mind", 2)]
     [InlineData("Hallowed Moonlight", 1)]
-    [InlineData("Treasure Cruise", 3)]
     [InlineData("Visions of Beyond", 1)]
     public async Task LegacySpellFactoriesOfferEachReplacement(string name, int count)
     {
@@ -39,7 +38,6 @@ public sealed class AwaitedDrawsInAGameTests
             "Pearl of Wisdom" => PearlOfWisdomFactory.BuildResolveEffect(game.Alice),
             "Of One Mind" => OfOneMindFactory.BuildResolveEffect(game.Alice),
             "Hallowed Moonlight" => HallowedMoonlightFactory.BuildResolveEffect(game.Alice, game.Services.Replacements),
-            "Treasure Cruise" => TreasureCruiseFactory.BuildResolveEffect(game.Alice),
             "Visions of Beyond" => VisionsOfBeyondFactory.BuildResolveEffect(game.Alice, game.Players),
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
         };
@@ -47,6 +45,20 @@ public sealed class AwaitedDrawsInAGameTests
         await game.ResolveAsync();
 
         replacement.Asked.Should().Equal(Enumerable.Repeat(game.Alice, count));
+    }
+
+    [Fact]
+    public async Task TreasureCruiseOffersAReplacementForEachOfItsDraws()
+    {
+        using var game = NewGame();
+        var replacement = AddReplacement(game);
+        var cruise = game.Place(game.Alice, "Treasure Cruise", ZoneType.Hand);
+        game.AddMana(game.Alice, "{7}{U}");
+
+        (await game.CastAsync(game.Alice, cruise)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        replacement.Asked.Should().Equal(game.Alice, game.Alice, game.Alice);
     }
 
     [Fact]
