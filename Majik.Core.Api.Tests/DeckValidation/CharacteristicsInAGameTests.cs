@@ -79,12 +79,16 @@ public sealed partial class CharacteristicsInAGameTests
     /// builds with no factory (the basic lands and the vanilla creatures), and
     /// every other pool card that no rule but its record refuses and that has no
     /// rules text (#5374), and every reversible printing of one of them (#5378).</summary>
-    public static IReadOnlyList<string> AllCards()
+    public static IReadOnlyList<string> AllCards() => Listed.Value;
+
+    private static readonly Lazy<IReadOnlyList<string>> Listed = new(() => OutsideAnyTest.Run(ListCards));
+
+    private static IReadOnlyList<string> ListCards()
     {
         var cards = AllPrintedCards();
         return cards.Concat(Repo.Search(null, implementedOnly: false, limit: int.MaxValue)
                 .Where(r => CardItPrints(r) is { } printed && cards.Contains(printed, StringComparer.Ordinal)).Select(r => r.Name))
-            .Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+            .Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList().AsReadOnly();
     }
 
     /// <summary>The card a reversible printing prints on both sides (pool row "Mountain // Mountain",
@@ -141,7 +145,9 @@ public sealed partial class CharacteristicsInAGameTests
         return data;
     }
 
-    [SlicedTheory(CardRows = true)]
+    // Four lanes: one after another, a card at a time, this was the longest class of its CI leg
+    // and grows with the pool.
+    [SlicedTheory(CardRows = true, Lanes = 4)]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [Trait("ReleaseCohortFiltered", "check")]

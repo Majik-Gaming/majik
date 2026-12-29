@@ -32,6 +32,37 @@ public sealed class SlicedTheoryTests
     }
 
     [Fact]
+    public async Task LanesAreCollectionsOfTheirOwn_AndEveryRowStillRunsOnce()
+    {
+        var own = ProbeCollection();
+        var found = Discover(nameof(Probe.InLanes), own);
+        // The runner adapter hands each test case to the run in serialized form.
+        var cases = found.Select(c => SerializationHelper.Deserialize<IXunitTestCase>(SerializationHelper.Serialize(c))).ToList();
+
+        var lanes = cases.GroupBy(c => c.TestMethod.TestClass.TestCollection.UniqueID).ToList();
+        lanes.Select(lane => lane.Count()).Should().Equal(16, 16, 16, 16);
+        lanes[0].Key.Should().Be(own.UniqueID, "the first lane is the class's own collection");
+        cases.Select(c => c.UniqueID).Should().OnlyHaveUniqueItems();
+
+        var (_, results) = await Run(nameof(Probe.InLanes));
+        results.Should().AllBeOfType<TestPassed>();
+        results.Select(r => r.Test.DisplayName).Should().BeEquivalentTo(
+            Enumerable.Range(0, 1_001).Select(row => $"{Name(nameof(Probe.InLanes))}(row: {row})"));
+    }
+
+    [Fact]
+    public void AClassInANamedCollectionHasNoLanes()
+    {
+        var named = new TestCollection(new TestAssembly(Reflector.Wrap(typeof(Probe).Assembly)),
+            Reflector.Wrap(typeof(Probe)), "kept apart");
+
+        var discover = () => Discover(nameof(Probe.InLanes), named);
+
+        discover.Should().Throw<InvalidOperationException>().WithMessage("*named collection*");
+        Discover(nameof(Probe.Few), named).Should().HaveCount(SlicedTheoryAttribute.DefaultSlices);
+    }
+
+    [Fact]
     public async Task RepeatedRowsAllRun_FromEverySource_AndASkippedSourceIsSkipped()
     {
         var (_, results) = await Run(nameof(Probe.Sources));
@@ -74,18 +105,23 @@ public sealed class SlicedTheoryTests
 
     private static string Name(string probe) => $"{typeof(Probe).FullName}.{probe}";
 
-    private static async Task<(int Cases, IReadOnlyList<ITestResultMessage> Results)> Run(string probe)
+    private static TestCollection ProbeCollection() =>
+        new(new TestAssembly(Reflector.Wrap(typeof(Probe).Assembly)), null, "probe");
+
+    private static List<IXunitTestCase> Discover(string probe, TestCollection? collection = null)
     {
         var method = typeof(Probe).GetMethod(probe)!;
         var testMethod = new TestMethod(
-            new TestClass(
-                new TestCollection(new TestAssembly(Reflector.Wrap(typeof(Probe).Assembly)), null, "probe"),
-                Reflector.Wrap(typeof(Probe))),
-            Reflector.Wrap(method));
+            new TestClass(collection ?? ProbeCollection(), Reflector.Wrap(typeof(Probe))), Reflector.Wrap(method));
         var attribute = Reflector.Wrap(method.GetCustomAttributesData()
             .Single(a => a.AttributeType == typeof(SlicedTheoryAttribute)));
+        return new SlicedTheoryDiscoverer(new Bus()).Discover(new Options(), testMethod, attribute).ToList();
+    }
+
+    private static async Task<(int Cases, IReadOnlyList<ITestResultMessage> Results)> Run(string probe)
+    {
         var bus = new Bus();
-        var cases = new SlicedTheoryDiscoverer(bus).Discover(new Options(), testMethod, attribute).ToList();
+        var cases = Discover(probe);
         foreach (var testCase in cases)
         {
             using var cancel = new CancellationTokenSource();
@@ -144,6 +180,9 @@ public sealed class SlicedTheoryTests
 
         [SlicedTheory, MemberData(nameof(Rows), 1_001)]
         public void Uneven(int row) => row.Should().BeGreaterThanOrEqualTo(0);
+
+        [SlicedTheory(Lanes = 4), MemberData(nameof(Rows), 1_001)]
+        public void InLanes(int row) => row.Should().BeGreaterThanOrEqualTo(0);
 
         [SlicedTheory, InlineData(7), InlineData(7), InlineData(7), InlineData(8, Skip = "not now")]
         public void Sources(int row) => row.Should().Be(7);
