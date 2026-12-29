@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Test sharding for CI (#5261).
 
-  ci-shard.py filter <project> <shard>   print the `dotnet test --filter` expression for a shard
+  ci-shard.py filter <project> <shard>[,<shard>...]
+                                         print the `dotnet test --filter` expression for a shard, or for
+                                         several that one guards leg takes together
   ci-shard.py --self-test                check scripts/ci-shards.json against the test sources
                                          and the guards legs of ci.yml against both (#6058), and
                                          that each Api test class runs in one job: its guard tests
@@ -46,6 +48,8 @@ def guard_shards(project, cfg_all=None):
 
 
 def shard_filter(project, shard):
+    if "," in shard:
+        return "|".join(f"({shard_filter(project, name)})" for name in shard.split(","))
     for parent, parts in splits(project).items():
         if shard in parts:
             if parts[shard]:
@@ -113,7 +117,7 @@ def guard_coverage_errors(ci_text, test_projects, cfg_all):
         for project in projects:
             if project not in test_projects:
                 errors.append(f"ci.yml leg {leg}: --project {project} is not a test project of the repository")
-            runs[project].append((leg, shard))
+            runs[project] += [(leg, name) for name in (shard.split(",") if shard else [None])]
     for project in sorted(test_projects):
         where = runs.get(project, [])
         shard_names = guard_shards(project, cfg_all)
@@ -161,6 +165,9 @@ def guard_coverage_self_test(ci_text, test_projects, cfg_all):
         doubled = guard_coverage_errors(ci_text.replace(field, field + " " + field.split(": ", 1)[1]), test_projects, cfg_all)
         if not doubled:
             errors.append(f"coverage check missed leg {leg} running its selection twice")
+        if shard and "," in shard and not guard_coverage_errors(
+                ci_text.replace(field, field.rpartition(",")[0]), test_projects, cfg_all):
+            errors.append(f"coverage check missed leg {leg} losing one of its shards")
     return errors
 
 
