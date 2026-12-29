@@ -1,0 +1,5 @@
+# Spells and creatures you can cast for their madness cost after discarding them.
+Alchemist's Greeting
+Incorrigible Youths
+Reckless Wurm
+Weirded Vampire

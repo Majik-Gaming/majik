@@ -71,7 +71,6 @@ non-static card lambda	CardData/Factories/AjaniNacatlPariahFactory.cs	7
 class test: Creature	CardData/Factories/AjaniPridemateFactory.cs	1
 non-static card lambda	CardData/Factories/AkoumWarriorFactory.cs	1
 non-static card lambda	CardData/Factories/AkroanCrusaderFactory.cs	2
-non-static card lambda	CardData/Factories/AlchemistsGreetingFactory.cs	2
 non-static card lambda	CardData/Factories/AllIsDustFactory.cs	3
 non-static card lambda	CardData/Factories/AllosaurusRiderFactory.cs	1
 non-static card lambda	CardData/Factories/AmaliaBenavidesAguirreFactory.cs	1

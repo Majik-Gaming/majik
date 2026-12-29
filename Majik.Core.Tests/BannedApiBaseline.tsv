@@ -151,8 +151,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/AjaniPridemat
 new Player	CardData/Factories/AjaniPridemateFactoryTests.cs	2
 new Player	CardData/Factories/AkoumWarriorAkoumTeethFactoryTests.cs	1
 new Player	CardData/Factories/AkromaAngelOfWrathFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/AlchemistsGreetingFactoryTests.cs	1
-new Player	CardData/Factories/AlchemistsGreetingFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/AllIsDustFactoryTests.cs	5
 new Player	CardData/Factories/AllIsDustFactoryTests.cs	2
 new Player	CardData/Factories/AlphaMyrFactoryTests.cs	1
@@ -1618,7 +1616,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ImperiousPerf
 new Player	CardData/Factories/ImperiousPerfectFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/IncinerateFactoryTests.cs	1
 new Player	CardData/Factories/IncinerateFactoryTests.cs	2
-new Player	CardData/Factories/IncorrigibleYouthsFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/IndathaCrystalFactoryTests.cs	2
 new EventBus	CardData/Factories/IndathaCrystalFactoryTests.cs	1
 new Player	CardData/Factories/IndathaCrystalFactoryTests.cs	1
@@ -2722,7 +2719,6 @@ Card.Zone.set	CardData/Factories/RecklessBushwhackerFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RecklessBushwhackerFactoryTests.cs	3
 new ContinuousEffectsService	CardData/Factories/RecklessBushwhackerFactoryTests.cs	2
 new Player	CardData/Factories/RecklessBushwhackerFactoryTests.cs	2
-new Player	CardData/Factories/RecklessWurmFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ReclamationSageFactoryTests.cs	12
 new Player	CardData/Factories/ReclamationSageFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RecommissionFactoryTests.cs	7
@@ -4063,7 +4059,6 @@ new Player	CardData/Factories/WeddingAnnouncementFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WeddingInvitationFactoryTests.cs	5
 new ContinuousEffectsService	CardData/Factories/WeddingInvitationFactoryTests.cs	1
 new Player	CardData/Factories/WeddingInvitationFactoryTests.cs	1
-new Player	CardData/Factories/WeirdedVampireFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WeldingJarFactoryTests.cs	6
 new Player	CardData/Factories/WeldingJarFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WerefoxBodyguardFactoryTests.cs	5
