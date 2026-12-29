@@ -69,6 +69,7 @@ public static class BotManaPolicy
 
     private static bool MaySacrificeItself(Permanent source)
     {
+        if (!source.MayHaveAbility(static ability => ability is IManaAbility { CostSacrificesOnlyItsSource: true })) return false;
         var abilities = source.Abilities;
         for (var i = 0; i < abilities.Count; i++)
             if (abilities[i] is IManaAbility { CostSacrificesOnlyItsSource: true }) return true;

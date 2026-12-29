@@ -214,11 +214,12 @@ public sealed partial class ManaPaymentResolver
                 if (witness is null && genericFeederCount > 2 && part.Remaining > 0)
                 {
                     // CR 601.2g. One large generic price may take several taps
-                    // beyond the known payment. Try a few unrestricted feeders
-                    // before asking about all the lands on the table.
+                    // beyond the known payment. Try unrestricted feeders that
+                    // leave its colored mana available for the final cost.
                     var extra = Enumerable.Range(0, cards.Count).Where(at => !few.Contains(at)
                         && useful[at].Any(a => a.TapsAsCost && CostsNothing(a)
                             && ProjectedManaAbility.UnitsOf(a).Any(u => u.Restriction is null)))
+                        .OrderBy(at => useful[at].Any(a => HelpsAtOnce(a, ways, pool)))
                         .Take(genericFeederCount).ToArray();
                     if (extra.Length != 0 && few.Count + extra.Length < cards.Count)
                     {

@@ -113,8 +113,12 @@ public sealed class FixedManaOutputGames
             return answer;
         });
 
-        Assert.False(await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AdditionalCosts: [cost])));
+        var definition = SpellDefinition.Of() with { AdditionalCosts = [cost] };
+        var flow = new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus);
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => flow.CastAsync(you, spell,
+            definition, game.Script(you), game.Context(), payment: CastPayment.Asked(PaymentContext.For(you))));
 
+        Assert.Contains(cost.Description, refusal.Message);
         Assert.True(asked);
         Assert.True(cost.SawSacrifice);
         Assert.Equal(ZoneType.Hand, spell.Zone);
@@ -297,9 +301,11 @@ public sealed class FixedManaOutputGames
     {
         using var game = Table.New();
         var you = game.Alice;
+        var lands = new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes" }
+            .SelectMany(name => Enumerable.Range(0, 5).Select(_ => (Permanent)game.Place(you, name))).ToArray();
+        lands[0].Tap();
+        lands[1].Tap();
         var source = game.Place(you, "Kaleidostone");
-        var lands = new[] { "Plains", "Swamp", "Mountain", "Forest", "Wastes", "Island" }
-            .SelectMany(name => Enumerable.Range(0, 5).Select(_ => game.Place(you, name))).ToArray();
         var spell = Spell(game, "{U}{U}");
         using var faults = EngineDiagnostics.Collect();
         game.Script(you).QueueMana(request =>
@@ -308,7 +314,7 @@ public sealed class FixedManaOutputGames
             var offered = Assert.Single(request.Options.Sources, option => ReferenceEquals(option.Source, source));
             Assert.True(offered.SpendsPermanent);
             Assert.Equal("Sacrifices Kaleidostone. Costs {5} from your mana pool", offered.CostNote);
-            return request.AnswerFrom([source, lands[0], lands[5], lands[10], lands[15], lands[20], lands[25]]);
+            return request.AnswerFrom([source, lands[2], lands[5], lands[10], lands[15], lands[20], lands[25]]);
         });
 
         Assert.True(await game.CastAsync(you, spell));

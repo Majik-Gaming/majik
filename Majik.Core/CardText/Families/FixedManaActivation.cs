@@ -13,8 +13,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
     internal static FixedManaActivation? Read(string text, CardEntity? card)
     {
         var cut = text.IndexOf(Add, StringComparison.Ordinal);
-        if (cut <= 0 || !text.EndsWith('.') || card is not null &&
-            (!LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
+        if (cut <= 0 || !text.EndsWith('.')) return null;
 
         var once = text.EndsWith(Limit, StringComparison.Ordinal);
         var end = once ? text.Length - Limit.Length : text.Length;
@@ -26,7 +25,7 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
         {
             if (price is null && IsPrice(cost)) price = cost;
             else if (!tap && cost == "{T}") tap = true;
-            else if (sacrifice is null && card is not null && cost.StartsWith("Sacrifice ", StringComparison.Ordinal)
+            else if (sacrifice is null && card is not null && IsPermanent(card) && cost.StartsWith("Sacrifice ", StringComparison.Ordinal)
                 && Grammar.Engine.Start(card).Read<CostDef.SacrificeSelf>(NodeKind.Cost, new Phrase(cost, card))
                     is { PrintedReference: { } self }) sacrifice = self;
             else return null;
@@ -35,6 +34,9 @@ internal readonly record struct FixedManaActivation(string Output, string? Price
         var activation = new FixedManaActivation(output, price, tap, sacrifice, once);
         return activation.Print() == text ? activation : null;
     }
+
+    internal static bool IsPermanent(CardEntity card) =>
+        LineText.HasOneFace(card) && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery");
 
     internal static bool IsPrice(string price) =>
         !price.Contains('/') && !price.Contains('S') && ManaCostFamily.IsFixedCost(price) && !ManaCost.Parse(price).IsZero;

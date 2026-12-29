@@ -41,9 +41,11 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
         if (PairsShape.Match(text) is { Success: true } pairs && SubtypeOf(pairs.Groups["type"].Value) is { } subtype)
             return new LineReading(Name, "1;" + AnyTwo + subtype);
         if (FixedManaActivation.Read(text, card) is not { Price: { } price } read) return null;
-        return read is { Price: "{1}", Tap: true, Sacrifice: null, Once: false } && LegacyMana.IsMatch(read.Output)
-            ? new LineReading(Name, "1;" + read.Output)
-            : new LineReading(Name, $"{price};{read.Output};{(read.Tap ? "tap" : "")};{(read.Once ? "once" : "")}", read.Sacrifice);
+        if (read is { Price: "{1}", Tap: true, Sacrifice: null, Once: false } && LegacyMana.IsMatch(read.Output))
+            return new LineReading(Name, "1;" + read.Output);
+        return card is null || FixedManaActivation.IsPermanent(card)
+            ? new LineReading(Name, $"{price};{read.Output};{(read.Tap ? "tap" : "")};{(read.Once ? "once" : "")}", read.Sacrifice)
+            : null;
     }
 
     internal static FixedManaActivation? ActivationOf(LineReading reading)
