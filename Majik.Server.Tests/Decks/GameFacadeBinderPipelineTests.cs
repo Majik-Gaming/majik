@@ -209,7 +209,7 @@ public class GameFacadeBinderPipelineTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void GameFacade_Create_AttachesShockLandReplacement_WhenRepoAndShockEntityPresent()
+    public void GameFacade_Create_AttachesPayLifeOrEntersTappedReplacement_WhenRepoAndShockEntityPresent()
     {
         var repo = new FakeCardRepo();
         const string ShockOracleText =
@@ -238,7 +238,7 @@ public class GameFacadeBinderPipelineTests
         // Verify the replacement is wired: push a ZoneMoveIntent for Overgrown
         // Tomb moving from Hand → Battlefield through facade.Replacements and
         // check that the replacement fires (life deducted or EntersTapped flag set).
-        // ShockLandReplacement.Applies checks the intent zones, not card.Zone,
+        // PayLifeOrEntersTappedReplacement.Applies checks the intent zones, not card.Zone,
         // so we don't need internal Zone access here.
         var alice = facade.Alice;
         var placedTomb = alice.Zones.Library.CardsView.Single(card => card.Name == tomb.Name);
@@ -254,7 +254,7 @@ public class GameFacadeBinderPipelineTests
     }
 
     [Fact]
-    public void GameFacade_Create_AttachesShockLandReplacement_EntersTapped_WhenControllerAtLowLife()
+    public void GameFacade_Create_AttachesPayLifeOrEntersTappedReplacement_EntersTapped_WhenControllerAtLowLife()
     {
         var repo = new FakeCardRepo();
         const string ShockOracleText =

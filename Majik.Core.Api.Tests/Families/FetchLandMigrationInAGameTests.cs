@@ -122,9 +122,10 @@ public sealed class FetchLandMigrationInAGameTests
     {
         using var game = new TestGame(alice: new(Deck: ["Island"]));
         var fetch = game.Place(game.Alice, "Flooded Strand");
+        var search = Activation(fetch);
         await game.EnterAsync(game.Bob, effect);
 
-        (await game.ActivateAsync(game.Alice, Activation(fetch))).Should().Be(canSearch,
+        (await game.ActivateAsync(game.Alice, search)).Should().Be(canSearch,
             "Rule 305.7: a land set to a basic type loses its abilities, one that gains a type keeps them");
         game.Alice.LifeTotal.Should().Be(canSearch ? 19 : 20);
     }
