@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ZodiacPig", "name": "Zodiac Pig",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Boar"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

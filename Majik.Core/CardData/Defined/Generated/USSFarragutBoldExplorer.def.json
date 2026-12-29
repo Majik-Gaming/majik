@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "USSFarragutBoldExplorer", "name": "U.S.S. Farragut, Bold Explorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "HandEntryWithEndStep",
+          "entry": {"what": {"$type": "Type", "value": "Creature"}, "hasteDuration": "IndefiniteDuration"},
+          "delayed": "BottomThenDraw"
+        },
+        "word": "Landfall"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 7,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 4, "toughness": 4}
+      }
+    ]
+  }]}
+}

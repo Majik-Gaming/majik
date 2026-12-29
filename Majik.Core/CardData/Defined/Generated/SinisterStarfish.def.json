@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SinisterStarfish", "name": "Sinister Starfish",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Starfish"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+    }]
+  }]}
+}

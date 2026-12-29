@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ClarionSpirit", "name": "Clarion Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Spirit"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

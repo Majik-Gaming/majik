@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MinotaurSkullcleaver", "name": "Minotaur Skullcleaver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Berserker"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

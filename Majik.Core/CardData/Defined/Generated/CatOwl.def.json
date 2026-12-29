@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CatOwl", "name": "Cat-Owl",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W/U}", "types": ["Creature"], "subtypes": ["Cat", "Bird"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact or creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

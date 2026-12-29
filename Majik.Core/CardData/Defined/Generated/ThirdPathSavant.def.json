@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ThirdPathSavant", "name": "Third Path Savant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{7}"}],
+      "effect": {"$type": "Draw", "count": 2}
+    }]
+  }]}
+}

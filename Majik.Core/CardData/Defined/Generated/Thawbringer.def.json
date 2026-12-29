@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Thawbringer", "name": "Thawbringer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect", "Scout"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+    }]
+  }]}
+}

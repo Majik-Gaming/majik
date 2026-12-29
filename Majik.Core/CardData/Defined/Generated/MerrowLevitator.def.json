@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "MerrowLevitator", "name": "Merrow Levitator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Blue"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}},
+        "optional": true
+      }
+    ]
+  }]}
+}

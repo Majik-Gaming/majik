@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "RavenClanWarAxe", "name": "Raven Clan War-Axe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Equipment"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Eivor, Battle-Ready"},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        },
+        "optional": true
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Trample"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

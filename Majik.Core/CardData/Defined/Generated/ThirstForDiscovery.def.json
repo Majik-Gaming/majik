@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ThirstForDiscovery", "name": "Thirst for Discovery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 2,
+        "unlessKind": {"$type": "And", "operands": [
+          {"$type": "HasCardSupertype", "supertype": "Basic"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}
+      }
+    ]}}
+  }]}
+}

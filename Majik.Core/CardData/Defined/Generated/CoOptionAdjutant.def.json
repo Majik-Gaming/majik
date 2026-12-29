@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CoOptionAdjutant", "name": "Co-Option Adjutant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Borg"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Artifact"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1}
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

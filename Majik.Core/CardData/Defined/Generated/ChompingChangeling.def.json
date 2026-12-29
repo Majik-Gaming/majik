@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ChompingChangeling", "name": "Chomping Changeling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Changeling"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "FarWanderings", "name": "Far Wanderings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "InsteadIf",
+      "if": {"$type": "GraveyardCount",
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 7
+      },
+      "usually": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped", "saysCard": true
+      },
+      "instead": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped", "count": 3, "upTo": true
+      }
+    }}
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TajuruStalwart", "name": "Tajuru Stalwart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout", "Ally"], "power": 0,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": {"$type": "Scaled", "inner": "CastManaSpent.Colors", "multiplier": 1}
+    }]
+  }]}
+}

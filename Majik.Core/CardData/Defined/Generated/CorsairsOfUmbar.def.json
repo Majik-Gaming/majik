@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "CorsairsOfUmbar", "name": "Corsairs of Umbar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "target Goblin, Orc, or Pirate",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Goblin"},
+            {"$type": "HasCardSubtype", "subtype": "Orc"},
+            {"$type": "HasCardSubtype", "subtype": "Pirate"}
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Orc"}, "amount": 3}
+      }
+    ]
+  }]}
+}

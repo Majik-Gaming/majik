@@ -1,0 +1,44 @@
+{
+  "version": 1, "classKey": "SwordOfLightAndShadow", "name": "Sword of Light and Shadow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+            {"$type": "ProtectionGrantDef", "text": "white"},
+            {"$type": "ProtectionGrantDef", "text": "black"}
+          ]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Equipped"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 3}},
+          {
+            "effect": {"$type": "ReturnFromGraveyard",
+              "who": {"$type": "Target", "slot": 0},
+              "to": "Hand", "mayReturn": true
+            },
+            "join": "And"
+          }
+        ]},
+        "targets": [{
+          "description": "up to one target creature card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      },
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

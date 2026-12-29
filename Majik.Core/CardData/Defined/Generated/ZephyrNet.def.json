@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ZephyrNet", "name": "Zephyr Net",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Defender"},
+          {"$type": "Keyword", "name": "Flying"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FlayerHusk", "name": "Flayer Husk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Living weapon"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

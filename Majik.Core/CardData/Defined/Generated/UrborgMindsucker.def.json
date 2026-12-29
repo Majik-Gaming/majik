@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "UrborgMindsucker", "name": "Urborg Mindsucker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{B}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 1, "atRandom": true
+      },
+      "targets": [{"description": "target opponent"}],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

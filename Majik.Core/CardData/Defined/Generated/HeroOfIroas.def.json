@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "HeroOfIroas", "name": "Hero of Iroas",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Subtype", "value": "Aura"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+            "source": {"printedReference": "this creature"}
+          }
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "word": "Heroic"
+      }
+    ]
+  }]}
+}

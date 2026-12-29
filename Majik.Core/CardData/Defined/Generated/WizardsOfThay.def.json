@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WizardsOfThay", "name": "Wizards of Thay",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Myriad"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": true
+        }
+      },
+      {"$type": "StaticFlashPermissionDef", "spells": {"$type": "Type", "value": "Sorcery"}}
+    ]
+  }]}
+}

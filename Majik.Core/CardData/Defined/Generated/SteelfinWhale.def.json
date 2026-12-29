@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SteelfinWhale", "name": "Steelfin Whale",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Whale"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+          "filter": {"$type": "Type", "value": "Artifact"}
+        },
+        "printedKeyword": "Affinity"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Artifact"}
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

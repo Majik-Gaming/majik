@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AngelicOverseer", "name": "Angelic Overseer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "HasCardSubtype", "subtype": "Human"
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Hexproof"},
+          {"$type": "Keyword", "name": "Indestructible"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

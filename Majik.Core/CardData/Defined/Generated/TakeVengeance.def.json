@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TakeVengeance", "name": "Take Vengeance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target tapped creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsTappedNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

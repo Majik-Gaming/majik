@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ArchwayCommons", "name": "Archway Commons",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

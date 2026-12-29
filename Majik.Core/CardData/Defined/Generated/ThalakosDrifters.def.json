@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThalakosDrifters", "name": "Thalakos Drifters",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Thalakos"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Shadow"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

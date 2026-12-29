@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "UrborgEmissary", "name": "Urborg Emissary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{U}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Urborg Emissary"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TearAsunder", "name": "Tear Asunder",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{B}"}],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }],
+      "kicked": {
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target nonland permanent",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject"
+          ]}}
+        }]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

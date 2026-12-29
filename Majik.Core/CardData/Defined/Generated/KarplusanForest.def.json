@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "KarplusanForest", "name": "Karplusan Forest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"], "damageToController": 1}
+    ]
+  }]}
+}

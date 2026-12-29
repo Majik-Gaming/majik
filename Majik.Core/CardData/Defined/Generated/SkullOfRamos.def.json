@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SkullOfRamos", "name": "Skull of Ramos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{B}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}"], "sacrificeSelf": true, "tap": false}
+    ]
+  }]}
+}

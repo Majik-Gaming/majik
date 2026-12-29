@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "HookbladeVeteran", "name": "Hookblade Veteran",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Assassin"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "InYourTurn"},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Flying"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

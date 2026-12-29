@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "PhyrexianDreadnought", "name": "Phyrexian Dreadnought",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Dreadnought"],
+      "power": 12, "toughness": 12
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              "AnyObject",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "count": 0, "noun": "any number of creatures with total power 12 or greater",
+            "group": {"slots": [], "minimumTotalPower": 12, "range": "ObjectCostRange"}
+          },
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

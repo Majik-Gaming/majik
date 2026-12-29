@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThrillKillAssassin", "name": "Thrill-Kill Assassin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Assassin"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Deathtouch"}, {"$type": "Keyword", "name": "Unleash"}]
+  }]}
+}

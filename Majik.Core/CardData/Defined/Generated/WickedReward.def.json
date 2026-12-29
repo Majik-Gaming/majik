@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WickedReward", "name": "Wicked Reward",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 4, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

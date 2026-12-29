@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PlatedOnslaught", "name": "Plated Onslaught",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+        "filter": {"$type": "Type", "value": "Artifact"}
+      },
+      "printedKeyword": "Affinity"
+    }],
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

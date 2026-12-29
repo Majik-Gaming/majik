@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DimirSignet", "name": "Dimir Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}{B}"], "price": {"cost": "{1}"}}]
+  }]}
+}

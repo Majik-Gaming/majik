@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ConcertedEffort", "name": "Concerted Effort",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+      "effect": {"$type": "ShareKeywords",
+        "donors": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+        }}},
+        "recipients": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+        }}},
+        "families": [
+          "Flying", "Fear", "First strike", "Double strike", "Landwalk", "Protection", "Trample", "Vigilance"
+        ]
+      }
+    }]
+  }]}
+}

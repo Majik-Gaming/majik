@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DauthiSlayer", "name": "Dauthi Slayer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Dauthi", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Shadow"}, {"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

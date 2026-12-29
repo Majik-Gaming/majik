@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LostSoul", "name": "Lost Soul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Spirit", "Minion"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

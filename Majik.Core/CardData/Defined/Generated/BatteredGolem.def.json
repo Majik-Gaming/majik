@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BatteredGolem", "name": "Battered Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Artifact"}
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}},
+        "optional": true
+      }
+    ]
+  }]}
+}

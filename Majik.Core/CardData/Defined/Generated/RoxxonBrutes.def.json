@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RoxxonBrutes", "name": "Roxxon Brutes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Berserker", "Villain"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

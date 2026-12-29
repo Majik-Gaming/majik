@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "StallionOfAshmouth", "name": "Stallion of Ashmouth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Nightmare", "Horse"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{B}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        }
+      },
+      "flavorWord": "Delirium"
+    }]
+  }]}
+}

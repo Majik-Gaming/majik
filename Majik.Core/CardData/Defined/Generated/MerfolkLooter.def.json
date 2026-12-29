@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MerfolkLooter", "name": "Merfolk Looter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 1},
+        {"$type": "Discard", "count": 1}
+      ]}
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KillerWhale", "name": "Killer Whale",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Whale"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

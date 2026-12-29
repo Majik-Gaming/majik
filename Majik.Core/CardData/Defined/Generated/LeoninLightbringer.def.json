@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "LeoninLightbringer", "name": "Leonin Lightbringer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Cat", "Rebel"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+          "$type": "HasCardSubtype", "subtype": "Equipment"
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

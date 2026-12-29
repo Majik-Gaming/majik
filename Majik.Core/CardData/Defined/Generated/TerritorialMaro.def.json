@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TerritorialMaro", "name": "Territorial Maro",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "Product",
+        "a": {"$type": "BasicLandTypesOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+        }}},
+        "times": 2
+      },
+      "toughness": {"$type": "Product",
+        "a": {"$type": "BasicLandTypesOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+        }}},
+        "times": 2
+      }
+    }]
+  }]}
+}

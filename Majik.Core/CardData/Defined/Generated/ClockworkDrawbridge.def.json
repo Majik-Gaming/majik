@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ClockworkDrawbridge", "name": "Clockwork Drawbridge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{W}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "target creature"}]
+      }
+    ]
+  }]}
+}

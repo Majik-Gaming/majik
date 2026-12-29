@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BattlewiseHoplite", "name": "Battlewise Hoplite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "CommaThen"}
+      ]},
+      "word": "Heroic"
+    }]
+  }]}
+}

@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "PiaDeterminedRebuilder", "name": "Pia, Determined Rebuilder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Pia"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{5}{R}"}],
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

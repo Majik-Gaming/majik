@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AzoriusSignet", "name": "Azorius Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}{U}"], "price": {"cost": "{1}"}}]
+  }]}
+}

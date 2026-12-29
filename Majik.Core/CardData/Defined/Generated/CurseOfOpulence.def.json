@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CurseOfOpulence", "name": "Curse of Opulence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"], "subtypes": ["Aura", "Curse"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "Player"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "againstEnchantedPlayer": true},
+        "effect": {"$type": "AttackedPlayerRewards", "creation": {"$type": "CreatePredefinedTokens",
+          "count": 1, "token": "Gold"
+        }}
+      }
+    ]
+  }]}
+}

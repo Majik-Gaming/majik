@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ManaCylix", "name": "Mana Cylix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "price": {"cost": "{1}"}
+    }]
+  }]}
+}

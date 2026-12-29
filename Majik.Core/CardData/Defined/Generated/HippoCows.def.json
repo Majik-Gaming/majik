@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HippoCows", "name": "Hippo-Cows",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Hippo", "Ox"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

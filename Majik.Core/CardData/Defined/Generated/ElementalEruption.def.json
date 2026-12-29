@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ElementalEruption", "name": "Elemental Eruption",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+      "colors": ["Red"], "subtypes": ["Dragon", "Elemental"], "keywords": ["Flying", "Prowess"]
+    }}
+  }]}
+}

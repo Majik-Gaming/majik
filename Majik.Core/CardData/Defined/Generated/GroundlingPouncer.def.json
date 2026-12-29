@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "GroundlingPouncer", "name": "Groundling Pouncer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G/U}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G/U}"}],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "timing": {
+        "window": "AnyTime", "limit": "OnceEachTurn",
+        "if": {"$type": "OpponentControls", "condition": {"$type": "YouControl", "filter": {"$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]
+        }}}
+      }
+    }]
+  }]}
+}

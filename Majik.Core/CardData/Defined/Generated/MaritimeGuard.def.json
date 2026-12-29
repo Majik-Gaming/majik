@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MaritimeGuard", "name": "Maritime Guard",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Soldier"], "power": 1,
+    "toughness": 3
+  }}]}
+}

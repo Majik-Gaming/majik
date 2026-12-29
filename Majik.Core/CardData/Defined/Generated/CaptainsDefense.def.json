@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CaptainsDefense", "name": "Captain's Defense",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target blocking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "Blocking",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HumbleBudoka", "name": "Humble Budoka",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Shroud"}]
+  }]}
+}

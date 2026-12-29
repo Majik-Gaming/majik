@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Magnivore", "name": "Magnivore",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Lhurgoyf"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Sorcery"},
+          "zone": "Graveyard"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Sorcery"},
+          "zone": "Graveyard"
+        }}
+      }
+    ]
+  }]}
+}

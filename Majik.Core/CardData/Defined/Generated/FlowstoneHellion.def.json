@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FlowstoneHellion", "name": "Flowstone Hellion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Hellion", "Beast"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{0}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

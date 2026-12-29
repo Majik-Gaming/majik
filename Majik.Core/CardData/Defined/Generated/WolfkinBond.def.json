@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WolfkinBond", "name": "Wolfkin Bond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Wolf"], "keywords": []
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

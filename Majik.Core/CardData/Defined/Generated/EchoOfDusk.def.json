@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "EchoOfDusk", "name": "Echo of Dusk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Spirit"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Battle"},
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"},
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 4
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Lifelink"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

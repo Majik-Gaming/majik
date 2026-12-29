@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Armageddon", "name": "Armageddon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Land"}
+    }}}}
+  }]}
+}

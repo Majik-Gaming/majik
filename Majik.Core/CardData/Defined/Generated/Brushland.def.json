@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Brushland", "name": "Brushland",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"], "damageToController": 1}
+    ]
+  }]}
+}

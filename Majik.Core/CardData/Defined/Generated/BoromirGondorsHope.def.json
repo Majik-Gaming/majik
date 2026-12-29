@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BoromirGondorsHope", "name": "Boromir, Gondor's Hope",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Boromir"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 6,
+        "what": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Human"},
+          "right": {"$type": "Type", "value": "Artifact"},
+          "usesAnd": false
+        }
+      }
+    }]
+  }]}
+}

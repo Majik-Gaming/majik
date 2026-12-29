@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CentaurBattlemaster", "name": "Centaur Battlemaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 3
+      },
+      "word": "Heroic"
+    }]
+  }]}
+}

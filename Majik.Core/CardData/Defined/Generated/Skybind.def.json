@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Skybind", "name": "Skybind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"},
+        "another": true, "orSelf": true, "printedReference": "this enchantment"
+      },
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+      },
+      "targets": [{
+        "description": "target nonenchantment permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Enchantment"}},
+          "AnyObject"
+        ]}}
+      }],
+      "word": "Constellation"
+    }]
+  }]}
+}

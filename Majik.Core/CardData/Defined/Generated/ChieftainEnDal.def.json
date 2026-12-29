@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ChieftainEnDal", "name": "Chieftain en-Dal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAttackingNow"
+        ]}}},
+        "keywords": [{"name": "First strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

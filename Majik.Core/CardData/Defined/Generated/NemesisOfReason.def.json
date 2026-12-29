@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NemesisOfReason", "name": "Nemesis of Reason",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{B}", "types": ["Creature"], "subtypes": ["Leviathan", "Horror"], "power": 3,
+      "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": "DefendingPlayer", "count": 10}
+    }]
+  }]}
+}

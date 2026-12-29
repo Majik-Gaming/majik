@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "XandersLounge", "name": "Xander's Lounge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Island", "Swamp", "Mountain"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

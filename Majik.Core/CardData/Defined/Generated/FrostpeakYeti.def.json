@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FrostpeakYeti", "name": "Frostpeak Yeti",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Yeti"], "supertypes": ["Snow"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{S}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "restrictions": ["CannotBeBlocked"]
+      }
+    }]
+  }]}
+}

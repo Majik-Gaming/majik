@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ExpeditionLookout", "name": "Expedition Lookout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 8, "wording": "AnOpponentHas"
+        }}},
+        "changes": ["AttacksAsThoughNoDefender", "CantBeBlocked"]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KindlyCustomer", "name": "Kindly Customer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Citizen"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

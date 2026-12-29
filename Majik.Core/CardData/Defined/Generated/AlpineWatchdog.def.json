@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AlpineWatchdog", "name": "Alpine Watchdog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

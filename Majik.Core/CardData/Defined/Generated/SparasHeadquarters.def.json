@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SparasHeadquarters", "name": "Spara's Headquarters",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Plains", "Island"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

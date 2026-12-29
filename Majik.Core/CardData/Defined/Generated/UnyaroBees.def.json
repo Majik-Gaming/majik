@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "UnyaroBees", "name": "Unyaro Bees",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{G}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

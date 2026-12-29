@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Weakness", "name": "Weakness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": -2, "toughness": -1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

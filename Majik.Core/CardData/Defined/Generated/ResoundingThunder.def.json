@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ResoundingThunder", "name": "Resounding Thunder",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{5}{B}{R}{G}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "DealDamage", "amount": 6,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

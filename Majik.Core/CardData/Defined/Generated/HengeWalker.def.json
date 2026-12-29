@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HengeWalker", "name": "Henge Walker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": 1,
+      "condition": {"$type": "CountAtLeast", "count": "CastManaSpent.MostOfAColor", "minimum": 3}
+    }]
+  }]}
+}

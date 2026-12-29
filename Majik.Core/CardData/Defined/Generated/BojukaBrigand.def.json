@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "BojukaBrigand", "name": "Bojuka Brigand",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Ally"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Ally"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

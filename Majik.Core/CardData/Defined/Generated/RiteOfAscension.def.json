@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RiteOfAscension", "name": "Rite of Ascension",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+      "effect": {"$type": "CreateCreatureTokens", "count": "OpponentsAttackedThisTurn", "power": 2,
+        "toughness": 1, "colors": ["Red"], "subtypes": ["Klingon", "Warrior"], "keywords": ["Haste"],
+        "tappedAndAttacking": true
+      },
+      "word": "Battlefront"
+    }]
+  }]}
+}

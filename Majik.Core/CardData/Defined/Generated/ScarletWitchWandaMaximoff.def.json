@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ScarletWitchWandaMaximoff", "name": "Scarlet Witch, Wanda Maximoff",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Mutant", "Warlock", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

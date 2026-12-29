@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BorderPatrol", "name": "Border Patrol",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Nomad"], "power": 1, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

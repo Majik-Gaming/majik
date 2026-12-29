@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "HornetQueen", "name": "Hornet Queen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Insect"], "keywords": ["Flying", "Deathtouch"]
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ObsidianGiant", "name": "Obsidian Giant",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 4
+  }}]}
+}

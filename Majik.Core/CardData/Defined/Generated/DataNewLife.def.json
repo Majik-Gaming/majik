@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DataNewLife", "name": "Data, New Life",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Android", "Scientist"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "Data"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

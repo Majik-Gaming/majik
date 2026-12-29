@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SnarlingWarg", "name": "Snarling Warg",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "Or",
+          "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Goblin"},
+            {"$type": "HasCardSubtype", "subtype": "Orc"}
+          ]
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

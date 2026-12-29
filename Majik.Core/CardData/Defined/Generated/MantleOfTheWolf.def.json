@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MantleOfTheWolf", "name": "Mantle of the Wolf",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 4, "toughness": 4}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this Aura", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Wolf"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

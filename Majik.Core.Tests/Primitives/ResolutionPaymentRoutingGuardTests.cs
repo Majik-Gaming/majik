@@ -233,11 +233,9 @@ public sealed class ResolutionPaymentRoutingGuardTests
         // names it in a string (a bespoke spell template such as Dazzling Denial's).
         var root = RepoRoot();
         var dir = Path.Combine(root, "Majik.Core", "CardData");
-        var generated = Path.GetFullPath(Path.Combine(root, DefinitionOutput.DirectoryPath)) + Path.DirectorySeparatorChar;
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var file in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
         {
-            if (file.StartsWith(generated, StringComparison.OrdinalIgnoreCase)) continue;
             var code = StripComments(File.ReadAllText(file));
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (Match m in Regex.Matches(code, @"\[CardName\(""([^""]+)""\)\]|""([^""\r\n]{3,60})"""))

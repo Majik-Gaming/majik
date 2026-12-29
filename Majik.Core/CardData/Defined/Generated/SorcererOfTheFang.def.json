@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SorcererOfTheFang", "name": "Sorcerer of the Fang",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard", "Sorcerer"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{B}"}, "TapSelf"],
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "target opponent or planeswalker"}]
+    }]
+  }]}
+}

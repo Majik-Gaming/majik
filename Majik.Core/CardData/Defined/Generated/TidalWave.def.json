@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TidalWave", "name": "Tidal Wave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+      "colors": ["Blue"], "subtypes": ["Wall"], "keywords": ["Defender"],
+      "fate": {"action": "Sacrifice", "timing": "NextEndStep", "reference": "It"}
+    }}
+  }]}
+}

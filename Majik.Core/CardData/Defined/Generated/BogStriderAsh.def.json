@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BogStriderAsh", "name": "Bog-Strider Ash",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Shaman"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Swampwalk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer",
+          "spell": {"$type": "Subtype", "value": "Goblin"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{G}"},
+          "then": {"$type": "GainLife", "amount": 2}
+        }
+      }
+    ]
+  }]}
+}

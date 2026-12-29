@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MahamotiDjinn", "name": "Mahamoti Djinn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 5, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

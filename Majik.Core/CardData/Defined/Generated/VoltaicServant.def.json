@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "VoltaicServant", "name": "Voltaic Servant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "End"},
+      "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

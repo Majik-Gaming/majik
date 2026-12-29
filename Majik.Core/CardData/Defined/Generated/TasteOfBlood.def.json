@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TasteOfBlood", "name": "Taste of Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]},
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

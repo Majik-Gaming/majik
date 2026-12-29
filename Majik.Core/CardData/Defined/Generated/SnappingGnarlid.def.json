@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SnappingGnarlid", "name": "Snapping Gnarlid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 1, "toughness": 1,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

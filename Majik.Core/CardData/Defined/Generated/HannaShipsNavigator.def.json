@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "HannaShipsNavigator", "name": "Hanna, Ship's Navigator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{W}{U}"}, "TapSelf"],
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target artifact or enchantment card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FearOfSurveillance", "name": "Fear of Surveillance",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Nightmare"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

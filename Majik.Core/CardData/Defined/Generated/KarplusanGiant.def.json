@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KarplusanGiant", "name": "Karplusan Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "snow land", "count": 1}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

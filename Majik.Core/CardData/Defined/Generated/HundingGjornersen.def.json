@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HundingGjornersen", "name": "Hunding Gjornersen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Warrior"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Rampage", "value": 1}]
+  }]}
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "DireFleetWarmonger", "name": "Dire Fleet Warmonger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Orc", "Pirate"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature"
+        },
+        "then": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Trample"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    }]
+  }]}
+}

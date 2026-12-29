@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "StoicRebuttal", "name": "Stoic Rebuttal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "requirement": {"$type": "YouControlAtLeast", "count": 3,
+        "filter": {"$type": "HasCardType", "type": "Artifact"}
+      }
+    }],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

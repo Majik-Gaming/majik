@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ThunderingChariot", "name": "Thundering Chariot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

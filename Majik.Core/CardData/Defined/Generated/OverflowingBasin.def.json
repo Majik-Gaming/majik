@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "OverflowingBasin", "name": "Overflowing Basin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}{U}"], "price": {"cost": "{1}"}}]
+  }]}
+}

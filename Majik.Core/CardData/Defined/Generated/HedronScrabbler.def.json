@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "HedronScrabbler", "name": "Hedron Scrabbler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 1, "toughness": 1,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

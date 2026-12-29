@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "UnforgivingAim", "name": "Unforgiving Aim",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target creature with flying.",
+          "targets": [{
+            "description": "target creature with flying",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Create a 2/2 black and green Elf creature token.", "targets": [],
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["Black", "Green"], "subtypes": ["Elf"], "keywords": []
+          }
+        }
+      ]
+    }}
+  }]}
+}

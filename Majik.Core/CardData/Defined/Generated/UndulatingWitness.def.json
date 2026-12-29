@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "UndulatingWitness", "name": "Undulating Witness",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

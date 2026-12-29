@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SacredNectar", "name": "Sacred Nectar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": 4}}
+  }]}
+}

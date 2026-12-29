@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "JadelightRanger", "name": "Jadelight Ranger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout", "Ranger"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExploreTriggeringPermanent",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "count": 2
+      }
+    }]
+  }]}
+}

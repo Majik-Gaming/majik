@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "UrborgUprising", "name": "Urborg Uprising",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "to": "Hand"
+        }},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "up to two target creature cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

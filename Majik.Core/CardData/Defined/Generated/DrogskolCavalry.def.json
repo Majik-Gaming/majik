@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "DrogskolCavalry", "name": "Drogskol Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Knight"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Spirit"},
+          "another": true
+        },
+        "effect": {"$type": "GainLife", "amount": 2}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

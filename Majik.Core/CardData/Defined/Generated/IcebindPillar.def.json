@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "IcebindPillar", "name": "Icebind Pillar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Artifact"], "supertypes": ["Snow"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{S}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

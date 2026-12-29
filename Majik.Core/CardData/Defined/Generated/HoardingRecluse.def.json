@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HoardingRecluse", "name": "Hoarding Recluse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "Target", "slot": 0},
+          "where": {"position": "Bottom"}
+        },
+        "targets": [{
+          "description": "up to one other target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}

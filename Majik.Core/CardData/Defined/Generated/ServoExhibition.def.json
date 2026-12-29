@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ServoExhibition", "name": "Servo Exhibition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": [], "subtypes": ["Servo"], "keywords": [], "extraTypes": ["Artifact"]
+    }}
+  }]}
+}

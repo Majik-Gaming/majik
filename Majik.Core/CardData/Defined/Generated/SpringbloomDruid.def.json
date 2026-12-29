@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SpringbloomDruid", "name": "Springbloom Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Land"},
+          "count": 1, "noun": "a land"
+        },
+        "then": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+        }
+      }
+    }]
+  }]}
+}

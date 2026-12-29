@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Mob", "name": "Mob",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

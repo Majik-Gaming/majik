@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GoblinPiker", "name": "Goblin Piker",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 2, "toughness": 1
+  }}]}
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "RescueSkiff", "name": "Rescue Skiff",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Spacecraft"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target creature or enchantment card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Enchantment"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 10,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 5, "toughness": 6}
+      }
+    ]
+  }]}
+}

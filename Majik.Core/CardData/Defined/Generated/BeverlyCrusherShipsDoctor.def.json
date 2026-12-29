@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "BeverlyCrusherShipsDoctor", "name": "Beverly Crusher, Ship's Doctor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Doctor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "up to three target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 3
+      }],
+      "word": "Seek out"
+    }]
+  }]}
+}

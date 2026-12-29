@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "PurphorosGodOfTheForge", "name": "Purphoros, God of the Forge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature", "Enchantment"], "subtypes": ["God"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "DevotionBelow", "threshold": 5,
+          "colors": ["Red"]
+        }},
+        "parts": [{"$type": "Type", "change": {"$type": "RemoveTypes", "types": ["Creature"],
+          "supertypes": [], "subtypes": []
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "Purphoros"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

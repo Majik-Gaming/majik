@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "RagingRavine", "name": "Raging Ravine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}{G}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "AnimateSelf", "power": 3, "toughness": 3, "subtypes": ["Elemental"],
+            "colors": ["Red", "Green"], "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false,
+            "retainedType": "Land"
+          },
+          {"$type": "GrantTriggeredThisTurn", "ability": {
+            "when": "AttacksSelf",
+            "effect": {"$type": "PutCounters", "who": "ThisObject", "counter": {"name": "+1/+1"}, "count": 1}
+          }}
+        ]}
+      }
+    ]
+  }]}
+}

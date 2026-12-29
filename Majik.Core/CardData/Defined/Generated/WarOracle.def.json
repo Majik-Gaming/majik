@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WarOracle", "name": "War Oracle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "Keyword", "name": "Renown", "value": 1}
+    ]
+  }]}
+}

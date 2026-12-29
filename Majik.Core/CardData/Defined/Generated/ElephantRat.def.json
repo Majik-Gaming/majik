@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ElephantRat", "name": "Elephant-Rat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Elephant", "Rat"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

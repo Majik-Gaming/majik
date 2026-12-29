@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DauthiMarauder", "name": "Dauthi Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Dauthi", "Minion"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Shadow"}]
+  }]}
+}

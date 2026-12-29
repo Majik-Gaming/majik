@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SolitaryCamel", "name": "Solitary Camel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Camel"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Or", "operands": [
+        {"$type": "YouControlOne", "matching": {"$type": "HasCardSubtype", "subtype": "Desert"}},
+        {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardSubtype", "subtype": "Desert"}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "ACard", "count": 1
+        }}
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Lifelink"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

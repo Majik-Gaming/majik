@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "FrilledCaveWurm", "name": "Frilled Cave-Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Salamander", "Wurm"], "power": 2,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Battle"},
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"},
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 4
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

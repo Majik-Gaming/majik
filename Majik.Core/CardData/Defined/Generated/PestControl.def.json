@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PestControl", "name": "Pest Control",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject",
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+      ]}},
+      "manaValue": {"value": 1, "atLeast": false}
+    }}}
+  }]}
+}

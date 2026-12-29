@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "Lifespinner", "name": "Lifespinner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Spirit"}
+          ]},
+          "count": 3, "noun": "three Spirits"
+        }
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardSupertype", "supertype": "Legendary"},
+          {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Spirit"},
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Battle"},
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Enchantment"},
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}
+          ]}
+        ]},
+        "to": "OntoTheBattlefield"
+      }
+    }]
+  }]}
+}

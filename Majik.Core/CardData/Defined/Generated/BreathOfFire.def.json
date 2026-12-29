@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BreathOfFire", "name": "Breath of Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

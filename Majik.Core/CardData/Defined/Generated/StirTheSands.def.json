@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StirTheSands", "name": "Stir the Sands",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}{B}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+        }
+      }
+    ],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 2, "toughness": 2,
+      "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+    }}
+  }]}
+}

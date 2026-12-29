@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "UktabiWildcats", "name": "Uktabi Wildcats",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Cat"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "ControlledSubtypePowerToughnessDef", "type": "Land", "subtype": "Forest"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{G}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Forest"},
+            "count": 1, "noun": "a Forest"
+          }
+        ],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

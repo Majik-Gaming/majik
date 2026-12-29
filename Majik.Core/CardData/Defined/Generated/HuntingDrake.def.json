@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "HuntingDrake", "name": "Hunting Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "Target", "slot": 0},
+          "where": {"position": "Top"}
+        },
+        "targets": [{
+          "description": "target red or green creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasColor", "color": "Red"},
+              {"$type": "HasColor", "color": "Green"}
+            ]},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

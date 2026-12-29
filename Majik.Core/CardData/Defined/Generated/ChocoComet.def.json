@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ChocoComet", "name": "Choco-Comet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["Green"], "subtypes": ["Bird"], "keywords": [],
+            "abilities": [{"$type": "QuotedAbilityDef",
+              "abilities": [{"$type": "TriggeredAbilityDef",
+                "when": {"$type": "ObjectEnters", "whose": "You",
+                  "what": {"$type": "HasCardType", "type": "Land"}
+                },
+                "effect": {"$type": "ModifyPt",
+                  "who": {"$type": "ThisObject", "printedReference": "this token"},
+                  "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+                }
+              }],
+              "join": "With"
+            }]
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

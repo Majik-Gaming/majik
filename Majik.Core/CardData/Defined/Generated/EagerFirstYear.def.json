@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "EagerFirstYear", "name": "Eager First-Year",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      }},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Magecraft"
+    }]
+  }]}
+}

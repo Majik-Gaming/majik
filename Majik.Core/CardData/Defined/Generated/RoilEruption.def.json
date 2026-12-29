@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RoilEruption", "name": "Roil Eruption",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{5}"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}],
+      "kicked": {
+        "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}},
+        "targets": [{"description": "any target"}]
+      },
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

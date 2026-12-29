@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MutagenicGrowth", "name": "Mutagenic Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G/P}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

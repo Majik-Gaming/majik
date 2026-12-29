@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThinkTank", "name": "Think Tank",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+    }]
+  }]}
+}

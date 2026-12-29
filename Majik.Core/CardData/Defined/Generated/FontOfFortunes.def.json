@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FontOfFortunes", "name": "Font of Fortunes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{U}"},
+        {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+      ],
+      "effect": {"$type": "Draw", "count": 2}
+    }]
+  }]}
+}

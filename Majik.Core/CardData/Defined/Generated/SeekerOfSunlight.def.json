@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SeekerOfSunlight", "name": "Seeker of Sunlight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+      "effect": {"$type": "KeywordAction", "action": "Explore",
+        "subject": {"$type": "ThisObject", "printedReference": "this creature"}
+      },
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

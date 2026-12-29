@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ValeronOutlander", "name": "Valeron Outlander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Black"}]
+  }]}
+}

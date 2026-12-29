@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Myrsmith", "name": "Myrsmith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Artifact"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Myr"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      }
+    }]
+  }]}
+}

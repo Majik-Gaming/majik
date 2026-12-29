@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CloakAndPhaser", "name": "Cloak and Phaser",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "quantity": {"$type": "InView", "expression": {"$type": "DistinctOf",
+        "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          "ControlledByYou"
+        ]}},
+        "measure": "Name"
+      }}
+    }],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+        "colors": ["Black"], "subtypes": ["Romulan"], "keywords": []
+      }},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "Sentence"},
+      {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

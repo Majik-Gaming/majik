@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MeddlingYouths", "name": "Meddling Youths",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Detective"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks",
+          "with": {"$type": "HasCardType", "type": "Creature"},
+          "atLeast": 3
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SelesnyaGuildgate", "name": "Selesnya Guildgate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Gate"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]}]
+  }]}
+}

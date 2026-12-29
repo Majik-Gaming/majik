@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Chromium", "name": "Chromium",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}{U}{U}{B}{B}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Rampage", "value": 2},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{W}{U}{B}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "Chromium"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

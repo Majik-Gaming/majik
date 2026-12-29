@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "JeskaWarriorAdept", "name": "Jeska, Warrior Adept",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Jeska"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AcidRain", "name": "Acid Rain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardSubtype", "subtype": "Forest"}
+    }}}}
+  }]}
+}

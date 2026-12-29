@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StormEntity", "name": "Storm Entity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "TurnCount", "fact": "OtherSpellsCast"},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

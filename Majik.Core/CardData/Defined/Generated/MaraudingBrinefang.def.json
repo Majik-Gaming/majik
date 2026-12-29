@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MaraudingBrinefang", "name": "Marauding Brinefang",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 6, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{3}"}},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Island"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DictateOfKruphix", "name": "Dictate of Kruphix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "Draw"},
+        "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 1, "additional": true}
+      }
+    ]
+  }]}
+}

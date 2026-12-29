@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EmrakulsMessenger", "name": "Emrakul's Messenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Eldrazi", "Faerie", "Rogue"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1, "colors": [],
+          "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+            "join": "With", "reference": "Token"
+          }]
+        }
+      }
+    ]
+  }]}
+}

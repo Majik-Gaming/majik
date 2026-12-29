@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DiregrafGhoul", "name": "Diregraf Ghoul",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

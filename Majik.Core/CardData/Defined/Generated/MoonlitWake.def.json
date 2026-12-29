@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MoonlitWake", "name": "Moonlit Wake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies"
+      },
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

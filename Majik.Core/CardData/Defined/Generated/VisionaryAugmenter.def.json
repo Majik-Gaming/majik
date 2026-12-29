@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VisionaryAugmenter", "name": "Visionary Augmenter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Dwarf", "Artificer"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Fabricate", "value": 2}]
+  }]}
+}

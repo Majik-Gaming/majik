@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ShamblingStrider", "name": "Shambling Strider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Yeti"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

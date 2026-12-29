@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SelvalasStampede", "name": "Selvala's Stampede",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Vote", "options": ["wild", "free"],
+      "then": {"$type": "Sequence", "steps": [
+        {"$type": "RevealCreaturesToBattlefieldThenShuffle", "count": {"$type": "VotesFor", "option": "wild"
+        }},
+        {"$type": "MayPutFromHand", "what": "PermanentCard",
+          "maximumCount": {"$type": "VotesFor", "option": "free"}
+        }
+      ]}
+    }}
+  }]}
+}

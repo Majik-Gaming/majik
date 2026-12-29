@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SejiriMerfolk", "name": "Sejiri Merfolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+        "$type": "HasCardSubtype", "subtype": "Plains"
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+        {"$type": "Keyword", "name": "First strike"},
+        {"$type": "Keyword", "name": "Lifelink"}
+      ]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "GalvanicIteration", "name": "Galvanic Iteration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{U}{R}"}]}],
+    "spell": {"effect": "CopyNextInstantOrSorcery"}
+  }]}
+}

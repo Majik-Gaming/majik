@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ChoArrimBruiser", "name": "Cho-Arrim Bruiser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Ogre", "Rebel"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }],
+      "optional": true
+    }]
+  }]}
+}

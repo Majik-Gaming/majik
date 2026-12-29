@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PitTrap", "name": "Pit Trap",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}, "cantBeRegenerated": true},
+      "targets": [{
+        "description": "target attacking creature without flying",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+        ]}}
+      }]
+    }]
+  }]}
+}

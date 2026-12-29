@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EyeblightsEnding", "name": "Eyeblight's Ending",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant", "Kindred"], "subtypes": ["Elf"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target non-Elf creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Elf"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

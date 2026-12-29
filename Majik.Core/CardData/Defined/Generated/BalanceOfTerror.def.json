@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "BalanceOfTerror", "name": "Balance of Terror",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Saga"]},
+    "abilities": [
+      {"$type": "ChapterDef", "chapters": [1],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one other target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }]
+      },
+      {"$type": "ChapterDef", "chapters": [2, 3],
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+        },
+        "targets": [{
+          "description": "up to one other target permanent you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}},
+          "min": 0,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}

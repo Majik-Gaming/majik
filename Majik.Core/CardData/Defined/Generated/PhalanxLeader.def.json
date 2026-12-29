@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "PhalanxLeader", "name": "Phalanx Leader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "distributive": true
+        },
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "word": "Heroic"
+    }]
+  }]}
+}

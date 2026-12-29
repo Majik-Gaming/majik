@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "PlanetKiller", "name": "Planet Killer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 9,
+      "toughness": 9
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PutCountedCounters",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": {"$type": "ControlledByNamedPlayer",
+            "permanents": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+              "$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+            }}},
+            "who": "ThatPlayer"
+          }
+        }
+      }
+    ]
+  }]}
+}

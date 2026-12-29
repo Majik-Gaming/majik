@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PulseTracker", "name": "Pulse Tracker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+    }]
+  }]}
+}

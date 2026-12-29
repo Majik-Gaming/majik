@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SunscapeFamiliar", "name": "Sunscape Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Color", "value": "Green"},
+          "right": {"$type": "Color", "value": "Blue"},
+          "usesAnd": true
+        }
+      }
+    ]
+  }]}
+}

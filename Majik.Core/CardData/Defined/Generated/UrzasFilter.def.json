@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "UrzasFilter", "name": "Urza's Filter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Reduce", "generic": 2, "filter": "Multicolored"
+    }]
+  }]}
+}

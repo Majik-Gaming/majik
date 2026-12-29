@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WaterbendingScroll", "name": "Waterbending Scroll",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{6}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1},
+      "costsLess": {
+        "genericEach": 1,
+        "count": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Island"}, "ControlledByYou"]
+        }}}
+      }
+    }]
+  }]}
+}

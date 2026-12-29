@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PryingEyes", "name": "Prying Eyes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 4},
+      {"$type": "Discard", "count": 2}
+    ]}}
+  }]}
+}

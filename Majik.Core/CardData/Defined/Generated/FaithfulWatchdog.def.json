@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FaithfulWatchdog", "name": "Faithful Watchdog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 0, "toughness": 0},
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 3}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Boulderfall", "name": "Boulderfall",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{R}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 5},
+      "targets": [{"description": "any target", "min": 0, "max": 5}]
+    }
+  }]}
+}

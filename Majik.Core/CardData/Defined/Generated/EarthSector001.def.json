@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "EarthSector001", "name": "Earth, Sector 001",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Planet"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 1}},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]}
+    ]
+  }]}
+}

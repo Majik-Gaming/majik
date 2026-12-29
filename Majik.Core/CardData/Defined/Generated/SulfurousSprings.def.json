@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SulfurousSprings", "name": "Sulfurous Springs",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"], "damageToController": 1}
+    ]
+  }]}
+}

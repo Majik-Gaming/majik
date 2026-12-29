@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AncestralTribute", "name": "Ancestral Tribute",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{9}{W}{W}{W}"}]}],
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": "OwnedByTheController", "zone": "Graveyard"
+      }}},
+      "multiplier": 2
+    }}}
+  }]}
+}

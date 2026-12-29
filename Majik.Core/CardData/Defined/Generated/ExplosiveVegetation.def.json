@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ExplosiveVegetation", "name": "Explosive Vegetation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+    }}
+  }]}
+}

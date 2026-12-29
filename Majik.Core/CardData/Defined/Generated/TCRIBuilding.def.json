@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TCRIBuilding", "name": "TCRI Building",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 1}},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}"]}
+    ]
+  }]}
+}

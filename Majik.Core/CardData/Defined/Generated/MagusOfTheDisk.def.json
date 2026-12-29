@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MagusOfTheDisk", "name": "Magus of the Disk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}
+        }}}
+      }
+    ]
+  }]}
+}

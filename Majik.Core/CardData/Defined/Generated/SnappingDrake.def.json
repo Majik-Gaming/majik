@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SnappingDrake", "name": "Snapping Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

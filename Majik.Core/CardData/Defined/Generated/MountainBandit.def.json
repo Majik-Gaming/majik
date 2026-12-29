@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MountainBandit", "name": "Mountain Bandit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

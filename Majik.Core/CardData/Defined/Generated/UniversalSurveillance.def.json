@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "UniversalSurveillance", "name": "Universal Surveillance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}],
+    "spell": {"effect": {"$type": "Draw", "count": "X"}}
+  }]}
+}

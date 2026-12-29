@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThalakosSentry", "name": "Thalakos Sentry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Thalakos", "Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Shadow"}]
+  }]}
+}

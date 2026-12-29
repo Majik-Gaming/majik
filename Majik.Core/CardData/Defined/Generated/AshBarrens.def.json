@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AshBarrens", "name": "Ash Barrens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

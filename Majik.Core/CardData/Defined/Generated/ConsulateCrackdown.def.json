@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ConsulateCrackdown", "name": "Consulate Crackdown",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+      "effect": {"$type": "Exile",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByAnOpponent"
+        ]}}},
+        "untilSourceLeaves": "this enchantment"
+      }
+    }]
+  }]}
+}

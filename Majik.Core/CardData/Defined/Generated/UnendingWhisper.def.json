@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "UnendingWhisper", "name": "Unending Whisper",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "HarmonizeDef", "cost": "{5}{U}"}],
+    "spell": {"effect": {"$type": "Draw", "count": 1}}
+  }]}
+}

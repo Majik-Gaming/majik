@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MnemonicNexus", "name": "Mnemonic Nexus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ShuffleRedraw",
+      "who": {"$type": "Each", "group": "Each"},
+      "from": "Graveyard", "count": 0
+    }}
+  }]}
+}

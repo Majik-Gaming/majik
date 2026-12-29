@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "RepudiateReplicate", "name": "Repudiate // Replicate",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Repudiate", "manaCost": "{G/U}{G/U}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "CounterSpell", "slot": 0},
+          "targets": [{
+            "description": "target activated or triggered ability",
+            "filter": {"$type": "StackObjectSelector", "kinds": "Ability"}
+          }]
+        }
+      },
+      {
+        "printed": {"name": "Replicate", "manaCost": "{1}{G}{U}", "types": ["Sorcery"]},
+        "spell": {
+          "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+          "targets": [{
+            "description": "target creature you control",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}}
+          }]
+        }
+      }
+    ],
+    "layout": "Split"
+  }
+}

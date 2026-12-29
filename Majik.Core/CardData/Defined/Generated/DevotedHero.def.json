@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "DevotedHero", "name": "Devoted Hero",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Elf", "Soldier"], "power": 1, "toughness": 2
+  }}]}
+}

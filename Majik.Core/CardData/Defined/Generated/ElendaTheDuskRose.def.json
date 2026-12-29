@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ElendaTheDuskRose", "name": "Elenda, the Dusk Rose",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Knight"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Elenda"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Elenda"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "SourcePower", "printedReference": "Elenda"},
+          "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Vampire"], "keywords": ["Lifelink"]
+        }
+      }
+    ]
+  }]}
+}

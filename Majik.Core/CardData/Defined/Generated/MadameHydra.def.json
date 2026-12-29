@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MadameHydra", "name": "Madame Hydra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{R}", "types": ["Creature"], "subtypes": ["Human", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Subtype", "value": "Villain"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Villain"], "keywords": ["Menace"]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MultanisAcolyte", "name": "Multani's Acolyte",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{G}{G}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

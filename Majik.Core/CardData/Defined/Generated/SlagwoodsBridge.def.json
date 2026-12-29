@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SlagwoodsBridge", "name": "Slagwoods Bridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]}
+    ]
+  }]}
+}

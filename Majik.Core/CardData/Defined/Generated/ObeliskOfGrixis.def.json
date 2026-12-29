@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ObeliskOfGrixis", "name": "Obelisk of Grixis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}", "{B}", "{R}"]}]
+  }]}
+}

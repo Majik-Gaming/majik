@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GreatWhale", "name": "Great Whale",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Whale"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "UntapChosen",
+        "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}},
+        "count": 7
+      }
+    }]
+  }]}
+}

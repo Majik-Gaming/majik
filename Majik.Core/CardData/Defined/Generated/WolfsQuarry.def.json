@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WolfsQuarry", "name": "Wolf's Quarry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Boar"], "keywords": [],
+      "abilities": [{"$type": "QuotedAbilityDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "DiesSelf", "printedReference": "this token"},
+          "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+        }],
+        "join": "With"
+      }]
+    }}
+  }]}
+}

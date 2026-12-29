@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HulkBruceBanner", "name": "Hulk, Bruce Banner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Gamma", "Berserker", "Hero"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

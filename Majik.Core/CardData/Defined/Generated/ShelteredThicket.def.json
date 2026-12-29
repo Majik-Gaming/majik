@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ShelteredThicket", "name": "Sheltered Thicket",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Forest"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

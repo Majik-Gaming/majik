@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HeroesForHire", "name": "Heroes for Hire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 3, "token": "Treasure"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Treasure"},
+          "count": 1, "noun": "a Treasure"
+        }],
+        "effect": {"$type": "ExileTopForPlay", "count": 1,
+          "words": {"pronoun": true, "durationElsewhere": false}
+        }
+      }
+    ]
+  }]}
+}

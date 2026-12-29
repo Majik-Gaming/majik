@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Greenseeker", "name": "Greenseeker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Spellshaper"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "IntoYourHand"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "IceCreamKitty", "name": "Ice Cream Kitty",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/G}", "types": ["Creature", "Artifact"], "subtypes": ["Food", "Cat", "Mutant"],
+      "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [{"$type": "HasCardType", "type": "Creature"}, "IsAToken"]},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature or token"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1},
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      }
+    ]
+  }]}
+}

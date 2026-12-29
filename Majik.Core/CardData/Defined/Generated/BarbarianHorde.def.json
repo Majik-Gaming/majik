@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BarbarianHorde", "name": "Barbarian Horde",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian", "Soldier"], "power": 3,
+    "toughness": 3
+  }}]}
+}

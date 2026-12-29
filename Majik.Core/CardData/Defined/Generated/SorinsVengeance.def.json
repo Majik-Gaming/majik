@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SorinsVengeance", "name": "Sorin's Vengeance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 10, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 10}, "join": "And"}
+      ]},
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

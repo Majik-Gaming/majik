@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ArisenGorgon", "name": "Arisen Gorgon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Gorgon"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [
+          {"$type": "HasCardType", "type": "Planeswalker"},
+          {"$type": "HasCardSubtype", "subtype": "Liliana"}
+        ]
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Deathtouch"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

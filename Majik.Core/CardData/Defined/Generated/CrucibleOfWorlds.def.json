@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "CrucibleOfWorlds", "name": "Crucible of Worlds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "StandingZonePlayDef", "from": "Graveyard", "action": "PlayLand"}]
+  }]}
+}

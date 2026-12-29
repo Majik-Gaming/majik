@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SavannahLions", "name": "Savannah Lions",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 1
+  }}]}
+}

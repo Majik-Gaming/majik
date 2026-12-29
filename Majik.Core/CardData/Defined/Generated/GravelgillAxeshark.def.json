@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GravelgillAxeshark", "name": "Gravelgill Axeshark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U/B}", "types": ["Creature"], "subtypes": ["Merfolk", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Persist"}]
+  }]}
+}

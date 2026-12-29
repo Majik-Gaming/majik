@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CalderaLake", "name": "Caldera Lake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}"], "damageToController": 1}
+    ]
+  }]}
+}

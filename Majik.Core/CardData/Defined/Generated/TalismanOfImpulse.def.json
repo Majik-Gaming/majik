@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalismanOfImpulse", "name": "Talisman of Impulse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"], "damageToController": 1}
+    ]
+  }]}
+}

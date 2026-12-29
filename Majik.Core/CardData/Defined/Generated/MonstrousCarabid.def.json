@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MonstrousCarabid", "name": "Monstrous Carabid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{R}", "types": ["Creature"], "subtypes": ["Insect"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{B/R}"}}
+    ]
+  }]}
+}

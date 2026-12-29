@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BothersomeNoisemaker", "name": "Bothersome Noisemaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Bard"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Goblin"}, "amount": 1}
+    }]
+  }]}
+}

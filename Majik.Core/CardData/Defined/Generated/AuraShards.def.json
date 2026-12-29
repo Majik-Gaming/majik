@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AuraShards", "name": "Aura Shards",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

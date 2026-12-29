@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KolinahrPriest", "name": "Kolinahr Priest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Vulcan", "Monk"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flash"}]
+  }]}
+}

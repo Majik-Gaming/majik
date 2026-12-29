@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Hivestone", "name": "Hivestone",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Type", "change": {"$type": "AddTypes", "types": [], "subtypes": ["Sliver"],
+        "supertypes": []
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

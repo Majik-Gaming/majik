@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Impulse", "name": "Impulse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 4, "destinations": ["Hand"],
+      "remainder": "ChosenBottom"
+    }}
+  }]}
+}

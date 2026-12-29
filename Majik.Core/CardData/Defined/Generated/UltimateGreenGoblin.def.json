@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "UltimateGreenGoblin", "name": "Ultimate Green Goblin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/R}{B/R}", "types": ["Creature"], "subtypes": ["Goblin", "Villain"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Discard", "count": 1}},
+          {
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+            "join": "CommaThen"
+          }
+        ]}
+      },
+      {"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{2}{B/R}"}}
+    ]
+  }]}
+}

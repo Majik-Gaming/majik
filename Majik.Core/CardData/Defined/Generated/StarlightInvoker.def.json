@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StarlightInvoker", "name": "Starlight Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric", "Mutant"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{7}{W}"}],
+      "effect": {"$type": "GainLife", "amount": 5}
+    }]
+  }]}
+}

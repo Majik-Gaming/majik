@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "Sizzle", "name": "Sizzle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 3, "players": "Opponents", "printedSource": "Sizzle"
+    }}
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HelpfulHunter", "name": "Helpful Hunter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

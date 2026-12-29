@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MadRatter", "name": "Mad Ratter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Rat"], "keywords": []
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RustedSentinel", "name": "Rusted Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 4
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CullingSun", "name": "Culling Sun",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "distributive": true,
+      "manaValue": {"value": 3, "atLeast": false}
+    }}}
+  }]}
+}

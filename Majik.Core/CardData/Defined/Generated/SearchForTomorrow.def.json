@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SearchForTomorrow", "name": "Search for Tomorrow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 2, "mana": "{G}"}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefield"
+    }}
+  }]}
+}

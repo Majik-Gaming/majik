@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TarPitcher", "name": "Tar Pitcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          "count": 1, "noun": "a Goblin"
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "JayemdaeTome", "name": "Jayemdae Tome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

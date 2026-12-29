@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SeasideCitadel", "name": "Seaside Citadel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{G}", "{W}", "{U}"]}]
+  }]}
+}

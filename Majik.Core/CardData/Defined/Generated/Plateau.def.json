@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Plateau", "name": "Plateau",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Plains"]
+  }}]}
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "USSDefiantMirrorMigrant", "name": "U.S.S. Defiant, Mirror Migrant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "U.S.S. Defiant"},
+        "effect": {"$type": "PhaseOut", "who": {"$type": "Target", "slot": 0,
+          "joinedSource": {"printedReference": "it"}
+        }},
+        "targets": [{
+          "description": "up to one target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 8,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 5, "toughness": 5}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MindsEye", "name": "Mind's Eye",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "AnOpponent"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "Draw", "count": 1}
+      }
+    }]
+  }]}
+}

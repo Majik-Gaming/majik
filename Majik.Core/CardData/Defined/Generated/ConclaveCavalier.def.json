@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ConclaveCavalier", "name": "Conclave Cavalier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}{W}{W}", "types": ["Creature"], "subtypes": ["Centaur", "Knight"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+          "colors": ["Green", "White"], "subtypes": ["Elf", "Knight"], "keywords": ["Vigilance"]
+        }
+      }
+    ]
+  }]}
+}

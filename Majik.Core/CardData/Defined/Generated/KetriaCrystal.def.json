@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "KetriaCrystal", "name": "Ketria Crystal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}", "{R}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TamiyosEpiphany", "name": "Tamiyo's Epiphany",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 4}},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

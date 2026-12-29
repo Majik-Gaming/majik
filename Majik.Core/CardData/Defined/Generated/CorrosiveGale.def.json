@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CorrosiveGale", "name": "Corrosive Gale",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G/P}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

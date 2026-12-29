@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "DVanaTendiOptimisticEnsign", "name": "D'Vana Tendi, Optimistic Ensign",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G/U}{G/U}", "types": ["Creature"], "subtypes": ["Orion", "Scientist"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "another target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

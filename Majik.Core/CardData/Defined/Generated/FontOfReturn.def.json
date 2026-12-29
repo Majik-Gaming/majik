@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "FontOfReturn", "name": "Font of Return",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{3}{B}"},
+        {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+      ],
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "to": "Hand"
+      },
+      "targets": [{
+        "description": "up to three target creature cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 3
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "StoneCalendar", "name": "Stone Calendar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1
+    }]
+  }]}
+}

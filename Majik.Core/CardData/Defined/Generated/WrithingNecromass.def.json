@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "WrithingNecromass", "name": "Writhing Necromass",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Giant"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "quantity": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }}}
+      },
+      {"$type": "Keyword", "name": "Deathtouch"}
+    ]
+  }]}
+}

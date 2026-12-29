@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MoanOfTheUnhallowed", "name": "Moan of the Unhallowed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{B}{B}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+      "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+    }}
+  }]}
+}

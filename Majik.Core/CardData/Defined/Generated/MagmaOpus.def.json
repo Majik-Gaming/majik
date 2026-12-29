@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "MagmaOpus", "name": "Magma Opus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{U}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U/R}{U/R}"}, "DiscardSelf"],
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+      "activatedFrom": "Hand"
+    }],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 4}},
+        {
+          "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 1, "distributive": true}},
+          "join": "Sentence"
+        },
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+            "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": []
+          },
+          "join": "Sentence"
+        },
+        {"effect": {"$type": "Draw", "count": 2}, "join": "Sentence"}
+      ]},
+      "targets": [
+        {"description": "any target", "min": 0, "max": 4},
+        {
+          "description": "two target permanents",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"},
+          "min": 2, "max": 2
+        }
+      ]
+    }
+  }]}
+}

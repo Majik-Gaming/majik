@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DesertDrake", "name": "Desert Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

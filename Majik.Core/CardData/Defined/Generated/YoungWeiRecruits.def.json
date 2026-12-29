@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "YoungWeiRecruits", "name": "Young Wei Recruits",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

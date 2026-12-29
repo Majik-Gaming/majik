@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WhipstitchedZombie", "name": "Whipstitched Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{B}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

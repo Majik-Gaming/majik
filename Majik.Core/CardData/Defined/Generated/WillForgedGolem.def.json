@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WillForgedGolem", "name": "Will-Forged Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "WeirdingShaman", "name": "Weirding Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{3}{B}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          "count": 1, "noun": "a Goblin"
+        }
+      ],
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Goblin", "Rogue"], "keywords": []
+      }
+    }]
+  }]}
+}

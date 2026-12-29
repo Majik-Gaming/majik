@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GoblinRally", "name": "Goblin Rally",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Goblin"], "keywords": []
+    }}
+  }]}
+}

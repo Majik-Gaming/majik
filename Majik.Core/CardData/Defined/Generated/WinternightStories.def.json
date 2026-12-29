@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "WinternightStories", "name": "Winternight Stories",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "HarmonizeDef", "cost": "{4}{U}"}],
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 2, "unlessKind": {"$type": "HasCardType", "type": "Creature"}}
+    ]}}
+  }]}
+}

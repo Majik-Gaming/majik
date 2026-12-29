@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LightningElemental", "name": "Lightning Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

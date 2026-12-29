@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "KetriaTriome", "name": "Ketria Triome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Island", "Mountain"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

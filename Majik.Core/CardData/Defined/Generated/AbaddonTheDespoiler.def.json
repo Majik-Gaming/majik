@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AbaddonTheDespoiler", "name": "Abaddon the Despoiler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}{R}", "types": ["Creature"], "subtypes": ["Astartes", "Warrior"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "StaticSpellKeywordGrantDef", "filter": "Any", "from": "Hand", "granted": "Cascade",
+        "maximumManaValue": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+        "duringYourTurn": true
+      }
+    ]
+  }]}
+}

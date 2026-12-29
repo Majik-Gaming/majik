@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "IronLadYoungAvenger", "name": "Iron Lad, Young Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U/R}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}}
+      }
+    ]
+  }]}
+}

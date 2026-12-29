@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "YargleGluttonOfUrborg", "name": "Yargle, Glutton of Urborg",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Frog", "Spirit"], "supertypes": ["Legendary"],
+    "power": 9, "toughness": 3
+  }}]}
+}

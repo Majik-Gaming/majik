@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WhispererOfTheWilds", "name": "Whisperer of the Wilds",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 0, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}{G}"],
+        "activationCondition": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 4, "atLeast": true}
+        ]}}
+      }
+    ]
+  }]}
+}

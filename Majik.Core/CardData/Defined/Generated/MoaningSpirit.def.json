@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MoaningSpirit", "name": "Moaning Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

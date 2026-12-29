@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SavaiTriome", "name": "Savai Triome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Plains", "Swamp"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

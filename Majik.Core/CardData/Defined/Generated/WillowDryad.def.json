@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WillowDryad", "name": "Willow Dryad",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Dryad"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Forestwalk"}]
+  }]}
+}

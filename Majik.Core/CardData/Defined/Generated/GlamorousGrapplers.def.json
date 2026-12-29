@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GlamorousGrapplers", "name": "Glamorous Grapplers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Performer", "Villain"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

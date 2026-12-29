@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "StonefareCrocodile", "name": "Stonefare Crocodile",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Crocodile"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Lifelink"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

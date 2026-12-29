@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "StarfleetCommunicator", "name": "Starfleet Communicator",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Communicator", "Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "SelfCast",
+        "effect": {"$type": "CopySpell", "subject": "TriggeringCast", "policy": "Keep"},
+        "functionsIn": "Stack"
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+          "$type": "TriggeredAbilityDef",
+          "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+          "effect": {"$type": "WhereX",
+            "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "NotTheSource",
+                {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Communicator"
+                }},
+                "ControlledByYou"
+              ]}
+            }}},
+            "then": {"$type": "Instructions", "steps": [
+              {"effect": {"$type": "Draw", "count": "X"}},
+              {
+                "effect": {"$type": "MayPutFromHand",
+                  "what": {"$type": "Type", "value": "Land"},
+                  "entersTapped": true, "maximumCount": "X"
+                },
+                "join": "CommaThen"
+              }
+            ]}
+          }
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

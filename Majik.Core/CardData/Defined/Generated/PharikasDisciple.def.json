@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PharikasDisciple", "name": "Pharika's Disciple",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Renown", "value": 1}
+    ]
+  }]}
+}

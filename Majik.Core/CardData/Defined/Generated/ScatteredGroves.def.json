@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ScatteredGroves", "name": "Scattered Groves",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Plains"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

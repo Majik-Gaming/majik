@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BottleGnomes", "name": "Bottle Gnomes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Gnome"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "GainLife", "amount": 3}
+    }]
+  }]}
+}

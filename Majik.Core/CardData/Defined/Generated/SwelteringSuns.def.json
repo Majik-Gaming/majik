@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SwelteringSuns", "name": "Sweltering Suns",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 3,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

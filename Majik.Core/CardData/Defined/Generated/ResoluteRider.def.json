@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ResoluteRider", "name": "Resolute Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/B}{W/B}{W/B}{W/B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W/B}{W/B}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W/B}{W/B}{W/B}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

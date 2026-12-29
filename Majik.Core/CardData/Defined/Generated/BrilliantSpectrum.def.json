@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BrilliantSpectrum", "name": "Brilliant Spectrum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": "CastManaSpent.Colors"},
+      {"$type": "Discard", "count": 2}
+    ]}}
+  }]}
+}

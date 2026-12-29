@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FurycalmSnarl", "name": "Furycalm Snarl",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Mountain", "Plains"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"]}
+    ]
+  }]}
+}

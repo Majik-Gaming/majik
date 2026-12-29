@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TurbulentCrater", "name": "Turbulent Crater",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Mountain"]},
+    "abilities": [{"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled",
+      "whose": "YourOpponents", "count": 8,
+      "filter": {"$type": "HasCardType", "type": "Land"}
+    }}]
+  }]}
+}

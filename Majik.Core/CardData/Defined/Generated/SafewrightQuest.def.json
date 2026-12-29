@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SafewrightQuest", "name": "Safewright Quest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G/W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Forest"},
+        {"$type": "HasCardSubtype", "subtype": "Plains"}
+      ]},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KlothyssDesign", "name": "Klothys's Design",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "WhereX",
+      "amount": {"$type": "DevotionCount", "color": "Green"},
+      "then": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+      },
+      "amountPlacement": "DefinedX"
+    }}
+  }]}
+}

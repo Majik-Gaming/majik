@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RecklessBrute", "name": "Reckless Brute",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

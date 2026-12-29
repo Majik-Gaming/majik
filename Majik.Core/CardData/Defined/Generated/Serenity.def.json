@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Serenity", "name": "Serenity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Destroy",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}},
+        "cantBeRegenerated": true
+      }
+    }]
+  }]}
+}

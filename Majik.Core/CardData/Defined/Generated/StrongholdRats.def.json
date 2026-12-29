@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StrongholdRats", "name": "Stronghold Rats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      }
+    ]
+  }]}
+}

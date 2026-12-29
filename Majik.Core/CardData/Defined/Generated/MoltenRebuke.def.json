@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "MoltenRebuke", "name": "Molten Rebuke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Molten Rebuke deals 5 damage to target creature or planeswalker.",
+          "targets": [{
+            "description": "target creature or planeswalker",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Planeswalker"}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target Equipment.",
+          "targets": [{
+            "description": "target Equipment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Equipment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

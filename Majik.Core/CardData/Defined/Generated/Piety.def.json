@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Piety", "name": "Piety",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "Blocking"
+      ]}}},
+      "power": 0, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

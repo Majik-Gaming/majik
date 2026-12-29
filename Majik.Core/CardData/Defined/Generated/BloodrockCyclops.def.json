@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BloodrockCyclops", "name": "Bloodrock Cyclops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Cyclops"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

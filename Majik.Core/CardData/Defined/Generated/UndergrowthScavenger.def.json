@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "UndergrowthScavenger", "name": "Undergrowth Scavenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Fungus", "Horror"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "zone": "Graveyard"
+      }}}
+    }]
+  }]}
+}

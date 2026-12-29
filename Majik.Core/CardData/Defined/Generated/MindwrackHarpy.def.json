@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MindwrackHarpy", "name": "Mindwrack Harpy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature", "Enchantment"], "subtypes": ["Harpy"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 3}
+      }
+    ]
+  }]}
+}

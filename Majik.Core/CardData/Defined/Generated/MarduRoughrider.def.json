@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MarduRoughrider", "name": "Mardu Roughrider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}{B}", "types": ["Creature"], "subtypes": ["Orc", "Warrior"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotBlock"]
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

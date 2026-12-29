@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MassProduction", "name": "Mass Production",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1,
+      "colors": [], "subtypes": ["Soldier"], "keywords": [], "extraTypes": ["Artifact"]
+    }}
+  }]}
+}

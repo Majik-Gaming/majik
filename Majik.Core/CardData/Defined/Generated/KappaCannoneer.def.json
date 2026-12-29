@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "KappaCannoneer", "name": "Kappa Cannoneer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Turtle", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Improvise"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{4}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Artifact"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {
+            "effect": {"$type": "RestrictCombat",
+              "who": {"$type": "ThisObject", "printedReference": "it"},
+              "restrictions": ["CannotBeBlocked"]
+            },
+            "join": "Sentence"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

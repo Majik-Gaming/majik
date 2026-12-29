@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BloodskyBerserker", "name": "Bloodsky Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }},
+        {
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "keywords": [{"name": "Menace"}],
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "join": "Sentence"
+        }
+      ]}
+    }]
+  }]}
+}

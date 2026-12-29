@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GatekeeperGargoyle", "name": "Gatekeeper Gargoyle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Gargoyle"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Gate"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

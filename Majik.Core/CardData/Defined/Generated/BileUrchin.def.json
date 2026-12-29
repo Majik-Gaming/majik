@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "BileUrchin", "name": "Bile Urchin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "LoseLife", "who": "Target", "amount": 1},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PsychicCorrosion", "name": "Psychic Corrosion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You"},
+      "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 2}
+    }]
+  }]}
+}

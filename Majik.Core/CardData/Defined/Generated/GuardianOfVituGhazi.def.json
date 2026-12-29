@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GuardianOfVituGhazi", "name": "Guardian of Vitu-Ghazi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}{W}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 7
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

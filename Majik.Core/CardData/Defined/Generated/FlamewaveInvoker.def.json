@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FlamewaveInvoker", "name": "Flamewave Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Mutant"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{7}{R}"}],
+      "effect": {"$type": "DealDamage", "amount": 5,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "target player or planeswalker"}]
+    }]
+  }]}
+}

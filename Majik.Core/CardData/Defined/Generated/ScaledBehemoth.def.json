@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ScaledBehemoth", "name": "Scaled Behemoth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Crocodile"], "power": 6, "toughness": 7
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

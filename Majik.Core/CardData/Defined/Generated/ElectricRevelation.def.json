@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ElectricRevelation", "name": "Electric Revelation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 1}]},
+      {"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{3}{R}"}]}
+    ],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

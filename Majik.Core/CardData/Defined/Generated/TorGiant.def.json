@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "TorGiant", "name": "Tor Giant",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 3, "toughness": 3
+  }}]}
+}

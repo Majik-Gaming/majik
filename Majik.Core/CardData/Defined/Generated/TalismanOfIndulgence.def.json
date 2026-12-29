@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalismanOfIndulgence", "name": "Talisman of Indulgence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"], "damageToController": 1}
+    ]
+  }]}
+}

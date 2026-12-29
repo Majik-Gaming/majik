@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GraspingScoundrel", "name": "Grasping Scoundrel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "IsAttackingNow"},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

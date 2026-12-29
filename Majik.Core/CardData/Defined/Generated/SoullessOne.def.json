@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "SoullessOne", "name": "Soulless One",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Avatar"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "Sum",
+        "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype",
+          "subtype": "Zombie"
+        }}},
+        "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          "zone": "Graveyard"
+        }}
+      },
+      "toughness": {"$type": "Sum",
+        "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype",
+          "subtype": "Zombie"
+        }}},
+        "b": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          "zone": "Graveyard"
+        }}
+      }
+    }]
+  }]}
+}

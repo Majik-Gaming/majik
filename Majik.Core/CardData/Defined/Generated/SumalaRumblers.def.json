@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SumalaRumblers", "name": "Sumala Rumblers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G/W}{G/W}", "types": ["Creature"], "subtypes": ["Wurm"], "toughness": 4,
+      "printedPower": "*", "printedToughness": "4"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+        }}},
+        "toughness": null
+      },
+      {"$type": "Keyword", "name": "Myriad"}
+    ]
+  }]}
+}

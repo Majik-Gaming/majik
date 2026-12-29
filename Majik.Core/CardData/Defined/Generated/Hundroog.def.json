@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Hundroog", "name": "Hundroog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 7
+    },
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

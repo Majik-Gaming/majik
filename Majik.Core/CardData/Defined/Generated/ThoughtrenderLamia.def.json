@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ThoughtrenderLamia", "name": "Thoughtrender Lamia",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature", "Enchantment"], "subtypes": ["Lamia"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Enchantment"},
+        "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1},
+      "word": "Constellation"
+    }]
+  }]}
+}

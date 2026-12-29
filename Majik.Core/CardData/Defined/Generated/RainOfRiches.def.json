@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RainOfRiches", "name": "Rain of Riches",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Treasure"}
+      },
+      {"$type": "StaticSpellKeywordGrantDef", "filter": "Any", "from": "Any", "granted": "Cascade",
+        "ordinal": "FirstPaidWithTreasureManaEachTurn"
+      }
+    ]
+  }]}
+}

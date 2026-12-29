@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SneakAttack", "name": "Sneak Attack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}],
+      "effect": {"$type": "HandEntryWithEndStep",
+        "entry": {"what": {"$type": "Type", "value": "Creature"}, "hasteDuration": "IndefiniteDuration"},
+        "delayed": {"$type": "Sacrifice", "subject": "TheCreature"}
+      }
+    }]
+  }]}
+}

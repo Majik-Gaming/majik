@@ -1,5 +1,6 @@
+using System.Text.Json;
 using Majik.Core.CardData;
-using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -7,19 +8,25 @@ namespace Majik.Core.Tests.CardData;
 [Trait("Category", "Guard")]
 public sealed class GeneratedCardInventoryTests
 {
+    /// <summary>The files say what is expected. The inventory reads the pack, which the build makes of them.</summary>
     [Fact]
-    public void EveryCompiledDefinitionHasTheSameInventoryEntry()
+    public void EveryDefinitionFileHasItsInventoryEntry()
     {
-        var expected = CompiledDefinitionDump.Capture();
+        var expected = Directory.EnumerateFiles(GeneratedDefinitionTestFiles.Folder).Select(path =>
+        {
+            using var file = JsonDocument.Parse(File.ReadAllBytes(path));
+            return (Name: file.RootElement.GetProperty("name").GetString()!,
+                ClassKey: file.RootElement.GetProperty("classKey").GetString()!);
+        }).ToDictionary(row => row.Name, row => row.ClassKey, StringComparer.Ordinal);
         Assert.NotEmpty(expected);
         var context = NamedCardFactory.ContextEntryPointNames.ToHashSet(StringComparer.Ordinal);
-        var actual = GeneratedCardInventory.Entries.Select(entry =>
+        Assert.Equal(expected.Count, GeneratedCardInventory.Entries.Length);
+        foreach (var entry in GeneratedCardInventory.Entries)
         {
-            Assert.Equal(context.Contains(entry.Name), entry.UsesContext);
-            return new CompiledDefinitionDump.Row(entry.Name, entry.ClassKey, entry.Declaration,
-                NamedCardFactory.DefinitionOf(entry.Name)!);
-        });
-        Assert.Empty(CompiledDefinitionDump.Differences(expected, actual));
+            Assert.Equal(expected[entry.Name], entry.ClassKey);
+            Assert.True(entry.UsesContext && context.Contains(entry.Name));
+        }
+        Assert.True(expected.Keys.ToHashSet(StringComparer.Ordinal).IsSubsetOf(ImplementedCardNames.All));
     }
 
     // The source may become a list that names no compiled class.
@@ -32,25 +39,5 @@ public sealed class GeneratedCardInventoryTests
         Assert.Same(NamedCardFactory.RequireDefinition("Tarmogoyf"), index["Tarmogoyf"].Declaration);
         Assert.Throws<InvalidOperationException>(() => index["No Class Has This Name"].Declaration);
         Assert.Throws<ArgumentException>(() => GeneratedCardInventory.Index([("Tarmogoyf", "One"), ("Tarmogoyf", "Two")]));
-    }
-
-    [Fact]
-    public void TheDumpReportsMissingExtraAndChangedRows()
-    {
-        static CompiledDefinitionDump.Row Row(string name)
-        {
-            var definition = CardDefinition.Land(name).Build();
-            return new(name, name, definition, definition);
-        }
-
-        var before = Row("Changed");
-        var changed = before with { ClassKey = "ChangedKey" };
-        Assert.Equal(["changed: Changed", "extra: Extra", "missing: Missing"],
-            CompiledDefinitionDump.Differences([Row("Missing"), before], [changed, Row("Extra")]));
-        var different = Row("Different").Declaration;
-        Assert.Equal(["changed: Changed"],
-            CompiledDefinitionDump.Differences([before], [before with { Declaration = different }]));
-        Assert.Equal(["changed: Changed"],
-            CompiledDefinitionDump.Differences([before], [before with { Print = different }]));
     }
 }

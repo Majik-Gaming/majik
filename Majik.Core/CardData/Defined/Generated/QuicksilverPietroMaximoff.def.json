@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "QuicksilverPietroMaximoff", "name": "Quicksilver, Pietro Maximoff",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Mutant", "Hero"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

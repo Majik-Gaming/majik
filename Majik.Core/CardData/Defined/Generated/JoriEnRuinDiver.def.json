@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "JoriEnRuinDiver", "name": "Jori En, Ruin Diver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}
