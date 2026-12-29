@@ -17,7 +17,11 @@ The main session runs the day, a builder prepares the switch and a reviewer appr
    git show "$reviewed:tools/migrate-definitions.sh" | bash -s -- "$reviewed"
    ```
 
-   It writes the cards `main` gained since as data and settles the C# files `main` edited. Then `git commit -s` and `git push origin HEAD:chore/definitions-are-data` (the old head is a parent, so this is an ordinary push). If something still lands before the approval, do the same once more with the pushed commit as `reviewed`.
+   It writes the cards `main` gained since as data and settles the C# files `main` edited.
+   GitHub tests a merge with `main` at push time, so run `git commit -s` and `git push origin HEAD:chore/definitions-are-data` from another shell as soon as the helper reports `0 differ` and the generated names match `main` (under four minutes for 67 cards).
+   Let the release cohort finish alongside CI and review any proof rows it changes.
+   GitHub covers the cases when a local guard reaches its 2,000-case limit with fewer than 2,000 changed definitions (7,597 API cases in the first December 29 carry).
+   If something still lands before the approval, do the same once more with the pushed commit as `reviewed`.
 4. **Approve.** The reviewer checks that everything outside `Generated/` differs from `main` exactly as reviewed, that the card names are those of `main`, and that `generate-definitions --existing --check` reports no difference. The approval names the new head. The watcher queues it once it is green.
 5. **Afterwards** the main session tells the builders to convert their branches. A converted branch needs fresh checks and a new review of its new head. An approval of the old head stays stopped by the label.
 
