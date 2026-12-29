@@ -217,24 +217,11 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
                     .. TargetSpecSource.NamespacesOf(source)]);
         }
 
-        if (put.SourceIn(writer) is not { } effect || WriteTiming(frame.Timing, writer) is not { } timing) return null;
+        if (put.SourceIn(writer) is not { } effect || ActivationRestrictionText.Source(frame.Timing, writer) is not { } timing) return null;
         var call = $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
             + $"            {targets},\n"
             + $"            {effect}, {timing}))";
         return AbilitySourceCall.Needing(call, [.. namespaces]);
-    }
-
-    private static string? WriteTiming(TimingDef timing, DefinitionSourceWriter writer)
-    {
-        if (timing.If is not { } condition)
-            return timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
-                : timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
-                : timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
-                : $"TimingDef.Of(ActivationWindow.{timing.Window}, ActivationLimit.{timing.Limit})";
-        return writer.Condition(condition) is { } words
-            ? $"TimingDef.Of(ActivationWindow.{timing.Window}, ActivationLimit.{timing.Limit}, {words}"
-                + (timing.ConditionFirst ? ", conditionFirst: true)" : ")")
-            : null;
     }
 
     /// <summary>A frame the family reads: the citation's parameters and the words for the card itself, if it is the subject.</summary>

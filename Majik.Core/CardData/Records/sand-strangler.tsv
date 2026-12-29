@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sand Strangler	hash	cc31969482c03537	
+Sand Strangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Beast 3/3
+Sand Strangler	1	family:triggered(watched-event;When ~ enters^ if you control a Desert or there is a Desert card in your graveyard^ you may have ~ deal 3 damage to target creature.)	When this creature enters, if you control a Desert or there is a Desert card in your graveyard, you may have this creature deal 3 damage to target creature.

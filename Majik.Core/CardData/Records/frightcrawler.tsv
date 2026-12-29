@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frightcrawler	hash	8a949c5d51b12319	
+Frightcrawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Horror 1/1
+Frightcrawler	1	family:color-evasion(fear)	Fear
+Frightcrawler	2	family:conditional-self-static(first;+2/+2;# and can't block;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +2/+2 and can't block.

@@ -84,6 +84,10 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     // all paragraphs are one list in printed order (CR 601.2c), so a paragraph's slots follow the earlier ones'.
     private static bool MatchesSpellParagraphs(SpellDef[] printed, SpellDef[] built)
     {
+        // An "instead" paragraph replaces the first instruction and keeps its announced targets (CR 601.2c, 608.2c).
+        if (printed is [var firstParagraph, { Effect: EffectDef.InsteadIf choice } replacement]
+            && built is [var chosen])
+            return chosen == replacement && firstParagraph.Effect == choice.Usually && firstParagraph.Targets == chosen.Targets;
         if (printed.Length < 2 || built is not [{ Effect: EffectDef.Sequence composite } spell]) return printed.SequenceEqual(built);
         if (composite.Steps.Count != printed.Length || !spell.Targets.SequenceEqual(printed.SelectMany(p => p.Targets))) return false;
         var first = 0;

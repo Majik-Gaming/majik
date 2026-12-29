@@ -80,7 +80,6 @@ Field of the Dead: line 3
 Fledgling Imp: line 1
 Fury: line 2
 Get Lost: line 1
-Ghitu Lavarunner: line 1
 Gilded Goose: line 3
 Gilded Goose: line 4
 Gingerbread Cabin: line 1
@@ -92,7 +91,6 @@ Glorybringer: line 1
 Glorybringer: line 2
 Goblin Guide: line 2
 Gratuitous Violence: line 1
-Grim Flayer: line 3
 Grist, the Hunger Tide: line 1
 Grist, the Hunger Tide: line 2
 Grist, the Hunger Tide: line 3

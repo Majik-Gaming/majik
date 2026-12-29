@@ -71,6 +71,9 @@ internal static class RuleEffectsCases
         protected override RuleEffects.StaticCombatRule Make() => (RuleEffects.StaticCombatRule)RuleEffects.StaticCombatRestrictions(
             Selector.Permanents(ObjectFilter.Is(CardType.Creature)), CombatRestriction.CannotAttack, CombatRestriction.CannotBlock);
 
+        internal override IEnumerable<object> Different() =>
+            [Make() with { Characteristics = Seq.Of<LayerPart>(new LayerPart.PtModify(PtFormula.Of(1, 1))) }];
+
         protected override Shown<BuiltAbility> Built(RuleEffects.StaticCombatRule frame) =>
             Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
 

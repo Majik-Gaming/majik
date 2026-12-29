@@ -38,10 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   turn (the "during your turn" window, CR 500.1 / CR 109.5). The turn gate
 ///   is supplied as a <c>isControllersTurn</c> predicate (backed in production
 ///   by <see cref="TurnManager.ActivePlayer"/> == controller — same active-player
-///   read posture as <see cref="BrineborneCutthroatFactory"/>). Directly mirrors
-///   <see cref="GhituLavarunnerFactory"/>'s Layer-6 conditional Haste grant; only
-///   the gate (turn rather than graveyard threshold) and the granted keyword
-///   (First strike rather than Haste) differ. The keyword surfaces through
+///   read posture as <see cref="BrineborneCutthroatFactory"/>). The keyword surfaces through
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasFirstStrike"/> when the
 ///   card's <see cref="Permanent.ActiveEffects"/> is wired, so the creature
 ///   strikes first only on its controller's turn (correct for an attacker; the
@@ -223,10 +220,7 @@ public static class SpitefulPranksterFactory
     /// "First strike" to its <see cref="Creature"/> source while that source is
     /// on the battlefield AND it is the controller's turn (the "during your turn"
     /// window). The turn gate is read live each layer pass via the supplied
-    /// predicate, so the keyword appears on the controller's turn and lifts on an
-    /// opponent's turn. Mirrors
-    /// <see cref="GhituLavarunnerFactory.GhituHasteStaticEffect"/>; only the gate
-    /// and granted keyword differ.
+    /// predicate, so the keyword appears on the controller's turn and lifts on an opponent's turn.
     /// </summary>
     public sealed class ConditionalFirstStrikeStaticEffect : StaticAbilityEffect
     {
@@ -276,7 +270,7 @@ public static class SpitefulPranksterFactory
     /// ETB/LTB lifecycle binder for Spiteful Prankster's conditional first-strike
     /// static. Subscribes to <see cref="CardMovedEvent"/>; registers the Layer-6
     /// keyword grant when the Prankster enters the battlefield, unregisters when
-    /// it leaves. Mirrors <see cref="GhituLavarunnerFactory"/>'s lifecycle binder.
+    /// it leaves.
     /// </summary>
     private sealed class FirstStrikeStaticLifecycle
     {

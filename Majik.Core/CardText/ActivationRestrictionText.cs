@@ -68,4 +68,17 @@ internal static class ActivationRestrictionText
     };
 
     internal static bool IsRestricted(string line) => line.Contains(". " + Prefix, StringComparison.Ordinal);
+
+    internal static string? Source(TimingDef timing, DefinitionSourceWriter writer)
+    {
+        if (timing.If is not { } condition)
+            return timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
+                : timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
+                : timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
+                : $"TimingDef.Of(ActivationWindow.{timing.Window}, ActivationLimit.{timing.Limit})";
+        return writer.Condition(condition) is { } words
+            ? $"TimingDef.Of(ActivationWindow.{timing.Window}, ActivationLimit.{timing.Limit}, {words}"
+                + (timing.ConditionFirst ? ", conditionFirst: true)" : ")")
+            : null;
+    }
 }

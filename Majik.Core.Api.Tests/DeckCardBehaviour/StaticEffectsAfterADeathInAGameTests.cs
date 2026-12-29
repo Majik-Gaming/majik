@@ -38,6 +38,8 @@ public class StaticEffectsAfterADeathInAGameTests
         var thopter = t.In(t.Alice, ZoneType.Battlefield, "Ornithopter");
         var bolts = t.Alice.Zones.Hand.GetCards().Where(c => c.Name == "Lightning Bolt").ToList();
         var sawDeathWithoutDelirium = false;
+        // CR 508.1d: the Channeler must attack once it has delirium.
+        t.Attack.Add(drc.InstanceId);
 
         await t.RunAsync(t.InMain(
             () => Target(t, bears, LiveTable.Cast(bolts[0])),
@@ -53,6 +55,7 @@ public class StaticEffectsAfterADeathInAGameTests
         thopter.Zone.Should().Be(ZoneType.Graveyard, "land, instant, artifact and creature give delirium");
         drc.GetPower().Should().Be(3, "CR 611.3a: delirium now holds, so DRC gets +2/+2");
         drc.GetToughness().Should().Be(3);
+        t.Bob.LifeTotal.Should().Be(17);
         drc.HasEffectiveKeyword("Flying").Should().BeTrue();
     }
 

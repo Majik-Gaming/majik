@@ -38,14 +38,14 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         "Akroan Jailer", "Akroan Mastiff", "Benalish Trapper", "Blinding Drone", "Blinding Mage", "Blinding Souleater",
         "Checkpoint Officer", "Clockwork Drawbridge", "Dazzling Ramparts", "Elite Arrester", "Fan Bearer",
         "Frostbridge Guard", "Gavony Trapper", "Gideon's Lawkeeper", "Goldmeadow Harrier", "Loxodon Mystic",
-        "Innocence Kami", "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
+        "Innocence Kami", "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Nomad Decoy", "Ostiary Thrull", "Rathi Trapper",
         "Spinning Wheel", "Squall Drifter", "Staff of Domination", "Stalking Assassin", "Stormscape Apprentice", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
     ];
 
     private static readonly string[] Refused =
     [
         "Arashin Sunshield", "Collector's Case", "Giant Killer // Chop Down",
-        "Nomad Decoy", "Proud Mentor", "Sinew Dancer", "Whipcorder",
+        "Proud Mentor", "Sinew Dancer", "Whipcorder",
     ];
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(FamilyName);
@@ -169,6 +169,7 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         source.Abilities.OfType<ActivatedAbility>().Should()
             // A Battlemage also prints a targeted pump, which is pump-activation's.
             .ContainSingle(ability => ability.TargetRequests.Count == 1
+                    && ability.TargetRequests[0].MaxTargets == 1
                     && !IsPump(ability) && !OtherInstruction(ability),
                 "the printed line gives the source a targeted ability").Which;
 

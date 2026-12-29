@@ -24,11 +24,18 @@ internal static class ConditionPhrases
         var sentence = char.ToUpperInvariant(words[0]) + words[1..];
         var session = Grammar.Engine.Start(card);
         return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card) { AsStep = asStep }) is { } condition
-            && (intervening || condition is not ConditionDef.SourceWasCastByYou)
+            && (intervening || !NeedsIntervening(condition))
             && (onAttack || !condition.AsksTheAttack)
             && (withEventObject || !condition.AsksTheEventObject)
             && session.Render(NodeKind.Condition, condition) == sentence
             ? condition
             : null;
     }
+
+    private static bool NeedsIntervening(ConditionDef condition) => condition switch
+    {
+        ConditionDef.SourceWasCastByYou => true,
+        ConditionDef.Joined joined => NeedsIntervening(joined.Left) || NeedsIntervening(joined.Right),
+        _ => false,
+    };
 }

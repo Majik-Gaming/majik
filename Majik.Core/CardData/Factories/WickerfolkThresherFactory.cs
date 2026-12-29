@@ -34,14 +34,13 @@ namespace Majik.Core.CardData.Factories;
 ///   CR 508.1f)</b>: a <see cref="TriggeredAbility"/> on
 ///   <see cref="Triggers.OnAttackSelf"/> whose <c>interveningIf</c> samples the
 ///   controller's graveyard for delirium via
-///   <see cref="GrimFlayerFactory.IsDeliriumActive"/> (4+ distinct
-///   <see cref="CardType"/> values — <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>).
+///   <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/> (four distinct <see cref="CardType"/> values).
 ///   "Delirium —" is precisely a CR 603.4 intervening-if condition: it is
 ///   re-checked when the ability would go on the stack AND again as it
 ///   resolves, so the ability does nothing if delirium has been lost in
 ///   between. Same attack-trigger shape as
 ///   <see cref="SubterraneanSchoonerFactory"/>; same delirium predicate as
-///   <see cref="GrimFlayerFactory"/>.
+///   the battlefield delirium statics.
 ///
 /// - <b>"Look at the top card; land → you may put onto battlefield, else →
 ///   hand" (CR 701.16a "look at" / CR 305.1)</b>: the reveal-then-branch body
@@ -87,7 +86,7 @@ public static class WickerfolkThresherFactory
     public const string Slug = "wickerfolk-thresher";
 
     /// <summary>CR 702.105 — delirium is satisfied at 4+ card types in the graveyard.</summary>
-    public const int DeliriumThreshold = GrimFlayerFactory.DeliriumThreshold;
+    public const int DeliriumThreshold = 4;
 
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
@@ -127,7 +126,7 @@ public static class WickerfolkThresherFactory
         //
         // "Delirium —" is a CR 603.4 intervening-if: re-checked when the
         // ability would go on the stack AND again as it resolves. Sampled live
-        // from the controller's graveyard (GrimFlayerFactory.IsDeliriumActive).
+        // from the controller's graveyard.
         // ----------------------------------------------------------------
         var lookEffect = new Effect(
             $"{CardName}: look at top of library; land → you may battlefield, else → hand",
@@ -138,7 +137,7 @@ public static class WickerfolkThresherFactory
             });
 
         static bool DeliriumSatisfied(TriggeredAbility fired) =>
-            GrimFlayerFactory.IsDeliriumActive(fired.Controller); // CR 603.4
+            Majik.Core.Rules.CardTypeCount.Distinct(fired.Controller.Zones.Graveyard.CardsView) >= DeliriumThreshold; // CR 603.4
 
         var attackTrigger = new TriggeredAbility(
             source: card,
