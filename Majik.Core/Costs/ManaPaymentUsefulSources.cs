@@ -87,6 +87,7 @@ public sealed partial class ManaPaymentResolver
             var payabilityStopped = false;
             bool? directWitness = found is null ? null : true;
             bool[]? filters = null;
+            var genericFeederCount = 0;
             // Whether anything pays this split, asked only when it matters.
             bool Payable()
             {
@@ -189,6 +190,12 @@ public sealed partial class ManaPaymentResolver
                 {
                     filters = useful.Select(group => group.Any(a => a.ExtraCost?.Mana is not null)).ToArray();
                     if (settled) found ??= Pays(useful);
+                    if (filters.Count(filtered => filtered) == 1)
+                        genericFeederCount = useful[Array.IndexOf(filters, true)]
+                            .Where(a => a.CostSacrificesOnlyItsSource && a.ExtraCost?.Mana is not null)
+                            .Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller))
+                            .Where(price => price.PlainGeneric == price.MaximumManaPayment)
+                            .Select(price => price.PlainGeneric).DefaultIfEmpty().Max();
                 }
                 if (found is null || !fixedBoard && !settled && (directWitness != true || !filters.Contains(true))) return null;
                 var few = Enumerable.Range(0, cards.Count).Where(at => at == source || filters[at]
@@ -203,9 +210,28 @@ public sealed partial class ManaPaymentResolver
                 if (few.Count == cards.Count) return null;
                 // Only a "yes" counts, so a stop here leaves the source to its own question.
                 var part = budget.Part(fixedBoard ? ListQuestionStates : FewSourcesStates);
-                var witness = Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source), new(part));
+                var witness = AskFew();
+                if (witness is null && genericFeederCount > 2 && part.Remaining > 0)
+                {
+                    // CR 601.2g. One large generic price may take several taps
+                    // beyond the known payment. Try a few unrestricted feeders
+                    // before asking about all the lands on the table.
+                    var extra = Enumerable.Range(0, cards.Count).Where(at => !few.Contains(at)
+                        && useful[at].Any(a => a.TapsAsCost && CostsNothing(a)
+                            && ProjectedManaAbility.UnitsOf(a).Any(u => u.Restriction is null)))
+                        .Take(genericFeederCount).ToArray();
+                    if (extra.Length != 0 && few.Count + extra.Length < cards.Count)
+                    {
+                        few.AddRange(extra);
+                        few.Sort();
+                        witness = AskFew();
+                    }
+                }
                 budget.Spend(part.Used);
                 return witness;
+
+                List<IManaAbility>? AskFew() =>
+                    Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source), new(part));
             }
 
             IReadOnlyList<IManaAbility> Helping(int i, List<IManaAbility> witness) =>

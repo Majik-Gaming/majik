@@ -158,13 +158,15 @@ public sealed partial class ManaPaymentResolver
         // when the source has no other that can be activated (PickAbilities).
         var spends = helping.All(a => a.CostSacrificesOrDiscards);
         var onlyItself = spends && helping.All(a => a.CostSacrificesOnlyItsSource);
+        var note = !spends ? ExtraCostNote(helping)
+            : onlyItself ? $"Sacrifices {card.Name}" : $"{card.Name}'s mana ability sacrifices or discards something";
+        if (onlyItself && helping.Any(a => a.ExtraCost?.Mana is not null) && ExtraCostNote(helping) is { } price)
+            note += $". {price}";
         return new ManaSourceOption(
             card,
             helping.Select(a => a.ManaGenerated.TotalValue == 0 ? "{?}" : a.ManaGenerated.ToBraceString()).Distinct().ToList(),
             onlyItself,
-            !spends ? ExtraCostNote(helping)
-                : onlyItself ? $"Sacrifices {card.Name}"
-                : $"{card.Name}'s mana ability sacrifices or discards something");
+            note);
     }
 
     /// <summary>#4075 — what auto-pay will pay beyond tapping, one line per

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crystal Vein	hash	361572408697272e	
+Crystal Vein	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Crystal Vein	1	family:tap-for-mana(C)	{T}: Add {C}.
+Crystal Vein	2	family:sacrifice-for-mana(CC;tap)	{T}, Sacrifice this land: Add {C}{C}.

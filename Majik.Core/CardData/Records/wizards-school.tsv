@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wizards' School	hash	738f3dba5559e43e	
+Wizards' School	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Wizards' School	1	family:tap-for-mana(C)	{T}: Add {C}.
+Wizards' School	2	family:pay-and-tap-for-mana(1;U)	{1}, {T}: Add {U}.
+Wizards' School	3	family:pay-and-tap-for-mana({2};W or B;tap;)	{2}, {T}: Add {W} or {B}.

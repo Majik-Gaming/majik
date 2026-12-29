@@ -1,0 +1,5 @@
+card	line	proved by	text
+School of the Unseen	hash	6c0f82724b093f4b	
+School of the Unseen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+School of the Unseen	1	family:tap-for-mana(C)	{T}: Add {C}.
+School of the Unseen	2	family:pay-and-tap-for-mana({2};any color;tap;)	{2}, {T}: Add one mana of any color.

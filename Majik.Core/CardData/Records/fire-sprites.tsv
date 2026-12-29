@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire Sprites	hash	9cdb79d88fe52957	
+Fire Sprites	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Faerie 1/1
+Fire Sprites	1	family:combat-keyword(flying)	Flying
+Fire Sprites	2	family:pay-and-tap-for-mana({G};R;tap;)	{G}, {T}: Add {R}.

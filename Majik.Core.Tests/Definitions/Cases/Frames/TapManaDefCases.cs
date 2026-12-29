@@ -19,6 +19,9 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
             SpendOnly: new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon))),
         new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
         new TapManaDef(Seq.Of("{C}{C}"), SacrificeSelf: true),
+        new TapManaDef(Seq.Of("{B}"), new CostDef.Mana("{R}"), Tap: false),
+        new TapManaDef(Seq.Of("{B}"), new CostDef.Mana("{R}"), Tap: false, OnceEachTurn: true),
+        new TapManaDef(Seq.Of("{R}{R}{R}"), new CostDef.Mana("{R}"), SacrificeSelf: true, Tap: false),
         new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
             DoubleOutputIf: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn())),
@@ -34,7 +37,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
 
     private static string Shown(ManaAbility ability) => ability.ExtraCost switch
     {
-        { Mana: { } price } => price.ToBraceString() + ":" + ability.ManaGenerated.ToBraceString(),
+        { Mana: { } price } => price.ToBraceString() + ":" + (ability.CostSacrificesOnlyItsSource ? "sacrificing: " : "")
+            + ability.ManaGenerated.ToBraceString(),
         _ when ability.PostCostOutput is RecentEntrantPowerTapOutput recent => Recent(recent.Type, recent.Amount),
         _ when ability.CostSacrificesOnlyItsSource => $"sacrificing: {ability.ManaGenerated.ToBraceString()}",
         { DamageToController: > 0 and var damage } => $"{ability.ManaGenerated.ToBraceString()}, deals {damage} damage",
@@ -54,8 +58,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
             ? [Recent(color, maximum)] :
         frame.Counted is { } counted ? (counted.Type.HasValue ? ["{0}"] : ["{0}", "{0}", "{0}", "{0}", "{0}"]) :
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
-            .Select(output => frame.SacrificeSelf ? $"sacrificing: {output}" : frame.Price is { } price ? price.Cost + ":" + output
-                : frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output)];
+            .Select(output => (frame.Price is { } price ? price.Cost + ":" : "") + (frame.SacrificeSelf ? "sacrificing: " : "")
+                + (frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output))];
 
     // CR 707.2. The mana ability is copied; a token entering can immediately change how much it produces.
     private static string Recent(ManaColor color, Majik.Core.Layers.Quantity.GreatestPowerOf amount) => $"{color}: {amount}";
