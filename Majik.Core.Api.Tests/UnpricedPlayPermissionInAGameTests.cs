@@ -3,6 +3,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
@@ -12,6 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
+[OwnCardRows("which printed price or face a play permission offers, which playing each card's lines does not show")]
 public sealed partial class UnpricedPlayPermissionInAGameTests
 {
     private const string Dragon = SecondEffectAuditTests.Dragon;
