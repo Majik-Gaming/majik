@@ -100,7 +100,7 @@ internal static class LiveDefinition
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
-            or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
+            or ObjectFilter.IsAttackingNow or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
     };
 
@@ -118,6 +118,7 @@ internal static class LiveDefinition
         ObjectFilter.Or f => Supports(f.A, inAttackRule, liveOnlyConditions) && Supports(f.B, inAttackRule, liveOnlyConditions),
         ObjectFilter.Not f => Supports(f.A, inAttackRule, liveOnlyConditions),
         ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule, liveOnlyConditions),
+        ObjectFilter.SourceMatches f => Supports(f.Condition, inAttackRule, liveOnlyConditions),
         ObjectFilter.ExiledWithIt f => Supports(f.Card, inAttackRule, liveOnlyConditions),
         ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
@@ -132,7 +133,8 @@ internal static class LiveDefinition
             or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
-            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
+            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
+            or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
@@ -247,6 +249,9 @@ internal static class LiveDefinition
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
         ObjectFilter.IsMonstrous => obj is Permanent { IsPresentOnBattlefield: true, IsMonstrous: true },
+        ObjectFilter.SourceMatches f => scope.Source is { } source && !scope.SourceHasLeft && Matches(f.Condition, scope, source),
+        ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant
+            && (entrant.Controller ?? entrant.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(entrant) == true,
         ObjectFilter.IsAttackingNow => obj is Permanent permanent && permanent.IsAttacking(),
         ObjectFilter.Blocking => obj is Permanent blocker && blocker.IsBlocking(),
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
@@ -661,7 +666,7 @@ internal static class LiveDefinition
     }
 
     // CR 107.1b, 107.2, 208.3: compare signed effective powers and distinguish a zero-power creature from an empty group.
-    private static int? GreatestPower(ZoneSelector selector, in LiveScope scope)
+    internal static int? GreatestPower(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null)
     {
         int? greatest = null;
         foreach (var player in scope.Players)
@@ -669,7 +674,8 @@ internal static class LiveDefinition
             var cards = player.Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
             {
-                if (cards[i] is not Permanent card || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
+                if (cards[i] is not Permanent card || unavailable?.Contains(card) == true
+                    || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
                     continue;
                 var power = card.GetEffectivePower();
                 greatest = greatest is { } previous ? Math.Max(previous, power) : power;

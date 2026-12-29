@@ -1260,7 +1260,8 @@ public partial class ZoneService
             if (fromZone != ZoneType.Battlefield && finalToZone == ZoneType.Battlefield && intent.EntryAnchorChoice is { } choice)
                 moving.ChoicesToWrite.AnchorWord = choice;
             moving.ChangeZone(finalToZone, enchant, deferEntryNotification,
-                entersFlipped: intent.FlippedHalf is not null, stackPower: occurrence.StackPower);
+                entersFlipped: intent.FlippedHalf is not null, stackPower: occurrence.StackPower,
+                recordsBattlefieldEntry: !occurrence.Moved.IsReversal);
         }
         else card.SetZone(finalToZone);
         if (enteringDoor is { } door) ((Permanent)card).SetDoor(door, true);

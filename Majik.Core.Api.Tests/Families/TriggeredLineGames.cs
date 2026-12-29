@@ -613,6 +613,8 @@ internal static partial class TriggeredLineGames
         }
 
         var ok = true;
+        if (Take(@"\bthat entered (?:the battlefield )?this turn\b"))
+            ok &= you.Game?.Services.TurnState.DidEnterThisTurn(p) == true;
         if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
         if (Take(@"\bdefending player controls\b")) ok &= ReferenceEquals(p.Controller, defender);
         if (Take(@"\byou own\b")) ok &= ReferenceEquals(p.Owner, you);
@@ -974,6 +976,9 @@ internal static partial class TriggeredLineGames
             return;
         }
         var board = Board.Of(game, you, foe);
+        if (words.Subject.Contains("that entered this turn", StringComparison.Ordinal)
+            || words.Subject.Contains("that entered the battlefield this turn", StringComparison.Ordinal))
+            ArrangeRecentRecipients(game, board);
         if (words.Pays is { } price) Fund(game, you, price);
         if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
         if (words.SacrificesToPay is { } sacrifice)

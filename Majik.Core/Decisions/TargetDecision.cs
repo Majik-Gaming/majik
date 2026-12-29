@@ -31,6 +31,9 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
     /// needs is an answer, and backs the proposal out.</summary>
     public bool MayBackOut { get; init; }
 
+    // The retained slot also counts inactive modal requirements, which have no prompt ordinal.
+    internal int AnnouncedSlot { get; init; }
+
     internal bool RefreshCorrection { get; init; }
     internal override string? CorrectionReason => RefreshCorrection ? "The available targets changed" : null;
 

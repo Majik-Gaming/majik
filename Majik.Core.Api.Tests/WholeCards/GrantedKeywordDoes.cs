@@ -40,10 +40,10 @@ internal static class GrantedKeywordDoes
         var holder = world.Holder(keyword);
         holder.Should().NotBeNull($"{card} gives {keyword} to some permanent");
         holder!.ClearSummoningSickness();
-        await Does(game, holder, keyword, card);
+        await Does(game, holder, keyword, card, world.ReadsEntryHistory);
     }
 
-    private static async Task Does(TestGame game, Permanent holder, string keyword, string card)
+    private static async Task Does(TestGame game, Permanent holder, string keyword, string card, bool currentTurn)
     {
         var controller = holder.Controller!;
         var other = controller == game.Alice ? game.Bob : game.Alice;
@@ -143,6 +143,7 @@ internal static class GrantedKeywordDoes
                 break;
         }
 
-        Task<KeywordLines.Fought> Attack(TestGame g, Permanent attacker) => KeywordLines.Fight(g, controller, [attacker]);
+        Task<KeywordLines.Fought> Attack(TestGame g, Permanent attacker) => currentTurn
+            ? KeywordLines.FightInCurrentTurn(g, controller, [attacker]) : KeywordLines.Fight(g, controller, [attacker]);
     }
 }

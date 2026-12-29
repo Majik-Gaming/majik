@@ -128,6 +128,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         var canActivate = ActivationCondition switch
         {
             null => null,
+            ConditionDef.SourceEnteredThisTurn condition => ManaRead.RecentEntry((Permanent)source, condition),
+            ConditionDef.EntryOrControl condition => ManaRead.RecentEntry((Permanent)source, condition.Entry, condition.Control),
             ConditionDef.YouControl condition => ManaRead.Controls((Permanent)source, condition.Filter),
             ConditionDef.YouControlAtLeast condition =>
                 ManaRead.Controls((Permanent)source, condition.Filter, condition.Count),

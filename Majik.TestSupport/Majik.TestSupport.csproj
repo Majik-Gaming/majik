@@ -15,6 +15,11 @@
     <ProjectReference Include="..\Majik.Core\Majik.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The allocation sampler's own tests pass it a counted retry budget. -->
+    <InternalsVisibleTo Include="Majik.Core.Tests" />
+  </ItemGroup>
+
   <Import Project="..\Majik.Core.Analyzers\BannedApi.Tests.props" />
 
 </Project>
