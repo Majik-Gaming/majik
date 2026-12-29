@@ -13,6 +13,6 @@ public static partial class MireTriton
         .WithSubtypes(CardSubtype.Zombie, CardSubtype.Merfolk)
         .WithKeyword("Deathtouch")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(2)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(2)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }));
 }

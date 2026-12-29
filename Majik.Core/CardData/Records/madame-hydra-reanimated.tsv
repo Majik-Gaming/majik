@@ -1,0 +1,6 @@
+card	line	proved by	text
+Madame Hydra, Reanimated	hash	acc7b4131306315c	
+Madame Hydra, Reanimated	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Human Horror Villain 2/2
+Madame Hydra, Reanimated	1	family:combat-keyword(menace)	Menace
+Madame Hydra, Reanimated	2	family:self-count-bonus(+1/+1 creature card in your graveyard)	Madame Hydra gets +1/+1 for each creature card in your graveyard.
+Madame Hydra, Reanimated	3	family:triggered(watched-event;Whenever ~ enters or attacks^ mill two cards.)	Whenever Madame Hydra enters or attacks, mill two cards.

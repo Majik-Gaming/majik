@@ -38,6 +38,7 @@ public sealed partial class StationTriggerCardsInAGameTests
         Seedship => new StationTriggerCardsInAGameTests().SeedshipOffersACreatureOnlyWhenStationed(seats, true),
         Vessel => new StationTriggerCardsInAGameTests().VesselPaysForArtifactsAndTriggersOnlyOnCasts(seats),
         ResearchCraft => new StationTriggerCardsInAGameTests().ResearchCraftDrawsThenChargesAndCountsItsArtifacts(seats),
+        "Specimen Freighter" => SpecimenFreighterMillsTheDefender(seats),
         _ => throw new InvalidOperationException($"No station trigger game for {name}."),
     };
 

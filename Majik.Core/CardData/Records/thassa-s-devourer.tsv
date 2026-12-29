@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thassa's Devourer	hash	460a8f934e17aed4	
+Thassa's Devourer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment Creature — Elemental 2/6
+Thassa's Devourer	1	family:triggered(watched-event;Constellation — Whenever ~ or another enchantment you control enters^ target player mills two cards.)	Constellation — Whenever this creature or another enchantment you control enters, target player mills two cards.

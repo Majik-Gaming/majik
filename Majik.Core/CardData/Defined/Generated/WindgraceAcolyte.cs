@@ -13,6 +13,6 @@ public static partial class WindgraceAcolyte
         .WithSubtypes(CardSubtype.Cat, CardSubtype.Warrior)
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(3)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(3)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(3)))) { Joins = Seq.Of(EffectDef.StepJoin.And) }));
 }

@@ -556,6 +556,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
     {
         var name = subject.Shown;
         using var g = NewGame(subject.Variant);
+        Table.Sustain(g, subject.Name, You(g));
         var card = subject.Put(g);
         var blockers = Small(g, subject);
         Strengthen(g, card, atLeast: blockers.Count + 1);

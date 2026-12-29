@@ -1,0 +1,5 @@
+card	line	proved by	text
+Circle of the Land Druid	hash	f157b8d8bdb38bd3	
+Circle of the Land Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Gnome Druid 1/1
+Circle of the Land Druid	1	family:triggered(watched-event;When ~ enters^ you may mill four cards.)	When this creature enters, you may mill four cards.
+Circle of the Land Druid	2	family:triggered(watched-event;Natural Recovery — When ~ dies^ return target land card from your graveyard to your hand.)	Natural Recovery — When this creature dies, return target land card from your graveyard to your hand.

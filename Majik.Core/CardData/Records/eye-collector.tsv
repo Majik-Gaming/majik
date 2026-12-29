@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eye Collector	hash	e3a5f5b4a75d5066	
+Eye Collector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Faerie 1/1
+Eye Collector	1	family:combat-keyword(flying)	Flying
+Eye Collector	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ each player mills a card.)	Whenever this creature deals combat damage to a player, each player mills a card.

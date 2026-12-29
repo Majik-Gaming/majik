@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merrow Witsniper	hash	20f33d5ae15c2885	
+Merrow Witsniper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Rogue 1/1
+Merrow Witsniper	1	family:triggered(watched-event;When ~ enters^ target player mills a card.)	When this creature enters, target player mills a card.

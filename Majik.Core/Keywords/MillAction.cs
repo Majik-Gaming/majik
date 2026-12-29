@@ -1,15 +1,17 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// CR 701.13 — Mill. To mill N cards, a player moves the top N cards of
+/// CR 701.17 — Mill. To mill N cards, a player moves the top N cards of
 /// their library into their graveyard. If the library has fewer than N
 /// cards, the player mills all remaining cards; this alone doesn't cause
 /// the player to lose the game (that comes from drawing from an empty
-/// library at draw step).
+/// library).
 /// </summary>
 public static class MillAction
 {
@@ -24,7 +26,7 @@ public static class MillAction
         if (player == null) throw new ArgumentNullException(nameof(player));
         if (count <= 0) return Array.Empty<ICard>();
 
-        var toMill = player.Zones.Library.GetCards().Take(count).ToList();
+        var toMill = player.Zones.Library.CardsView.Take(count).ToList();
         Services.ZoneService.MoveNonbattlefieldCards(toMill, ZoneType.Graveyard);
         return Announce(player, count, toMill);
     }
@@ -40,15 +42,40 @@ public static class MillAction
     {
         ArgumentNullException.ThrowIfNull(players);
         if (count <= 0 || players.Count == 0) return;
+        var (taken, moves) = Prepare(players, count);
+        ZoneService.MoveNonbattlefieldCards(moves);
+        AnnounceAll(players, count, taken);
+    }
+
+    /// <summary>CR 616.1. Each affected player may order applicable replacements before the batch commits.</summary>
+    internal static async ValueTask ApplyAllAsync(IReadOnlyList<Player> players, int count, ResolutionContext context)
+    {
+        if (count <= 0 || players.Count == 0) return;
+        // A detached resolution has no affected-player decision channel.
+        if (context.Controller is null)
+        {
+            ApplyAll(players, count);
+            return;
+        }
+        var (taken, moves) = Prepare(players, count);
+        await ZoneService.MoveCardsOfAsync(context.Controller, moves, context).ConfigureAwait(false);
+        AnnounceAll(players, count, taken);
+    }
+
+    private static (List<ICard>[] Taken, List<ZoneMove> Moves) Prepare(IReadOnlyList<Player> players, int count)
+    {
         var taken = new List<ICard>[players.Count];
-        var all = new List<ICard>(players.Count * count);
+        var moves = new List<ZoneMove>();
         for (var i = 0; i < players.Count; i++)
         {
-            taken[i] = players[i].Zones.Library.GetCards().Take(count).ToList();
-            all.AddRange(taken[i]);
+            taken[i] = players[i].Zones.Library.CardsView.Take(count).ToList();
+            foreach (var card in taken[i]) moves.Add(new ZoneMove(card, ZoneType.Graveyard));
         }
+        return (taken, moves);
+    }
 
-        Services.ZoneService.MoveNonbattlefieldCards(all, ZoneType.Graveyard);
+    private static void AnnounceAll(IReadOnlyList<Player> players, int count, List<ICard>[] taken)
+    {
         for (var i = 0; i < players.Count; i++) Announce(players[i], count, taken[i]);
     }
 
@@ -56,7 +83,8 @@ public static class MillAction
     {
         // CR 701.17a, 614.6. A card exiled instead was not milled.
         var graveyard = player.Zones.Graveyard;
-        var milled = taken.Where(graveyard.ContainsCard).ToList();
+        var milled = taken.Where(card => card is Card concrete
+            ? ReferenceEquals(concrete.HeldBy, graveyard) : graveyard.ContainsCard(card)).ToList();
 
         // CR 701.17b — told to mill more than the library holds, the player
         // mills what is there; the instruction's number is the event's.

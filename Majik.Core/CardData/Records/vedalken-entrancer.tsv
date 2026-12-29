@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Entrancer	hash	2b40dc9fa9829c1e	
+Vedalken Entrancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Vedalken Wizard 1/4
+Vedalken Entrancer	1	family:simple-activation(players-mill;{U}%2C {T}: Target player mills two cards.)	{U}, {T}: Target player mills two cards.
