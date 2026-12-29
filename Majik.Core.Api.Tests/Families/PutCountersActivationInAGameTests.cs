@@ -83,10 +83,13 @@ public sealed class PutCountersActivationInAGameTests
 
         // Every creature type, so a Changeling answers to each noun a card asks for; keyword and +1/+1 counters give it
         // what a group or a target phrase asks of it.
-        var mine = Changeling(game, game.Alice);
-        var other = Changeling(game, game.Alice);
-        var theirs = Changeling(game, game.Bob);
         var words = Family.LinesOf(name).Single(found => found.Line == line).Text;
+        var needsEntry = words.Contains(EntryHistoryPhrase.ShortRelativeClause, StringComparison.Ordinal)
+            || words.Contains(EntryHistoryPhrase.LongRelativeClause, StringComparison.Ordinal);
+        var recipientName = words.Contains("colorless creature", StringComparison.Ordinal) ? "Memnite" : "Grizzly Bears";
+        var mine = needsEntry ? (Permanent)await game.EnterAsync(game.Alice, recipientName) : Changeling(game, game.Alice);
+        var other = needsEntry ? (Permanent)await game.EnterAsync(game.Alice, recipientName) : Changeling(game, game.Alice);
+        var theirs = needsEntry ? (Permanent)await game.EnterAsync(game.Bob, recipientName) : Changeling(game, game.Bob);
         using (game.Game.EnterScope())
             foreach (var creature in new[] { mine, other, theirs })
                 Qualify(creature, words);
@@ -112,6 +115,11 @@ public sealed class PutCountersActivationInAGameTests
 
         var before = new[] { source, mine, other, theirs }.Concat(named)
             .ToDictionary(p => p, p => p.Counters.Count(put.Counter));
+        if (needsEntry)
+        {
+            var earlier = (Permanent)game.Place(game.Alice, recipientName);
+            before.Add(earlier, earlier.Counters.Count(put.Counter));
+        }
         var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
 
         var targets = put.Who is Affected.Target ? new object[] { target } : [];
@@ -125,6 +133,8 @@ public sealed class PutCountersActivationInAGameTests
             Affected.ThisObject => [source],
             Affected.Target => [target],
             Affected.AttachedHost => [mine],
+            Affected.Each when needsEntry => words.Contains(" you control", StringComparison.Ordinal)
+                ? [mine, other] : [mine, other, theirs],
             // The permanents tapped for the cost are of the group as well ("each Merfolk you control").
             _ => [.. Group(words, source, mine, other), .. named],
         };
@@ -139,8 +149,9 @@ public sealed class PutCountersActivationInAGameTests
         foreach (var (permanent, had) in before)
         {
             if (permanent.Zone != ZoneType.Battlefield) continue;
-            // Hardened Scales adds to a creature's counters only (CR 614.16).
-            var gets = size && rule == Rule.Doubled && permanent is not Creature ? put.Count : each;
+            // Both replacements look at what their controller controls. Hardened Scales also requires a creature (CR 614.16).
+            var outsideReplacement = rule == Rule.Doubled && (permanent.Controller != game.Alice || size && permanent is not Creature);
+            var gets = outsideReplacement ? put.Count : each;
             var spent = ReferenceEquals(permanent, source) ? Removed(frame, put.Counter) : 0;
             (permanent.Counters.Count(put.Counter) - had + spent).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
         }
@@ -203,8 +214,8 @@ public sealed class PutCountersActivationInAGameTests
         {
             if (cost is CostDef.Sacrifice sacrifice)
             {
-                fodder = sacrifice.Noun.Contains("Swamp", StringComparison.Ordinal)
-                    ? (Permanent)game.Place(game.Alice, "Swamp") : Changeling(game, game.Alice);
+                var noun = ActivationCostGame.SacrificingOther().Match("Sacrifice " + sacrifice.Noun).Groups["noun"].Value;
+                using (game.Game.EnterScope()) fodder = TapNouns.Fodder(game, game.Alice, noun, 0);
                 var offered = fodder;
                 game.Script(game.Alice).QueueChoice(legal => [legal.Single(candidate => ReferenceEquals(candidate, offered))]);
             }

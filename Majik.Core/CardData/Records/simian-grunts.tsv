@@ -1,0 +1,5 @@
+card	line	proved by	text
+Simian Grunts	hash	f4a1fffb51275a0d	
+Simian Grunts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Ape 3/4
+Simian Grunts	1	family:flash(this)	Flash
+Simian Grunts	2	family:echo({2}{G})	Echo {2}{G}

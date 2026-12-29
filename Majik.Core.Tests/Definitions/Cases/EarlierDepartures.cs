@@ -79,7 +79,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Kozilek, Butcher of Truth", DepartureFirings.Dies, ZoneTriggerTiming.Arrival),
         new("Lembas", DepartureFirings.Dies),
         new("Matter Reshaper", DepartureFirings.Dies),
-        new("Mogg War Marshal", DepartureFirings.Dies),
         new("Mosswood Dreadknight", DepartureFirings.Dies),
         new("Murderous Redcap", DepartureFirings.Dies),
         new("Necropede", DepartureFirings.Dies),

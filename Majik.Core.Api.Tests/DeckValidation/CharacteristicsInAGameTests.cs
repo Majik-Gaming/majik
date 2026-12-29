@@ -263,6 +263,7 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        var recentTarget = RecentTargetFixture(t, printed);
         t.Observe += _ => first.ObserveAbility();
         // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
         var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
@@ -285,6 +286,7 @@ public sealed partial class CharacteristicsInAGameTests
         {
             if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
+            if (recentTarget?.Zone == ZoneType.Hand) return LiveTable.Cast(recentTarget);
             if (!sent && t.StackCount == first.StackBefore)
             {
                 first.PreferStackTarget(t);
@@ -399,11 +401,13 @@ public sealed partial class CharacteristicsInAGameTests
         bool? offered = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        var recentTarget = RecentTargetFixture(t, printed);
 
         await t.RunAsync(p =>
         {
             if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
+            if (recentTarget?.Zone == ZoneType.Hand) return LiveTable.Cast(recentTarget);
             if (sent || t.StackCount != first.StackBefore) return null;
             sent = true;
             offered = IsOffered(p, card, printed);
@@ -579,10 +583,12 @@ public sealed partial class CharacteristicsInAGameTests
     {
         // #4999 — a land whose own enters ability returns a land returns itself
         // when it is the only one: another land is there for it to return.
-        var returnsALand = (Repo.GetByName(printed.Name)?.OracleText ?? "")
-            .Contains(Majik.Core.CardText.LandEntersReturnALandFamily.Line, StringComparison.Ordinal);
+        var words = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var returnsALand = words.Contains(Majik.Core.CardText.LandEntersReturnALandFamily.Line, StringComparison.Ordinal);
+        var paysToStay = words.Contains("sacrifice it unless you pay {1}", StringComparison.Ordinal);
         var t = LiveTable.Create(
-            new Seat(Hand: new[] { printed.Name, "Wastes" }, Battlefield: returnsALand ? new[] { "Wastes" } : []), new Seat());
+            new Seat(Hand: new[] { printed.Name, "Wastes" }, Battlefield: returnsALand || paysToStay ? new[] { "Wastes" } : []), new Seat());
+        if (paysToStay) t.YesNoAnswer = true;
         if (returnsALand) t.PreferTargets.Add(t.Alice.Zones.Battlefield.GetCards().Single().InstanceId);
         var land = t.In(t.Alice, ZoneType.Hand, printed.Name);
         var second = t.Alice.Zones.Hand.GetCards().First(c => c.Name == "Wastes" && c.InstanceId != land.InstanceId);
@@ -808,10 +814,11 @@ public sealed partial class CharacteristicsInAGameTests
             ? new[] { "Grizzly Bears" } : [];
         var answer = SpellItAnswers(printed);
         string[] abilitySource = AnswersAnActivation(printed) ? [CounterAbilityGame.PumpSource, "Mountain"] : [];
+        string[] recentTarget = NeedsRecentTarget(printed) ? ["Memnite"] : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
-            new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held],
+            new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting], Graveyard: [.. counted, .. own]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
@@ -856,6 +863,13 @@ public sealed partial class CharacteristicsInAGameTests
         ArrangeModalTargets(t, printed.Faces?[0].Name ?? printed.Name);
         return t;
     }
+
+    // Cast a free creature this turn so a recent-creature restriction has a legal target (CR 601.2c).
+    private static bool NeedsRecentTarget(Printed printed) =>
+        RemovalTargetWords(printed.Name) is { } target && EntryHistoryPhrase.HasRelativeClause(target);
+
+    private static ICard? RecentTargetFixture(LiveTable table, Printed printed) =>
+        NeedsRecentTarget(printed) ? table.In(table.Alice, ZoneType.Hand, "Memnite") : null;
 
     // A stock of target shapes for the line-zero game. Only put a card into play when a typed requirement needs it,
     // so a modal card with enough legal modes keeps the existing board and price (CR 601.2c, 700.2a).

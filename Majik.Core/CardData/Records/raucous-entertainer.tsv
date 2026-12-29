@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raucous Entertainer	hash	2e26131c9bf5900b	
+Raucous Entertainer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant Bard 2/2
+Raucous Entertainer	1	family:put-counters-activation({1}%2C {T};1;each creature you control that entered this turn)	{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn.

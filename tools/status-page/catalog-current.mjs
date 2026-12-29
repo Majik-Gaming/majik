@@ -5,8 +5,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const reports = ['catalog-owners.tsv', 'families.tsv', 'next.tsv', 'nodes.tsv', 'pairs.tsv', 'rows.tsv', 'summary.tsv'];
+export const reports = ['catalog-owners.tsv', 'families.tsv', 'needs.tsv', 'next.tsv', 'nodes.tsv', 'pairs.tsv', 'parts.tsv',
+  'rows.tsv', 'summary.tsv'];
+const previousReports = reports.filter(name => name !== 'needs.tsv' && name !== 'parts.tsv');
 const revisionFile = 'revision.json';
+
+export class PreviousCatalog extends Error {}
 
 function requireNames(actual, expected, sha) {
   for (const name of expected)
@@ -34,15 +38,19 @@ export async function writeRevision(directory, sha) {
 
 const digest = content => createHash('sha256').update(content).digest('hex');
 
-function checkRevision(content, sha) {
+function checkRevision(content, sha, downloading = false) {
   let revision;
   try {
     revision = JSON.parse(content.toString('utf8'));
   } catch {
     throw new Error(`${sha} ${revisionFile}: invalid JSON`);
   }
-  if (revision?.sha !== sha)
+  if (revision?.sha !== sha) {
+    if (downloading && /^[0-9a-f]{40}$/.test(revision?.sha) && Array.isArray(revision.files) &&
+        revision.files.length === previousReports.length && previousReports.every(name => revision.files.includes(name)))
+      throw new PreviousCatalog(`The publication at ${revision.sha} precedes the new work reports for ${sha}.`);
     throw new Error(`${revisionFile}: published ${revision?.sha ?? 'unknown'}, expected ${sha}; publication may be in flight`);
+  }
   if (!Array.isArray(revision.files) || !revision.files.every(name => typeof name === 'string'))
     throw new Error(`${sha} ${revisionFile}: invalid report names`);
   requireNames(revision.files, reports, sha);
@@ -56,7 +64,7 @@ function firstDifference(expected, actual, file) {
   const index = line < 0 ? left.length : line;
   if (index === 0) return 'header';
   const fields = (left[index] || right[index] || '').split('\t');
-  if (file === 'next.tsv') return fields[1] || '(end of file)';
+  if (file === 'next.tsv' || file === 'parts.tsv') return fields[1] || '(end of file)';
   if (file === 'pairs.tsv') return fields.slice(1, 3).join(' / ') || '(end of file)';
   return fields[0] || '(end of file)';
 }
@@ -93,12 +101,12 @@ export async function downloadPublication(base, directory, sha, fetchReport = fe
   await fs.mkdir(directory, { recursive: true });
   const before = await download(revisionFile, 'before');
   await fs.writeFile(path.join(directory, revisionFile), before);
+  checkRevision(before, sha, true);
   const downloads = await Promise.allSettled(reports.map(async file =>
     fs.writeFile(path.join(directory, file), await download(file, 'report'))));
   const after = await download(revisionFile, 'after');
   if (!before.equals(after))
     throw new Error(`${sha} ${revisionFile}: deployment changed during download; retry against current main`);
-  checkRevision(before, sha);
   const failure = downloads.find(result => result.status === 'rejected');
   if (failure) throw failure.reason;
 }
@@ -158,9 +166,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await main(process.argv.slice(2));
   } catch (error) {
     const message = error.message.replace(/[\r\n]/g, ' ');
-    console.error(`::error::${message.replaceAll('%', '%25')}`);
-    if (process.env.GITHUB_STEP_SUMMARY)
-      await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `## Catalog verification failed\n\n    ${message}\n`);
-    process.exitCode = 1;
+    if (error instanceof PreviousCatalog) {
+      console.log(`::warning::${message}`);
+      process.exitCode = 75;
+    } else {
+      console.error(`::error::${message.replaceAll('%', '%25')}`);
+      if (process.env.GITHUB_STEP_SUMMARY)
+        await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `## Catalog verification failed\n\n    ${message}\n`);
+      process.exitCode = 1;
+    }
   }
 }

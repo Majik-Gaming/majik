@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hunting Moa	hash	57c144fdf5e3d95d	
+Hunting Moa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Bird Beast 3/2
+Hunting Moa	1	family:echo({2}{G})	Echo {2}{G}
+Hunting Moa	2	family:put-counters-on-target(enters-or-dies;+1/+1;1;target creature)	When this creature enters or dies, put a +1/+1 counter on target creature.

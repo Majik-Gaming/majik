@@ -196,6 +196,49 @@ public sealed class DevoidInAGameTests(ITestOutputHelper output)
         Assert.DoesNotContain("Devoid", StateSnapshotter.SplitKeywords(card).Enforced);
     }
 
+    // CR 707.2, 514.2: a permanent has Devoid only while it copies a permanent that has it.
+    [Fact]
+    public async Task APermanentThatStopsCopyingADevoidCreatureLosesTheKeyword()
+    {
+        var seat = new TestSeat(Deck: ["Island", "Island"]);
+        using var game = new TestGame(seat, seat);
+        var mirror = (Permanent)game.Place(game.Alice, "Mirage Mirror");
+        var vestige = game.Place(game.Bob, Vestige);
+        game.AddMana(game.Alice, "2");
+        Assert.True(await game.ActivateAsync(game.Alice, mirror.Abilities.OfType<IActivatedAbility>().Single(), vestige));
+        await game.ResolveAsync();
+        Assert.Empty(CurrentCharacteristics.Colors(mirror));
+        Assert.True(mirror.HasEffectiveKeyword("Devoid"));
+        Assert.Contains("Devoid", StateSnapshotter.SplitKeywords(mirror).Enforced);
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.Equal("Mirage Mirror", mirror.GetEffectiveName());
+        Assert.False(mirror.HasEffectiveKeyword("Devoid"));
+        Assert.DoesNotContain("Devoid", StateSnapshotter.SplitKeywords(mirror).Enforced);
+    }
+
+    // CR 613.3: copiable values and colors apply before Dress Down removes abilities in layer 6.
+    [Fact]
+    public async Task ACloneOfADevoidCreatureStaysColorlessWhenItLosesItsAbilities()
+    {
+        using var game = new TestGame();
+        var vestige = game.Place(game.Bob, Vestige);
+        var clone = (Permanent)game.Place(game.Alice, "Clone", ZoneType.Hand);
+        game.AddMana(game.Alice, "3U");
+        game.Script(game.Alice).QueueYesNo(true);
+        Assert.True(await game.CastAsync(game.Alice, clone));
+        Assert.Equal([ManaColor.Blue], CurrentCharacteristics.Colors(clone));
+        await game.ResolveAsync();
+        Assert.Equal(vestige.Name, clone.GetEffectiveName());
+        Assert.Empty(CurrentCharacteristics.Colors(clone));
+        Assert.True(clone.HasEffectiveKeyword("Devoid"));
+        Assert.Contains("Devoid", StateSnapshotter.SplitKeywords(clone).Enforced);
+        game.Place(game.Bob, "Dress Down");
+        Assert.Empty(clone.Abilities);
+        Assert.Empty(CurrentCharacteristics.Colors(clone));
+        game.Leave(clone, ZoneType.Graveyard);
+        Assert.Equal([ManaColor.Blue], CurrentCharacteristics.Colors(clone));
+    }
+
     [Fact]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation)]
     public void ProtectionUsesTheDamageSourcesColorFromBeforeItLeft()

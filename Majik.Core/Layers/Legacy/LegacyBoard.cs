@@ -1009,6 +1009,8 @@ internal static class LegacyBoard
                 ExiledWithIt = [.. ExiledWithIt.Select(c => ((Card)c).Ref)],
                 Tapped = Entry?.EntersTapped ?? (onBattlefield && (permanent!.IsTapped || payment?.Tapped.Contains(Card) == true)),
                 Monstrous = onBattlefield && Entry is null && permanent!.IsMonstrous,
+                EnteredThisTurn = Entry is not null || onBattlefield
+                    && (permanent!.Controller ?? permanent.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(permanent) == true,
                 IsToken = permanent is { IsToken: true },
                 Attacking = attacking,
                 Blocking = blocking,

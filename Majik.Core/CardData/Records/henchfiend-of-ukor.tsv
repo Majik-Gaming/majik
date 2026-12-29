@@ -1,0 +1,6 @@
+card	line	proved by	text
+Henchfiend of Ukor	hash	4a4f880932496ff1	
+Henchfiend of Ukor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ogre 3/2
+Henchfiend of Ukor	1	family:combat-keyword(haste)	Haste
+Henchfiend of Ukor	2	family:echo({1}{B})	Echo {1}{B}
+Henchfiend of Ukor	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{B/R})	{B/R}: This creature gets +1/+0 until end of turn.

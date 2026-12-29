@@ -28,6 +28,8 @@ public static class KeywordTriggers
         {
             [Dethrone.Keyword] = new(Dethrone.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => Dethrone.Build(p, c, id)), // CR 702.105
+            [Evolve.Keyword] = new(Evolve.Build, OnAnyPermanent: true,
+                BuildRestoring: static (p, c, _, id) => Evolve.Build(p, c, id)), // CR 702.100
             [Myriad.Keyword] = new(Myriad.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => Myriad.Build(p, c, id)), // CR 702.116
             ["Melee"] = new(Melee.Build, OnAnyPermanent: false, BuildRestoring: static (p, c, _, id) => Melee.Build(p, c, id)), // CR 702.121a

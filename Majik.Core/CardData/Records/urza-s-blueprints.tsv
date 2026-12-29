@@ -1,0 +1,5 @@
+card	line	proved by	text
+Urza's Blueprints	hash	617f7a5872ae343d	
+Urza's Blueprints	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact
+Urza's Blueprints	1	family:echo({6})	Echo {6}
+Urza's Blueprints	2	family:simple-activation(draw;{T}: Draw a card.)	{T}: Draw a card.

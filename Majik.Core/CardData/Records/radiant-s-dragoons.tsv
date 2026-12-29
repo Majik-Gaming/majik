@@ -1,0 +1,5 @@
+card	line	proved by	text
+Radiant's Dragoons	hash	09d241940f97549c	
+Radiant's Dragoons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/5
+Radiant's Dragoons	1	family:echo({3}{W})	Echo {3}{W}
+Radiant's Dragoons	2	family:enters-gain-life(5)	When this creature enters, you gain 5 life.

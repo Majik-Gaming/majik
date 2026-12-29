@@ -15,6 +15,9 @@ public abstract partial record Affected
         /// Every pick is still affected, as <see cref="Distributive"/> says: without that, resolution refuses it.</summary>
         public bool NoEach { get; init; }
 
+        internal override bool ReadsEntryHistory(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            (uint)Slot < (uint)targets.Count && targets[Slot].Filter is Targeting.ZoneSelector { Filter.ReadsEntryHistory: true };
+
         internal override string? AskedAbout(IReadOnlyList<Targeting.TargetSpec> targets) =>
             targets is [var target] ? target.Description : null;
 

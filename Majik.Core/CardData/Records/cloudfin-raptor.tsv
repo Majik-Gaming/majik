@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloudfin Raptor	hash	f441dce2248a3803	
+Cloudfin Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Bird Mutant 0/1
+Cloudfin Raptor	1	family:combat-keyword(flying)	Flying
+Cloudfin Raptor	2	family:evolve(1)	Evolve

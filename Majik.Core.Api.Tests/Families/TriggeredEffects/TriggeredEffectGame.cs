@@ -1,4 +1,5 @@
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -38,6 +39,9 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// <summary>Whether a permanent the words do not name changes by what they do all the same; <see cref="Check"/> or this
     /// method asserts what it is then.</summary>
     internal virtual bool ChangesUnnamed(Permanent permanent) => false;
+
+    internal virtual (int Power, int Toughness) UnnamedStatChange(Permanent permanent,
+        IReadOnlyCollection<Permanent> named, int firings) => default;
 
     /// <summary>Whether the words target what <c>Subject</c> names, so that the games ask the offer and answer with it.</summary>
     internal virtual bool Aims => false;

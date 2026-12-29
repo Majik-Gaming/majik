@@ -52,7 +52,7 @@ internal static class ConstructedTriggers
     private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
     {
         "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", Demonstrate.Keyword, "Undying", "Persist", "Living weapon",
-        "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword,
+        "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword, Evolve.Keyword,
     };
 
     /// <summary>The keywords whose behaviour a later item compares. One not listed here fails.</summary>
@@ -353,6 +353,14 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         if (!frames.Any(f => f.Effect is EffectDef.Backup backup && backup.Count == value))
                             Report($"no typed Backup trigger for value {value}");
+                    }
+                    else if (name == "Echo")
+                    {
+                        // CR 702.30a: the frame comparison below checks the typed condition and payment.
+                        Marker(name, null);
+                        if (!frames.Any(f => f is { If: ConditionDef.EchoAcquisition,
+                                Effect: EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo } }))
+                            Report("no typed Echo trigger");
                     }
                     else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
                     else if (name == "Read ahead") ReadAheadAbility();

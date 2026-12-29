@@ -115,14 +115,108 @@ public sealed class AllocationMeasurementTests(ITestOutputHelper output)
         Assert.InRange(bytes, 1, 128);
     }
 
-    [Fact]
-    public void IfEveryPassCollectsTheMeasurementReportsTheAttemptCount()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASpentInitialBudgetDoesNotHideALaterCleanPass(bool alwaysAllocates)
     {
-        var error = Assert.Throws<InvalidOperationException>(
-            () => AllocationMeasurement.MeasureBytes(() => GC.Collect(0)).RequireClean());
+        var pass = 0;
+        var samples = AllocationMeasurement.MeasureBytes(() =>
+        {
+            if (alwaysAllocates || pass is > 1 and <= 11)
+                GC.KeepAlive(new byte[256]);
+            if (pass is > 1 and <= 11)
+                GC.Collect(0);
+        }, beforeEachPass: () => pass++, retryBudget: ExpireOnlyTheShortBudget);
 
-        Assert.Contains("Allocation not measured: 0 of 5 clean passes", error.Message);
+        if (alwaysAllocates)
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => samples.AtMost(0));
+            Assert.Contains("Allocation budget exceeded", error.Message);
+        }
+        else
+        {
+            Assert.Equal(0, samples.AtMost(0));
+        }
+        Assert.True(pass > 11);
+    }
+
+    [Fact]
+    public void AHeavyBatchStopsWhenTheShortBudgetExpires()
+    {
+        var passes = 0;
+        var samples = AllocationMeasurement.MeasureBytes(() =>
+        {
+            GC.KeepAlive(new byte[1024 * 1024]);
+            GC.Collect(0);
+        }, beforeEachPass: () => passes++, retryBudget: ExpireOnlyTheShortBudget);
+
+        Assert.Equal(6, passes);
+        Assert.Contains("after 5 attempts", Assert.Throws<InvalidOperationException>(() => samples.RequireClean()).Message);
+    }
+
+    [Fact]
+    public void WarmupBytesCountTowardTheRetryCutoffButNotTheAssertion()
+    {
+        var warmups = 0;
+        var samples = AllocationMeasurement.MeasureWarmBytes(static () => { }, warmEachPass: () =>
+        {
+            warmups++;
+            GC.KeepAlive(new byte[1024 * 1024]);
+            GC.Collect(0);
+        }, retryBudget: ExpireOnlyTheShortBudget);
+
+        Assert.Equal(6, warmups);
+        Assert.Equal(0, samples.AtMost(0));
+    }
+
+    [Fact]
+    public void AHeavyPairUsesTheShortBudgetTogetherAndTheLongBudgetForEachSmallSide()
+    {
+        var baselinePasses = 0;
+        var candidatePasses = 0;
+        var (baseline, candidate) = AllocationMeasurement.MeasurePairedBytes(() =>
+        {
+            baselinePasses++;
+            AllocateAndCollect();
+        }, () =>
+        {
+            candidatePasses++;
+            AllocateAndCollect();
+        }, beforeEachPass: null, beforeCandidate: null, retryBudget: ExpireAfterTwoExtraAttempts);
+
+        // One warmup and five attempts as a pair, then one warmup and seven attempts on each side.
+        Assert.Equal(14, baselinePasses);
+        Assert.Equal(14, candidatePasses);
+        Assert.Contains("after 7 attempts", Assert.Throws<InvalidOperationException>(() => baseline.RequireClean()).Message);
+        Assert.Contains("after 7 attempts", Assert.Throws<InvalidOperationException>(() => candidate.RequireClean()).Message);
+
+        static void AllocateAndCollect()
+        {
+            GC.KeepAlive(new byte[600 * 1024]);
+            GC.Collect(0);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 7)]
+    [InlineData(true, 128)]
+    public void IfEverySmallPassCollectsTheMeasurementReportsTheAttemptCount(bool reachAttemptCap, int expectedAttempts)
+    {
+        var samples = AllocationMeasurement.MeasureBytes(() => GC.Collect(0), beforeEachPass: null,
+            retryBudget: reachAttemptCap ? ExpireOnlyTheShortBudget : ExpireAfterTwoExtraAttempts);
+        var error = Assert.Throws<InvalidOperationException>(() => samples.RequireClean());
+
+        Assert.Contains($"Allocation not measured: 0 of 5 clean passes after {expectedAttempts} attempts", error.Message);
         Assert.Contains("Smallest disturbed sample: 0 bytes", error.Message);
+    }
+
+    private static Func<bool> ExpireOnlyTheShortBudget(TimeSpan budget) => () => budget > TimeSpan.FromSeconds(2);
+
+    private static Func<bool> ExpireAfterTwoExtraAttempts(TimeSpan budget)
+    {
+        var remaining = budget > TimeSpan.FromSeconds(2) ? 2 : 0;
+        return () => remaining-- > 0;
     }
 
     [Fact]
@@ -251,7 +345,9 @@ public sealed class AllocationMeasurementTests(ITestOutputHelper output)
         var clean = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm).RequireClean();
         var refill = AllocationMeasurement.MeasureBytes(() => rebuilt = new byte[4096]).RequireClean();
         collect = true;
-        var samples = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm);
+        // A full collection stops every test in the process, so this batch gets seven passes and no more.
+        var samples = AllocationMeasurement.MeasureBytes(Read, beforeEachPass: Warm,
+            retryBudget: ExpireAfterTwoExtraAttempts);
 
         Assert.Equal(0, clean);
         var disturbed = samples.ForGrowthBaseline();

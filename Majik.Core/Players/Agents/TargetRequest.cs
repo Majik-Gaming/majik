@@ -82,6 +82,10 @@ public record TargetRequest(
     // An exact count read from a definition uses the shared X policy. A prompt also
     // keeps whether it reads X when WithCandidates replaces the filter.
     private bool BoundedPool { get; init; }
+    private bool EntryPool { get; init; }
+
+    /// <summary>The printed description asks what entered this turn, also after <see cref="WithCandidates"/> replaced the filter.</summary>
+    internal bool ReadsEntryHistory => EntryPool || Filter is Majik.Core.Targeting.ZoneSelector { Filter.ReadsEntryHistory: true };
 
     internal Majik.Core.Definitions.QuantityDef? MaximumQuantity { get; init; }
     internal Targeting.TargetSeatLayout.Binding? SeatBinding { get; init; }
@@ -284,7 +288,7 @@ public record TargetRequest(
     /// spell or ability can target (CR 115.4).
     /// </summary>
     public TargetRequest WithCandidates(IReadOnlyList<object> candidates) =>
-        this with { LegalCandidates = candidates, Filter = null, BoundedPool = ReadsAnnouncedX };
+        this with { LegalCandidates = candidates, Filter = null, BoundedPool = ReadsAnnouncedX, EntryPool = ReadsEntryHistory };
 
     /// <summary>
     /// Return a copy of this request whose <see cref="Description"/> names the

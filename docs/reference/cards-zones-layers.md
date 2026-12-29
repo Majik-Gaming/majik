@@ -127,6 +127,8 @@ Phasing out removes the permanent from combat (CR 506.4, 702.26b). Attackers sta
 
 Triggered abilities keep their registration and per-turn history while their source is phased out. Ordinary triggers, including triggered mana abilities, check the source's presence when the event happens, and state triggers whenever the state is checked (CR 603.8). The phase-out event matches against the board before the transition (CR 603.10b). The phase-in event matches afterward. Pending abilities keep their controller and resolve independently of the source (CR 113.7a, 603.3a). A one-shot delayed ability still uses its scheduled occurrence and skips any named objects that are phased out when it resolves (CR 603.7b-c).
 
+The turn ledger records each committed battlefield entry by object incarnation (CR 400.7, 611.3c). Entry filters apply to the current permanent and combine with its current controller, types and colors. Phasing, turning face up, transforming and setting up the opening position leave the ledger unchanged. The next turn clears it before continuous effects are evaluated (CR 500.1, 611.3a, 702.26d).
+
 ## Battles and protectors
 
 Rule 310 gives Battles their printed defense through `EntryCounters` and their
