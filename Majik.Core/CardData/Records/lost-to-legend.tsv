@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lost to Legend	hash	aa8dd7307d1e319e	
+Lost to Legend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Instant
+Lost to Legend	1	family:spell-instruction(put-into-library;put target nonland historic permanent into its owner's library fourth from the top)	Put target nonland historic permanent into its owner's library fourth from the top.

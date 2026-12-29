@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vessel of Endless Rest	hash	17bfb35faca78553	
+Vessel of Endless Rest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Vessel of Endless Rest	1	family:triggered(watched-event;When ~ enters^ put target card from a graveyard on the bottom of its owner's library.)	When this artifact enters, put target card from a graveyard on the bottom of its owner's library.
+Vessel of Endless Rest	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

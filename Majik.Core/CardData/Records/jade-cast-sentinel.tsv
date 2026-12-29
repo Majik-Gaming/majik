@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jade-Cast Sentinel	hash	d2fa9d095034d930	
+Jade-Cast Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Ape Snake 1/5
+Jade-Cast Sentinel	1	family:combat-keyword(reach)	Reach
+Jade-Cast Sentinel	2	family:simple-activation(put-into-library;{2}%2C {T}: Put target card from a graveyard on the bottom of its owner's library.)	{2}, {T}: Put target card from a graveyard on the bottom of its owner's library.

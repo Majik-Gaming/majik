@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fallow Earth	hash	3ace0f973bcaf563	
+Fallow Earth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Fallow Earth	1	family:spell-instruction(put-into-library;put target land on top of its owner's library)	Put target land on top of its owner's library.

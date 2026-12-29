@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malevolent Chandelier	hash	47e987164d760229	
+Malevolent Chandelier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Construct 4/4
+Malevolent Chandelier	1	family:combat-keyword(flying)	Flying
+Malevolent Chandelier	2	family:simple-activation(put-into-library;{2}: Put target card from a graveyard on the bottom of its owner's library. Activate only as a sorcery.)	{2}: Put target card from a graveyard on the bottom of its owner's library. Activate only as a sorcery.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whisk Away	hash	c7496c03c826b691	
+Whisk Away	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Whisk Away	1	family:spell-instruction(put-into-library;put target attacking or blocking creature on top of its owner's library)	Put target attacking or blocking creature on top of its owner's library.

@@ -8,7 +8,7 @@ internal static class DefinitionTargets
     /// <summary>A definition is data shared by every game: a target requirement is the
     /// structured battlefield, stack or graveyard selector of a read line, or the printed phrase read by the engine
     /// (<see cref="TargetSpec.Target"/>). One built from objects already chosen or from a function is refused.</summary>
-    public static void RefuseRuntimeBound(Seq<TargetSpec> targets, EffectDef? triggeredEffect = null)
+    public static void RefuseRuntimeBound(Seq<TargetSpec> targets, EffectDef? effect = null)
     {
         for (var index = 0; index < targets.Count; index++)
         {
@@ -16,7 +16,7 @@ internal static class DefinitionTargets
             if (spec.HasConflictingExactCount)
                 throw new ArgumentException("An exact X target cannot have another count.", nameof(targets));
             // This instruction can return and attach to a creature from any player's graveyard (CR 303.4c).
-            if (triggeredEffect is EffectDef.ReanimateAndAttach { TargetSlot: int slot } && slot == index
+            if (effect is EffectDef.ReanimateAndAttach { TargetSlot: int slot } && slot == index
                 && spec is { Min: 1, Max: 1, Filter: ZoneSelector
                     { Zone: Zones.ZoneType.Graveyard, Filter: ObjectFilter.HasCardType { Type: CardType.Creature } } })
                 continue;
@@ -26,10 +26,14 @@ internal static class DefinitionTargets
                     or GraveyardManaValueSelector { Basis.IsOwnedGraveyard: true }
                     or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector
                     or CastManaValuePermanentSelector or SpellSelector or SpellOrPermanentSelector or StackObjectSelector)
-                && !spec.Filter.Equals(Selector.Described(spec.Description)))
+                && !spec.Filter.Equals(Selector.Described(spec.Description))
+                && !(spec.Filter is ZoneSelector { Zone: Zones.ZoneType.Graveyard } && IsLibraryTarget(effect, index)))
                 throw new ArgumentException(
                     $"Target requirement \"{spec.Description}\" holds an unsupported selector: a definition needs a typed selector or TargetSpec.Target.",
                     nameof(targets));
         }
     }
+
+    internal static bool IsLibraryTarget(EffectDef? effect, int slot) =>
+        effect is EffectDef.PutIntoLibrary { Who: Affected.Target target } && target.Slot == slot;
 }

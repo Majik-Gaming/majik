@@ -1,0 +1,4 @@
+card	line	proved by	text
+Natural Obsolescence	hash	5571398b082f60ac	
+Natural Obsolescence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Natural Obsolescence	1	family:spell-instruction(put-into-library;put target artifact on the bottom of its owner's library)	Put target artifact on the bottom of its owner's library.

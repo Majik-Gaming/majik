@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Archivist	hash	7eaf236044662d90	
+Phyrexian Archivist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Phyrexian Construct 4/5
+Phyrexian Archivist	1	family:combat-keyword(reach)	Reach
+Phyrexian Archivist	2	family:simple-activation(put-into-library;{2}%2C {T}: Put target card from a graveyard on the bottom of its owner's library.)	{2}, {T}: Put target card from a graveyard on the bottom of its owner's library.
