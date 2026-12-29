@@ -1,0 +1,4 @@
+card	line	proved by	text
+Self-Assembler	hash	46e2805e0589fb8c	
+Self-Assembler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Assembly-Worker 4/4
+Self-Assembler	1	family:triggered(watched-event;When ~ enters^ you may search your library for an Assembly-Worker creature card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for an Assembly-Worker creature card, reveal it, put it into your hand, then shuffle.

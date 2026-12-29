@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thrór's Map	hash	fa3f93a08bc94849	
+Thrór's Map	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact
+Thrór's Map	1	family:triggered(watched-event;When ~ enters^ search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When Thrór's Map enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Thrór's Map	2	family:activated-loot({2};1;1)	{2}, {T}: Draw a card, then discard a card.

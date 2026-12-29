@@ -1,0 +1,5 @@
+card	line	proved by	text
+Radioactive Spider	hash	95133e4ca25cf45a	
+Radioactive Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Spider 1/1
+Radioactive Spider	1	family:combat-keyword(reach;deathtouch)	Reach, deathtouch
+Radioactive Spider	2	family:simple-activation(search-library;Fateful Bite — {2}%2C Sacrifice this creature: Search your library for a Spider Hero card%2C reveal it%2C put it into your hand%2C then shuffle. Activate only as a sorcery.)	Fateful Bite — {2}, Sacrifice this creature: Search your library for a Spider Hero card, reveal it, put it into your hand, then shuffle. Activate only as a sorcery.

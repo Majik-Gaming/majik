@@ -1,0 +1,5 @@
+card	line	proved by	text
+Simulacrum Shaper	hash	90ed396653ccf4e2	
+Simulacrum Shaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Elf Druid 2/2
+Simulacrum Shaper	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ put that card onto the battlefield tapped^ then shuffle.)	When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Simulacrum Shaper	2	family:dies-draw(1)	When this creature dies, draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planar Bridge	hash	1603868529ef02be	
+Planar Bridge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Legendary Artifact
+Planar Bridge	1	family:simple-activation(search-library;{8}%2C {T}: Search your library for a permanent card%2C put it onto the battlefield%2C then shuffle.)	{8}, {T}: Search your library for a permanent card, put it onto the battlefield, then shuffle.

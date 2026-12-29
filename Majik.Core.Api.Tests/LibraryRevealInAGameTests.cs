@@ -52,6 +52,7 @@ public sealed class LibraryRevealInAGameTests
             "Shivan Dragon", "Dragon Whelp"], ["Shivan Dragon"], ZoneType.Hand),
         ["Krosan Tusker"] = Search(How.Cycles, "Forest"),
         ["Pilgrim's Eye"] = Search(How.Enters, "Forest"),
+        ["Radioactive Spider"] = Search(How.Activates, "Masked Meower"),
         ["Ranger of Eos"] = Search(How.Enters, "Elvish Mystic", "Llanowar Elves"),
         ["Ranger-Captain of Eos"] = Search(How.Enters, "Elvish Mystic"),
         ["Recruiter of the Guard"] = Search(How.Enters, "Elvish Mystic"),

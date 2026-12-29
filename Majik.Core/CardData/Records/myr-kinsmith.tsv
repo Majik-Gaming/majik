@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Kinsmith	hash	8ec3936135e0f4f4	
+Myr Kinsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Myr 3/1
+Myr Kinsmith	1	family:triggered(watched-event;When ~ enters^ you may search your library for a Myr card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for a Myr card, reveal it, put it into your hand, then shuffle.

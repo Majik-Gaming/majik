@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sphinx Summoner	hash	0aa8e4c181d55289	
+Sphinx Summoner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Artifact Creature — Sphinx 3/3
+Sphinx Summoner	1	family:combat-keyword(flying)	Flying
+Sphinx Summoner	2	family:triggered(watched-event;When ~ enters^ you may search your library for an artifact creature card^ reveal it^ put it into your hand^ then shuffle.)	When this creature enters, you may search your library for an artifact creature card, reveal it, put it into your hand, then shuffle.

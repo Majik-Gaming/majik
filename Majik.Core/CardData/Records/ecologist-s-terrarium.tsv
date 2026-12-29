@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ecologist's Terrarium	hash	1ac09ba161f21cb4	
+Ecologist's Terrarium	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Ecologist's Terrarium	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this artifact enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Ecologist's Terrarium	2	family:put-counters-activation({2}%2C {T}%2C Sacrifice this artifact;1;target creature;Activate only as a sorcery.)	{2}, {T}, Sacrifice this artifact: Put a +1/+1 counter on target creature. Activate only as a sorcery.

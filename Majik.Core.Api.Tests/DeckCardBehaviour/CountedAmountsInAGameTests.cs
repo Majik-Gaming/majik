@@ -77,6 +77,7 @@ public sealed class CountedAmountsInAGameTests
         ["Queen Allenal of Ruadach"] = (8, 8), // seven creatures and itself
         ["Scion of the Wild"] = (8, 8),          // seven creatures and itself
         ["Slag Fiend"] = (0, 0),                 // no artifact card in a graveyard
+        ["Spirit of the Aldergard"] = (1, 4),     // the other snow permanent is Snow-Covered Swamp
         ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp
         ["Squirrel Mob"] = (2, 2),             // no other Squirrel
         ["Swarm of Rats"] = (2, 1),              // Typhoid Rats and itself
@@ -129,6 +130,7 @@ public sealed class CountedAmountsInAGameTests
         ["Sturmgeist"] = (3, 3),                     // three cards in hand
         ["Sylvan Yeti"] = (3, 4),                   // three cards in hand
         ["Terravore"] = (1, 1),                     // one land card in a graveyard
+        ["Ulvenwald Hydra"] = (3, 3),              // Alice's three lands
         ["Wayfaring Giant"] = (4, 6),
         // Cards whose lines the families also read, built by their own factories.
         ["Adelbert Steiner"] = (2, 1),              // no Equipment

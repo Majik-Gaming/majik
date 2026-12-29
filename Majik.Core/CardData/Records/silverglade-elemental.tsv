@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silverglade Elemental	hash	7b824f33b487d9ad	
+Silverglade Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elemental 4/4
+Silverglade Elemental	1	family:triggered(watched-event;When ~ enters^ you may search your library for a Forest card^ put that card onto the battlefield^ then shuffle.)	When this creature enters, you may search your library for a Forest card, put that card onto the battlefield, then shuffle.
