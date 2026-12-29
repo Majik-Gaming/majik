@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Events;
@@ -230,32 +231,32 @@ public class JsonCantripEffectsTests
         HandNames().Should().NotContain("Mill");
     }
 
-    // ── Converted factory BuildDefinition() resolves through the real cast flow ─
+    // The named spell's program resolves through the real cast flow.
+
+    private SpellDefinition NamedSpell(Card card) =>
+        SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, _game.Services)!(card, _alice, _stack)!;
 
     [Fact]
-    public async Task OptFactory_BuildDefinition_ScriesThenDraws()
+    public async Task Opt_ScriesThenDraws()
     {
         // Opt = scry 1, then draw 1. Library top→bottom: Drawn, Filler. Default
         // scry (no queued decision) bottoms Drawn → new top Filler → draw pulls
         // Filler. Either way the spell resolves cleanly via the declarative def.
         SeedLibrary("Drawn", "Filler");
-        var def = Majik.Core.CardData.Factories.OptFactory.BuildDefinition();
-        def.TargetRequests.Should().BeEmpty();
-
         var card = InHandByName("Opt");
+        var def = NamedSpell(card);
+        def.TargetRequests.Should().BeEmpty();
         await CastAndResolve(card, def, new ScriptedAgent());
 
         _alice.Zones.Hand.GetCards().Should().HaveCount(1, "Opt draws exactly one card");
     }
 
     [Fact]
-    public async Task ConsiderFactory_BuildDefinition_SurveilsThenDraws()
+    public async Task Consider_SurveilsThenDraws()
     {
         SeedLibrary("Mill", "Drawn", "Filler");
-        var def = Majik.Core.CardData.Factories.ConsiderFactory.BuildDefinition();
-
         var card = InHandByName("Consider");
-        await CastAndResolve(card, def, new ScriptedAgent());
+        await CastAndResolve(card, NamedSpell(card), new ScriptedAgent());
 
         // Default surveil (no queued decision) sends the peeked Mill to the
         // graveyard, then the draw pulls Drawn.

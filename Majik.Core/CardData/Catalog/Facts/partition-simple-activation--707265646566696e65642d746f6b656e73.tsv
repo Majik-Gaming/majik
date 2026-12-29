@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	predefined-tokens	Baseline	passed	SimpleActivationProofTests.PredefinedTokens_Baseline	-
+simple-activation	predefined-tokens	ControlChange	passed	SimpleActivationProofTests.PredefinedTokens_ControlChange	-
+simple-activation	predefined-tokens	LastKnownInformation	passed	SimpleActivationProofTests.PredefinedTokens_SourceLeaves	-
+simple-activation	predefined-tokens	ThreeSeats	passed	SimpleActivationProofTests.PredefinedTokens_Multiplayer	-
+simple-activation	predefined-tokens	Replacement	passed	SharedInstructionInAGameTests.AnInvestigationDoubledIntoTwoCluesStillHappensOnce	-
+simple-activation	predefined-tokens	Copy	passed	SimpleActivationProofTests.PredefinedTokens_Copy	-

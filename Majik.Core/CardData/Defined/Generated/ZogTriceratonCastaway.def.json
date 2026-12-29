@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ZogTriceratonCastaway", "name": "Zog, Triceraton Castaway",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Dinosaur", "Soldier"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Zog"},
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBlock"]
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Mountain"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "HeritageDruid", "name": "Heritage Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}{G}{G}"], "tap": false,
+      "materialCost": {"$type": "TapPermanents", "noun": "Elves", "count": 3}
+    }]
+  }]}
+}

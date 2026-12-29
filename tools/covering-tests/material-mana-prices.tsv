@@ -1,0 +1,4 @@
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.MaterialManaPaymentInAGameTests	-	Material mana costs use each projected activation prefix
+Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.MaterialManaPaymentInAGameTests	-	Named plans and live choices use current eligibility
+Majik.Core/Costs/ManaPaymentMaterialScope.cs	Majik.Core.Tests	class	Costs.ManaPaymentMaterialScopeTests	-	The permanents a sacrifice can change, against the search over every order
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentMaterialScopeTests	-	Many lands beside a sacrifice source need few states

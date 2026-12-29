@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "IzzetCharm", "name": "Izzet Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Counter target noncreature spell unless its controller pays {2}.",
+          "targets": [{
+            "description": "target noncreature spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+              "type": "Creature"
+            }}}
+          }],
+          "effect": {"$type": "MayPay",
+            "price": {"$type": "Mana", "cost": "{2}"},
+            "otherwise": {"$type": "CounterSpell", "slot": 0},
+            "who": {"$type": "StackTargetController", "slot": 0},
+            "form": "Unless"
+          }
+        },
+        {
+          "text": "Izzet Charm deals 2 damage to target creature.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Draw two cards, then discard two cards.", "targets": [],
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "Draw", "count": 2},
+            {"$type": "Discard", "count": 2}
+          ]}
+        }
+      ]
+    }}
+  }]}
+}

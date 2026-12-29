@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///   NO-OP. The engine has prevention <i>shields</i> but no
 ///   prevention-<i>suppression</i> surface to disable them, so there is
 ///   nothing to wire — same documented posture as
-///   <see cref="QuestingBeastFactory"/> / <see cref="SkullcrackFactory"/>.
+///   <see cref="QuestingBeastFactory"/> and Skullcrack.
 ///   This only matters opposite an active prevention effect (rare in Modern).
 ///
 /// ## Wiring overloads

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expose Evil	hash	2068e79636a8f7df	
+Expose Evil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Expose Evil	1	family:spell-instruction(tap;tap up to two target creatures)	Tap up to two target creatures.
+Expose Evil	2	family:investigate(you;1)	Investigate.

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ForiysianBrigade", "name": "Foriysian Brigade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPermission", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

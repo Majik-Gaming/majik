@@ -1,4 +1,4 @@
 card	line	proved by	text
 Esper Charm	hash	09a0775931ac6eff	
-Esper Charm	0	-	{W}{U}{B} Instant
-Esper Charm	1	-	Choose one — • Destroy target enchantment. • Draw two cards. • Target player discards two cards.
+Esper Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B} Instant
+Esper Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target enchantment|draw-cards~Draw two cards|spell-instruction~Target player discards two cards)	Choose one — • Destroy target enchantment. • Draw two cards. • Target player discards two cards.

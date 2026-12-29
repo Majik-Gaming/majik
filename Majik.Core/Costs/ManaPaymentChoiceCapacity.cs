@@ -58,6 +58,9 @@ public sealed partial class ManaPaymentResolver
                         || choice.Cost is ITapChoiceCost { Requirement.HasVariableCount: true }
                         || choice.GroupSelection?.HasGroupConditions == true)
                         return null;
+                    // CR 613. An object that can become a legal choice during the payment counts from the start.
+                    if (reads?.Material is { Changing.Count: > 0 } material)
+                        choice = choice with { Eligible = [.. choice.Eligible.Union(material.Changing)] };
                     sources.Add(Of(group.Source, options, false, choice));
                 }
             }

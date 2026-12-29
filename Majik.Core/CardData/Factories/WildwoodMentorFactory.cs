@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///    controller ("a token you control" — CR 109.4 / CR 603.6d reads the
 ///    post-ETB controller). On resolution a single
 ///    <see cref="CounterType.PlusOnePlusOne"/> counter is put on Wildwood Mentor
-///    itself ("this creature"). Mirrors <see cref="AnointerPriestFactory"/>'s
+///    itself ("this creature"). Mirrors <c>Anointer Priest</c>'s
 ///    creature-token-ETB shape, swapping lifegain for a self-counter (the
 ///    counter-add shape of <see cref="StensiaMasqueradeFactory"/>).
 ///

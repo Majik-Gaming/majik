@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PlagueMyr", "name": "Plague Myr",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Myr"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}, {"$type": "TapManaDef", "outputs": ["{C}"]}]
+  }]}
+}

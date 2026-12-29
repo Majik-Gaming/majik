@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BloomHulk", "name": "Bloom Hulk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Plant", "Elemental"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Proliferate"}
+    }]
+  }]}
+}

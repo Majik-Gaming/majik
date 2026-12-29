@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TimelessDragon", "name": "Timeless Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Plains"}]
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Eternalize"}, "parameter": "{2}{W}{W}"}
+    ]
+  }]}
+}

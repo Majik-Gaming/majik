@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -33,6 +34,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     private const string Circle = "Circle of Protection: Red";
     private const string Land = "Forest";
     private const string Courser = "Centaur Courser";
+    private const string DestroyTappedAndScry = "destroy target tapped creature. If this spell was kicked, scry 2";
 
     private static readonly string[] Foes = [Bears, Giant, Ring, Circle, Land];
     private static readonly string[] Nonland = [Bears, Giant, Ring, Circle, Courser];
@@ -46,6 +48,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         /// <summary>The +N/+N the chosen creature gets until end of turn; a spell that gives one targets its controller's own.</summary>
         public int Boost { get; init; }
         public int OpponentsDiscard { get; init; }
+        public int Scry { get; init; }
     }
 
     internal sealed record Both(Way Plain, Way Kicked);
@@ -57,6 +60,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             new(Nonland, Giant, Leaves: true, ToHand: true), new(Nonland, Giant, Leaves: true, ToHand: true, Drawn: 1)),
         ["destroy target artifact or enchantment. If this spell was kicked, draw two cards"] = new(
             new(Permanents, Ring, Leaves: true), new(Permanents, Ring, Leaves: true, Drawn: 2)),
+        [DestroyTappedAndScry] = new(
+            new([Giant], Giant, Leaves: true), new([Giant], Giant, Leaves: true) { Scry = 2 }),
         ["draw two cards. If this spell was kicked, each opponent discards a card"] = new(
             new(null, null, Drawn: 2), new(null, null, Drawn: 2) { OpponentsDiscard = 1 }),
         ["draw two cards. If this spell was kicked, draw three cards instead"] = new(
@@ -233,8 +238,10 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         var way = kicked ? both.Kicked : both.Plain;
         var discardTest = both.Kicked.OpponentsDiscard > 0;
         if (discardTest) DiscardInstructionGame.FillHands(at);
-        var discarded = discardTest ? at.Record<Majik.Core.Events.DiscardedEvent>() : null;
+        var discarded = discardTest ? at.Record<DiscardedEvent>() : null;
         var board = new Board(at, foe, casters);
+        if (words == DestroyTappedAndScry) ((Permanent)board[Giant]).Tap();
+        var scries = both.Kicked.Scry > 0 ? at.Record<KeywordActionEvent>() : null;
         var spell = PlaceSpell();
         if (countered) kicked = true;
         var first = countered ? both.Kicked : way;
@@ -282,6 +289,12 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         var seen = board.Observe(casters, discarded is null ? null
             : seat => discarded.Count(item => item.Player == seat));
         var expected = Board.Expect(casters, ways, gone, way.ToHand && casters.Contains(foe) ? foe : null);
+        if (scries is not null)
+        {
+            seen += "; scry " + string.Join(",", casters.Select(seat => scries
+                .Where(action => action.Action == KeywordActionFamilies.Scry && action.Player == seat).Sum(action => action.Amount)));
+            expected += "; scry " + string.Join(",", ways.Select(effect => effect?.Scry ?? 0));
+        }
         if (discarded is not null)
         {
             var counts = at.Players.Select(seat => ways.Select((effect, i) =>

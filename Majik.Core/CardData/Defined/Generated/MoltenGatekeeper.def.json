@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MoltenGatekeeper", "name": "Molten Gatekeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{R}"}
+    ]
+  }]}
+}

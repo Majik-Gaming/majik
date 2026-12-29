@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SimianSimulacrum", "name": "Simian Simulacrum",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Ape"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{2}{G}{G}"}
+    ]
+  }]}
+}

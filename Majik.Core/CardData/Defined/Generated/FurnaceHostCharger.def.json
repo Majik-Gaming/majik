@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FurnaceHostCharger", "name": "Furnace Host Charger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Giant"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Mountain"}]
+      }
+    ]
+  }]}
+}

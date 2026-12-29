@@ -1,0 +1,4 @@
+card	line	proved by	text
+Surge Conductor	hash	9bd95472f4095972	
+Surge Conductor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Robot 3/2
+Surge Conductor	1	family:triggered(watched-event;Whenever another nontoken artifact you control enters^ proliferate.)	Whenever another nontoken artifact you control enters, proliferate.

@@ -44,14 +44,13 @@ public static class Proliferate
     public static IReadOnlyList<object> Candidates(IEnumerable<Player> players)
     {
         ArgumentNullException.ThrowIfNull(players);
-        var list = players.Where(p => p != null).Distinct().ToList();
+        var list = players.Where(p => p is { IsInGame: true }).Distinct().ToArray();
         var result = new List<object>();
         foreach (var player in list)
         {
-            foreach (var permanent in player.Zones.Battlefield.GetCards().OfType<Permanent>())
-            {
-                if (permanent.Counters.HasAny) result.Add(permanent);
-            }
+            foreach (var card in player.Zones.Battlefield.CardsView)
+                if (card is Permanent { IsPresentOnBattlefield: true } permanent && permanent.Counters.HasAny)
+                    result.Add(permanent);
         }
         foreach (var player in list)
         {
@@ -106,14 +105,15 @@ public static class Proliferate
             var answer = await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
                 Majik.Core.Decisions.DeclarativeChoice.Of(controller, game, request), ctx.Ct).ConfigureAwait(false);
             // The counters are put in the order the objects were offered.
-            chosen = candidates.Where(c => answer.Any(a => ReferenceEquals(a, c))).ToList();
+            var selected = answer.ToHashSet(ReferenceEqualityComparer.Instance);
+            chosen = candidates.Where(selected.Contains).ToList();
         }
         else
         {
             chosen = ProliferatePolicy.Choose(controller, candidates);
         }
 
-        Apply(chosen, ResolvingGame.Replacements(ctx, replacements) ?? controller.Replacements, bus);
+        Apply(chosen, ResolvingGame.Replacements(ctx, replacements) ?? controller.Replacements, bus, controller);
         bus?.Publish(new KeywordActionEvent(Majik.Core.Keywords.KeywordActionFamilies.Proliferate, controller, 1,
             chosen.OfType<ICard>().ToList()));
         return chosen;
@@ -124,27 +124,35 @@ public static class Proliferate
     /// each kind it already has. Kinds are read before any counter is added, so
     /// a replacement that adds a different kind does not add to the list.
     /// </summary>
-    public static void Apply(IEnumerable<object> chosen, ReplacementBus? replacements, IEventBus? eventBus = null)
+    public static void Apply(IEnumerable<object> chosen, ReplacementBus? replacements, IEventBus? eventBus = null) =>
+        Apply(chosen, replacements, eventBus, putBy: null);
+
+    private static void Apply(IEnumerable<object> chosen, ReplacementBus? replacements, IEventBus? eventBus, Player? putBy)
     {
         ArgumentNullException.ThrowIfNull(chosen);
         using var members = chosen.GetEnumerator();
         if (!members.MoveNext()) return;
-        using var change = Fx.ChangeTogether(members.Current);
+        var placements = new List<(object Target, CounterType Kind)>();
         do
         {
-            switch (members.Current)
+            var counters = members.Current switch
             {
-                case Permanent permanent:
-                    var kinds = permanent.Counters.All.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
-                    foreach (var kind in kinds)
-                        CountersService.Add(permanent, kind, 1, replacements, eventBus);
-                    break;
-                case Player player:
-                    foreach (var kind in player.AllCounters.Keys.ToList())
-                        player.AddCounters(kind, 1);
-                    break;
-            }
+                Permanent permanent => permanent.Counters.All,
+                Player player => player.AllCounters,
+                _ => null,
+            };
+            if (counters is not null)
+                foreach (var (kind, count) in counters)
+                    if (count > 0) placements.Add((members.Current, kind));
         } while (members.MoveNext());
+
+        if (placements.Count == 0) return;
+        using var change = Fx.ChangeTogether(placements[0].Target);
+        foreach (var (target, kind) in placements)
+            if (target is Permanent permanent)
+                CountersService.Add(permanent, kind, 1, replacements, eventBus, putBy: putBy);
+            else if (target is Player player)
+                player.AddCounters(kind, 1, putBy);
     }
 }
 

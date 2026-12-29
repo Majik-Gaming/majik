@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PaleRecluse", "name": "Pale Recluse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{W}", "types": ["Creature"], "subtypes": ["Spider"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Forest"}]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Plains"}]
+      }
+    ]
+  }]}
+}

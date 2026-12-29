@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SylvanTutor", "name": "Sylvan Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Creature"},
+      "to": "TopAfterShuffle"
+    }}
+  }]}
+}

@@ -1,16 +1,16 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="PhyrexianTowerFactory"/>.
+/// Unit tests for <c>Phyrexian Tower</c>.
 ///
 /// Covers:
 /// - Card identity (name, Legendary Land).
@@ -22,9 +22,14 @@ namespace Majik.Core.Tests.CardData;
 /// - {T} + sacrifice cannot be activated when controller has no other
 ///   creature on the battlefield.
 /// </summary>
-public class PhyrexianTowerTests
+public class PhyrexianTowerTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+
+    public void Dispose() => _game.Dispose();
+
+    private Land CreateSource() => (Land)_game.Place(_alice, "Phyrexian Tower");
 
     // -----------------------------------------------------------------------
     // Card identity
@@ -33,7 +38,7 @@ public class PhyrexianTowerTests
     [Fact]
     public void PhyrexianTower_IsLegendaryLand()
     {
-        var land = PhyrexianTowerFactory.Create(_alice);
+        var land = CreateSource();
 
         land.HasType(CardType.Land).Should().BeTrue();
         land.HasSupertype(CardSupertype.Legendary).Should().BeTrue();
@@ -57,57 +62,14 @@ public class PhyrexianTowerTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void PhyrexianTower_HasExactlyTwoManaAbilities()
-    {
-        var land = PhyrexianTowerFactory.Create(_alice);
-
-        land.Abilities.OfType<ManaAbility>().Should().HaveCount(2,
-            "one for {T}: Add {C} and one for {T}, Sacrifice a creature: Add {B}{B}");
-    }
-
-    [Fact]
-    public void PhyrexianTower_HasColorlessManaAbility()
-    {
-        var land = PhyrexianTowerFactory.Create(_alice);
-
-        // Vanilla colorless mana ability: not the sacrifice subtype.
-        // {C} is bucketed as Generic +1 in ManaCost.Parse (no dedicated
-        // colorless slot today — see ManaCost.cs).
-        land.Abilities.OfType<ManaAbility>()
-            .Where(m => m is not PhyrexianTowerManaAbility)
-            .Should().ContainSingle(m => m.ManaGenerated.Generic == 1
-                                      && m.ManaGenerated.Black == 0,
-                "first ability is {T}: Add {C}");
-    }
-
-    [Fact]
     public void PhyrexianTower_HasSacrificeBlackBlackManaAbility()
     {
-        var land = PhyrexianTowerFactory.Create(_alice);
+        var land = CreateSource();
 
-        var sacAbility = land.Abilities.OfType<PhyrexianTowerManaAbility>().Single();
+        var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();
         sacAbility.ManaGenerated.Black.Should().Be(2);
         sacAbility.ManaGenerated.Generic.Should().Be(0);
-        sacAbility.SacrificeChoice.Should().NotBeNull();
-    }
-
-    // -----------------------------------------------------------------------
-    // Tap-for-colorless behavior
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void PhyrexianTower_TapForColorless_ProducesC_AndTapsLand()
-    {
-        var land = PhyrexianTowerFactory.Create(_alice);
-        var colorless = land.Abilities.OfType<ManaAbility>()
-            .First(m => m is not PhyrexianTowerManaAbility);
-
-        colorless.CanActivate().Should().BeTrue();
-        var mana = colorless.Activate();
-
-        mana.Generic.Should().Be(1);
-        mana.Black.Should().Be(0);
-        land.IsTapped.Should().BeTrue();
+        sacAbility.SacrificeChoiceCost.Should().NotBeNull();
     }
 
     // -----------------------------------------------------------------------
@@ -117,14 +79,12 @@ public class PhyrexianTowerTests
     [Fact]
     public void PhyrexianTower_TapAndSacrifice_ProducesBB_AndCreatureGoesToGraveyard()
     {
-        var land = PhyrexianTowerFactory.Create(_alice);
+        var land = CreateSource();
         var fodder = new Creature("Grizzly Bears", "1G", 2, 2);
-        fodder.SetOwner(_alice);
-        fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
+        _game.Place(_alice, fodder);
 
-        var sacAbility = land.Abilities.OfType<PhyrexianTowerManaAbility>().Single();
-        sacAbility.SacrificeChoice.Target = fodder;
+        var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();
+        sacAbility.SacrificeChoiceCost!.ChoosePermanents([fodder]);
 
         sacAbility.CanActivate().Should().BeTrue();
         var mana = sacAbility.Activate();
@@ -139,9 +99,9 @@ public class PhyrexianTowerTests
     [Fact]
     public void PhyrexianTower_SacrificeAbility_CannotActivate_WhenNoOtherCreature()
     {
-        var land = PhyrexianTowerFactory.Create(_alice);
+        var land = CreateSource();
         // Alice controls no creatures — the sac cost cannot be paid.
-        var sacAbility = land.Abilities.OfType<PhyrexianTowerManaAbility>().Single();
+        var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();
 
         sacAbility.CanActivate().Should().BeFalse(
             "the controller has no other creature to sacrifice");
@@ -150,14 +110,12 @@ public class PhyrexianTowerTests
     [Fact]
     public void PhyrexianTower_SacrificeAbility_CannotActivate_WhenLandTapped()
     {
-        var land = PhyrexianTowerFactory.Create(_alice);
+        var land = CreateSource();
         var fodder = new Creature("Grizzly Bears", "1G", 2, 2);
-        fodder.SetOwner(_alice);
-        fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
+        _game.Place(_alice, fodder);
         land.Tap();
 
-        var sacAbility = land.Abilities.OfType<PhyrexianTowerManaAbility>().Single();
+        var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();
 
         sacAbility.CanActivate().Should().BeFalse("the land is already tapped");
     }

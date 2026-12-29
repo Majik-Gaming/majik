@@ -113,15 +113,11 @@ public class NamedCardFactoryRegistryTests
     }
 
     [Fact]
-    public void Create_BasicLand_StillResolvedInline()
+    public void Create_BasicLand_UsesItsPackedDefinition()
     {
-        // Basic lands intentionally stay on the inline fallback path —
-        // the inline branch attaches a per-instance mana ability that
-        // the source-gen route never sees. Regression test: confirm
-        // the inline branch still fires.
-        var forest = NamedCardFactory.Create("Forest", _alice);
+        var forest = NamedCardFactory.Create("Forest", _alice).Should().BeAssignableTo<Land>().Which;
 
-        forest.Should().BeAssignableTo<Land>();
+        forest.Definition.Should().NotBeNull();
         forest.HasSupertype(CardSupertype.Basic).Should().BeTrue();
         forest.HasSubtype(CardSubtype.Forest).Should().BeTrue();
     }

@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -42,8 +43,11 @@ public static class Embalm
     /// eternalize ability (<paramref name="eternalize"/>), for
     /// <paramref name="costs"/> and exiling the card from the graveyard.
     /// <paramref name="label"/> is the keyword as printed.</summary>
-    public static ActivatedAbility Build(
-        Permanent card, Player owner, IReadOnlyList<ICost> costs, string label, bool eternalize = false)
+    public static ActivatedAbility Build(Permanent card, Player owner, IReadOnlyList<ICost> costs, string label, bool eternalize = false)
+        => Build(card, owner, costs, label, eternalize, definition: null);
+
+    internal static ActivatedAbility Build(
+        Permanent card, Player owner, IReadOnlyList<ICost> costs, string label, bool eternalize, ZoneKeywordDef? definition)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(owner);
@@ -64,6 +68,7 @@ public static class Embalm
             Label = label,
             KeywordName = eternalize ? EternalizeKeyword : Keyword,
             ActivatedFrom = ZoneType.Graveyard,
+            Definition = definition,
         };
     }
 

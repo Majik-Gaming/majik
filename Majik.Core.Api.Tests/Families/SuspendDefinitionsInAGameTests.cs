@@ -267,7 +267,7 @@ public sealed class SuspendDefinitionsInAGameTests
             _ => LiveTable.Create(alice, bob, new Seat(Wastes: 32), new Seat(Wastes: 32)),
         };
         using var facade = table.Facade;
-        if (seats == 4) Table.Count();
+        seats = facade.Seats.Count;
         var card = (Card)table.In(table.Alice, ZoneType.Hand, name);
         PrintTriggers(card);
         card.PrintedSuspend!.TimeCounters.Should().Be(expected.TimeCounters);

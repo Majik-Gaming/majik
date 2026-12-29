@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>First strike (CR 702.7)</b> via a
 ///   <see cref="KeywordAbility"/> with keyword string "First strike" — the
 ///   exact token <see cref="Majik.Core.Combat.CombatAbilities.HasFirstStrike"/>
-///   reads (same marker as <see cref="PhyrexianCrusaderFactory"/> /
+///   reads (same marker as <c>Phyrexian Crusader</c> /
 ///   <see cref="BorosReckonerFactory"/>).
 /// - <b>ETB triggered ability with an intervening-if (CR 603.4 / CR 603.6a)</b>
 ///   over <see cref="Triggers.OnEnterBattlefieldSelf"/>. The "an opponent

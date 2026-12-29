@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Mana Ability
 ///
 /// Five parallel <see cref="ManaAbility"/> slots — one per WUBRG colour —
-/// mirror the shape of <see cref="SpringleafDrumFactory"/>. The
+/// mirror the shape of <c>Springleaf Drum</c>. The
 /// controller picks the colour by activating the matching slot; no
 /// separate colour-choice prompt is needed. The cost is bare {T}
 /// (CR 605.1 — no additional mana component, so the CabalCoffers-style
@@ -71,7 +71,7 @@ namespace Majik.Core.CardData.Factories;
 ///   from the generic "add mana" bot policy (<see cref="ManaAbility"/>
 ///   activation). Colour selection is determined by which slot the bot
 ///   picks; the existing WUBRG-slot pattern in
-///   <see cref="SpringleafDrumFactory"/> is the precedent.
+///   <c>Springleaf Drum</c> is the precedent.
 /// </summary>
 [CardName("Sanctum Weaver")]
 public static class SanctumWeaverFactory
@@ -177,7 +177,7 @@ public static class SanctumWeaverFactory
 /// Sanctum Weaver's per-colour mana ability. Subclasses
 /// <see cref="ManaAbility"/> so the colour pip and the source creature are
 /// reachable from outside (agents / tests) — same shape as
-/// <see cref="SpringleafDrumManaAbility"/>.
+/// <c>Springleaf Drum</c>.
 /// </summary>
 public sealed class SanctumWeaverManaAbility : ManaAbility
 {

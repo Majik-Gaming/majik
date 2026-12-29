@@ -43,7 +43,7 @@ internal sealed partial record InstructionGame(string Words)
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
         || !words.StartsWith("you ", StringComparison.OrdinalIgnoreCase) && GainWords().IsMatch(words)
         || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
-        || QualifiedLibrarySearchObserver.Reads(words)
+        || PredefinedTokenWords.Read(words) is not null || QualifiedLibrarySearchObserver.Reads(words)
         || words.Contains(" damage", StringComparison.Ordinal) && CountDamageWords.Read(words) is not null ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
@@ -108,6 +108,7 @@ internal sealed partial record InstructionGame(string Words)
             };
         }
         if (Keyword is { } action) return action.Watch(game, you, source, chosen);
+        if (PredefinedTokenWords.Read(Words) is { } tokens) return tokens.Watch(game, you);
         if (chosen is ActivationTurnChangeBoard turnChange) return turnChange.Watch();
         if (UntapsSource && source is not null) return WatchUntap(game, source);
         if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);

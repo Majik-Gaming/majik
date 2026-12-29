@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ScrapworkCohort", "name": "Scrapwork Cohort",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Soldier"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Soldier"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{2}{W}"}
+    ]
+  }]}
+}

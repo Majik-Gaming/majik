@@ -19,6 +19,7 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
 
     internal static string BattlefieldCard(string noun)
     {
+        if (noun.Contains("Food", StringComparison.Ordinal)) return "Gingerbrute";
         if (noun.Contains("Goblin", StringComparison.Ordinal)) return "Goblin Piker";
         if (noun.Contains("blue", StringComparison.Ordinal)) return "Merfolk of the Pearl Trident";
         if (noun.Contains("white", StringComparison.Ordinal)) return "Savannah Lions";

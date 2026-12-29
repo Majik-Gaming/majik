@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MysticalTutor", "name": "Mystical Tutor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Instant"},
+        {"$type": "HasCardType", "type": "Sorcery"}
+      ]},
+      "to": "TopAfterShuffle"
+    }}
+  }]}
+}

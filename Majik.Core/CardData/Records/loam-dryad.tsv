@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loam Dryad	hash	259a688e6e8b4d7e	
+Loam Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Dryad Horror 1/2
+Loam Dryad	1	family:material-for-mana({T}%2C Tap an untapped creature you control: Add one mana of any color.)	{T}, Tap an untapped creature you control: Add one mana of any color.

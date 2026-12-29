@@ -1,6 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Abilities;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -14,6 +14,36 @@ namespace Majik.Core.Players.Agents;
 /// Apply the same forecast at cast, activation, target and resolution decisions.</summary>
 internal static class LifeGainRiderPolicy
 {
+    internal static bool JudgesProhibition(IActivatedAbility ability) =>
+        ability is ActivatedAbility
+        {
+            Definition: ActivatedAbilityDef
+            {
+                Effect: EffectDef.TurnProhibition { Action: ProhibitedAction.GainLife, Scope: ProhibitionScope.Opponents },
+            },
+        };
+
+    // CR 117.4, 119.7. An activation resolves before the pending gain; only a public, mandatory
+    // fixed gain by opponents is worth stopping, whoever controls it. Respect existing prohibitions and replacements.
+    internal static int? GainPreventedBy(IActivatedAbility ability, GameContext game)
+    {
+        if (!JudgesProhibition(ability)) return null;
+
+        return game.Stack.Top switch
+        {
+            TriggeredAbility { Definition: { Optional: false, If: null, Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed } gain }, Source: ICard source } trigger =>
+                Prevented(gain, new LibraryTakeProbe(trigger.Controller, source, X: 0, game,
+                    [.. trigger.ChosenTargets.SelectMany(slot => slot).OfType<Player>()]) { TriggeringPlayer = trigger.TriggeringPlayer }),
+            Majik.Core.Spells.Spell { Program.Origin.Face.Spell.Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed } gain } spell =>
+                Prevented(gain, new LibraryTakeProbe(spell.Controller, spell.Card, X: 0, game, [.. spell.ChosenTargets.OfType<Player>()])),
+            _ => 0,
+        };
+
+        int Prevented(EffectDef.GainLife gain, LibraryTakeProbe probe) => game.AllPlayers
+            .Where(player => ContextOpponents.AreOpposed(game.Self, player))
+            .Sum(player => Math.Max(0, gain.LifeChange(probe, player)));
+    }
+
     internal static OptionalTriggerPrompt? Offer(EffectDef.GainLife gain, EffectContext context, OptionalTriggerPrompt prompt)
     {
         var amount = Math.Max(0, gain.Amount.Evaluate(context));

@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -58,7 +57,7 @@ public class HopeOfGhirapurFactoryTests : IDisposable
     [Fact]
     public void HopeOfGhirapur_Identity()
     {
-        var h = HopeOfGhirapurFactory.Create(_alice);
+        var h = (Creature)NamedCardFactory.Create("Hope of Ghirapur", _alice);
 
         h.Name.Should().Be("Hope of Ghirapur");
         h.ManaCost.Should().Be("{1}");
@@ -86,7 +85,7 @@ public class HopeOfGhirapurFactoryTests : IDisposable
     [Fact]
     public void HopeOfGhirapur_HasFlying()
     {
-        var h = HopeOfGhirapurFactory.Create(_alice);
+        var h = (Creature)NamedCardFactory.Create("Hope of Ghirapur", _alice);
         CombatAbilities.HasFlying(h).Should().BeTrue("printed Flying keyword");
     }
 
@@ -97,7 +96,7 @@ public class HopeOfGhirapurFactoryTests : IDisposable
     [Fact]
     public void HopeOfGhirapur_SacAbility_HasSacrificeCost_AndNoManaCost()
     {
-        var h = HopeOfGhirapurFactory.Create(_alice);
+        var h = (Creature)NamedCardFactory.Create("Hope of Ghirapur", _alice);
         var ability = h.Abilities.OfType<ActivatedAbility>().Single();
 
         ability.Costs.OfType<AdditionalCost>().Should().ContainSingle(

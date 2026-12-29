@@ -39,6 +39,7 @@ internal sealed class Table
     private static readonly AsyncLocal<StrongBox<int>?> Opened = new();
 
     private static readonly AsyncLocal<int> Floor = new();
+    internal static int RequestedSeats => Floor.Value;
 
     internal static int MinimumSeats => Math.Max(2, Floor.Value);
 

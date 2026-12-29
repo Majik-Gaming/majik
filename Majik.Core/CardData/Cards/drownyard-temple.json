@@ -1,7 +1,0 @@
-{
-  "name": "Drownyard Temple",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "C" }
-  ]
-}

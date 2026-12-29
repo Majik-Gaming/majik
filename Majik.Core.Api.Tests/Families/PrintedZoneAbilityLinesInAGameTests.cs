@@ -4,10 +4,12 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -61,13 +63,23 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
     /// <summary>One printed line of a card the proof plays.</summary>
     public sealed record Line(string Card, int Number, string Text, Reading Ability);
 
-    /// <summary>The cards this proof plays: not a card with faces, not an Aura (it waits for its own proof, #4895).</summary>
-    public static bool Selects(CardEntity row) => row.Faces.Count == 0 && !row.TypeLine.Contains("Aura", StringComparison.Ordinal);
+    /// <summary>Graveyard abilities on an Aura can use the same game since the card starts in the graveyard (CR 113.6b).</summary>
+    public static bool Selects(CardEntity row) => row.Faces.Count == 0
+        && (!row.TypeLine.Contains("Aura", StringComparison.Ordinal)
+            || PrintedLines.Of(row).Any(line => GeneratedGraveyardReturn(row, line)));
+
+    private static bool GeneratedGraveyardReturn(CardEntity row, PrintedLine line) =>
+        GeneratedCardInventory.Contains(row.Name) && Family.Read(row, line) is { } reading
+        && Family.Define(reading) is [ActivatedAbilityDef
+        {
+            ActivatedFrom: ZoneType.Graveyard, Effect: EffectDef.ReturnFromGraveyard { Who: Affected.GraveyardSource },
+        }];
 
     /// <summary>A line of a card is played when every line of the card is covered: this family's, a combat keyword, "enters
     /// tapped", or one a test of the card proves.</summary>
     public static bool Plays(CardEntity row, PrintedLine line)
     {
+        if (GeneratedGraveyardReturn(row, line)) return true;
         var combat = FamilyRegistry.LineFamily("combat-keyword");
         var tapped = FamilyRegistry.LineFamily("enters-tapped");
         foreach (var other in PrintedLines.Of(row).Where(l => l.Number > 0))
@@ -198,7 +210,15 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             revealed.Should().ContainSingle(because).Which.Card.Should().BeSameAs(subject);
 
         var handBefore = alice.Zones.Hand.GetCards().ToList();
-        await game.ResolveAsync();
+        var returnsSource = reading.Zone == ZoneType.Graveyard && reading.PaysWithItself == ZoneType.Graveyard
+            && reading.Effect.StartsWith("Return this card from your graveyard", StringComparison.Ordinal);
+        if (returnsSource)
+        {
+            // CR 603.3: when the card enters, its other abilities wait until the return has resolved.
+            using var scope = game.Game.EnterScope();
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(alice));
+        }
+        else await game.ResolveAsync();
         game.Services.Stack.Count.Should().Be(0, because);
         // CR 602.5b — once each turn, whatever mana is there; again next turn.
         if (reading.Riders.Contains("once each turn"))
@@ -391,6 +411,8 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             var battlefield = ZoneType.Battlefield;
             var graveyard = ZoneType.Graveyard;
             var handZone = ZoneType.Hand;
+            if (TapPermanentsCostFamily.Read(new Phrase(part), resolving: false) is { } tap)
+                return Holds("Woodland Changeling", tap.Count, battlefield, battlefield);
             return part switch
             {
                 "Pay 3 life" => Of(static _ => { }),
@@ -405,7 +427,6 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                 "Sacrifice two Blood tokens" => Tokens(PredefinedToken.Blood, 2),
                 "Sacrifice two artifacts" => Holds("Ornithopter", 2, battlefield, graveyard),
                 "Sacrifice two enchantments" => Holds("Glorious Anthem", 2, battlefield, graveyard),
-                "Tap three untapped Vampires you control" => Holds("Vampire Interloper", 3, battlefield, battlefield),
                 "Exile seven other cards from your graveyard" => Holds("Wastes", 7, graveyard, ZoneType.Exile),
                 "Exile two other creature cards from your graveyard" => Holds("Grizzly Bears", 2, graveyard, ZoneType.Exile),
                 "Exile three artifact cards from your graveyard" => Holds("Ornithopter", 3, graveyard, ZoneType.Exile),

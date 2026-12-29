@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bestial Bloodline	hash	773af72b9679a133	
+Bestial Bloodline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Bestial Bloodline	1	family:enchant-creature(creature)	Enchant creature
+Bestial Bloodline	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Bestial Bloodline	3	family:zone-ability(graveyard;{4}{G})	{4}{G}: Return this card from your graveyard to your hand.

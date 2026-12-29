@@ -1,0 +1,7 @@
+# More tutors can put the chosen card on top after shuffling.
+Cruel Tutor
+Enlightened Tutor
+Imperial Seal
+Loyal Tutor
+Personal Tutor
+Sylvan Tutor

@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
@@ -16,8 +17,7 @@ namespace Majik.Core.CardText;
 /// with "+", each as <c>family:unearth({1}{B})</c>, <c>family:typecycling(Swampcycling;{2})</c>,
 /// <c>family:reinforce(1;{1}{W})</c> or <c>family:eternalize({2}{W}{W};Discard a card)</c>. The parameters of a citation are the
 /// keywords' (<see cref="LineReading.Parameters"/> is the whole citation after "family:").
-/// Generation supports one typecycling keyword with a mana price. Other zone keywords and mixed lists still
-/// need definition forms for all their occurrences.
+/// Each occurrence contributes its own frame. A combined typecycling line keeps both choices (CR 702.29e).
 /// </summary>
 public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 {
@@ -143,19 +143,43 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         return costs.Count > 0;
     }
 
-    // Only a standalone typecycling occurrence has a definition form (CR 702.29e).
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
         if (reading.Family != Name || reading.Self is not null || reading.Rest is not null
             || PrintLine(reading) is not { } line
-            || PrintedKeywordLines.ReadTypecycling(line) is not { Parameter: { } mana } keyword
-            || CyclingFamily.ManaPrice(mana) is not { } price) return null;
-        var quality = CyclingQuality.ReadKeyword(keyword.Name);
-        return quality.Count == 0 ? null : Seq.Of<AbilityDef>(new CyclingDef(price, quality.ToArray()));
+            || ReadKeywords(null, line) is not { } keywords) return null;
+        var abilities = new List<AbilityDef>(keywords.Count);
+        foreach (var keyword in keywords)
+        {
+            if (keyword.Parameter is not { } parameter) return null;
+            if (KeywordOf(keyword.Name) == Typecycling)
+            {
+                if (CyclingFamily.ManaPrice(parameter) is not { } price) return null;
+                abilities.Add(new CyclingDef(price, CyclingQuality.ReadKeyword(keyword.Name).ToArray()));
+            }
+            else if (keyword.Name == Cycling)
+            {
+                if (CyclingFamily.ManaPrice(parameter) is not { } price) return null;
+                abilities.Add(new CyclingDef(price));
+            }
+            else
+            {
+                if (!ZoneKeywords.Reads(keyword)) return null;
+                abilities.Add(new ZoneKeywordDef(new AbilityDef.Keyword(keyword.Name) { Value = keyword.Arg }, parameter));
+            }
+        }
+        return new Seq<AbilityDef>(abilities);
     }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
+        if (ability is ZoneKeywordDef zone)
+        {
+            var number = zone.Marker.Value is { } value ? $" {{ Value = {DefinitionLiterals.Number(value)} }}" : "";
+            return AbilitySourceCall.Needing($"WithAbility(new ZoneKeywordDef(new AbilityDef.Keyword("
+                + $"{DefinitionLiterals.Literal(zone.Marker.Name)}){number}, {DefinitionLiterals.Literal(zone.Parameter)}))",
+                "Majik.Core.Layers");
+        }
         if (ability is not CyclingDef { Quality.Count: > 0 } cycling) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Cards.Types" };
         if (ActivationCostSource.Write(cycling.Price, cardName, namespaces) is not { } price) return null;
@@ -171,9 +195,12 @@ public sealed class ZoneKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         };
     }
 
-    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is CyclingDef { Quality.Count: > 0, Price: CostDef.Mana mana } cycling
-            ? $"{cycling.KeywordName} {mana.Cost}" : null;
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability switch
+    {
+        CyclingDef { Quality.Count: > 0, Price: CostDef.Mana mana } cycling => $"{cycling.KeywordName} {mana.Cost}",
+        ZoneKeywordDef zone => zone.AsPrinted().Printed,
+        _ => null,
+    };
 
     /// <summary>The citation of one keyword: <c>unearth({1}{B})</c>, <c>typecycling(Swampcycling;{2})</c>.</summary>
     public static string CiteKeyword(PrintedKeyword keyword)

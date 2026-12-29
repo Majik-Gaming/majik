@@ -20,7 +20,7 @@ public sealed partial class ManaPaymentResolver
     /// </summary>
     private static Dictionary<ICard, int>? GroupChoiceResources(SourceGroup[] groups, ManaPool opening,
         Player payer, ManaSpendContext? spend, OpeningReads? reads, IReadOnlySet<ICard>? departures,
-        HashSet<object?> reserved, bool groupSensitive)
+        HashSet<object?> reserved, bool groupSensitive, MaterialScope? material = null)
     {
         if (NoGrouping || groupSensitive || departures is null || payer.Game is not { } game
             || !game.Services.Triggers.ManaBonusesBoundedByProduction || game.Services.Replacements.Has<ManaAddition>()
@@ -77,6 +77,8 @@ public sealed partial class ManaPaymentResolver
         foreach (var card in producers.Keys.Concat(choices.SelectMany(choice => choice)).Distinct())
         {
             if (reserved.Contains(card) || targets?.Contains(card) == true || ReferenceEquals(spend?.AbilitySource, card)
+                || material is not null && (material.Changing.Contains(card)
+                    || material.Departures.Contains(card) && !departures.Contains(card))
                 || card is not Card known || referred.Contains(known.Ref) || !known.HasUnmarkedObject)
                 continue;
             if (card is Permanent permanent && (reflects && CurrentCharacteristics.HasType(permanent, CardType.Land)

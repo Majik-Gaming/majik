@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DimirHouseGuard", "name": "Dimir House Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Skeleton"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Fear"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Transmute"}, "parameter": "{1}{B}{B}"}
+    ]
+  }]}
+}

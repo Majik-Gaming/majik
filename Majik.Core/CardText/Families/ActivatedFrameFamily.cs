@@ -98,7 +98,7 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         if (!boast && !maxSpeed && word is not null && IsRulesWord(word) && !LabelWords.Contains(word)
             && !(timing.If is not null && ConditionWords.Contains(word))) return null;
         var costs = new List<CostDef>();
-        foreach (var part in m.Groups["cost"].Value.Split(", "))
+        foreach (var part in SplitCosts(m.Groups["cost"].Value, phrase.Card?.Name))
         {
             if (grammar.Read<CostDef>(NodeKind.Cost, phrase with { Text = part }) is not { } cost) return null;
             costs.Add(cost);
@@ -112,6 +112,28 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         if (effect is null) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
             timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed, CostsLess = reduction };
+    }
+
+    // CR 118.3, 201.5: the separators join costs. Commas inside the source's printed name stay in its cost.
+    private static IReadOnlyList<string> SplitCosts(string text, string? sourceName)
+    {
+        if (sourceName is null || !sourceName.Contains(", ", StringComparison.Ordinal)) return text.Split(", ");
+        var nameAt = text.IndexOf(sourceName, StringComparison.Ordinal);
+        if (nameAt < 0) return text.Split(", ");
+
+        var parts = new List<string>();
+        var start = 0;
+        for (var comma = text.IndexOf(", ", StringComparison.Ordinal); comma >= 0;
+            comma = text.IndexOf(", ", comma + 2, StringComparison.Ordinal))
+        {
+            while (nameAt >= 0 && comma >= nameAt + sourceName.Length)
+                nameAt = text.IndexOf(sourceName, nameAt + sourceName.Length, StringComparison.Ordinal);
+            if (nameAt >= 0 && comma >= nameAt) continue;
+            parts.Add(text[start..comma]);
+            start = comma + 2;
+        }
+        parts.Add(text[start..]);
+        return parts;
     }
 
     public string Render(ActivatedAbilityDef node, IRenderer renderer) =>

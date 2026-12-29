@@ -1,0 +1,5 @@
+card	line	proved by	text
+Savvy Profiteer	hash	a2208efb138b5455	
+Savvy Profiteer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Ferengi Rogue 2/1
+Savvy Profiteer	1	family:tap-for-mana(R)	{T}: Add {R}.
+Savvy Profiteer	2	family:simple-activation(predefined-tokens;{3}%2C {T}: Create a Treasure token.)	{3}, {T}: Create a Treasure token.

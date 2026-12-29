@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HighGround", "name": "High Ground",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "RuleEffects.BlockPermission", "definition": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

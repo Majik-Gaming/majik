@@ -461,7 +461,7 @@ public class ExportModernCardsCommandTests
     {
         var names = ExportModernCardsCommand.LoadImplementedNames();
 
-        names.Should().Contain("Forest", "basic lands have inline fallbacks in NamedCardFactory");
+        names.Should().Contain("Forest", "basic lands have packed definitions");
         names.Should().Contain("Path to Exile",
             "Path to Exile is built from its definition");
         names.Should().NotContain("Definitely Not A Real Card");

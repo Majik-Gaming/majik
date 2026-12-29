@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -30,6 +31,10 @@ public static class Reinforce
     /// <paramref name="amount"/> is N; null for "Reinforce X".
     /// <paramref name="label"/> is the keyword as printed.</summary>
     public static ActivatedAbility Build(ICard card, Player owner, IReadOnlyList<ICost> costs, int? amount, string label)
+        => Build(card, owner, costs, amount, label, definition: null);
+
+    internal static ActivatedAbility Build(
+        ICard card, Player owner, IReadOnlyList<ICost> costs, int? amount, string label, ZoneKeywordDef? definition)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(owner);
@@ -49,6 +54,7 @@ public static class Reinforce
             Label = label,
             KeywordName = Keyword,
             ActivatedFrom = ZoneType.Hand,
+            Definition = definition,
         };
     }
 

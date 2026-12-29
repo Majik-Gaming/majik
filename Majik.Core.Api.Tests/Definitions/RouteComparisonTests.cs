@@ -22,7 +22,7 @@ public sealed class RouteComparisonTests
     private const string Creature = "Grizzled Outrider";
 
     private static CardDefinition Own(string card) => DefinitionGenerator.GenerateReplacing(
-        EmbeddedCardRepository.Shared.GetByName(card)!, typeof(RouteComparisonTests)).Card!.Definition;
+        EmbeddedCardRepository.Shared.GetByName(card)!).Card!.Definition;
 
     private static CardDefinition With(CardDefinition card, IEnumerable<AbilityDef> abilities, SpellDef? spell = null) =>
         new(card.Name, card.Layout, Seq.Of(new FaceDef(card.Faces[0].Printed, new Seq<AbilityDef>(abilities), spell ?? card.Faces[0].Spell)));
@@ -78,6 +78,8 @@ public sealed class RouteComparisonTests
     [InlineData("Twisted Landscape")]
     [InlineData("Tinker's Tote")]
     [InlineData("Bloodrage Vampire")]
+    [InlineData("Glistener Elf")]
+    [InlineData("Pale Recluse")]
     public async Task ADefinitionWithoutOneOfItsAbilities_IsReported(string card)
     {
         var own = Own(card);
@@ -260,13 +262,13 @@ public sealed class RouteComparisonTests
         var details = new List<string>();
         foreach (var card in File.ReadAllLines(cards).Select(l => l.Trim()).Where(l => l.Length > 0))
         {
-            // After the factory has gone both games would play the definition.
-            if (NamedCardFactory.DeclaredDefinitionOf(card) is not null)
+            // Hand-written definitions are an old route too. After replacement both games would play the generated one.
+            if (GeneratedCardInventory.Contains(card))
             {
                 verdicts.Add($"not-played\t{card}\tit is built from a definition already");
                 continue;
             }
-            var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(card)!, typeof(RouteComparisonTests));
+            var generated = DefinitionGenerator.GenerateReplacing(EmbeddedCardRepository.Shared.GetByName(card)!);
             if (generated.Card is null)
             {
                 verdicts.Add($"not-played\t{card}\tnot generated: {string.Join("; ", generated.Refusals)}");

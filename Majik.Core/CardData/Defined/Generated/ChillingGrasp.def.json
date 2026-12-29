@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ChillingGrasp", "name": "Chilling Grasp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{3}{U}"}}],
+    "spell": {
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "subject": "those creatures", "tapFirst": true
+      },
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

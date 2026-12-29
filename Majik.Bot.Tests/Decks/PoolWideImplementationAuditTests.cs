@@ -14,7 +14,7 @@ namespace Majik.Bot.Tests.Decks;
 /// <summary>
 /// Pool-wide faithful coverage REPORT for every IMPLEMENTED card name (the
 /// <see cref="ImplementedCardNames.All"/> registry — every card with a
-/// <c>[CardName]</c> factory / generated JSON arm / inline fallback). It is the
+/// <c>[CardName]</c> factory / generated JSON arm / definition). It is the
 /// sibling of <see cref="BotDeckImplementationAuditTests"/>, which audits only
 /// the 24 bot decks and is the CI GATE. THIS class is a NON-FAILING report: it
 /// surfaces the true coverage backlog across the whole implemented pool, which
@@ -86,8 +86,8 @@ public class PoolWideImplementationAuditTests
     /// Build every implemented card name into ONE facade's library through the
     /// real <see cref="GameFacade.Create"/> binder/factory chain (the exact
     /// production path), then return the fully-bound live <see cref="ICard"/>
-    /// per name. Names with no row in the embedded Modern seed (inline
-    /// test-only vanilla creatures, or any non-Modern factory) are absent from
+    /// per name. Names with no row in the embedded card data (a factory for a
+    /// card outside the pool) are absent from
     /// the result — <see cref="Classify"/> reports them as Skipped, never OK.
     /// </summary>
     private static IReadOnlyDictionary<string, ICard> BuildAllLiveCards()
@@ -95,9 +95,8 @@ public class PoolWideImplementationAuditTests
         var shells = new List<ICard>(ImplementedCardNames.All.Count);
         foreach (var name in ImplementedCardNames.All.OrderBy(n => n, StringComparer.Ordinal))
         {
-            // Not in the embedded Modern seed — inline test-only vanillas
-            // (Grizzly Bears / Runeclaw Bear / Hill Giant) or a non-Modern
-            // factory. Cannot be faithfully materialized; left out of the
+            // Not in the embedded card data: a factory for a card outside the
+            // pool. Cannot be faithfully materialized; left out of the
             // library and surfaced as Skipped (no silent truncation).
             var entity = Repo.GetByName(name);
             if (entity != null) shells.Add(MaterializeReal(entity));
@@ -195,8 +194,8 @@ public class PoolWideImplementationAuditTests
         _out.WriteLine($"  MissingTrigger : {byStatus[Status.MissingTrigger].Count}");
         _out.WriteLine($"  Partial        : {byStatus[Status.Partial].Count}");
         _out.WriteLine($"  Skipped        : {byStatus[Status.Skipped].Count} "
-            + "(no row in the Modern seed — non-Modern factory / inline test "
-            + "vanilla; not classifiable, NOT silently truncated)");
+            + "(no row in the card data: a factory for a card outside the pool; "
+            + "not classifiable, NOT silently truncated)");
         // Sanity: every skipped-by-classifier name is one we couldn't materialize.
         if (byStatus[Status.Skipped].Count > 0)
         {

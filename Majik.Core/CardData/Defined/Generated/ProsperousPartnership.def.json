@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ProsperousPartnership", "name": "Prosperous Partnership",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Citizen"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creatures", "count": 3}],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    ]
+  }]}
+}

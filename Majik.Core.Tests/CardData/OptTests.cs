@@ -1,18 +1,18 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.Core.Tests.Helpers;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="OptFactory"/>.
+/// Unit tests for <c>Opt</c>.
 ///
 /// Opt (Invasion / Ixalan, {U}, Instant):
 ///   "Look at the top card of your library. You may put that card on the
@@ -46,7 +46,7 @@ public class OptTests : IDisposable
     [Fact]
     public void Opt_HasExpectedShape()
     {
-        var card = OptFactory.Create(_alice);
+        var card = NamedCardFactory.Create("Opt", _alice);
 
         card.Name.Should().Be("Opt");
         card.ManaCost.Should().Be("{U}");
@@ -77,8 +77,7 @@ public class OptTests : IDisposable
         var next = SeedLibraryCard("Next");
         var third = SeedLibraryCard("Third");
 
-        var effect = OptFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Opt", _alice);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { next });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { third, top });
@@ -104,8 +103,7 @@ public class OptTests : IDisposable
             TopOrder: new ICard[] { top }));
         AgentRegistry.Set(_alice, agent);
 
-        var effect = OptFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Opt", _alice);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { top });
         _alice.Zones.Library.GetCards().Should().Equal(new[] { next });
@@ -120,8 +118,7 @@ public class OptTests : IDisposable
         // No library cards. Scry short-circuits (peek empty); the draw
         // step flags the player for the draw-from-empty SBA but does not
         // throw. Hand and library remain empty.
-        var effect = OptFactory.BuildResolveEffect(_alice).Single();
-        Action act = () => effect.Execute();
+        Action act = () => ContextResolve.ResolveUntargetedSpell("Opt", _alice);
 
         act.Should().NotThrow();
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -137,8 +134,7 @@ public class OptTests : IDisposable
         // draw pulls `a` into hand — library now empty, no empty-draw flag.
         var a = SeedLibraryCard("A");
 
-        var effect = OptFactory.BuildResolveEffect(_alice).Single();
-        effect.Execute();
+        ContextResolve.ResolveUntargetedSpell("Opt", _alice);
 
         _alice.Zones.Hand.GetCards().Should().Equal(new[] { a });
         _alice.Zones.Library.GetCards().Should().BeEmpty();

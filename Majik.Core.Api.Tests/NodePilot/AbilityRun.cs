@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -467,16 +468,12 @@ public sealed partial class AbilityRun
 
     private IReadOnlyList<ICard> _manaWitness = [];
 
-    private Permanent[] UntappedManaSources() =>
-        Game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .Where(p => ReferenceEquals(p.Controller, You) && !p.IsTapped
-                && EffectiveManaAbilities.For(p, Game.Services.Effects, You).Count != 0).ToArray();
 
     private async Task RefuseWithoutManaSources(string why, object[] targets)
     {
-        // CR 601.2g, 602.2b: the payment can use mana abilities as well as the pool.
-        var sources = UntappedManaSources();
-        foreach (var source in sources) source.Tap();
+        // CR 601.2g, 602.2b: isolate the pool even when a mana ability pays with a sacrifice or taps another permanent.
+        var manaRestriction = new object();
+        ActivatedAbilityRestrictions.AddManaAbilityRestriction(manaRestriction, _ => true);
         // CR 107.4f, 119.4: life pays a Phyrexian symbol, and a player with 1 life cannot pay 2.
         var life = _lifeCanPay && You.LifeTotal > 1 ? You.LifeTotal - 1 : 0;
         _settingLife = true;
@@ -485,7 +482,7 @@ public sealed partial class AbilityRun
         try { await Refused(why, targets); }
         finally
         {
-            foreach (var source in sources.Where(p => p.IsTapped)) source.Untap();
+            ActivatedAbilityRestrictions.RemoveManaAbilityRestriction(manaRestriction);
             if (life > 0) You.GainLife(life);
         }
     }

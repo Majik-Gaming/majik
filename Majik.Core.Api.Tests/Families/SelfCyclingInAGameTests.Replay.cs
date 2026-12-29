@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Game;
@@ -17,15 +18,16 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("Cycling payments and stack entries persist across save, replay, and fork")]
 public sealed partial class SelfCyclingInAGameTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AStoredGameReplaysThePaidCostAndItsStackEntries(bool waiting)
+    [InlineData("Dismantling Wave", false, true)]
+    [InlineData("Choking Tethers", true, false)]
+    [InlineData("Unearth", false, false)]
+    public async Task AStoredGameReplaysThePaidCostAndItsStackEntries(string name, bool waiting, bool triggered)
     {
         const int seed = 20261226;
-        var name = waiting ? "Choking Tethers" : "Dismantling Wave";
         LiveTable Position() => LiveTable.Create(
             new Seat(Hand: [name], Battlefield: ["Plains", "Plains", "Island",
                 "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"]),
@@ -47,8 +49,9 @@ public sealed partial class SelfCyclingInAGameTests
         {
             var boundary = waiting
                 ? live.LiveStack.Count == 1 && live.LiveStack.Top is StackActivation && prompt.TargetsView is not null
-                : live.LiveStack.Count == 2 && live.LiveStack.Top is TriggeredAbility
-                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand));
+                : prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) && (triggered
+                    ? live.LiveStack.Count == 2 && live.LiveStack.Top is TriggeredAbility
+                    : live.LiveStack.Count == 1 && live.LiveStack.Top is StackActivation);
             if (saved is not null || !boundary) return;
             Assert.Equal(ZoneType.Graveyard, wave.Zone);
             entries = [.. live.LiveStack.GetEntryIds()];
@@ -66,8 +69,8 @@ public sealed partial class SelfCyclingInAGameTests
             facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
         Assert.Equal(expected, Fingerprint(replay));
         Assert.Equal(entries!, replay.LiveStack.GetEntryIds());
-        var source = waiting ? Assert.IsType<StackActivation>(replay.LiveStack.Top).Source
-            : Assert.IsType<TriggeredAbility>(replay.LiveStack.Top).Source;
+        var source = triggered ? Assert.IsType<TriggeredAbility>(replay.LiveStack.Top).Source
+            : Assert.IsType<StackActivation>(replay.LiveStack.Top).Source;
         Assert.Equal(wave.InstanceId, Assert.IsAssignableFrom<ICard>(source).InstanceId);
     }
 

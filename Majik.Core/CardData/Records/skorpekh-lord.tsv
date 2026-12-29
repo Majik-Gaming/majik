@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skorpekh Lord	hash	a4b6360247e99ed5	
+Skorpekh Lord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Necron Noble 3/2
+Skorpekh Lord	1	family:combat-keyword(menace)	Menace
+Skorpekh Lord	2	family:static-bonus(group-clause Command Protocols — Other artifact creatures you control get +1/+0 and have menace.)	Command Protocols — Other artifact creatures you control get +1/+0 and have menace.
+Skorpekh Lord	3	family:unearth({2}{B})	Unearth {2}{B}

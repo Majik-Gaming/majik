@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SpringleafDrum", "name": "Springleaf Drum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "materialCost": {"$type": "TapPermanents", "noun": "creature", "count": 1}
+    }]
+  }]}
+}

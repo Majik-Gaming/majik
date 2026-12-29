@@ -1,0 +1,2 @@
+# Fabricate can find an artifact card in your library.
+Fabricate

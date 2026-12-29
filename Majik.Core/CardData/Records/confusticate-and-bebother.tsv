@@ -1,0 +1,4 @@
+card	line	proved by	text
+Confusticate and Bebother	hash	6948ac6d18894c8f	
+Confusticate and Bebother	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Confusticate and Bebother	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target spell unless its controller pays {4}|spell-instruction~Draw two cards%2C then discard a card)	Choose one — • Counter target spell unless its controller pays {4}. • Draw two cards, then discard a card.

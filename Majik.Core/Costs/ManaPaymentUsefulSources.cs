@@ -322,6 +322,7 @@ public sealed partial class ManaPaymentResolver
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, OpeningReads? reads) =>
         !NoGrouping && spend is not ({ ObjectCosts: not null } or { HasTapChoices: true } or { SpendsAsAnyColor: true })
         && cost.Snow == 0 && !cost.HasSpendColors && !HasRepeatedSources(options)
+        && reads?.MaterialChoicesVary != true
         && options.All(group => group.All(a => a.ExtraCost?.Mana is null
             && !ManaPaymentState.IsOpaque(a) && !ManaPaymentState.HasOpaqueRead(a)
             && (ManaPaymentState.BaseAbility(a) is not ManaAbility { ReadsPaymentState: true } || reads?.Varies(a) == false)));

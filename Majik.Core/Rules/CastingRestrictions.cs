@@ -725,6 +725,16 @@ public static class CastingRestrictions
         lock (store.Gate) store.NoncreatureRestrictedPlayers.Add(player.Id);
     }
 
+    /// <summary>CR 611.2a, 800.4m. Lift exactly this registration when the controller's next turn
+    /// begins or would have begun. The game's continuous-effect clock also carries the duration into a fork.</summary>
+    internal static void AddNoncreatureSpellRestrictionUntilNextTurn(Player player, Player controller,
+        ContinuousEffectsService effects)
+    {
+        AddNoncreatureSpellRestriction(player);
+        effects.Register(RuleEffects.WhenItEnds(
+            () => RemoveNoncreatureSpellRestriction(player)).UntilNextTurnOf(controller));
+    }
+
     /// <summary>
     /// True if a noncreature-spell restriction is active against
     /// <paramref name="player"/>. Consulted by

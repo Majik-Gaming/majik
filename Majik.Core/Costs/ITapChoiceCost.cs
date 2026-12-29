@@ -108,6 +108,7 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
 
     public abstract string Description { get; }
     public abstract TapRequirement Requirement { get; }
+    internal virtual Targeting.ObjectFilter? ProjectedFilter => null;
 
     /// <summary>Whether this untapped permanent of the payer's counts.</summary>
     protected abstract bool Matches(Permanent permanent);

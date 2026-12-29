@@ -165,7 +165,7 @@ internal static class ManaRead
             ? true : state is null ? other.Live() : other.Decide(state);
     }
 
-    private static Sublayer Through(CharacteristicSet reads) =>
+    internal static Sublayer Through(CharacteristicSet reads) =>
         (reads & (CharacteristicSet.Power | CharacteristicSet.Toughness)) != 0 ? Sublayer.PtSwitch
         : (reads & CharacteristicSet.Abilities) != 0 ? Sublayer.Abilities
         : (reads & CharacteristicSet.Colors) != 0 ? Sublayer.Color
