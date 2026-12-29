@@ -17,7 +17,8 @@ public sealed class SpellPaymentBotGames
     public async Task BothBotsFinishASeededFourSeatGameAfterPayingWithObjects(string name, int seed, string mana, bool shipped)
     {
         var seat = new TestSeat(Deck: ["Wastes", "Wastes", "Wastes", "Wastes"], Life: 8);
-        using var game = new TestGame(seat, seat, seat, dave: seat, seed: seed, playersGame: true);
+        var opponent = seat with { Life = 4, Deck = ["Wastes"] };
+        using var game = new TestGame(seat, opponent, opponent, dave: opponent, seed: seed, playersGame: true);
         for (var i = 0; i < game.Players.Count; i++)
         {
             var player = game.Players[i];

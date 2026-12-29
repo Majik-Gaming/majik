@@ -15,7 +15,6 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Rules;
-using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -378,9 +377,9 @@ public sealed class TotalCostKeywordsInAGameTests
         var caster = card.Controller!;
         var plain = cost.WithX(1).HybridResolutions()[0];
         var rest = plain.WithGeneric(plain.Generic - keywords.Count);
-        var spellDefinition = game.Context(caster).SpellDefinitions?.Invoke(card, caster);
-        if (spellDefinition?.TargetRequests.Any(request => request.Filter is SpellSelector) == true)
-            await TargetSpellAsync(game, table.Foe);
+        var text = EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText;
+        var target = text?.Contains("target spell", StringComparison.OrdinalIgnoreCase) == true
+            ? await TargetSpellAsync(game, table.Foe) : null;
         game.Place(table.Foe, "Hill Giant");
         game.Place(table.Foe, "Craw Wurm");
         game.Place(table.Foe, "Ornithopter");
@@ -407,8 +406,9 @@ public sealed class TotalCostKeywordsInAGameTests
                 concrete.RemoveAbility(marker);
         KeywordLines.Give(game, caster, rest.ToBraceString());
         var agent = new PaymentAgent(game.Script(caster), helper, payments);
+        if (cost.HasX) agent.Numbers.Enqueue(1);
         game.SetAgent(caster, agent);
-        (await game.CastAsync(caster, card)).Should().BeTrue();
+        (await game.CastAsync(caster, card, target is null ? [] : [target])).Should().BeTrue($"{card.Name} can pay {rest}");
         game.SetAgent(caster, game.Script(caster));
         game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(s => s.Card == card);
         caster.ManaPool.IsEmpty.Should().BeTrue();

@@ -351,6 +351,7 @@ Heavy Infantry	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeat
 Hecteyes	1	each opponent	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, each opponent discards a card.
 Hellkite Whelp	2	defending player	ThreeSeatDefendingPlayerTests.HellkiteWhelp_DamagesACreatureOfTheAttackedPlayer	Whenever this creature attacks, it deals 1 damage to target creature defending player controls.
 Henchbots	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target tapped creature an opponent controls until this creature leaves the battlefield.
+Herald of Anguish	3	each opponent	ThreeSeatPlayerDiscardTests.TheHeraldsEndStepDiscardsFromBothOpponents	At the beginning of your end step, each opponent discards a card.
 Hieromancer's Cage	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Hired Claw	1	target opponent	ThreeSeatTargetOpponentTests.HiredClaw_WhenYouAttackWithALizard_DamagesTheTargetedOpponent	Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.
 Hired Claw	2	an opponent	ThreeSeatAnOpponentTests.HiredClaw_ActivatesWhenTheThirdSeatLostLife	{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.
@@ -424,6 +425,7 @@ Kulrath Knight	3	an opponent	WitherThreeSeatTests.KulrathKnightRestrictsBothOppo
 Kurn, Son of Mogh	2	an opponent	WhereXThreeSeatTests.KurnCountsEachOpponentAttacked	Battlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn.
 Landscaper Colos	1	an opponent	-	When this creature enters, put target card from an opponent's graveyard on the bottom of their library.
 Lassoed by the Law	1	an opponent	QuotedTokenThreeSeatTests.LassoCanExileTheThirdSeatsPermanentUntilItLeaves	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+Lava-Field Overlord	3	an opponent	SourceDamageThreeSeatTests.TheOverlordsEntryDamagesACreatureOfTheThirdSeat	When this creature enters, it deals 4 damage to target creature an opponent controls.
 Legion Guildmage	1	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{5}{R}, {T}: This creature deals 3 damage to each opponent.
 Leonin Iconoclast	1	an opponent	CastTargetsThreeSeatTests.AHeroicInstructionCanChooseEitherOpponentsCreature	Heroic — Whenever you cast a spell that targets this creature, destroy target enchantment creature an opponent controls.
 Leyline Binding	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -717,6 +719,7 @@ Symbiote Spawn	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	W
 T'Pring, Never Parted	1	an opponent	FighterDeathThreeSeatTests.EitherOpponentCanBeChosenAndBothFightersCanDie	Kal-if-fee — When T'Pring enters, choose another target creature you control and target creature an opponent controls. You may have the chosen creatures fight each other. Whenever a creature that fought this way dies this turn, you draw a card.
 Tainted Remedy	1	an opponent	LifeGainReplacementThreeSeatTests.EachOpponentIsAffectedWhenThatSeatWouldGain	If an opponent would gain life, that player loses that much life instead.
 Tal Shiar Analyst	1	each opponent	UntapSourceThreeSeatTests.TheTapAbilityDamagesBothOpponents	{T}: This creature deals 1 damage to each opponent.
+Tasigur's Cruelty	2	each opponent	ThreeSeatPlayerDiscardTests.ASpellDiscardsFromTheNamedSeats	Each opponent discards two cards.
 Tasigur, the Golden Fang	2	an opponent	ThreeSeatOpponentTests.Tasigur_YouChooseWhichOpponentPicks_AndThatSeatPicks	{2}{G/U}{G/U}: Mill two cards, then return a nonland card of an opponent's choice from your graveyard to your hand.
 Tattered Mummy	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life.
 Taurean Mauler	2	an opponent	ThreeSeatAnOpponentTests.TaureanMauler_GrowsWhenEitherOpponentCasts	Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.

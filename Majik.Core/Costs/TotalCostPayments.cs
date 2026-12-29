@@ -141,8 +141,9 @@ public static class TotalCostPayments
             return Kinds.Where(kind => characteristics.HasKeyword(kind.Keyword)).ToList();
         var abilities = spell.Abilities;
         List<TotalCostPaymentKind>? found = null;
-        foreach (var kind in Kinds)
+        for (var kindIndex = 0; kindIndex < Kinds.Count; kindIndex++)
         {
+            var kind = Kinds[kindIndex];
             for (var i = 0; i < abilities.Count; i++)
             {
                 if (abilities[i] is not KeywordAbility marker

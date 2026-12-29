@@ -101,6 +101,7 @@ public sealed class SpellParagraphsInAGameTests
         }
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
+        else if (lines is ["Improvise", DrawX]) await DrawsX(name, seats, convoke: false, improvise: true);
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
         else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
         else if (lines is [ThreeServos, CastUpToThree]) await CreatesThenCastsFromHand(name, seats);
@@ -645,7 +646,7 @@ public sealed class SpellParagraphsInAGameTests
         PutsACounterForEach("Common Bond", seats, gone, same);
 
     // CR 107.3a, 121.2: the announced X is drawn, one card at a time; CR 702.51a: convoke pays part of the cost.
-    private static async Task DrawsX(string name, int seats, bool convoke)
+    private static async Task DrawsX(string name, int seats, bool convoke, bool improvise = false)
     {
         var row = Row(name);
         foreach (var x in new[] { 0, 3 })
@@ -665,6 +666,14 @@ public sealed class SpellParagraphsInAGameTests
                 (await game.ActAsync(you, new PriorityAction.CastSpell(
                     spell, [], AdditionalCosts: [new ConvokeAdditionalCost(spell, [helper])]))).Should().BeTrue($"{name} is cast");
                 helper.IsTapped.Should().BeTrue("it convoked");
+            }
+            else if (improvise && x > 0)
+            {
+                var artifact = (Permanent)game.Place(you, "Bonesplitter");
+                game.AddMana(you, mana + new string('C', x - 1));
+                game.Script(you).QueueChoice(_ => [artifact]);
+                (await game.CastAsync(you, spell)).Should().BeTrue();
+                artifact.IsTapped.Should().BeTrue("it paid one generic mana of the announced X");
             }
             else
             {

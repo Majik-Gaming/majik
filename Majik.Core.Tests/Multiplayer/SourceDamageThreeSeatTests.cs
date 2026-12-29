@@ -22,6 +22,11 @@ public sealed class SourceDamageThreeSeatTests
         OnlyTheThirdSeatsCreatureDies("Skysovereign, Consul Flagship", dies: false);
 
     [Fact]
+    [ThreeSeatProof("Lava-Field Overlord", 3, OpponentWordings.AnOpponent)]
+    public Task TheOverlordsEntryDamagesACreatureOfTheThirdSeat() =>
+        OnlyTheThirdSeatsCreatureDies("Lava-Field Overlord", dies: false);
+
+    [Fact]
     [ThreeSeatProof("Klingon Strike Force", 3, OpponentWordings.EachOpponent)]
     public Task TheStrikeForcesDeathDamagesBothOpponents() => BothOpponentsLose("Klingon Strike Force", 2, dies: true);
 

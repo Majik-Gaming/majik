@@ -100,6 +100,7 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
     [ThreeSeatCase("Deception", 1, Target, "2B", 0, 0, 2)]
     [ThreeSeatCase("Delirium Skeins", 1, Each, "2B", 3, 3, 3)]
     [ThreeSeatCase("Mind Knives", 1, Target, "1B", 0, 0, 1)]
+    [ThreeSeatCase("Tasigur's Cruelty", 2, Foes, "5B", 0, 2, 2)]
     [ThreeSeatCase("Unnerve", 1, Foes, "3B", 0, 2, 2)]
     public async Task ASpellDiscardsFromTheNamedSeats(string name, string mana, int alice, int bob, int carol)
     {
@@ -109,6 +110,15 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
         await _game.ResolveAsync();
         if (bob == 0) OfferedBothOpponents();
         Discarded(alice, bob, carol);
+    }
+
+    [Fact, ThreeSeatProof("Herald of Anguish", 3, Foes)]
+    public async Task TheHeraldsEndStepDiscardsFromBothOpponents()
+    {
+        _game.Place(_game.Alice, "Herald of Anguish");
+        _game.SetTurn(_game.Alice);
+        await _game.BeginStepAsync(StepStateType.End);
+        Discarded(0, 1, 1);
     }
 
     [Theory]

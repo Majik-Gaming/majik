@@ -152,7 +152,6 @@ Marauding Mako: line 1
 Market Festival: line 2
 Matter Reshaper: line 1
 Megatog: line 1
-Metallic Rebuke: line 1
 Mind Drill Assailant: line 1
 Mind Drill Assailant: line 2
 Misstep: line 1
@@ -227,7 +226,6 @@ Swords to Plowshares: line 1
 Tameshi, Reality Architect: line 1
 Tameshi, Reality Architect: line 2
 Tamiyo's Safekeeping: line 1
-Tasigur, the Golden Fang: line 1
 Tasigur, the Golden Fang: line 2
 Territorial Kavu: line 2
 Tezzeret's Touch: line 2
@@ -240,7 +238,6 @@ Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
 Toxic Deluge: line 1
 Toxic Deluge: line 2
-Treasure Cruise: line 1
 Up the Beanstalk: line 1
 Urza's Mine: line 1
 Urza's Power Plant: line 1
@@ -260,7 +257,6 @@ Walking Ballista: line 3
 Wall of Frost: line 2
 Warping Wail: line 1
 Whiptongue Hydra: line 2
-Whir of Invention: line 1
 Whir of Invention: line 2
 Wildfire Wickerfolk: line 2
 Worldly Tutor: line 1

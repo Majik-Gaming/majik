@@ -310,7 +310,6 @@ JwariRuinsFactory
 KabiraPlateauFactory
 KaitoBaneOfNightmaresFactory
 KambalConsulOfAllocationFactory
-KappaCannoneerFactory
 KariZevSkyshipRaiderFactory
 KarnLegacyReforgedFactory
 KarnLiberatedFactory

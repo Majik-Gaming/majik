@@ -121,6 +121,11 @@ public sealed partial class SpellBesideLinesInAGameTests
             else if (line.Text.StartsWith("Wizardcycling {2}", StringComparison.Ordinal)) await Wizardcycles(name, seats);
             else if (Convoke().IsMatch(line.Text) && RowLine(row) is { } convoked) await RowConvokes(row, convoked, seats);
             else if (Convoke().IsMatch(line.Text)) await Convokes(row, seats);
+            else if (FamilyRegistry.Reader<ConvokeKeywordFamily>().Read(row, line) is not null)
+            {
+                using var floor = TestGame.AtLeastSeats(seats);
+                await ConvokeProofTests.CastByName(name, NodePilot.Variant.Plain);
+            }
             else if (Flashback().Match(line.Text) is { Success: true } back && RowLine(row) is { } again)
                 await RowFromGraveyard(row, again, back.Groups["cost"].Value, seats);
             else if (Harmonize().Match(line.Text) is { Success: true } sung && RowLine(row) is { } heard)

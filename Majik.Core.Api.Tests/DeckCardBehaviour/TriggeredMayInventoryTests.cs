@@ -333,6 +333,9 @@ public sealed class TriggeredMayInventoryTests
         var t = drive == Drive.OwnedCommanderOnEntry
             ? LiveTable.CreateCommander(alice, "Kari Zev, Skyship Raider", bob, "Isamaru, Hound of Konda")
             : LiveTable.Create(alice, bob);
+        if (EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
+            "return target tapped creature ", StringComparison.Ordinal) == true)
+            ((Permanent)t.In(t.Bob, ZoneType.Battlefield, "Ornithopter")).Tap();
         var commander = drive == Drive.OwnedCommanderOnEntry ? t.Alice.Zones.Command.GetCards().Single() : null;
         var card = t.In(t.Alice, sourceZone, name);
         var bears = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Grizzly Bears");
