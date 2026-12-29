@@ -96,6 +96,25 @@ public sealed partial class LifeRecipientGames
         Assert.True(foe.HasLost);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsKeepManaForACreatureInsteadOfBuyingOneLifeAtTwenty(bool client)
+    {
+        const string name = "Orzhov Guildmage";
+        using var game = new TestGame(carol: new(), dave: new(), definitions: ReadCard(name));
+        var you = game.Alice;
+        game.Place(you, name);
+        var creature = game.Place(you, "Savannah Lions", ZoneType.Hand);
+        game.SetTurn(you);
+        game.AddMana(you, "2W");
+        var bot = Bot(you, client, 23);
+        game.SetAgent(you, bot);
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(creature, cast.Card);
+    }
+
     private static IPlayerAgent Bot(Player player, bool client, int seed) =>
         client ? BotSeat.Create(player, "Default", seed, "heuristic") : new HeuristicBotAgent();
 }
