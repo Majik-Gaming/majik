@@ -26,6 +26,8 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     private readonly string _optionalOpponent = Have + Opponent + verb + " ";
     private readonly string _optionalEventPlayer = Have + EventPlayer + verb + " ";
     private readonly string _self = verb + " ";
+    private readonly string _infinitive = " " + verb + " ";
+    private readonly string _conjugated = " " + thirdPerson + " ";
 
     internal ImmutableArray<string> Prefixes =>
         [_player, _opponent, _eachPlayer, _eachOpponent, _eventPlayer, _defender, _self];
@@ -63,7 +65,7 @@ internal sealed class NamedPlayerWords(string verb, string thirdPerson)
     };
 
     internal string Optional(string words) => words.StartsWith(_self, StringComparison.Ordinal) ? words
-        : Have + words.Replace(" " + thirdPerson + " ", " " + verb + " ", StringComparison.Ordinal);
+        : Have + words.Replace(_conjugated, _infinitive, StringComparison.Ordinal);
 
     internal static TriggerOffer Needs(Drawers? who) => who switch
     {

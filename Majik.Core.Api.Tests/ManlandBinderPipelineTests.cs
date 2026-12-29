@@ -268,36 +268,33 @@ public class ManlandBinderPipelineTests
     }
 
     [Fact]
-    public void Prod_RestlessReef_TargetedMillTrigger_BindsAndAnimates()
+    public async Task Prod_RestlessReef_TargetedMillTrigger_BindsAndAnimates()
     {
-        // Restless Reef's "mill TARGET player" trigger now binds in prod as a
-        // real TargetRequest-carrying TriggeredAbility. The animate ability
-        // (4/4 Shark, deathtouch) still binds too.
-        var repo = new FakeCardRepo();
-        repo.Add("Restless Reef", "Land", oracleText: RestlessReefOracle, colors: "U,B");
-        var land = new Land("Restless Reef", supertypes: null, subtypes: null);
-
-        var (facade, live) = BuildThroughProd(land, repo);
-        var alice = facade.Alice;
-        facade.Place(alice, land, ZoneType.Battlefield);
-
-        live.Abilities.OfType<ActivatedAbility>()
-            .Count(a => a.Costs.OfType<ManaCostCost>().Any())
-            .Should().Be(1, "the animate ability binds");
-        var trigger = live.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(
-            "the TARGETED mill trigger is now bound").Subject;
+        using var game = new TestGame(new(Deck: ["Forest"]), new(Deck: ["Island", "Island", "Island", "Island", "Island"]),
+            carol: new(), playersGame: true);
+        var alice = game.Alice;
+        var reef = (Permanent)game.Place(alice, "Restless Reef");
+        reef.ClearSummoningSickness();
+        var trigger = reef.Abilities.OfType<TriggeredAbility>().Should().ContainSingle().Subject;
         trigger.TargetRequests.Should().ContainSingle()
             .Which.Description.Should().Be("target player");
 
-        var animate = live.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<ManaCostCost>().Any());
-        foreach (var e in animate.Effects) e.Execute();
-        var cc = facade.ContinuousEffects.Compute((Permanent)land)
-            .Should().BeOfType<CreatureCharacteristics>().Subject;
-        cc.Power.Should().Be(4);
-        cc.Toughness.Should().Be(4);
-        cc.Keywords.Should().Contain("Deathtouch");
-        cc.Subtypes.Should().Contain(CardSubtype.Shark);
+        game.AddMana(alice, "2UB");
+        var animate = reef.Abilities.OfType<ActivatedAbility>().Single();
+        Assert.True(await game.ActivateAsync(alice, animate));
+        await game.ResolveAsync();
+        Assert.True(CurrentCharacteristics.HasType(reef, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(reef, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasSubtype(reef, CardSubtype.Shark));
+        Assert.True(reef.HasEffectiveKeyword("Deathtouch"));
+        Assert.Equal((4, 4), (reef.GetEffectivePower(), reef.GetEffectiveToughness()));
+
+        var top = game.Bob.Zones.Library.GetCards().Take(4).ToArray();
+        game.Script(alice).QueueAttackers(new(new[] { new AttackerDeclaration(reef, game.Carol) }));
+        game.Script(alice).QueueTargets([game.Bob]);
+        await game.RunTurnAsync(alice);
+        game.Bob.Zones.Graveyard.GetCards().Should().Equal(top);
+        Assert.Equal(16, game.Carol.LifeTotal);
     }
 
     // -----------------------------------------------------------------------

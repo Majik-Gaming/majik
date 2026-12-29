@@ -73,6 +73,42 @@ public sealed partial class MillInstructionInAGameTests
         Assert.Equal(accepts ? ZoneType.Graveyard : ZoneType.Library, top.Zone);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATriggeredMillNamesItsTargetBeforeOfferingPayment(bool accepts)
+    {
+        const string text = "Whenever a player casts a blue spell, you may pay {1}. If you do, target player mills two cards.";
+        var fixture = new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = text };
+        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, fixture, out _);
+        Assert.NotNull(frame);
+
+        using var game = new TestGame(carol: new());
+        var source = CardDefinition.Creature(fixture.Name, "", 2, 2).WithAbility(frame).Build();
+        game.Place(game.Alice, DefinitionBuild.Build(source, game.Alice));
+        var target = game.Carol;
+        var (first, second) = StockVictim(game, target);
+        game.AddMana(game.Alice, "C");
+        game.Script(game.Alice).QueueTargets([target]);
+        game.Script(game.Alice).QueueYesNo(accepts);
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Bob, "U");
+        var spell = game.Place(game.Bob, "Merfolk of the Pearl Trident", ZoneType.Hand);
+
+        Assert.True(await game.CastAsync(game.Bob, spell));
+        await game.ResolveAsync();
+
+        var decisions = log.Entries.Select(entry => entry.Decision).ToList();
+        var choice = Assert.Single(decisions.OfType<ChooseTargets>());
+        var payment = Assert.Single(decisions.OfType<YesNo>(), decision => decision.Offer is not null);
+        Assert.True(decisions.IndexOf(choice) < decisions.IndexOf(payment));
+        Assert.Same(game.Alice, payment.For);
+        Assert.Equal(accepts ? ZoneType.Graveyard : ZoneType.Library, first.Zone);
+        Assert.Equal(first.Zone, second.Zone);
+    }
+
     [Fact]
     public async Task AnOptionalSelfMillIsUnavailableWithTooFewCards()
     {

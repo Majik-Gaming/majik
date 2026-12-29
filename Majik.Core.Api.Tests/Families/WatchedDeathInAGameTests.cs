@@ -304,8 +304,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
             // "power 2 or less" and "power 5 or greater" are ones the source meets, so that "another" has it to leave out.
             : CardDefinition.Creature("Fixture Source",
-                // And the colour: "another white creature" leaves a white source out.
+                // Match the source colour so "another" has a qualified object to leave out.
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}"
+                : words.Trigger.Contains("another blue ", StringComparison.Ordinal) ? "{U}"
                 : words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
@@ -320,6 +321,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (words.Trigger.Contains("legendary", StringComparison.Ordinal)
             || words.Subject.Contains("other target legendary creature", StringComparison.Ordinal))
             definition.WithSupertype(CardSupertype.Legendary);
+        if (words.Trigger.Contains(" snow ", StringComparison.Ordinal)) definition.WithSupertype(CardSupertype.Snow);
         if (words.Trigger.Contains(" artifact", StringComparison.Ordinal)) definition.WithType(CardType.Artifact);
         if (words.Subject.Contains("other target enchantment", StringComparison.Ordinal)) definition.WithType(CardType.Enchantment);
         if (frame is not null) definition.WithAbility(frame);

@@ -51,6 +51,12 @@ public static class MillAction
     internal static async ValueTask ApplyAllAsync(IReadOnlyList<Player> players, int count, ResolutionContext context)
     {
         if (count <= 0 || players.Count == 0) return;
+        // A detached resolution has no affected-player decision channel.
+        if (context.Controller is null)
+        {
+            ApplyAll(players, count);
+            return;
+        }
         var (taken, moves) = Prepare(players, count);
         await ZoneService.MoveCardsOfAsync(context.Controller, moves, context).ConfigureAwait(false);
         AnnounceAll(players, count, taken);

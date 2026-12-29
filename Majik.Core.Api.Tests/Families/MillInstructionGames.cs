@@ -77,7 +77,7 @@ internal sealed partial record MillInstructionGame(string Subject, int Count)
         var script = game.Script(you);
         var other = script.OtherTargets;
         var target = InstructionGame.Opponent(game, you);
-        script.OtherTargets = request => request.Effect is EffectDef.Mill
+        script.OtherTargets = request => request.Effect is EffectDef.Mill or EffectDef.MayPay { Then: EffectDef.Mill }
             ? [Assert.Single(request.LegalCandidates, candidate => ReferenceEquals(candidate, target))]
             : other?.Invoke(request) ?? throw new InvalidOperationException($"Unexpected target request: {request.Description}");
     }
