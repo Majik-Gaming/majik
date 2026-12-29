@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sheltering Boughs	hash	8ed31faf5f5b26e1	
+Sheltering Boughs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Sheltering Boughs	1	family:enchant-creature(creature)	Enchant creature
+Sheltering Boughs	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Sheltering Boughs	3	family:static-bonus(enchanted +1/+3)	Enchanted creature gets +1/+3.

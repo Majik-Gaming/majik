@@ -179,6 +179,9 @@ public sealed partial class StaticGrantLinesInAGameTests
             }
             else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
             card = aura;
+            // An Aura can trigger on entry and grant a trigger at the same time (CR 603.6a, 611.3b).
+            await game.ResolveAsync();
+            game.Services.Effects.ExpireEndOfTurn();
         }
         game.CheckStateBasedActions();
         card.Controller.Should().BeSameAs(table.You);
@@ -205,6 +208,8 @@ public sealed partial class StaticGrantLinesInAGameTests
         if (host.Zone == ZoneType.Battlefield)
         {
             ScenarioKit.Leave(game, card);
+            // Effects from an already resolved trigger last through their own duration (CR 611.2a, 514.2).
+            game.Services.Effects.ExpireEndOfTurn();
             game.CheckStateBasedActions();
             Expect(host, parts, false, $"{name}: the grant ends with its source (CR 611.3a)");
         }
@@ -296,7 +301,13 @@ public sealed partial class StaticGrantLinesInAGameTests
             game.Leave((Permanent)game.Place(foe, "Metallic Sliver"), ZoneType.Graveyard);
         else if (Starts("Whenever another creature dies"))
             game.Leave((Permanent)game.Place(you, "Metallic Sliver"), ZoneType.Graveyard);
-        else if (Starts("Whenever a creature you control enters")) game.Enter(you, "Metallic Sliver");
+        else if (Starts("Whenever a creature you control enters"))
+        {
+            // CR 109.5: "you" is the bearer's controller, so another player's creature must not trigger it.
+            game.Enter(foe, "Metallic Sliver");
+            game.Services.Triggers.PendingCount.Should().Be(0, $"'{quote}' watches only its controller's creatures");
+            game.Enter(you, "Metallic Sliver");
+        }
         else if (Starts("When this creature dies")) game.Leave(bearer, ZoneType.Graveyard);
         else if (IsSelfTap(quote)) Fx.Tap(bearer, foe).Should().BeTrue();
         else if (Starts("At the beginning of"))

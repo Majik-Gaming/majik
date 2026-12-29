@@ -1,0 +1,6 @@
+card	line	proved by	text
+Grisly Transformation	hash	2871a2b3d3dc2d9c	
+Grisly Transformation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Grisly Transformation	1	family:enchant-creature(creature)	Enchant creature
+Grisly Transformation	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Grisly Transformation	3	family:static-bonus(enchanted intimidate)	Enchanted creature has intimidate.

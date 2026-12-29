@@ -281,6 +281,7 @@ Gideon's Avenger	1	an opponent	BecomesTappedThreeSeatTests.TapsByEitherOpponentC
 Gifts Ungiven	1	target opponent	ThreeSeatTargetOpponentTests.GiftsUngiven_TheTargetedOpponentChoosesTheTwo	Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.
 Gisela, Blade of Goldnight	2	an opponent	ThreeSeatAnOpponentTests.DamageToEitherOpponent_OrToTheirPermanents_IsDoubled	If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.
 Gixian Puppeteer	1	each opponent	ThreeSeatEachOpponentTests.GixianPuppeteer_EachOpponentLosesTwoForTheSecondDraw	Whenever you draw your second card each turn, each opponent loses 2 life and you gain 2 life.
+Glaring Aegis	2	an opponent	CreatureAuraOpponentTargetTests.TheEntryTapsTheChosenOpponentsCreature	When this Aura enters, tap target creature an opponent controls.
 Glaring Fleshraker	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever another colorless creature you control enters, this creature deals 1 damage to each opponent.
 Glass Casket	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this artifact enters, exile target creature an opponent controls with mana value 3 or less until this artifact leaves the battlefield.
 Glidedive Duo	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
@@ -764,6 +765,7 @@ Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargeted
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
 Wanderbrine Trapper	1	an opponent	OpposingCreaturesThreeSeatTests.TapAnotherCreatureToTapAnOpposingCreature	{1}, {T}, Tap another untapped creature you control: Tap target creature an opponent controls.
 Wanderwine Distracter	1	an opponent	BecomesTappedThreeSeatTests.ACreatureOfEitherOpponentIsLegalAndOnlyTheChosenOneChanges	Whenever this creature becomes tapped, target creature an opponent controls gets -3/-0 until end of turn.
+War Squeak	2	an opponent	CreatureAuraOpponentTargetTests.TheEntryStopsOnlyTheChosenOpponentsCreatureFromBlocking	When this Aura enters, target creature an opponent controls can't block this turn.
 Warleader's Call	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Warmth	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a red spell, you gain 2 life.
 Watertrap Weaver	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

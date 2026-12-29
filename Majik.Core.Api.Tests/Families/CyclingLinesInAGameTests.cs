@@ -1,4 +1,5 @@
 using System.Globalization;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -150,7 +151,9 @@ public sealed class CyclingLinesInAGameTests
         foreach (var zone in elsewhere)
         {
             using var game = NewGame();
-            var card = game.Place(game.Alice, name, zone);
+            var card = zone == ZoneType.Battlefield && CreatureAuraEnchantGame.HasOrdinaryDefinition(row)
+                ? CreatureAuraEnchantGame.PlaceSource(game, Table.Of(game), name)
+                : game.Place(game.Alice, name, zone);
             // Start a printed 0/0 with a counter so it stays on the battlefield with its printed abilities (CR 704.5f).
             if (zone == ZoneType.Battlefield && card is Creature creature && row.Toughness == "0")
             {

@@ -81,7 +81,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Old-Growth Troll", DepartureFirings.Dies),
         new("Pashalik Mons", DepartureFirings.Dies),
         new("Quirion Beastcaller", DepartureFirings.Dies),
-        new("Rancor", DepartureFirings.Dies),
         new("Sanguine Evangelist", DepartureFirings.Dies),
         new("Servant of the Scale", DepartureFirings.Dies),
         new("Servo Schematic", DepartureFirings.Dies),

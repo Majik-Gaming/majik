@@ -245,6 +245,12 @@ Triggered-line games isolate sibling frames before the source enters or is copie
 
 What "played whole" shows: each family line of the real card, built with all its abilities, does what it says at a two-player table, one family after another. A card without the line fails. It does not show two lines working on each other, which needs an integration game, and it does not catch every wrong value: a generated definition is held to its printed reading by `GeneratedDefinitionGuardTests`, and the reading to the rules by the family's own proof. A `LineGame` must play everything the line says, so call every theory of the family that applies to the card (a "dies" line needs the game in which it dies), and check what changed, not only where an object is: a permanent that regenerated is on the battlefield just as one the spell never touched.
 
+The unrestricted creature Aura game casts the card from a player's deck, checks that only creatures are offered,
+and follows the attachment until its host leaves (CR 303.4a, 702.5a, 704.5m). Restricted enchant clauses have
+games for their own legal targets. The whole-card game uses the other families for draws, departure triggers,
+cycling, combat restrictions and other additional lines. The attached static bonus game compares the same
+creature with and without its Aura after temporary effects expire (CR 514.2, 611.3b).
+
 ### Printed text is cut into lines in one place (L7, #5377)
 
 A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage. When a whole-line reader supports a modal ability, the record adds the family citation after the mode-specific tests have replayed successfully.
