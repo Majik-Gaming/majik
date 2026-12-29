@@ -11,6 +11,7 @@ using Majik.Core.Targeting;
 using Majik.Core.Tests.Definitions.Cases;
 using Majik.Core.Tokens;
 using Majik.Core.Tests.Snapshots;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -30,7 +31,7 @@ public class CopiedDefinitionCardsGuardTests
     private static readonly CardType[] PermanentTypes =
         [CardType.Creature, CardType.Artifact, CardType.Enchantment, CardType.Land, CardType.Planeswalker];
 
-    // CR 303.4f. Try a player, a tapped creature and an artifact for restricted enchant abilities.
+    // CR 303.4f. Try each kind of host a restricted enchant ability may name.
     private static object LegalHost(TestGame game, Permanent aura)
     {
         if (AuraEnchant.CanEnchant(aura, game.Bob)) return game.Bob;
@@ -38,8 +39,10 @@ public class CopiedDefinitionCardsGuardTests
         creature.Tap();
         if (AuraEnchant.CanEnchant(aura, creature)) return creature;
         var artifact = (Permanent)game.Place(game.Alice, "Sol Ring");
-        Assert.True(AuraEnchant.CanEnchant(aura, artifact), aura.Name);
-        return artifact;
+        if (AuraEnchant.CanEnchant(aura, artifact)) return artifact;
+        var graveyardCreature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        Assert.True(AuraEnchant.CanEnchant(aura, graveyardCreature), aura.Name);
+        return graveyardCreature;
     }
 
     [Fact]
