@@ -40,7 +40,10 @@ internal static partial class TargetedDamageActivationGame
             var match = Line().Match(line);
             if (!match.Success) throw new ArgumentException($"'{line}' is no line these games know.", nameof(line));
             var amount = match.Groups["amount"].Value;
-            return new Printed(match.Groups["costs"].Value.Split(", "),
+            var costs = match.Groups["costs"].Value;
+            var label = costs.IndexOf(" — ", StringComparison.Ordinal);
+            if (label >= 0) costs = costs[(label + 3)..];
+            return new Printed(costs.Split(", "),
                 amount == "X" ? ActivationCostGame.X : int.Parse(amount, System.Globalization.CultureInfo.InvariantCulture),
                 match.Groups["words"].Value, match.Groups["timing"].Value.Trim());
         }
@@ -132,7 +135,8 @@ internal static partial class TargetedDamageActivationGame
         var mana = ActivationCostGame.Mana(printed.Costs);
 
         if (printed.Timing.StartsWith(ActivationRestrictionText.Prefix, StringComparison.Ordinal)
-            && ActivationRestrictionText.Read(printed.Timing[ActivationRestrictionText.Prefix.Length..^1], null)?.If is { } condition)
+            && ActivationRestrictionText.Read(printed.Timing[ActivationRestrictionText.Prefix.Length..^1], null)?.If is { } condition
+            && !condition.Holds(source, you))
             ConditionArrangement.Satisfy(game, you, source, condition.AsFilter());
 
         var named = Named(game, you, printed.Words);

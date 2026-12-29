@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   gated "first time each turn" (a boxed once-per-turn cell reset by
 ///   <see cref="TurnStartedEvent"/>) and by an intervening-if that there are
 ///   four or more card types among the controller's graveyard
-///   (<see cref="UnholyHeatFactory.IsDeliriumActive"/>, CR 702.105). On
+///   (<see cref="Majik.Core.Rules.CardTypeCount.HasDelirium"/>, CR 702.105). On
 ///   resolution it:
 ///     * untaps the chosen <c>target creature</c> (CR 701.20a) — modelled as a
 ///       <see cref="TargetRequest"/> with MinTargets 0 so the additional-combat
@@ -173,7 +173,7 @@ public static class FearOfMissingOutFactory
             // CR 702.105 — Delirium intervening-if: four-or-more card types in
             // the controller's graveyard, checked both on trigger and on
             // resolution (CR 603.4).
-            interveningIfFor: fired => UnholyHeatFactory.IsDeliriumActive(fired.Controller),
+            interveningIfFor: fired => Majik.Core.Rules.CardTypeCount.HasDelirium(fired.Controller),
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {

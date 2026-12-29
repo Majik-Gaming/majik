@@ -93,9 +93,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         ["Divination", "Opt", "Lava Spike", "Ornithopter", "Phyrexian Arena", "White Knight", "Cateran Brute",
          "Tombstone, Career Criminal"];
 
-    internal static string[] GraveyardFor(string name, string[] shared) =>
-        ReturnsFromGraveyard.IsMatch(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "")
-            ? [.. shared, .. ToReturn] : shared;
+    internal static string[] GraveyardFor(string name, string[] shared)
+    {
+        var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+        if (ReturnsFromGraveyard.IsMatch(text)) shared = [.. shared, .. ToReturn];
+        // CR 603.4: make the Desert arm true before the card enters.
+        return text.Contains("there is a Desert card in your graveyard", StringComparison.Ordinal)
+            ? [.. shared, "Sunscorched Desert"] : shared;
+    }
 
     private static readonly Regex ReturnsFromGraveyard = new(
         @"(?:return|put)[^.\n]*\btarget\b[^.\n]*\bfrom your graveyard\b", RegexOptions.IgnoreCase);
@@ -107,7 +112,7 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
-    private static readonly Regex EntryTapsHost = new(EntersSelf + @", tap enchanted creature\.", EntersSelf.Options);
+    private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted creature\.", EntersSelf.Options);
     private static readonly Regex EntryDestroysFlier = new(EntersSelf + @", destroy target creature with flying\.", EntersSelf.Options);
 
     public static IEnumerable<string> Candidates()

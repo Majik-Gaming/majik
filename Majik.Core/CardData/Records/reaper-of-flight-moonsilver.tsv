@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reaper of Flight Moonsilver	hash	f04555609247a1c3	
+Reaper of Flight Moonsilver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 3/3
+Reaper of Flight Moonsilver	1	family:combat-keyword(flying)	Flying
+Reaper of Flight Moonsilver	2	family:pump-activation(self;Delirium — Sacrifice another creature: This creature gets +2/+1 until end of turn. Activate only if there are four or more card types among cards in your graveyard.)	Delirium — Sacrifice another creature: This creature gets +2/+1 until end of turn. Activate only if there are four or more card types among cards in your graveyard.

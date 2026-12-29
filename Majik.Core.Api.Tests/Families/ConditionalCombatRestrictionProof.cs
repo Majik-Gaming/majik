@@ -339,9 +339,10 @@ public sealed class ConditionalCombatRestrictionProof : WholeLineProof<Condition
         if (CounterTest.Match(condition) is { Success: true } counters)
             return world.Counters >= Array.IndexOf(Numbers, counters.Groups[1].Value);
         if (NoOther.Match(condition) is { Success: true } none)
-            return !world.Mine.Any(t => t.Is(none.Groups[1].Value));
+            return !world.Mine.Concat(Also(world)).Concat(Veil(world.Opponents)).Any(t => t.Is(none.Groups[1].Value));
         if (Several.Match(condition) is { Success: true } several)
-            return world.Mine.Append(host).Count(t => t.Is(several.Groups[2].Value)) >= Array.IndexOf(Numbers, several.Groups[1].Value);
+            return world.Mine.Concat(Also(world)).Concat(Veil(world.Opponents)).Append(host)
+                .Count(t => t.Is(several.Groups[2].Value)) >= Array.IndexOf(Numbers, several.Groups[1].Value);
         if (One.Match(condition) is not { Success: true } one)
             throw new ArgumentException($"No expectation is written for \"{condition}\".");
         // The defending player's permanents never include the attacker (CR 508.5).

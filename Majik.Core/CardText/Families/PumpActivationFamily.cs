@@ -108,7 +108,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
 
     private static bool Accepts(ActivatedAbilityDef frame)
     {
-        if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.Timing.If is not null || frame.CostsLess is not null
+        if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.CostsLess is not null
             || frame.Costs.Count == 0 || !frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { } change
             || OwnedElsewhere(frame))
             return false;
@@ -188,7 +188,8 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         var costs = frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, namespaces)).ToArray();
         var targets = frame.Targets.Select(target => TargetSpecSource.TryWrite(target, writer)).ToArray();
         if (costs.Any(cost => cost is null) || targets.Any(target => target is null)
-            || frame.Effect.SourceIn(writer) is not { } effect || TimingSource(frame.Timing) is not { } timing) return null;
+            || frame.Effect.SourceIn(writer) is not { } effect
+            || ActivationRestrictionText.Source(frame.Timing, writer) is not { } timing) return null;
         namespaces.UnionWith(writer.Namespaces);
         if (targets.Length > 0) namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting"]);
         var word = frame.FlavorWord is { } flavor ? $", {DefinitionLiterals.Literal(flavor)}" : "";
@@ -198,9 +199,4 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
             + $"            {effect}, {timing}{word}))", [.. namespaces]);
     }
 
-    private static string? TimingSource(TimingDef timing) =>
-        timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
-        : timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
-        : timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
-        : timing.If is null ? $"TimingDef.Of(ActivationWindow.{timing.Window}, ActivationLimit.{timing.Limit})" : null;
 }

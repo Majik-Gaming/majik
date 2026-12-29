@@ -11,6 +11,35 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class GraveyardCombatBotsInAGameTests
 {
     [Theory]
+    [InlineData(false, 3)]
+    [InlineData(false, 4)]
+    [InlineData(true, 3)]
+    [InlineData(true, 4)]
+    public async Task BothBotsAimUnholyHeatAtTheBiggestCreatureItCanKill(bool client, int types)
+    {
+        var seat = new TestSeat(Deck: ["Forest", "Forest", "Forest"]);
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 37))
+            : new HeuristicBotAgent());
+        var large = game.Place(game.Bob, "Colossal Dreadmaw");
+        var small = game.Place(game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Unholy Heat", ZoneType.Hand);
+        game.Place(game.Alice, "Mountain");
+        foreach (var card in new[] { "Forest", "Opt", "Grizzly Bears", "Mind Stone" }.Take(types))
+            game.Place(game.Alice, card, ZoneType.Graveyard);
+        var damage = game.Record<DamageDealtEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        var victim = types == 4 ? large : small;
+        var hit = Assert.Single(damage, hit => hit.SourceCard == spell);
+        Assert.Same(victim, hit.TargetCard);
+        Assert.Equal(types == 4 ? 6 : 2, hit.Amount);
+        Assert.Equal(ZoneType.Graveyard, victim.Zone);
+    }
+
+    [Theory]
     [InlineData("Deep-Sea Terror", 7, false)]
     [InlineData("Deep-Sea Terror", 7, true)]
     [InlineData("River Serpent", 5, false)]

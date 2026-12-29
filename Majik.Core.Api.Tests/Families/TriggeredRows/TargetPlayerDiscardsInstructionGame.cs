@@ -22,6 +22,8 @@ internal sealed class TargetPlayerDiscardsInstructionGame : TriggerInstructionGa
     {
         var target = Opponents(game, you)[0];
         var before = target.Zones.Hand.Count;
-        return times => Assert.Equal(before - times * Number(words), target.Zones.Hand.Count);
+        return times => Assert.Equal(before - times * Count(words), target.Zones.Hand.Count);
     }
+
+    internal static int Count(string words) => Number(words);
 }

@@ -521,6 +521,7 @@ internal sealed partial class SimpleActivationGame
                 or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
                 or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
+            && (_printed.Taps is not { } tap || frame.Targets is [var target] && target.Max == tap.Count)
             && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -586,6 +587,8 @@ internal sealed partial class SimpleActivationGame
     // graveyard, so that a look that did not happen shows.
     internal async Task<bool> ActivateAsync(ActivatedAbility ability)
     {
+        if (ability.Definition is ActivatedAbilityDef { Timing.If: { } condition } && !condition.Holds(_source, _you))
+            ConditionArrangement.Satisfy(_game, _you, _source, condition.AsFilter());
         _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
         _sorcery = ability.IsSorcerySpeed;
         _before = _game.Players.ToDictionary(p => p, Look);

@@ -68,7 +68,7 @@ public sealed class TargetedDamageActivationFamily : ActivatedLineFamily
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
         || ActivationCostRows.Accepts(ActivationCostRows.AnnouncedMana, cost);
 
-    private protected override bool AcceptsCondition(ConditionDef condition) => condition.AsksOnlyPlayers;
+    private protected override bool AcceptsCondition(ConditionDef condition) => true;
 
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {

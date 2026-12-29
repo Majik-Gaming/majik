@@ -46,7 +46,8 @@ public sealed class SpellParagraphsInAGameTests
     private static readonly IReadOnlyDictionary<string, SpellDef> Spells = GeneratedCardInventory.Entries
         .Select(entry => (entry.Name, Spell: entry.Declaration.Faces[0].Spell))
         .Where(card => card.Spell is { } spell
-            && (SpellParagraphs.IsComposed(spell) || spell.Effect == new EffectDef.Draw(QuantityDef.AnnouncedX)))
+            && (SpellParagraphs.IsComposed(spell) || spell.Effect is EffectDef.InsteadIf { If.AsksOnlyPlayers: true }
+                || spell.Effect == new EffectDef.Draw(QuantityDef.AnnouncedX)))
         .ToDictionary(card => card.Name, card => card.Spell!, StringComparer.Ordinal);
 
     /// <summary>Whether the card's definition makes one spell of several paragraphs, which this class plays whole.</summary>
@@ -97,6 +98,9 @@ public sealed class SpellParagraphsInAGameTests
             await ReturnsThenCastsFromHand(name, seats, choose: true, remove: true);
         }
         else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
+        else if (Spells[name].Effect is EffectDef.InsteadIf
+            or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] })
+            await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
     }
 

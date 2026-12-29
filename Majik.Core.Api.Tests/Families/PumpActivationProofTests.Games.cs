@@ -47,7 +47,7 @@ public sealed partial class PumpActivationProofTests
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
 
     private static ActivatedAbility Pump(Permanent source) =>
-        source.Abilities.OfType<ActivatedAbility>().Single(ability => ability.Definition is ActivatedAbilityDef);
+        source.Abilities.OfType<ActivatedAbility>().Single(ability => ability.Definition is ActivatedAbilityDef { Timing.If: null });
 
     private static (int, int) Stats(Permanent card) => (card.GetEffectivePower(), card.GetEffectiveToughness());
 

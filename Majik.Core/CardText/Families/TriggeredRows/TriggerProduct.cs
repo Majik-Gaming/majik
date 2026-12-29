@@ -243,6 +243,9 @@ internal abstract class TriggerConditionRow : ITriggeredPartition
 
     internal abstract bool Matches(ConditionDef condition);
 
+    /// <summary>The condition's games also ask what was true before a departure (CR 603.10a).</summary>
+    internal virtual bool LooksBack => false;
+
     /// <summary>Whether the condition can ask this particular event.</summary>
     internal virtual bool AcceptsEvent(TriggerDef trigger) => true;
 
@@ -327,7 +330,7 @@ internal static class TriggerProduct
 
     /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
     internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
-        (!on.LooksBack || condition.AsksOnlyPlayers) && ConditionOf(condition) is { } row && row.AcceptsEvent(trigger)
+        ConditionOf(condition) is { } row && (!on.LooksBack || row.LooksBack) && row.AcceptsEvent(trigger)
         && (row.Needs(condition) & ~OffersOf(on, trigger)) == 0;
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)

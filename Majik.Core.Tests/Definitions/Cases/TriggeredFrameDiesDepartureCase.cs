@@ -28,5 +28,6 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Reliquary Monk", DepartureFirings.Dies),
         new("Symbiote Spawn", DepartureFirings.Dies),
         new("Vengeant Vampire", DepartureFirings.Dies),
+        new("Wretched Camel", DepartureFirings.Dies, GraveyardCard: "Sunscorched Desert"), // CR 603.4: true as each dies.
     ];
 }

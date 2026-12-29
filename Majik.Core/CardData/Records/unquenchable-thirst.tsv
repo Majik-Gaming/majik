@@ -1,0 +1,6 @@
+card	line	proved by	text
+Unquenchable Thirst	hash	b83e25c9d493c952	
+Unquenchable Thirst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Unquenchable Thirst	1	family:enchant-creature(creature)	Enchant creature
+Unquenchable Thirst	2	family:triggered(watched-event;When ~ enters^ if you control a Desert or there is a Desert card in your graveyard^ tap enchanted creature.)	When this Aura enters, if you control a Desert or there is a Desert card in your graveyard, tap enchanted creature.
+Unquenchable Thirst	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

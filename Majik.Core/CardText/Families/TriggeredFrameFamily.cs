@@ -143,7 +143,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     // condition can be rechecked here, since the earlier source is no longer on the battlefield.
     private static bool CanAsk(TriggerDef trigger, ConditionDef condition) =>
         !condition.AsksTheSource && (trigger is not (TriggerDef.DiesSelf or TriggerDef.EntersOrDiesSelf)
-            || condition.AsksOnlyPlayers);
+            || TriggerProduct.ConditionOf(condition) is { LooksBack: true });
 
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadEffect(Phrase phrase, string head, string effect,
         string? word, ConditionDef? condition)

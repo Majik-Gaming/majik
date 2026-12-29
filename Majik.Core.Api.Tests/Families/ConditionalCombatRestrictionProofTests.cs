@@ -149,11 +149,16 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     {
         var proof = new ConditionalCombatRestrictionProof();
         var random = new System.Random(6269);
+        var graveyards = new System.Random(9413);
         var things = ConditionalCombatRestrictionProof.Worlds.SelectMany(w => w.Mine).Distinct().ToArray();
         foreach (var reading in proof.PoolReadings)
             for (var board = 0; board < 25; board++)
             {
                 Thing[] Some() => [.. things.Where(_ => random.Next(8) == 0)];
+                var countsGraveyards = reading.Parameters.Contains("graveyard", StringComparison.Ordinal);
+                var mine = countsGraveyards ? graveyards.Next(12) : 0;
+                var theirs = countsGraveyards ? graveyards.Next(12) : 0;
+                var kind = countsGraveyards ? graveyards.Next(4) : 0;
                 var world = new World($"board {board}", Some(), Some())
                 {
                     Poisoned = random.Next(3) == 0,
@@ -164,6 +169,11 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
                     Attached = new[] { "", "Equipment", "Aura" }[random.Next(3)],
                     Attacking = random.Next(2) == 0,
                     Speed = random.Next(5),
+                    YourGraveyard = mine,
+                    TheirGraveyard = theirs,
+                    Lessons = kind == 1,
+                    Instants = kind == 2,
+                    YourCardTypes = kind == 3 && mine >= 2 ? (mine >= 3 ? 4 : 3) : 0,
                 };
                 using var game = new TestGame();
                 var def = Core.Definitions.CardDefinition.Creature("Fixture Bird", "{4}", 4, 4)

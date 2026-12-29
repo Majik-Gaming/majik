@@ -73,7 +73,7 @@ internal abstract class BoardSpellGame : SpellRowGame
     private protected abstract Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words);
 
     // Mutants play on the original board and answer the original choices.
-    internal Board ArrangeFixture(Scene scene, string words) => Arrange(scene.Game, [scene.You], scene.Game.Bob, words);
+    internal virtual Board ArrangeFixture(Scene scene, string words) => Arrange(scene.Game, [scene.You], scene.Game.Bob, words);
 
     /// <summary>The row game of a paragraph a row reads and its board, for a card another class plays whole; null for any
     /// other paragraph.</summary>
@@ -191,6 +191,9 @@ internal abstract class BoardSpellGame : SpellRowGame
         var lines = printed.Select(line => (
             Game: (BoardSpellGame)SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)),
             Words: line.Reading.Parameters[(line.Reading.Parameters.IndexOf(';') + 1)..])).ToList();
+        var replacement = lines.Find(line => line.Game is ConditionedSpellGame
+            && line.Words.Contains(ConditionedSpellRow.BasisSeparator, StringComparison.Ordinal));
+        if (replacement.Game is not null) lines = [replacement];
         var words = string.Join(". ", lines.Select(line => line.Words));
         using var game = Table.New(variant, ScenarioKit.Library, atLeast: seats);
         var table = Table.Of(game);

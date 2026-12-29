@@ -12,9 +12,9 @@ namespace Majik.Core.CardText.Families;
 /// <see cref="PartitionOfFrame"/>, and names in <see cref="Earlier"/> the writers whose frames are theirs.
 /// </summary>
 /// <remarks>
-/// A whole unconditional paragraph of a one-face permanent is read. A flavor word before a dash is kept and has no rules
-/// meaning (CR 207.2d). Refused: a keyword or ability word there (CR 207.2c, <see cref="ActivatedFrameFamily.IsRulesWord"/>), "Activate only if" (CR 602.5b), an ability of another zone, a quoted ability and a cost with no
-/// row. Sorcery timing, once each turn and your turn are read (CR 602.5b, 602.5d).
+/// A whole paragraph of a one-face permanent is read. A flavor or ability word before a dash is kept (CR 207.2c–d).
+/// An instruction with conditioned-activation games can take the printed condition in its timing (CR 602.5b).
+/// Abilities of another zone, quotes and unrecognized costs are left to their own families.
 /// <para>Citation: <c>partition;line</c>, the commas of the line written <c>%2C</c>, since card records separate citations
 /// with commas. A family that keeps an older citation overrides <see cref="Parameters"/> and <see cref="Split"/>.</para>
 /// </remarks>

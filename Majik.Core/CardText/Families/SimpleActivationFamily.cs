@@ -62,6 +62,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
             || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost)
             || PaysTokenBatchX(cost);
 
+    private protected override bool AcceptsCondition(ConditionDef condition) => true;
+
     internal static bool PaysTokenBatchX(CostDef cost) =>
         cost is CostDef.Mana mana && mana.Cost.Contains("{X}", StringComparison.Ordinal) && ManaCostFamily.IsCost(mana.Cost);
 
