@@ -309,7 +309,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 : words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                    : words.Boost?.CountsGreatestPower == true ? 7 : 3, 8);
+                    // The board includes a 9-power Yargle. The source must be bigger to distinguish "other."
+                    : words.Boost?.CountsGreatestPower == true ? 10 : 3, 8);
         var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);
         if (words.TapsToPay is { } tap)
             subtypeWords = subtypeWords.Concat(TapNouns.Number(tap.Noun, plural: false).Split(' '));
