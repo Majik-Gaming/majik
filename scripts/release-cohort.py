@@ -93,6 +93,7 @@ def read_plan(root):
     if matches.returncode not in (0, 1):
         raise Problem("git grep could not read the cohort declarations")
     plan = {}
+    warnings = []
     for path in matches.stdout.decode("utf-8").splitlines():
         source = cover.read_text(root / path)
         if source is None:
@@ -123,8 +124,7 @@ def read_plan(root):
             if card_rows and not any(marker in attrs for marker in CARD_ROWS):
                 missing.append("[ReleaseCardTheory]")
             if missing:
-                print(f"release-cohort: warning: {path}: {class_of(match.start())}.{match['method']} "
-                      f"needs {' and '.join(missing)}", file=sys.stderr)
+                warnings.append((namespace, class_of(match.start()), match["method"], path, missing))
         if (declarations and (issue or not namespace or not has_tests)) or (
             source.count('[Trait("ReleaseCohort') != len(declarations)
         ):
@@ -166,6 +166,10 @@ def read_plan(root):
                        for test, ((_, p, _), switches) in plan.items()):
                 raise Problem(f"{project}: missing declaration for {method} ({switch})")
     add_fast_card_checks(root, plan)
+    for namespace, klass, method, path, missing in warnings:
+        # A class an @cards row takes whole needs no declaration, and one would narrow it to the declared methods.
+        if missing != [COHORT_CHECK] or f"{namespace}.{klass}." not in plan:
+            print(f"release-cohort: warning: {path}: {klass}.{method} needs {' and '.join(missing)}", file=sys.stderr)
     return registry, plan
 
 

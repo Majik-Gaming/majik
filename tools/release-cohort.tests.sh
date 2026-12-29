@@ -142,6 +142,12 @@ echo 'ok: a scheduled allowance is checked without its writer switch'
 if MISSING_FAST_RESULT=1 tools/release-cohort.sh >out; then exit 1; fi
 grep -Fq 'no result for Majik.Core.Tests.FastCardGuard.' out
 echo 'ok: cheap @cards rows run with the cohort and require a result'
+sed -i 's/public void Check() {}/&\n    [ReleaseCardTheory]\n    public void Rows(string card) {}/' Majik.Core.Tests/CardGuards.cs
+tools/release-cohort.sh --check >out 2>&1
+grep -q 'warning:.*SlowCardGuard.Rows needs' out
+if grep -q 'warning:.*FastCardGuard' out; then exit 1; fi
+sed -i '/\[ReleaseCardTheory\]/,+1d' Majik.Core.Tests/CardGuards.cs
+echo 'ok: a class that a cheap row takes whole is not asked for a declaration'
 if MISSING_COMPARISON=1 tools/release-cohort.sh >out; then exit 1; fi
 grep -Fq 'the keyword Devoid has no comparison' out
 grep -Fq 'Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs' out
