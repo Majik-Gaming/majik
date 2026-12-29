@@ -1,0 +1,6 @@
+card	line	proved by	text
+Archway Commons	hash	088d4f4d98daec98	
+Archway Commons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Archway Commons	1	family:enters-tapped(this)	This land enters tapped.
+Archway Commons	2	family:triggered(watched-event;When ~ enters^ sacrifice it unless you pay {1}.)	When this land enters, sacrifice it unless you pay {1}.
+Archway Commons	3	family:tap-for-mana(any color)	{T}: Add one mana of any color.

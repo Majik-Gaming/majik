@@ -28,7 +28,6 @@ Battleflight Eagle	no-effect
 Baxter, Fly in the Ointment	no-effect
 Beza, the Bounding Spring	no-effect
 Big Game Hunter	unmeasured
-Bitter Chill	no-effect
 Blacklance Paragon	no-effect
 Blister Beetle	no-effect
 Bloodhall Priest	unmeasured
@@ -47,26 +46,20 @@ Burner Rocket	no-effect
 Burning-Tree Emissary	no-effect
 Burning-Yard Trainer	unmeasured
 Captain America's Motorcycle	no-effect
-Capture Sphere	no-effect
 Cartouche of Zeal	no-effect
 Cast Out	duration
-Castaway's Despair	no-effect
 Cavalry Drillmaster	no-effect
 Champion of Dusk	lost
-Charmed Sleep	no-effect
 Charming Prince	no-effect
 Chillbringer	no-effect
 Chrome Prowler	no-effect
 Citizen's Arrest	duration
 Civic Stalwart	no-effect
-Claustrophobia	no-effect
 Cloud of Faeries	no-effect
 Cogwork Wrestler	no-effect
-Colossification	no-effect
 Conclave Phalanx	differs
 Conclave Tribunal	duration
 Consulate Crackdown	duration
-Containment Protocol	no-effect
 Corridor Monitor	no-effect
 Cradle of Safety	no-effect
 Craterhoof Behemoth	no-effect
@@ -98,7 +91,6 @@ Earth-Origin Yak	no-effect
 Earthshaker Dreadmaw	no-effect
 Earthshaker Giant	no-effect
 Earthshaker Khenra	no-effect
-Encase in Ice	no-effect
 End-Raze Forerunners	no-effect
 Experimental Synthesizer	differs
 Eyeblight Assassin	no-effect
@@ -162,6 +154,7 @@ K't'inga-Class Battle Cruiser	unmeasured
 Kang, Suspicious Captain	duration
 Karfell Kennel-Master	no-effect
 Keldon Marauders	differs
+Keldon Strike Team	differs
 Kessig Malcontents	lost
 Kinsbaile Skirmisher	no-effect
 Kitesail Freebooter	duration
@@ -199,7 +192,6 @@ Moonshaker Cavalry	no-effect
 Muck Drubb	unmeasured
 Munitions Expert	no-effect
 Murasa Sproutling	unmeasured
-Mystic Restraints	no-effect
 Mystic Snake	unmeasured
 Network Disruptor	no-effect
 Neurok Invisimancer	no-effect
@@ -226,11 +218,10 @@ Ranger of Eos	no-effect
 Ranger-Captain of Eos	no-effect
 Rank and File	no-effect
 Regal Force	differs
+Renet, Temporal Apprentice	no-effect
 Restoration Angel	no-effect
-Roots	no-effect
 Rubblebelt Boar	no-effect
 Rumbling Sentry	no-effect
-Runner's Bane	no-effect
 Rustspore Ram	unmeasured
 Saru, Unthreatened	no-effect
 Scorch Rider	no-effect
@@ -248,7 +239,6 @@ Silkwrap	duration
 Silver Drake	unmeasured
 Simulacrum Synthesizer	no-effect
 Slayer of the Wicked	unmeasured
-Sleep Paralysis	no-effect
 Snapcaster Mage	no-effect
 So Shiny	unmeasured
 Solitary Sanctuary	differs
@@ -262,7 +252,6 @@ Spiderwig Boggart	no-effect
 Spire Mangler	no-effect
 Spire Patrol	no-effect
 Spirit of the Hunt	no-effect
-Starlight Snare	no-effect
 Starling, Aerial Ally	no-effect
 Starlit Mantle	no-effect
 Stasis Snare	duration
@@ -323,7 +312,6 @@ Vulshok Heartstoker	no-effect
 Wakandan Drone Flock	no-effect
 Wary Thespian	no-effect
 Wary Watchdog	no-effect
-Waterknot	no-effect
 Watertrap Weaver	no-effect
 Weakstone's Subjugation	no-effect
 Web Up	duration

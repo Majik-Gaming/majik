@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -12,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="TransguildPromenadeFactory"/> — Transguild Promenade
+/// Tests for the printed card — Transguild Promenade
 /// (Ravnica: City of Guilds). Oracle text (verified against Scryfall):
 ///   "This land enters tapped.
 ///    When this land enters, sacrifice it unless you pay {1}.
@@ -52,7 +51,7 @@ public class TransguildPromenadeFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Should().BeOfType<Land>();
         land.HasType(CardType.Land).Should().BeTrue();
@@ -64,7 +63,7 @@ public class TransguildPromenadeFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Owner.Should().BeSameAs(alice);
         land.Controller.Should().BeSameAs(alice);
@@ -75,7 +74,7 @@ public class TransguildPromenadeFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse();
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
@@ -90,7 +89,7 @@ public class TransguildPromenadeFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(5,
             "one any-colour mana ability per WUBRG; no {C} mode");
@@ -101,7 +100,7 @@ public class TransguildPromenadeFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         // No "{T}: Add {C}" mode: every mode produces one coloured mana.
         land.Abilities.OfType<ManaAbility>()
@@ -120,7 +119,7 @@ public class TransguildPromenadeFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
         var ability = FindColoredAbility(land, color);
 
         ability.Should().NotBeNull($"Transguild Promenade can add {{{color}}}");
@@ -133,7 +132,7 @@ public class TransguildPromenadeFactoryTests
         // Unlike Mana Confluence / City of Brass, the {T} ability has NO
         // additional life/pain cost — the downside is the ETB tax, not life.
         var alice = new Player("Alice", 20);
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
         var ability = FindColoredAbility(land, color);
 
         ability.Activate();
@@ -146,7 +145,7 @@ public class TransguildPromenadeFactoryTests
     public void TransguildPromenade_CannotActivateColoredWhenTapped()
     {
         var alice = new Player("Alice", 20);
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
         var white = FindColoredAbility(land, "W");
         var blue = FindColoredAbility(land, "U");
 
@@ -165,7 +164,7 @@ public class TransguildPromenadeFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "when this land enters, sacrifice it unless you pay {1} → one trigger");
@@ -179,7 +178,7 @@ public class TransguildPromenadeFactoryTests
     public void TransguildPromenade_OnResolve_WithMana_PaysAndStays()
     {
         var alice = new Player("Alice", 20);
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         // Land is on the battlefield; controller has {1} available.
         alice.Zones.Battlefield.AddCard(land);
@@ -199,7 +198,7 @@ public class TransguildPromenadeFactoryTests
     public void TransguildPromenade_OnResolve_WithoutMana_SacrificesIt()
     {
         var alice = new Player("Alice", 20);
-        var land = TransguildPromenadeFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         // Land is on the battlefield; controller has NO mana to pay {1}.
         alice.Zones.Battlefield.AddCard(land);

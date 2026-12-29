@@ -67,6 +67,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
             ObjectFilter.NotTheSource => "ObjectFilter.Other",
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+            ObjectFilter.EnteredThisTurn entry => $"new ObjectFilter.EnteredThisTurn({(entry.SpellsOutBattlefield ? "true" : "false")})",
+            ObjectFilter.SourceMatches source when Filter(source.Condition) is { } condition => $"new ObjectFilter.SourceMatches({condition})",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
             ObjectFilter.IsAToken => "ObjectFilter.Token",
             ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
@@ -108,13 +110,23 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.YouControlGreatest c => Using("Majik.Core.Cards.Types",
                 $"new ConditionDef.YouControlGreatest(CardType.{c.Of}, GreatestMeasure.{c.By})"),
             ConditionDef.AttackingAlone => "new ConditionDef.AttackingAlone()",
+            ConditionDef.EchoAcquisition => "new ConditionDef.EchoAcquisition()",
             ConditionDef.AttackedWithTotalPower c => $"new ConditionDef.AttackedWithTotalPower({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.HasLinkedExiledCards => "new ConditionDef.HasLinkedExiledCards()",
             ConditionDef.SourceWasCastByYou => "new ConditionDef.SourceWasCastByYou()",
+            ConditionDef.CountersPutThisWay counters => Using("Majik.Core.Counters", $"new ConditionDef.CountersPutThisWay("
+                + $"{Families.PutCountersEffectFamily.SourceOf(counters.Kind)}, {DefinitionLiterals.Number(counters.Minimum)})"),
+            ConditionDef.SourceEnteredThisTurn entry => $"new ConditionDef.SourceEnteredThisTurn({Self(entry.Subject)}, "
+                + $"{(entry.SpellsOutBattlefield ? "true" : "false")})",
+            ConditionDef.EntryOrControl either when Condition(either.Entry) is { } entry && Condition(either.Control) is { } control =>
+                $"new ConditionDef.EntryOrControl({entry}, {control})",
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})",
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",
             ConditionDef.EntrantHasNoNamesake => "new ConditionDef.EntrantHasNoNamesake()",
+            ConditionDef.EntrantComparedWithSource comparison when comparison.Source.SourceIn(this) is { } source =>
+                $"new ConditionDef.EntrantComparedWithSource(EntrantMeasure.{comparison.Measure}, "
+                + $"{(comparison.Greater ? "true" : "false")}, {source}, EntrantComparisonWords.{comparison.Words})",
             ConditionDef.DeclaredAttackersAgainstYou c => $"new ConditionDef.DeclaredAttackersAgainstYou({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.CreaturesYouControlTotalPower c => $"new ConditionDef.CreaturesYouControlTotalPower({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouControlAtLeast c => Filter(c.Filter) is { } filter

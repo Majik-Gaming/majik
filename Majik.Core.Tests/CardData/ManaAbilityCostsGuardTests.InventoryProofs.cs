@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Mana;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
@@ -208,6 +209,28 @@ public sealed partial class ManaAbilityCostsGuardTests
         Assert.Empty(CollectMissing([mode], abilities));
         Assert.Single(CollectMissing([mode], abilities.Skip(1)));
         Assert.Single(CollectMissing([mode], mode.Outputs.Select(mana => new ManaAbility(source, game.Alice, mana))));
+    }
+
+    [Fact]
+    public void InventoryRequiresTheRecentEntryConditionOnEachPrintedManaChoice()
+    {
+        using var game = new TestGame();
+        const string text = "{T}: Add {U} or {B}. Activate only if this land entered this turn or if you control a basic land.";
+        var mode = ReadPrintedMode(new PrintedLine(1, text, LineSection.None, [], null), ["Example"])!;
+        Assert.Null(mode.Unknown);
+        var entry = new ConditionDef.SourceEnteredThisTurn("this land");
+        var basic = new ConditionDef.YouControl(ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic));
+        Assert.Empty(CollectMissing([mode], Abilities(new ConditionDef.EntryOrControl(entry, basic))));
+        Assert.Single(CollectMissing([mode], Abilities(entry)));
+        Assert.Single(CollectMissing([mode], Abilities(basic)));
+        Assert.Single(CollectMissing([mode], Abilities(null)));
+
+        IEnumerable<ManaAbility> Abilities(ConditionDef? restriction)
+        {
+            var definition = CardDefinition.Land("Restricted tap fixture")
+                .WithAbility(new TapManaDef(Seq.Of("{U}", "{B}"), ActivationCondition: restriction)).Build();
+            return DefinitionBuild.Build(definition, game.Alice).Abilities.OfType<ManaAbility>();
+        }
     }
 
     [Theory]

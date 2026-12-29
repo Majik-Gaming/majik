@@ -27,6 +27,7 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put
             && put.Counter == CounterType.PlusOnePlusOne
+        || IsMarkerPlacement(effect)
         || effect is EffectDef.PutCountedCounters
         {
             Who: Affected.ThisObject { PrintedReference: { Length: > 0 } },
@@ -34,7 +35,8 @@ internal sealed class SourceCountersRow : TriggerInstructionRow
         };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.PutCountedCounters || condition is null;
+        IsMarkerPlacement(effect) ? condition is ConditionDef.EntrantComparedWithSource
+        : effect is not EffectDef.PutCountedCounters || condition is null;
 
     private const string Put = "put ";
     private const string On = " on ";

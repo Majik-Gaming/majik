@@ -1,0 +1,4 @@
+card	line	proved by	text
+Darba	hash	a6480c0c1920068b	
+Darba	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Bird Beast 5/4
+Darba	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {G}{G}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {G}{G}.

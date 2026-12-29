@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -18,10 +19,16 @@ public sealed class ActivatedConditionalStepsFamily : ActivatedLineFamily
         || line.Contains(". Then if ", StringComparison.Ordinal);
 
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
-        OrderedSteps.Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, grammar);
+        OrderedSteps.Read(phrase with { Text = SliceInfo.Lower(phrase.Text) }, grammar, static step =>
+            OrderedSteps.Independent(step) || step is EffectDef.PutCounters
+            { Who: Affected.Each { Filter: ZoneSelector { Filter.ReadsEntryHistory: true } } });
 
     private protected override bool CouldWriteFrame(ActivatedAbilityDef frame) => frame.Effect is EffectDef.Instructions joined
-        && joined.Steps.Any(static step => step is EffectDef.Conditional);
+        && (joined.Steps.Any(static step => step is EffectDef.PutCounters)
+            ? joined.Steps is [EffectDef.PutCounters put, EffectDef.Conditional
+                { Condition: ConditionDef.CountersPutThisWay counters, Then: EffectDef.Draw { Count: QuantityDef.Fixed } }]
+                && counters.Follows(put)
+            : joined.Steps.Any(static step => step is EffectDef.Conditional));
 
     private protected override bool Accepts(ActivatedAbilityDef frame) => CouldWriteFrame(frame);
 

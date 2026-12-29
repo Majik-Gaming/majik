@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orcish Hellraiser	hash	e3e88b3282a776d5	
+Orcish Hellraiser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Orc Warrior 3/2
+Orcish Hellraiser	1	family:echo({R})	Echo {R}
+Orcish Hellraiser	2	family:triggered(watched-event;When ~ dies^ it deals 2 damage to target player or planeswalker.)	When this creature dies, it deals 2 damage to target player or planeswalker.

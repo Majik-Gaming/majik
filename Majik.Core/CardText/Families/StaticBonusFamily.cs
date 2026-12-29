@@ -110,6 +110,12 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         var line = LineText.Bare(text).Replace('−', '-');
         if (line.StartsWith(DuringYourTurn, StringComparison.Ordinal)) return ReadTurnHexproof(line, card);
         if ((ReadGroup(line, card) ?? ReadGroupPt(line, card) ?? ReadGroupOf(line, card)) is { } group) return group;
+        const string dash = " — ";
+        if (line.Contains(EntryHistoryPhrase.ShortRelativeClause, StringComparison.Ordinal)
+            && line.IndexOf(dash, StringComparison.Ordinal) is > 0 and var flavor
+            && !ActivatedFrameFamily.IsRulesWord(line[..flavor])
+            && ReadGroupOf(line[(flavor + dash.Length)..], card) is { } recent)
+            return recent with { Rest = line[..flavor] };
         if (LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(line) is not { Success: true } m) return null;
         var equipment = m.Groups["subject"].Value == "Equipped";
@@ -134,7 +140,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
+        if (Parse(reading.Parameters) is not { } parts) return null;
+        if (reading.Rest is { } word)
+            return parts.Group is { } entrants && GroupTerms.Has(entrants.Filter, EntryHistoryPhrase.Short)
+                && PrintGroupOf(parts) is { } words ? $"{word} — {words}" : null;
         if (parts.Subject == TurnHexproof) return PrintTurnHexproof(parts, reading.Self);
         if (reading.Self is not null) return null;
         if (parts.Group is not null) return PrintGroupOf(parts);

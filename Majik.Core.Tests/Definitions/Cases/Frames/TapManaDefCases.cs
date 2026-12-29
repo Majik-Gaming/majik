@@ -35,6 +35,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
     private static string Shown(ManaAbility ability) => ability.ExtraCost switch
     {
         { Mana: { } price } => price.ToBraceString() + ":" + ability.ManaGenerated.ToBraceString(),
+        _ when ability.PostCostOutput is RecentEntrantPowerTapOutput recent => Recent(recent.Type, recent.Amount),
         _ when ability.CostSacrificesOnlyItsSource => $"sacrificing: {ability.ManaGenerated.ToBraceString()}",
         { DamageToController: > 0 and var damage } => $"{ability.ManaGenerated.ToBraceString()}, deals {damage} damage",
         _ => ability.ManaGenerated.ToBraceString(),
@@ -42,15 +43,22 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
 
     // CR 605.1a: one mana ability for each output; a land's own basic types add theirs (CR 305.6, listed by the sweep).
     private static readonly CopyReading ManaAbilities = new("its mana abilities",
-        (copy, _) => copy.Abilities.OfType<ManaAbility>().Select(ability => (object?)Shown(ability)),
+        (copy, _) => copy.Abilities.OfType<ManaAbility>().Select(ability =>
+            ability.PostCostOutput is RecentEntrantPowerTapOutput recent && !ReferenceEquals(recent.Source, copy)
+                ? "The entry-based mana ability is bound to another source." : (object?)Shown(ability)),
         face => FrameExpectations.IntrinsicMana(face));
 
     // The order of the symbols in one bundle means nothing (CR 106.4): the engine writes them in one order.
     private static string[] Expected(TapManaDef frame) => frame.Set is { } set ? ExpectedOfSet(set) :
+        frame.Counted is { Type: { } color } power && ManaRead.GreatestEntrantPower(power.Amount) is { } maximum
+            ? [Recent(color, maximum)] :
         frame.Counted is { } counted ? (counted.Type.HasValue ? ["{0}"] : ["{0}", "{0}", "{0}", "{0}", "{0}"]) :
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
             .Select(output => frame.SacrificeSelf ? $"sacrificing: {output}" : frame.Price is { } price ? price.Cost + ":" + output
                 : frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output)];
+
+    // CR 707.2. The mana ability is copied; a token entering can immediately change how much it produces.
+    private static string Recent(ManaColor color, Majik.Core.Layers.Quantity.GreatestPowerOf amount) => $"{color}: {amount}";
 
     // CR 106.7, 106.5: one ability for each colour the set may hold, {C} where the line says "type", and one that adds
     // nothing for an empty set.

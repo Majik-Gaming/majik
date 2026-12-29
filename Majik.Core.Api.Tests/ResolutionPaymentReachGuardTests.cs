@@ -59,12 +59,18 @@ public sealed class ResolutionPaymentReachGuardTests
     {
         if (!CardRecords.All.TryGetValue(card, out var record)) return false;
         var lines = record.Lines.Where(line => line.Line > 0).ToArray();
+        var proofs = lines.SelectMany(line => line.ProvedBy);
         return kinds switch
         {
+            ["echo"] => proofs.Any(proof => proof.StartsWith(CardRecords.FamilyProofPrefix + "echo(", StringComparison.Ordinal)),
+            ["unless-pays"] => proofs.Any(proof =>
+                proof.StartsWith(CardRecords.FamilyProofPrefix + "triggered(watched-event;", StringComparison.Ordinal)
+                && proof.Contains("^ sacrifice ", StringComparison.Ordinal)
+                && proof.Contains(" unless you pay {", StringComparison.Ordinal)),
             ["may-pay"] => SharedMayPay.IsMatch(Printed.GetByName(card)?.OracleText ?? "")
                 && lines.All(line => line.ProvedBy.Any(proof => proof.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal))),
             ["ward"] => Printed.GetByName(card) is { } row && PrintedManaWardLineGames.Selects(row)
-                && lines.SelectMany(line => line.ProvedBy).Any(proof =>
+                && proofs.Any(proof =>
                     proof.StartsWith(CardRecords.FamilyProofPrefix + PrintedManaWardFamily.FamilyName + "(", StringComparison.Ordinal)),
             _ => false,
         };

@@ -162,6 +162,7 @@ public sealed record BoardObject(
     {
         Tapped = 1,
         Monstrous = 2,
+        EnteredThisTurn = 4,
     }
 
     private readonly Status _status;
@@ -176,6 +177,13 @@ public sealed record BoardObject(
     {
         get => (_status & Status.Monstrous) != 0;
         init => _status = value ? _status | Status.Monstrous : _status & ~Status.Monstrous;
+    }
+
+    /// <summary>CR 400.7: this object entered the battlefield this turn, or is entering it now (CR 614.12).</summary>
+    internal bool EnteredThisTurn
+    {
+        get => (_status & Status.EnteredThisTurn) != 0;
+        init => _status = value ? _status | Status.EnteredThisTurn : _status & ~Status.EnteredThisTurn;
     }
 
     /// <summary>CR 111.1 — it is a token.</summary>

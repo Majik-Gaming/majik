@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phantasmal Forces	hash	1a3081985eab024b	
+Phantasmal Forces	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Illusion 4/1
+Phantasmal Forces	1	family:combat-keyword(flying)	Flying
+Phantasmal Forces	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {U}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {U}.

@@ -757,7 +757,7 @@ public partial class Card : ICard
     }
 
     internal void ChangeZone(ZoneType value, object? enchant, bool deferEntryNotification = false, bool entersFlipped = false,
-        StackPowerSnapshot? stackPower = null)
+        StackPowerSnapshot? stackPower = null, bool recordsBattlefieldEntry = false)
     {
         var previousZone = _zone;
         if (previousZone != value && Services.ZoneService.BlocksUnownedZoneWrite(this)) return;
@@ -832,6 +832,11 @@ public partial class Card : ICard
             && previousZone != ZoneType.Battlefield
             && value == ZoneType.Battlefield)
         {
+            if (Controller is { Game.TracksUpkeepControl: true } controller)
+                entering.LiveState.RecordControlAcquisition(controller);
+            // CR 400.7, 611.3c. A committed entry records this incarnation before characteristic reads or observers.
+            if (recordsBattlefieldEntry)
+                (Controller ?? Owner)?.Game?.Services.TurnState.RecordPermanentEnteredBattlefield(entering);
             if (entersFlipped) entering.LiveState.IsFlipped = true;
             entering.ClearMarkedDamage();
             // Put there outside a zone-service move (a board built by

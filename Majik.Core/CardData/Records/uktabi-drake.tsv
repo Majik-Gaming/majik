@@ -1,0 +1,5 @@
+card	line	proved by	text
+Uktabi Drake	hash	f040c00a4f9b978e	
+Uktabi Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Drake 2/1
+Uktabi Drake	1	family:combat-keyword(flying;haste)	Flying, haste
+Uktabi Drake	2	family:echo({1}{G}{G})	Echo {1}{G}{G}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gluttonous Slug	hash	80063497bfc644a1	
+Gluttonous Slug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Slug Horror 0/3
+Gluttonous Slug	1	family:combat-keyword(menace)	Menace
+Gluttonous Slug	2	family:evolve(1)	Evolve

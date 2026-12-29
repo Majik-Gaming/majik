@@ -30,6 +30,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         ObjectFilter.ReadAs f => Of(f.Condition),
         ObjectFilter.GraveyardQuantity f => Of(f.Condition.Measure),
         ObjectFilter.WithAttached f => Of(f.Attachment),
+        ObjectFilter.SourceMatches f => Of(f.Condition),
         ObjectFilter.ExiledWithIt f => Of(f.Card),
         ObjectFilter.And f => Of(f.A) + Of(f.B),
         ObjectFilter.Or f => Of(f.A) + Of(f.B),
