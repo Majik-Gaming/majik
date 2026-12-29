@@ -56,9 +56,9 @@ public static class DeckValidation
 
     internal static ILookup<(string Card, int Line), string> Proofs(CardFilter filter)
     {
+        var printed = filter.IsActive ? filter.Of(Families.FamilyCards.PoolLines(), row => row.Card.Name) : null;
         var byFamily = Families.FamilyRegistry.LineFamilies
-            .Select(family => (family.Name, Claims: Families.FamilyLines.ClaimsWithScope(family)
-                .Where(claim => filter.Lists(claim.Key.Card)).ToArray())).ToArray();
+            .Select(family => (family.Name, Claims: Families.FamilyLines.ClaimsWithScope(family, printed).ToArray())).ToArray();
         var families = byFamily.SelectMany(family => family.Claims).ToArray();
         var verified = CheckClaims(Attributed().Where(claim => filter.Lists(claim.Item1.Card))
             .Concat(CharacteristicsInAGameTests.Claims().Where(filter.Lists).Select(c => ((c, 0), new LineProofClaim(CharacteristicsInAGameTests.ProofName, []))))

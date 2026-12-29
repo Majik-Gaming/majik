@@ -69,7 +69,7 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
                     build.UncheckedFaces));
             }
         });
-        foreach (var comparison in comparisons) comparison.Finish(report);
+        foreach (var comparison in comparisons) comparison.Finish(report, wholePool: !filter.IsActive);
         var replay = new ActivationReplay();
         var matched = 0;
         foreach (var (card, route, lines, sites, taken, uncheckedFaces) in replayed.OrderBy(entry => entry.Card, StringComparer.Ordinal))

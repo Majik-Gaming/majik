@@ -135,15 +135,16 @@ public static class FamilyLines
     public static IReadOnlyList<FoundLine> All(this WholeLineFamily family)
     {
         Lazy<IReadOnlyList<FoundLine>> lazy;
-        lock (Found) lazy = Found.TryGetValue(family.Name, out var l) ? l : Found[family.Name] = new(() => Find(family));
+        lock (Found) lazy = Found.TryGetValue(family.Name, out var l) ? l : Found[family.Name] = new(() => Find(family, FamilyCards.PoolLines()));
         return lazy.Value;
     }
 
-    private static IReadOnlyList<FoundLine> Find(WholeLineFamily family)
+    private static IReadOnlyList<FoundLine> Find(WholeLineFamily family,
+        IReadOnlyList<(CardEntity Card, IReadOnlyList<PrintedLine> Lines)> cards)
     {
         var play = PlayOf(family);
         var found = new List<FoundLine>();
-        foreach (var (card, lines) in FamilyCards.PoolLines())
+        foreach (var (card, lines) in cards)
         {
             var read = lines.Select(line => (Line: line, Reading: family.Read(card, line)))
                 .Where(hit => hit.Reading is not null && (play.Line?.Invoke(card, hit.Line) ?? true)).ToList();
@@ -179,8 +180,9 @@ public static class FamilyLines
     public static IEnumerable<((string Card, int Line), string Citation)> Claims(this WholeLineFamily family) =>
         family.ClaimsWithScope().Select(claim => (claim.Key, claim.Citation));
 
-    internal static IEnumerable<((string Card, int Line) Key, string Citation, bool IsModal)> ClaimsWithScope(this WholeLineFamily family) =>
-        family.All().Where(line => !family.NotYet().ContainsKey(line.Card))
+    internal static IEnumerable<((string Card, int Line) Key, string Citation, bool IsModal)> ClaimsWithScope(this WholeLineFamily family,
+        IReadOnlyList<(CardEntity Card, IReadOnlyList<PrintedLine> Lines)>? cards = null) =>
+        (cards is null ? family.All() : Find(family, cards)).Where(line => !family.NotYet().ContainsKey(line.Card))
             .Select(line => ((line.Card, line.Line), family.Citation(line), line.IsModal));
 
     /// <summary>The cards the line proof plays: every card the family reads a line of, but the ones listed as not holding yet.</summary>
