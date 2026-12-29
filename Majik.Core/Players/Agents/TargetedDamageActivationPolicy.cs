@@ -86,7 +86,7 @@ public static class TargetedDamageActivationPolicy
 
         if (amount is { } n)
         {
-            if (opponents.Where(p => p.LifeTotal <= n).ToList() is [var out_, ..]) return out_;
+            if (opponents.Where(p => TakesOut(p, n)).ToList() is [var out_, ..]) return out_;
             var felled = theirs.OfType<Permanent>().Where(p => Fells(p, n, lethalTouch)).MaxBy(SacrificeTradePolicy.Value);
             if (felled is not null && (givenUp is not { } price || SacrificeTradePolicy.Value(felled) >= price)) return felled;
         }
@@ -97,6 +97,9 @@ public static class TargetedDamageActivationPolicy
         if (opponents is [var greatest, ..]) return greatest;
         return (object?)theirs.OfType<Permanent>().FirstOrDefault(p => CurrentCharacteristics.HasType(p, CardType.Planeswalker));
     }
+
+    // CR 704.5a: this much damage takes the player's last life.
+    internal static bool TakesOut(Player player, int damage) => player.LifeTotal <= damage;
 
     // What the costs give up beside mana, a tap and counters, in SacrificeTradePolicy points; null for nothing: the source,
     // unless it is leaving anyway, and a card, unless it is a land the hand does not need.

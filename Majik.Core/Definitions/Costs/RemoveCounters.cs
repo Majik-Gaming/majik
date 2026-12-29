@@ -19,7 +19,7 @@ public abstract partial record CostDef
         private static bool TakesAnOpponentOut(Players.Agents.BotCostQuestion question) =>
             question.Effect is EffectDef.DealDamage { Recipient: Affected.Target, Amount: QuantityDef.Fixed damage }
             && question.Game.AllPlayers.Any(player => !ReferenceEquals(player, question.Self) && !player.HasLost
-                && player.LifeTotal <= damage.Value);
+                && Players.Agents.TargetedDamageActivationPolicy.TakesOut(player, damage.Value));
 
         internal override ICost Bind(CostContext context) => AdditionalCost.RemoveCounters(context.Permanent, Counter, Count);
     }

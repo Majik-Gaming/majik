@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VinereapMentor", "name": "Vinereap Mentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Squirrel", "Druid"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+    }]
+  }]}
+}
