@@ -1,0 +1,4 @@
+card	line	proved by	text
+Security Detail	hash	21240d57c9e5319b	
+Security Detail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Security Detail	1	family:simple-activation(creature-token;{W}{W}: Create a 1/1 white Soldier creature token. Activate only if you control no creatures and only once each turn.)	{W}{W}: Create a 1/1 white Soldier creature token. Activate only if you control no creatures and only once each turn.

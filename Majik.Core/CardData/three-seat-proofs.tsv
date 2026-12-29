@@ -182,6 +182,7 @@ Dai Li Indoctrination	1	target opponent	-	Choose one — • Target opponent rev
 Dakmor Plague	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dakmor Plague deals 3 damage to each creature and each player.
 Dampening Pulse	1	an opponent	StaticClauseThreeSeatTests.TheReductionFollowsTheControllersOpponents	Creatures your opponents control get -1/-0.
 Danitha, Spear of Agony	2	an opponent	CastTargetsThreeSeatTests.DanithaSeesBothOpponentsAndTheirCreatures	Whenever you cast a spell that targets an opponent or a creature an opponent controls, put a +1/+1 counter on Danitha.
+Darksteel Splicer	1	an opponent	ReleaseOpponentCountThreeSeatTests.TheSplicerMakesGolemsForOpponentsStillInTheGame	Whenever this creature or another nontoken Phyrexian you control enters, create X 3/3 colorless Phyrexian Golem artifact creature tokens, where X is the number of opponents you have.
 Dauthi Voidwalker	2	an opponent	ThreeSeatAnOpponentTests.ACardBoundForEitherOpponentsGraveyard_IsExiled	If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.
 Dauthi Voidwalker	3	an opponent	ThreeSeatAnOpponentTests.DauthiVoidwalker_OffersTheExiledCardsOfBothOpponents	{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.
 Deadbridge Shaman	1	target opponent	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, target opponent discards a card.
@@ -389,9 +390,11 @@ Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouContro
 Infectious Horror	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 2 life.
 Inferno	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Inferno deals 6 damage to each creature and each player.
 Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTargetedOpponent	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Inspired Sphinx	2	an opponent	ReleaseOpponentCountThreeSeatTests.TheSphinxDrawsForOpponentsStillInTheGame	When this creature enters, draw cards equal to the number of opponents you have.
 Interstellar Effigy	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Intimidation Tactics	1	target opponent	-	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
 Into the Flood Maw	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
+Into the Story	1	an opponent	ReleaseOpponentCountThreeSeatTests.EitherOpponentsSeventhCardReducesThePrice	This spell costs {3} less to cast if an opponent has seven or more cards in their graveyard.
 Intrusive Packbeast	2	an opponent	IntrusivePackbeastThreeSeatTests.ItTapsOneCreatureOfEachOpponent	When this creature enters, tap up to two target creatures your opponents control.
 Iridescent Vinelasher	2	target opponent	ThreeSeatTargetOpponentTests.IridescentVinelasher_Landfall_DamagesTheTargetedOpponent	Landfall — Whenever a land you control enters, this creature deals 1 damage to target opponent.
 Iroas's Blessing	2	an opponent	ControllerAuraThreeSeatTests.IroasBlessingCanHitEitherOpponentsCreatureOrPlaneswalker	When this Aura enters, it deals 4 damage to target creature or planeswalker an opponent controls.

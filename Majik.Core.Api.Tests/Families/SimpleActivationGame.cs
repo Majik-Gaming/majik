@@ -323,6 +323,7 @@ internal sealed partial class SimpleActivationGame
 
     private object? _instructionTarget;
     private Action<int>? _observeInstruction;
+    private ObjectRef _sourceBeforePayment;
     private Player? _instructionPlayer;
     private QualifiedLibrarySearchObserver? _search;
     private IReadOnlyList<ICard> _searchWitnesses = [];
@@ -601,6 +602,23 @@ internal sealed partial class SimpleActivationGame
         if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
     }
 
+    internal async Task CheckSharedTapCostAsync()
+    {
+        if (_source.Abilities.OfType<ManaAbility>()
+                .FirstOrDefault(mana => mana.TapsAsCost && mana.ExtraCost is null) is not { } tapForMana
+            || ConditionArrangement.PrintedCondition(_line, _source) is not { } condition
+            || Ability() is not { } ability) return;
+
+        if (!condition.Holds(_source, _you))
+            ConditionArrangement.Satisfy(_game, _you, _source, condition.AsFilter());
+        // CR 602.2b, 605.3a: paying the mana ability with this permanent's tap leaves it unavailable for the other cost.
+        bool Offered() => PriorityLegalActions.Build(_game.Context(_you), _game.Services.Effects)
+            .ActivatableAbilities.Any(item => item.AbilityId == ability.Id);
+        Offered().Should().BeTrue(_line);
+        (await _game.ActAsync(_you, new PriorityAction.ActivateManaAbility(_source, tapForMana))).Should().BeTrue();
+        Offered().Should().BeFalse(_line);
+    }
+
     // CR 602.5b, 602.5d. Both riders exclude another player's turn. Only
     // sorcery timing excludes the controller's own upkeep.
     private async Task CheckTimingAsync(ActivatedAbility ability)
@@ -672,6 +690,7 @@ internal sealed partial class SimpleActivationGame
             _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget);
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
+        _sourceBeforePayment = _source.Ref;
         _activated = await _game.ActivateAsync(_you, ability);
         if (_activated && _printed.SharedInstruction is { UntapsSource: true } untap)
             _observeInstruction = untap.Watch(_game, _you, _source, null);
@@ -763,7 +782,8 @@ internal sealed partial class SimpleActivationGame
         CheckChosen();
         CheckTaps();
         _you.ManaPool.Total.Should().Be(0);
-        if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
+        if (_printed.SacrificesSource)
+            _source.Ref.Should().NotBe(_sourceBeforePayment, "the sacrificed object is gone, even if another incarnation returns (CR 400.7)");
         else if (!_sourceLeaves && _source.IsPresentOnBattlefield && _printed.SharedInstruction?.UntapsSource != true)
             _source.IsTapped.Should().Be(_printed.TapsSource);
         CheckGroup(redirected);

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Bitterthorn, Nissa's Animus	hash	c07686433d22ea1e	
+Bitterthorn, Nissa's Animus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact — Equipment
+Bitterthorn, Nissa's Animus	1	family:living-weapon(germ)	Living weapon
+Bitterthorn, Nissa's Animus	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Bitterthorn, Nissa's Animus	3	family:triggered(watched-event;Whenever equipped creature attacks^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+Bitterthorn, Nissa's Animus	4	family:equip({3})	Equip {3}

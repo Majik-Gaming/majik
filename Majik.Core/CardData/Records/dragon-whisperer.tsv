@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dragon Whisperer	hash	7d67cfc1a5f071e9	
+Dragon Whisperer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Human Shaman 2/2
+Dragon Whisperer	1	family:self-keyword-grant({R};Flying)	{R}: This creature gains flying until end of turn.
+Dragon Whisperer	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	{1}{R}: This creature gets +1/+0 until end of turn.
+Dragon Whisperer	3	family:simple-activation(creature-token;Formidable — {4}{R}{R}: Create a 4/4 red Dragon creature token with flying. Activate only if creatures you control have total power 8 or greater.)	Formidable — {4}{R}{R}: Create a 4/4 red Dragon creature token with flying. Activate only if creatures you control have total power 8 or greater.

@@ -575,8 +575,18 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     internal static bool PlaysActivationRestriction(string name, int number) =>
         Family.LinesOf(name).Any(line => line.Line == number);
 
-    internal static Task PlayStolenRestriction(string name, string line) =>
-        PlayCardLine(name, Variant.ControlChange, line, checkOffer: true);
+    internal static async Task PlayStolenRestriction(string name, string line)
+    {
+        await PlayCardLine(name, Variant.ControlChange, line, checkOffer: true);
+        var printed = PrintedActivation.Of(line);
+        if (!printed.TapsSource) return;
+
+        var (game, table, source) = Open(name, Variant.ControlChange);
+        using var opened = game;
+        var run = new SimpleActivationGame(game, table.You, source, line);
+        run.Arrange();
+        await run.CheckSharedTapCostAsync();
+    }
 
     private static async Task PlayCard(string name, Variant variant)
     {
@@ -595,7 +605,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         run.Arrange();
         var ability = run.Ability();
         ability.Should().NotBeNull($"{name} has the ability its line prints");
-        (await run.ActivateAsync(ability!, checkOffer)).Should().BeTrue(line);
+        (await run.ActivateAsync(ability!, checkOffer: checkOffer)).Should().BeTrue(line);
         run.CheckPaid();
         await game.ResolveAsync();
         run.Check();

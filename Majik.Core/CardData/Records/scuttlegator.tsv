@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scuttlegator	hash	8a35e4c80ce77260	
+Scuttlegator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G/U}{G/U} Creature — Crab Turtle Crocodile 6/6
+Scuttlegator	1	family:combat-keyword(defender)	Defender
+Scuttlegator	2	family:adapt(it;3;cost {6}{G/U}{G/U})	{6}{G/U}{G/U}: Adapt 3.
+Scuttlegator	3	family:conditional-self-static(first;;#can attack as though it didn't have defender;this creature has a +1/+1 counter on it;)	As long as this creature has a +1/+1 counter on it, it can attack as though it didn't have defender.

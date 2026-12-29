@@ -126,7 +126,8 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
             .Concat(((IEnumerable<object[]>)TargetedDamageLinesInAGameTests.WithDiscardCast()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)TargetedDamageLinesInAGameTests.WithRequiredPayment()).Select(row => (string)row[0]))
             .Concat(["Collision // Colossus", "Heated Debate", "Leaf Arrow", "Magmatic Sinkhole", "Pierce the Sky", "Rending Volley", "Roast", "Sear", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut",
-                "Thundering Rebuke", "Unholy Heat"]));
+                "Thundering Rebuke", "Unholy Heat"])
+            .Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium)));
         Proof().CardsIn(Combat).Should().BeEquivalentTo(TargetedDamageLinesInAGameTests.CombatInstants().Select(row => (string)row[0]));
         Proof().CardsIn(Player).Should().BeEquivalentTo(["Burning Fields", "Flame Jet", "Inferno Jet", "Lava Axe", "Lava Spike",
             "Sarkhan's Catharsis", "Scorching Missile", "Searing Flesh"]);
@@ -153,7 +154,8 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
             + TargetedDamageLinesInAGameTests.WithTypecycling().Count + TargetedDamageLinesInAGameTests.CombatInstants().Count
             + TargetedDamageLinesInAGameTests.OtherRecipients().Count + TargetedDamageLinesInAGameTests.WithCycling().Count
             + TargetedDamageLinesInAGameTests.WithSelfCycleTrigger().Count + TargetedDamageLinesInAGameTests.WithCascade().Count
-            + TargetedDamageLinesInAGameTests.WithDiscardCast().Count + TargetedDamageLinesInAGameTests.WithRequiredPayment().Count + 1);
+            + TargetedDamageLinesInAGameTests.WithDiscardCast().Count + TargetedDamageLinesInAGameTests.WithRequiredPayment().Count + 1
+            + SpellParagraphsInAGameTests.Composed.Count(SpellParagraphsInAGameTests.DamagesThenExilesWithDelirium));
         // Devil's Play is proved by a game of its own (FlashbackCardsInAGameTests); the family has no definition of it.
         string[] provedByGame = ["Devil's Play"];
         foreach (var name in all.Where(n => !played.Contains(n) && !provedByGame.Contains(n)))

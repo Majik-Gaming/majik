@@ -1,0 +1,6 @@
+card	line	proved by	text
+Inspired Sphinx	hash	44efee7076406547	
+Inspired Sphinx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Sphinx 5/5
+Inspired Sphinx	1	family:combat-keyword(flying)	Flying
+Inspired Sphinx	2	family:triggered(enters;When ~ enters^ draw cards equal to the number of opponents you have.)	When this creature enters, draw cards equal to the number of opponents you have.
+Inspired Sphinx	3	family:simple-activation(creature-token;{3}{U}: Create a 1/1 colorless Thopter artifact creature token with flying.)	{3}{U}: Create a 1/1 colorless Thopter artifact creature token with flying.

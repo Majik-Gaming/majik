@@ -399,6 +399,28 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         (source.Power, source.Toughness).Should().Be((1, 2));
     }
 
+    [Trait("ReleaseCohort", "check")]
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SweetGumRecluseCanChooseItselfAsACreatureThatEnteredThisTurn(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var older = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var source = (Creature)game.Place(game.Alice, "Sweet-Gum Recluse", ZoneType.Hand);
+        game.Script(game.Alice).QueueTargets([source]);
+        CascadeKeywordProofTests.DeclineOffers(game.Script(game.Alice));
+
+        game.AddMana(game.Alice, "4GG");
+        (await game.CastAsync(game.Alice, source)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates
+            .Should().Contain(source).And.NotContain(older);
+        Count(source).Should().Be(3);
+        Count(older).Should().Be(0);
+    }
+
     // Plan test 6 (CR 702.11, 115.2): an opponent's hexproof creature is not offered; the ordinary one is, and so is the source.
     [Fact]
     public async Task ACreatureTheControllerCannotTarget_IsNotOffered()
@@ -883,6 +905,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             }
             else if (variant == Variant.Plain)
             {
+                if (CascadeKeywordProofTests.ReadsCascade(row)) CascadeKeywordProofTests.DeclineOffers(game.Script(table.You));
                 game.AddMana(table.You, KeywordLines.Mana(row.ManaCost));
                 (await game.CastAsync(table.You, source)).Should().BeTrue();
             }

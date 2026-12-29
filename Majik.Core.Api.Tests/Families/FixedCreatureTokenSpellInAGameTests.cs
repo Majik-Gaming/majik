@@ -88,6 +88,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
         || SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage(card.Name)
+        || SpellParagraphsInAGameTests.CreatesKnightsThenGrantsIndestructible(card.Name)
         || SelfCyclesEventGame.HasTypedFrame(card)
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)

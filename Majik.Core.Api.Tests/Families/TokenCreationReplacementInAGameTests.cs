@@ -39,7 +39,11 @@ public sealed partial class TokenCreationReplacementInAGameTests
         foreach (var seats in new[] { 2, 4 })
         {
             using var seating = Table.SeatAtLeast(seats);
-            await Play(name, Family.LinesOf(name));
+            var lines = Family.LinesOf(name);
+            await Play(name, lines);
+            if (Family.Define(Assert.Single(lines).Reading) is
+                [TokenCreationReplacementDef { Type: CardType.Artifact, Extra: EffectDef.CreateCreatureTokens extra }])
+                await AWholeArtifactBatch(name, extra.TokenSpec().Name, seats);
         }
     }
 
@@ -110,6 +114,30 @@ public sealed partial class TokenCreationReplacementInAGameTests
         game.Leave(card, ZoneType.Graveyard);
         await Create(game, owner, "Raise the Alarm", "1W", "Soldier Token", 2, null);
         await Create(game, owner, "Strike It Rich", "R", "Treasure Token", 1, null);
+    }
+
+    // CR 614.5: once per creation event, then each other applicable replacement may add its own token.
+    private static async Task AWholeArtifactBatch(string name, string extra, int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var creator = game.Alice;
+        for (var replacements = 1; replacements <= 2; replacements++)
+        {
+            var source = game.Place(creator, name, ZoneType.Hand);
+            game.AddMana(creator, FaceCast.PoolMana(source.ManaCost));
+            Assert.True(await game.CastAsync(creator, source));
+            await game.ResolveAsync();
+            game.Place(creator, "Forest", ZoneType.Hand);
+            var moves = game.Record<CardMovedEvent>();
+            await ScenarioKit.Cast(game, creator, "Big Score", "3R");
+            await game.ResolveAsync();
+
+            var arrivals = moves.Where(move => move.ToZone == ZoneType.Battlefield
+                && move.ArrivedCard is Permanent { IsToken: true }).ToArray();
+            Assert.Equal(new[] { "Treasure Token", "Treasure Token" }.Concat(Enumerable.Repeat(extra, replacements)),
+                arrivals.Select(move => move.ArrivedCard.Name));
+            Assert.All(arrivals, move => Assert.Same(creator, move.ArrivedCard.Controller));
+        }
     }
 
     private static async Task Create(TestGame game, Player creator, string spellName, string cost,

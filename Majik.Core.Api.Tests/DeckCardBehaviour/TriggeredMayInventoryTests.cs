@@ -160,7 +160,7 @@ public sealed class TriggeredMayInventoryTests
         OpponentCastTargetingYou,
         EquipmentEnters, EquippedAttack, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice,
-        Draw, SnowEnters, Unmeasured,
+        Draw, SnowEnters, EnchantedHit, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -222,6 +222,9 @@ public sealed class TriggeredMayInventoryTests
             && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
             && IsEntrySearchChoice(line[(search + optionalSearch.Length)..]))
             return Drive.Cast;
+        const string enchantedChoice = "Whenever enchanted creature deals combat damage to a player, you may ";
+        if (line.StartsWith(enchantedChoice, StringComparison.Ordinal)
+            && QualifiedLibrarySearchObserver.Reads(line[enchantedChoice.Length..])) return Drive.EnchantedHit;
         const string equippedChoice = "Whenever equipped creature attacks, you may ";
         if (line.StartsWith(equippedChoice, StringComparison.Ordinal)
             && QualifiedLibrarySearchObserver.Reads(line[equippedChoice.Length..])) return Drive.EquippedAttack;
@@ -448,6 +451,10 @@ public sealed class TriggeredMayInventoryTests
                 steps.Add(() => LiveTable.Cast(H("Memnite")));
                 steps.Add(() => LiveTable.Cast(H("Mind Stone")));
                 if (card is Creature) t.Attack.Add(card.InstanceId);
+                t.Attack.Add(bears.InstanceId);
+                break;
+            case Drive.EnchantedHit:
+                using (t.Facade.Game.EnterScope()) ((Permanent)card).AttachTo((Permanent)bears);
                 t.Attack.Add(bears.InstanceId);
                 break;
             case Drive.EquippedAttack:

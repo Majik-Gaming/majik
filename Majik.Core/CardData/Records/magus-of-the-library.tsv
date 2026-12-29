@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magus of the Library	hash	6c060a105f96e0b0	
+Magus of the Library	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Human Wizard 1/1
+Magus of the Library	1	family:tap-for-mana(C)	{T}: Add {C}.
+Magus of the Library	2	family:simple-activation(draw;{T}: Draw a card. Activate only if you have exactly seven cards in hand.)	{T}: Draw a card. Activate only if you have exactly seven cards in hand.

@@ -79,12 +79,12 @@ internal sealed partial class QualifiedLibrarySearchObserver
     internal int Count => _count;
     internal bool GoesToHand => _destination == ZoneType.Hand;
 
-    internal IReadOnlyList<ICard> Arrange(TestGame game, Player player, int resolutions = 4)
+    internal IReadOnlyList<ICard> Arrange(TestGame game, Player player, int resolutions = 4, bool queue = true)
     {
         var witnesses = new ICard[_count * resolutions];
         for (var i = 0; i < witnesses.Length; i++)
             witnesses[i] = game.Place(player, _witness, ZoneType.Library);
-        Queue(game, player, witnesses);
+        if (queue) Queue(game, player, witnesses);
         return witnesses;
     }
 
