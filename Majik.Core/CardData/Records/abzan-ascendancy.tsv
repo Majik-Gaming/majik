@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abzan Ascendancy	hash	efe34d5466d1b8c6	
+Abzan Ascendancy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B}{G} Enchantment
+Abzan Ascendancy	1	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each creature you control.)	When this enchantment enters, put a +1/+1 counter on each creature you control.
+Abzan Ascendancy	2	family:triggered(watched-event;Whenever a nontoken creature you control dies^ create a 1/1 white Spirit creature token with flying.)	Whenever a nontoken creature you control dies, create a 1/1 white Spirit creature token with flying.

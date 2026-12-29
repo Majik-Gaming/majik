@@ -176,6 +176,8 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>An instruction proved with the controller alone, including on events with narrower operand proofs.</summary>
     internal virtual bool UsesOnlyController => false;
 
+    internal virtual bool UsesControllerAlone(EffectDef effect) => UsesOnlyController;
+
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
 
@@ -401,20 +403,21 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if ((!then.UsesOnlyController && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
+        var controllerOnly = then.UsesControllerAlone(effect);
+        if ((!controllerOnly && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
             || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
             var row = ConditionOf(condition)!;
-            if (!then.UsesOnlyController && !row.AcceptsInstruction(effect)) return false;
+            if (!controllerOnly && !row.AcceptsInstruction(effect)) return false;
             offers |= row.Offers;
         }
         if (trigger.Referent is Referent.Source or Referent.DepartedSource) offers |= TriggerOffer.It;
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
-        var required = then.UsesOnlyController ? TriggerOffer.None : on.RequiredInstructionOffers(effect);
+        var required = controllerOnly ? TriggerOffer.None : on.RequiredInstructionOffers(effect);
         var amount = AmountNeeds(effect, targets);
         return (amount & ~offers) == 0 && AllowsAmountCondition(amount, condition)
             && (needs & required) == required
@@ -429,8 +432,9 @@ internal static class TriggerProduct
     private static TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets)
     {
         var needs = TriggerOffer.None;
-        foreach (var target in targets)
+        for (var i = 0; i < targets.Count; i++)
         {
+            var target = targets[i];
             if (target.Filter is AnnouncedXSelector { Basis: ZoneSelector { Zone: ZoneType.Graveyard } })
                 needs |= TriggerOffer.AnnouncedX;
             var selector = target.Filter is AnnouncedXSelector bounded ? bounded.Basis : target.Filter;
@@ -471,9 +475,21 @@ internal static class TriggerProduct
     }
 
     // Keep the legacy reservation and join surfaces: exposing a row does not give it a place in either.
-    internal static TriggerInstructionRow? InstructionFor(TriggeredAbilityDef frame) =>
-        InstructionOf(frame.Effect) ?? (frame.Optional ? null : InstructionRows.Of(frame.Effect, frame.Targets,
+    internal static TriggerInstructionRow? InstructionFor(TriggeredAbilityDef frame)
+    {
+        var legacy = InstructionOf(frame.Effect);
+        if (ControlledCreatureGroupCountersRow.IsPlacement(frame.Effect))
+        {
+            if (legacy is not null && (!frame.Optional || legacy.MayBeOptional(frame.Effect))
+                && EventOf(frame.When) is { } on && Allows(on, frame.When, legacy, frame.Effect, frame.Targets, frame.If))
+                return legacy;
+
+            return InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Trigger, InstructionOffers(frame.When));
+        }
+
+        return legacy ?? (frame.Optional ? null : InstructionRows.Of(frame.Effect, frame.Targets,
             InstructionHost.Trigger, InstructionOffers(frame.When)));
+    }
 
     internal static EffectDef? ReadExposed(Phrase words, Grammar.Session session, TriggerDef trigger) =>
         InstructionRows.MayRead(words.Text, InstructionHost.Trigger)
@@ -511,8 +527,8 @@ internal static class TriggerProduct
         IReadOnlyList<TriggerInstructionRow> rows) =>
         session.Once<EffectDef>(rows, NodeKind.Effect, phrase, (asking, _, words) =>
             {
-                foreach (var row in rows)
-                    if (row.Read(words, asking) is { } read) return read;
+                for (var i = 0; i < rows.Count; i++)
+                    if (rows[i].Read(words, asking) is { } read) return read;
                 return null;
             });
 }

@@ -1,0 +1,62 @@
+# More triggers put +1/+1 counters on the source, a target creature or a group.
+Abzan Ascendancy
+Algae Gharial
+Archangel of Thune
+Atmospheric Greenhouse
+Biogenic Ooze
+Bloodhall Ooze
+Bojuka Brigand
+Borborygmos
+Briarknit Kami
+Cathars' Crusade
+Celestial Ancient
+Charmed Stray
+Citizen V, Helmut Zemo
+Cordial Vampire
+Deathbringer Thoctar
+Drana, Liberator of Malakir
+Earth King's Lieutenant
+Elvish Handservant
+Fangren Firstborn
+Fire Nation Sentinels
+Generous Visitor
+Godtracker of Jund
+Graypelt Hunter
+Hada Freeblade
+Indebted Samurai
+Katara, Heroic Healer
+Kazandu Blademaster
+Kazuul Warlord
+Knucklebone Witch
+Leatherhead, Iron Gator
+Light of the Legion
+Living Totem
+Lyla, Holographic Assistant
+Lyra, Archangel of Dawn
+Makindi Shieldmate
+Minwu, White Mage
+Mold Adder
+Moriok Rigger
+Nimana Sell-Sword
+Oath of Ajani
+Oath of the Ancient Wood
+Oran-Rief Ooze
+Oran-Rief Survivalist
+Patron of the Valiant
+Prowler, Misguided Mentor
+Ridgescale Tusker
+Rockslide Elemental
+Roxxon Brutes
+Rushwood Elemental
+Rutherford, Upgraded Ensign
+Sally Pride, Lioness Leader
+Scavenger Drake
+Supply Runners
+The Falcon, Sam Wilson
+Thunderwolf Cavalry
+Tuktuk Grunts
+Twisted Spider-Clone
+Umara Raptor
+Veteran of the Depths
+Victory's Envoy
+Web-Warriors

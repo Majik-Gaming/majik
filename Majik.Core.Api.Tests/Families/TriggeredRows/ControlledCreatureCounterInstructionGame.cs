@@ -9,6 +9,9 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstructionGame
 {
+    internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) =>
+        at is SelfCastEventGame ? base.ExcludedByEvent(at, head, words) : null;
+
     internal override string Id => "controlled-creature-counter";
 
     internal override IReadOnlyList<string> Words => [GoadedDeclarationInAGameTests.Words,

@@ -7,6 +7,9 @@ namespace Majik.Core.CardText.Families;
 internal sealed class SourceCountersRow : TriggerInstructionRow
 {
     internal override string Id => "source-counters";
+
+    internal override bool UsesControllerAlone(EffectDef effect) =>
+        effect is EffectDef.PutCounters put && put.Counter == CounterType.PlusOnePlusOne;
     internal override bool Joins(EffectDef effect) => effect is EffectDef.PutCounters && (Matches(effect) || IsMarkerPlacement(effect));
 
     internal static bool IsMarkerPlacement(EffectDef effect) =>

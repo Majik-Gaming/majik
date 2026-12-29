@@ -220,7 +220,6 @@ Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
-Generous Visitor	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
 Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-

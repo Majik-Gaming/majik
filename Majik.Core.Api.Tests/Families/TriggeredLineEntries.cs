@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
@@ -317,13 +318,15 @@ internal static partial class TriggeredLineGames
             game.Services.Triggers.PendingCount.Should().BeGreaterThan(0, label);
             if (sourceLeaves) Leave(game, bearer);
             var moment = Look(game, words, bearer, you, targets, [], board, entrant);
+            var offers = words.NothingToAsk || sourceLeaves && words.Subject == "~" && words.Counter == CounterType.PlusOnePlusOne
+                ? 0 : firings;
             if (script is not null)
             {
                 script.YesNoAsked.Count.Should().Be(asked, "CR 603.5 leaves the question until resolution");
-                for (var i = 0; i < firings; i++) script.QueueYesNo(true);
+                for (var i = 0; i < offers; i++) script.QueueYesNo(true);
             }
             await game.ResolveAsync();
-            if (script is not null) script.YesNoAsked.Count.Should().Be(asked + (words.NothingToAsk ? 0 : firings));
+            if (script is not null) script.YesNoAsked.Count.Should().Be(asked + offers);
             Compare(game, you, words, moment, Capture(game, words), firings);
             if (sourceLeaves) return;
         }

@@ -37,8 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Mode 0 — Put two +1/+1 counters on this creature</b>: adds two
 ///   <see cref="CounterType.PlusOnePlusOne"/> counters to Knight itself
 ///   (CR 122 / CR 613.7b — counter-driven P/T resolves in the
-///   <see cref="ContinuousEffectsService"/> counter postlude). Same
-///   counter-add posture as <see cref="GenerousVisitorFactory"/>.
+///   <see cref="ContinuousEffectsService"/> counter postlude).
 /// - <b>Mode 1 — Destroy target artifact or enchantment</b>: bespoke 1..1
 ///   <see cref="TargetRequest"/> restricted to artifacts + enchantments,
 ///   destroyed via <see cref="OracleSpellBinder.MoveToGraveyard"/> with

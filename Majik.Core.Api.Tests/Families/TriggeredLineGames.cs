@@ -602,6 +602,7 @@ internal static partial class TriggeredLineGames
         Player? defender = null)
     {
         // "nonland, nontoken permanent": the comma joins two adjectives of one noun.
+        if (!EventCounterGames.MatchesPrintedName(p, ref words)) return false;
         var rest = Regex.Replace(words, @"\b(non\w+), (?=non)", "$1 ");
         // "A and/or B" of several targets: each one is one of the two.
         rest = Regex.Replace(rest.Replace(" and/or ", " or ", StringComparison.Ordinal),
@@ -978,6 +979,7 @@ internal static partial class TriggeredLineGames
             await castPower.Verify(game, you, source!, sourceLeaves, words.Doubler == you);
             return;
         }
+        EventCounterGames.ArrangeGroup(game, you, words);
         var board = Board.Of(game, you, foe);
         if (words.Subject.Contains("that entered this turn", StringComparison.Ordinal)
             || words.Subject.Contains("that entered the battlefield this turn", StringComparison.Ordinal))
@@ -1337,7 +1339,11 @@ internal static partial class TriggeredLineGames
         var targets = Chosen(words, board, source, you, foe);
         var attackers = new List<Permanent> { attacker };
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
-            attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
+        {
+            var others = (targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature));
+            // Leave priority after combat damage so the counter observer can see the ability resolve (CR 117.3b, 510.3).
+            attackers.AddRange(step == StepStateType.CombatDamage && words.Counter is not null ? others.Take(2) : others);
+        }
         game.SetTurn(you);
         DecisionLog? payments = null;
         if (!sourceLeaves && words.TapsToPay is { } tap && TapNouns.Names(tap.Noun, source))

@@ -175,6 +175,7 @@ internal static partial class TriggeredLineGames
     /// together, then the last; any other words get one at a time, and a creature's "dies" one that is exiled instead.</summary>
     public static async Task PlayDeaths(TestGame game, Player you, TriggeredWords words, Permanent source)
     {
+        EventCounterGames.ArrangeGroup(game, you, words);
         foreach (var player in game.Players)
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
         var paidSelfReturn = words is { Pays: not null, Returns: true, Subject: "~" };

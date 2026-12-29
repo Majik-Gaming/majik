@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodhall Ooze	hash	82733dcc50043ede	
+Bloodhall Ooze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Ooze 1/1
+Bloodhall Ooze	1	family:triggered(watched-event;At the beginning of your upkeep^ if you control a black permanent^ you may put a +1/+1 counter on ~.)	At the beginning of your upkeep, if you control a black permanent, you may put a +1/+1 counter on this creature.
+Bloodhall Ooze	2	family:triggered(watched-event;At the beginning of your upkeep^ if you control a green permanent^ you may put a +1/+1 counter on ~.)	At the beginning of your upkeep, if you control a green permanent, you may put a +1/+1 counter on this creature.
