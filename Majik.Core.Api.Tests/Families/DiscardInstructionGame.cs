@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -7,7 +9,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-internal sealed partial record DiscardInstructionGame(string Who, int Count)
+internal sealed partial record DiscardInstructionGame(string Who, int Count, bool AtRandom)
 {
     [GeneratedRegex(@"^(?:(?:you may have )?(target opponent|target player|each player|each opponent|that player|defending player) discards? |(discard) )(a card|two cards|three cards|four cards|five cards|six cards|seven cards|X cards|(?:their|your) hand|all the cards in (?:their|your) hand)(?: at random)?$", RegexOptions.IgnoreCase)]
     private static partial Regex Printed();
@@ -32,7 +34,7 @@ internal sealed partial record DiscardInstructionGame(string Who, int Count)
             "x cards" => x,
             _ => int.MaxValue,
         };
-        return new(who, count);
+        return new(who, count, words.EndsWith(" at random", StringComparison.Ordinal));
     }
 
     internal bool Names(Player seat, Player controller, Player? named) => Who switch
@@ -48,6 +50,14 @@ internal sealed partial record DiscardInstructionGame(string Who, int Count)
         foreach (var seat in game.Players)
             foreach (var name in new[] { "Forest", "Island", "Swamp", "Mountain", "Plains" })
                 game.Place(seat, name, ZoneType.Hand);
+    }
+
+    internal static Func<Player, int> ObserveQuestions(TestGame game)
+    {
+        var questions = new DecisionLog();
+        questions.Attach(game.Game);
+        return seat => questions.Entries.Count(entry => entry.Decision is ChooseOne<ICard>
+            { Context.Reason: DecisionReason.FromHand } decision && decision.For == seat);
     }
 
     internal Action<int> Watch(TestGame game, Player you, Player? named)

@@ -42,9 +42,9 @@ public sealed partial class PlayersDiscardInAGameTests
     }
 
     [Theory]
-    [InlineData("Hymn to Tourach", "BB", 17)]
-    [InlineData("Delirium Skeins", "2B", 32)]
-    public async Task NewDiscardSpellsResolveInASeededFourBotGame(string name, string mana, int seed)
+    [InlineData("Hymn to Tourach", 17)]
+    [InlineData("Delirium Skeins", 32)]
+    public async Task NewDiscardSpellsResolveInASeededFourBotGame(string name, int seed)
     {
         var deck = new TestSeat(Deck: Enumerable.Repeat("Swamp", 24).ToArray());
         using var game = new TestGame(deck, deck, deck, seed, dave: deck, playersGame: true);
@@ -53,21 +53,26 @@ public sealed partial class PlayersDiscardInAGameTests
         var casterBot = Bot(caster, client: true, seed);
         foreach (var seat in game.Players)
             game.SetAgent(seat, seat == caster ? casterBot : Bot(seat, client: false, seed));
+        for (var i = 0; i < 4; i++) game.Place(caster, "Swamp");
         foreach (var seat in game.Players.Skip(1))
             for (var i = 0; i < 5; i++) game.Place(seat, "Swamp", ZoneType.Hand);
-        var castCount = 0;
+        game.SetTurn(caster, StepStateType.PreCombatMain);
+        game.AddMana(caster, "BBB");
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await casterBot.ChoosePriorityActionAsync(game.Context(caster)));
+        Assert.Same(spell, cast.Card);
         var discarded = game.Record<DiscardedEvent>();
-        game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.SpellCastEvent>(item =>
-        {
-            if (item.Spell.Card == spell) castCount++;
-        });
-        game.AddMana(caster, mana);
-
+        Assert.True(await game.ActAsync(caster, cast));
         await game.PlayOnAsync(caster, turn: 1, lastTurn: 5).WaitAsync(HangGuard.Bound);
 
-        Assert.Equal(1, castCount);
-        Assert.Equal(name == "Hymn to Tourach" ? 2 : 9, discarded.Count);
-        Assert.All(discarded, item => Assert.NotSame(caster, item.Player));
+        Assert.NotEmpty(discarded);
+        var batch = discarded[0].Together.Discards;
+        if (name == "Hymn to Tourach")
+        {
+            Assert.Equal(2, batch.Count);
+            Assert.NotSame(caster, Assert.Single(batch.Select(item => item.Player).Distinct()));
+        }
+        else
+            Assert.All(game.Players, seat => Assert.Equal(seat == caster ? 0 : 3, batch.Count(item => item.Player == seat)));
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
     }
 

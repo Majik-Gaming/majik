@@ -17,11 +17,18 @@ internal sealed class PlayersDiscardSpellGame : BoardSpellGame
         var reading = DiscardInstructionGame.Read(words)!;
         DiscardInstructionGame.FillHands(game);
         var events = game.Record<DiscardedEvent>();
-        string Counts(Func<Player, long> count) => string.Join(" ", game.Players.Select(count));
-        return new(() => Counts(seat => events.Count(item => item.Player == seat)),
-            Counts(seat => Math.Min(seat.Zones.Hand.Count,
-                casters.Count(caster => (reading.Who != "target opponent" || caster != foe)
-                    && reading.Names(seat, caster, foe)) * (long)reading.Count)))
+        var questions = DiscardInstructionGame.ObserveQuestions(game);
+        return new(() => string.Join(" ", game.Players.Select(seat =>
+                (events.Count(item => item.Player == seat), questions(seat)))), string.Join(" ", game.Players.Select(seat =>
+            {
+                var hand = seat.Zones.Hand.Count;
+                var firings = casters.Count(caster => (reading.Who != "target opponent" || caster != foe)
+                    && reading.Names(seat, caster, foe));
+                var discarded = Math.Min(hand, firings * (long)reading.Count);
+                var prompts = reading.AtRandom ? 0
+                    : Enumerable.Range(1, firings).Count(firing => firing * (long)reading.Count < hand) * reading.Count;
+                return (discarded, prompts);
+            })))
         {
             Chosen = reading.Targets ? [foe] : [],
             Named = !reading.Targets ? null

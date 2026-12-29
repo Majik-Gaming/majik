@@ -86,14 +86,11 @@ internal sealed class DrawDiscardSpellRow : SpellInstructionRow
         if (spell is not { Targets.Count: 0, Effect: EffectDef.Sequence
             { Steps: [var draw, EffectDef.PlayersDiscard
                 { Who: Drawers.You or Drawers.Each, Amount: DiscardAmount.Fixed, UnlessKind: null } discard] } }) return null;
-        var drawn = draw switch
-        {
-            EffectDef.PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each }, Count: QuantityDef.Fixed count } => count.Value,
-            EffectDef.Draw { Count: QuantityDef.Fixed count } when discard.AtRandom => count.Value,
-            _ => 0,
-        };
-        if (CardCount.Words(drawn) is not { } draws || CardCount.Words(discard.Count) is not { } discards
-            || spell.Effect != DrawAndDiscard(discard, drawn)) return null;
+        var amount = discard.Who is Drawers.Each ? (draw as EffectDef.PlayersDraw)?.Count
+            : discard.AtRandom ? (draw as EffectDef.Draw)?.Count : null;
+        if (amount is not QuantityDef.Fixed drawn || CardCount.Words(drawn.Value) is not { } draws
+            || CardCount.Words(discard.Count) is not { } discards
+            || spell.Effect != DrawAndDiscard(discard, drawn.Value)) return null;
         var (head, join) = discard.Who is Drawers.Each ? (EachDraws, TargetDiscards) : (Before, Between);
         return head + draws + join + discards + (discard.AtRandom ? " at random" : "");
     }

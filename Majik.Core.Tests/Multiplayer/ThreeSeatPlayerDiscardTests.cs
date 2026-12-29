@@ -38,8 +38,8 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
 
     private void OfferedBothOpponents()
     {
-        var candidates = Assert.Single(_game.Script(_game.Alice).TargetRequestsSeen
-            .Where(r => r.LegalCandidates.Count > 0 && r.LegalCandidates.All(item => item is Player))).LegalCandidates;
+        var candidates = Assert.Single(_game.Script(_game.Alice).TargetRequestsSeen,
+            request => request.LegalCandidates.Count > 0 && request.LegalCandidates.All(item => item is Player)).LegalCandidates;
         Assert.Equal(2, candidates.Count);
         Assert.Contains(_game.Bob, candidates);
         Assert.Contains(_game.Carol, candidates);
@@ -155,6 +155,24 @@ public sealed class ThreeSeatPlayerDiscardTests : IDisposable
         _game.SetTurn(_game.Alice);
         await _game.BeginStepAsync(StepStateType.Upkeep);
         Discarded(1, 1, 1);
+    }
+
+    [Fact, ThreeSeatProof("Burning Inquiry", 1, Each)]
+    public async Task EverybodyDrawsBeforeTheRandomDiscards()
+    {
+        foreach (var seat in _game.Players)
+            for (var i = 0; i < 3; i++) _game.Place(seat, "Forest", ZoneType.Library);
+        var draws = _game.Record<CardDrawnEvent>();
+        var spell = _game.Place(_game.Alice, "Burning Inquiry", ZoneType.Hand);
+        _game.AddMana(_game.Alice, "R");
+        Assert.True(await _game.CastAsync(_game.Alice, spell));
+        var drawnBeforeDiscard = new List<int>();
+        _game.Services.EventBus.Subscribe<DiscardedEvent>(_ => drawnBeforeDiscard.Add(draws.Count));
+        await _game.ResolveAsync();
+        Discarded(3, 3, 3);
+        Assert.All(_game.Players, seat => Assert.Equal(3, draws.Count(item => item.Player == seat)));
+        Assert.All(drawnBeforeDiscard, total => Assert.Equal(9, total));
+        Assert.Single(_discards.Select(item => item.Together).Distinct());
     }
 
     [Fact, ThreeSeatProof("Ashiok's Adept", 1, Foes)]
