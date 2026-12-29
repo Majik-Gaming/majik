@@ -136,7 +136,7 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Creatures you control have ward {2}.")]
     [InlineData("Creatures you control have protection from red.")]
     [InlineData("Creatures you control have melee.")]
-    [InlineData("Creatures you control have haste as long as it's your turn.")]
+    [InlineData("Creatures you control have haste until your next turn.")]
     [InlineData("Other creatures you control have ward {2}.")]
     public void LeavesOtherGroupChangesToTheirOwnShape(string line) => Read(line, "Enchantment").Should().BeNull();
 
@@ -182,6 +182,8 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Other Elves and Dinosaurs you control get +1/+1.", "of other_Elves_and_Dinosaurs_you_control +1/+1")]
     [InlineData("Other red Dinosaurs you control get +1/+1.", "of other_red_Dinosaurs_you_control +1/+1")]
     [InlineData("White creatures get -1/-1.", "of white_creatures -1/-1")]
+    [InlineData("Creatures you control get +1/+1 as long as it's your turn.", "group-clause Creatures you control get +1/+1 as long as it's your turn.")]
+    [InlineData("Creatures you control have haste as long as it's your turn.", "group-clause Creatures you control have haste as long as it's your turn.")]
     public void RoundTripsABonusForAnyGroup(string line, string parameters)
     {
         var reading = Read(line, "Enchantment")!;
@@ -201,7 +203,7 @@ public sealed class StaticBonusFamilyWriterTests
     public void RefusesAGroupOrAGrantItDoesNotRead(string line) => Read(line, "Enchantment").Should().BeNull();
 
     [Theory]
-    [InlineData("Creatures you control get +1/+1 as long as it's your turn.")]
+    [InlineData("Creatures you control get +1/+1 for each card in your hand.")]
     [InlineData("Creatures you control get +1/+1 until end of turn.")]
     public void LeavesOtherWholeTeamBonuses(string line) => Read(line, "Enchantment").Should().BeNull();
 

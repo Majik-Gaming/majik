@@ -218,7 +218,7 @@ public sealed class ForestCountCharacteristicInAGameTests
     [Theory]
     [InlineData("Kalonian Twingrove", true, false)]
     [InlineData(Wildcats, true, true)]
-    [InlineData("Dauntless Dourbark", false, false)]
+    [InlineData("Dauntless Dourbark", false, true)]
     public void IndependentForestCardsGetOnlyTheSupportedParagraph(string name, bool hasSizeReading, bool complete)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;

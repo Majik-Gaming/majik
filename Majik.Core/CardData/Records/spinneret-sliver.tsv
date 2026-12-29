@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spinneret Sliver	hash	d61df75980655a47	
+Spinneret Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Sliver 2/2
+Spinneret Sliver	1	family:static-bonus(group-clause All Sliver creatures have reach.)	All Sliver creatures have reach.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Starry-Eyed Skyrider	hash	972b8ead4bbfbddd	
+Starry-Eyed Skyrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Scout 1/3
+Starry-Eyed Skyrider	1	family:combat-keyword(flying)	Flying
+Starry-Eyed Skyrider	2	family:triggered(attacks;Whenever ~ attacks^ another target creature you control gains flying until end of turn.)	Whenever this creature attacks, another target creature you control gains flying until end of turn.
+Starry-Eyed Skyrider	3	family:static-bonus(group-clause Attacking tokens you control have flying.)	Attacking tokens you control have flying.

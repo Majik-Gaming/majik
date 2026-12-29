@@ -1,0 +1,4 @@
+card	line	proved by	text
+Juniper Order Advocate	hash	249c9c8fca5c99ad	
+Juniper Order Advocate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 1/2
+Juniper Order Advocate	1	family:static-bonus(group-clause As long as this creature is untapped%2C green creatures you control get +1/+1.)	As long as this creature is untapped, green creatures you control get +1/+1.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heart Sliver	hash	c45934fa0a3692de	
+Heart Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Sliver 1/1
+Heart Sliver	1	family:static-bonus(group-clause All Sliver creatures have haste.)	All Sliver creatures have haste.

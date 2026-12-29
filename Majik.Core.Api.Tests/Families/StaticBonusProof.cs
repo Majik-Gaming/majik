@@ -48,7 +48,12 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             TypeLine = node.Self == "this Spacecraft" ? "Artifact — Spacecraft" : "Creature — Human",
             OracleText = Family.TryRender(node),
         },
-        { IsGroup: true } => new CardEntity { Name = GroupSource, TypeLine = "Enchantment", OracleText = Family.TryRender(node) },
+        { IsGroup: true } parts => new CardEntity
+        {
+            Name = node.Self ?? GroupSource,
+            TypeLine = parts.GroupCondition is null ? "Enchantment" : "Creature — Human",
+            OracleText = Family.TryRender(node),
+        },
         { Equipment: true } => Equipment,
         _ => Aura,
     };
@@ -62,9 +67,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     public override void Arrange(LineReading node, Scene scene)
     {
         var game = scene.Game;
-        if (StaticBonusFamily.Parse(node.Parameters)?.Group is { } group)
+        if (StaticBonusFamily.Parse(node.Parameters) is { Group: { } group } parts)
             scene.Facts[World] = new StaticBonusGroupWorld(game, scene.You, game.Bob,
-                [new(group, StaticBonusFamily.Parse(node.Parameters)!.Change, StaticBonusFamily.Parse(node.Parameters)!.Keywords)]);
+                [new(group, parts.Change, parts.Keywords, parts.GroupCondition)]);
         scene.Facts[Attached] = game.Place(scene.You, Creature);
         scene.Facts[Beside] = game.Place(scene.You, Creature);
         scene.Facts[Theirs] = game.Place(game.Bob, Creature);
@@ -85,7 +90,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         {
             { GroupSubtype: not null } => CardDefinition.Creature(GroupSource, "{1}", 3, 5)
                 .WithSubtypes((CardSubtype)scene.Facts[SourceSubtype]!),
-            { ExcludesSource: true } => CardDefinition.Creature(GroupSource, "{1}", 3, 5),
+            { GroupCondition: not null } or { ExcludesSource: true } => CardDefinition.Creature(node.Self ?? GroupSource, "{1}", 3, 5),
             { IsGroup: true } => CardDefinition.Enchantment(GroupSource, "{1}"),
             { Equipment: true } => CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment),
             _ => CardDefinition.Enchantment(Aura.Name, "{1}").WithSubtypes(CardSubtype.Aura)
@@ -106,7 +111,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        ((LineReading)scene.Facts[Played]!).Rest.Should().Be(node.Rest, "the reading preserves its printed ability word (CR 207.2c)");
+        var played = (LineReading)scene.Facts[Played]!;
+        played.Rest.Should().Be(node.Rest, "the reading preserves its printed ability word (CR 207.2c)");
+        played.Self.Should().Be(node.Self, "the reading preserves how the line names its source (CR 201.5)");
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;
@@ -191,6 +198,19 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private static void CheckAnyGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
     {
         var world = (StaticBonusGroupWorld)scene.Facts[World]!;
+        world.Source = source;
+        if (parts.GroupCondition is { } condition)
+        {
+            StaticSourceConditionGame.PrepareFalse(scene.Game, source, condition);
+            world.Expect(true, "the group checks the source's starting state");
+            if (!StaticGroupConditionGame.Holds(scene.Game, source, condition))
+            {
+                var undo = StaticGroupConditionGame.Satisfy(scene.Game, source, condition);
+                StaticGroupConditionGame.Holds(scene.Game, source, condition).Should().BeTrue();
+                world.Expect(true, "the source meets the printed condition");
+                undo();
+            }
+        }
         world.Expect(true, "the group holds exactly what its words say");
         world.Later("a permanent that comes later has it too");
         world.ExpectSource(source);
@@ -198,7 +218,11 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         source.Abilities.Should().ContainSingle("the card has the ability the line prints and no other");
         var effect = scene.Game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == source)
             .Should().ContainSingle("the line is one static effect").Subject;
-        effect.Def.Affects.Should().Be(parts.Group);
+        var recipients = parts.Group!;
+        var selector = parts.GroupCondition is { } guard
+            ? Selector.Permanents(new ObjectFilter.SourceMatches(guard) & recipients.Filter)
+            : recipients;
+        effect.Def.Affects.Should().Be(selector);
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
         var expected = new List<string>();
         if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");

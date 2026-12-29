@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mass Hysteria	hash	eec202c75dec781f	
+Mass Hysteria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment
+Mass Hysteria	1	family:static-bonus(group-clause All creatures have haste.)	All creatures have haste.

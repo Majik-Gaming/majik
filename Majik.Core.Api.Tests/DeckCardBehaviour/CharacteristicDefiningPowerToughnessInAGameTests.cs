@@ -52,6 +52,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Crowd of Cinders"] = ((1, 1), (0, 0), (0, 0)),
             ["Dakkon Blackblade"] = ((5, 5), (5, 5), (5, 5)),
             ["Dakmor Sorceress"] = ((1, 4), (1, 4), (1, 4)),
+            ["Dauntless Dourbark"] = ((2, 2), (1, 1), (1, 1)), // one Forest, and itself on the battlefield
             ["Drift of the Dead"] = ((0, 0), (0, 0), (0, 0)),
             ["Drove of Elves"] = ((2, 2), (1, 1), (1, 1)),
             ["Faerie Swarm"] = ((1, 1), (0, 0), (0, 0)),

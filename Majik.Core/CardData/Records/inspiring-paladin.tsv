@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inspiring Paladin	hash	7cbb80cfd12bbe6e	
+Inspiring Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 3/3
+Inspiring Paladin	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Inspiring Paladin	2	family:static-bonus(group-clause During your turn%2C creatures you control with +1/+1 counters on them have first strike.)	During your turn, creatures you control with +1/+1 counters on them have first strike.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Smog Elemental	hash	7868c51b25068035	
+Smog Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Elemental 3/3
+Smog Elemental	1	family:combat-keyword(flying)	Flying
+Smog Elemental	2	family:static-bonus(group-clause Creatures with flying your opponents control get -1/-1.)	Creatures with flying your opponents control get -1/-1.

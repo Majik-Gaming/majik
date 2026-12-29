@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jor Kadeen, the Prevailer	hash	b99bbaa64ad53ea9	
+Jor Kadeen, the Prevailer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Legendary Creature — Human Warrior 5/4
+Jor Kadeen, the Prevailer	1	family:combat-keyword(first strike)	First strike
+Jor Kadeen, the Prevailer	2	family:static-bonus(group-clause Metalcraft — Creatures you control get +3/+0 as long as you control three or more artifacts.)	Metalcraft — Creatures you control get +3/+0 as long as you control three or more artifacts.

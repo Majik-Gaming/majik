@@ -1,0 +1,6 @@
+card	line	proved by	text
+Exava, Rakdos Blood Witch	hash	0e30a532403962ea	
+Exava, Rakdos Blood Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Legendary Creature — Human Cleric 3/3
+Exava, Rakdos Blood Witch	1	family:combat-keyword(first strike;haste)	First strike, haste
+Exava, Rakdos Blood Witch	2	family:unleash(this)	Unleash
+Exava, Rakdos Blood Witch	3	family:static-bonus(group-clause Each other creature you control with a +1/+1 counter on it has haste.)	Each other creature you control with a +1/+1 counter on it has haste.

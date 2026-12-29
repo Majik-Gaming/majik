@@ -16,7 +16,7 @@ public sealed partial class StaticBonusFamily
         };
 
         /// <summary>Whether every term is one the games of this family play. A group held to a keyword cannot give one,
-        /// and no group held to power, toughness or mana value is read: a keyword held to a keyword and a change held to
+        /// and no group held to power or toughness is read: a keyword held to a keyword and a change held to
         /// what it changes would depend on themselves (CR 613.8).</summary>
         internal static bool Reads(ObjectFilter filter, bool grantsKeywords) => filter switch
         {
@@ -29,7 +29,8 @@ public sealed partial class StaticBonusFamily
                 or ObjectFilter.IsHistoricObject
                 or ObjectFilter.HasColor or ObjectFilter.IsAToken or ObjectFilter.NotTheSource
                 or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.IsAttackingNow
-                or ObjectFilter.EnteredThisTurn or ObjectFilter.WithCounters
+                or ObjectFilter.EnteredThisTurn or ObjectFilter.WithCounters or ObjectFilter.PermanentManaValue
+                or ObjectFilter.ColorsCounted
                 or ObjectFilter.AnyObject => true,
             _ => false,
         };

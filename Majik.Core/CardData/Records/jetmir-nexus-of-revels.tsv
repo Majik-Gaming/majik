@@ -1,0 +1,6 @@
+card	line	proved by	text
+Jetmir, Nexus of Revels	hash	6d2cedd670b7457e	
+Jetmir, Nexus of Revels	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G}{W} Legendary Creature — Cat Demon 5/4
+Jetmir, Nexus of Revels	1	family:static-bonus(group-clause Creatures you control get +1/+0 and have vigilance as long as you control three or more creatures.)	Creatures you control get +1/+0 and have vigilance as long as you control three or more creatures.
+Jetmir, Nexus of Revels	2	family:static-bonus(group-clause Creatures you control also get +1/+0 and have trample as long as you control six or more creatures.)	Creatures you control also get +1/+0 and have trample as long as you control six or more creatures.
+Jetmir, Nexus of Revels	3	family:static-bonus(group-clause Creatures you control also get +1/+0 and have double strike as long as you control nine or more creatures.)	Creatures you control also get +1/+0 and have double strike as long as you control nine or more creatures.

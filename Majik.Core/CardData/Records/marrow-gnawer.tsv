@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marrow-Gnawer	hash	6f468842f28b5e23	
+Marrow-Gnawer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Legendary Creature — Rat Rogue 2/3
+Marrow-Gnawer	1	family:static-bonus(group-clause All Rats have fear.)	All Rats have fear.
+Marrow-Gnawer	2	family:simple-activation(creature-token;{T}%2C Sacrifice a Rat: Create X 1/1 black Rat creature tokens%2C where X is the number of Rats you control.)	{T}, Sacrifice a Rat: Create X 1/1 black Rat creature tokens, where X is the number of Rats you control.

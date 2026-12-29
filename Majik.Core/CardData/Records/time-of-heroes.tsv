@@ -1,0 +1,4 @@
+card	line	proved by	text
+Time of Heroes	hash	dc38a35495ec9db9	
+Time of Heroes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Time of Heroes	1	family:static-bonus(group-clause Each creature you control with a level counter on it gets +2/+2.)	Each creature you control with a level counter on it gets +2/+2.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glory of Warfare	hash	6e8c955642a52db2	
+Glory of Warfare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Enchantment
+Glory of Warfare	1	family:static-bonus(group-clause During your turn%2C creatures you control get +2/+0.)	During your turn, creatures you control get +2/+0.
+Glory of Warfare	2	family:static-bonus(group-clause During turns other than yours%2C creatures you control get +0/+2.)	During turns other than yours, creatures you control get +0/+2.
