@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Boarders	hash	349dec294aac7aca	
+Goblin Boarders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Pirate 3/2
+Goblin Boarders	1	family:own-entry-counters(Raid;;;;a;+1/+1;it; if you attacked this turn)	Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.

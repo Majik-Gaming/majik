@@ -60,6 +60,10 @@ public sealed class ManaSpent : IEquatable<ManaSpent>
         return count;
     }
 
+    /// <summary>The largest amount of a single color actually spent (CR 106.1b, 601.2h).</summary>
+    internal int MostOfAColor => Math.Max(Math.Max(OfColor(ManaColor.White), OfColor(ManaColor.Blue)),
+        Math.Max(OfColor(ManaColor.Black), Math.Max(OfColor(ManaColor.Red), OfColor(ManaColor.Green))));
+
     /// <summary>The colours of the mana spent (CR 106.1b), each once, in the
     /// order they were first spent (converge, sunburst: CR 702.44a).</summary>
     public IReadOnlyList<ManaColor> DistinctColors

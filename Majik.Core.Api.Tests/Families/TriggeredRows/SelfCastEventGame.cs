@@ -26,8 +26,8 @@ internal sealed class SelfCastEventGame : TriggerEventGame
     internal override bool ItNamesSource => true;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is CopyCastInstructionGame && words == CopyCastRow.OwnCast ? null
-            : "CR 601.2i, 707.10: this row proves the spell copying itself with its original targets.";
+        then is OptionalTopRevealLifeLossInstructionGame || then is CopyCastInstructionGame && words == CopyCastRow.OwnCast ? null
+            : "CR 601.2i, 707.10: this row proves the top-card reveal and the spell copying itself with its original targets.";
 
     internal override void Prepare(CardDefinitionBuilder fixture) => fixture.WithKeyword("Flash");
 

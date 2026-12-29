@@ -1,0 +1,5 @@
+card	line	proved by	text
+Anax and Cymede	hash	e687db1a0d92c2cb	
+Anax and Cymede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Human Soldier 3/2
+Anax and Cymede	1	family:combat-keyword(first strike;vigilance)	First strike, vigilance
+Anax and Cymede	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ creatures you control get +1/+1 and gain trample until end of turn.)	Heroic — Whenever you cast a spell that targets Anax and Cymede, creatures you control get +1/+1 and gain trample until end of turn.

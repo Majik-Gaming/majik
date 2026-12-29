@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyrider Elf	hash	09cc1bfec48fd13b	
+Skyrider Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{U} Creature — Elf Warrior Ally 0/0
+Skyrider Elf	1	family:combat-keyword(flying)	Flying
+Skyrider Elf	2	family:own-entry-counters(Converge;;;;a;+1/+1;it; for each color of mana spent to cast it)	Converge — This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.

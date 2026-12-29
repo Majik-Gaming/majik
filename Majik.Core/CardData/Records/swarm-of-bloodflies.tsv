@@ -1,0 +1,6 @@
+card	line	proved by	text
+Swarm of Bloodflies	hash	ea4d6039bfa55733	
+Swarm of Bloodflies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Insect 0/0
+Swarm of Bloodflies	1	family:combat-keyword(flying)	Flying
+Swarm of Bloodflies	2	family:own-entry-counters(;;;;two;+1/+1;it;)	This creature enters with two +1/+1 counters on it.
+Swarm of Bloodflies	3	family:triggered(watched-event;Whenever another creature dies^ put a +1/+1 counter on ~.)	Whenever another creature dies, put a +1/+1 counter on this creature.

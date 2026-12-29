@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steel Exemplar	hash	8a99f7abb35cd4d0	
+Steel Exemplar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Wizard 4/4
+Steel Exemplar	1	family:combat-keyword(trample)	Trample
+Steel Exemplar	2	family:own-entry-counters(;;;;two;+1/+1;it; unless two or more colors of mana were spent to cast it)	This creature enters with two +1/+1 counters on it unless two or more colors of mana were spent to cast it.

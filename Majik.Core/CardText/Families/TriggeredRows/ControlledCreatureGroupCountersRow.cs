@@ -6,7 +6,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>One +1/+1 counter for each creature the ability's controller controls as it resolves (CR 109.5, 608.2h,
-/// 122.6), after the entry of the source or another permanent (<see cref="WatchedEntryRow"/>). The group is read once and
+/// 122.6), after a qualifying entry or a targeted cast (CR 601.2i). The group is read once and
 /// gets its counters together (<see cref="Services.CountersService.AddTogether"/>).</summary>
 internal sealed class ControlledCreatureGroupCountersRow : TriggerInstructionRow
 {
@@ -24,7 +24,8 @@ internal sealed class ControlledCreatureGroupCountersRow : TriggerInstructionRow
     } counters && each.Filter == CreaturesYouControl && counters.Counter == CounterType.PlusOnePlusOne;
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        trigger is TriggerDef.ObjectEnters { OrSelf: true, Whose: TriggerPlayer.You } && condition is null;
+        condition is null && trigger is (TriggerDef.ObjectEnters { OrSelf: true, Whose: TriggerPlayer.You }
+            or TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching });
 
     internal override bool Joins(EffectDef effect) => false;
 }

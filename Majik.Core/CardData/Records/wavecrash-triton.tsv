@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wavecrash Triton	hash	1f4c7cf8ca06ce7b	
+Wavecrash Triton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Wizard 1/4
+Wavecrash Triton	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	Heroic — Whenever you cast a spell that targets this creature, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

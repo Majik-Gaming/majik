@@ -252,7 +252,6 @@ GoblinRingleaderFactory
 GoblinWelderFactory
 GoldveinHydraFactory
 GoldveinPickFactory
-GolgariGraveTrollFactory
 GorgonRecluseFactory
 GrapeshotFactory
 GraveScrabblerFactory

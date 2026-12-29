@@ -155,7 +155,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         {
             var cast = WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition);
             if (cast is not null || spellCast.Nth is not null
-                || spellCast.TargetsAtCast != TriggerDef.SpellCast.AnnouncedTargetTest.None) return cast;
+                || spellCast.TargetsAtCast is not TriggerDef.SpellCast.AnnouncedTargetTest.None) return cast;
         }
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Krakilin	hash	92e3070e63c3d082	
+Krakilin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{G}{G} Creature — Beast 0/0
+Krakilin	1	family:own-entry-counters(;;;;X;+1/+1;it;)	This creature enters with X +1/+1 counters on it.
+Krakilin	2	family:regenerate-self({1}{G})	{1}{G}: Regenerate this creature.

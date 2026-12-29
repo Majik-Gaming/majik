@@ -1,0 +1,5 @@
+card	line	proved by	text
+Embereth Paladin	hash	4fde295f24307477	
+Embereth Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Knight 4/1
+Embereth Paladin	1	family:combat-keyword(haste)	Haste
+Embereth Paladin	2	family:own-entry-counters(Adamant;If;at least three red mana was spent to cast this spell;;a;+1/+1;it;)	Adamant — If at least three red mana was spent to cast this spell, this creature enters with a +1/+1 counter on it.

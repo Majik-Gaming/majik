@@ -750,7 +750,12 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 var spent = missing == "tapped" || missing == "mana" && source is Land;
                 if (spent) source.Tap();
                 if (missing == "counters")
+                {
                     foreach (var (counter, held) in source.Counters.All.ToArray()) source.Counters.Remove(counter, held);
+                    // CR 704.5f. Keep a printed 0/0 alive while checking that it cannot pay with counters.
+                    if (source.IsEffectivelyCreature() && source.GetEffectiveToughness() <= 0)
+                        game.Place(table.You, "Glorious Anthem");
+                }
                 if (missing == "objects")
                 {
                     // One object short of what the words count. A source the words name too may still make it up.

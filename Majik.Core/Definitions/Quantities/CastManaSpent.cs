@@ -14,6 +14,14 @@ public abstract partial record QuantityDef
             context.Resolution.ResolvingSpellCopy?.ManaSpent
             ?? (context.SourceCard is null ? ManaSpent.None : context.SourceView.Cast.ManaSpent));
 
+        /// <summary>CR 400.7d, 614.12. A permanent spell's payment as it enters; 0 for every other way in.</summary>
+        internal sealed override int OnEntry(Effects.ZoneMoveIntent entry, Cards.Permanent source, Players.Player you) =>
+            entry.FromZone == Zones.ZoneType.Stack ? OnSource(source, you) : 0;
+
+        internal sealed override int OnSource(Cards.Permanent source, Players.Player you) => Measure(source.CastOfThisObject.ManaSpent);
+
+        internal sealed override bool NeedsCastValues => true;
+
         internal abstract int Measure(ManaSpent spent);
 
         internal sealed record Colors : CastManaSpent
@@ -32,7 +40,14 @@ public abstract partial record QuantityDef
         {
             internal override int Measure(ManaSpent spent) => spent.OfColor(Color);
             internal override string SourceIn(DefinitionSourceWriter writer) =>
-                $"new QuantityDef.CastManaSpent.OfColor(ManaColor.{Color})";
+                writer.Using("Majik.Core.ValueObjects", $"new QuantityDef.CastManaSpent.OfColor(ManaColor.{Color})");
+        }
+
+        /// <summary>"At least three mana of the same color was spent" asks the most of any one color.</summary>
+        internal sealed record MostOfAColor : CastManaSpent
+        {
+            internal override int Measure(ManaSpent spent) => spent.MostOfAColor;
+            internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.CastManaSpent.MostOfAColor()";
         }
     }
 }

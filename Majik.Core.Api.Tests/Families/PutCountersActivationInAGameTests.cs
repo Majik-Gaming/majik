@@ -79,8 +79,7 @@ public sealed class PutCountersActivationInAGameTests
         var frame = (ActivatedAbilityDef)Family.Define(Family.LinesOf(name).Single(found => found.Line == line).Reading)!.Value[0];
         var put = (EffectDef.PutCounters)frame.Effect;
         using var game = NewGame(seats);
-        var source = (Permanent)game.Place(game.Alice, name);
-        source.ClearSummoningSickness();
+        var source = Table.Of(game).Put(name);
 
         // Every creature type, so a Changeling answers to each noun a card asks for; keyword and +1/+1 counters give it
         // what a group or a target phrase asks of it.
@@ -142,11 +141,15 @@ public sealed class PutCountersActivationInAGameTests
             if (permanent.Zone != ZoneType.Battlefield) continue;
             // Hardened Scales adds to a creature's counters only (CR 614.16).
             var gets = size && rule == Rule.Doubled && permanent is not Creature ? put.Count : each;
-            (permanent.Counters.Count(put.Counter) - had).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
+            var spent = ReferenceEquals(permanent, source) ? Removed(frame, put.Counter) : 0;
+            (permanent.Counters.Count(put.Counter) - had + spent).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
         }
 
         placements.Should().HaveCount(rule == Rule.Prohibited ? 0 : recipients.Length, "each permanent gets one placement");
     }
+
+    private static int Removed(ActivatedAbilityDef frame, CounterType kind) => frame.Costs.OfType<CostDef.RemoveCounters>()
+        .Where(cost => cost.Counter == kind).Sum(cost => cost.Count);
 
     // CR 601.2h, 602.2b: every cost is paid by the time the ability is on the stack, before anyone can answer.
     private static void CostsArePaid(TestGame game, Permanent source, ActivatedAbilityDef frame, Permanent? sacrificed)
@@ -189,6 +192,12 @@ public sealed class PutCountersActivationInAGameTests
     private static Permanent? Arrange(TestGame game, Permanent source, ActivatedAbilityDef frame, List<Permanent> named)
     {
         Permanent? fodder = null;
+        foreach (var removal in frame.Costs.OfType<CostDef.RemoveCounters>())
+        {
+            var extra = source is Creature && removal.Counter == CounterType.PlusOnePlusOne ? 1 : 0;
+            var shortfall = removal.Count + extra - source.Counters.Count(removal.Counter);
+            if (shortfall > 0) source.Counters.Add(removal.Counter, shortfall);
+        }
         game.AddMana(game.Alice, "WWWWWWUUUUUUBBBBBBRRRRRRGGGGGGCCCCCC");
         foreach (var cost in frame.Costs)
         {

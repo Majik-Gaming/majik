@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vantress Paladin	hash	35baf6bc3e551245	
+Vantress Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Knight 2/2
+Vantress Paladin	1	family:combat-keyword(flying)	Flying
+Vantress Paladin	2	family:own-entry-counters(Adamant;If;at least three blue mana was spent to cast this spell;;a;+1/+1;it;)	Adamant — If at least three blue mana was spent to cast this spell, this creature enters with a +1/+1 counter on it.

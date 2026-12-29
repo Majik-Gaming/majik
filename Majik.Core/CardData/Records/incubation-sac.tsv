@@ -1,0 +1,5 @@
+card	line	proved by	text
+Incubation Sac	hash	3efd2f6da65d6ef1	
+Incubation Sac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Artifact
+Incubation Sac	1	family:own-entry-counters(;;;;three;oil;it;)	This artifact enters with three oil counters on it.
+Incubation Sac	2	family:simple-activation(creature-token;{4}%2C {T}%2C Remove an oil counter from this artifact: Create a 3/3 colorless Phyrexian Golem artifact creature token. Activate only as a sorcery.)	{4}, {T}, Remove an oil counter from this artifact: Create a 3/3 colorless Phyrexian Golem artifact creature token. Activate only as a sorcery.

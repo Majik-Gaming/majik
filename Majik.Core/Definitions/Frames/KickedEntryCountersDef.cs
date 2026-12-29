@@ -1,6 +1,4 @@
-using Majik.Core.Cards;
 using Majik.Core.Counters;
-using Majik.Core.Effects;
 
 namespace Majik.Core.Definitions;
 
@@ -11,10 +9,8 @@ internal sealed record KickedEntryCountersDef(int Count, string? GrantedKeyword,
 {
     public int Count { get; } = Count > 0 ? Count : throw new ArgumentOutOfRangeException(nameof(Count));
 
-    private bool Kicked(object? entering) =>
-        entering is Card { WasKicked: true } card && card.PrintedName == LinkedCardName;
-
     internal override void Materialize(FrameBuildContext context) =>
-        context.Replace(new EntersWithCountersReplacement(context.Card, _ => CounterType.PlusOnePlusOne,
-            intent => Kicked(intent.Card) ? Count : 0) { AndKeyword = GrantedKeyword });
+        new OwnEntryCountersDef(CounterType.PlusOnePlusOne, QuantityDef.Of(Count),
+            new ConditionDef.CountAtLeast(new QuantityDef.CastCount(QuantityDef.CastFact.Kicks,
+                LinkedCardName: LinkedCardName), 1), GrantedKeyword: GrantedKeyword).Materialize(context);
 }

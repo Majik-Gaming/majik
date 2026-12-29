@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squad Captain	hash	d08da18f4bdf3e56	
+Squad Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 2/2
+Squad Captain	1	family:combat-keyword(vigilance)	Vigilance
+Squad Captain	2	family:own-entry-counters(;;;;a;+1/+1;it; for each other creature you control)	This creature enters with a +1/+1 counter on it for each other creature you control.

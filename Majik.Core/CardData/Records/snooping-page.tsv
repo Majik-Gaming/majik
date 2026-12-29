@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snooping Page	hash	fd5dc84419413f84	
+Snooping Page	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Human Cleric 2/3
+Snooping Page	1	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ ~ can't be blocked this turn.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, this creature can't be blocked this turn.
+Snooping Page	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you draw a card and lose 1 life.)	Whenever this creature deals combat damage to a player, you draw a card and lose 1 life.

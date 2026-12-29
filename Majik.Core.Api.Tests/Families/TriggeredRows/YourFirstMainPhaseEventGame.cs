@@ -10,8 +10,8 @@ internal sealed class YourFirstMainPhaseEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads => [ExileGraveyardCardBranchInstructionGame.Head];
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is ExileGraveyardCardBranchInstructionGame ? null
-            : "CR 505.1a: only the graveyard-card branch is paired with this phase in these games.";
+        then is ExileGraveyardCardBranchInstructionGame or OptionalTopRevealLifeLossInstructionGame ? null
+            : "CR 505.1a: the graveyard-card branch and the optional top-card reveal are paired with this phase.";
 
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch) =>
         YourStepEventGame.AtStep(game, you, StepStateType.PreCombatMain, watch);

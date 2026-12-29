@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chorus of the Tides	hash	319355c5a6f4351a	
+Chorus of the Tides	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Siren 3/2
+Chorus of the Tides	1	family:combat-keyword(flying)	Flying
+Chorus of the Tides	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ scry 1.)	Heroic — Whenever you cast a spell that targets this creature, scry 1.
