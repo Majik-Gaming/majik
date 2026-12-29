@@ -162,6 +162,8 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
 
+    /// <summary>Whether to pair this row with trigger events. The shared instruction registry also holds rows for other hosts.</summary>
+    internal virtual bool HasTriggerRoute => true;
     internal virtual InstructionExposure? Exposure => null;
     internal virtual bool MatchesExposed(EffectDef effect) => Matches(effect);
     internal virtual bool AcceptsHost(InstructionHost host, IReadOnlyList<TargetSpec> targets) => true;
@@ -243,6 +245,9 @@ internal abstract class TriggerConditionRow : ITriggeredPartition
 
     internal abstract bool Matches(ConditionDef condition);
 
+    /// <summary>The condition's games also ask what was true before a departure (CR 603.10a).</summary>
+    internal virtual bool LooksBack => false;
+
     /// <summary>Whether the condition can ask this particular event.</summary>
     internal virtual bool AcceptsEvent(TriggerDef trigger) => true;
 
@@ -304,7 +309,7 @@ internal static class TriggerProduct
     internal static bool AllowsNonpermanentHost(ReadOnlySpan<char> body) => Routes.Value.AllowsNonpermanentHost(body);
 
     internal static ImmutableArray<TriggerInstructionRow> Instructions { get; } =
-        TriggeredLinePartition.Discover<TriggerInstructionRow>();
+        [.. InstructionRows.All.Where(row => row.HasTriggerRoute)];
 
     internal static ImmutableArray<TriggerOwnEventRow> OwnEventRows { get; } =
         TriggeredLinePartition.Discover<TriggerOwnEventRow>();
@@ -327,7 +332,7 @@ internal static class TriggerProduct
 
     /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
     internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
-        !on.LooksBack && ConditionOf(condition) is { } row && row.AcceptsEvent(trigger)
+        ConditionOf(condition) is { } row && (!on.LooksBack || row.LooksBack) && row.AcceptsEvent(trigger)
         && (row.Needs(condition) & ~OffersOf(on, trigger)) == 0;
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)

@@ -90,7 +90,7 @@ internal static class XCastRule
     private static int ForSpell(GameContext ctx, Player self, ICard card) =>
         ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true } definition
             && (AimedByXPolicy.Applies(definition) || AnnouncedTokenPolicy.MakesTokens(definition.Effect)
-                || definition.Effect?.DescribeXGroup() is not null)
+                || definition.Effect is EffectDef.PlayersDiscard || definition.Effect?.DescribeXGroup() is not null)
             ? ChooseX(ctx, self, card)
             : ctx.SuggestedActivationX ?? ChooseX(ctx, self, card);
 

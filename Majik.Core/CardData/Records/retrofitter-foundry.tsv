@@ -1,0 +1,7 @@
+card	line	proved by	text
+Retrofitter Foundry	hash	cc3237cd3ea2a4fa	
+Retrofitter Foundry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Retrofitter Foundry	1	family:simple-activation(untap-source;{3}: Untap this artifact.)	{3}: Untap this artifact.
+Retrofitter Foundry	2	family:simple-activation(creature-token;{2}%2C {T}: Create a 1/1 colorless Servo artifact creature token.)	{2}, {T}: Create a 1/1 colorless Servo artifact creature token.
+Retrofitter Foundry	3	family:simple-activation(creature-token;{1}%2C {T}%2C Sacrifice a Servo: Create a 1/1 colorless Thopter artifact creature token with flying.)	{1}, {T}, Sacrifice a Servo: Create a 1/1 colorless Thopter artifact creature token with flying.
+Retrofitter Foundry	4	family:simple-activation(creature-token;{T}%2C Sacrifice a Thopter: Create a 4/4 colorless Construct artifact creature token.)	{T}, Sacrifice a Thopter: Create a 4/4 colorless Construct artifact creature token.

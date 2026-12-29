@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Combat;
 
@@ -15,16 +16,18 @@ public sealed class AttackerPumpForecast
     private readonly int _toughness;
     private readonly List<(TriggerDef When, Permanent Source, int Count)>? _counters;
     private readonly Player _controller;
+    private readonly StaticCombatPolicy? _statics;
     private readonly Dictionary<Permanent, IReadOnlySet<CardSubtype>> _types = [];
 
     private AttackerPumpForecast(int counted, int power, int toughness,
-        List<(TriggerDef When, Permanent Source, int Count)>? counters, Player controller)
+        List<(TriggerDef When, Permanent Source, int Count)>? counters, Player controller, StaticCombatPolicy? statics)
     {
         _counted = counted;
         _power = power;
         _toughness = toughness;
         _counters = counters;
         _controller = controller;
+        _statics = statics;
     }
 
     public static AttackerPumpForecast? For(Player controller)
@@ -34,7 +37,9 @@ public sealed class AttackerPumpForecast
         var toughness = 0;
         List<(TriggerDef When, Permanent Source, int Count)>? placed = null;
         // The registered combat triggers, not the board: a game without one of these pays for an empty list.
-        if (controller.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return null;
+        var statics = StaticCombatPolicy.For(controller, forecastAttack: true);
+        if (controller.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers)
+            return statics is null ? null : new(0, 0, 0, null, controller, statics);
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
@@ -53,12 +58,17 @@ public sealed class AttackerPumpForecast
             else power += pump.Power.Printed.GetValueOrDefault();
             toughness += pump.Toughness.Printed.GetValueOrDefault();
         }
-        return counted == 0 && power == 0 && toughness == 0 && placed is null
-            ? null : new(counted, power, toughness, placed, controller);
+        return counted == 0 && power == 0 && toughness == 0 && placed is null && statics is null
+            ? null : new(counted, power, toughness, placed, controller, statics);
     }
 
-    public Dictionary<Permanent, (int Damage, int Toughness)> Project(IReadOnlyList<Permanent> attackers)
+    public Dictionary<Permanent, (int Damage, int Toughness)> Project(IReadOnlyList<Permanent> attackers) =>
+        Project(attackers, out _);
+
+    internal Dictionary<Permanent, (int Damage, int Toughness)> Project(IReadOnlyList<Permanent> attackers,
+        out StaticCombatPolicy.Projection? combat)
     {
+        combat = attackers.Count > 0 ? _statics?.After(attackers) : null;
         var stats = new Dictionary<Permanent, (int, int)>(attackers.Count);
         foreach (var attacker in attackers)
         {
@@ -74,9 +84,10 @@ public sealed class AttackerPumpForecast
                     if (peer != attacker && CreatureTypes.Share(types, TypesOf(peer)))
                         power += _counted;
             }
-            var toughness = attacker.GetEffectiveToughness() + _toughness + counters;
+            var delta = combat?.SizeDelta(attacker) ?? default;
+            var toughness = attacker.GetEffectiveToughness() + _toughness + counters + delta.Toughness;
             var damage = attacker.ActiveEffects?.AssignsByToughness(attacker) == true
-                ? toughness : attacker.GetEffectivePower() + power;
+                ? toughness : attacker.GetEffectivePower() + power + delta.Power;
             stats.Add(attacker, (Math.Max(0, damage), toughness));
         }
         return stats;
@@ -86,7 +97,9 @@ public sealed class AttackerPumpForecast
     public int UnblockedDamage(IReadOnlyList<Permanent> attackers)
     {
         var total = 0;
-        foreach (var (attacker, stats) in Project(attackers)) total += BothStrikes(attacker, stats.Damage);
+        foreach (var (attacker, stats) in Project(attackers, out var combat))
+            total += (combat?.Has(attacker, "Double strike") ?? CombatAbilities.HasDoubleStrike(attacker))
+                ? stats.Damage * 2 : stats.Damage;
         return total;
     }
 

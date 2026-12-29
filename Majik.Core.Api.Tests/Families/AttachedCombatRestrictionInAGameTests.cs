@@ -30,64 +30,53 @@ namespace Majik.Core.Api.Tests.Families;
 [CatalogOwner(typeof(EnchantCreatureFamily))]
 public sealed class AttachedCombatRestrictionInAGameTests
 {
-    /// <summary>The enchant line of a card is played by whichever class casts that Aura.</summary>
+    private const string ForbidsAttackAndBlock = "Enchanted creature;attack or block";
+    private static readonly StaticCombatRestrictionFamily CombatFamily = new();
+
+    /// <summary>The common game plays the unrestricted enchant line. Player Auras and Auras that
+    /// limit which permanents they can enchant still use the games that exercise those limitations.</summary>
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (CreatureAuraEnchantGame.Selects(row)) return CreatureAuraEnchantGame.Play(row);
         if (AttackedPlayerRewardsInAGameTests.Selects(row)) return AttackedPlayerRewardsInAGameTests.PlayEnchantLine(name);
         if (ControllerAuraCardsInAGameTests.Selects(row)) return ControllerAuraCardsInAGameTests.Play(name);
         if (ReanimationAuraCardGames.Selects(row)) return ReanimationAuraCardGames.PlayEnchantLine(name);
-        if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
-        if (PhasingAurasInAGameTests.Selects(row)) return PhasingAurasInAGameTests.Play(name, 2);
-        if (GroupAttackRequirementCase.Enchants(row)) return GroupAttackRequirementCase.CastAura(row);
-        if (StaticCombatPairCase.ReadsAura(row)) return StaticCombatPairCase.CastAura(row);
         if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
-        if (TapHostAndCrownInAGameTests.OnlyTapsItsHost(row))
-            return new TapHostAndCrownInAGameTests().TheAuraEnchantsAnyCreatureAndTapsIt(name, 2);
-        if (ReturnSourceInAGameTests.Selects(row))
-            return new ReturnSourceInAGameTests().TheAura_ChangesItsCreature_UntilItReturns(name, 2);
-        if (AttachedLayerTransformationInAGameTests.Selects(row))
-            return new AttachedLayerTransformationInAGameTests().TheAuraDrawsOnceAndChangesTheCurrentHost(2);
-        if (PutCountersActivationTimingTests.SelectsEnchant(row))
-            return new PutCountersActivationTimingTests().DailyRegimen_IsCastOntoACreature_AndNothingElse();
-        if (StaticAttackProtectionInAGameTests.SelectsAura(row))
-            return StaticAttackProtectionInAGameTests.PlayEnchantLine(name);
-        if (StaticGoadReleasedCardsInAGameTests.SelectsAura(name))
-            return new StaticGoadReleasedCardsInAGameTests().AStolenAuraGoadsAndRewardsItsCurrentController(name, 2);
-        return StaticGrantLinesInAGameTests.SelectsAura(row)
-            ? new StaticGrantLinesInAGameTests().TheAuraCastsOnACreatureAndEntersAttached(name, 2)
-            : new OrdinaryCreatureAuraInAGameTests().TheDeckBuiltAuraCastsAndChangesOnlyItsCurrentBearer(name, 2);
+        throw new InvalidOperationException($"No enchant game targets what {name} enchants.");
     });
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
+    internal static bool Selects(CardEntity card) => CreatureAuraEnchantGame.Selects(card)
         || AttackedPlayerRewardsInAGameTests.Selects(card)
         || ControllerAuraCardsInAGameTests.Selects(card)
         || ReanimationAuraCardGames.Selects(card)
-        || GroupAttackRequirementCase.Enchants(card)
-        || StaticCombatPairCase.ReadsAura(card)
         || StaticCountBonusInAGameTests.Enchants(card)
-        || StaticDoesNotUntapProofTests.Enchants(card)
-        || TapHostAndCrownInAGameTests.OnlyTapsItsHost(card)
-        || PhasingAurasInAGameTests.Selects(card)
-        || OrdinaryCreatureAuraInAGameTests.Selects(card)
-        || AttachedLayerTransformationInAGameTests.Selects(card)
-        || PutCountersActivationTimingTests.SelectsEnchant(card)
-        || ReturnSourceInAGameTests.Selects(card)
-        || StaticAttackProtectionInAGameTests.SelectsAura(card)
-        || StaticGoadReleasedCardsInAGameTests.SelectsAura(card.Name)
-        || StaticGrantLinesInAGameTests.SelectsAura(card);
+        || StaticDoesNotUntapProofTests.Enchants(card);
 
     internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
-        or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker" || SupportsOnEntry(name);
+        or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker"
+        || HasAttackAndBlockRestriction(name);
+
+    private static bool HasAttackAndBlockRestriction(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } card
+        && CreatureAuraEnchantGame.HasOrdinaryDefinition(card)
+        && NamedCardFactory.DeclaredDefinitionOf(name)?.Faces is [var face]
+        && PrintedLines.Of(card).Any(line => CombatFamily.Read(card, line) is { Parameters: ForbidsAttackAndBlock } read
+            && CombatFamily.Define(read) is [var frame] && face.Abilities.Contains(frame));
 
     private static bool SupportsOnEntry(string name) =>
         EmbeddedCardRepository.Shared.GetByName(name) is { } row
-        && GeneratedCardInventory.Contains(name)
-        && PrintedLines.Of(row) is [_, { Text: "Enchant creature" }, { Text: "Enchanted creature can't attack or block." }, var support]
-        && support.Text.StartsWith("When this Aura enters, support ", StringComparison.Ordinal);
+        && PrintedLines.Of(row).Any(line => line.Text.StartsWith("When this Aura enters, support ", StringComparison.Ordinal));
+
+    [Fact]
+    public void AnAuraWithAnotherProvedLineCanUseTheEnchantGame()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Elephant Guide")!;
+        Assert.True(Selects(row));
+    }
 
     [Fact]
     public void TheExactEnchantReadingUsesOnlyAnOrdinaryAuraParagraph()
@@ -164,7 +153,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     }
 
     private static bool StopsAttackingAndBlocking(string name) =>
-        name is "Bound in Silence" or "Detained by Legionnaires" or "Luminous Bonds" or "Pious Interdiction" || SupportsOnEntry(name);
+        name is "Bound in Silence" or "Detained by Legionnaires" or "Luminous Bonds" or "Pious Interdiction" || HasAttackAndBlockRestriction(name);
 
     internal static async Task PlayReading(string name, Variant variant, bool omitLine = false, bool textRoute = false)
     {
@@ -236,7 +225,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         {
             var token = Assert.Single(TokenFactory.CreateCopies(aura, table.You, zones: game.Services.Zones,
                 auraEntry: AuraEntry.AttachedTo(host)));
-            ScenarioKit.Leave(game, aura);
+            ScenarioKit.Leave(game, aura, ZoneType.Exile);
             aura = token;
         }
         else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);

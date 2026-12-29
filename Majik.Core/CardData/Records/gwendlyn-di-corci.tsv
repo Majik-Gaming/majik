@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gwendlyn Di Corci	hash	c3e5aa877362ca88	
+Gwendlyn Di Corci	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B}{B}{R} Legendary Creature — Human Rogue 3/5
+Gwendlyn Di Corci	1	family:simple-activation(players-discard;{T}: Target player discards a card at random. Activate only during your turn.)	{T}: Target player discards a card at random. Activate only during your turn.

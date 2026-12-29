@@ -95,6 +95,10 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
 
     private static bool OwnedElsewhere(ActivatedAbilityDef frame) => Earlier.Any(writer => writer.TryPrintAbility(frame) is not null);
 
+    // The shared activation reader comes after this family and the families that it defers to.
+    internal static bool OwnsTurnChange(ActivatedAbilityDef frame) =>
+        OwnedElsewhere(frame) || Accepts(frame, checkEarlier: false) && Render(frame) is { } line && Candidate(line);
+
     private static ActivatedAbilityDef? Parse(CardEntity? card, string line) =>
         ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card),
             static (body, session) => session.Read<EffectDef>(NodeKind.Effect, body));
@@ -106,11 +110,12 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         catch (InvalidOperationException) { return null; }
     }
 
-    private static bool Accepts(ActivatedAbilityDef frame)
+    private static bool Accepts(ActivatedAbilityDef frame, bool checkEarlier = true)
     {
-        if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.Timing.If is not null || frame.CostsLess is not null
+        if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.CostsLess is not null
             || frame.Costs.Count == 0 || !frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { } change
-            || OwnedElsewhere(frame))
+            || change.Who is Affected.AttachedHost || TurnChangeRows.DurationFirst(frame.Effect)
+            || checkEarlier && OwnedElsewhere(frame))
             return false;
         // A line that changes its source names it; without the words there is nothing to print.
         if (change.Who is Affected.ThisObject { PrintedReference: null }) return false;
@@ -176,19 +181,21 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         From(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is ActivatedAbilityDef frame && Accepts(frame) ? Write(frame, cardName) : null;
+        ability is ActivatedAbilityDef frame && Accepts(frame) && Render(frame) is { } line && Candidate(line)
+            ? Write(frame, cardName) : null;
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef frame && Accepts(frame) ? Render(frame) : null;
+        ability is ActivatedAbilityDef frame && Accepts(frame) && Render(frame) is { } line && Candidate(line) ? line : null;
 
     private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
-        var writer = new DefinitionSourceWriter(cardName);
+        var writer = new DefinitionSourceWriter(cardName, turnChangeFilters: true);
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         var costs = frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, namespaces)).ToArray();
         var targets = frame.Targets.Select(target => TargetSpecSource.TryWrite(target, writer)).ToArray();
         if (costs.Any(cost => cost is null) || targets.Any(target => target is null)
-            || frame.Effect.SourceIn(writer) is not { } effect || TimingSource(frame.Timing) is not { } timing) return null;
+            || frame.Effect.SourceIn(writer) is not { } effect
+            || ActivationRestrictionText.Source(frame.Timing, writer) is not { } timing) return null;
         namespaces.UnionWith(writer.Namespaces);
         if (targets.Length > 0) namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting"]);
         var word = frame.FlavorWord is { } flavor ? $", {DefinitionLiterals.Literal(flavor)}" : "";
@@ -198,9 +205,4 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
             + $"            {effect}, {timing}{word}))", [.. namespaces]);
     }
 
-    private static string? TimingSource(TimingDef timing) =>
-        timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
-        : timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
-        : timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
-        : timing.If is null ? $"TimingDef.Of(ActivationWindow.{timing.Window}, ActivationLimit.{timing.Limit})" : null;
 }

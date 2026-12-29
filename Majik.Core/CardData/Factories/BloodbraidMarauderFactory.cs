@@ -68,7 +68,7 @@ public static class BloodbraidMarauderFactory
 
         var cascadeCondition = new EventTriggerCondition<SpellCastEvent>(
             (e, _) => ReferenceEquals(e.Spell.Card, abilitySource)
-                && DragonsRageChannelerFactory.IsDeliriumActive(e.Spell.Controller));
+                && Majik.Core.Rules.CardTypeCount.Distinct(e.Spell.Controller.Zones.Graveyard.CardsView) >= 4);
 
         var cascadeEffect = new Effect(
             $"{CardName} — Delirium Cascade (CR 702.85 / CR 702.105)",

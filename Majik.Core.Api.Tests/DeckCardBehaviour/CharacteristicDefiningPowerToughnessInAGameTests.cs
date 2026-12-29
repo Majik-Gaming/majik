@@ -38,6 +38,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         {
             // The counted sizes of #6936, each worked from the board above.
             ["Abominable Treefolk"] = ((1, 1), (0, 0), (0, 0)),
+            ["Altar Golem"] = ((4, 4), (3, 3), (3, 3)),
             ["Awakened Amalgam"] = ((5, 5), (5, 5), (5, 5)),
             ["Captain Pike, Fullness of Time"] = ((5, 5), (5, 5), (5, 5)),
             ["The Traveler"] = ((5, 3), (5, 3), (5, 3)),
@@ -137,6 +138,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Squelching Leeches"] = ((1, 1), (1, 1), (1, 1)),
             ["Sumala Rumblers"] = ((4, 4), (3, 4), (3, 4)),
             ["Swarm of Rats"] = ((1, 1), (0, 1), (0, 1)),
+            ["Ulvenwald Hydra"] = ((5, 5), (5, 5), (5, 5)),
             ["Zendikar Incarnate"] = ((5, 4), (5, 4), (5, 4)),
         };
 

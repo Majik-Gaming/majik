@@ -1,6 +1,7 @@
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
@@ -34,8 +35,9 @@ public sealed class AdditionalLandPlayLineInAGameTests
     // sibling abilities. The siblings must have their own proofs for admission.
     public static bool Selects(CardEntity card) => card.OracleText == Line || card.Name == "Loot, Exuberant Explorer"
         || StandingZonePlayFamilyGames.Selects(card)
-        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Abilities
-            .Any(ability => ability is StaticAdditionalLandPlayDef) == true;
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } declared
+            && (declared.Faces[0].Abilities.Any(ability => ability is StaticAdditionalLandPlayDef)
+                || PrintedLines.Of(card).Any(printed => printed.Text == Line));
 
     [Theory]
     [InlineData("Exploration", 2)]

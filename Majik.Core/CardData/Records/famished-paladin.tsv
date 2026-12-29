@@ -1,0 +1,5 @@
+card	line	proved by	text
+Famished Paladin	hash	f85dcd3b0eafe7cf	
+Famished Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Vampire Knight 3/3
+Famished Paladin	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Famished Paladin	2	family:triggered(watched-event;Whenever you gain life^ untap ~.)	Whenever you gain life, untap this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deep-Sea Terror	hash	4cf78972d6ed775d	
+Deep-Sea Terror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Serpent 6/6
+Deep-Sea Terror	1	family:conditional-combat-restriction(attack-unless;there are seven or more cards in your graveyard)	This creature can't attack unless there are seven or more cards in your graveyard.

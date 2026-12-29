@@ -18,7 +18,7 @@ internal interface ISpellParagraph
 /// The one spell ability of a card that prints several spell paragraphs: they are followed in printed order as the spell
 /// resolves (CR 608.2c), with one list of targets (CR 601.2c, 608.2b). Each paragraph was read and is proved on its own. One
 /// that declares targets composes only through <see cref="ISpellParagraph"/>; one that declares none composes as it is read.
-/// A paragraph that leans on another one is not composed.
+/// A replacing paragraph can keep the targets announced for the instruction it replaces.
 /// </summary>
 internal static class SpellParagraphs
 {
@@ -27,6 +27,11 @@ internal static class SpellParagraphs
         CardEntity face, IReadOnlyList<(LineReading Reading, SpellDef Spell)> paragraphs, IReadOnlyList<WholeLineFamily> families)
     {
         if (paragraphs.Count < 2) return null;
+        // CR 601.2c, 608.2c: the replacing paragraph already read this first instruction and retains its targets.
+        if (paragraphs is [var first, var second] && second.Spell.Effect is EffectDef.InsteadIf choice
+            && first.Spell.Kicked is null && second.Spell.Kicked is null
+            && choice.Usually == first.Spell.Effect && second.Spell.Targets == first.Spell.Targets)
+            return second.Spell;
         var session = Grammar.Engine.Start(face);
         var steps = new List<EffectDef>(paragraphs.Count);
         var divides = false;

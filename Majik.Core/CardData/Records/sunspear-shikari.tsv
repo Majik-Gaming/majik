@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunspear Shikari	hash	088f042bf9a81667	
+Sunspear Shikari	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Soldier 2/2
+Sunspear Shikari	1	family:conditional-self-static(first;;first strike|lifelink;this creature is equipped;)	As long as this creature is equipped, it has first strike and lifelink.

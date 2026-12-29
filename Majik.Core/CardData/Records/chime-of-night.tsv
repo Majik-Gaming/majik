@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chime of Night	hash	b75ef3f3a7666d38	
+Chime of Night	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Chime of Night	1	family:enchant-creature(creature)	Enchant creature
+Chime of Night	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ destroy target nonblack creature.)	When this Aura is put into a graveyard from the battlefield, destroy target nonblack creature.

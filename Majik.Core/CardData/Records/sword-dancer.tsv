@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sword Dancer	hash	d777c133354600cf	
+Sword Dancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Rebel 1/2
+Sword Dancer	1	family:simple-activation(turn-change;{W}{W}: Target attacking creature gets -1/-0 until end of turn.)	{W}{W}: Target attacking creature gets -1/-0 until end of turn.

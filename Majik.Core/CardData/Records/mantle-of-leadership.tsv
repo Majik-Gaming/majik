@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mantle of Leadership	hash	5997db02b8f85131	
+Mantle of Leadership	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Mantle of Leadership	1	family:flash(this)	Flash
+Mantle of Leadership	2	family:enchant-creature(creature)	Enchant creature
+Mantle of Leadership	3	family:triggered(object-enters-any;Whenever a creature enters^ enchanted creature gets +2/+2 until end of turn.)	Whenever a creature enters, enchanted creature gets +2/+2 until end of turn.

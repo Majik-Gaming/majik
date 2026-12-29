@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shiv's Embrace	hash	ff80b500c67ef412	
+Shiv's Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment — Aura
+Shiv's Embrace	1	family:enchant-creature(creature)	Enchant creature
+Shiv's Embrace	2	family:static-bonus(enchanted +2/+2 flying)	Enchanted creature gets +2/+2 and has flying.
+Shiv's Embrace	3	family:simple-activation(turn-change;{R}: Enchanted creature gets +1/+0 until end of turn.)	{R}: Enchanted creature gets +1/+0 until end of turn.

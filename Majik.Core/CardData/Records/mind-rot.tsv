@@ -1,4 +1,4 @@
 card	line	proved by	text
 Mind Rot	hash	a91d84041849a60c	
-Mind Rot	0	-	{2}{B} Sorcery
-Mind Rot	1	-	Target player discards two cards.
+Mind Rot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Mind Rot	1	family:spell-instruction(players-discard;target player discards two cards)	Target player discards two cards.

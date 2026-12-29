@@ -12,14 +12,14 @@ namespace Majik.Core.CardText.Families;
 /// untap that land." after the tapped entry of one. The families of whole lines that print it claim the cards.
 /// </summary>
 /// <remarks>The first letter is read in either case and rendered lower case, as the frames expect. A split destination, a
-/// search for something else too, cards with different names, "any number of", a graveyard, "put that card on top" and
-/// several players are not read.</remarks>
+/// search for something else too, cards with different names, "any number of", "put that card on top" and several players
+/// are not read. A library-only search for one card or up to two also reads the quality of a nonland card.</remarks>
 public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.SearchForLands>
 {
     private const string Head = "earch your library for ";
 
     // What agrees with what is left to Print, which the match is compared with.
-    [GeneratedRegex(@"^[Ss]earch your library for (?:an?|(?<upTo>up to )?(?<number>[a-z]+)) (?<basic>basic )?(?<types>[A-Za-z, ]+?) "
+    [GeneratedRegex(@"^[Ss]earch your library for (?:an?|(?<upTo>up to )?(?<number>[a-z]+)) (?<basic>basic )?(?<types>[A-Za-z, -]+?) "
         + @"cards?(?<share> that share a land type)?, "
         + @"(?:put (?<battlefield>it|that card|them|those cards) onto the battlefield(?<tapped> tapped)?"
         + @"|reveal (?<hand>it|that card|them|those cards), put (?:it|them) into your hand), "
@@ -34,18 +34,21 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 205.3i", "CR 205.4c", "CR 305.6", "CR 701.20a", "CR 701.23", "CR 701.23b", "CR 701.24a", "CR 608.2c"],
+        Rules = ["CR 205.3i", "CR 205.4c", "CR 305.6", "CR 701.20a", "CR 701.23", "CR 701.23b", "CR 701.23d", "CR 701.24a", "CR 608.2c"],
         Item = "Majik-Gaming/majik#6517",
         Form = ProofForm.PerCardGames,
     };
 
-    public EffectDef.SearchForLands? Read(Phrase phrase, IGrammar grammar)
+    public EffectDef.SearchForLands? Read(Phrase phrase, IGrammar grammar) =>
+        ReadLibrary(phrase.Text) ?? QualifiedSearchWords.Read(phrase.Text);
+
+    internal static EffectDef.SearchForLands? ReadLibrary(string text)
     {
-        if (QualifiedSearchWords.Read(phrase.Text) is { } qualified) return qualified;
-        // Every other effect is rejected on two characters' worth of work, before any pattern runs.
-        if (phrase.Text.Length <= Head.Length || !phrase.Text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
-            || Printed().Match(phrase.Text) is not { Success: true } m) return null;
-        if (Quality(m.Groups["basic"].Success, m.Groups["types"].Value) is not { } finds) return null;
+        if (text.Length <= Head.Length || !text.AsSpan(1).StartsWith(Head, StringComparison.Ordinal)
+            || Printed().Match(text) is not { Success: true } m) return null;
+        var basic = m.Groups["basic"].Success;
+        var quality = m.Groups["types"].Value;
+        if ((Quality(basic, quality) ?? (basic ? null : LibrarySearchQuality.Read(quality))) is not { } finds) return null;
         var to = m.Groups["hand"].Success ? FoundLandsGo.IntoYourHand
             : m.Groups["tapped"].Success ? FoundLandsGo.OntoTheBattlefieldTapped : FoundLandsGo.OntoTheBattlefield;
         var says = (to == FoundLandsGo.IntoYourHand ? m.Groups["hand"] : m.Groups["battlefield"]).Value
@@ -67,7 +70,7 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         };
         // The words must be the node's own: the article, the number of the nouns, the order of the types and the commas
         // of the list.
-        return Print(node) is { } printed && printed.AsSpan(1).SequenceEqual(phrase.Text.AsSpan(1)) ? node : null;
+        return Print(node) is { } printed && printed.AsSpan(1).SequenceEqual(text.AsSpan(1)) ? node : null;
     }
 
     public string Render(EffectDef.SearchForLands node, IRenderer renderer) => Print(node)
@@ -76,6 +79,10 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
     private static ObjectFilter? Quality(bool basic, string named)
     {
         if (named == "land") return LandQuality.Of(basic, []);
+        if (named.Length == 0 || !char.IsAsciiLetterUpper(named[0])) return null;
+        if (!named.Contains(' '))
+            return Enum.TryParse<CardSubtype>(named, out var single) && BasicLandManaColors.IsBasicLandSubtype(single)
+                ? LandQuality.Of(basic, [single]) : null;
         var types = new List<CardSubtype>();
         foreach (var word in named.Split([", or ", " or ", ", "], StringSplitOptions.None))
         {
@@ -86,12 +93,19 @@ public sealed partial class LandSearchEffectFamily : INodeFamily<EffectDef.Searc
         return LandQuality.Words(filter) is null ? null : filter;
     }
 
-    private static string? Print(EffectDef.SearchForLands node)
+    internal static string? Print(EffectDef.SearchForLands node)
     {
         if (node.Zones != Zones.SearchZones.Library) return QualifiedSearchWords.Print(node);
         var several = node.Count > 1;
-        if (node.Count < 1 || (!several && (node.UpTo || node.ShareALandType)) || LandQuality.Words(node.Finds) is not { } words)
-            return null;
+        if (node.Count < 1 || (!several && (node.UpTo || node.ShareALandType))) return null;
+        var words = LandQuality.Words(node.Finds);
+        if (words is null)
+        {
+            if (node.ShareALandType || node.UntapFoundIf is not null || (several && node is not { Count: 2, UpTo: true })
+                || (node.To != FoundLandsGo.IntoYourHand && !LibrarySearchQuality.GuaranteesPermanent(node.Finds))
+                || LibrarySearchQuality.Words(node.Finds) is not { } quality) return null;
+            words = $"{quality} card";
+        }
         string sought;
         if (!several) sought = $"{LineText.Article(words)} {words}";
         else if (LineText.NumberWord(node.Count) is { } number)

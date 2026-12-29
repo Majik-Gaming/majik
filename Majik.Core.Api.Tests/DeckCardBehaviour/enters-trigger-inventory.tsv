@@ -1,5 +1,4 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
-A.I.M. Synthoids	no-effect
 Abominable Treefolk	no-effect
 Accelerated Evolution	no-effect
 Acid Web Spider	unmeasured
@@ -20,6 +19,7 @@ Architects of Will	no-effect
 Archive Dragon	no-effect
 Archway Angel	no-effect
 Asmoranomardicadaistinaculdacar	unmeasured
+Aspect of Manticore	no-effect
 Atraxi Warden	no-effect
 Bala Ged Scorpion	unmeasured
 Banisher Priest	duration
@@ -46,6 +46,7 @@ Burner Rocket	no-effect
 Burning-Tree Emissary	no-effect
 Burning-Yard Trainer	unmeasured
 Captain America's Motorcycle	no-effect
+Captain's Tutelage	no-effect
 Cartouche of Zeal	no-effect
 Cast Out	duration
 Cavalry Drillmaster	no-effect
@@ -66,7 +67,6 @@ Craterhoof Behemoth	no-effect
 Crossway Vampire	no-effect
 Cryptic Annelid	no-effect
 Cursed Courtier	lost
-Cybernetic Specialist	no-effect
 Dance of the Dead	source-condition
 Daring Waverider	no-effect
 Dawnfeather Eagle	no-effect
@@ -95,9 +95,11 @@ Earthshaker Khenra	no-effect
 End-Raze Forerunners	no-effect
 Experimental Synthesizer	differs
 Eyeblight Assassin	no-effect
+Fae Flight	no-effect
 Faerie Seer	no-effect
 Fairgrounds Warden	duration
 Faith Unbroken	duration
+Faithful Pikemaster	no-effect
 Fang Guardian	no-effect
 Fblthp, the Lost	differs
 Felidar Guardian	no-effect
@@ -105,11 +107,11 @@ Fervent Cathar	no-effect
 Fierce Empath	no-effect
 Filigree Angel	differs
 Finch Formation	no-effect
+Fire-Rim Form	no-effect
 Flame-Kin Zealot	no-effect
 Flensing Raptor	unmeasured
 Fogwalker	no-effect
 Food Coma	duration
-Foul Watcher	no-effect
 Fourth Bridge Prowler	no-effect
 Free Borg Revolutionaries	no-effect
 Friendly Ghost	no-effect
@@ -119,6 +121,9 @@ Frost Trickster	no-effect
 Gale Swooper	no-effect
 Garruk's Uprising	unmeasured
 Giant's Boulder	no-effect
+Gift of Strands	no-effect
+Gilt-Leaf's Embrace	no-effect
+Glaring Aegis	no-effect
 Glass Casket	duration
 Glint-Nest Crane	no-effect
 Glint-Sleeve Siphoner	no-effect
@@ -132,6 +137,7 @@ Great Whale	no-effect
 Guardian of Pilgrims	no-effect
 Haazda Officer	no-effect
 Halo Hunter	unmeasured
+Hammerhand	no-effect
 Harbinger of the Tides	no-effect
 Harrier Strix	no-effect
 Heavy Infantry	no-effect
@@ -191,6 +197,7 @@ Martyr's Soul	unmeasured
 Massacre Wurm	differs
 Memory Trap	duration
 Merfolk Trickster	no-effect
+Military Discipline	no-effect
 Minotaur Skullcleaver	no-effect
 Misleading Signpost	unmeasured
 Moonshaker Cavalry	no-effect
@@ -273,6 +280,7 @@ Summit Intimidator	no-effect
 Suncleanser	no-effect
 Sundering Titan	differs
 Sunspine Lynx	no-effect
+Super Speed	no-effect
 Super Villain Lockup	duration
 Supply Drop	no-effect
 Suspension Field	duration
@@ -314,6 +322,7 @@ Voracious Greatshark	unmeasured
 Voracious Vampire	no-effect
 Vulshok Heartstoker	no-effect
 Wakandan Drone Flock	no-effect
+War Squeak	no-effect
 Wary Thespian	no-effect
 Wary Watchdog	no-effect
 Watertrap Weaver	no-effect
@@ -330,7 +339,6 @@ Windshaper Planetar	unmeasured
 Wispweaver Angel	no-effect
 Witching Well	no-effect
 Wood Elves	no-effect
-Wurmwall Sweeper	no-effect
 Yavimaya Iconoclast	no-effect
 Yeva's Forcemage	no-effect
 Zealous Conscripts	no-effect

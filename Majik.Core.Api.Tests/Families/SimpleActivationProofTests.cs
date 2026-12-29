@@ -82,7 +82,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         foreach (var (card, line, reading) in hits)
         {
             Family.TryRender(reading!).Should().Be(line.RecordText, card.Name);
-            Family.Uncite(Family.Cite(reading!), card).Should().Be(reading, card.Name);
+            Family.Uncite(Family.Cite(reading!), card, line).Should().Be(reading, card.Name);
         }
 
         output.WriteLine($"{hits.Length} lines on {hits.Select(h => h.Card.Name).Distinct().Count()} cards; "
@@ -641,6 +641,16 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             run.Arrange();
             var looked = printed.Scry + printed.Surveil;
             (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            if (printed.SharedInstruction?.Discarding is not null)
+            {
+                var discards = game.Record<DiscardedEvent>();
+                game.Place(table.You, "Rest in Peace");
+                await game.ResolveAsync();
+                run.Check();
+                Assert.NotEmpty(discards);
+                Assert.All(discards, discard => Assert.Equal(ZoneType.Exile, discard.Card.Zone));
+                continue;
+            }
             // CR 614.6: a return to hand that goes to exile instead. After the costs, which may return permanents too.
             if (printed.Draws == 0 && printed.Life == 0 && (printed.ReturnsSelf || printed.Returns is not null))
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
@@ -720,6 +730,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             }
 
             run.ReadBatchSize();
+            run.ObserveTurnChangeNow();
             await game.ResolveAsync();
             foreach (var seat in game.Players)
                 seat.HasLost.Should().BeFalse();
@@ -771,6 +782,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (missing is "mana" or "sacrifice")
                     foreach (var permanent in table.You.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray())
                         if (permanent != source && permanent != source.AttachedTo) game.Leave(permanent, ZoneType.Exile);
+                // CR 107.4f, 119.4: one life cannot pay for a Phyrexian mana symbol.
+                if (missing == "mana" && ManaPayment.Symbols(printed.Mana).Any(symbol => symbol.EndsWith("/P", StringComparison.Ordinal)))
+                    table.You.LifeTotal = 1;
                 // CR 704.5f: keep a creature whose toughness used the removed resources alive.
                 // The Anthem supplies neither mana, a Forest nor a counter.
                 if (missing is "mana" or "sacrifice" or "counters"
@@ -783,12 +797,15 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                     continue;
 
                 var mana = table.You.ManaPool.Total;
+                var life = table.You.LifeTotal;
                 var battlefield = table.You.Zones.Battlefield.Count;
+                var tapped = source.IsTapped;
                 (await game.ActivateAsync(table.You, ability)).Should().BeFalse($"{line} is short of {missing}");
                 game.Services.Stack.Count.Should().Be(0);
                 table.You.ManaPool.Total.Should().Be(mana);
+                table.You.LifeTotal.Should().Be(life);
                 table.You.Zones.Battlefield.Count.Should().Be(battlefield);
-                source.IsTapped.Should().Be(spent);
+                source.IsTapped.Should().Be(tapped);
             }
         }
     }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ripclaw Wrangler	hash	0ed8d800a4a5599d	
+Ripclaw Wrangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Artifact — Vehicle 4/3
+Ripclaw Wrangler	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this Vehicle enters, each opponent discards a card.
+Ripclaw Wrangler	2	family:crew(2)	Crew 2

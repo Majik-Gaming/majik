@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kithkin Daggerdare	hash	790883fbd0359fe8	
+Kithkin Daggerdare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Kithkin Soldier 1/1
+Kithkin Daggerdare	1	family:simple-activation(turn-change;{G}%2C {T}: Target attacking creature gets +2/+2 until end of turn.)	{G}, {T}: Target attacking creature gets +2/+2 until end of turn.

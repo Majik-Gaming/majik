@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloudgoat Ranger	hash	f4a2d6125f372024	
+Cloudgoat Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Giant Warrior Ranger 3/3
+Cloudgoat Ranger	1	family:triggered(self-trigger-creature-token;When ~ enters^ create three 1/1 white Kithkin Soldier creature tokens.)	When this creature enters, create three 1/1 white Kithkin Soldier creature tokens.
+Cloudgoat Ranger	2	family:simple-activation(turn-change;Tap three untapped Kithkin you control: This creature gets +2/+0 and gains flying until end of turn.)	Tap three untapped Kithkin you control: This creature gets +2/+0 and gains flying until end of turn.

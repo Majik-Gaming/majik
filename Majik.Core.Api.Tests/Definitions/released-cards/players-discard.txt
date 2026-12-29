@@ -1,0 +1,100 @@
+# Spells and abilities can make players discard cards of their choice or at random.
+Abyssal Horror
+Ashiok's Adept
+Aspect of Lamprey
+Black Cat
+Blazing Specter
+Bloodrage Brawler
+Bottomless Pit
+Brain Weevil
+Brutal Nightstalker
+Burglar Rat
+Burning Inquiry
+Cackling Fiend
+Caligo Skin-Witch
+Cat Burglar
+Chilling Apparition
+Consult the Necrosages
+Control of the Court
+Corrupt Court Official
+Cult Guildmage
+Cunning Lethemancer
+Deadbridge Shaman
+Deception
+Delirium Skeins
+Dementia Bat
+Desperate Ravings
+Disrupting Scepter
+Drainpipe Vermin
+Earsplitting Rats
+Ebon Dragon
+Elderfang Disciple
+Elvish Doomsayer
+Exiled Boggart
+Fell Flagship
+Fugitive Listener
+Fugue
+Goblin Lore
+Gwendlyn Di Corci
+Hag Hedge-Mage
+Headless Specter
+Hecteyes
+Hymn to Tourach
+Implement of Malice
+Insidious Bookworms
+Kemuri-Onna
+Larceny
+Liliana's Specter
+Liliana's Steward
+Marsh Crocodile
+Miasmic Mummy
+Mind Knives
+Mind Rot
+Mind Shatter
+Mind Twist
+Mindslicer
+Mindstab
+Mindwarper
+Necrogen Mists
+Necrogen Spellbomb
+Nezumi Bone-Reader
+Nezumi Informant
+Noxious Toad
+One with Nothing
+Oppression
+Phyrexian Espionage
+Putrefaction
+Rakdos Ringleader
+Rank Rat
+Ravenous Rats
+Resounding Scream
+Ripclaw Wrangler
+Rix Maadi, Dungeon Palace
+Roiling Dragonstorm
+Rottenheart Ghoul
+Rotting Rats
+Rotting Regisaur
+Sadistic Hypnotist
+Sanity Gnawers
+Scepter of Fugue
+Screeching Buzzard
+Sedraxis Specter
+Serum Raker
+Shrieking Specter
+Sibsig Icebreakers
+Skull Fracture
+Slavering Nulls
+Specter's Wail
+Stony-Voiced Goblins
+Thoughtrender Lamia
+Three Tragedies
+Unburden
+Unhinge
+Unnerve
+Urborg Mindsucker
+Virus Beetle
+Vodalian Hypnotist
+Waking Nightmare
+Wall of Distortion
+Wit's End
+Zuran Enchanter

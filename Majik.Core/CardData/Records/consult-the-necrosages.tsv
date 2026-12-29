@@ -1,0 +1,4 @@
+card	line	proved by	text
+Consult the Necrosages	hash	25a8bbab191f7e9a	
+Consult the Necrosages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Sorcery
+Consult the Necrosages	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Target player draws two cards|spell-instruction~Target player discards two cards)	Choose one — • Target player draws two cards. • Target player discards two cards.

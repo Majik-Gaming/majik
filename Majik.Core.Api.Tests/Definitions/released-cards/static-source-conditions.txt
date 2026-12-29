@@ -1,0 +1,57 @@
+# Creatures and artifacts with bonuses that follow turns, combat, counters, and attachments.
+Ahn-Crop Invader
+Ainok Artillerist
+Armed Assailant
+Armory Veteran
+Auriok Glaivemaster
+Azorius Skyguard
+Baloth Pup
+Bearer of Glory
+Blood Burglar
+Castle Raptors
+Chaos Imps
+Colossus, Steel Stalwart
+Crosswinds
+Cumber Stone
+Daggersail Aeronaut
+Dampening Pulse
+Duelist of Deep Faith
+Dwarfhold Champion
+Faithful Pikemaster
+Feisty Spikeling
+Fresh-Faced Recruit
+Giant Tortoise
+Grasping Scoundrel
+Hardy Veteran
+Haunter of Nightveil
+Hookblade Veteran
+Intrepid Ace
+Kitesail Apprentice
+Kitesail Corsair
+Kor Duelist
+Kor Scythemaster
+Leech Fanatic
+Leonin Den-Guard
+Leonin Lightbringer
+Lightwalker
+Mesa Lynx
+Pouncing Lynx
+Prickleboar
+Purraj of Urborg
+Shao Jun
+Shuttle Ace
+Sigiled Contender
+Skilled Battlecarver
+Skyhunter Cub
+Spartan Veteran
+Spiteful Prankster
+Sporeback Wolf
+Sunlit Hoplite
+Sunspear Shikari
+Thorned Moloch
+Thran Golem
+Unchained Berserker
+Vivid Flying Fish
+Voldaren Stinger
+Weakstone
+Wildwood Geist

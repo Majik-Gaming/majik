@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ebon Dragon	hash	d9620d53a2236898	
+Ebon Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Dragon 5/4
+Ebon Dragon	1	family:combat-keyword(flying)	Flying
+Ebon Dragon	2	family:triggered(watched-event;When ~ enters^ you may have target opponent discard a card.)	When this creature enters, you may have target opponent discard a card.

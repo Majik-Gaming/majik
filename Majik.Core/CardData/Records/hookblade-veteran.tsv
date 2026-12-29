@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hookblade Veteran	hash	63a037c5d3e8c501	
+Hookblade Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Assassin 1/2
+Hookblade Veteran	1	family:conditional-self-static(during;;flying;during your turn;)	During your turn, this creature has flying.

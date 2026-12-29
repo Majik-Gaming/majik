@@ -1,137 +1,32 @@
-using FluentAssertions;
-using Majik.Core.Abilities;
-using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
-using Majik.Core.Players;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Unit tests for <see cref="LurkingRoperFactory"/> (Bloomburrow, {3}{B}).
-///
-/// Card: Lurking Roper — Creature — Snake Horror 4/3.
-///   "Forage
-///    When this creature enters, each opponent mills three cards."
-///
-/// Covers:
-///   - Identity / dispatch.
-///   - ETB trigger mills each opponent's top 3 library cards.
-///   - Controller is NOT milled (one-sided "each opponent").
-///   - No-opponent / no-resolver paths are clean no-ops.
-/// </summary>
 public class LurkingRoperTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-
-    [Fact]
-    public void LurkingRoper_Identity()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheRoperStaysTappedAtUntapAndUntapsOnlyWhenItsControllerGainsLife(int seats)
     {
-        var c = LurkingRoperFactory.Create(_alice);
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Forest"]), bob: new(Deck: ["Forest"]));
+        var roper = Assert.IsType<Creature>(game.Place(game.Alice, "Lurking Roper"));
+        roper.Tap();
+        Assert.Equal((4, 5), (roper.BasePower, roper.BaseToughness));
 
-        c.Name.Should().Be("Lurking Roper");
-        c.ManaCost.Should().Be("{2}{G}");
-        c.HasType(CardType.Creature).Should().BeTrue();
-        c.BasePower.Should().Be(4);
-        c.BaseToughness.Should().Be(5);
-        c.Subtypes.Should().NotContain(CardSubtype.Snake);
-        c.Subtypes.Should().Contain(CardSubtype.Horror);
-    }
+        await game.RunTurnAsync(game.Alice);
+        Assert.True(roper.IsTapped);
+        Assert.Empty(game.Bob.Zones.Graveyard.GetCards());
 
-    [Fact]
-    public void NamedCardFactory_Dispatches_LurkingRoper()
-    {
-        var card = NamedCardFactory.Create("Lurking Roper", _alice);
-        card.Should().BeOfType<Creature>();
-        card.Name.Should().Be("Lurking Roper");
-    }
+        game.Bob.GainLife(1);
+        await game.ResolveAsync();
+        Assert.True(roper.IsTapped);
 
-    [Fact]
-    public void HasForageKeyword()
-    {
-        var roper = LurkingRoperFactory.Create(_alice);
-        var keywords = roper.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
-        keywords.Should().Contain("Forage");
-    }
-
-    [Fact]
-    public void EtbTrigger_MillsEachOpponentThreeCards()
-    {
-        // Seed Bob's library with 5 placeholder cards.
-        for (var i = 0; i < 5; i++)
-        {
-            var c = new Creature($"BobCard{i}", "{1}", 1, 1);
-            c.SetOwner(_bob);
-            _bob.Zones.Library.AddCard(c);
-        }
-
-        var roper = LurkingRoperFactory.Create(_alice);
-
-        // Resolve through a live game so the mill reads "each opponent" off the
-        // resolution context (resolver-null bug-class fix).
-        var trigger = roper.Abilities.OfType<TriggeredAbility>().Single();
-        Majik.Core.Tests.Helpers.ContextResolve.Resolve(trigger, _alice, _alice, _bob);
-
-        _bob.Zones.Graveyard.GetCards().Should().HaveCount(3,
-            "Lurking Roper mills 3 from each opponent");
-        _bob.Zones.Library.GetCards().Should().HaveCount(2);
-    }
-
-    [Fact]
-    public void EtbTrigger_DoesNotMillController()
-    {
-        for (var i = 0; i < 5; i++)
-        {
-            var c = new Creature($"AliceCard{i}", "{1}", 1, 1);
-            c.SetOwner(_alice);
-            _alice.Zones.Library.AddCard(c);
-        }
-
-        var roper = LurkingRoperFactory.Create(_alice);
-
-        // A live game whose only players are the controller — "each opponent"
-        // is empty, so the controller is never milled (CR 102.1).
-        var trigger = roper.Abilities.OfType<TriggeredAbility>().Single();
-        Majik.Core.Tests.Helpers.ContextResolve.Resolve(trigger, _alice, _alice);
-
-        _alice.Zones.Graveyard.GetCards().Should().BeEmpty(
-            "Lurking Roper's ETB mills 'each opponent', never the controller");
-        _alice.Zones.Library.GetCards().Should().HaveCount(5);
-    }
-
-    [Fact]
-    public void EtbTrigger_NullResolver_NoOps()
-    {
-        var roper = LurkingRoperFactory.Create(_alice);
-
-        var trigger = roper.Abilities.OfType<TriggeredAbility>().Single();
-        // Should not throw despite null resolver.
-        Action act = () =>
-        {
-            foreach (var fx in trigger.Effects) fx.Execute();
-        };
-        act.Should().NotThrow();
-    }
-
-    [Fact]
-    public void EtbTrigger_LibrarySmallerThanThree_MillsRemainder()
-    {
-        var c1 = new Creature("X", "{1}", 1, 1); c1.SetOwner(_bob);
-        var c2 = new Creature("Y", "{1}", 1, 1); c2.SetOwner(_bob);
-        _bob.Zones.Library.AddCard(c1);
-        _bob.Zones.Library.AddCard(c2);
-
-        var roper = LurkingRoperFactory.Create(_alice);
-
-        var trigger = roper.Abilities.OfType<TriggeredAbility>().Single();
-        Majik.Core.Tests.Helpers.ContextResolve.Resolve(trigger, _alice, _alice, _bob);
-
-        _bob.Zones.Graveyard.GetCards().Should().HaveCount(2,
-            "CR 701.13 — fewer than N cards left, mill all remaining");
-        _bob.Zones.Library.GetCards().Should().BeEmpty();
+        game.Alice.GainLife(1);
+        await game.ResolveAsync();
+        Assert.False(roper.IsTapped);
     }
 }

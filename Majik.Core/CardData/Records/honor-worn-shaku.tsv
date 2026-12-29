@@ -1,0 +1,5 @@
+card	line	proved by	text
+Honor-Worn Shaku	hash	aca0ee06474ac79f	
+Honor-Worn Shaku	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Honor-Worn Shaku	1	family:tap-for-mana(C)	{T}: Add {C}.
+Honor-Worn Shaku	2	family:simple-activation(untap-source;Tap an untapped legendary permanent you control: Untap this artifact.)	Tap an untapped legendary permanent you control: Untap this artifact.

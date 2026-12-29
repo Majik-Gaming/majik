@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frostpeak Yeti	hash	2d937d0471b91de1	
+Frostpeak Yeti	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Snow Creature — Yeti 3/3
+Frostpeak Yeti	1	family:simple-activation(restrict-combat;{1}{S}: This creature can't be blocked this turn.)	{1}{S}: This creature can't be blocked this turn.

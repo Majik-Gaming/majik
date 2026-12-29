@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viridian Emissary	hash	6dc2347d374d856b	
+Viridian Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Phyrexian Elf Scout 2/1
+Viridian Emissary	1	family:triggered(watched-event;When ~ dies^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	When this creature dies, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

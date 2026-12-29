@@ -1,0 +1,7 @@
+card	line	proved by	text
+Astral Wingspan	hash	86298564a05a4671	
+Astral Wingspan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment — Aura
+Astral Wingspan	1	family:convoke(convoke)	Convoke
+Astral Wingspan	2	family:enchant-creature(creature)	Enchant creature
+Astral Wingspan	3	family:enters-draw(1)	When this Aura enters, draw a card.
+Astral Wingspan	4	family:static-bonus(enchanted +2/+2 flying)	Enchanted creature gets +2/+2 and has flying.

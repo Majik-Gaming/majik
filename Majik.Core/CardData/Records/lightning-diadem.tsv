@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lightning Diadem	hash	6145e22430d33dcb	
+Lightning Diadem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Enchantment — Aura
+Lightning Diadem	1	family:enchant-creature(creature)	Enchant creature
+Lightning Diadem	2	family:triggered(watched-event;When ~ enters^ it deals 2 damage to any target.)	When this Aura enters, it deals 2 damage to any target.
+Lightning Diadem	3	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.

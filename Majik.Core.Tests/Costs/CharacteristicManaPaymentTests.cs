@@ -490,7 +490,7 @@ public sealed class CharacteristicManaPaymentTests
         }
         else
         {
-            witness = game.Enter(game.Alice, ParadiseDruidFactory.Create(game.Alice, game.Services.Effects));
+            witness = (Creature)game.Enter(game.Alice, "Paradise Druid");
         }
         witness.ClearSummoningSickness();
         witness.HasEffectiveKeyword("Hexproof").Should().Be(!otherTapped);

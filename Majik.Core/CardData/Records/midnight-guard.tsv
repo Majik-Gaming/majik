@@ -1,0 +1,4 @@
+card	line	proved by	text
+Midnight Guard	hash	2326c2b7d3b804bf	
+Midnight Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/3
+Midnight Guard	1	family:triggered(watched-event;Whenever another creature enters^ untap ~.)	Whenever another creature enters, untap this creature.

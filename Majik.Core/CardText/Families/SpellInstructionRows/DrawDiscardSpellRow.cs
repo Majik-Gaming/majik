@@ -3,13 +3,14 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
-/// <summary>The controller or one target player draws, then discards from the resulting hand
+/// <summary>The controller, a target or every player draws, then discards from the resulting hand
 /// (CR 107.3a, 121.2, 608.2c, 701.9a).</summary>
 internal sealed class DrawDiscardSpellRow : SpellInstructionRow
 {
     private const string Before = "draw ";
     private const string Between = ", then discard ";
     private const string TargetDraws = "target player draws ";
+    private const string EachDraws = "each player draws ";
     private const string TargetDiscards = ", then discards ";
     private const string AnnouncedX = "X cards";
 
@@ -17,25 +18,42 @@ internal sealed class DrawDiscardSpellRow : SpellInstructionRow
 
     internal override bool Candidate(string paragraph) =>
         (paragraph.StartsWith("Draw ", StringComparison.Ordinal) && paragraph.Contains(Between, StringComparison.Ordinal))
-        || (paragraph.StartsWith("Target player draws ", StringComparison.Ordinal)
+        || ((paragraph.StartsWith("Target player draws ", StringComparison.Ordinal)
+                || paragraph.StartsWith("Each player draws ", StringComparison.Ordinal))
             && paragraph.Contains(TargetDiscards, StringComparison.Ordinal));
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar)
     {
         var text = words.Text;
         var targeted = text.StartsWith(TargetDraws, StringComparison.Ordinal);
-        var (before, between) = targeted ? (TargetDraws, TargetDiscards) : (Before, Between);
+        var everyone = text.StartsWith(EachDraws, StringComparison.Ordinal);
+        var (before, between) = targeted ? (TargetDraws, TargetDiscards)
+            : everyone ? (EachDraws, TargetDiscards) : (Before, Between);
         var at = text.IndexOf(between, StringComparison.Ordinal);
-        if (at < before.Length || !text.StartsWith(before, StringComparison.Ordinal)
-            || CardCount.Read(text.AsSpan(at + between.Length)) is not { } discarded) return null;
+        if (at < before.Length || !text.StartsWith(before, StringComparison.Ordinal)) return null;
 
         var cards = text.AsSpan(before.Length, at - before.Length);
+        var discardWords = text.AsSpan(at + between.Length);
+        if (!targeted)
+        {
+            Drawers who = everyone ? new Drawers.Each(DamagedPlayers.Each) : new Drawers.You();
+            if (PlayersDiscardRow.ReadCards(discardWords, who) is { Amount: DiscardAmount.Fixed } discard
+                && CardCount.Read(cards) is { } draws)
+                return DrawAndDiscard(discard, draws);
+            if (everyone) return null;
+        }
+        if (CardCount.Read(discardWords) is not { } discarded) return null;
         if (!targeted && cards is AnnouncedX) return Of(QuantityDef.AnnouncedX, discarded);
         if (CardCount.Read(cards) is not { } count) return null;
         var drawn = new QuantityDef.Fixed(count);
         return targeted ? Of(new Drawers.Target(grammar.DeclareTarget(TargetSpec.Player())), drawn, discarded)
             : Of(drawn, discarded);
     }
+
+    private static EffectDef DrawAndDiscard(EffectDef.PlayersDiscard discard, int draws) =>
+        new EffectDef.Sequence(Seq.Of(discard.Who is Drawers.Each
+            ? (EffectDef)new EffectDef.PlayersDraw(discard.Who, QuantityDef.Of(draws))
+            : new EffectDef.Draw(QuantityDef.Of(draws)), discard));
 
     private static EffectDef Of(QuantityDef drawn, int discarded) => new EffectDef.Sequence(Seq.Of<EffectDef>(
         new EffectDef.Draw(drawn), new EffectDef.Discard(discarded)));
@@ -63,10 +81,25 @@ internal sealed class DrawDiscardSpellRow : SpellInstructionRow
         _ => null,
     };
 
-    internal override bool Accepts(SpellDef spell) => WordsOf(spell) is not null;
+    private static string? NewWords(SpellDef spell)
+    {
+        if (spell is not { Targets.Count: 0, Effect: EffectDef.Sequence
+            { Steps: [var draw, EffectDef.PlayersDiscard
+                { Who: Drawers.You or Drawers.Each, Amount: DiscardAmount.Fixed, UnlessKind: null } discard] } }) return null;
+        var amount = discard.Who is Drawers.Each ? (draw as EffectDef.PlayersDraw)?.Count
+            : discard.AtRandom ? (draw as EffectDef.Draw)?.Count : null;
+        if (amount is not QuantityDef.Fixed drawn || CardCount.Words(drawn.Value) is not { } draws
+            || CardCount.Words(discard.Count) is not { } discards
+            || spell.Effect != DrawAndDiscard(discard, drawn.Value)) return null;
+        var (head, join) = discard.Who is Drawers.Each ? (EachDraws, TargetDiscards) : (Before, Between);
+        return head + draws + join + discards + (discard.AtRandom ? " at random" : "");
+    }
+
+    internal override bool Accepts(SpellDef spell) => WordsOf(spell) is not null || NewWords(spell) is not null;
 
     internal override string Render(SpellDef spell)
     {
+        if (NewWords(spell) is { } joined) return joined;
         var (targeted, drawn, discarded) = WordsOf(spell)!.Value;
         return targeted ? TargetDraws + drawn + TargetDiscards + discarded : Before + drawn + Between + discarded;
     }

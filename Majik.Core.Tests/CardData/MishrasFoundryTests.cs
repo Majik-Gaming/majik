@@ -1,199 +1,52 @@
-using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
-using Majik.Core.Players;
-using Majik.Core.Tests.Helpers;
-using Majik.Core.Zones;
+using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Tests for <see cref="MishrasFoundryFactory"/> — manland with a {2}
-/// animate to 2/2 Assembly-Worker artifact creature plus a {1},{T}
-/// target-attacking-Assembly-Worker +2/+2 pump.
-///
-/// Mirrors <see cref="MishrasFactoryTests"/> (the near-identical-shape
-/// analogue): Mishra's Foundry differs only in the animate cost ({2} vs
-/// {1}), the pump cost ({1},{T} vs {T}), and the pump magnitude (+2/+2 vs
-/// +1/+1).
-/// </summary>
 public class MishrasFoundryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-
     [Fact]
-    public void MishrasFoundry_IsLand_NoSubtypes()
+    public async Task TheFoundryAnimatesAndPumpsOnlyAnAttackingAssemblyWorker()
     {
-        var land = MishrasFoundryFactory.Create(_alice);
+        const string name = "Mishra's Foundry";
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Forest"]));
+        var land = (Permanent)game.Place(game.Alice, name);
+        var worker = (Permanent)game.Place(game.Alice, "Assembly-Worker");
+        var idle = (Permanent)game.Place(game.Alice, "Assembly-Worker");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        Assert.IsType<Land>(land);
+        Assert.False(land.IsEffectivelyCreature());
+        Assert.Single(land.Abilities.OfType<ManaAbility>());
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2");
+        var animate = Assert.Single(land.Abilities.OfType<ActivatedAbility>(), ability =>
+            ability.Definition is ActivatedAbilityDef { Targets.Count: 0 });
 
-        land.HasType(CardType.Land).Should().BeTrue();
-        land.HasType(CardType.Creature).Should().BeFalse();
-        land.HasType(CardType.Artifact).Should().BeFalse();
-        land.Subtypes.Should().BeEmpty();
-        land.Supertypes.Should().BeEmpty();
-        land.Name.Should().Be("Mishra's Foundry");
-    }
+        Assert.True(await game.ActivateAsync(game.Alice, animate));
+        await game.ResolveAsync();
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Artifact));
+        Assert.True(CurrentCharacteristics.HasSubtype(land, CardSubtype.AssemblyWorker));
+        Assert.Equal((2, 2), (land.GetEffectivePower(), land.GetEffectiveToughness()));
 
-    [Fact]
-    public void NamedCardFactory_Dispatches_MishrasFoundry()
-    {
-        var card = NamedCardFactory.Create("Mishra's Foundry", _alice);
+        LiveAttack.Declare(game.Alice, game.Bob, worker, bear);
+        var pump = Assert.Single(land.Abilities.OfType<ActivatedAbility>(), ability =>
+            ability.Definition is ActivatedAbilityDef { Targets.Count: 1 });
+        game.AddMana(game.Alice, "1");
+        Assert.True(await game.ActivateAsync(game.Alice, pump, worker));
+        Assert.Equal([worker], game.Script(game.Alice).TargetRequestsSeen.Single().LegalCandidates);
+        Assert.True(land.IsTapped);
+        await game.ResolveAsync();
+        Assert.Equal((4, 4), (worker.GetEffectivePower(), worker.GetEffectiveToughness()));
+        Assert.Equal((2, 2), (idle.GetEffectivePower(), idle.GetEffectiveToughness()));
 
-        card.Should().BeOfType<Land>();
-        card.Name.Should().Be("Mishra's Foundry");
-    }
-
-    [Fact]
-    public void MishrasFoundry_HasTwoActivatedAbilities_AlongsideManaAbility()
-    {
-        var land = MishrasFoundryFactory.Create(_alice);
-
-        var activated = land.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .ToList();
-
-        activated.Should().HaveCount(2);
-
-        // index 0 = {2} animate (no targets)
-        activated[0].TargetRequests.Should().BeEmpty();
-
-        // index 1 = {1},{T} pump (one target)
-        activated[1].TargetRequests.Should().HaveCount(1);
-        activated[1].TargetRequests[0].MinTargets.Should().Be(1);
-        activated[1].TargetRequests[0].MaxTargets.Should().Be(1);
-        activated[1].TargetRequests[0].Description.Should().Contain("Assembly-Worker");
-    }
-
-    [Fact]
-    public void Compute_AfterAnimate_AddsArtifactCreatureAssemblyWorker_KeepsLand()
-    {
-        var effects = new ContinuousEffectsService();
-        var land = MishrasFoundryFactory.Create(_alice, effects);
-        _alice.Zones.Battlefield.AddCard(land);
-        land.SetZone(ZoneType.Battlefield);
-        land.ActiveEffects = effects;
-
-        land.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .First() // {2} animate
-            .Resolve();
-
-        var chars = effects.Compute(land);
-        chars.Types.Should().Contain(CardType.Creature);
-        chars.Types.Should().Contain(CardType.Artifact);
-        chars.Types.Should().Contain(CardType.Land,
-            "still a land — CR 613.1c");
-        chars.Subtypes.Should().Contain(CardSubtype.AssemblyWorker);
-        chars.Subtypes.Should().NotContain(CardSubtype.Elemental);
-        var body = chars.Should().BeOfType<CreatureCharacteristics>().Subject;
-        (body.Power, body.Toughness).Should().Be((2, 2));
-    }
-
-    [Fact]
-    public void Pump_RegistersPlusTwoPlusTwoUntilEot_OnTargetAssemblyWorker()
-    {
-        var land = MishrasFoundryFactory.Create(_alice, effects: null);
-        _alice.Zones.Battlefield.AddCard(land);
-        land.SetZone(ZoneType.Battlefield);
-
-        var perTargetEffects = new ContinuousEffectsService();
-        var worker = new Creature(
-            name: "Assembly-Worker Test",
-            manaCost: "{3}",
-            power: 2,
-            toughness: 2,
-            subtypes: new[] { CardSubtype.AssemblyWorker });
-        worker.SetOwner(_alice);
-        worker.SetController(_alice);
-        worker.ActiveEffects = perTargetEffects;
-        _alice.Zones.Battlefield.AddCard(worker);
-        worker.SetZone(ZoneType.Battlefield);
-
-        var pump = land.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .ElementAt(1); // {1},{T} pump
-
-        // Pay the costs ({1} and tap).
-        _alice.AddManaToPool(Majik.Core.ValueObjects.ManaCost.Parse("{1}"));
-        foreach (var c in pump.Costs) c.Pay(_alice);
-
-        pump.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { worker },
-        });
-        pump.Resolve();
-
-        var pumps = GetRegisteredEffects(perTargetEffects)
-            .PumpsUntilEndOfTurn()
-            .Where(e => e.AppliesTo(worker))
-            .ToList();
-        pumps.Should().HaveCount(1);
-        pumps[0].ExpiresAtEndOfTurn.Should().BeTrue();
-
-        // Cleanup lifts it.
-        perTargetEffects.ExpireEndOfTurn();
-        GetRegisteredEffects(perTargetEffects)
-            .PumpsUntilEndOfTurn()
-            .Where(e => e.AppliesTo(worker))
-            .Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Pump_NonAssemblyWorkerTarget_IsNoOp()
-    {
-        // CR 608.2b — illegal target → the effect does nothing for that
-        // target. Mishra's Foundry's pump is restricted by printed
-        // subtype.
-        var land = MishrasFoundryFactory.Create(_alice, effects: null);
-        _alice.Zones.Battlefield.AddCard(land);
-        land.SetZone(ZoneType.Battlefield);
-
-        var perTargetEffects = new ContinuousEffectsService();
-        var bear = new Creature(
-            name: "Grizzly Bears",
-            manaCost: "{1}{G}",
-            power: 2,
-            toughness: 2,
-            subtypes: new[] { CardSubtype.Bear });
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        bear.ActiveEffects = perTargetEffects;
-        _alice.Zones.Battlefield.AddCard(bear);
-        bear.SetZone(ZoneType.Battlefield);
-
-        var pump = land.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .ElementAt(1);
-
-        _alice.AddManaToPool(Majik.Core.ValueObjects.ManaCost.Parse("{1}"));
-        foreach (var c in pump.Costs) c.Pay(_alice);
-
-        pump.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bear },
-        });
-        pump.Resolve();
-
-        GetRegisteredEffects(perTargetEffects)
-            .PumpsUntilEndOfTurn()
-            .Should().BeEmpty("Grizzly Bears isn't an Assembly-Worker");
-    }
-
-    private static IEnumerable<ContinuousEffect> GetRegisteredEffects(ContinuousEffectsService svc)
-    {
-        var field = typeof(ContinuousEffectsService).GetField(
-            "_effects",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        var list = (System.Collections.IEnumerable)field!.GetValue(svc)!;
-        foreach (var e in list) yield return (ContinuousEffect)e;
+        LiveAttack.End(game.Alice);
+        await game.RunTurnAsync(game.Alice);
+        Assert.False(land.IsEffectivelyCreature());
+        Assert.Equal((2, 2), (worker.GetEffectivePower(), worker.GetEffectiveToughness()));
     }
 }

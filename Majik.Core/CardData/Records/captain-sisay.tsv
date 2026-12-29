@@ -1,0 +1,4 @@
+card	line	proved by	text
+Captain Sisay	hash	365f2e20f98a82cf	
+Captain Sisay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Legendary Creature — Human Soldier 2/2
+Captain Sisay	1	family:simple-activation(search-library;{T}: Search your library for a legendary card%2C reveal that card%2C put it into your hand%2C then shuffle.)	{T}: Search your library for a legendary card, reveal that card, put it into your hand, then shuffle.

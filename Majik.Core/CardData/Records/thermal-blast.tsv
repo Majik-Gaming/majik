@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thermal Blast	hash	b8c4f60ef57d91d9	
+Thermal Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Thermal Blast	1	family:targeted-damage(spell;3;creature)	Thermal Blast deals 3 damage to target creature.
+Thermal Blast	2	family:spell-instruction(conditioned;Thermal Blast deals 3 damage to target creature ^ Threshold — Thermal Blast deals 5 damage instead if there are seven or more cards in your graveyard)	Threshold — Thermal Blast deals 5 damage instead if there are seven or more cards in your graveyard.

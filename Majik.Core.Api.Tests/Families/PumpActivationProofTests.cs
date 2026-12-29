@@ -62,7 +62,7 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData("{G}: This creature gets +1/+1 until end of turn. Draw a card.")]
     [InlineData("{G}: This creature gets +1/+1 until your next turn.")]
-    [InlineData("{G}: This creature gets +1/+1 until end of turn. Activate only if you control a Forest.")]
+    [InlineData("{G}: This creature gets +1/+1 until end of turn. Activate only if your library has an odd number of cards.")]
     [InlineData("{X}: Creatures you control get +1/+1 until end of turn.")]
     [InlineData("{G}: Creatures you control get +X/+X until end of turn.")]
     [InlineData("{G}: Up to one target creature gets +1/+1 until end of turn.")]

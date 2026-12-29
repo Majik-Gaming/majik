@@ -1,0 +1,5 @@
+card	line	proved by	text
+Colossus, Steel Stalwart	hash	1fbd3de5bdc0f1c7	
+Colossus, Steel Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Legendary Creature — Mutant Hero 4/5
+Colossus, Steel Stalwart	1	family:conditional-self-static(during;;indestructible;during your turn;)	During your turn, Colossus has indestructible.
+Colossus, Steel Stalwart	2	family:static-bonus(group-pt-other Mutant +1/+1)	Other Mutants you control get +1/+1.

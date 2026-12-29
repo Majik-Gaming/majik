@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	turn-change	Baseline	passed	SimpleActivationProofTests.TurnChangeAsPrinted	-
+simple-activation	turn-change	ControlChange	passed	SimpleActivationProofTests.TurnChangeUnderAnotherController	-
+simple-activation	turn-change	LastKnownInformation	passed	SourceAndTurnGames.AnAttackingGroupIsPickedOnResolutionAndChangesThroughCleanup	-
+simple-activation	turn-change	ThreeSeats	passed	SimpleActivationProofTests.TurnChangeAtThreeSeats	-
+simple-activation	turn-change	Replacement	excluded	-	CR 611.1, 614.1: the change is continuous.
+simple-activation	turn-change	Copy	passed	SimpleActivationProofTests.TurnChangeAsATokenCopy	-

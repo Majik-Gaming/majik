@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Rootcaster	hash	89605e4abd4efde8	
+Centaur Rootcaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur Druid 2/2
+Centaur Rootcaster	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may search your library for a basic land card^ put that card onto the battlefield tapped^ then shuffle.)	Whenever this creature deals combat damage to a player, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.

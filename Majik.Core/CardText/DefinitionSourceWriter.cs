@@ -9,7 +9,7 @@ namespace Majik.Core.CardText;
 /// (<c>SourceIn</c>), as each does its own behaviour; this holds what they share: the card's name, the namespaces the
 /// calls need and the filters. A term with no spelling answers null, and then nothing is written for the whole record.
 /// </summary>
-internal sealed class DefinitionSourceWriter(string cardName)
+internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFilters = false)
 {
     public SortedSet<string> Namespaces { get; } = new(StringComparer.Ordinal);
 
@@ -62,18 +62,23 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
             ObjectFilter.IsAttachedToTheSource => "ObjectFilter.AttachedToSource",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
+            ObjectFilter.InAnotherTurn => "new ObjectFilter.InAnotherTurn()",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValue{(m.AtLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
                 + $"({DefinitionLiterals.Number(m.Value)})",
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
             ObjectFilter.NotTheSource => "ObjectFilter.Other",
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+            ObjectFilter.IsAttackingAlone when turnChangeFilters => "new ObjectFilter.IsAttackingAlone()",
             ObjectFilter.EnteredThisTurn entry => $"new ObjectFilter.EnteredThisTurn({(entry.SpellsOutBattlefield ? "true" : "false")})",
             ObjectFilter.SourceMatches source when Filter(source.Condition) is { } condition => $"new ObjectFilter.SourceMatches({condition})",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
             ObjectFilter.IsAToken => "ObjectFilter.Token",
             ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
             ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
+            ObjectFilter.BlocksSource when turnChangeFilters => "new ObjectFilter.BlocksSource()",
             ObjectFilter.IsBlockedNow => "ObjectFilter.Blocked",
+            ObjectFilter.ExactPt pt when turnChangeFilters =>
+                $"new ObjectFilter.ExactPt({DefinitionLiterals.Number(pt.Power)}, {DefinitionLiterals.Number(pt.Toughness)})",
             ObjectFilter.WithKeyword k => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(k.Keyword)})",
             ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",
             ObjectFilter.WithCounters { Kind: { } kind } => Using("Majik.Core.Counters",
@@ -103,6 +108,9 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.GraveyardCount count => count.SourceIn(this),
+            ConditionDef.Joined joined when Condition(joined.Left) is { } left && Condition(joined.Right) is { } right =>
+                $"new ConditionDef.Joined({left}, {right}, Either: {(joined.Either ? "true" : "false")}"
+                + (joined.SharedPredicate ? ", SharedPredicate: true)" : ")"),
             ConditionDef.YourTurn => "new ConditionDef.YourTurn()",
             ConditionDef.CountAtLeast bound when bound.Count.SourceIn(this) is { } quantity =>
                 $"new ConditionDef.CountAtLeast({quantity}, {DefinitionLiterals.Number(bound.Minimum)})",

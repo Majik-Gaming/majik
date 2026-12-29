@@ -1,0 +1,6 @@
+card	line	proved by	text
+Audacity	hash	042601da84e903af	
+Audacity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Audacity	1	family:enchant-creature(creature)	Enchant creature
+Audacity	2	family:static-bonus(enchanted +2/+0 trample)	Enchanted creature gets +2/+0 and has trample.
+Audacity	3	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ draw a card.)	When this Aura is put into a graveyard from the battlefield, draw a card.

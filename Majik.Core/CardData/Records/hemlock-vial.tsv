@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hemlock Vial	hash	48d166e906913b24	
+Hemlock Vial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact
+Hemlock Vial	1	family:triggered(watched-event;When ~ enters^ you draw a card and you lose 1 life.)	When this artifact enters, you draw a card and you lose 1 life.
+Hemlock Vial	2	family:simple-activation(turn-change;{B}%2C {T}%2C Sacrifice this artifact: Each equipped creature and Equipment you control gains deathtouch until end of turn.)	{B}, {T}, Sacrifice this artifact: Each equipped creature and Equipment you control gains deathtouch until end of turn.

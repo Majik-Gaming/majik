@@ -19,7 +19,6 @@ Resplendent Angel	IEventBus	Factory:owner/name/args	-	handler:LifeChangedEvent |
 Sengir Vampire	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Sigarda's Aid	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Smoke	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Spiteful Prankster	IEventBus	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Stasis	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Static Orb	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Stormchaser's Talent	IEventBus	Factory:owner/name/args	-	-

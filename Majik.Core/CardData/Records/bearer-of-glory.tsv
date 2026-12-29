@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bearer of Glory	hash	169e34569d9d7f27	
+Bearer of Glory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/1
+Bearer of Glory	1	family:conditional-self-static(during;;first strike;during your turn;)	During your turn, this creature has first strike.
+Bearer of Glory	2	family:pump-until-end-of-turn(team;1;1;{4}{W})	{4}{W}: Creatures you control get +1/+1 until end of turn.

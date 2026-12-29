@@ -1,0 +1,6 @@
+card	line	proved by	text
+Glaring Aegis	hash	b8a5caf3b2f171e2	
+Glaring Aegis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Glaring Aegis	1	family:enchant-creature(creature)	Enchant creature
+Glaring Aegis	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls.)	When this Aura enters, tap target creature an opponent controls.
+Glaring Aegis	3	family:static-bonus(enchanted +1/+3)	Enchanted creature gets +1/+3.

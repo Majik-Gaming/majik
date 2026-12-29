@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chilling Apparition	hash	1fde4a831e6bbc13	
+Chilling Apparition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Spirit 1/1
+Chilling Apparition	1	family:regenerate-self({B})	{B}: Regenerate this creature.
+Chilling Apparition	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player discards a card.)	Whenever this creature deals combat damage to a player, that player discards a card.

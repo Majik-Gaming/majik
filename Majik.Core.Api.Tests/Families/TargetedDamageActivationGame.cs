@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -40,7 +41,10 @@ internal static partial class TargetedDamageActivationGame
             var match = Line().Match(line);
             if (!match.Success) throw new ArgumentException($"'{line}' is no line these games know.", nameof(line));
             var amount = match.Groups["amount"].Value;
-            return new Printed(match.Groups["costs"].Value.Split(", "),
+            var costs = match.Groups["costs"].Value;
+            var label = costs.IndexOf(" — ", StringComparison.Ordinal);
+            if (label >= 0) costs = costs[(label + 3)..];
+            return new Printed(costs.Split(", "),
                 amount == "X" ? ActivationCostGame.X : int.Parse(amount, System.Globalization.CultureInfo.InvariantCulture),
                 match.Groups["words"].Value, match.Groups["timing"].Value.Trim());
         }
@@ -114,6 +118,10 @@ internal static partial class TargetedDamageActivationGame
     internal static async Task PlayLine(TestGame game, Player you, Permanent source, string line, Twist twist = Twist.None)
     {
         var printed = Printed.Of(line);
+        // The stock permanents also fire an optional source untap. Its own line game plays that choice.
+        game.Services.Triggers.AddAbilitySuppression(new object(), ability => ability is TriggeredAbility
+            { Source: var bearer, Program: TriggerProgram.FrameProgram { Frame: { Optional: true, Effect: EffectDef.Untap { Who: Affected.ThisObject } } } }
+            && ReferenceEquals(bearer, source));
         // An unrestricted ability is activated on another player's turn, so a reading with a restriction shows.
         var foeTurn = printed.Timing.Length == 0;
         var foe = game.Players.First(p => !ReferenceEquals(p, you));
@@ -161,6 +169,22 @@ internal static partial class TargetedDamageActivationGame
             game.Script(you).DiscardQueuedAnswers();
             you.EmptyManaPool();
             game.SetTurn(you);
+        }
+
+        if (ConditionArrangement.PrintedCondition(line, source) is { } condition)
+        {
+            var filter = condition.AsFilter();
+            var restore = condition.Holds(source, you) ? ConditionArrangement.Deny(game, you, source, filter) : null;
+            condition.Holds(source, you).Should().BeFalse(line);
+            Pay();
+            game.Script(you).QueueTargets([picked]);
+            await ConditionArrangement.RefusesActivation(game, you, source, ability!, line);
+            game.Script(you).DiscardQueuedAnswers();
+            you.EmptyManaPool();
+            restore?.Invoke();
+            if (!condition.Holds(source, you)) ConditionArrangement.Satisfy(game, you, source, filter);
+            condition.Holds(source, you).Should().BeTrue(line);
+            named = Named(game, you, printed.Words);
         }
 
         var before = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>()).ToList();

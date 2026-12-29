@@ -135,7 +135,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
                 ? BlockingPairFamily.WritePair(pair, affected, selector, cardName) : null;
         }
 
-        if (ability is not RuleEffects.StaticCombatRule frame
+        if (ability is not RuleEffects.StaticCombatRule { Characteristics.Count: 0 } frame
             || frame.Affects is AttachedToSelector && frame.Affects != CreatureHost) return null;
         var mustAttack = frame.Changes is [RuleChange.MustAttack];
         var selectorSource = StaticRuleSubject.Write(frame.Affects);

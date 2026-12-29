@@ -136,6 +136,8 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
         _expectedUses = Allowed;
         // A sorcery-speed or own-turn activation waits for its controller's turn (CR 602.5d).
         if (_sorcery || frame.Timing.Window == ActivationWindow.YourTurn) game.SetTurn(you);
+        if (frame.Timing.If is { } condition && !condition.Holds(source, you))
+            ConditionArrangement.Satisfy(game, you, source, condition.AsFilter());
         if (frame.Targets.Count > 0)
             _legal = [.. Battlefield().Where(p => (!frame.Targets[0].Rules.NotItsSource || p != source) && Picks(frame.Targets[0].Filter, p))];
         // Only mana the line prints is paid: a land or rock the board holds stays untapped.

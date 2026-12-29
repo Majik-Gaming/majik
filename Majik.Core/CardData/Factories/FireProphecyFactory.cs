@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// Two-part resolution body (CR 608.2 — follow the instructions in order):
 ///
 /// 1. <b>Damage</b> — single 1..1 "target creature" request (CR 115.4), the
-///    same single-target 3-damage shape as <see cref="FieryImpulseFactory"/>
+///    same single-target 3-damage shape as Fiery Impulse
 ///    (under spell mastery). A resolution-time legality re-check (CR 608.2b)
 ///    no-ops the damage if the chosen token is no longer a creature on the
 ///    battlefield.

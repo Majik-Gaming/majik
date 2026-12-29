@@ -636,13 +636,13 @@ public abstract partial record TriggerDef : IDefinitionData
     }
 
     /// <summary>The beginning of upkeep on any active player's turn (CR 503.1a, 603.2).</summary>
-    public sealed record EachUpkeep : TriggerDef
+    public sealed record EachUpkeep(bool NamesEachPlayer = false) : TriggerDef
     {
         private static readonly ITriggerCondition Condition =
             new EventTriggerCondition<StepStartedEvent>(static (e, ability) => Begins(e, ability, StepStateType.Upkeep));
 
         internal override Referent Referent => Referent.TriggeringPlayer;
-        internal override string Words => "beginning of each upkeep";
+        internal override string Words => NamesEachPlayer ? "beginning of each player's upkeep" : "beginning of each upkeep";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 

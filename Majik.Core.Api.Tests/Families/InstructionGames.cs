@@ -23,15 +23,16 @@ internal sealed partial record InstructionGame(string Words)
     private static partial Regex PowerWords();
 
     internal bool Regenerates => Words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase);
-    internal bool TargetsPlayer => Words.StartsWith("target ", StringComparison.OrdinalIgnoreCase);
+    internal bool TargetsPlayer => TargetsOpponent || Words.StartsWith("target player ", StringComparison.OrdinalIgnoreCase);
     internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase);
     internal bool DealsDamage => DamageWords().IsMatch(Words);
+    internal DiscardInstructionGame? Discarding => DiscardInstructionGame.Read(Words);
 
     internal string? PermanentTarget =>
         Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null;
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
-        || LossWords().IsMatch(words) || DamageWords().IsMatch(words) ? new(words) : null;
+        || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || QualifiedLibrarySearchObserver.Reads(words) ? new(words) : null;
 
     internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
 
@@ -69,6 +70,10 @@ internal sealed partial record InstructionGame(string Words)
 
     internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
     {
+        if (chosen is ActivationTurnChangeBoard turnChange) return turnChange.Watch();
+        if (UntapsSource && source is not null) return WatchUntap(game, source);
+        if (Discarding is { } discards) return discards.Watch(game, you, chosen as Player);
+        if (QualifiedLibrarySearchObserver.Reads(Words)) return new QualifiedLibrarySearchObserver(Words).Watch(game, you);
         var life = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();
         var lifelink = source is not null && Majik.Core.Combat.CombatAbilities.HasLifelink(source);
         var damage = Regenerates ? null : game.Record<DamageDealtEvent>();

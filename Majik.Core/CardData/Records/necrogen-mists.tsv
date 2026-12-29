@@ -1,0 +1,4 @@
+card	line	proved by	text
+Necrogen Mists	hash	bba1d424a52fecc3	
+Necrogen Mists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment
+Necrogen Mists	1	family:triggered(watched-event;At the beginning of each player's upkeep^ that player discards a card.)	At the beginning of each player's upkeep, that player discards a card.

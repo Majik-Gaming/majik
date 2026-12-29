@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Forgotten Pharaohs	hash	0143b0fd07f6e65e	
+Wall of Forgotten Pharaohs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wall 0/4
+Wall of Forgotten Pharaohs	1	family:combat-keyword(defender)	Defender
+Wall of Forgotten Pharaohs	2	family:targeted-damage-activation(player;{T}: This creature deals 1 damage to target player or planeswalker. Activate only if you control a Desert or there is a Desert card in your graveyard.)	{T}: This creature deals 1 damage to target player or planeswalker. Activate only if you control a Desert or there is a Desert card in your graveyard.

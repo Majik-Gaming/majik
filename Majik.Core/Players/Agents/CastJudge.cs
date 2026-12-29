@@ -13,6 +13,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -151,6 +152,8 @@ public static partial class CastJudge
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition) || AttackProtectionPolicy.HoldsSpell(game, card, definition)) return false;
         if (GroupRemovalPolicy.HoldsConditionalSpell(game, card, definition)) return false;
+        if (DiscardWorth.HoldsSpell(definition, card, game, alternative)) return false;
+        if (BotPolicies.HoldUnmetGraveyardCast.GainsNothing(game, card, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, game)) return false;
         if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
@@ -580,7 +583,7 @@ public static partial class CastJudge
     }
 
     // A harmful group instruction that reaches none of the other side's permanents.
-    private static bool HarmsOnlyItsOwnGroup(EffectDef? effect, GameContext game)
+    internal static bool HarmsOnlyItsOwnGroup(EffectDef? effect, GameContext game)
     {
         if (effect is EffectDef.Sequence sequence) return sequence.Steps.Any(step => HarmsOnlyItsOwnGroup(step, game));
         if (effect?.DescribeRecipientChange() is not { Helps: false, Who: Affected.Each each }) return false;

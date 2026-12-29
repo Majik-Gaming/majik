@@ -1,0 +1,6 @@
+card	line	proved by	text
+Traxos, Scourge Eternal	hash	49271a88d873ca6b	
+Traxos, Scourge Eternal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Legendary Artifact Creature — Dragon Construct 5/4
+Traxos, Scourge Eternal	1	family:combat-keyword(trample)	Trample
+Traxos, Scourge Eternal	2	family:static-does-not-untap(~)	Traxos doesn't untap during your untap step.
+Traxos, Scourge Eternal	3	family:triggered(watched-event;Whenever you cast an artifact or creature spell^ untap ~.)	Whenever you cast an artifact or creature spell, untap Traxos.

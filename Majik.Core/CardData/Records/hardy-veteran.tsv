@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hardy Veteran	hash	f156bac9a02dc770	
+Hardy Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Warrior 2/2
+Hardy Veteran	1	family:conditional-self-static(during;+0/+2;;during your turn;)	During your turn, this creature gets +0/+2.

@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -187,8 +186,6 @@ public class DragonsRageChannelerTests
             new[] { CardType.Instant },
             new[] { CardType.Sorcery });
 
-        DragonsRageChannelerFactory.IsDeliriumActive(_alice).Should().BeFalse();
-
         drc.Power.Should().Be(1);
         drc.Toughness.Should().Be(1);
         CombatAbilities.HasFlying(drc).Should().BeFalse();
@@ -207,8 +204,6 @@ public class DragonsRageChannelerTests
             new[] { CardType.Instant },
             new[] { CardType.Sorcery },
             new[] { CardType.Artifact });
-
-        DragonsRageChannelerFactory.IsDeliriumActive(_alice).Should().BeTrue();
 
         drc.Power.Should().Be(3);
         drc.Toughness.Should().Be(3);

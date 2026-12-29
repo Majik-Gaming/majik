@@ -1,0 +1,65 @@
+# Cards that search your library for a matching card and then shuffle.
+Atalan Jackal
+Borderland Ranger
+Call the Gatewatch
+Captain Sisay
+Cateran Summons
+Centaur Rootcaster
+Changeling Wayfinder
+Civic Wayfinder
+Draconic Muralists
+Dragonstorm
+Ecologist's Terrarium
+Eerie Procession
+Environmental Scientist
+Farfinder
+Farhaven Elf
+Gladiolus Amicitia
+Honored Knight-Captain
+Idyllic Tutor
+Ignite the Beacon
+Into the North
+Kor Cartographer
+Kuldotha Forgemaster
+Larval Scoutlander
+Lifespinner
+Liliana's Shade
+Merchant Scroll
+Moggcatcher
+Mycosynth Wellspring
+Myr Kinsmith
+Myr Turbine
+Oberth-Class Starship
+Omen of the Hunt
+Ondu Giant
+Planar Bridge
+Plasmancer
+Plea for Guidance
+Primal Druid
+Primeval Herald
+Quirion Trailblazer
+Radioactive Spider
+Ratcatcher
+Sarkhan's Triumph
+Seahunter
+Self-Assembler
+Shadow-Rite Priest
+Silverglade Elemental
+Simulacrum Shaper
+Skittering Surveyor
+Skyshroud Poacher
+Sphinx Summoner
+Spirit of the Aldergard
+Strixhaven Skycoach
+Sword of the Animist
+Sylvan Ranger
+Thrór's Map
+Time of Need
+Totem-Guide Hartebeest
+Trapmaker's Snare
+Ulvenwald Hydra
+Viridian Emissary
+Warp Core
+Wild Wanderer
+Wirewood Herald
+Yavimaya Granger

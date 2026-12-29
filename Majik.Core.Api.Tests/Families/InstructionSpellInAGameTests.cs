@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText.Families.SpellInstructionRows;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Xunit;
 
@@ -28,8 +29,17 @@ public sealed class InstructionSpellInAGameTests
 
     private static readonly BorrowCreatureSpellRow BorrowCreature = new();
 
+    internal static bool ReplacesFirstParagraph(CardEntity card, PrintedLine sibling) =>
+        Family.Read(card, sibling) is { } read && InstructionSpellFamily.PartitionOf(read) == ConditionedSpellRow.Name
+        && Family.DefineSpell(read)?.Effect is EffectDef.InsteadIf;
+
     public static bool Plays(CardEntity card, PrintedLine line)
     {
+        // The search games prove the declared instruction, including exact choices and the public reveal.
+        if (QualifiedLibrarySearchObserver.Reads(line.Text) && Family.Read(card, line) is { } reading
+            && InstructionSpellFamily.PartitionOf(reading) == SearchInstructionRow.Name)
+            return NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces.Any(face => face.Spell is not null) == true;
+
         if (SplitCards.IsOrdinarySpellPair(card))
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true };
 

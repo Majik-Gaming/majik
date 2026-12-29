@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cackling Fiend	hash	c9b0e662603eb813	
+Cackling Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Zombie 2/1
+Cackling Fiend	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this creature enters, each opponent discards a card.

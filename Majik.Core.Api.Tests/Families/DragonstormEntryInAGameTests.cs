@@ -81,8 +81,7 @@ public sealed partial class DragonstormEntryInAGameTests
     public async Task TheDeckBuiltCardCastsSearchesAndReturnsInPlayersGames(int seats)
     {
         var repository = EmbeddedCardRepository.Shared;
-        CardPlayability.RefusedIn([Encroaching, Roiling], repository, seats).Select(card => card.Name).Should().Equal(Roiling);
-        CardRecords.All[Roiling].Lines.Single(line => line.Line == 2).IsProved.Should().BeFalse();
+        CardPlayability.RefusedIn([Encroaching, Roiling], repository, seats).Should().BeEmpty();
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null, playersGame: true);
         var player = game.Players[^1];

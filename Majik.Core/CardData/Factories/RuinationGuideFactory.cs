@@ -27,13 +27,13 @@ namespace Majik.Core.CardData.Factories;
 /// trigger, and the colorless anthem are layered on here — the JSON
 /// <c>AbilityDefinition</c> schema doesn't yet express Devoid, combat-damage
 /// triggers, or continuous static effects (same posture as
-/// <see cref="NettleDroneFactory"/>).
+/// Nettle Drone).
 ///
 /// ## Implemented (v1)
 /// - <b>Devoid (CR 702.114)</b> — stamped via <see cref="Card.SetDevoid"/> so
 ///   <see cref="CardColors.GetColors"/> returns empty regardless of the {U}
 ///   pip, plus a <see cref="KeywordAbility"/> marker for ability-scan
-///   discoverability. Same shape as <see cref="NettleDroneFactory"/>.
+///   discoverability. Same shape as Nettle Drone.
 /// - <b>Ingest (CR 702.115a)</b> — the keyword's one trigger,
 ///   <see cref="Ingest"/>, built through <see cref="KeywordTriggers"/>.
 /// - <b>Colorless anthem (+1/+0)</b> — "Other colorless creatures you control

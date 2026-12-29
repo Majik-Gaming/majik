@@ -94,7 +94,6 @@ set-after-add	CardData/Factories/BonnyPallClearcutterFactory.cs	1
 set-after-add	CardData/Factories/BridgeFromBelowFactory.cs	1
 set-after-add	CardData/Factories/BringToLightFactory.cs	1
 set-after-add	CardData/Factories/BuriedAliveFactory.cs	1
-set-after-add	CardData/Factories/BurningInquiryFactory.cs	1
 set-after-add	CardData/Factories/CauldronFamiliarFactory.cs	1
 set-after-add	CardData/Factories/ChandraTorchOfDefianceFactory.cs	1
 set-after-add	CardData/Factories/ChannelLandCycleFactory.cs	1
@@ -122,7 +121,6 @@ set-after-add	CardData/Factories/GhostQuarterFactory.cs	1
 set-after-add	CardData/Factories/GlimpseTheImpossibleFactory.cs	2
 set-after-add	CardData/Factories/GoblinEngineerFactory.cs	1
 set-after-add	CardData/Factories/GoblinLackeyFactory.cs	1
-set-after-add	CardData/Factories/GoblinLoreFactory.cs	1
 set-after-add	CardData/Factories/GreenSunsZenithFactory.cs	1
 set-after-add	CardData/Factories/GrowthSpiralFactory.cs	1
 set-after-add	CardData/Factories/HugsGrislyGuardianFactory.cs	1

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mindstab	hash	7866ed3c85c55aa1	
+Mindstab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Sorcery
+Mindstab	1	family:spell-instruction(players-discard;target player discards three cards)	Target player discards three cards.
+Mindstab	2	family:suspend-keyword(4—{B})	Suspend 4—{B}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Wanderer	hash	8db4a93fd6dddcbd	
+Wild Wanderer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Druid 3/2
+Wild Wanderer	1	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

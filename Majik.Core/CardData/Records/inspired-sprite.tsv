@@ -1,0 +1,7 @@
+card	line	proved by	text
+Inspired Sprite	hash	a957afde525f0f85	
+Inspired Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Faerie Wizard 2/2
+Inspired Sprite	1	family:flash(this)	Flash
+Inspired Sprite	2	family:combat-keyword(flying)	Flying
+Inspired Sprite	3	family:triggered(watched-event;Whenever you cast a Wizard spell^ you may untap ~.)	Whenever you cast a Wizard spell, you may untap this creature.
+Inspired Sprite	4	family:activated-loot(;1;1)	{T}: Draw a card, then discard a card.

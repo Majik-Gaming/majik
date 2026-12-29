@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lightning-Rig Crew	hash	3b932aef603182f9	
+Lightning-Rig Crew	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Pirate 0/5
+Lightning-Rig Crew	1	family:simple-activation(opponent-damage;{T}: This creature deals 1 damage to each opponent.)	{T}: This creature deals 1 damage to each opponent.
+Lightning-Rig Crew	2	family:triggered(watched-event;Whenever you cast a Pirate spell^ untap ~.)	Whenever you cast a Pirate spell, untap this creature.

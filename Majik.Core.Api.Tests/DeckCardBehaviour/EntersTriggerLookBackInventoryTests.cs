@@ -11,6 +11,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -92,9 +93,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         ["Divination", "Opt", "Lava Spike", "Ornithopter", "Phyrexian Arena", "White Knight", "Cateran Brute",
          "Tombstone, Career Criminal"];
 
-    internal static string[] GraveyardFor(string name, string[] shared) =>
-        ReturnsFromGraveyard.IsMatch(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "")
-            ? [.. shared, .. ToReturn] : shared;
+    internal static string[] GraveyardFor(string name, string[] shared)
+    {
+        var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+        if (ReturnsFromGraveyard.IsMatch(text)) shared = [.. shared, .. ToReturn];
+        // CR 603.4: make the Desert arm true before the card enters.
+        return text.Contains("there is a Desert card in your graveyard", StringComparison.Ordinal)
+            ? [.. shared, "Sunscorched Desert"] : shared;
+    }
 
     private static readonly Regex ReturnsFromGraveyard = new(
         @"(?:return|put)[^.\n]*\btarget\b[^.\n]*\bfrom your graveyard\b", RegexOptions.IgnoreCase);
@@ -106,7 +112,7 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
     private static readonly Regex EntryTapsGroup = new(EntersSelf + @"[^\r\n]*\btap (?:all|each) ", EntersSelf.Options);
-    private static readonly Regex EntryTapsHost = new(EntersSelf + @", tap enchanted creature\.", EntersSelf.Options);
+    private static readonly Regex EntryTapsHost = new(EntersSelf + @",(?: if [^,\r\n]+,)? tap enchanted creature\.", EntersSelf.Options);
     private static readonly Regex EntryDestroysFlier = new(EntersSelf + @", destroy target creature with flying\.", EntersSelf.Options);
 
     public static IEnumerable<string> Candidates()
@@ -201,6 +207,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "", result.Destination == ZoneType.Exile);
         }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var oracle = SelfAsTilde(name, row.OracleText ?? "");
+        var simpleDiscard = Regex.IsMatch(oracle, EntersSelf + @", (?:each player discards|discard) a card\.", EntersSelf.Options);
+        var returnsColoredCreature = Regex.IsMatch(oracle,
+            EntersSelf + @", return a blue or black creature you control to its owner's hand\.", EntersSelf.Options);
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
         var trackHexproof = row.OracleText?.Contains(" target creature you control gains hexproof until end of turn.",
@@ -210,6 +220,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var destroysFlier = EntryDestroysFlier.IsMatch(SelfAsTilde(name, row.OracleText ?? ""));
         var tapsOwnLands = trackGroupTap && row.OracleText!.Contains("tap all lands you control", StringComparison.OrdinalIgnoreCase);
         var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
+            ?? (NamedCardFactory.DeclaredDefinitionOf(name) is null ? null
+                : QualifiedLibrarySearchObserver.LibraryWitnesses(row.OracleText ?? "").FirstOrDefault())
             ?? PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
@@ -224,6 +236,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
+        if (returnsColoredCreature) board = [.. board, "Stinkweed Imp"];
         if (trackGroupTap)
         {
             board = [.. board, "Isamaru, Hound of Konda", "Hill Giant"];
@@ -239,9 +252,16 @@ public sealed class EntersTriggerLookBackInventoryTests
             new Seat(Hand: Hand, Battlefield: oppositeBoard,
                 Graveyard: Graveyard, Library: Library));
         t.KeepOpeningHands = witness is not null;
+        // CR 701.25a: make a plain enters surveil visible in the snapshot used for comparison.
+        t.SurveilToGraveyard = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities.Any(ability => ability is
+            TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.LibraryLook { Operation: LibraryOperation.Surveil } }) == true;
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
+        if (simpleDiscard)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);
+        if (returnsColoredCreature)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Stinkweed Imp").InstanceId);
         if (needsExtraTarget)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked || tapsHost)
@@ -294,7 +314,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 return LiveTable.Cast(bounce);
             }
             // Back in hand, it is what her enters ability discards, if it discards.
-            if (moved && card.Zone == ZoneType.Hand && !t.PreferTargets.Contains(card.InstanceId))
+            if (!simpleDiscard && moved && card.Zone == ZoneType.Hand && !t.PreferTargets.Contains(card.InstanceId))
                 t.PreferTargets.Insert(0, card.InstanceId);
             return steps(p);
         }

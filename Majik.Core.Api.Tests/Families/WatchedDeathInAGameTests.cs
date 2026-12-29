@@ -30,10 +30,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
 
-    /// <summary>A card written by hand is not built from the frame, so these games cannot play its departure line: it is
-    /// proved by its own.</summary>
+    /// <summary>Departure and source-untap games use the frame. A handwritten factory's own trigger needs its own proof.</summary>
     internal static bool PlaysLine(CardEntity card, PrintedLine line) =>
-        !Departure().IsMatch(line.Text) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        (!Departure().IsMatch(line.Text) && !(line.Text.Contains("untap ", StringComparison.Ordinal)
+            && SelfReference.Normalise(line.Text, card).EndsWith("untap ~.", StringComparison.Ordinal)))
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         || !EmbeddedCardRepository.HasFactory(card.Name);
 
     // Another permanent's departure, or the host's: never "when this creature dies".
@@ -108,6 +109,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
             var aimedLoss = words.Own as TargetLifeLossEffectGame;
             aimedLoss?.Arrange(game, you, words, () => source);
+            var discard = words.Own as PlayersDiscardEffectGame;
+            discard?.Arrange(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             if (words.Pays is { } price) TriggeredLineGames.Fund(game, you, price);
             var counterTarget = words is { Counters: > 0, Subject: "target creature you control" }
@@ -121,12 +124,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var firings = game.Services.Triggers.PendingCount;
             if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
-            var before = aimedLoss is null ? null : Snapshot.Of(game);
+            var before = aimedLoss is null && discard is null ? null : Snapshot.Of(game);
 
             await game.ResolveAsync();
 
-            if (before is not null) aimedLoss!.Check(game, you, words, [], before, Snapshot.Of(game), firings);
-            you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
+            if (before is not null)
+            {
+                var after = Snapshot.Of(game);
+                aimedLoss?.Check(game, you, words, [], before, after, firings);
+                discard?.Check(game, you, words, [], before, after, firings);
+            }
+            if (discard is null)
+                you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
             you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
             if (counterTarget is not null && words.Counter is { } counter)
                 counterTarget.Counters.Count(counter).Should().Be(words.Counters * firings, reading.Parameters);
@@ -182,6 +191,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
     }
 
+    private const string SelfCastHead = "When you cast this spell, ";
+
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
     private static bool IsDeparture(LineReading reading) =>
         TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves;
@@ -194,13 +205,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
-        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
+        if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.SelfCast } ownCast)
         {
-            const string selfCast = "When you cast this spell, ";
-            return line.StartsWith(selfCast, StringComparison.Ordinal)
-                && QuotedTokenEvidence.Read(line[selfCast.Length..]) is { } evidence
-                ? QuotedCreatureTokenEffectGame.PlayOwnCast(game, frame, evidence, sourceLeaves, doubled)
-                : SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
+            if (line.StartsWith(SelfCastHead, StringComparison.Ordinal)
+                && QuotedTokenEvidence.Read(line[SelfCastHead.Length..]) is { } evidence)
+                return QuotedCreatureTokenEffectGame.PlayOwnCast(game, frame, evidence, sourceLeaves, doubled);
+            var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
+            return SelfCastEventGame.PlayReading(game, frame, sourceLeaves, search);
         }
         var you = game.Alice;
         if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
@@ -357,14 +368,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
                     continue;
                 }
-                if (TriggeredLineFamily.Frame(lines[i].Reading)?.When is TriggerDef.SelfCast)
+                var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { When: TriggerDef.SelfCast } ownCast)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    await SelfCastEventGame.PlayCard(game, at, card);
+                    var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
+                    await SelfCastEventGame.PlayCard(game, at, card, search);
                     continue;
                 }
-                var line = TriggeredLineProof.Line(lines[i].Reading);
                 if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("NotAGuard", "plays fixed copy cases through the shared activation fixture")]
 public sealed partial class ActivatedNextCastCopyInAGameTests
 {
     internal const string Post = "Adaptive Training Post";

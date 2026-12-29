@@ -1,0 +1,4 @@
+card	line	proved by	text
+Accursed Horde	hash	8b5c4471bf4d3df5	
+Accursed Horde	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 3/3
+Accursed Horde	1	family:simple-activation(turn-change;{1}{B}: Target attacking Zombie gains indestructible until end of turn.)	{1}{B}: Target attacking Zombie gains indestructible until end of turn.

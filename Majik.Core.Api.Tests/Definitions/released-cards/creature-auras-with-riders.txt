@@ -1,0 +1,56 @@
+# Creature Auras grant bonuses, trigger from their hosts, or cycle for another card.
+Ancestral Vengeance
+Angelic Gift
+Aspect of Manticore
+Astral Wingspan
+Audacity
+Cage of Hands
+Captain's Tutelage
+Chime of Night
+Chosen by Heliod
+Dark Favor
+Divine Favor
+Elephant Guide
+Fae Flight
+Failed Conversion
+Feather of Flight
+Fencer's Magemark
+Fire-Rim Form
+Fists of Ironwood
+Flight of Fancy
+Frog Tongue
+Future Flight
+Galvanic Arc
+Gift of Strands
+Gilt-Leaf's Embrace
+Glaring Aegis
+Griffin Guide
+Grisly Transformation
+Guardian's Magemark
+Hammerhand
+Improvised Armor
+Knightly Valor
+Lightning Diadem
+Lofty Dreams
+Mantle of Leadership
+Mantle of the Wolf
+Military Discipline
+Most Wanted
+Nurturing Presence
+Pillory of the Sleepless
+Reach for the Sky
+Riot Spikes
+Robotics Mastery
+Rousing Read
+Savage Hunger
+Scavenged Weaponry
+Scourgemark
+Sheltering Boughs
+Sicken
+Sigil of the Nayan Gods
+Squire's Devotion
+Super Speed
+Valor of the Worthy
+War Squeak
+Wolfkin Bond
+World-Weary

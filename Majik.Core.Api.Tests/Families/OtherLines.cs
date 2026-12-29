@@ -50,6 +50,20 @@ internal static class OtherLines
             game.Script(controller).QueueYesNo(false);
     }
 
+    /// <summary>Declines an optional entry search while the game proves a different printed line.</summary>
+    internal static void DeclineUnscriptedEntrySearch(TestGame game)
+    {
+        foreach (var player in game.Players)
+            game.Script(player).OtherOptionalAnswer = () =>
+                game.Services.Stack.CurrentlyResolving is TriggeredAbility
+                {
+                    Program: TriggerProgram.FrameProgram
+                    {
+                        Frame: { Optional: true, When: TriggerDef.EntersSelf, Effect: EffectDef.SearchForLands },
+                    },
+                } resolving && ReferenceEquals(resolving.Controller, player) ? false : null;
+    }
+
     /// <summary>
     /// A probe that enters is something the card's other trigger may offer to copy. Only that offer, made by
     /// <paramref name="source"/> to its controller, is declined: any other question without an answer still fails.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Virus Beetle	hash	8e64b24c7a4d775e	
+Virus Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Insect 1/1
+Virus Beetle	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this creature enters, each opponent discards a card.
