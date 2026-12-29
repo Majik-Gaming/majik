@@ -111,6 +111,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             aimedLoss?.Arrange(game, you, words, () => source);
             var discard = words.Own as PlayersDiscardEffectGame;
             discard?.Arrange(game, you, words, () => source);
+            var mill = words.Own as MillTriggeredEffectGame;
+            mill?.Arrange(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             if (words.Pays is { } price) TriggeredLineGames.Fund(game, you, price);
             var counterTarget = words is { Counters: > 0, Subject: "target creature you control" }
@@ -124,7 +126,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             var firings = game.Services.Triggers.PendingCount;
             if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
-            var before = aimedLoss is null && discard is null ? null : Snapshot.Of(game);
+            var before = aimedLoss is null && discard is null && mill is null ? null : Snapshot.Of(game);
 
             await game.ResolveAsync();
 
@@ -133,6 +135,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 var after = Snapshot.Of(game);
                 aimedLoss?.Check(game, you, words, [], before, after, firings);
                 discard?.Check(game, you, words, [], before, after, firings);
+                mill?.Check(game, you, words, [], before, after, firings);
             }
             if (discard is null)
                 you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
