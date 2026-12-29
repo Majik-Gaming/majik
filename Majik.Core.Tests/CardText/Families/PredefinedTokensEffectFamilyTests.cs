@@ -75,7 +75,6 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("create that many Treasure tokens")]
     [InlineData("create a number of Treasure tokens equal to the number of opponents you have")]
     [InlineData("create a Treasure token for each creature you control")]
-    [InlineData("create a Treasure token and a Food token")]
     [InlineData("create your choice of a Treasure token or a Food token")]
     [InlineData("create a Treasure token, then sacrifice this creature")]
     [InlineData("you create a Treasure token")]
@@ -89,6 +88,18 @@ public sealed class PredefinedTokensEffectFamilyTests
     [InlineData("create a Treasure token.")]
     [InlineData("")]
     public void AWordTheNodeDoesNotCarry_IsNotRead(string text) => Read(text).Should().BeNull();
+
+    [Fact]
+    public void AListOfPredefinedTokensIsReadByTheGroupedCreationNode()
+    {
+        const string text = "create a Treasure token and a Food token";
+
+        var node = Read(text);
+
+        node.Should().BeOfType<EffectDef.CreateTokensTogether>().Which.Parts.Should().Equal(
+            Tokens(1, PredefinedToken.Treasure), Tokens(1, PredefinedToken.Food));
+        Render(node!).Should().Be(text);
+    }
 
     [Fact]
     public void ACreatureToken_IsReadByItsOwnEffectNode()
