@@ -22,6 +22,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[WholeCards.OwnCardRows("Tests automatic and named sacrifice payments through the live client prompt.")]
 public sealed class AutoPaySacrificeSourcesInAGameTests
 {
     [Fact]
