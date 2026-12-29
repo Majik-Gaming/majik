@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -121,7 +122,7 @@ public sealed class PredefinedTokenLinesInAGameTests
         var row = new EmbeddedCardRepository().GetByName(card)!;
         var targets = row.OracleText!.Contains("Target creature", StringComparison.Ordinal);
         string[] creature = targets ? ["Grizzly Bears"] : [];
-        var t = LiveTable.Create(
+        var t = OpenTable(
             new Seat(Hand: [card], Battlefield: [.. PayingLands(row.ManaCost), .. creature]),
             new Seat());
         var cast = t.In(t.Alice, ZoneType.Hand, card);
@@ -129,8 +130,8 @@ public sealed class PredefinedTokenLinesInAGameTests
 
         await t.RunAsync(t.InMain(() =>
         {
-            // CR 103.8c. The starting player draws on turn one in multiplayer.
-            otherCards = t.Alice.Zones.Hand.GetCards().Where(inHand => !ReferenceEquals(inHand, cast)).ToArray();
+            // CR 103.8c: the first player draws on the first turn at a multiplayer table.
+            otherCards = t.Alice.Zones.Hand.GetCards().Where(cardInHand => cardInHand != cast).ToArray();
             return LiveTable.Cast(cast);
         }));
 
@@ -167,7 +168,7 @@ public sealed class PredefinedTokenLinesInAGameTests
     public async Task APermanentWhoseLineCreatesThem_CreatesThemWhenItDies_OnlyIfItSaysSo(string card, int line)
     {
         var claim = Claims().Single(l => l.Card == card && l.Line == line);
-        using var game = new TestGame();
+        using var game = Table.New();
         var permanent = game.Place(game.Alice, card);
         var other = game.Place(game.Alice, "Grizzly Bears");
         var theirs = game.Place(game.Bob, "Grizzly Bears");
@@ -209,7 +210,7 @@ public sealed class PredefinedTokenLinesInAGameTests
     public async Task ACreatureWhoseLineCreatesThem_CreatesThemWhenItDealsCombatDamageToAPlayer(string card, int line)
     {
         var claim = Claims().Single(l => l.Card == card && l.Line == line);
-        var t = LiveTable.Create(new Seat(Battlefield: [card]), new Seat());
+        var t = OpenTable(new Seat(Battlefield: [card]), new Seat());
         var attacker = (Creature)t.In(t.Alice, ZoneType.Battlefield, card);
         var strikes = new EmbeddedCardRepository().GetByName(card)!.OracleText!.Contains("Double strike", StringComparison.Ordinal) ? 2 : 1;
         t.Attack.Add(attacker.InstanceId);
@@ -230,7 +231,7 @@ public sealed class PredefinedTokenLinesInAGameTests
     public async Task ACreatureWhoseLineCreatesThem_CreatesNoneWhenItsDamageIsDealtToACreature(string card, int line)
     {
         _ = line;
-        var t = LiveTable.Create(new Seat(Battlefield: [card]), new Seat(Battlefield: ["Giant Spider"]));
+        var t = OpenTable(new Seat(Battlefield: [card]), new Seat(Battlefield: ["Giant Spider"]));
         var attacker = t.In(t.Alice, ZoneType.Battlefield, card).InstanceId;
         t.Attack.Add(attacker);
         t.Blocks.Add((t.In(t.Bob, ZoneType.Battlefield, "Giant Spider").InstanceId, attacker));
@@ -307,10 +308,10 @@ public sealed class PredefinedTokenLinesInAGameTests
         string[] bearsOrNot = withBears ? ["Grizzly Bears"] : [];
         var lands = PayingLands(new EmbeddedCardRepository().GetByName(claim.Card)!.ManaCost);
         var t = claim.OnDying
-            ? LiveTable.Create(
+            ? OpenTable(
                 new Seat(Hand: ["Murder"], Battlefield: ["Swamp", "Swamp", "Swamp", claim.Card, .. bearsOrNot]),
                 new Seat(Battlefield: ["Hill Giant"]))
-            : LiveTable.Create(
+            : OpenTable(
                 new Seat(Hand: [claim.Card], Battlefield: [.. lands, .. bearsOrNot]), new Seat(Battlefield: ["Hill Giant"]));
         var card = t.In(t.Alice, claim.OnDying ? ZoneType.Battlefield : ZoneType.Hand, claim.Card);
         var bears = withBears ? (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears") : null;
@@ -327,6 +328,19 @@ public sealed class PredefinedTokenLinesInAGameTests
         await t.RunAsync(t.InMain(() =>
             LiveTable.Cast(claim.OnDying ? t.In(t.Alice, ZoneType.Hand, "Murder") : card)));
         return (t, (Permanent)card, bears);
+    }
+
+    private static LiveTable OpenTable(Seat alice, Seat bob)
+    {
+        var game = Table.MinimumSeats switch
+        {
+            2 => LiveTable.Create(alice, bob),
+            3 => LiveTable.Create(alice, bob, new Seat()),
+            4 => LiveTable.Create(alice, bob, new Seat(), new Seat()),
+            var seats => throw new InvalidOperationException($"The token game cannot seat {seats} players."),
+        };
+        Table.Count();
+        return game;
     }
 
     private static List<Permanent> Tokens(TestGame game) =>

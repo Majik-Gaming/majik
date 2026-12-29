@@ -1956,7 +1956,6 @@ public static partial class PartialTemplateBinds
         [@"Galvanic Blast"] = new(4232, @"~ deals 4 damage instead if you control three or more artifacts."),
         [@"Glimpse the Impossible"] = new(3943, @"Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then … for each card put into your graveyard this way. Those tokens have ""Sacrifice this token: Add {C}."""),
         [@"Kozilek's Return"] = new(3944, @"Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may exile this card from your graveyard. If you do, this card deals 5 damage to each creature."),
-        [@"Lava Dart"] = new(4236, @"Flashback—Sacrifice a Mountain."),
         [@"Manamorphose"] = new(3945, @"Add two mana in any combination of colors."),
         [@"March of Wretched Sorrow"] = new(4236, @"As an additional cost to cast this spell, you may exile any number of black cards from your hand. … This spell costs {2} less to cast for each card exiled this way. ~ … or planeswalker and you gain X life."),
         [@"Molten Rain"] = new(4237, @"If that land was nonbasic, ~ deals 2 damage to the land's controller."),

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "FrostMarsh", "name": "Frost Marsh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}]
+  }]}
+}

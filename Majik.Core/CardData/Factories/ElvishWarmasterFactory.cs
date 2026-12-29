@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. The two abilities are layered on
 /// top here — the JSON <c>AbilityDefinition</c> schema doesn't express an
 /// ETB-watching once-per-turn token trigger nor a tribal overrun activated
-/// ability (same posture as <see cref="ImperiousPerfectFactory"/> /
+/// ability (same posture as Imperious Perfect /
 /// <see cref="CraterhoofBehemothFactory"/>).
 ///
 /// ## Implemented (v1)
@@ -41,8 +41,7 @@ namespace Majik.Core.CardData.Factories;
 /// another permanent enters the controller's battlefield that is an Elf
 /// (Stack/anywhere → Battlefield, controller-owned, has the Elf subtype, and is
 /// NOT the Warmaster itself — "other"). On resolution it mints one 1/1 green Elf
-/// Warrior token (CR 111 / 111.4) via the shared
-/// <see cref="ImperiousPerfectFactory.CreateElfWarriorToken"/> minter, routed
+/// Warrior token (CR 111 / 111.4) via the shared <see cref="TokenFactory"/>, routed
 /// through the supplied <see cref="ZoneService"/> so token-ETB triggers chain
 /// (CR 603.3). The minted Elf Warrior is itself an Elf, so it would re-trigger —
 /// but it triggers only once each turn.
@@ -147,10 +146,12 @@ public static class ElvishWarmasterFactory
             return ReferenceEquals(entered.Controller, controller);
         }));
 
-        var tokenEffect = Effect.WithContext(
+        // CR 614.12: finish applying entry replacements before the token is on the battlefield.
+        var tokenEffect = new Effect(
             $"{CardName}: create a 1/1 green Elf Warrior creature token",
-            rc => ImperiousPerfectFactory.CreateElfWarriorToken(
-                rc.You(card), ResolvingGame.Zones(rc, zoneService)));
+            rc => TokenFactory.CreateOnBattlefieldAsync(
+                new TokenFactory.TokenSpec(1, 1, [CardSubtype.Elf, CardSubtype.Warrior], Colors: [ManaColor.Green]),
+                rc.You(card), 1, rc, fallback: ResolvingGame.Zones(rc, zoneService)));
 
         var tokenTrigger = new TriggeredAbility(
             source: card,

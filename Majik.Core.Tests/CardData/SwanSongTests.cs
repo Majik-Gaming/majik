@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData;
 /// Oracle: "Counter target enchantment, instant, or sorcery spell. Its
 /// controller creates a 2/2 blue Bird creature token with flying."
 ///
-/// <see cref="NegateFactory"/>-shape counter with a three-type filter, plus a
+/// Negate-shape counter with a three-type filter, plus a
 /// compensation token for the countered spell's controller. CR 608.2b: if the
 /// target is not one of the three permitted types at resolution, neither the
 /// counter nor the token happens.

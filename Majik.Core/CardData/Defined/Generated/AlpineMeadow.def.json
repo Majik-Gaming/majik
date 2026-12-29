@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AlpineMeadow", "name": "Alpine Meadow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Plains"], "supertypes": ["Snow"]
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

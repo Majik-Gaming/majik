@@ -80,7 +80,7 @@ public static class UnclaimedTerritoryFactory
     /// <summary>
     /// #4160 — the land as a game builds it. CR 614.12: its controller chooses
     /// a creature type as it enters (<see cref="CreatureTypeChoice.AskAsItEnters"/>);
-    /// its restricted mana reads that choice when it is spent (CR 106.4).
+    /// its restricted mana keeps that choice from when it was produced (CR 106.6).
     /// </summary>
     public static Land Create(CardBuildContext ctx)
     {
@@ -89,11 +89,6 @@ public static class UnclaimedTerritoryFactory
         Majik.Core.Effects.CreatureTypeChoice.AskAsItEnters(ctx, land);
         return land;
     }
-
-    private static bool IsOfChosenType(ICard card, Permanent land) =>
-        Majik.Core.Effects.CreatureTypes.WrittenOn(land) is { } written
-            ? CurrentCharacteristics.HasSubtype(card, written)
-            : Majik.Core.Effects.CreatureTypes.IsOfChosenType(card, land);
 
     /// <summary>
     /// Construct an Unclaimed Territory and resolve the printed ETB type
@@ -104,9 +99,8 @@ public static class UnclaimedTerritoryFactory
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="typeChooser">Resolves the creature subtype as the land
     /// enters. Called with the land's controller. May be null — the
-    /// chosen-type slot stays empty (still legal — the "any colour" ability
-    /// still produces mana, just without the spend-restriction subtype
-    /// refinement).</param>
+    /// chosen-type slot stays empty and the restricted mana cannot pay for a spell
+    /// of the chosen type.</param>
     internal static Land Create(Player owner, Func<Player, CardSubtype>? typeChooser)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -117,7 +111,6 @@ public static class UnclaimedTerritoryFactory
         // JSON ManaAbilityDefinition schema expresses neither.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var land = (Land)CardDefinitionFactory.Build(definition, owner);
-        Permanent source = land;
 
         if (typeChooser != null)
         {
@@ -135,20 +128,9 @@ public static class UnclaimedTerritoryFactory
         //   pattern as Cavern of Souls / Delighted Halfling. The
         //   source-picker satisfies any single colour pip via this land.
         //
-        //   Each instance stamps a SpendRestriction so that — once the
-        //   payment resolver grows tag-awareness — the generated mana only
-        //   pays a pip on a creature spell of the chosen type. When the type
-        //   was eagerly resolved at factory time the predicate tightens to
-        //   "creature spell of <chosenType>"; otherwise it stays "creature
-        //   spell" (still strictly narrower than vanilla mana). Unlike
-        //   Cavern of Souls there is NO uncounterable rider.
-        // ----------------------------------------------------------------
-        // #4160 — the chosen type is read when the mana is spent: the type
-        // chosen as this land entered the battlefield in a game (CR 614.12), or
-        // the one given at construction.
-        var restriction = new SpendRestriction(
-            "creature spell of the chosen type",
-            spell => CurrentCharacteristics.HasType(spell.Card, CardType.Creature) && IsOfChosenType(spell.Card, source));
+        // CR 106.6: bind the chosen type when the mana is produced.
+        var restriction = PrintedSpendRestriction.Parse(
+            "Spend this mana only to cast a creature spell of the chosen type.", land)!.Restriction;
 
         foreach (var color in new[] { "W", "U", "B", "R", "G" })
         {

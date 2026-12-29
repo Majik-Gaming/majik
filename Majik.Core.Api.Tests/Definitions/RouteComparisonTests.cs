@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.GeneratedDefinitions;
@@ -41,6 +42,20 @@ public sealed class RouteComparisonTests
 
         result.Differences.Should().BeEmpty();
         result.NotPlayed.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ACounterspellThatExilesItsTarget_IsReported()
+    {
+        const string name = "Counterspell";
+        var own = Own(name);
+        var face = own.Faces[0];
+        var exile = new SpellDef(face.Spell!.Targets, new EffectDef.CounterSpell(0, ZoneType.Exile));
+
+        var result = await RouteComparison.CompareAsync(name, own, With(own, face.Abilities, exile));
+
+        result.NotPlayed.Should().BeEmpty();
+        result.Differences.Should().Contain(difference => difference.StartsWith("Counterspell: cast (", StringComparison.Ordinal));
     }
 
     [Theory]

@@ -164,7 +164,7 @@ public class ManaAbilityActivator
         // Read after the cost: a source that left is read as it last existed (CR 608.2h).
         player.DepositMana(mana, source, DurationOf(ability), ability.SpendRestriction, ability.Rider,
             snowOutsideBattlefield ?? ManaUnit.IsSnowSource(ability.Source, player.Game, source),
-            ManaUnit.IsTreasureSource(ability.Source, source));
+            ManaUnit.IsTreasureSource(ability.Source, source), ability.Source);
         libraryTopSight.Dispose();
         var firings = TriggeredMana.ForProduction(ability, player, mana, triggers, source);
         eventBus?.Publish(new ManaAbilityActivatedEvent(ability, player, mana));
@@ -176,8 +176,8 @@ public class ManaAbilityActivator
     /// activation takes back (CR 734.1).</summary>
     internal static IReadOnlyList<Majik.Core.Mana.ManaUnit> UnitsOf(IManaAbility ability, ManaCost produced)
     {
-        return ManaUnit.Of(produced, ManaUnit.SourceOf(ability), DurationOf(ability), ability.SpendRestriction, ability.Rider,
-            ManaUnit.IsSnowSource(ability), ManaUnit.IsTreasureSource(ability));
+        return ManaUnit.Of(produced, ManaUnit.SourceOf(ability), DurationOf(ability), SpendRestriction.ForAbilityOutput(ability),
+            ability.Rider, ManaUnit.IsSnowSource(ability), ManaUnit.IsTreasureSource(ability));
     }
 
     private static ManaDuration DurationOf(IManaAbility ability) =>

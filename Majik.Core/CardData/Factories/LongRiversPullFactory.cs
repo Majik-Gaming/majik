@@ -41,8 +41,8 @@ namespace Majik.Core.CardData.Factories;
 ///   survives); gift mode counters any spell (CR 701.5).
 /// - The counter itself reuses <see cref="OracleSpellBinder.RemoveFromStack"/>
 ///   + graveyard tail (CR 701.5), honouring uncounterable spells
-///   (CR 701.5b) — same as <see cref="CounterspellFactory"/> /
-///   <see cref="NegateFactory"/>.
+///   (CR 701.5b) — same as Counterspell /
+///   Negate.
 /// - <see cref="LongRiversPullCard.DeliverTo"/> is the Gift clause delivery
 ///   — the recipient draws a card via <see cref="Fx.DrawCardsAsync"/>
 ///   (CR 701.59 — "Gift a card").

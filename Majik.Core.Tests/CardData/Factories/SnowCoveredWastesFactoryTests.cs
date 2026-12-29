@@ -10,8 +10,6 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="SnowCoveredWastesFactory"/>.
-///
 /// Snow-Covered Wastes: Basic Snow Land (no land subtype).
 /// Oracle: {T}: Add {C}.
 ///
@@ -23,7 +21,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 /// - Identity: Land type, Basic AND Snow supertypes (CR 205.4 / 205.4d), no land subtype.
 /// - Owner / controller wiring.
-/// - {T}: Add {C} mana ability present from the JSON-driven build route.
+/// - {T}: Add {C} mana ability present from the packed definition.
 /// - NamedCardFactory dispatch resolves the printed name.
 /// </summary>
 [Trait("Color", "C")]
