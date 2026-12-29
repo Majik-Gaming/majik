@@ -216,8 +216,8 @@ public partial class ZoneService
             destination == ZoneType.Battlefield ? spell.ChosenX : null,
             destination == ZoneType.Battlefield ? Definitions.PermanentCardGiftDef.EntryStamp(spell) : null);
 
-    // CR 608.2n, 616.1, 702.88a. Offer the ordinary graveyard move to all replacements.
-    internal async ValueTask MoveReboundingSpellAsync(Spells.Spell spell, ResolutionContext ctx)
+    // CR 608.2n, 616.1. Offer the ordinary graveyard move to all replacements.
+    internal async ValueTask MoveSpellWithReplacementsAsync(Spells.Spell spell, ResolutionContext ctx)
     {
         RequireReportableMove();
         var card = Revealed(spell.Card);
@@ -226,7 +226,7 @@ public partial class ZoneService
         var original = physical.Ref;
         var transforms = physical.MdfcState?.TransformCount;
         if (IntentFor(new ZoneMove(card, ZoneType.Graveyard), ZoneType.Stack) is not { } initial) return;
-        var intent = new Keywords.Rebound.Move(initial, spell.Controller, spell.ReturnToHandOnResolution);
+        var intent = new Spells.SpellResolutionMove(initial, spell);
         var moves = await CommitReportingAsync([new(intent)], ctx).ConfigureAwait(false);
 
         if (moves is [{ From: ZoneType.Stack, To: ZoneType.Exile, Original: var departed, Rebounded: true, Result: { } exiled }]

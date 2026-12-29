@@ -28,6 +28,7 @@ internal sealed partial class PrintedModeOutcome
     private static readonly Dictionary<string, Printed> Table = new(StringComparer.Ordinal)
     {
         ["Grizzly Bears"] = new(["creature", "Bear"], "green", 2, 2, 2),
+        ["Isamaru, Hound of Konda"] = new(["creature", "Dog"], "white", 2, 2, 1),
         ["Wind Drake"] = new(["creature", "Drake"], "blue", 2, 2, 3, Flying: true),
         ["Craw Wurm"] = new(["creature", "Wurm"], "green", 6, 4, 6),
         ["Shivan Dragon"] = new(["creature", "Dragon"], "red", 5, 5, 6, Flying: true),
@@ -74,6 +75,7 @@ internal sealed partial class PrintedModeOutcome
         // Where it was as the spell was cast: every target is chosen before the first instruction (CR 601.2c).
         public readonly ZoneType Announced = zone;
         public int Power, Toughness, Damage, Plus, Loyalty;
+        public readonly bool InitiallyTapped = live is Permanent { IsTapped: true };
         public bool Tapped, Attacking, Blocking, Shielded;
         public List<string> Keywords = [];
         public string Token = "";
@@ -96,7 +98,7 @@ internal sealed partial class PrintedModeOutcome
         foreach (var player in game.Players)
         {
             (_life[player], _library[player]) = (player.LifeTotal, player.Zones.Library.Count);
-            foreach (var zone in new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile })
+            foreach (var zone in new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Command })
                 foreach (var held in player.Zones.GetZone(zone).GetCards().Where(held => !ReferenceEquals(held, spell)))
                     _rows.Add(new Row(held.Name, Table[held.Name], player, zone, held)
                     {
@@ -144,7 +146,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^Exile target (?<what>.+), then return it to the battlefield under its owner's control$")]
     private static partial Regex Blink();
 
-    [GeneratedRegex(@"^Create a token that's a copy of target (?<what>artifact|creature(?: you control)?)(?<artifact>, except it's an artifact in addition to its other types)?$")]
+    [GeneratedRegex(@"^Create a token that's a copy of target (?<what>artifact|(?:(?:non)?artifact )?creature(?: you control)?)(?<artifact>, except it's an artifact in addition to its other types)?$")]
     private static partial Regex Copy();
 
     [GeneratedRegex(@"^~ deals (?<n>\d+|X) damage to (?<who>target|each|any target) ?(?<what>.*)$")]
@@ -156,7 +158,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^(?<who>[^,]+?)(?: gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<keywords>.+))?| gains? (?<keywords>.+)) until end of turn$")]
     private static partial Regex Pump();
 
-    [GeneratedRegex(@"^Create (?<n>a|two) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+))?(?<haste>\. It gains haste until end of turn)?$")]
+    [GeneratedRegex(@"^Create (?<n>a|two|three|five) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+))?(?<haste>\. It gains haste until end of turn)?$")]
     private static partial Regex Tokens();
 
     [GeneratedRegex(@"^(?:You )?[Dd]raw (?<n>a|two|three|four|X) cards?(?:, then discard a card)?$")]
@@ -170,7 +172,7 @@ internal sealed partial class PrintedModeOutcome
 
     private static int Number(string word) => word switch
     {
-        "a" => 1, "two" => 2, "three" => 3, "four" => 4, "X" => AnnouncedX,
+        "a" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5, "X" => AnnouncedX,
         _ => int.Parse(word, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
     };
 
@@ -246,6 +248,20 @@ internal sealed partial class PrintedModeOutcome
         {
             FromLibrary(You, 1);
         }
+        else if (words == "Search your library for a land card, put that card onto the battlefield, then shuffle")
+            FromLibrary(You, 1, ZoneType.Battlefield);
+        else if (words == "Put your commander into your hand from the command zone")
+            _rows.Single(row => row.Owner == You && row.Zone == ZoneType.Command).Zone = ZoneType.Hand;
+        else if (words == "Each player shuffles their hand and graveyard into their library")
+        {
+            foreach (var row in _rows.Where(row => row.Zone is ZoneType.Hand or ZoneType.Graveyard))
+                _library[row.Owner]++;
+            _rows.RemoveAll(row => row.Zone is ZoneType.Hand or ZoneType.Graveyard);
+        }
+        else if (words == "Each player draws seven cards")
+        {
+            foreach (var player in _game.Players) FromLibrary(player, 7);
+        }
         else if (words == "Create a Food token")
         {
             _rows.Add(new Row("Food Token", new(["artifact", "Food"], "", 0, 0, 0), You, ZoneType.Battlefield, null) { Token = "[artifact Food]" });
@@ -282,6 +298,12 @@ internal sealed partial class PrintedModeOutcome
         else if (words is "Tap target creature" or "Tap one or two target creatures" or "Tap up to two target creatures")
         {
             Pick("creature", picks, offered, ref slot)!.Tapped = true;
+        }
+        else if (words is "Tap target permanent" or "Untap target permanent")
+            Pick("permanent", picks, offered, ref slot)!.Tapped = words.StartsWith("Tap", StringComparison.Ordinal);
+        else if (words == "Untap all creatures you control")
+        {
+            foreach (var row in Battlefield("creatures you control")) row.Tapped = false;
         }
         else if (words.EndsWith(CantBeBlocked, StringComparison.Ordinal) && words.StartsWith("Target ", StringComparison.Ordinal))
         {
@@ -338,7 +360,16 @@ internal sealed partial class PrintedModeOutcome
         {
             var amount = Number(damage.Groups["n"].Value);
             if (damage.Groups["who"].Value == "each")
-                foreach (var row in Battlefield(damage.Groups["what"].Value)) Hurt(row, amount);
+            {
+                var nouns = damage.Groups["what"].Value;
+                const string players = " and each player";
+                if (nouns.EndsWith(players, StringComparison.Ordinal))
+                {
+                    foreach (var seat in _game.Players) _life[seat] -= amount;
+                    nouns = nouns[..^players.Length];
+                }
+                foreach (var row in Battlefield(nouns)) Hurt(row, amount);
+            }
             else
             {
                 var what = damage.Groups["who"].Value == "any target" ? "creature or planeswalker or player" : damage.Groups["what"].Value;
@@ -586,9 +617,12 @@ internal sealed partial class PrintedModeOutcome
     }
 
     /// <summary>What was tapped to pay for the spell (convoke, CR 702.51a) is its cost, not what its words do.</summary>
-    internal void Paid()
+    internal void Paid(RequiredCastPaymentFixture? payment = null)
     {
-        foreach (var row in _rows.Where(row => row.Live is Permanent { IsTapped: true, Zone: ZoneType.Battlefield }
+        if (payment is not null)
+            foreach (var (card, zone) in payment.Moves)
+                if (_rows.SingleOrDefault(row => ReferenceEquals(row.Live, card)) is { } paid) paid.Zone = zone;
+        foreach (var row in _rows.Where(row => !row.InitiallyTapped && row.Live is Permanent { IsTapped: true, Zone: ZoneType.Battlefield }
             && !_blinked.Exists(blink => ReferenceEquals(blink.Card, row.Live)))) row.Tapped = true;
     }
 
@@ -604,7 +638,7 @@ internal sealed partial class PrintedModeOutcome
         _rows.RemoveAll(row => row.Token.Length > 0 && row.Zone != ZoneType.Battlefield);
         CompleteGroupTapOutcome();
         var actual = _game.Players.SelectMany(player =>
-                new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile }.SelectMany(zone =>
+                new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Command }.SelectMany(zone =>
                     player.Zones.GetZone(zone).GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => Live(player, zone, card))))
             .Order(StringComparer.Ordinal);
         string.Join("\n", actual).Should().Be(string.Join("\n", _rows.Where(row => row.Zone != ZoneType.Library)

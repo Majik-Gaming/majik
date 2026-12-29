@@ -139,9 +139,11 @@ public static class ModeJudge
     {
         var unavailable = SpellCastFlow.ModeUnavailableReasons(definition, ctx, card);
         var offered = BotModeChoice.Choosable(modal.Modes.Count, unavailable);
-        var max = modal.Limit is { } limit && !limit.Condition.HoldsFor(self, (Card)card) ? limit.Otherwise : modal.Max;
-        var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, modal.Min, alternative, additional, fixedX);
-        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x, new(alternative, free))?.Worth ?? Never;
+        var min = definition.MinModes;
+        var max = definition.ModeLimit is { } limit && !limit.Condition.HoldsFor(self, (Card)card)
+            ? limit.Otherwise : definition.MaxModes;
+        var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, min, alternative, additional, fixedX);
+        return Select(ctx, self, card, definition, modal, reachable, min, max, holds, x, new(alternative, free))?.Worth ?? Never;
     }
 
     private static (IReadOnlyList<int> Modes, double Worth)? Select(GameContext ctx, Player self, ICard card,

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MindGames", "name": "Mind Games",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{2}{U}"}]
+    }],
+    "spell": {
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact, creature, or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }
+  }]}
+}

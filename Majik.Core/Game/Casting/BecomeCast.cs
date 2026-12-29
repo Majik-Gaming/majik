@@ -73,6 +73,9 @@ internal sealed class BecomeCast : ICastStage
             spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes, proposal.TargetCeilings,
                 proposal.TargetSeats);
 
+        // CR 702.27a: the paid choice applies to the resolving spell's zone move.
+        spell.ReturnToHandOnResolution = additional.Any(cost => cost is BuybackAdditionalCost
+            or OptionalCastPayment { Price.Kind: Definitions.OptionalPriceKind.Buyback });
         spell.Program = SpellProgram.Capture(proposal);
         spell.SetCastTargets(targets, SpellProgram.BuildEffects(definition, proposal.Modes, proposal.Plan,
             context.Game.AllPlayers, additional, alternative));
@@ -93,8 +96,6 @@ internal sealed class BecomeCast : ICastStage
         }
         // CR 400.7d, 702.157b. Only a committed cast leaves its payments on the card.
         if (card is Card squad) squad.RecordSquadPayments(spell.SquadPaid);
-        // CR 702.27a — buyback paid: to hand as it resolves (SpellStackExit).
-        spell.ReturnToHandOnResolution = additional.OfType<BuybackAdditionalCost>().Any();
 
         // CR 903.8 — a cast from the command zone counts once the spell is cast,
         // whether or not it then resolves. A reversed proposal never gets here.

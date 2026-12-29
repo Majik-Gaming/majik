@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pegasus Stampede	hash	cd256595514d6e2c	
+Pegasus Stampede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Pegasus Stampede	1	family:optional-cast-price(Buyback—Sacrifice a land.)	Buyback—Sacrifice a land.
+Pegasus Stampede	2	family:fixed-creature-token-spell(Create a 1/1 white Pegasus creature token with flying.)	Create a 1/1 white Pegasus creature token with flying.

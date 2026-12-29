@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "OneDozenEyes", "name": "One Dozen Eyes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Entwine",
+      "costs": [{"$type": "Mana", "cost": "{G}{G}{G}"}]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Create a 5/5 green Beast creature token.", "targets": [],
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+            "colors": ["Green"], "subtypes": ["Beast"], "keywords": []
+          }
+        },
+        {
+          "text": "Create five 1/1 green Insect creature tokens.", "targets": [],
+          "effect": {"$type": "CreateCreatureTokens", "count": 5, "power": 1, "toughness": 1,
+            "colors": ["Green"], "subtypes": ["Insect"], "keywords": []
+          }
+        }
+      ]
+    }}
+  }]}
+}

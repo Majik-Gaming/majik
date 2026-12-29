@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reaping the Rewards	hash	bbb8da045b869029	
+Reaping the Rewards	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Reaping the Rewards	1	family:optional-cast-price(Buyback—Sacrifice a land.)	Buyback—Sacrifice a land.
+Reaping the Rewards	2	family:spell-instruction(gain-life;you gain 2 life)	You gain 2 life.

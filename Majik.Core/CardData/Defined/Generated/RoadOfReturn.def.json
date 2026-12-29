@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "RoadOfReturn", "name": "Road of Return",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Entwine",
+      "costs": [{"$type": "Mana", "cost": "{2}"}]
+    }],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Return target permanent card from your graveyard to your hand.",
+          "targets": [{
+            "description": "target permanent card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+        },
+        {
+          "text": "Put your commander into your hand from the command zone.", "targets": [],
+          "effect": {"$type": "PutOwnedCommander", "destination": "Hand", "optional": false}
+        }
+      ]
+    }}
+  }]}
+}

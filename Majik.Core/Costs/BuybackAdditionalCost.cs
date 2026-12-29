@@ -28,6 +28,7 @@ public sealed class BuybackAdditionalCost : IAddsManaToTotalCost
     }
 
     public string Description => $"Buyback {_cost}";
+    internal ManaCost Cost => _cost;
 
     /// <summary>CR 601.2f / 702.27a — the buyback mana joins the total.</summary>
     public ManaCost? ManaAddedToTotal(Player caster, ICard? spell) => _cost;

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BrushWithDeath", "name": "Brush with Death",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}{B}"}]
+    }],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 2}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }
+  }]}
+}

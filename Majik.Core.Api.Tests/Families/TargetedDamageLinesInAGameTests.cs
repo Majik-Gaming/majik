@@ -56,6 +56,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
                 || DiscardCastLineGames.IsIndependentPrice(card, sibling)
+                || OptionalCastPriceInAGameTests.PlaysPrice(card, sibling)
                 || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
@@ -138,7 +139,14 @@ public sealed class TargetedDamageLinesInAGameTests
         "Blaze", "Burning Fields", "Heat Ray", "Heated Debate", "Lava Axe", "Lava Spike", "Leaf Arrow", "Magmatic Sinkhole", "Pierce the Sky", "Rending Volley", "Roast",
         "Sarkhan's Catharsis", "Scorching Missile", "Sear",
         "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Tears of Valakut", "Thundering Rebuke", "Unholy Heat", "Volcanic Geyser",
-    }.Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage)));
+    }.Concat(SpellParagraphsInAGameTests.Composed.Where(SpellParagraphsInAGameTests.CreatesQuotedLandfallTokenAfterDamage))
+        .Concat(WithOptionalPrice()));
+
+    internal static IEnumerable<string> WithOptionalPrice() => FamilyCards.PoolLines()
+        .Where(row => row.Lines.Any(line => Family.Read(row.Card, line) is { } reading
+            && RecipientDamageSpellGame.IsX(reading)
+            && SiblingOfDefinedCard(row.Card, line) is { } sibling && OptionalCastPriceInAGameTests.PlaysPrice(row.Card, sibling)))
+        .Select(row => row.Card.Name);
 
     /// <summary>A damage spell with plain cycling beside it (CR 702.29a).</summary>
     public static TheoryData<string> WithCycling() => ["Flame Jet", "Inferno Jet"];

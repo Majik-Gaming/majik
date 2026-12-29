@@ -44,7 +44,7 @@ public sealed class ModalSpellInAGameTests
     // What a mode may name: each side has creatures of several sizes and kinds, an artifact, an enchantment, a
     // planeswalker, graveyard cards and cards in hand.
     private static readonly string[] Battlefield =
-        ["Grizzly Bears", "Wind Drake", "Craw Wurm", "Shivan Dragon", "Walking Corpse", "Ornithopter",
+        ["Forest", "Grizzly Bears", "Wind Drake", "Craw Wurm", "Shivan Dragon", "Walking Corpse", "Ornithopter",
          "Glorious Anthem", "Jace Beleren",
          "Child of Night", "Sky Skiff", "Wall of Wood", "Swab Goblin"];
     private static readonly string[] Graveyard = ["Hill Giant", "Walking Corpse", "Lightning Bolt", "Forest", "Divination"];
@@ -56,15 +56,21 @@ public sealed class ModalSpellInAGameTests
         var game = new TestGame(deck, deck, seats > 2 ? deck : null, dave: seats > 3 ? deck : null,
             definitions: definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition });
         Table.Count();
+        var text = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!;
+        var shuffleHands = text.Contains("shuffles their hand and graveyard", StringComparison.Ordinal);
         foreach (var player in game.Players)
         {
+            // The whole-card harness can seat additional players beyond this case's original table.
+            if (player.Zones.Library.Count == 0)
+                foreach (var name in deck.Deck!) game.Place(player, name, ZoneType.Library);
             foreach (var name in Battlefield)
                 // CR 306.5b, 704.5i: with its printed loyalty, or it would be put into the graveyard whatever the spell does.
                 if (game.Place(player, name) is Permanent { Name: "Jace Beleren" } jace) jace.Counters.Add(CounterType.Loyalty, 3);
-            foreach (var name in Graveyard) game.Place(player, name, ZoneType.Graveyard);
-            foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
+            foreach (var name in shuffleHands ? ["Forest"] : Graveyard) game.Place(player, name, ZoneType.Graveyard);
+            foreach (var name in shuffleHands ? ["Forest"] : Hand) game.Place(player, name, ZoneType.Hand);
+            if (text.Contains("Put your commander into your hand", StringComparison.Ordinal))
+                CommanderToHandInAGameTests.Designate(game, player);
         }
-        var text = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!;
         if (text.Contains("target Aura", StringComparison.Ordinal))
         {
             using var scope = game.Game.EnterScope();
@@ -96,12 +102,10 @@ public sealed class ModalSpellInAGameTests
             foreach (var player in game.Players)
             {
                 game.Place(player, "Bonesplitter");
-                game.Place(player, "Forest");
                 ((Permanent)game.Place(player, "Silvercoat Lion")).Tap();
                 game.Place(player, "Elite Vanguard");
-                game.Place(player, "Glorious Anthem", ZoneType.Graveyard);
-                game.Place(player, "Jace Beleren", ZoneType.Graveyard);
-                game.Place(player, "Bonesplitter", ZoneType.Graveyard);
+                foreach (var name in shuffleHands ? new[] { "Forest" } : ["Glorious Anthem", "Jace Beleren", "Bonesplitter"])
+                    game.Place(player, name, ZoneType.Graveyard);
                 if (text.Contains("Villain card", StringComparison.Ordinal))
                 {
                     game.Place(player, "A.I.M. Bot", ZoneType.Graveyard);
@@ -128,7 +132,8 @@ public sealed class ModalSpellInAGameTests
         var cost = face.ManaCost ?? "";
         var builder = face.Types.Contains(CardType.Instant)
             ? CardDefinition.Instant(modal.Name, cost) : CardDefinition.Sorcery(modal.Name, cost);
-        foreach (var ability in modal.Faces[0].Abilities) builder.WithAbility(ability);
+        foreach (var ability in modal.Faces[0].Abilities)
+            if (ability is not OptionalCastPriceDef) builder.WithAbility(ability);
         builder.WithSpell(new SpellDef(mode.Targets, mode.Effect));
         return builder.Build();
     }
@@ -160,7 +165,9 @@ public sealed class ModalSpellInAGameTests
             var pool = TargetEvaluator.Candidates(spec, context, chooser).ToList();
             // Harm goes to another player's, help to the caster's.
             var helps = mode.Effect.DescribeRecipientChange() is { Helps: true };
-            var pick = pool.FirstOrDefault(c => !picks.Contains(c) && !used.Contains(c) && OwnedBy(c, game.Alice) == helps)
+            var pick = (mode.Text.StartsWith("Untap ", StringComparison.Ordinal)
+                ? pool.FirstOrDefault(c => c is Permanent { IsTapped: true }) : null)
+                ?? pool.FirstOrDefault(c => !picks.Contains(c) && !used.Contains(c) && OwnedBy(c, game.Alice) == helps)
                 ?? pool.FirstOrDefault(c => !picks.Contains(c) && !used.Contains(c))
                 ?? pool.FirstOrDefault(c => !picks.Contains(c));
             pick.Should().NotBeNull($"the mode \"{mode.Text}\" has a target on this board");
@@ -206,10 +213,12 @@ public sealed class ModalSpellInAGameTests
     }
 
     private static async Task<(string Before, string After)> Play(string card, int seats, int[] modes, CardDefinition? alone,
-        IReadOnlyList<ModeDef> chosen, IReadOnlyList<string> words, bool several)
+        IReadOnlyList<ModeDef> chosen, IReadOnlyList<string> words, bool several, OptionalCastPriceDef? paid = null)
     {
         using var game = Game(seats, card, alone, several);
         var spell = game.Place(game.Alice, card, ZoneType.Hand);
+        if (chosen.Any(mode => mode.Text.StartsWith("Untap ", StringComparison.Ordinal)))
+            ((Permanent)game.Place(game.Alice, "Grizzly Bears")).Tap();
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
         if (words.Any(text => text.TrimEnd('.') == PrintedModeOutcome.FindArtifact))
         {
@@ -238,8 +247,12 @@ public sealed class ModalSpellInAGameTests
             else
                 await CastSpellToCounter(game, mode.Text, several);
         }
+        var times = paid?.Kind == OptionalPriceKind.Escalate ? modes.Length - 1 : 1;
+        var payment = paid is null ? null : OptionalCastPriceInAGameTests.Supply(game, game.Alice, paid.Costs, times);
         var before = Snapshot(game, spell);
-        if (several && modes.Length > 0) game.Script(game.Alice).QueueModes(modes);
+        var plainEscalate = paid is null && spell.Definition is { Faces: [var face] }
+            && OptionalCastPriceDef.Of(face)?.Kind == OptionalPriceKind.Escalate;
+        if (several && modes.Length > 0 && !plainEscalate) game.Script(game.Alice).QueueModes(modes);
         else if (modes.Length == 1) game.Script(game.Alice).QueueMode(modes[0]);
         if (spell.ManaCost.Contains("{X}", StringComparison.Ordinal)) game.Script(game.Alice).QueueX(PrintedModeOutcome.AnnouncedX);
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
@@ -260,9 +273,13 @@ public sealed class ModalSpellInAGameTests
             }
         }
         var printed = PrintedModeOutcome.Of(game, card, spell, instructions);
-        (await game.CastAsync(game.Alice, spell)).Should().BeTrue(
+        var cast = paid is null ? await game.CastAsync(game.Alice, spell)
+            : await game.ActAsync(game.Alice, OptionalCastPriceInAGameTests.Action(
+                OptionalCastPriceInAGameTests.PaidWay(game, spell, times)));
+        cast.Should().BeTrue(
             $"{card}: {string.Join(" / ", words)} {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
-        printed.Paid();
+        payment?.Check();
+        printed.Paid(payment);
         await game.ResolveAsync();
         game.CheckStateBasedActions();
         printed.ShouldBe(spell, $"{card} at {seats} seats, {(modes.Length == 0 ? "the words alone" : "the mode choice")}");
@@ -308,10 +325,23 @@ public sealed class ModalSpellInAGameTests
                     modal.After.Should().NotBe(modal.Before, $"{card} at {seats} seats: {modes[i].Text} does something");
             }
             // The most modes the header allows, announced last first and still done in the order printed (CR 608.2c).
-            if (shape.Max > 1)
+            if (shape.Max > 1 && OptionalCastPriceDef.Of(definition.Faces[0])?.Kind != OptionalPriceKind.Escalate)
                 await Play(card, seats, [.. Enumerable.Range(0, shape.Max).Reverse()], null, [.. modes.Take(shape.Max)],
                     [.. printed.Take(shape.Max)], several: true);
         }
+    }
+
+    internal static async Task PlayPaid(string card)
+    {
+        var face = NamedCardFactory.DeclaredDefinitionOf(card)!.Faces[0];
+        var shape = (EffectDef.Modal)face.Spell!.Effect;
+        var paid = OptionalCastPriceDef.Of(face)!;
+        var modes = shape.Modes;
+        var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(card)!).Single(line => line.IsModal).Parts
+            .Skip(1).Select(part => part.Text["• ".Length..]).ToArray();
+        foreach (var seats in new[] { 2, 4 })
+            await Play(card, seats, [.. Enumerable.Range(0, modes.Count).Reverse()], null, modes, printed,
+                several: true, paid);
     }
 
     [Fact]

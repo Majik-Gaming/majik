@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brush with Death	hash	80f780ef2365e303	
+Brush with Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Brush with Death	1	family:optional-cast-price(Buyback {2}{B}{B})	Buyback {2}{B}{B}
+Brush with Death	2	family:ordered-steps-spell(target opponent loses 2 life. You gain 2 life)	Target opponent loses 2 life. You gain 2 life.

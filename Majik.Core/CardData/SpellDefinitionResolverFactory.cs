@@ -153,6 +153,8 @@ public static class SpellDefinitionResolverFactory
     {
         var definition = face.Spell is { } spell ? spell.ToSpellDefinition(card, face.Printed)
             : EnchantOf(face) is { } enchant ? EnchantSpell(face, enchant) : null;
+        if (definition is not null && OptionalCastPriceDef.Of(face) is { } price)
+            definition = definition with { OptionalPrice = price };
         if (CastWayDef.RequiredOf(face) is not { } cast) return definition;
 
         // CR 118.8, 118.9d: all ways of casting this face include its required payments.

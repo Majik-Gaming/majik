@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disturbed Burial	hash	1aad4b4fc8b173ad	
+Disturbed Burial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Disturbed Burial	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Disturbed Burial	2	family:graveyard-return-spell(hand;target creature card)	Return target creature card from your graveyard to your hand.

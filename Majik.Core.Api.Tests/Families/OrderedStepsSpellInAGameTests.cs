@@ -49,7 +49,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
-            "Break Down", "Broadside Barrage", "Broken Bond", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
+            "Break Down", "Broadside Barrage", "Broken Bond", "Brush with Death", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
             "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths",
             "Crushing Disappointment", "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
             "Deadly Dispute", "Deduce", "Deliberate", "Demon's Due", "Deny Entry", "Depths of Desire",

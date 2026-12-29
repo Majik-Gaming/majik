@@ -40,6 +40,7 @@ internal sealed class ProposeTheSpell : ICastStage
         }
 
         var from = card.Zone;
+        var beforeCast = (card as Card)?.Ref;
         var triggers = caster.Game?.Services.Triggers;
         var commanderEffects = caster.Game is { } game && game.Commanders.IsCommander(card)
             ? game.Services.Effects : null;
@@ -88,7 +89,7 @@ internal sealed class ProposeTheSpell : ICastStage
         if (from != ZoneType.Hand) commanderEffects?.BumpGeneration();
         return Task.FromResult(proposal with
         {
-            From = from, Permission = permission,
+            From = from, BeforeCast = beforeCast, Permission = permission,
         });
     }
 
@@ -99,7 +100,7 @@ internal sealed class ProposeTheSpell : ICastStage
         if (WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty, out var permission,
                 forecastPermission) is { } why)
             return new(proposal, why);
-        return proposal with { From = proposal.Card.Zone, Permission = permission };
+        return proposal with { From = proposal.Card.Zone, BeforeCast = (proposal.Card as Card)?.Ref, Permission = permission };
     }
 
     // CR 716.3b — a card cast as its inset has the inset's types, not the card's.
