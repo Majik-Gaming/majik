@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CutthroatIlDal", "name": "Cutthroat il-Dal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+        "who": "You", "measure": "Hand", "comparison": "None", "count": 0
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Shadow"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

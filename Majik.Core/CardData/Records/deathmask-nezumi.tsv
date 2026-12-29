@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathmask Nezumi	hash	f7507fcb0075fd16	
+Deathmask Nezumi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Rat Shaman 2/2
+Deathmask Nezumi	1	family:conditional-self-static(first;+2/+1;fear;you have seven or more cards in hand;)	As long as you have seven or more cards in hand, this creature gets +2/+1 and has fear.

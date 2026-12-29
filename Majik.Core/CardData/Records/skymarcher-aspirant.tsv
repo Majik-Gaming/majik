@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skymarcher Aspirant	hash	717719bbb9932482	
+Skymarcher Aspirant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Vampire Soldier 2/1
+Skymarcher Aspirant	1	family:permanent-ascend(this)	Ascend
+Skymarcher Aspirant	2	family:conditional-self-static(last;;flying;you have the city's blessing;)	This creature has flying as long as you have the city's blessing.

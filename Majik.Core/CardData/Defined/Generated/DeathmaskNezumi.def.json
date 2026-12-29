@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DeathmaskNezumi", "name": "Deathmask Nezumi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+        "who": "You", "measure": "Hand", "comparison": "AtLeast", "count": 7
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 2, "toughness": 1}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Fear"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

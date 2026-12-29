@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "LyseHext", "name": "Lyse Hext",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Monk"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+          "count": {"fact": "NoncreatureSpellsCast"},
+          "minimum": 2
+        }},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Double strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

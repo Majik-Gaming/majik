@@ -88,7 +88,7 @@ internal static class ConditionArrangement
                     using var scope = game.Game.EnterScope();
                     game.Services.TurnState.Reset();
                 };
-            case ObjectFilter.LivePlayerCountAtLeast count:
+            case ObjectFilter.TurnCountAtLeast count:
                 return TurnFact(game, player, count);
             case ObjectFilter.AnyOpponentWith opponent:
                 var foe = game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p));
@@ -135,7 +135,7 @@ internal static class ConditionArrangement
         }
     }
 
-    private static Action TurnFact(TestGame game, Player player, ObjectFilter.LivePlayerCountAtLeast count)
+    private static Action TurnFact(TestGame game, Player player, ObjectFilter.TurnCountAtLeast count)
     {
         using var scope = game.Game.EnterScope();
         var turn = game.Services.TurnState;
@@ -147,10 +147,12 @@ internal static class ConditionArrangement
                     var creature = Make(game, player, ObjectFilter.Is(CardType.Creature));
                     game.Leave(creature, ZoneType.Graveyard);
                     break;
+                case QuantityDef.TurnFact.SpellsCast:
                 case QuantityDef.TurnFact.NoncreatureSpellsCast:
                 case QuantityDef.TurnFact.InstantOrSorcerySpellsCast:
                     // Use the same turn record as a completed cast (CR 601.2i). No separate spell is left on the stack.
-                    turn.RecordSpellCast(player, new HashSet<Core.ValueObjects.ManaColor>(), isNoncreatureSpell: true,
+                    turn.RecordSpellCast(player, new HashSet<Core.ValueObjects.ManaColor>(),
+                        isNoncreatureSpell: count.Count.Fact != QuantityDef.TurnFact.SpellsCast,
                         isInstantOrSorcery: count.Count.Fact == QuantityDef.TurnFact.InstantOrSorcerySpellsCast);
                     break;
                 default:

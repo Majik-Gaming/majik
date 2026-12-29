@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruthless Cullblade	hash	a7797749f721ec08	
+Ruthless Cullblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Warrior 2/1
+Ruthless Cullblade	1	family:conditional-self-static(last;+2/+1;;an opponent has 10 or less life;)	This creature gets +2/+1 as long as an opponent has 10 or less life.

@@ -28,7 +28,7 @@ internal static partial class StaticClause
         ImmutableArray<string> Keywords, string Printed);
 
     // Add a condition adapter here when a new group clause has a different actor or needs a new live read.
-    private static readonly Func<string, ConditionDef?>[] GroupConditions = [ReadSourceGroupCondition];
+    private static readonly Func<string, ConditionDef?>[] GroupConditions = [ReadSourceGroupCondition, ReadPlayerCondition];
 
     private static ConditionDef? ReadSourceGroupCondition(string words) => ReadCondition(words, null) switch
     {
@@ -82,7 +82,7 @@ internal static partial class StaticClause
             var filter = condition.AsFilter();
             const CharacteristicSet later = CharacteristicSet.Power | CharacteristicSet.Toughness
                 | CharacteristicSet.Abilities | CharacteristicSet.Supertypes;
-            if (LiveDefinition.Supports(filter) && (filter.Reads & later) == 0) return filter;
+            if (LiveDefinition.SupportsStatic(filter) && (filter.Reads & later) == 0) return filter;
         }
         return null;
     }

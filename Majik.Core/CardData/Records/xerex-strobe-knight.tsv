@@ -1,0 +1,5 @@
+card	line	proved by	text
+Xerex Strobe-Knight	hash	dc74c7b9fcd8ac24	
+Xerex Strobe-Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Knight 2/2
+Xerex Strobe-Knight	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Xerex Strobe-Knight	2	family:simple-activation(creature-token;{T}: Create a 2/2 white and blue Knight creature token with vigilance. Activate only if you've cast two or more spells this turn.)	{T}: Create a 2/2 white and blue Knight creature token with vigilance. Activate only if you've cast two or more spells this turn.

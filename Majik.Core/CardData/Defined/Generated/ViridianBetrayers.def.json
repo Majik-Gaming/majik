@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ViridianBetrayers", "name": "Viridian Betrayers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Elf", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+        "who": "AnOpponent", "measure": "Poison", "comparison": "AtLeast", "count": 1
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Infect"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

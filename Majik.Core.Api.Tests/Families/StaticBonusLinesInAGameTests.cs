@@ -125,7 +125,7 @@ public sealed class StaticBonusLinesInAGameTests
             else ordinary.Add(line);
         }
         // A card with a line for any group is played with all its lines at once: their groups can overlap.
-        if (ordinary.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null)) PlayAnyGroup(name, variant, ordinary);
+        if (ordinary.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null)) await PlayAnyGroup(name, variant, ordinary);
         else foreach (var line in ordinary) await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
     }
 
@@ -180,7 +180,7 @@ public sealed class StaticBonusLinesInAGameTests
     }
 
     // Any group the shared reader reads: a permanent for each way of holding or lacking its terms (CR 109.5, 611.3a).
-    private static void PlayAnyGroup(string name, Variant variant, IReadOnlyList<FoundLine> lines)
+    private static async Task PlayAnyGroup(string name, Variant variant, IReadOnlyList<FoundLine> lines)
     {
         using var game = Table.New(variant);
         var table = Table.Of(game);
@@ -201,15 +201,8 @@ public sealed class StaticBonusLinesInAGameTests
         source.Controller.Should().BeSameAs(table.You);
         world.Source = source;
         foreach (var guard in world.Conditions)
-            StaticSourceConditionGame.PrepareFalse(game, source, guard);
+            await StaticGroupConditionGame.Verify(game, source, guard, reason => world.Expect(true, reason));
         world.Expect(true, $"{name} gives each group exactly what its lines say");
-        foreach (var guard in world.Conditions)
-        {
-            var undo = StaticGroupConditionGame.Satisfy(game, source, guard);
-            world.Expect(true, "the source now meets the condition");
-            undo();
-            world.Expect(true, "the source returns to its previous state");
-        }
         world.Later("a permanent that comes later has it too");
         world.ExpectSource(source);
 
@@ -345,8 +338,25 @@ public sealed class StaticBonusLinesInAGameTests
         aura.Controller.Should().Be(table.You);
         aura.AttachedTo.Should().BeSameAs(first, $"{name} entered attached to the creature (CR 303.4f)");
         var wearers = new[] { first, second, theirs };
+        foreach (var reading in Family.LinesOf(name))
+            if (StaticBonusFamily.Parse(reading.Parameters)?.AttachmentCondition is { } condition)
+                await StaticPlayerConditionGame.PrepareFalse(game, table.You, condition);
         var enchanted = wearers.Select(creature => (Stats: StaticBonusProof.Stats(creature),
             Skills: StaticBonusProof.Keywords(creature).ToArray())).ToArray();
+        if (parts.AttachmentCondition is { } filter)
+        {
+            var undo = await StaticPlayerConditionGame.Enable(game, table.You, aura, filter);
+            var (powerOn, toughnessOn) = StaticBonusProof.Stats(first);
+            var baseline = enchanted[0];
+            (powerOn - baseline.Stats.Item1, toughnessOn - baseline.Stats.Item2).Should().Be(parts.Change ?? (0, 0));
+            StaticBonusProof.Keywords(first).Except(baseline.Skills)
+                .Should().Equal(parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
+            await undo();
+            StaticBonusProof.Stats(first).Should().Be(baseline.Stats);
+            StaticBonusProof.Keywords(first).Should().Equal(baseline.Skills);
+            ScenarioKit.Leave(game, aura);
+            return;
+        }
         StaticBonusProof.ExpectProtection(first, parts, true, "the Aura protects its host");
 
         // CR 611.3b, 613.4c, 514.2: compare the same creatures after the temporary effects have expired.

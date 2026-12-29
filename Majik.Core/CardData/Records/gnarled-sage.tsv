@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnarled Sage	hash	d7116515e5ff21cc	
+Gnarled Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Treefolk Druid 4/4
+Gnarled Sage	1	family:combat-keyword(reach)	Reach
+Gnarled Sage	2	family:conditional-self-static(first;+0/+2;vigilance;you've drawn two or more cards this turn;)	As long as you've drawn two or more cards this turn, this creature gets +0/+2 and has vigilance.

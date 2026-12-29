@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DuskCharger", "name": "Dusk Charger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Horse"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Ascend"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "YouHoldTheBlessing"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

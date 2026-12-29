@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Artifact = Majik.Core.Cards.Artifact;
@@ -160,5 +161,23 @@ public class CostReductionTests
         var cost = CostReduction.GetEffectiveCost(hagra, _alice, roster);
         cost.Generic.Should().Be(2);
         cost.Black.Should().Be(2);
+    }
+
+    /// <summary>CR 601.2f. A negated threshold reduces the cost until the count reaches it.</summary>
+    [Theory]
+    [InlineData(false, 0, 4)]
+    [InlineData(false, 1, 2)]
+    [InlineData(true, 0, 2)]
+    [InlineData(true, 1, 4)]
+    public void ARequirementOnTheTurnsSpells_CanBeNegated(bool negated, int spellsCast, int expected)
+    {
+        var card = new Creature("Probe", "4", 1, 1) { Owner = _alice };
+        new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, 2)
+        {
+            Requirement = new ConditionDef.CountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), 1) { Negated = negated },
+        }.Materialize(new(card, 0));
+        for (var i = 0; i < spellsCast; i++) _game.Services.TurnState.RecordSpellCast(_alice, new HashSet<ManaColor>());
+
+        CostReduction.GetEffectiveCost(card, _alice).Generic.Should().Be(expected);
     }
 }

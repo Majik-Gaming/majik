@@ -76,6 +76,10 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.DuringYourTurn,
         new ObjectFilter.InAnotherTurn(),
         ObjectFilter.YouHaveCastNoSpellThisTurn,
+        new ConditionDef.PlayerCount(ConditionDef.CountSubject.You, ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtLeast, 20).AsFilter(),
+        new ConditionDef.PlayerCount(ConditionDef.CountSubject.You, ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtLeast, 21).AsFilter(),
+        new ObjectFilter.TurnCountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), 1),
+        new ObjectFilter.TurnCountAtLeast(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), 2),
         ObjectFilter.YouHadNonlandEntries(1),
         ObjectFilter.OwnedByYou,
         ObjectFilter.SourceHasCounters(CounterType.Charge, 2, 4),
@@ -169,6 +173,7 @@ public sealed class PtEffectsAsDataTests
         LiveAttack.Block(theirs, elf);
 
         using var scope = game.Game.EnterScope();
+        game.Services.TurnState.RecordSpellCast(game.Alice, new HashSet<ManaColor>());
         game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(other, 3, 0));
         var island = (Permanent)game.Place(game.Alice, "Island");
         game.Place(game.Alice, "Island");

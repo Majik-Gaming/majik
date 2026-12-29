@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm Fleet Swashbuckler	hash	b000b1834133957c	
+Storm Fleet Swashbuckler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Pirate 2/2
+Storm Fleet Swashbuckler	1	family:permanent-ascend(this)	Ascend
+Storm Fleet Swashbuckler	2	family:conditional-self-static(last;;double strike;you have the city's blessing;)	This creature has double strike as long as you have the city's blessing.

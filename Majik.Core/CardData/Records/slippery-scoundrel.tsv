@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slippery Scoundrel	hash	528c19297d079d98	
+Slippery Scoundrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Pirate 2/2
+Slippery Scoundrel	1	family:permanent-ascend(this)	Ascend
+Slippery Scoundrel	2	family:conditional-self-static(first;;hexproof# and can't be blocked;you have the city's blessing;)	As long as you have the city's blessing, this creature has hexproof and can't be blocked.

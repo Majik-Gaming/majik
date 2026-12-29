@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guul Draz Vampire	hash	a8a1d99cac8080c5	
+Guul Draz Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Rogue 1/1
+Guul Draz Vampire	1	family:conditional-self-static(first;+2/+1;intimidate;an opponent has 10 or less life;)	As long as an opponent has 10 or less life, this creature gets +2/+1 and has intimidate.

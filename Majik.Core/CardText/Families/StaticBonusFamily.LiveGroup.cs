@@ -10,7 +10,8 @@ public sealed partial class StaticBonusFamily
 
     private LineReading? ReadLiveGroup(string line, CardEntity card)
     {
-        if (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
+        if (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")
+            || BlessedSubtypeBonusFamily.ReadsClause(line, card)) return null;
         var first = card.Name.AsSpan();
         var end = first.IndexOfAny(' ', ',');
         if (end > 0) first = first[..end];

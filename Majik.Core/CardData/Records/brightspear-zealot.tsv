@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brightspear Zealot	hash	fe5e6d006fab32f9	
+Brightspear Zealot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/4
+Brightspear Zealot	1	family:combat-keyword(vigilance)	Vigilance
+Brightspear Zealot	2	family:conditional-self-static(last;+2/+0;;you've cast two or more spells this turn;)	This creature gets +2/+0 as long as you've cast two or more spells this turn.
