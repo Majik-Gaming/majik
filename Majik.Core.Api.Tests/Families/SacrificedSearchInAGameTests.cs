@@ -60,11 +60,11 @@ public sealed class SacrificedSearchInAGameTests
         }
     }
 
-    private static (string Fits, string Misses)? Payment(string text) => text switch
+    private static (string Fits, string[] Misses)? Payment(string text) => text switch
     {
-        "As an additional cost to cast this spell, sacrifice a creature." => ("Grizzly Bears", "Bonesplitter"),
-        "As an additional cost to cast this spell, sacrifice a green creature." => ("Grizzly Bears", "Hill Giant"),
-        "As an additional cost to cast this spell, sacrifice an artifact." => ("Bonesplitter", "Grizzly Bears"),
+        "As an additional cost to cast this spell, sacrifice a creature." => ("Grizzly Bears", ["Bonesplitter"]),
+        "As an additional cost to cast this spell, sacrifice a green creature." => ("Grizzly Bears", ["Hill Giant", "Parallel Lives"]),
+        "As an additional cost to cast this spell, sacrifice an artifact." => ("Bonesplitter", ["Grizzly Bears", "Parallel Lives"]),
         _ => null,
     };
 
@@ -82,9 +82,11 @@ public sealed class SacrificedSearchInAGameTests
         var (fits, misses) = Payment(printed[1].Text)!.Value;
         var search = new QualifiedLibrarySearchObserver(printed[2].RecordText);
         var found = Assert.Single(search.Arrange(game, you, resolutions: 1, queue: false));
-        game.Place(you, "Shock", ZoneType.Library);
+        // Each half of "green creature card" alone, and a land, are no finds.
+        foreach (var unfit in new[] { "Shock", "Wastes", "Hill Giant", "Giant Growth", "Pacifism", "Bonesplitter" })
+            if (!search.Finds(unfit)) game.Place(you, unfit, ZoneType.Library);
         game.Place(foe, found.Name, ZoneType.Library);
-        var wrong = game.Place(you, misses);
+        var wrong = misses.Select(name => game.Place(you, name)).ToArray();
         game.Place(foe, fits);
         var spell = game.Place(you, card, ZoneType.Hand);
         game.SetTurn(you);
@@ -103,7 +105,7 @@ public sealed class SacrificedSearchInAGameTests
         Assert.True(await game.ActAsync(you, Assert.Single(Offers())));
         // CR 601.2h: the sacrifice is already paid when anyone can respond to the spell.
         Assert.Equal(ZoneType.Graveyard, paid.Zone);
-        Assert.Equal(ZoneType.Battlefield, wrong.Zone);
+        Assert.All(wrong, kept => Assert.Equal(ZoneType.Battlefield, kept.Zone));
         Assert.Equal(ZoneType.Library, found.Zone);
         Assert.Empty(shuffles);
         if (outcome == Outcome.Countered)

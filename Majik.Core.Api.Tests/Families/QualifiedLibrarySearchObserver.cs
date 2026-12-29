@@ -28,6 +28,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
 
     private readonly int _count;
     private readonly string _witness;
+    private readonly string _quality;
     private readonly ZoneType _destination;
     private readonly bool _tapped;
 
@@ -35,7 +36,8 @@ internal sealed partial class QualifiedLibrarySearchObserver
     {
         var printed = Printed().Match(words);
         Assert.True(printed.Success, words);
-        _witness = Witness(printed.Groups["quality"].Value)
+        _quality = printed.Groups["quality"].Value;
+        _witness = Witness(_quality)
             ?? throw new InvalidOperationException($"No witness has the qualities in '{words}'.");
         _count = printed.Groups["several"].Success ? 2 : 1;
         _destination = printed.Groups["move"].Value.Equals("reveal ", StringComparison.OrdinalIgnoreCase)
@@ -60,11 +62,12 @@ internal sealed partial class QualifiedLibrarySearchObserver
         }
     }
 
-    private static string? Witness(string printedQuality)
-    {
-        var quality = printedQuality.Split(' ');
-        return Witnesses.Value.FirstOrDefault(card => quality.All(word => Describes(card, word)))?.Name;
-    }
+    private static string? Witness(string quality) => Witnesses.Value.FirstOrDefault(card => Fits(card, quality))?.Name;
+
+    private static bool Fits(CardEntity card, string quality) => quality.Split(' ').All(word => Describes(card, word));
+
+    /// <summary>Whether the named card has every printed quality the search asks for.</summary>
+    internal bool Finds(string name) => Fits(EmbeddedCardRepository.Shared.GetByName(name)!, _quality);
 
     private static bool Describes(CardEntity card, string word)
     {

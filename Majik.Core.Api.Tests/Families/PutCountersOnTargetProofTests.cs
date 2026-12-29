@@ -110,7 +110,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
         "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
-        "Silver Sable, Mercenary Leader", "Soulstinger", "Sweet-Gum Recluse", "The Reaper, King No More", "Towashi Guide-Bot",
+        "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
         "Weftblade Enhancer",
     ];
 

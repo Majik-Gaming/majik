@@ -155,7 +155,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     /// <summary>Cards whose draw is also proved in a named game: they keep that game and the family claims the draw too.</summary>
     internal static readonly string[] IndependentlyProved =
     [
-        "Cathartic Reunion", "Consider", "Curate", "False Dawn", "Of One Mind", "Opt", "Pearl of Wisdom", "Thought Scour",
+        "Cathartic Reunion", "Consider", "Curate", "False Dawn", "Into the Story", "Of One Mind", "Opt", "Pearl of Wisdom", "Thought Scour",
         "Thrill of Possibility", "Tormenting Voice", "Treasure Cruise",
     ];
 

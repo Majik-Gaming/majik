@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Events;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -104,6 +105,8 @@ public sealed partial class SpellParagraphsInAGameTests
                 Assert.True(angel.HasSubtype(CardSubtype.Angel));
                 Assert.Equal((4, 4), (angel.GetEffectivePower(), angel.GetEffectiveToughness()));
                 Assert.True(CombatAbilities.HasFlying(angel));
+                Assert.Equal(ManaColor.White, Assert.Single(CardColors.GetColors(angel)));
+                Assert.False(angel.IsTapped);
                 Assert.True(Assert.Single(clearedAtEntry));
             }
             else
@@ -137,6 +140,8 @@ public sealed partial class SpellParagraphsInAGameTests
                 Assert.True(knight.HasSubtype(CardSubtype.Knight));
                 Assert.Equal((2, 2), (knight.GetEffectivePower(), knight.GetEffectiveToughness()));
                 Assert.True(CombatAbilities.HasVigilance(knight));
+                Assert.Equal(ManaColor.White, Assert.Single(CardColors.GetColors(knight)));
+                Assert.False(knight.IsTapped);
                 Assert.Equal(mastery, CombatAbilities.HasIndestructible(knight));
             });
             Assert.Equal(mastery, CombatAbilities.HasIndestructible(mine));
