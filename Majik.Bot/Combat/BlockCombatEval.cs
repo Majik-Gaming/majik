@@ -169,7 +169,7 @@ internal static class BlockCombatEval
             ? ProjectDamage(plan, allAttackers, lifeAttackers, abilities: weights.Abilities, combat: statics?.After(allAttackers, plan))
             : ProjectSingleBlocks(plan, allAttackers, weights.Abilities);
         if (through >= defenderLife) return double.MinValue;
-        var totalAttackPower = (sharedDamage && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
+        var totalAttackPower = ((sharedDamage || statics is not null) && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
             .Sum(a => a.CombatDamagePower());
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale

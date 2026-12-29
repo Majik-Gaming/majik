@@ -16,10 +16,12 @@ internal sealed class BlockLegalityMemo
 
     internal StaticCombatPolicy.Projection? Combat { get; private set; }
 
+    private object? _pairKey;
+
     internal void Project(StaticCombatPolicy.Projection? combat)
     {
-        if (ReferenceEquals(combat, Combat)) return;
-        _memo.Clear();
+        if (!ReferenceEquals(combat?.PairKey, _pairKey)) _memo.Clear();
+        _pairKey = combat?.PairKey;
         Combat = combat;
     }
 

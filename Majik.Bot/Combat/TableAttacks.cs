@@ -91,7 +91,7 @@ internal static class TableAttacks
             open.RemoveAt(chosen.Index);
         }
 
-        var calledBack = KeepBlockersHome(ctx, self, declared, finished, memo);
+        var calledBack = KeepBlockersHome(ctx, self, declared, finished, memo, pump);
         EmitDecision(self, ranked, declared, calledBack, sink);
         return new CombatPlan(declared.Select(d => new AttackerDeclaration(d.Attacker, d.Defender)).ToList());
     }
@@ -112,20 +112,23 @@ internal static class TableAttacks
         foreach (var attacker in attackers.OrderByDescending(OpponentThreat.AttackDamage))
         {
             attack.Add(attacker);
-            if (KillsThroughBlocks(defender, attack, blockers, memo, pump?.Project(attack))) return attack;
+            if (KillsThroughBlocks(defender, attack, attack, blockers, memo, pump)) return attack;
         }
         return null;
     }
 
-    /// <summary>Whether <paramref name="attack"/> still kills when each blocker
-    /// is put in front of the most damage it can stop.</summary>
+    /// <summary>Whether <paramref name="attack"/>, a part of what is <paramref name="sent"/>
+    /// this combat, still kills when each blocker is put in front of the most damage it can stop.</summary>
     private static bool KillsThroughBlocks(
-        Player defender, IReadOnlyList<Permanent> attack, IReadOnlyList<Permanent> blockers, BlockLegalityMemo memo,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
+        Player defender, IReadOnlyList<Permanent> attack, IReadOnlyList<Permanent> sent, IReadOnlyList<Permanent> blockers,
+        BlockLegalityMemo memo, AttackerPumpForecast? pump)
     {
+        StaticCombatPolicy.Projection? combat = null;
+        var boosted = pump?.Project(sent, out combat);
+        memo.Project(combat);
         if (SurvivalBlocks.ExtraCapacity(attack.Count, blockers) is not null)
-            return BlockCombatEval.ForecastPlans(defender, attack, blockers)
-                .All(plan => SurvivalBlocks.KillsWithSharedBlocks(defender, attack, plan, boosted));
+            return BlockCombatEval.ForecastPlans(defender, attack, blockers, combat: combat)
+                .All(plan => SurvivalBlocks.KillsWithSharedBlocks(defender, attack, plan, boosted, combat));
 
         var blocks = new List<BlockerDeclaration>();
         // The blockers that can block fewest are used first, so a flyer's only
@@ -150,17 +153,19 @@ internal static class TableAttacks
     /// bot lives through the opponents' turns; returns how many.</summary>
     private static int KeepBlockersHome(
         GameContext ctx, Player self, List<(Permanent Attacker, Player Defender)> declared,
-        IReadOnlySet<Player> finished, BlockLegalityMemo memo)
+        IReadOnlySet<Player> finished, BlockLegalityMemo memo, AttackerPumpForecast? pump)
     {
         if (declared.Count == 0) return 0;
+        // The board is the same for every declaration weighed here, so each player's forecast is made once.
+        var returns = OpponentThreat.Others(ctx, self).ToDictionary(player => player, AttackerPumpForecast.For);
         // A token that leaves this turn blocks nobody in the next one.
         var staying = UntappedCreatures(self).Where(c => !BriefTokenPolicy.LeavesThisTurn(c)).ToList();
-        if (!DiesToReturn(ctx, self, declared, staying, memo)) return 0;
+        if (!DiesToReturn(ctx, self, declared, staying, memo, pump, returns)) return 0;
         // Nothing to save: dead even with everyone at home.
-        if (DiesToReturn(ctx, self, [], staying, memo)) return 0;
+        if (DiesToReturn(ctx, self, [], staying, memo, pump, returns)) return 0;
 
         var calledBack = 0;
-        while (declared.Count > 0 && DiesToReturn(ctx, self, declared, staying, memo))
+        while (declared.Count > 0 && DiesToReturn(ctx, self, declared, staying, memo, pump, returns))
         {
             // The one whose staying home saves the bot; among equals, one that
             // is not finishing a player off, then the one that attacks for least.
@@ -170,7 +175,7 @@ internal static class TableAttacks
             {
                 if (CombatAbilities.HasVigilance(declared[i].Attacker) || !staying.Contains(declared[i].Attacker)) continue;
                 var rest = declared.Where((_, j) => j != i).ToList();
-                var value = (DiesToReturn(ctx, self, rest, staying, memo), finished.Contains(declared[i].Defender),
+                var value = (DiesToReturn(ctx, self, rest, staying, memo, pump, returns), finished.Contains(declared[i].Defender),
                     OpponentThreat.AttackDamage(declared[i].Attacker));
                 if (pick < 0 || value.CompareTo(best) < 0) (pick, best) = (i, value);
             }
@@ -191,21 +196,24 @@ internal static class TableAttacks
     /// </summary>
     private static bool DiesToReturn(
         GameContext ctx, Player self, IReadOnlyList<(Permanent Attacker, Player Defender)> declared,
-        IReadOnlyList<Permanent> staying, BlockLegalityMemo memo)
+        IReadOnlyList<Permanent> staying, BlockLegalityMemo memo, AttackerPumpForecast? pump,
+        IReadOnlyDictionary<Player, AttackerPumpForecast?> returns)
     {
         var home = staying
             .Where(c => CombatAbilities.HasVigilance(c) || !declared.Any(d => ReferenceEquals(d.Attacker, c)))
             .ToList();
         var taken = new OpponentThreat.Harm();
-        var sent = AttackerPumpForecast.For(self)?.Project([.. declared.Select(d => d.Attacker)]);
+        var sent = declared.Select(d => d.Attacker).ToList();
         foreach (var opponent in OpponentThreat.Others(ctx, self))
         {
             var mine = declared.Where(d => ReferenceEquals(d.Defender, opponent)).Select(d => d.Attacker).ToList();
-            if (mine.Count > 0 && KillsThroughBlocks(opponent, mine, UntappedCreatures(opponent), memo, sent)) continue;
+            if (mine.Count > 0 && KillsThroughBlocks(opponent, mine, sent, UntappedCreatures(opponent), memo, pump)) continue;
 
             var able = opponent.Zones.Battlefield.GetCards().Creatures()
                 .Where(c => OpponentThreat.CanAttackSeat(c, self)).ToList();
-            var returned = AttackerPumpForecast.For(opponent)?.Project(able);
+            StaticCombatPolicy.Projection? combat = null;
+            var returned = returns[opponent]?.Project(able, out combat);
+            memo.Project(combat);
             var attackers = able.Where(c => AttackerPumpForecast.UnblockedDamage(c, returned) > 0)
                 .OrderByDescending(c => AttackerPumpForecast.UnblockedDamage(c, returned))
                 .ToList();
