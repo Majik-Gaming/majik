@@ -36,7 +36,7 @@ internal sealed class StaticSpellPrice() : CastHold(88, 88)
             var card = hand[i];
             if (ReferenceEquals(card, source) || caster != viewer && !HiddenZoneReveals.IsPubliclyRevealed(card)
                 || CurrentCharacteristics.HasType(card, CardType.Land)) continue;
-            rise += Forecast(game, caster, card, null, source).TotalValue - Forecast(game, caster, card, null, null).TotalValue;
+            rise += Forecast(game, caster, card, null, source).CheapestTotal - Forecast(game, caster, card, null, null).CheapestTotal;
         }
         return rise;
     }

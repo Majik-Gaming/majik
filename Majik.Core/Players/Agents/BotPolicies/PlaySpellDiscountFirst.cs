@@ -16,7 +16,7 @@ internal sealed class PlaySpellDiscountFirst() : CastSetup(20, 20)
             || !StaticSpellPrice.Has(source, CostOperation.Reduce)) return false;
         var before = next.CostIn(game);
         var after = StaticSpellPrice.Forecast(game, game.Self, next.Card, next.Alternative, source);
-        return after.TotalValue < before.TotalValue
+        return after.CheapestTotal < before.CheapestTotal
             && CastJudge.CanFundBoth(PaymentContext.For(game.Self).Search, game.Self, first.CostIn(game), after);
     }
 }

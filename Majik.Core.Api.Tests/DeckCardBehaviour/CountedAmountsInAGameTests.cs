@@ -74,6 +74,7 @@ public sealed class CountedAmountsInAGameTests
         ["Regal Bunnicorn"] = (9, 9),            // eight nonland permanents and itself
         ["Salvage Slasher"] = (1, 1),            // no artifact card
         ["Majestic Myriarch"] = (16, 16),       // twice seven creatures plus itself
+        ["Melek, Reforged Researcher"] = (2, 2), // twice the one instant in Alice's graveyard
         ["Queen Allenal of Ruadach"] = (8, 8), // seven creatures and itself
         ["Scion of the Wild"] = (8, 8),          // seven creatures and itself
         ["Slag Fiend"] = (0, 0),                 // no artifact card in a graveyard

@@ -716,6 +716,7 @@ public sealed partial class CharacteristicsInAGameTests
         ["Cantivore"] = "Pacifism",
         ["Cognivore"] = "Shock",
         ["Magnivore"] = "Divination",
+        ["Melek, Reforged Researcher"] = "Opt",
         ["Mortivore"] = "Grizzly Bears",
         ["Revenant"] = "Grizzly Bears",
         ["Terravore"] = "Forest",

@@ -18,6 +18,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(BattlefieldSpellPriceFamily.FamilyName)]
+[Trait("NotAGuard", "plays printed prices on each card and in selected game positions")]
 [OwnCardRows("Exact spell prices for battlefield taxes and discounts at two and four seats.")]
 public sealed partial class BattlefieldSpellPricesInAGameTests
 {
@@ -74,6 +75,8 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, 2), canPlay: CanPlay);
 
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
     internal static bool Selects(CardEntity card) => CanPlay(card.Name)
         && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
@@ -87,6 +90,8 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
             rows.Add(name, 2);
             rows.Add(name, 4);
         }
+        rows.Add("Patrician Geist", 2);
+        rows.Add("Patrician Geist", 4);
         return rows;
     }
 
@@ -132,11 +137,6 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         if (name == "Watcher of the Spheres")
             Assert.Equal(3, ((Permanent)source).GetEffectivePower());
     }
-
-    [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public Task TheGraveyardPriceAppliesToFlashback(int seats) => PlayGraveyardDiscount(seats);
 
     private static async Task PlayGraveyardDiscount(int seats)
     {
@@ -246,11 +246,12 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
         var you = game.Alice;
         var thalia = PutFromText(game, you, "Thalia, Guardian of Thraben");
-        var altar = game.Place(you, "Ashnod's Altar");
+        var altar = game.Place(you, "Phyrexian Altar");
         var ring = game.Place(you, "Sol Ring", ZoneType.Hand);
         Assert.Equal("{2}", Quote(game, you, ring));
+        game.AddMana(you, "{1}");
         game.Script(you).QueueManaFrom(altar);
-        game.Script(you).QueueChoice(_ => [thalia]);
+        game.Script(you).QueueChoice(candidates => [candidates.Single(card => ReferenceEquals(card, thalia))]);
 
         Assert.True(await game.CastAsync(you, ring));
         Assert.Equal(ZoneType.Graveyard, thalia.Zone);

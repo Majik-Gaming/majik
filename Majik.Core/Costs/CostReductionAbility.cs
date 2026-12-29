@@ -669,18 +669,23 @@ public static class CostReduction
             return count * modifier.PerInstance;
         }
 
-        foreach (var red in caster.SpellCostReductions)
+        var reductions = caster.SpellCostReductions;
+        for (var i = 0; i < reductions.Count; i++)
         {
+            var red = reductions[i];
             if (red.Predicate(card)) totalReduction += Math.Max(0, red.Reduction(card, caster));
         }
 
         var minimumTotal = 0;
         IReadOnlySet<ManaColor>? spellColors = null;
         ReadBattlefield(caster);
-        if (allPlayers != null)
+        if (allPlayers is IReadOnlyList<Player> roster)
         {
-            foreach (var p in allPlayers)
-                if (p != null && !ReferenceEquals(p, caster)) ReadBattlefield(p);
+            for (var seat = 0; seat < roster.Count; seat++) ReadOtherBattlefield(roster[seat]);
+        }
+        else if (allPlayers is not null)
+        {
+            foreach (var player in allPlayers) ReadOtherBattlefield(player);
         }
         if (arriving is not null)
         {
@@ -689,6 +694,11 @@ public static class CostReduction
                 if (abilities[i] is CostModifierAbility { Definition: { ForecastsOnEntry: true } definition }
                     && definition.Applies(new(card, caster, arriving, activePlayer, X: x), ref spellColors))
                     Adjust(definition);
+        }
+
+        void ReadOtherBattlefield(Player player)
+        {
+            if (player is not null && !ReferenceEquals(player, caster)) ReadBattlefield(player);
         }
 
         void ReadBattlefield(Player player)
@@ -737,7 +747,8 @@ public static class CostReduction
         var green = Take(cost.Green + increasedPips.Green, reducedPips.Green, restrictedPips.Green);
 
         var newGeneric = (int)Math.Clamp((long)cost.Generic + totalIncrease - totalReduction, 0, int.MaxValue);
-        var result = cost.WithGeneric(newGeneric);
+        // Quotes without an adjustment can reuse the price supplied by the caller.
+        var result = newGeneric == cost.Generic && cost.MinimumTotal == 0 ? cost : cost.WithGeneric(newGeneric);
         if (reducedPips != default || restrictedPips != default || increasedPips != default)
             result = result.WithPlainPips(result.Generic, white, blue, black, redLeft, green);
 

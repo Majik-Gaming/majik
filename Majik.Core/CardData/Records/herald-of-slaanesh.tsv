@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herald of Slaanesh	hash	bf8480c9c7d139bd	
+Herald of Slaanesh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Demon 2/2
+Herald of Slaanesh	1	family:battlefield-spell-price(Locus of Slaanesh — Demon spells you cast cost {2} less to cast.)	Locus of Slaanesh — Demon spells you cast cost {2} less to cast.
+Herald of Slaanesh	2	family:static-bonus(of other_Demons_you_control haste)	Other Demons you control have haste.

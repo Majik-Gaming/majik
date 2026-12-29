@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jade Leech	hash	21c25b8741eb5cef	
+Jade Leech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Leech 5/5
+Jade Leech	1	family:battlefield-spell-price(Green spells you cast cost {G} more to cast.)	Green spells you cast cost {G} more to cast.

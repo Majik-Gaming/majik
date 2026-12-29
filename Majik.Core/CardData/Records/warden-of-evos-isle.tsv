@@ -1,0 +1,5 @@
+card	line	proved by	text
+Warden of Evos Isle	hash	177b6361e22ab368	
+Warden of Evos Isle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Wizard 2/2
+Warden of Evos Isle	1	family:combat-keyword(flying)	Flying
+Warden of Evos Isle	2	family:battlefield-spell-price(Creature spells with flying you cast cost {1} less to cast.)	Creature spells with flying you cast cost {1} less to cast.

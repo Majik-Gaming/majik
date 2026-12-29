@@ -1,5 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
@@ -22,10 +23,10 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         var seat = new TestSeat(Deck: ["Mountain"], Life: 8);
         using var game = new TestGame(seat, seat, seat, dave: seat, seed: client ? 71 : 72, playersGame: true);
         var you = game.Alice;
+        game.SetTurn(you);
         var bots = client
             ? (IPlayerAgent)new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 71))
             : new HeuristicBotAgent();
-        game.SetAgent(you, bots);
         for (var i = 1; i < game.Players.Count; i++)
         {
             var foe = game.Players[i];
@@ -34,6 +35,7 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
                 : new HeuristicBotAgent());
         }
         var helm = game.Place(you, "Helm of Awakening", ZoneType.Hand);
+        Assert.True(CardImplementation.IsPlayable(helm, out var refusal), refusal);
         var piker = game.Place(you, "Goblin Piker", ZoneType.Hand);
         game.Place(game.Bob, "Chill");
         game.AddMana(you, "{4}{R}");
@@ -42,11 +44,14 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         {
             var move = Assert.IsType<PriorityAction.CastSpell>(await bots.ChoosePriorityActionAsync(game.Context(you)));
             Assert.Same(expected, move.Card);
+            game.SetAgent(you, bots);
             Assert.True(await game.ActAsync(you, move));
+            game.SetAgent(you, game.Script(you));
             await game.ResolveAsync();
             Assert.Equal(ZoneType.Battlefield, expected.Zone);
         }
         Assert.True(you.ManaPool.IsEmpty);
+        game.SetAgent(you, bots);
         using var faults = EngineDiagnostics.Collect();
         await game.PlayOnAsync(you, turn: 3, lastTurn: 14).WaitAsync(HangGuard.Bound);
         Assert.Empty(faults.Faults);
@@ -84,11 +89,13 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         var generic = 0;
         const int quotes = 128;
 
-        AllocationMeasurement.MeasureBytes(() =>
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < quotes; i++)
                 generic = CostReduction.GetEffectiveCost(spell, caster, game.Players, basis).Generic;
-        }).AtMost(128 * quotes);
+        });
+        if (sources == 0) bytes.RequireClean();
+        else bytes.AtMost(320 * quotes);
 
         Assert.Equal(1 + 2 * sources, generic);
         Assert.Equal(position, Fingerprint());

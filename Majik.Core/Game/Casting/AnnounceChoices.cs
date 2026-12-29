@@ -135,6 +135,10 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         };
         if (AnnounceSquad.AppliesTo(announced601))
             announced601 = await AnnounceSquad.ChooseAsync(announced601, context, ct).ConfigureAwait(false);
+        // An X that crosses a mana-value threshold can turn on a colored discount.
+        if (!needsSymbolChoice && proposal.FixedX is null && x > 0 && AnnouncedSymbols.In(unannouncedPrice))
+            _ = CostReduction.Quote(card, caster, ctx.AllPlayers, alternative, announced601.Additional,
+                face: null, x, ctx.ActivePlayer, announced: null, out needsSymbolChoice);
         var convoke = proposal.Payment is not null && MayAnnounceSymbols(announced601);
         return proposal.Payment is not null && (convoke || needsSymbolChoice)
             ? await AnnounceSymbolsAsync(announced601, context, convoke, ct).ConfigureAwait(false)

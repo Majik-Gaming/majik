@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shadow in the Warp	hash	def644d4acf247ac	
+Shadow in the Warp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Enchantment
+Shadow in the Warp	1	family:battlefield-spell-price(The first creature spell you cast each turn costs {2} less to cast.)	The first creature spell you cast each turn costs {2} less to cast.
+Shadow in the Warp	2	family:triggered(watched-event;Whenever an opponent casts their first noncreature spell each turn^ ~ deals 2 damage to that player.)	Whenever an opponent casts their first noncreature spell each turn, this enchantment deals 2 damage to that player.

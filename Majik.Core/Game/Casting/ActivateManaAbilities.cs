@@ -150,7 +150,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             if (CheckLegality.WhyCantCast(trial) is not null || new ChooseTargets().DryRun(trial, context).Refused is not null) continue;
             var total = DetermineTotalCost.Cheapest(trial, context);
             if (Payable(trial, context, total, out var symbolPrice) && (symbolPrice ?? total.Mana) is { } price
-                && (lowest is null || price.TotalValue < lowest.TotalValue)) lowest = price;
+                && (lowest is null || price.CheapestTotal < lowest.CheapestTotal)) lowest = price;
         }
         return lowest;
     }
