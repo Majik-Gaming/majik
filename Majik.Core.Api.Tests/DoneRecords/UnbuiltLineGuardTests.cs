@@ -92,7 +92,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     private static readonly Dictionary<string, string> PartlyInCode = new(StringComparer.Ordinal)
     {
         ["Akroma, Angel of Wrath: line 1"] = "CommanderDeckCardsInAGameTests.Akroma_HasEachCombatKeywordOfHerLine",
-        ["Animate Dead: line 1"] = "BuildContextCreatureAurasInAGameTests.AnimateDead_ReturnsAnOpponentsCreatureCard_AndItsControllerSacrificesItWhenTheAuraLeaves",
         ["Baneslayer Angel: line 1"] = "CommanderDeckCardsInAGameTests.BaneslayerAngel_HasEachCombatKeywordOfItsLine",
         ["Flusterstorm: line 1"] = "StormInAGameTests.Flusterstorm_AfterTwoSpells_CountersTheBolt_ThroughItsCopies",
         ["Heritage Reclamation: line 4"] = "HeritageReclamationInAGameTests.Rule601_2c_TheExileModeExilesTheTargetCard_AndDraws",

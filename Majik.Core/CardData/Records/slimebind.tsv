@@ -1,0 +1,6 @@
+card	line	proved by	text
+Slimebind	hash	1a049bd75cb16757	
+Slimebind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Slimebind	1	family:flash(this)	Flash
+Slimebind	2	family:enchant-creature(creature)	Enchant creature
+Slimebind	3	family:static-bonus(enchanted -4/-0)	Enchanted creature gets -4/-0.

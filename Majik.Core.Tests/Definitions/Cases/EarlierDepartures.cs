@@ -31,7 +31,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
 
     private static IEnumerable<NamedDeparture> LeavesBattlefield() =>
     [
-        new("Animate Dead", new(1, 1, 1)),
         new("Detention Sphere", new(1, 1, 1)),
         new("Emrakul, the World Anew", new(1, 1, 1)),
         new("Experimental Synthesizer", new(1, 1, 1)),

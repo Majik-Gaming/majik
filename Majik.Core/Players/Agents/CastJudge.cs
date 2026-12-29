@@ -539,6 +539,8 @@ public static partial class CastJudge
     // request's intent says.
     private static bool? Read(ICard card, TargetRequest request, int slot, int slots)
     {
+        // A reanimation Aura puts the card under the caster's control, whichever graveyard it names.
+        if (request.Effect is EffectDef.ReanimateAndAttach) return null;
         var read = TargetEffect.OfSpell(card, request, slot, slots);
         // A permanent exiled and returned is its own judgement (CR 400.7).
         if (read.Returns is not null) return null;

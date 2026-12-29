@@ -208,12 +208,14 @@ internal abstract partial record TriggerProgram
         /// <summary>Whether "your next [step]": only a step of the ability's controller counts (CR 603.7e).</summary>
         protected virtual bool ControllersStepOnly => false;
 
+        protected virtual ITriggerCondition Waits(Player controller, DelayedObjectOperands operands) => Waits(controller);
+
         protected abstract ValueTask Resolve(About about, ResolutionContext ctx);
 
         internal override DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity)
         {
             var about = operands.About;
-            return new(identity, operands.Source, controller, Waits(controller), about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
+            return new(identity, operands.Source, controller, Waits(controller, operands), about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
             {
                 Program = this,
                 ExpiresAtCleanup = operands.ExpiresAtCleanup,

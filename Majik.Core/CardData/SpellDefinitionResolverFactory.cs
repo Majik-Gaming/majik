@@ -152,7 +152,7 @@ public static class SpellDefinitionResolverFactory
     private static SpellDefinition? FromFace(ICard card, FaceDef face)
     {
         var definition = face.Spell is { } spell ? spell.ToSpellDefinition(card, face.Printed)
-            : EnchantOf(face) is { } enchant ? AuraEnchant.Definition(enchant.Words) : null;
+            : EnchantOf(face) is { } enchant ? EnchantSpell(face, enchant) : null;
         if (CastWayDef.RequiredOf(face) is not { } cast) return definition;
 
         // CR 118.8, 118.9d: all ways of casting this face include its required payments.
@@ -161,6 +161,18 @@ public static class SpellDefinitionResolverFactory
         {
             AdditionalCosts = [.. definition.AdditionalCostsOrEmpty, .. cast.Costs.Select(cost => cost.AsAdditionalCost())],
         };
+    }
+
+    private static SpellDefinition? EnchantSpell(FaceDef face, EnchantCreatureFamily.EnchantCreatureDef enchant)
+    {
+        var spell = AuraEnchant.Definition(enchant.Words);
+        if (spell is null || enchant.Allowed != EnchantCreatureFamily.Host.CreatureCardInAGraveyard) return spell;
+        for (var i = 0; i < face.Abilities.Count; i++)
+        {
+            if (face.Abilities[i] is TriggeredAbilityDef { Effect: EffectDef.ReanimateAndAttach { TargetSlot: null } reanimate })
+                return spell with { TargetRequests = [spell.TargetRequests[0] with { Effect = reanimate }] };
+        }
+        return spell;
     }
 
     // CR 303.4a, 702.5: the defined enchant ability supplies the Aura's casting target.

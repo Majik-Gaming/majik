@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -88,16 +89,33 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         Assert.Contains(Flight, names);
         Assert.Contains(Grasp, names);
         Assert.Contains("Buoyancy", names);
+        Assert.Contains("Pin to the Earth", names);
         Assert.Contains("Frantic Strength", names);
         Assert.Empty(CardPlayability.RefusedIn(names, Repository, seats));
     }
 
     [Theory]
-    [InlineData("Pin to the Earth")]
     [InlineData("Holy Mantle")]
     [InlineData("Luminous Bonds")]
     public void TheOrdinaryAuraGamesDoNotClaimDifferentPrintedShapes(string name) =>
         Assert.False(Selects(Repository.GetByName(name)!));
+
+    [Fact]
+    public async Task PinToTheEarthNeutralizesAThreatInAFourSeatBotGame()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Island"]), carol: new(), dave: new());
+        var bot = game.Alice;
+        var threat = (Creature)game.Place(game.Players[^1], "Colossal Dreadmaw");
+        var aura = (Permanent)game.Place(bot, "Pin to the Earth", ZoneType.Hand);
+        game.Place(bot, "Island");
+        game.Place(bot, "Island");
+        game.SetAgent(bot, BotSeat.Create(bot, "Aura fixture", seed: 62));
+
+        await game.RunTurnAsync(bot);
+
+        Assert.Same(threat, aura.AttachedTo);
+        Assert.Equal(0, threat.Power);
+    }
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

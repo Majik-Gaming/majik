@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   from the printed cost, X = 0). Surfaced as a <see cref="TargetRequest"/>
 ///   in <see cref="BuildSpellDefinition"/>, populated with the legal
 ///   candidates at cast time. Same graveyard-card-as-target shape as
-///   <see cref="AnimateDeadFactory"/>.
+///   the reanimation Aura definition.
 /// - Resolve effect mirrors <see cref="GoryosVengeanceFactory"/>:
 ///   1. Move the chosen creature card from graveyard to caster's
 ///      battlefield via <see cref="Fx.ReturnFromGraveyardToBattlefield"/>
