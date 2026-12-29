@@ -189,10 +189,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + ": Untap target creature.", SimpleInstructionRows.UntapTarget);
         else if (partition == TurnChangeActivationRow.Partition)
         {
-            yield return With(costs + Regex.Replace(effect, @"[+-]\d+(?=/)", "+4"));
+            var power = Regex.Replace(effect, @"[+-]\d+(?=/)", number => $"+{Math.Abs(int.Parse(number.Value)) + 1}");
+            if (power != effect) yield return With(costs + power);
             yield return With(costs + effect.Replace("until end of turn", "until your next turn", StringComparison.OrdinalIgnoreCase));
-            yield return With(costs + effect.Replace("flying", "reach", StringComparison.Ordinal));
+            if (effect.Contains("flying", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("flying", "reach", StringComparison.Ordinal));
         }
+        else if (partition == "restrict-combat")
+            yield return With(costs + effect.Replace("can't be blocked", "can't attack", StringComparison.Ordinal));
         else if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
         {
             var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);

@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// trigger, and the ETB intervening-if drain are layered on here — the JSON
 /// <c>AbilityDefinition</c> schema doesn't yet express Devoid, combat-damage
 /// triggers, or intervening-if ETB drains (same posture as
-/// <see cref="RuinationGuideFactory"/> / <see cref="NettleDroneFactory"/>).
+/// <see cref="RuinationGuideFactory"/> / Nettle Drone).
 ///
 /// ## Implemented (v1)
 /// - <b>Devoid (CR 702.114)</b> — stamped via <see cref="Card.SetDevoid"/> so
@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   object has no color). The "each opponent loses 2 life" body (no targets —
 ///   global, CR 109.5) reads from the optional <c>opponentResolver</c> closure
 ///   (same resolver-injection pattern as
-///   Marauding Blight-Priest / <see cref="NettleDroneFactory"/>
+///   Marauding Blight-Priest / Nettle Drone
 ///   — the Player aggregate exposes no opponents list at v1, so the caller
 ///   threads "each opponent" through). Each opponent loses 2 via
 ///   <see cref="Player.LoseLife"/>.
@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live "each opponent" enumeration without a resolver</b> — same gap as
-///   Marauding Blight-Priest / <see cref="NettleDroneFactory"/>;
+///   Marauding Blight-Priest / Nettle Drone;
 ///   <c>Player</c> doesn't expose an opponent list, so the factory leans on a
 ///   caller-supplied resolver.
 /// - <b>Ingest as a first-class keyword</b> — modelled here as the plain

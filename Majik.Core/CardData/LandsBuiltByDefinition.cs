@@ -66,7 +66,6 @@ public static class LandsBuiltByDefinition
         "Obscura Storefront",
         "Okina, Temple to the Grandfathers",
         "Plaza of Heroes",
-        "Quicksand",
         "Riveteers Overlook",
         "Scavenger Grounds",
         "Scrying Sheets",

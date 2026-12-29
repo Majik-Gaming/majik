@@ -1,6 +1,7 @@
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -9,6 +10,17 @@ public sealed partial class SimpleActivationProofTests
 {
     private const string TurnChange = TurnChangeActivationRow.Partition;
     private const string RestrictCombat = "restrict-combat";
+
+    [Fact, ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    public async Task SharedActivationMutationsFailTheirPrintedGames()
+    {
+        var family = FamilyRegistry.Audited.Single(candidate => candidate.Id == FamilyId);
+        var proof = family.Proof!;
+        var readings = proof.Cases.Where(reading => proof.PartitionOf(reading) is
+            TurnChange or RestrictCombat or UntapSourceRow.Partition).ToArray();
+        Assert.NotEmpty(readings);
+        Assert.Empty(await FamilyAudit.Survivors(family, readings));
+    }
 
     [Trait("ReleaseCohortFiltered", "check")]
     [Theory, InlineData(TurnChange), InlineData(RestrictCombat)]

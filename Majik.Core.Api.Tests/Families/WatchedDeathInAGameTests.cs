@@ -32,7 +32,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     /// <summary>Departure and source-untap games use the frame. A handwritten factory's own trigger needs its own proof.</summary>
     internal static bool PlaysLine(CardEntity card, PrintedLine line) =>
-        (!Departure().IsMatch(line.Text) && !line.RecordText.EndsWith("untap ~.", StringComparison.Ordinal))
+        (!Departure().IsMatch(line.Text) && !(line.Text.Contains("untap ", StringComparison.Ordinal)
+            && SelfReference.Normalise(line.Text, card).EndsWith("untap ~.", StringComparison.Ordinal)))
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         || !EmbeddedCardRepository.HasFactory(card.Name);
 

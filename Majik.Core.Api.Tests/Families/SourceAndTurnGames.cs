@@ -85,6 +85,30 @@ public sealed partial class SourceAndTurnGames
     }
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APhasedOutSourceKeepsItsTapStatus(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var crab = (Permanent)game.Place(game.Alice, "Horseshoe Crab");
+        var incarnation = crab.Ref;
+        crab.Tap();
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "U");
+        var untaps = game.Record<PermanentUntappedEvent>();
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(crab.Abilities.OfType<ActivatedAbility>())));
+
+        await ScenarioKit.Cast(game, game.Alice, "Slip Out the Back", "U", crab);
+        await game.ResolveAsync();
+
+        Assert.True(crab.IsPhasedOut);
+        Assert.Equal(incarnation, crab.Ref);
+        Assert.True(crab.IsTapped);
+        Assert.Empty(untaps);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     [ProvesFamily("line.simple-activation", Scenario.LastKnownInformation, Partition = UntapSourceRow.Partition)]

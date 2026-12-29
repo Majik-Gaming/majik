@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -96,6 +97,8 @@ internal sealed class ActivationTurnChangeBoard
         else if (subject.Contains("attacking", StringComparison.Ordinal) || subject.Contains("block", StringComparison.Ordinal))
         {
             var attackers = Battlefield().Where(p => p.Controller == attacking && p != _source && p.IsEffectivelyCreature())
+                .OrderByDescending(p => (!subject.Contains("token", StringComparison.Ordinal) || p.IsToken)
+                    && (!subject.Contains("with flying", StringComparison.Ordinal) || CombatAbilities.HasFlying(p)))
                 .Take(subject.Contains("attacking alone", StringComparison.Ordinal) ? 1 : 6).ToArray();
             LiveAttack.Declare(attacking, defending, attackers);
             var blockers = Battlefield().Where(p => p.Controller == defending && p != _source && p.IsEffectivelyCreature()).Take(6);

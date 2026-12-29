@@ -772,6 +772,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (missing is "mana" or "sacrifice")
                     foreach (var permanent in table.You.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray())
                         if (permanent != source && permanent != source.AttachedTo) game.Leave(permanent, ZoneType.Exile);
+                // CR 107.4f, 119.4: one life cannot pay for a Phyrexian mana symbol.
+                if (missing == "mana" && ManaPayment.Symbols(printed.Mana).Any(symbol => symbol.EndsWith("/P", StringComparison.Ordinal)))
+                    table.You.LifeTotal = 1;
                 // CR 704.5f: keep a creature whose toughness used the removed resources alive.
                 // The Anthem supplies neither mana, a Forest nor a counter.
                 if (missing is "mana" or "sacrifice" or "counters"
@@ -784,12 +787,15 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                     continue;
 
                 var mana = table.You.ManaPool.Total;
+                var life = table.You.LifeTotal;
                 var battlefield = table.You.Zones.Battlefield.Count;
+                var tapped = source.IsTapped;
                 (await game.ActivateAsync(table.You, ability)).Should().BeFalse($"{line} is short of {missing}");
                 game.Services.Stack.Count.Should().Be(0);
                 table.You.ManaPool.Total.Should().Be(mana);
+                table.You.LifeTotal.Should().Be(life);
                 table.You.Zones.Battlefield.Count.Should().Be(battlefield);
-                source.IsTapped.Should().Be(spent);
+                source.IsTapped.Should().Be(tapped);
             }
         }
     }

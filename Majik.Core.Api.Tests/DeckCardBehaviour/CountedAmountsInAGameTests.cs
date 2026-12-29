@@ -47,6 +47,7 @@ public sealed class CountedAmountsInAGameTests
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)
     {
         ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
+        ["Altar Golem"] = (12, 12),                // all creatures: seven, four and itself
         ["Awakened Amalgam"] = (3, 3),
         ["Captain Pike, Fullness of Time"] = (3, 3),
         ["The Traveler"] = (3, 3),

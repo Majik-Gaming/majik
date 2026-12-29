@@ -4,7 +4,9 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Mana;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
@@ -12,7 +14,7 @@ namespace Majik.Core.Players.Agents;
 /// and untapping to produce the same mana is not itself a payoff.</summary>
 internal static class UntapWorth
 {
-    internal static int For(GameContext game, Permanent source)
+    internal static int For(GameContext game, Permanent source, IReadOnlyList<ICost> costs, Func<Permanent, bool>? givesUp)
     {
         if (!source.IsPresentOnBattlefield || !source.IsTapped || source.Controller != game.Self) return 0;
         foreach (var entry in game.Stack.ObjectsTopFirst)
@@ -20,12 +22,8 @@ internal static class UntapWorth
                     Source: Permanent pending } && pending == source)
                 return 0;
 
-        if (source.Abilities.OfType<ActivatedAbility>().Any(ability =>
-                ability.Definition is ActivatedAbilityDef
-                    { Effect: EffectDef.Draw or EffectDef.DealDamage or EffectDef.CreateCreatureTokens }
-                && ability.Costs.Any(IsTap) && ability.Costs.All(cost => IsTap(cost) || cost.CanPay(game.Self))
-                && ability.CanActivateNow(game) && !ability.IsUsedUpOnTurn(game.TurnNumber)
-                && (!source.HasSummoningSickness || CombatAbilities.HasHaste(source))))
+        if (SummoningSicknessTapGate.CanTapForAbility(source)
+            && source.Abilities.OfType<ActivatedAbility>().Any(ProfitableAfterUntap))
             return 2;
 
         if (!source.IsEffectivelyCreature()) return 0;
@@ -38,6 +36,40 @@ internal static class UntapWorth
             && game.Combat is { BlockersDeclared: false } combat
             && combat.AttackingCreatures().Any(attacker => combat.AttackOf(attacker)?.Target.DefendingPlayer == game.Self.Id
                 && BlockLegality.CanBlockAfterUntap(source, attacker, effects)) ? 1 : 0;
+
+        bool ProfitableAfterUntap(ActivatedAbility ability)
+        {
+            if (ability.Definition is not ActivatedAbilityDef
+                    { Effect: EffectDef.Draw or EffectDef.DealDamage or EffectDef.CreateCreatureTokens } frame
+                || !ability.CanActivateNow(game) || ability.IsUsedUpOnTurn(game.TurnNumber)) return false;
+            var followUp = ability.Costs;
+            if (!followUp.Any(IsTap)) return false;
+            if (frame.Effect is EffectDef.Draw { Count: QuantityDef.Fixed draws }
+                && draws.Value > game.Self.Zones.Library.Count && game.Self.Replacements?.SavesFromEmptyLibrary(game.Self) != true)
+                return false;
+            if (frame.Effect is EffectDef.DealDamage damage
+                && (!TargetedDamageActivationPolicy.WorthActivating(ability, game)
+                    || damage.HasInstructionValue && damage.InstructionValue(game, source, givesUp) <= 0))
+                return false;
+            var spend = ManaSpendContext.ForAbilityCost(source);
+            var total = ManaCost.Zero;
+            foreach (var cost in costs.Concat(followUp).OfType<ManaCostCost>())
+                total = total.Combine(cost.CostFor(game.Self, spend));
+            if (!game.Self.CanPayManaUnderSpendContext(total, spend)) return false;
+
+            var sacrifices = followUp.OfType<ISacrificeChoiceCost>().ToArray();
+            if (!followUp.All(cost => IsTap(cost) || cost is ManaCostCost or ISacrificeChoiceCost || cost.CanPay(game.Self)))
+                return false;
+            if (sacrifices.Length == 0) return true;
+            if (sacrifices is not [var sacrifice] || frame.Effect is not EffectDef.CreateCreatureTokens
+                { Count: QuantityDef.Fixed amount, BodySize: null } token) return false;
+            var payment = SacrificeTradePolicy.LeastValuableFirst(sacrifice.EligiblePermanents(game.Self)
+                    .Where(card => card != source && givesUp?.Invoke(card) != true))
+                .Take(sacrifice.SacrificeCount).ToArray();
+            return payment.Length == sacrifice.SacrificeCount
+                && payment.Sum(SacrificeTradePolicy.CostOfGivingUp)
+                    < (long)amount.Value * (token.Power + token.Toughness + token.Keywords.Count);
+        }
 
         static bool IsTap(ICost cost) => cost is AdditionalCost { CostType: AdditionalCostType.Tap };
     }

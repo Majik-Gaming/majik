@@ -2,6 +2,7 @@ using Majik.Core.Layers;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 
 namespace Majik.Core.Definitions;
@@ -53,6 +54,8 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual bool HasInstructionValue => false;
     internal virtual int? InstructionTargetValue(Game.GameContext game, object candidate) => null;
     internal virtual int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) => 0;
+    internal virtual int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
+        Func<Permanent, bool>? givesUp) => InstructionValue(game, source, givesUp);
 
     /// <summary>The public value of this instruction's nondraw results, measured against one card for
     /// <see cref="Players.Agents.DrawReplacementJudge"/>. Draws are counted separately (CR 121.6).</summary>

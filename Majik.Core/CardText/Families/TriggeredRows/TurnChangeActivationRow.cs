@@ -11,13 +11,13 @@ internal sealed class TurnChangeActivationRow : TurnChangeInstructionRow
 {
     internal const string Partition = "turn-change";
     internal override string Id => Partition;
+    internal override bool HasTriggerRoute => false;
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.ModifyPt), InstructionHost.Activation,
         ["until end of turn, "], "until end of turn", [typeof(EffectDef.GrantKeywords), typeof(EffectDef.Sequence)]);
 
-    internal override bool ReservesLegacyRecords => false;
     protected override bool Holds(TurnChange change) => false;
     internal override bool MatchesExposed(EffectDef effect) => TurnChangeRows.Of(effect)?.Who is Affected.Target
-        or Affected.Each { ManaValue: null, SourceReference: null } or Affected.ThisObject
+        or Affected.Each { ManaValue: null, SourceReference: null } or Affected.ThisObject { PrintedReference: not null }
         or Affected.AttachedHost { Attachment: Attachment.Enchanted, AnyPermanent: false };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>

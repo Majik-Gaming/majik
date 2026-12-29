@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Players.Agents;
@@ -21,9 +22,10 @@ public abstract partial record EffectDef
 
         internal override bool HasInstructionValue => Who is Affected.ThisObject;
 
-        internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
+        internal override int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
+            Func<Permanent, bool>? givesUp) =>
             Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
-                ? UntapWorth.For(game, permanent) : 0;
+                ? UntapWorth.For(game, permanent, activation.Costs, givesUp) : 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Untap({who})" : null;

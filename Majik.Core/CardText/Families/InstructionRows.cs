@@ -15,11 +15,14 @@ internal sealed record InstructionExposure(Type RecordType, InstructionHost Host
     internal IEnumerable<Type> RecordTypes => OtherRecords.IsDefault ? [RecordType] : [RecordType, .. OtherRecords];
 }
 
-/// <summary>The exposed instruction rows of the trigger product, indexed once for text and record lookups.</summary>
+/// <summary>The shared instruction rows, indexed once for text and record lookups.</summary>
 internal static class InstructionRows
 {
+    internal static ImmutableArray<TriggerInstructionRow> All { get; } =
+        TriggeredLinePartition.Discover<TriggerInstructionRow>();
+
     private static readonly ImmutableArray<TriggerInstructionRow> Rows =
-        [.. TriggerProduct.Instructions.Where(row => row.Exposure is not null)];
+        [.. All.Where(row => row.Exposure is not null)];
 
     private static readonly FrozenDictionary<Type, TriggerInstructionRow> Records =
         Rows.SelectMany(row => row.Exposure!.RecordTypes.Select(type => (Type: type, Row: row)))
