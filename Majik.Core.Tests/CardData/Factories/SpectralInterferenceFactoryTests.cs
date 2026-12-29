@@ -60,7 +60,7 @@ public class SpectralInterferenceFactoryTests
     [Fact]
     public void Create_HasInstantShape_Blue_OneU()
     {
-        var card = SpectralInterferenceFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Spectral Interference", _alice);
 
         card.Name.Should().Be("Spectral Interference");
         card.HasType(CardType.Instant).Should().BeTrue();
@@ -72,7 +72,7 @@ public class SpectralInterferenceFactoryTests
     [Fact]
     public void SpellDefinition_DeclaresSingleArtifactOrCreatureTargetRequest()
     {
-        var def = SpectralInterferenceFactory.BuildSpellDefinition(o => o, null);
+        var def = PrintedCounterspell.Of("Spectral Interference");
 
         def.Modes.Should().BeEmpty();
         def.HasVariableX.Should().BeFalse();
@@ -90,7 +90,7 @@ public class SpectralInterferenceFactoryTests
     [Fact]
     public async Task CountersCreatureSpell_WhenControllerCannotPayFour()
     {
-        var card = SpectralInterferenceFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Spectral Interference", _alice);
         card.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(card);
 
@@ -100,7 +100,7 @@ public class SpectralInterferenceFactoryTests
         _stack.Push(bobSpell);
 
         await CastAtAsync(card, bobSpell);
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
 
         bobBear.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob couldn't pay {4} so the creature spell is countered");
@@ -109,7 +109,7 @@ public class SpectralInterferenceFactoryTests
     [Fact]
     public async Task CountersArtifactSpell_WhenControllerCannotPayFour()
     {
-        var card = SpectralInterferenceFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Spectral Interference", _alice);
         card.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(card);
 
@@ -118,7 +118,7 @@ public class SpectralInterferenceFactoryTests
         _stack.Push(bobSpell);
 
         await CastAtAsync(card, bobSpell);
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
 
         bobArtifact.Zone.Should().Be(ZoneType.Graveyard,
             because: "Bob couldn't pay {4} so the artifact spell is countered");
@@ -127,7 +127,7 @@ public class SpectralInterferenceFactoryTests
     [Fact]
     public async Task DoesNotCounter_WhenControllerPaysFour()
     {
-        var card = SpectralInterferenceFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Spectral Interference", _alice);
         card.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(card);
 
@@ -138,7 +138,7 @@ public class SpectralInterferenceFactoryTests
         _stack.Push(bobSpell);
 
         await CastAtAsync(card, bobSpell);
-        _resolver.ResolveTop(_stack);
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
 
         bobBear.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Bob paid {4} so Spectral Interference no-ops (CR 118.4)");
@@ -147,7 +147,7 @@ public class SpectralInterferenceFactoryTests
     [Fact]
     public async Task DoesNotCounter_NonArtifactNonCreatureSpell()
     {
-        var card = SpectralInterferenceFactory.Create(_alice);
+        var card = (Instant)NamedCardFactory.Create("Spectral Interference", _alice);
         card.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(card);
 
@@ -165,16 +165,19 @@ public class SpectralInterferenceFactoryTests
             because: "an instant is not an artifact or creature spell — no-op (CR 608.2b)");
     }
 
+    private GameContext Ctx() =>
+        new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
+
     private async Task CastAtAsync(Instant card, Majik.Core.Spells.Spell target)
     {
         var agent = new ScriptedAgent();
         agent.QueueTargets(new[] { (object)target });
         agent.QueueMana(PaymentAnswer.Proposed);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
+        var ctx = Ctx();
 
         await _flow.CastAsync(
             _alice, card,
-            SpectralInterferenceFactory.BuildSpellDefinition(o => o, _stack),
+            PrintedCounterspell.Of("Spectral Interference"),
             agent, ctx,
             alternativeCost: null);
     }

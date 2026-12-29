@@ -1,0 +1,43 @@
+# Counterspells that let the targeted spell’s controller pay mana to keep it.
+Censor
+Clash of Wills
+Concerted Defense
+Condescend
+Convolute
+Countervailing Winds
+Disrupt
+Force Spike
+Geistlight Snare
+Hindering Touch
+It'll Quench Ya!
+Ixidor's Will
+Lookout's Dispersal
+Mana Leak
+Mana Tithe
+Mindstatic
+Miscast
+No More Lies
+Offering to Asha
+Oppressive Will
+Override
+Overrule
+Quench
+Rakshasa's Disdain
+Reject
+Rethink
+Revolutionary Rebuff
+Rune Snag
+Runeboggle
+Sage's Dousing
+Scatter Ray
+Spectral Denial
+Spectral Interference
+Spell Pierce
+Spell Rupture
+Spell Shrivel
+Spell Snip
+Spell Stutter
+Spell Syphon
+Stymied Hopes
+Syncopate
+Thassa's Rebuff

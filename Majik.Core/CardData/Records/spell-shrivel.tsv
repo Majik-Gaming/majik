@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spell Shrivel	hash	52f1436d22df3595	
+Spell Shrivel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Spell Shrivel	1	family:devoid(devoid)	Devoid
+Spell Shrivel	2	family:spell-instruction(counter;counter target spell unless its controller pays {4}. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard)	Counter target spell unless its controller pays {4}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.

@@ -187,6 +187,16 @@ internal abstract class BoardSpellGame : SpellRowGame
         await Play(row, FaceCast.Front(row), printed, variant, seats, countered, restInPeace);
     }
 
+    /// <summary>CR 702.40a: the copies may take new targets. These games are about the spell's own words, so they keep the
+    /// original's.</summary>
+    private protected static void KeepStormTargets(Majik.Core.Players.Agents.ScriptedAgent script, CardEntity row)
+    {
+        if (!PrintedLines.Of(row).Any(line => StormKeywordProofTests.ReadsStorm(row, line))) return;
+        var otherTargets = script.OtherTargets;
+        script.OtherTargets = request => request.CopyRetarget is not null ? []
+            : otherTargets?.Invoke(request) ?? throw new InvalidOperationException("No target answer was queued.");
+    }
+
     private static async Task Play(CardEntity row, FaceCast face, IReadOnlyList<FoundLine> printed,
         Variant variant, int seats, bool countered, bool restInPeace)
     {
@@ -242,6 +252,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             });
         }
         var board = Together(boards);
+        KeepStormTargets(game.Script(caster), row);
         if (allLines.Any(line => CascadeKeywordProofTests.ReadsCascade(row, line)))
             CascadeKeywordProofTests.DeclineOffers(game.Script(caster));
         var cost = face.Half is not null ? face.ManaCost : row.ManaCost;

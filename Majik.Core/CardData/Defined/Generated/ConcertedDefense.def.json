@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ConcertedDefense", "name": "Concerted Defense",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "CountedMana",
+          "amount": {"$type": "Scaled", "inner": "PartySize", "multiplier": 1},
+          "baseGeneric": 1
+        },
+        "otherwise": {"$type": "CounterSpell", "slot": 0},
+        "who": {"$type": "StackTargetController", "slot": 0},
+        "form": "Unless"
+      },
+      "targets": [{
+        "description": "target noncreature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+          "type": "Creature"
+        }}}
+      }]
+    }
+  }]}
+}

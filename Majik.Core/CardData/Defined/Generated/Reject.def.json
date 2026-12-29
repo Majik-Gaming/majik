@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Reject", "name": "Reject",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{3}"},
+        "otherwise": {"$type": "CounterSpell", "slot": 0, "destination": "Exile"},
+        "who": {"$type": "StackTargetController", "slot": 0},
+        "form": "Unless"
+      },
+      "targets": [{
+        "description": "target creature or planeswalker spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -69,7 +69,7 @@ public static class MysticalDisputeFactory
     /// wired + the target-conditional cost-reduction ability attached. The
     /// resolve-time SpellDefinition (counter-unless-pay-{3}) is built on
     /// demand via <see cref="BuildSpellDefinition"/> — mirrors the shape of
-    /// <see cref="ManaLeakFactory"/> / <see cref="NegateFactory"/>.
+    /// Mana Leak / <see cref="NegateFactory"/>.
     /// </summary>
     public static Instant Create(Player owner)
     {
@@ -120,7 +120,7 @@ public static class MysticalDisputeFactory
 
     /// <summary>
     /// Build the "counter target spell unless its controller pays {N}" (the printed amount)
-    /// SpellDefinition. Mirrors <see cref="ManaLeakFactory.BuildDefinition"/>
+    /// SpellDefinition. Mirrors Mana Leak
     /// with N=3. CR 608.2b — illegal target at resolution is handled by the
     /// pre-resolve target-legality check; this body assumes the resolved
     /// target is still a live <see cref="ISpell"/>.

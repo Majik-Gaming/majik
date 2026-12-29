@@ -21,6 +21,11 @@ public abstract partial record CostDef : IDefinitionData
     /// amount is bound to the payer when the ability resolves.</summary>
     internal virtual (bool Supported, ManaCost? Mana) ResolutionPrice() => default;
 
+    internal virtual string? ResolutionManaWords(int targetSlot) => null;
+
+    internal virtual ManaCost? ForecastResolutionMana(Players.Player caster, Cards.ICard casting, Spells.ISpell target, int? announcedX) =>
+        ResolutionPrice().Mana;
+
     /// <summary>The additional cost a cast pays for this part of a printed price (CR 118.8, 601.2h).</summary>
     internal virtual IAdditionalCost AsAdditionalCost() =>
         throw new NotSupportedException($"{GetType().Name} is no part of a supported cast cost (CR 118.8).");

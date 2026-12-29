@@ -21,7 +21,7 @@ public abstract partial record EffectDef
     /// gives its offer here and its value in <see cref="PaymentOfferPolicy"/>. <see cref="MayPay"/> stays as it is.</summary>
     internal interface IUnpaidArm
     {
-        PaymentOffer OfferToAvoid(Player payer, ManaCost mana, IReadOnlyList<ICost>? other, EffectContext context);
+        PaymentOffer? OfferToAvoid(Player payer, ManaCost mana, IReadOnlyList<ICost>? other, EffectContext context);
     }
 
     /// <summary>A price offered during resolution, with the continuation selected by its receipt (CR 118.12,
@@ -71,19 +71,21 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Who is null && Otherwise is null
             ? Then!.Links : (Who?.Links ?? []).Concat(Then?.Links ?? []).Concat(Otherwise?.Links ?? []);
 
-        internal override BotIntent Intent => Then?.Intent ?? BotIntent.None;
+        internal override BotIntent Intent => Then?.Intent ?? (Otherwise is CounterSpell ? BotIntent.Counter : BotIntent.None);
 
         internal override string? SelfWords => Then?.SelfWords ?? Otherwise?.SelfWords;
 
         internal override bool ReadsAnnouncedX =>
-            (!ChoosesX && Then?.ReadsAnnouncedX == true) || Otherwise?.ReadsAnnouncedX == true;
+            Price is CostDef.CountedMana { Amount.NeedsCastValues: true }
+            || (!ChoosesX && Then?.ReadsAnnouncedX == true) || Otherwise?.ReadsAnnouncedX == true;
 
         internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true || Otherwise?.ReadsCastSpellPower == true;
 
         internal override bool CopiesTriggeringCast => Then?.CopiesTriggeringCast == true || Otherwise?.CopiesTriggeringCast == true;
 
         internal override TriggerOffer EventAmountNeeds => (Then?.EventAmountNeeds ?? TriggerOffer.None)
-            | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None);
+            | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None)
+            | ((Price as CostDef.CountedMana)?.Amount.EventAmountOffer ?? TriggerOffer.None);
 
         internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true || Otherwise?.ContainsModalChoice == true;
 
@@ -113,7 +115,9 @@ public abstract partial record EffectDef
 
         private string? Write(DefinitionSourceWriter writer, string? then, string? otherwise)
         {
-            if (ActivationCostSource.Write(Price, writer.CardName, writer.Namespaces) is not { } price
+            var price = Price is CostDef.CountedMana counted ? counted.SourceIn(writer)
+                : ActivationCostSource.Write(Price, writer.CardName, writer.Namespaces);
+            if (price is null
                 || Then is not null && then is null || Otherwise is not null && otherwise is null) return null;
             if (Form == PaymentForm.IfPaid && Otherwise is null && Who is null)
                 return $"new EffectDef.MayPay({price}, {then})";
@@ -140,8 +144,9 @@ public abstract partial record EffectDef
             }
             if (payer.HasLost) return;
             var source = context.SourceCard;
+            var mana = _mana ?? (Price as CostDef.CountedMana)?.AtResolution(context);
             IReadOnlyList<ICost>? other = null;
-            if (_mana is null)
+            if (mana is null)
             {
                 if (source is null) return;
                 var cost = new CostContext(source, payer)
@@ -161,16 +166,17 @@ public abstract partial record EffectDef
                 TriggeringCastManaSpent = context.Resolution.TriggeringCastManaSpent,
                 TriggeringPlayer = context.Resolution.TriggeringPlayer,
             };
-            var mana = _mana ?? ManaCost.Zero;
             var offer = Otherwise is IUnpaidArm consequence
-                ? consequence.OfferToAvoid(payer, mana, other, context)
-                : PaymentOffer.MayPay(payer, mana, source, Then!.OptionalQuestion([]), IntentNow(context, payer, probe), other)
+                ? consequence.OfferToAvoid(payer, mana ?? ManaCost.Zero, other, context)
+                : PaymentOffer.MayPay(payer, mana ?? ManaCost.Zero, source, Then!.OptionalQuestion([]), IntentNow(context, payer, probe), other)
                 with
                 {
                     ConditionalEffect = probe is null ? null : (this, probe),
                     SacrificeBenefit = ResolutionCostWords.IsSacrifice(Price) ? context : null,
                 };
             // CR 118.12: the receipt records whether the player paid, whatever the resulting events did.
+            // CR 118.5: even a price that evaluates to {0} must be acknowledged.
+            if (offer is null) return;
             if (await ResolutionPayment.PayWithReceiptAsync(offer, context.Resolution).ConfigureAwait(false) is not { Paid: true } paid)
             {
                 await Unpaid(context).ConfigureAwait(false);

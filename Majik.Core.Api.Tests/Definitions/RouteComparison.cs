@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Majik.Bot;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.Game.Offering;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -83,11 +84,14 @@ internal static partial class RouteComparison
     {
         var prepareCopyTarget = after.Faces.Any(face =>
             face.Spell?.Effect is EffectDef.CopySpell { Subject: SpellCopySubject.Target });
+        var prepareCounterTarget = after.Faces.Any(face => CounterSpellGame.OffersCounterPayment(face.Spell?.Effect));
         var aimAtSource = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
             .Any(ability => ability.When is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.Matching { Source: not null } });
-        var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource);
-        var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource);
+        var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
+            prepareCounterTarget: prepareCounterTarget);
+        var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
+            prepareCounterTarget: prepareCounterTarget);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -109,7 +113,8 @@ internal static partial class RouteComparison
     }
 
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
-        Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false)
+        Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
+        bool prepareCounterTarget = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -240,6 +245,8 @@ internal static partial class RouteComparison
                         await Casts(table.Game, table.Game.Bob, "Lightning Bolt", table.Game.Alice);
                         await Casts(table.Game, table.Game.Bob, "Opt");
                     }
+                    if (prepareCounterTarget && zone == ZoneType.Hand && name != "a bot's turn")
+                        Families.CounterSpellGame.Offer(table.Game, table.Game.Alice, table.Game.Bob, row.OracleText);
                     var done = await act(table, table.Subject);
                     await table.Game.ResolveAsync();
                     outcome = done ? "done" : "refused";

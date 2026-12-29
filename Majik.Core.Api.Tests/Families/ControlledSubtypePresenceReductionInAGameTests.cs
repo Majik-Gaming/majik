@@ -33,9 +33,13 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
     private const string Lightning = "Wizard's Lightning";
     private const string Toss = "Truck Toss";
     private const string Vehicle = "Smuggler's Copter";
+    private const string Dispersal = "Lookout's Dispersal";
+    private const string Pirate = "Goblin Trailblazer";
+    private const string Snare = "Geistlight Snare";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
-    public static bool Plays(CardEntity card, PrintedLine line) => line.Number == 1 && card.Name is Lore or Epiphany or Lightning or Toss;
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        line.Number == 1 && card.Name is Lore or Epiphany or Lightning or Toss or Dispersal or Snare;
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {
@@ -47,9 +51,74 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
             Lore => games.ASpellCostsItsFullPriceWithoutItsOwnSubtypeAndGetsTheFixedDiscountOnce(name, Dragon, "{5}{U}", "{3}{U}", "2"),
             Epiphany => games.ASpellCostsItsFullPriceWithoutItsOwnSubtypeAndGetsTheFixedDiscountOnce(
                 name, Wizard, "{3}{U}{U}", "{2}{U}{U}", "1"),
+            Dispersal => games.ACounterCostsOneLessOnlyWithItsCastersPirate(),
+            Snare => games.TheSnareDiscountCountsTheTwoConditionsIndependently(),
             _ => throw new InvalidOperationException($"No game gives {name} its subtype."),
         };
     });
+
+    [Fact]
+    public async Task ACounterCostsOneLessOnlyWithItsCastersPirate()
+    {
+        foreach (var (own, opposing) in new[] { (0, 0), (0, 1), (1, 0), (2, 1) })
+        {
+            using var game = new TestGame();
+            for (var i = 0; i < own; i++) game.Place(game.Alice, Pirate);
+            for (var i = 0; i < opposing; i++) game.Place(game.Bob, Pirate);
+            var target = CounterSpellGame.Offer(game, game.Alice, game.Bob, "Counter target spell.")!;
+            var spell = game.Place(game.Alice, Dispersal, ZoneType.Hand);
+            var offer = Assert.Single(CastOptions.Candidates(game.Alice, game.Context(game.Alice)),
+                option => ReferenceEquals(option.Card, spell) && option.Kind == CastOptions.NormalKind);
+
+            Assert.Equal(own == 0 ? "{2}{U}" : "{1}{U}", offer.ManaCost.ToBraceString());
+            game.AddMana(game.Alice, "1U");
+            if (own == 0)
+            {
+                Assert.False(await game.CastAsync(game.Alice, spell, target));
+                game.AddMana(game.Alice, "C");
+            }
+
+            Assert.True(await game.CastAsync(game.Alice, spell, target));
+            Assert.True(game.Alice.ManaPool.IsEmpty);
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Graveyard, target.Card.Zone);
+            Assert.Equal(20, game.Alice.LifeTotal);
+        }
+    }
+
+    [Fact]
+    public async Task TheSnareDiscountCountsTheTwoConditionsIndependently()
+    {
+        foreach (var (spirit, enchantment) in new[] { (false, false), (true, false), (false, true), (true, true) })
+        {
+            using var game = new TestGame();
+            game.Place(game.Bob, "Mausoleum Wanderer");
+            game.Place(game.Bob, "Glorious Anthem");
+            if (spirit)
+            {
+                game.Place(game.Alice, "Mausoleum Wanderer");
+                game.Place(game.Alice, "Mausoleum Wanderer");
+            }
+            if (enchantment) game.Place(game.Alice, "Glorious Anthem");
+            var target = CounterSpellGame.Offer(game, game.Alice, game.Bob, "Counter target spell.")!;
+            var spell = game.Place(game.Alice, Snare, ZoneType.Hand);
+            var offer = Assert.Single(CastOptions.Candidates(game.Alice, game.Context(game.Alice)),
+                option => ReferenceEquals(option.Card, spell) && option.Kind == CastOptions.NormalKind);
+            var price = (spirit, enchantment) switch
+            {
+                (true, true) => "{U}",
+                (false, false) => "{2}{U}",
+                _ => "{1}{U}",
+            };
+
+            Assert.Equal(price, offer.ManaCost.ToBraceString());
+            game.AddMana(game.Alice, SpellLines.Mana(price));
+            Assert.True(await game.CastAsync(game.Alice, spell, target));
+            Assert.True(game.Alice.ManaPool.IsEmpty);
+            await game.ResolveAsync();
+            Assert.Equal(20, game.Alice.LifeTotal);
+        }
+    }
 
     // The same reduction on a damage spell: only its controller's permanent counts, once, and the spell then deals its damage.
     [Theory]

@@ -155,7 +155,7 @@ public sealed class ResolutionPaymentRoutingGuardTests
     }
 
     [Theory]
-    [InlineData("Mana Leak")]
+    [InlineData("Daze")]
     [InlineData("Reality Smasher")]
     [InlineData("Sedgemoor Witch")]
     [InlineData("Amalia Benavides Aguirre")]

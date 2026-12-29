@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// The minted token is a 1/1 blue Wizard carrying a Spellstutter-style
 /// activated ability — the counter-unless-pay half mirrors
 /// <see cref="MausoleumWandererFactory"/>'s sac/counter activation and
-/// <see cref="SpellPierceFactory"/>'s "noncreature spell unless pay {N}"
+/// Spell Pierce's "noncreature spell unless pay {N}"
 /// resolution.
 ///
 /// ## Implemented (v1)

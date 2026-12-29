@@ -145,11 +145,13 @@ public sealed class StormKeywordProofTests
         Assert.Equal(ZoneType.Graveyard, bauble.Zone);
 
         var card = game.Place(alice, name, ZoneType.Hand);
+        var text = EmbeddedCardRepository.Shared.GetByName(name)!.OracleText;
+        var target = CounterSpellGame.Offer(game, alice, bob, text);
         var copies = game.Record<SpellCopiedEvent>();
         var casts = game.Record<SpellCastEvent>();
         game.AddMana(alice, SpellLines.Mana(card.ManaCost));
         Assert.True(await game.CastAsync(alice, card));
-        var original = Assert.Single(game.Services.Stack.GetAll().OfType<Spell>());
+        var original = Assert.Single(game.Services.Stack.GetAll().OfType<Spell>(), spell => spell.Card == card);
         PutTriggersOnStack(game);
         var storm = Assert.Single(game.Services.Stack.GetAll().OfType<TriggeredAbility>());
         Assert.Equal("Storm", storm.KeywordName);
@@ -157,7 +159,7 @@ public sealed class StormKeywordProofTests
         await game.ResolveAsync();
 
         Assert.Equal(ZoneType.Graveyard, card.Zone);
-        Assert.Equal(2, copies.Count);
+        Assert.Equal(target is null ? 2 : 3, copies.Count);
         Assert.All(copies, copy =>
         {
             Assert.Equal(name, copy.Spell.Card.Name);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Miscast	hash	dce8eb801daf5291	
+Miscast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Miscast	1	family:spell-instruction(counter;counter target instant or sorcery spell unless its controller pays {3})	Counter target instant or sorcery spell unless its controller pays {3}.

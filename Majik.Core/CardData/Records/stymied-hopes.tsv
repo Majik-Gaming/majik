@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stymied Hopes	hash	adeb81bcf9d4dbde	
+Stymied Hopes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Stymied Hopes	1	family:ordered-steps-spell(counter target spell unless its controller pays {1}. Scry 1)	Counter target spell unless its controller pays {1}. Scry 1.

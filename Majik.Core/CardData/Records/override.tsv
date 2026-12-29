@@ -1,0 +1,4 @@
+card	line	proved by	text
+Override	hash	7f488fcf2cb3f007	
+Override	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Override	1	family:spell-instruction(counter;counter target spell unless its controller pays {1} for each artifact you control)	Counter target spell unless its controller pays {1} for each artifact you control.
