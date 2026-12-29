@@ -86,7 +86,6 @@ internal sealed class EarlierDepartures : DepartureCase.Named
         new("Pashalik Mons", DepartureFirings.Dies),
         new("Putrid Goblin", DepartureFirings.Dies),
         new("Quirion Beastcaller", DepartureFirings.Dies),
-        new("Rancor", DepartureFirings.Dies),
         new("Restless Apparition", DepartureFirings.Dies),
         new("Safehold Elite", DepartureFirings.Dies),
         new("Sanguine Evangelist", DepartureFirings.Dies),

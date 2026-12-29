@@ -1,0 +1,6 @@
+card	line	proved by	text
+Failed Conversion	hash	c8fa0f0adc204e70	
+Failed Conversion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Enchantment — Aura
+Failed Conversion	1	family:enchant-creature(creature)	Enchant creature
+Failed Conversion	2	family:static-bonus(enchanted -4/-4)	Enchanted creature gets -4/-4.
+Failed Conversion	3	family:triggered(watched-event;When enchanted creature dies^ surveil 2.)	When enchanted creature dies, surveil 2.

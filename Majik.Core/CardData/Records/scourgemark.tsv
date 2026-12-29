@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scourgemark	hash	34ca0faa28433c06	
+Scourgemark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Scourgemark	1	family:enchant-creature(creature)	Enchant creature
+Scourgemark	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Scourgemark	3	family:static-bonus(enchanted +1/+0)	Enchanted creature gets +1/+0.

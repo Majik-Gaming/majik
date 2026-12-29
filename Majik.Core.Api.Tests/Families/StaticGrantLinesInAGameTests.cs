@@ -175,6 +175,9 @@ public sealed class StaticGrantLinesInAGameTests
             }
             else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
             card = aura;
+            // An Aura can trigger on entry and grant a trigger at the same time (CR 603.6a, 611.3b).
+            await game.ResolveAsync();
+            game.Services.Effects.ExpireEndOfTurn();
         }
         game.CheckStateBasedActions();
         card.Controller.Should().BeSameAs(table.You);
@@ -201,6 +204,8 @@ public sealed class StaticGrantLinesInAGameTests
         if (host.Zone == ZoneType.Battlefield)
         {
             ScenarioKit.Leave(game, card);
+            // Effects from an already resolved trigger last through their own duration (CR 611.2a, 514.2).
+            game.Services.Effects.ExpireEndOfTurn();
             game.CheckStateBasedActions();
             Expect(host, parts, false, $"{name}: the grant ends with its source (CR 611.3a)");
         }

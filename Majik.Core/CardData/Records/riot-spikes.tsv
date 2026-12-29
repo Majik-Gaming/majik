@@ -1,0 +1,5 @@
+card	line	proved by	text
+Riot Spikes	hash	6c0378f10706d31c	
+Riot Spikes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R} Enchantment — Aura
+Riot Spikes	1	family:enchant-creature(creature)	Enchant creature
+Riot Spikes	2	family:static-bonus(enchanted +2/-1)	Enchanted creature gets +2/-1.

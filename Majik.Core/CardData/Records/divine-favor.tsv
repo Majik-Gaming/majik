@@ -1,0 +1,6 @@
+card	line	proved by	text
+Divine Favor	hash	09458b158449481b	
+Divine Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Divine Favor	1	family:enchant-creature(creature)	Enchant creature
+Divine Favor	2	family:enters-gain-life(3)	When this Aura enters, you gain 3 life.
+Divine Favor	3	family:static-bonus(enchanted +1/+3)	Enchanted creature gets +1/+3.

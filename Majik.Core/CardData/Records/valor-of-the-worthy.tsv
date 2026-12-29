@@ -1,0 +1,6 @@
+card	line	proved by	text
+Valor of the Worthy	hash	f801dbf013648c37	
+Valor of the Worthy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Valor of the Worthy	1	family:enchant-creature(creature)	Enchant creature
+Valor of the Worthy	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Valor of the Worthy	3	family:triggered(watched-event;When enchanted creature leaves the battlefield^ create a 1/1 white Spirit creature token with flying.)	When enchanted creature leaves the battlefield, create a 1/1 white Spirit creature token with flying.

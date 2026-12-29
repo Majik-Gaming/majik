@@ -153,7 +153,7 @@ public sealed class StaticBonusLinesInAGameTests
     private static async Task PlayLine(string name, Variant variant, StaticBonusFamily.Parts parts)
     {
 
-        using var game = Table.New(variant);
+        using var game = Table.New(variant, deck: parts.IsGroup || parts.Equipment ? null : ScenarioKit.Library);
         var table = Table.Of(game);
         var bystanders = parts.GroupSubtype is null && parts is not { IsGroup: true, Change: not null } ? []
             : table.Bystanders.Select(seat => (Permanent)game.Place(seat, Host)).ToArray();
@@ -188,7 +188,10 @@ public sealed class StaticBonusLinesInAGameTests
         })]);
         world.Expect(false, "the source has yet to enter");
 
-        var source = table.Arrive(name);
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var source = CreatureAuraEnchantGame.HasOrdinaryDefinition(card)
+            ? CreatureAuraEnchantGame.PlaceSource(game, table, name)
+            : table.Arrive(name);
         source.Controller.Should().BeSameAs(table.You);
         world.Expect(true, $"{name} gives each group exactly what its lines say");
         world.Later("a permanent that comes later has it too");
@@ -308,8 +311,8 @@ public sealed class StaticBonusLinesInAGameTests
     {
         var aura = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
         Expect(first, parts, false, "nothing is enchanted yet (CR 303.4)");
-        var triggers = game.Services.Triggers;
-        var mark = triggers.PendingCount;
+        foreach (var seat in game.Players)
+            game.Script(seat).OtherTargets = request => [.. request.LegalCandidates.Take(request.MinTargets)];
         game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner, auraEntry: AuraEntry.AttachedTo(first));
         if (table.Variant == Variant.Copy)
         {
@@ -319,19 +322,33 @@ public sealed class StaticBonusLinesInAGameTests
             aura = token;
         }
         else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
-        // What the Aura's entry triggered (a first strike until end of turn, a card drawn) is its other lines' proof.
-        triggers.Withdraw(triggers.QueuedSince(mark));
         await game.ResolveAsync();
+        game.Services.Effects.ExpireEndOfTurn();
         game.CheckStateBasedActions();
 
         aura.Controller.Should().Be(table.You);
         aura.AttachedTo.Should().BeSameAs(first, $"{name} entered attached to the creature (CR 303.4f)");
-        Expect(first, parts, true, $"{name} gives the creature it enchants {Printed(parts)} (CR 613.1f, 613.4c)");
-        Expect(second, parts, false, "only the enchanted creature (CR 303.4)");
-        Expect(theirs, parts, false, "only the enchanted creature");
+        var wearers = new[] { first, second, theirs };
+        var enchanted = wearers.Select(creature => (Stats: StaticBonusProof.Stats(creature),
+            Skills: StaticBonusProof.Keywords(creature).ToArray())).ToArray();
+        StaticBonusProof.ExpectProtection(first, parts, true, "the Aura protects its host");
 
+        // CR 611.3b, 613.4c, 514.2: compare the same creatures after the temporary effects have expired.
+        // A counter placed by an entry trigger is still present on both sides of the comparison.
         ScenarioKit.Leave(game, aura);
-        Expect(first, parts, false, "the static ability ends with the Aura (CR 611.3b)");
+        var (power, toughness) = parts.Change ?? (0, 0);
+        for (var index = 0; index < wearers.Length; index++)
+        {
+            var wearer = wearers[index];
+            var (withPower, withToughness) = enchanted[index].Stats;
+            var (withoutPower, withoutToughness) = StaticBonusProof.Stats(wearer);
+            (withPower - withoutPower, withToughness - withoutToughness).Should()
+                .Be(index == 0 ? (power, toughness) : (0, 0), "only the current host receives the static bonus");
+            enchanted[index].Skills.Except(StaticBonusProof.Keywords(wearer)).Should()
+                .Equal(index == 0 ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [],
+                    "only the current host receives the static keywords");
+            StaticBonusProof.ExpectProtection(wearer, parts, false, "the static protection ends with the Aura");
+        }
     }
 
     /// <summary>The creature has exactly the printed change and keywords, or none of them.</summary>

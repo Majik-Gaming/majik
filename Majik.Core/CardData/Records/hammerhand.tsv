@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hammerhand	hash	7e1ebc42ff7c3066	
+Hammerhand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Hammerhand	1	family:enchant-creature(creature)	Enchant creature
+Hammerhand	2	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this Aura enters, target creature can't block this turn.
+Hammerhand	3	family:static-bonus(enchanted +1/+1 haste)	Enchanted creature gets +1/+1 and has haste.

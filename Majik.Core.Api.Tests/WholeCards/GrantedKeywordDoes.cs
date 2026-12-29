@@ -36,9 +36,12 @@ internal static class GrantedKeywordDoes
                 .Define(new LineReading(StaticBonusLinesInAGameTests.Family.Name, line.Parameters))!.Value.Single();
             return new StaticBonusGroupWorld.Line((ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords);
         })]);
-        table.Arrive(card);
         var holder = world.Holder(keyword);
         holder.Should().NotBeNull($"{card} gives {keyword} to some permanent");
+        var row = EmbeddedCardRepository.Shared.GetByName(card)!;
+        if (CreatureAuraEnchantGame.HasOrdinaryDefinition(row))
+            AttachedCombatRestrictionInAGameTests.PlaceAura(game, table, card, holder!, textRoute: false);
+        else table.Arrive(card);
         holder!.ClearSummoningSickness();
         await Does(game, holder, keyword, card, world.ReadsEntryHistory);
     }

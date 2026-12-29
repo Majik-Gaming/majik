@@ -1,0 +1,7 @@
+card	line	proved by	text
+Fae Flight	hash	85454069a2748c3e	
+Fae Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Fae Flight	1	family:flash(this)	Flash
+Fae Flight	2	family:enchant-creature(creature)	Enchant creature
+Fae Flight	3	family:triggered(enters;When ~ enters^ enchanted creature gains hexproof until end of turn.)	When this Aura enters, enchanted creature gains hexproof until end of turn.
+Fae Flight	4	family:static-bonus(enchanted +1/+0 flying)	Enchanted creature gets +1/+0 and has flying.
