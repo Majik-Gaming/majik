@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "RaffWeatherlightStalwart", "name": "Raff, Weatherlight Stalwart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Type", "value": "Instant"},
+            "right": {"$type": "Type", "value": "Sorcery"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "TapPermanents", "noun": "creatures", "count": 2},
+          "then": {"$type": "Draw", "count": 1}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}{W}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Vigilance"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

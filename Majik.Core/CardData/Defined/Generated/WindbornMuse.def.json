@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WindbornMuse", "name": "Windborn Muse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "AttackTaxDef", "attackers": null, "planeswalkers": false, "generic": 2}
+    ]
+  }]}
+}

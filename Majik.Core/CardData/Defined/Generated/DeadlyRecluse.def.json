@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DeadlyRecluse", "name": "Deadly Recluse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}, {"$type": "Keyword", "name": "Deathtouch"}]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ScorchingMissile", "name": "Scorching Missile",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{9}{R}"}]}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

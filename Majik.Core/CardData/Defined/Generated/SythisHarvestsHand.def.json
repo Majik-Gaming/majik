@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SythisHarvestsHand", "name": "Sythis, Harvest's Hand",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Nymph"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Enchantment"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainLife", "amount": 1}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

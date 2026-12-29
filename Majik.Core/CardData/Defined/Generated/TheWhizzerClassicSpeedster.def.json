@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TheWhizzerClassicSpeedster", "name": "The Whizzer, Classic Speedster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}, {"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

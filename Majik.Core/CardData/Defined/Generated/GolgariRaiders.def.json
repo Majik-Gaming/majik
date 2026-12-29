@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GolgariRaiders", "name": "Golgari Raiders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          }}},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

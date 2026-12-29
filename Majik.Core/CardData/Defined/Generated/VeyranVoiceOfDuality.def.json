@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "VeyranVoiceOfDuality", "name": "Veyran, Voice of Duality",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Efreet", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": false
+        }},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "Veyran"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Magecraft"
+      },
+      {"$type": "RuleEffects.TriggerCountFrame", "cause": "InstantOrSorceryCastOrCopy", "change": "AddOne"}
+    ]
+  }]}
+}

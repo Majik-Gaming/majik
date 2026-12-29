@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ShadowInTheWarp", "name": "Shadow in the Warp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "filter": {"$type": "Type", "value": "Creature"},
+        "amount": {"$type": "SpellsCast", "history": "Creature", "exactly": 0}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": 1, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+          "printedSource": "this enchantment"
+        }
+      }
+    ]
+  }]}
+}

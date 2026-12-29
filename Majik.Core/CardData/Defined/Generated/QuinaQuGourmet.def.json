@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "QuinaQuGourmet", "name": "Quina, Qu Gourmet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Qu"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TokenCreationReplacementDef", "wording": "UnderYourControl",
+        "extra": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Frog"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Frog"},
+            "count": 1, "noun": "a Frog"
+          }
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Quina"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

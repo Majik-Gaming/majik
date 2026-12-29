@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HeatRay", "name": "Heat Ray",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

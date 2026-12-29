@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WindSpirit", "name": "Wind Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Elemental", "Spirit"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

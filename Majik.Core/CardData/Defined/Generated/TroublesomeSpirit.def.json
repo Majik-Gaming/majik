@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "TroublesomeSpirit", "name": "Troublesome Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]
+        }}}}
+      }
+    ]
+  }]}
+}

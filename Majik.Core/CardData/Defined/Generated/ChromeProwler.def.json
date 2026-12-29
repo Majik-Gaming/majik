@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ChromeProwler", "name": "Chrome Prowler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Cat"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

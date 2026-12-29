@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RamsesOverdark", "name": "Ramses Overdark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Assassin"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target enchanted creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Aura"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

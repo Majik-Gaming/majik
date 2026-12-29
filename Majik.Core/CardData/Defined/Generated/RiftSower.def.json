@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RiftSower", "name": "Rift Sower",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "SuspendDef", "timeCounters": 2, "mana": "{G}"}
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BreathWeapon", "name": "Breath Weapon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Dragon"}}
+        ]}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

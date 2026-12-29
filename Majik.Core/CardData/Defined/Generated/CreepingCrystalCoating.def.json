@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CreepingCrystalCoating", "name": "Creeping Crystal Coating",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 0, "toughness": 3}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+            "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

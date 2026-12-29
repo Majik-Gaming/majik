@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ElvishHandservant", "name": "Elvish Handservant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Subtype", "value": "Giant"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "optional": true
+    }]
+  }]}
+}

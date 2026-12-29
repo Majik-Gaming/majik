@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "DaringMechanic", "name": "Daring Mechanic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target Mount or Vehicle",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Mount"},
+          {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+        ]}}
+      }]
+    }]
+  }]}
+}

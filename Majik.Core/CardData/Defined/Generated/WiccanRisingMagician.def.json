@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "WiccanRisingMagician", "name": "Wiccan, Rising Magician",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Mutant", "Warlock", "Hero"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+        },
+        "targets": [{
+          "description": "another target nonland, nontoken permanent",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            {"$type": "Not", "a": "IsAToken"},
+            "AnyObject"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

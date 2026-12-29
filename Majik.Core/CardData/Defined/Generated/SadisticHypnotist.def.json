@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SadisticHypnotist", "name": "Sadistic Hypnotist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Minion"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }],
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

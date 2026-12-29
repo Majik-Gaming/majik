@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ItThatHeraldsTheEnd", "name": "It That Heralds the End",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{C}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Color", "value": "Colorless"},
+        "minimumManaValue": 7
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "White"},
+            {"$type": "HasColor", "color": "Blue"},
+            {"$type": "HasColor", "color": "Black"},
+            {"$type": "HasColor", "color": "Red"},
+            {"$type": "HasColor", "color": "Green"}
+          ]}},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

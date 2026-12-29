@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DukharaPeafowl", "name": "Dukhara Peafowl",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Bird"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

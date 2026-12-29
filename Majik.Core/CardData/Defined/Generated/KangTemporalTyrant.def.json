@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "KangTemporalTyrant", "name": "Kang, Temporal Tyrant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Villain"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Kang"},
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "ThisObject", "printedReference": "he"}
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

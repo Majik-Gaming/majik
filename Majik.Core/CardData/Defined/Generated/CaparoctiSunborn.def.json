@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CaparoctiSunborn", "name": "Caparocti Sunborn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "Caparocti Sunborn"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "TapPermanents", "noun": "artifacts and/or creatures", "count": 2},
+        "then": {"$type": "Discover", "amount": 3}
+      }
+    }]
+  }]}
+}

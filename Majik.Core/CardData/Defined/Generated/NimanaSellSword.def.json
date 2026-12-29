@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "NimanaSellSword", "name": "Nimana Sell-Sword",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Ally"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Ally"},
+        "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "optional": true
+    }]
+  }]}
+}

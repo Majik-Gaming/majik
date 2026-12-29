@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ChangelingWayfinder", "name": "Changeling Wayfinder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Changeling"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "IntoYourHand"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

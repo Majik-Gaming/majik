@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "HighspireBellRinger", "name": "Highspire Bell-Ringer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Djinn", "Monk"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "SpellsCast", "history": "Any", "exactly": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "HauntedCloak", "name": "Haunted Cloak",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+          {"$type": "Keyword", "name": "Vigilance"},
+          {"$type": "Keyword", "name": "Trample"},
+          {"$type": "Keyword", "name": "Haste"}
+        ]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

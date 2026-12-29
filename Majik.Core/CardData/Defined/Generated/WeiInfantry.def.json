@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WeiInfantry", "name": "Wei Infantry",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 1
+  }}]}
+}

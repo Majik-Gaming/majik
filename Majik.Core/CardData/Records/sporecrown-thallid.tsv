@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sporecrown Thallid	hash	348a399112472342	
+Sporecrown Thallid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Fungus 2/2
+Sporecrown Thallid	1	family:static-bonus(group-clause Each other creature you control that's a Fungus or Saproling gets +1/+1.)	Each other creature you control that's a Fungus or Saproling gets +1/+1.

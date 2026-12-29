@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "RubblebeltRioters", "name": "Rubblebelt Rioters",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

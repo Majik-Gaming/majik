@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "OperationsOfficer", "name": "Operations Officer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Officer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

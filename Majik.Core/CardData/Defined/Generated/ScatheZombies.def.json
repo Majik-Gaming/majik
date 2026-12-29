@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ScatheZombies", "name": "Scathe Zombies",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2
+  }}]}
+}

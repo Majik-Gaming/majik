@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "UnholyHeat", "name": "Unholy Heat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "InsteadIf",
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        },
+        "usually": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+        "instead": {"$type": "DealDamage", "amount": 6, "recipient": {"$type": "Target", "slot": 0}}
+      },
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

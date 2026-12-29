@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BurningSunsFury", "name": "Burning Sun's Fury",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

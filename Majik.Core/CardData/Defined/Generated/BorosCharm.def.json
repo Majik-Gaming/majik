@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "BorosCharm", "name": "Boros Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Boros Charm deals 4 damage to target player or planeswalker.",
+          "targets": [{"description": "target player or planeswalker"}],
+          "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Permanents you control gain indestructible until end of turn.", "targets": [],
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": ["AnyObject", "ControlledByYou"]
+            }}},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Target creature gains double strike until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "GrantKeywords",
+            "who": {"$type": "Target", "slot": 0},
+            "keywords": [{"name": "Double strike"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

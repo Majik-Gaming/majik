@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SkeletalKathari", "name": "Skeletal Kathari",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Bird", "Skeleton"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

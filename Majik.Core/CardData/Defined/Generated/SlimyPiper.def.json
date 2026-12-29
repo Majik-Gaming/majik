@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "SlimyPiper", "name": "Slimy Piper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Fungus", "Bard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "InsteadIf",
+        "if": {"$type": "YouControlAtLeast", "count": 4,
+          "filter": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "usually": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "instead": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "keywords": [{"name": "Indestructible"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    }]
+  }]}
+}

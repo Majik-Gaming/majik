@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "MarshmistTitan", "name": "Marshmist Titan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "quantity": {"$type": "DevotionCount", "color": "Black"}
+    }]
+  }]}
+}

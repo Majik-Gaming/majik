@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SerpentAssassin", "name": "Serpent Assassin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Snake", "Assassin"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target nonblack creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasColor", "color": "Black"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

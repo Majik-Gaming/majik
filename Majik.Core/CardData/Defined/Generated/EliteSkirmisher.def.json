@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "EliteSkirmisher", "name": "Elite Skirmisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "optional": true, "word": "Heroic"
+    }]
+  }]}
+}

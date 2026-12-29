@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spectral Guardian	hash	2fb01fd3397c586c	
+Spectral Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Spirit 2/3
+Spectral Guardian	1	family:static-bonus(group-clause As long as this creature is untapped%2C noncreature artifacts have shroud.)	As long as this creature is untapped, noncreature artifacts have shroud.

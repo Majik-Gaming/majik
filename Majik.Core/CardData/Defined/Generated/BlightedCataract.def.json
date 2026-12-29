@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BlightedCataract", "name": "Blighted Cataract",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{5}{U}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "Draw", "count": 2}
+      }
+    ]
+  }]}
+}

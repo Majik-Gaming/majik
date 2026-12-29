@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AvianChangeling", "name": "Avian Changeling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

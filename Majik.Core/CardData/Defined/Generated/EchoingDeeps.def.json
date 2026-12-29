@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EchoingDeeps", "name": "Echoing Deeps",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Cave"]},
+    "abilities": [
+      {"$type": "EntersAsCopyDef", "origin": "Echoing Deeps", "zone": "Graveyard", "from": "Anyone",
+        "anyOf": [{"type": "Land"}],
+        "except": {"addSubtypes": ["Cave"]},
+        "entersTapped": true
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]}
+    ]
+  }]}
+}

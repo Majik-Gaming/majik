@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VolcanicHammer", "name": "Volcanic Hammer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

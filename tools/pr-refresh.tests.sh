@@ -387,7 +387,7 @@ if [[ $* == *UnbuiltLineGuardTests* ]]; then
 fi
 case ${FAKE_DOTNET:-} in
     fail) echo "  Failed A.GeneratorTests.Writes [1 ms]"; echo "Failed!  - Failed:     1, Passed:     0"; exit 1 ;;
-    definitionsfail) [[ -z ${MAJIK_UPDATE_DEFINITIONS:-} ]] || { echo "  Failed A.GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass [1 ms]"; exit 1; } ;;
+    definitionsfail) [[ -z ${MAJIK_UPDATE_DEFINITIONS:-} ]] || { echo "  Failed A.GeneratedDefinitionGuardTests.EveryPackedDefinitionHasItsFileAndEveryFileIsPacked [1 ms]"; exit 1; } ;;
     nomatch) echo "No test matches the given testcase filter"; exit 0 ;;
     checkfail) [[ -n $switches ]] || { echo "  Failed A.ThreeSeatTableTests.TheUnprovedCount_OnlyFalls [1 ms]"; echo "Failed!  - Failed:     1, Passed:     3"; exit 1; } ;;
 esac

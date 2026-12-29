@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AngrathsAmbusher", "name": "Angrath's Ambusher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Orc", "Pirate"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [
+          {"$type": "HasCardType", "type": "Planeswalker"},
+          {"$type": "HasCardSubtype", "subtype": "Angrath"}
+        ]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

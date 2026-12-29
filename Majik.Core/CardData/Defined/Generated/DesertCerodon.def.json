@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DesertCerodon", "name": "Desert Cerodon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 6, "toughness": 4
+    },
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{R}"}}]
+  }]}
+}

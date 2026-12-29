@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FoundryScreecher", "name": "Foundry Screecher",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Bat"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "HasCardType", "type": "Artifact"
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

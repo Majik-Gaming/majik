@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MeekAttack", "name": "Meek Attack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+      "effect": {"$type": "HandEntryWithEndStep",
+        "entry": {
+          "what": {"$type": "CreatureTotalPowerToughnessAtMost", "maximum": 5},
+          "hasteDuration": "IndefiniteDuration"
+        },
+        "delayed": {"$type": "Sacrifice", "subject": "CreatureAfterTiming"}
+      }
+    }]
+  }]}
+}

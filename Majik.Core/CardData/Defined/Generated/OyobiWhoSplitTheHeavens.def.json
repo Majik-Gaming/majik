@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "OyobiWhoSplitTheHeavens", "name": "Oyobi, Who Split the Heavens",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{W}", "types": ["Creature"], "subtypes": ["Spirit"], "supertypes": ["Legendary"],
+      "power": 3, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Spirit"},
+            "right": {"$type": "Subtype", "value": "Arcane"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+          "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

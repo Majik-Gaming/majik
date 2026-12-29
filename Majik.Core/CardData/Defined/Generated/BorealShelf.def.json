@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BorealShelf", "name": "Boreal Shelf",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{W}", "{U}"]}]
+  }]}
+}

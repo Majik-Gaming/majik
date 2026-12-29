@@ -1,0 +1,5 @@
+card	line	proved by	text
+Howlpack Resurgence	hash	5c79e4d5778ad361	
+Howlpack Resurgence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Howlpack Resurgence	1	family:flash(this)	Flash
+Howlpack Resurgence	2	family:static-bonus(group-clause Each creature you control that's a Wolf or a Werewolf gets +1/+1 and has trample.)	Each creature you control that's a Wolf or a Werewolf gets +1/+1 and has trample.

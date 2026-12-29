@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "YellowjacketHeartlessMarauder", "name": "Yellowjacket, Heartless Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue", "Villain"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Villain"},
+          "another": true
+        },
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "Yellowjacket"},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "Yellowjacket"},
+            "keywords": [{"name": "Lifelink"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

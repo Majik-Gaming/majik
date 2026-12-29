@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "EmberstrikeDuo", "name": "Emberstrike Duo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/R}", "types": ["Creature"], "subtypes": ["Elemental", "Warrior", "Shaman"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Black"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Red"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -76,7 +76,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly string[] Expected =
     [
         "Backup Agent", Beetle, Moogle, "Cold-Blooded Crew", "Dauntless Survivor", "Guardian Gladewalker", Bully,
-        "Dueling Coach", "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
+        "Dueling Coach", "Duskshell Crawler", "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
         "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
     ];
 
@@ -85,7 +85,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each card has another printed line that still needs proof or a definition, including Blitz (#4859) and Warp (#4162).
     internal static readonly string[] Refused =
     [
-        "Caldaia Strongarm", "Drix Fatemaker", "Duskshell Crawler",
+        "Caldaia Strongarm", "Drix Fatemaker",
         "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang", "SP//dr, Piloted by Peni",
         "Tenured Inkcaster", "Urdnan, Dromoka Warrior",
     ];
@@ -109,7 +109,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Overgrowth Elemental",
-        "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
+        "Rayblade Trooper", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "Sweet-Gum Recluse", "The Reaper, King No More", "Towashi Guide-Bot",
         "Weftblade Enhancer",
     ];

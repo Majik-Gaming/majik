@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "TribbleCluster", "name": "Tribble Cluster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Tribble"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "SourcePower", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Tribble"], "keywords": [],
+          "cannotBlock": true
+        }
+      }
+    ]
+  }]}
+}

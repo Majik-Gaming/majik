@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "JoinTheDance", "name": "Join the Dance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{3}{G}{W}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Human"], "keywords": []
+    }}
+  }]}
+}

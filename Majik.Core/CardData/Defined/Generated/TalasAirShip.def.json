@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TalasAirShip", "name": "Talas Air Ship",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

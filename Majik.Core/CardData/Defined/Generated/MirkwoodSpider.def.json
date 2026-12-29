@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MirkwoodSpider", "name": "Mirkwood Spider",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target legendary creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Legendary"},
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

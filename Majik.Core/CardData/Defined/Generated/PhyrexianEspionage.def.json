@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PhyrexianEspionage", "name": "Phyrexian Espionage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{B}"}],
+    "spell": {
+      "effect": {"$type": "Draw", "count": 2},
+      "kicked": {"effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 2}},
+        {
+          "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1},
+          "join": "Sentence"
+        }
+      ]}}
+    }
+  }]}
+}

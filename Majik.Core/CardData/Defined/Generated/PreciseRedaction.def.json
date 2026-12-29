@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PreciseRedaction", "name": "Precise Redaction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target white or black spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasColor", "color": "White"},
+          {"$type": "HasColor", "color": "Black"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BelligerentWhiptail", "name": "Belligerent Whiptail",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "First strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

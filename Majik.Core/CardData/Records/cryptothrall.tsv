@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cryptothrall	hash	447d2a9435cfcb44	
+Cryptothrall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 3/3
+Cryptothrall	1	family:static-bonus(group-clause Protector — Other artifact creatures you control have hexproof.)	Protector — Other artifact creatures you control have hexproof.

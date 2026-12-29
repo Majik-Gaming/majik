@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CaseyJonesJuryRigJusticiar", "name": "Casey Jones, Jury-Rig Justiciar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Casey Jones"},
+        "effect": {"$type": "LookAndTakeToHand", "count": 4, "what": {"$type": "Type", "value": "Artifact"}}
+      }
+    ]
+  }]}
+}

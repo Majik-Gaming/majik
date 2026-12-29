@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "IcyManipulator", "name": "Icy Manipulator",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact, creature, or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }]
+  }]}
+}

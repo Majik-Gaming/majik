@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "KolothTribbleHunter", "name": "Koloth, Tribble Hunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Tribble"], "keywords": [], "cannotBlock": true,
+          "eachPlayer": true
+        }
+      },
+      {"$type": "RuleEffects.GoadDesignation",
+        "definition": {
+          "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Tribble"}},
+          "parts": [{"$type": "Rule", "change": "Goad"}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": [1, 0]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ValorOfTheWorthy", "name": "Valor of the Worthy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Leaves",
+          "host": {"attachment": "Enchanted"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

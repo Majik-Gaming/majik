@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "CephalidSage", "name": "Cephalid Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Octopus"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 7
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 3}},
+          {"effect": {"$type": "Discard", "count": 2}, "join": "CommaThen"}
+        ]}
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

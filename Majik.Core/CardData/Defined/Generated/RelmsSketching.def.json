@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RelmsSketching", "name": "Relm's Sketching",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{
+        "description": "target artifact, creature, or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }]
+    }
+  }]}
+}

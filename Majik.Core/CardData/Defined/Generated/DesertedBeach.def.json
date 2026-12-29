@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DesertedBeach", "name": "Deserted Beach",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 2,
+        "filter": {"$type": "HasCardType", "type": "Land"}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}"]}
+    ]
+  }]}
+}

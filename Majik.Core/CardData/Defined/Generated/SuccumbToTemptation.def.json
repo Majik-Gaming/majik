@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SuccumbToTemptation", "name": "Succumb to Temptation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}, "subject": "Named"},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "And"}
+    ]}}
+  }]}
+}

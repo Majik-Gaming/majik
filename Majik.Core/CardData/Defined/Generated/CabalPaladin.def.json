@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CabalPaladin", "name": "Cabal Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": "Historic", "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "this creature"}
+    }]
+  }]}
+}

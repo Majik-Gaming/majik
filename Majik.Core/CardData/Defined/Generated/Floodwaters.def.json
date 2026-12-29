@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Floodwaters", "name": "Floodwaters",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

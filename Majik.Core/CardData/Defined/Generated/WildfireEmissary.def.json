@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WildfireEmissary", "name": "Wildfire Emissary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Efreet"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

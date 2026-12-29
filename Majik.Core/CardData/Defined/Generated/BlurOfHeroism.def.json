@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BlurOfHeroism", "name": "Blur of Heroism",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "StaticFlashPermissionDef", "spells": {"$type": "Subtype", "value": "Hero"}}
+    ]
+  }]}
+}

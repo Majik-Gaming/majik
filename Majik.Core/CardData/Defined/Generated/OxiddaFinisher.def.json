@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "OxiddaFinisher", "name": "Oxidda Finisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Rebel"], "power": 7,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+          "filter": {"$type": "Subtype", "value": "Equipment"}
+        },
+        "printedKeyword": "Affinity"
+      },
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

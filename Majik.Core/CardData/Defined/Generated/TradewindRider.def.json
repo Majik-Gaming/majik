@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TradewindRider", "name": "Tradewind Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "TapPermanents", "noun": "creatures", "count": 2}],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

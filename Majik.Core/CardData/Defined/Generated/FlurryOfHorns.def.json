@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FlurryOfHorns", "name": "Flurry of Horns",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 3,
+      "colors": ["Red"], "subtypes": ["Minotaur"], "keywords": ["Haste"]
+    }}
+  }]}
+}

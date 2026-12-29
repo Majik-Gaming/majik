@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ScoutTheWilderness", "name": "Scout the Wilderness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{1}{W}"}],
+    "spell": {
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped"
+      },
+      "kicked": {"effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped"
+        }},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+            "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+          },
+          "join": "Sentence"
+        }
+      ]}}
+    }
+  }]}
+}

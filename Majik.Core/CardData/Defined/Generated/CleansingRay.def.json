@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "CleansingRay", "name": "Cleansing Ray",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target Vampire.",
+          "targets": [{
+            "description": "target Vampire",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Vampire"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

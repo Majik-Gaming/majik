@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Rewind", "name": "Rewind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {
+          "effect": {"$type": "UntapChosen",
+            "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}},
+            "count": 4
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

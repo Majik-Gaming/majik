@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MagmaHellion", "name": "Magma Hellion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}", "types": ["Creature"], "subtypes": ["Hellion"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Assist"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

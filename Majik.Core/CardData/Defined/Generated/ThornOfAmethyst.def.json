@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThornOfAmethyst", "name": "Thorn of Amethyst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Increase", "generic": 1,
+      "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}}
+    }]
+  }]}
+}

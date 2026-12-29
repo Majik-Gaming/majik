@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LocthwainPaladin", "name": "Locthwain Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 1,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "CastManaSpent.OfColor", "color": "Black"},
+          "minimum": 3
+        }
+      }
+    ]
+  }]}
+}

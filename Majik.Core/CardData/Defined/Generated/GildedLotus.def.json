@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GildedLotus", "name": "Gilded Lotus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": [
+      "{W}{W}{W}", "{U}{U}{U}", "{B}{B}{B}", "{R}{R}{R}", "{G}{G}{G}"
+    ]}]
+  }]}
+}

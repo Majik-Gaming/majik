@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "MyrBattlesphere", "name": "Myr Battlesphere",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Myr", "Construct"], "power": 4,
+      "toughness": 7
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Myr"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "TapPermanents", "noun": "Myr", "choosesX": true},
+          "then": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "This creature"},
+              "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+            }},
+            {"effect": {"$type": "DealDamage", "amount": "X", "recipient": "AttackedByIt"}, "join": "And"}
+          ]}
+        }
+      }
+    ]
+  }]}
+}

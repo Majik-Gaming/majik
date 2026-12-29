@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "TalasMerchant", "name": "Talas Merchant",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 1, "toughness": 3
+  }}]}
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "SevenOfNineTertiaryAdjunct", "name": "Seven of Nine, Tertiary Adjunct",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Borg"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 1},
+        {"$type": "WhenYouDo",
+          "action": {"$type": "EffectDef.Discard", "count": 1},
+          "condition": {"cardKind": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}},
+          "then": {
+            "when": "Reflexive",
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "Target", "slot": 0},
+              "counter": {"name": "Charge"},
+              "count": 2
+            },
+            "targets": [{
+              "description": "up to one target artifact",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+              "min": 0
+            }]
+          }
+        }
+      ]},
+      "flavorWord": "That Is Irrelevant"
+    }]
+  }]}
+}

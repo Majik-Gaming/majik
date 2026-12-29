@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "EarthshakingSi", "name": "Earthshaking Si",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

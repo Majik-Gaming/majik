@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "OverflowingInsight", "name": "Overflowing Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 7},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

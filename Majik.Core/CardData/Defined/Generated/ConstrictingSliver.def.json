@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "ConstrictingSliver", "name": "Constricting Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this creature"
+        },
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }],
+        "optional": true
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

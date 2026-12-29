@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SerumRaker", "name": "Serum Raker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Phyrexian", "Drake"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      }
+    ]
+  }]}
+}

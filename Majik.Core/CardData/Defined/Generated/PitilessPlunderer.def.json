@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PitilessPlunderer", "name": "Pitiless Plunderer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies", "another": true
+      },
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+    }]
+  }]}
+}

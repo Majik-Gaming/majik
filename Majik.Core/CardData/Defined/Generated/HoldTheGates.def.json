@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "HoldTheGates", "name": "Hold the Gates",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}},
+      "parts": [
+        {"$type": "PtModify", "delta": {
+          "power": null,
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Gate"}, "ControlledByYou"]
+          }}}
+        }},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Vigilance"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

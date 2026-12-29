@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "NacatlOutlander", "name": "Nacatl Outlander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Cat", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Blue"}]
+  }]}
+}

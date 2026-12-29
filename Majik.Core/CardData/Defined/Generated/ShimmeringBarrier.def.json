@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ShimmeringBarrier", "name": "Shimmering Barrier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Wall"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

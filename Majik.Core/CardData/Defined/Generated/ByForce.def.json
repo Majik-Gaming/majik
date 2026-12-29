@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ByForce", "name": "By Force",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "X target artifacts",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

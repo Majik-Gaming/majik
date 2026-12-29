@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RakshasaDeathdealer", "name": "Rakshasa Deathdealer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{G}", "types": ["Creature"], "subtypes": ["Demon"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}{G}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}{G}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

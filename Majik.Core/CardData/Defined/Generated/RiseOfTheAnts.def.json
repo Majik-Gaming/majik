@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RiseOfTheAnts", "name": "Rise of the Ants",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{6}{G}{G}"}]}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 3, "toughness": 3,
+        "colors": ["Green"], "subtypes": ["Insect"], "keywords": []
+      }},
+      {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HavocJester", "name": "Havoc Jester",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "Sacrifices", "what": "AnyObject"},
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

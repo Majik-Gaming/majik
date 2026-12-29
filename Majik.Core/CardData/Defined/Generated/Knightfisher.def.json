@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "Knightfisher", "name": "Knightfisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Bird", "Knight"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Bird"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]},
+          "another": true
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Fish"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

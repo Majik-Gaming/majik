@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SheoldredTheApocalypse", "name": "Sheoldred, the Apocalypse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Praetor"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You"},
+        "effect": {"$type": "GainLife", "amount": 2}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "AnOpponent"},
+        "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 2, "they": true}
+      }
+    ]
+  }]}
+}

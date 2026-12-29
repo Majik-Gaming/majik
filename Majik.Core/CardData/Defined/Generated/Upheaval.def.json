@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Upheaval", "name": "Upheaval",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each", "filter": {
+      "$type": "ZoneSelector", "filter": "AnyObject"
+    }}}}
+  }]}
+}

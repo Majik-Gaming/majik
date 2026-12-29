@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DawntreaderElk", "name": "Dawntreader Elk",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elk"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{G}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped"
+      }
+    }]
+  }]}
+}

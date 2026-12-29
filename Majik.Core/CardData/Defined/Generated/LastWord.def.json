@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "LastWord", "name": "Last Word",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Uncounterable"}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

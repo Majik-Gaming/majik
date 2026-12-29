@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "StreamHopper", "name": "Stream Hopper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U/R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U/R}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

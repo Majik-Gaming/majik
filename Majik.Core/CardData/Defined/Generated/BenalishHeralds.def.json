@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BenalishHeralds", "name": "Benalish Heralds",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{U}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

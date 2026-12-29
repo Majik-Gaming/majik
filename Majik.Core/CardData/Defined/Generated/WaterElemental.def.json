@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WaterElemental", "name": "Water Elemental",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 5, "toughness": 4
+  }}]}
+}

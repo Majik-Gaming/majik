@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TasigursCruelty", "name": "Tasigur's Cruelty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Delve"}],
+    "spell": {"effect": {"$type": "PlayersDiscard",
+      "who": {"$type": "Each", "group": "Opponents"},
+      "count": 2
+    }}
+  }]}
+}

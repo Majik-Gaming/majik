@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DarksteelJuggernaut", "name": "Darksteel Juggernaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Juggernaut"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Artifact"}, "ControlledByYou"]
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Artifact"}, "ControlledByYou"]
+        }}}
+      },
+      {"$type": "Keyword", "name": "AttacksEachCombat"}
+    ]
+  }]}
+}

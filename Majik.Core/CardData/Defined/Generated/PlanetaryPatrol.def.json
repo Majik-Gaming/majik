@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PlanetaryPatrol", "name": "Planetary Patrol",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 1, "toughness": 1,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

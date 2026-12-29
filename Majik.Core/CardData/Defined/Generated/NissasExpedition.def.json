@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "NissasExpedition", "name": "Nissa's Expedition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefieldTapped", "count": 2, "upTo": true
+    }}
+  }]}
+}

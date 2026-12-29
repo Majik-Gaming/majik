@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RiseOfEagles", "name": "Rise of Eagles",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2, "colors": ["Blue"],
+        "subtypes": ["Bird"], "keywords": ["Flying"], "extraTypes": ["Enchantment"]
+      }},
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+    ]}}
+  }]}
+}

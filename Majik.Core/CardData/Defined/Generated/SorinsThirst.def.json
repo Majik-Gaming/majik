@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SorinsThirst", "name": "Sorin's Thirst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

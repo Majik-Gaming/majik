@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "GiantSpaceAmoeba", "name": "Giant Space Amoeba",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Germ"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": -3,
+            "toughness": {"$type": "Negated", "inner": 0},
+            "duration": "UntilEndOfTurnDuration"
+          }},
+          {
+            "effect": {"$type": "CreateTokenCopies",
+              "of": {"$type": "ThisObject", "printedReference": "this creature"},
+              "count": 1
+            },
+            "join": "CommaThen"
+          }
+        ]},
+        "targets": [{
+          "description": "target creature defending player controls",
+          "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+        }]
+      }
+    ]
+  }]}
+}

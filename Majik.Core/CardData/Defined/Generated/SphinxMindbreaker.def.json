@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SphinxMindbreaker", "name": "Sphinx Mindbreaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 10}
+      }
+    ]
+  }]}
+}

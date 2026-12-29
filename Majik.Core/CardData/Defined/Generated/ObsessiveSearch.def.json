@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "ObsessiveSearch", "name": "Obsessive Search",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{U}"}}],
+    "spell": {"effect": {"$type": "Draw", "count": 1}}
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BenalishHonorGuard", "name": "Benalish Honor Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSupertype", "supertype": "Legendary"},
+            "ControlledByYou"
+          ]
+        }}},
+        "toughness": null
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

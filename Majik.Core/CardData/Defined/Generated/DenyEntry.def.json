@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DenyEntry", "name": "Deny Entry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "target creature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "KurnSonOfMogh", "name": "Kurn, Son of Mogh",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior", "Officer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Kurn"},
+        "effect": {"$type": "WhereX", "amount": "OpponentsAttackedThisTurn",
+          "then": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "Draw", "count": "X"}, "subject": "Named"},
+            {"effect": {"$type": "LoseLife", "who": "You", "amount": "X"}, "join": "And", "subject": "Shared"}
+          ]}
+        },
+        "word": "Battlefront"
+      }
+    ]
+  }]}
+}

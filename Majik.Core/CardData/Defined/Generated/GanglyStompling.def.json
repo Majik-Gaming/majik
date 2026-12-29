@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GanglyStompling", "name": "Gangly Stompling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R/G}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}, {"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TopanFreeblade", "name": "Topan Freeblade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Renown", "value": 1}
+    ]
+  }]}
+}

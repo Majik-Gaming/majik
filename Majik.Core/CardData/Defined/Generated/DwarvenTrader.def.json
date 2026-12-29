@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "DwarvenTrader", "name": "Dwarven Trader",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Dwarf"], "power": 1, "toughness": 1
+  }}]}
+}

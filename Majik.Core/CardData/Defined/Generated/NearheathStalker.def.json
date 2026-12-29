@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NearheathStalker", "name": "Nearheath Stalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Rogue"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Undying"}]
+  }]}
+}

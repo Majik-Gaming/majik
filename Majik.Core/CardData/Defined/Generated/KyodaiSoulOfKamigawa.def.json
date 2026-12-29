@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "KyodaiSoulOfKamigawa", "name": "Kyodai, Soul of Kamigawa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Dragon", "Spirit"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Kyodai"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": {"$type": "Conditional",
+            "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+            "sourceWords": "Kyodai"
+          }
+        },
+        "targets": [{
+          "description": "another target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}{U}{B}{R}{G}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "Kyodai"},
+          "power": 5, "toughness": 5, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

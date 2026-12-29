@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PiratesPrize", "name": "Pirate's Prize",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}, "join": "Sentence"}
+    ]}}
+  }]}
+}

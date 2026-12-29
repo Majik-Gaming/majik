@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ArmaggonFutureShark", "name": "Armaggon, Future Shark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}{B}", "types": ["Creature"], "subtypes": ["Shark", "Horror", "Mutant"],
+      "supertypes": ["Legendary"], "power": 9, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Armaggon"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "up to three target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 3
+        }]
+      }
+    ]
+  }]}
+}

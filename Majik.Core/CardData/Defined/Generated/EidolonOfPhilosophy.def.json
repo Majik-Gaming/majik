@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EidolonOfPhilosophy", "name": "Eidolon of Philosophy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature", "Enchantment"], "subtypes": ["Spirit"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{6}{U}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Draw", "count": 3}
+    }]
+  }]}
+}

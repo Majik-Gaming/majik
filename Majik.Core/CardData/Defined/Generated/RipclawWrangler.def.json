@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RipclawWrangler", "name": "Ripclaw Wrangler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Opponents"}, "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

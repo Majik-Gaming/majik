@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VisionsOfVillainy", "name": "Visions of Villainy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "requirement": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Villain"}}
+    }],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}, "subject": "Named"},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "And", "subject": "Shared"}
+    ]}}
+  }]}
+}

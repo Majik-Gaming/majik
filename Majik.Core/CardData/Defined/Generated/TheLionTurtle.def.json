@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TheLionTurtle", "name": "The Lion-Turtle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Elder", "Cat", "Turtle"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 3}},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "GraveyardQuantity",
+          "condition": {
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardSubtype", "subtype": "Lesson"}
+              ]},
+              "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 3
+          }
+        }}},
+        "changes": ["CantAttack", "CantBlock"]
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

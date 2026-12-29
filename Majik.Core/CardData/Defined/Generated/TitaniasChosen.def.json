@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TitaniasChosen", "name": "Titania's Chosen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Archer"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Color", "value": "Green"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

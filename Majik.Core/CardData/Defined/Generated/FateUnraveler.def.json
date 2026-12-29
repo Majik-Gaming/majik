@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FateUnraveler", "name": "Fate Unraveler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature", "Enchantment"], "subtypes": ["Hag"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "AnOpponent"},
+      "effect": {"$type": "DealDamage", "amount": 1, "recipient": "TriggeringPlayer",
+        "printedSource": "this creature"
+      }
+    }]
+  }]}
+}

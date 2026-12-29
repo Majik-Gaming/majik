@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SibsigHost", "name": "Sibsig Host",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 3}
+    }]
+  }]}
+}

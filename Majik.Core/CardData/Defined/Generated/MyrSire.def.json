@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MyrSire", "name": "Myr Sire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Myr"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Phyrexian", "Myr"], "keywords": [], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

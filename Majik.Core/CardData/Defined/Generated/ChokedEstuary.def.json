@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ChokedEstuary", "name": "Choked Estuary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Island", "Swamp"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}
+    ]
+  }]}
+}

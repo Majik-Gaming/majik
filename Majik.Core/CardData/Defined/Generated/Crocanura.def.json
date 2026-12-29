@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Crocanura", "name": "Crocanura",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Crocodile", "Frog"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}, {"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

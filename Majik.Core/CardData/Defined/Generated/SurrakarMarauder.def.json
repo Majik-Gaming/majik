@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SurrakarMarauder", "name": "Surrakar Marauder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Surrakar"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Intimidate"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

@@ -24,7 +24,7 @@ internal static partial class StaticClause
         };
     }
 
-    [GeneratedRegex(@"^(?<word>[A-Z][A-Za-z0-9' ]*) — ", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<word>[A-Z][A-Za-z0-9' -]*) — ", RegexOptions.CultureInvariant)]
     private static partial Regex AbilityWord();
 
     internal static bool MayHaveGuard(string text) =>

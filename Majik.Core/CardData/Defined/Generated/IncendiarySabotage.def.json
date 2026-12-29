@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "IncendiarySabotage", "name": "Incendiary Sabotage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Artifact"},
+      "count": 1, "noun": "an artifact"
+    }]}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 3,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

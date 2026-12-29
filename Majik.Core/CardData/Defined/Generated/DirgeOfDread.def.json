@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "DirgeOfDread", "name": "Dirge of Dread",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{B}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Fear"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      }
+    ],
+    "spell": {"effect": {"$type": "GrantKeywords",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "keywords": [{"name": "Fear"}],
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

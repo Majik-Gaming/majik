@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "HearthcageGiant", "name": "Hearthcage Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}{R}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 3, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Elemental", "Shaman"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Elemental"},
+          "count": 1, "noun": "an Elemental"
+        }],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 3, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target Giant creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Giant"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

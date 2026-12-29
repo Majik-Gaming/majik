@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HeartstabberMosquito", "name": "Heartstabber Mosquito",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{B}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Heartstabber Mosquito"}
+      }
+    ]
+  }]}
+}

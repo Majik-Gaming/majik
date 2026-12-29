@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TheArtOfTea", "name": "The Art of Tea",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"], "subtypes": ["Lesson"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "up to one target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "min": 0
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "OgreJailbreaker", "name": "Ogre Jailbreaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Ogre", "Rogue"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "HasCardSubtype", "subtype": "Gate"
+        }}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

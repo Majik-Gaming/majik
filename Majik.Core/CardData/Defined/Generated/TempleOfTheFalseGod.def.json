@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "TempleOfTheFalseGod", "name": "Temple of the False God",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"],
+      "activationCondition": {"$type": "YouControlAtLeast", "count": 5,
+        "filter": {"$type": "HasCardType", "type": "Land"}
+      }
+    }]
+  }]}
+}

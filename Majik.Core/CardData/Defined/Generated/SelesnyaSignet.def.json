@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SelesnyaSignet", "name": "Selesnya Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}{W}"], "price": {"cost": "{1}"}}]
+  }]}
+}

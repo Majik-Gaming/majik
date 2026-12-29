@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DelugeOfDoom", "name": "Deluge of Doom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "WhereX",
+      "amount": {"$type": "InView", "expression": {"$type": "CardTypesOf", "selector": {
+        "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Graveyard"
+      }}},
+      "then": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+          "type": "Creature"
+        }}},
+        "power": {"$type": "Negated", "inner": "X"},
+        "toughness": {"$type": "Negated", "inner": "X"},
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "amountPlacement": "DefinedX"
+    }}
+  }]}
+}

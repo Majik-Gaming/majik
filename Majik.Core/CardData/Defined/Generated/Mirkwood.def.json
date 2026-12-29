@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "Mirkwood", "name": "Mirkwood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{B}{G}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        },
+        "targets": [{
+          "description": "target Bear, Spider, or Wolf you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Bear"},
+              {"$type": "HasCardSubtype", "subtype": "Spider"},
+              {"$type": "HasCardSubtype", "subtype": "Wolf"}
+            ]},
+            "ControlledByYou"
+          ]}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

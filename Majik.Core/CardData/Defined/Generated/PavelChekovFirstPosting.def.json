@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PavelChekovFirstPosting", "name": "Pavel Chekov, First Posting",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{U}", "types": ["Creature"], "subtypes": ["Human", "Pilot"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "DrawReplacementDef", "whose": "You",
+      "instead": {"$type": "RevealToMatch", "match": "ChosenKind", "hit": "Hand", "remainder": "RandomBottom"
+      },
+      "may": "Draw a card or reveal until a card of the chosen kind?"
+    }]
+  }]}
+}

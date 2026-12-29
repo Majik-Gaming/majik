@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Infest", "name": "Infest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "power": -2, "toughness": -2, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

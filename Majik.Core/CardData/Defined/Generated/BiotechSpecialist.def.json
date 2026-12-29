@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "BiotechSpecialist", "name": "Biotech Specialist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Insect", "Scientist"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Lander"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardType", "type": "Artifact"}},
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

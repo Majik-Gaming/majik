@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HordeOfBoggarts", "name": "Horde of Boggarts",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": ["AnyObject", {"$type": "HasColor", "color": "Red"}, "ControlledByYou"]
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": ["AnyObject", {"$type": "HasColor", "color": "Red"}, "ControlledByYou"]
+        }}}
+      }
+    ]
+  }]}
+}

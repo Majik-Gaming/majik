@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PsychosisCrawler", "name": "Psychosis Crawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Horror"],
+      "printedPower": "*", "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+          "zone": "Hand"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Hand"
+        }}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

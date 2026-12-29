@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AviationPioneer", "name": "Aviation Pioneer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

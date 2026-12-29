@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SphinxOfTheFinalWord", "name": "Sphinx of the Final Word",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "SpellsCannotBeCounteredDef",
+        "filter": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": true
+        },
+        "yoursOnly": true
+      }
+    ]
+  }]}
+}

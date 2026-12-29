@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GeyserDrake", "name": "Geyser Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "requirement": {"$type": "StaticStatus", "status": "OtherTurn"}
+      }
+    ]
+  }]}
+}

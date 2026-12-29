@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SymbioteSpawn", "name": "Symbiote Spawn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Symbiote", "Villain"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

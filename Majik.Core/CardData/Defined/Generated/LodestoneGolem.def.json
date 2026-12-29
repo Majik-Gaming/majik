@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "LodestoneGolem", "name": "Lodestone Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 5, "toughness": 3
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Increase", "generic": 1,
+      "filter": {"$type": "Except", "filter": {"$type": "Type", "value": "Artifact"}}
+    }]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "IchorWellspring", "name": "Ichor Wellspring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

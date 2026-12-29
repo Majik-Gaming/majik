@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glass of the Guildpact	hash	8dbcdaf2609e67f2	
+Glass of the Guildpact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Glass of the Guildpact	1	family:static-bonus(group-clause Multicolored creatures you control get +1/+1.)	Multicolored creatures you control get +1/+1.

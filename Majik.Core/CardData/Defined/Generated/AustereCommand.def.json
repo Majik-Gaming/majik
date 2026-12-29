@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "AustereCommand", "name": "Austere Command",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 2, "max": 2,
+      "modes": [
+        {
+          "text": "Destroy all artifacts.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Artifact"}
+          }}}
+        },
+        {
+          "text": "Destroy all enchantments.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Enchantment"}
+          }}}
+        },
+        {
+          "text": "Destroy all creatures with mana value 3 or less.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "manaValue": {"value": 3, "atLeast": false}
+          }}
+        },
+        {
+          "text": "Destroy all creatures with mana value 4 or greater.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "manaValue": {"value": 4, "atLeast": true}
+          }}
+        }
+      ]
+    }}
+  }]}
+}

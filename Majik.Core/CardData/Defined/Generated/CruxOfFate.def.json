@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "CruxOfFate", "name": "Crux of Fate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy all Dragon creatures.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardSubtype", "subtype": "Dragon"}
+            ]}
+          }}}
+        },
+        {
+          "text": "Destroy all non-Dragon creatures.", "targets": [],
+          "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Dragon"}}
+            ]}
+          }}}
+        }
+      ]
+    }}
+  }]}
+}

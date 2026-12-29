@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SoulreaperOfMogis", "name": "Soulreaper of Mogis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature", "Enchantment"], "subtypes": ["Minotaur", "Shaman"],
+      "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{B}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      ],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

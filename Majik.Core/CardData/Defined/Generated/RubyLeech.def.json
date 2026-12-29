@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RubyLeech", "name": "Ruby Leech",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Leech"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Increase", "generic": 0,
+        "filter": {"$type": "Color", "value": "Red"},
+        "pips": {"red": 1}
+      }
+    ]
+  }]}
+}

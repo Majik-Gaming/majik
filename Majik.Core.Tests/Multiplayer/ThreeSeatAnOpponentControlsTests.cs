@@ -427,6 +427,40 @@ public partial class ThreeSeatAnOpponentControlsTests
         ((Creature)each[Alice]).Power.Should().Be(2);
     }
 
+    [Theory]
+    [ThreeSeatCase("One-Eyed Scarecrow", 2, An, 2)]
+    [ThreeSeatCase("Smog Elemental", 2, An, 1)]
+    public void AStaticPenaltyReachesBothOpponentsFliers(string source, int toughness)
+    {
+        var fliers = GiveEach("Wind Drake");
+        var otherCreatures = GiveEach("Grizzly Bears");
+        _game.Place(Alice, source);
+
+        foreach (var player in Everyone)
+        {
+            var flier = (Creature)fliers[player];
+            var other = (Creature)otherCreatures[player];
+            (flier.Power, flier.Toughness).Should().Be(player == Alice ? (2, 2) : (1, toughness));
+            (other.Power, other.Toughness).Should().Be((2, 2));
+        }
+    }
+
+    [Fact]
+    [ThreeSeatProof("Mindwhisker", 2, An)]
+    public void MindwhiskerWeakensBothOpponentsAtItsControllersThreshold()
+    {
+        var each = GiveEach("Grizzly Bears");
+        _game.Place(Alice, "Mindwhisker");
+        for (var card = 0; card < 6; card++)
+            _game.Place(Alice, "Island", ZoneType.Graveyard);
+        _game.Place(Carol, "Forest", ZoneType.Graveyard);
+        Everyone.Select(player => ((Creature)each[player]).Power).Should().Equal(2, 2, 2);
+
+        _game.Place(Alice, "Island", ZoneType.Graveyard);
+        Everyone.Select(player => ((Creature)each[player]).Power).Should().Equal(2, 1, 1);
+        Everyone.Select(player => ((Creature)each[player]).Toughness).Should().Equal(2, 2, 2);
+    }
+
     [Fact]
     [ThreeSeatProof("Massacre Wurm", 1, An)]
     [ThreeSeatProof("Massacre Wurm", 2, An)]

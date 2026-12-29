@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "JungleLion", "name": "Jungle Lion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

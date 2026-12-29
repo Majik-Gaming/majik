@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "PrizedStatue", "name": "Prized Statue",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true
+      },
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+    }]
+  }]}
+}

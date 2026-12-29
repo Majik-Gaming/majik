@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "IndebtedSamurai", "name": "Indebted Samurai",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bushido", "value": 1},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Samurai"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

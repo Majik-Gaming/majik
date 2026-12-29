@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Putrefaction", "name": "Putrefaction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Color", "value": "Green"},
+          "right": {"$type": "Color", "value": "White"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

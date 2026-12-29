@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SaprolingMigration", "name": "Saproling Migration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{4}"}],
+    "spell": {
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      },
+      "kicked": {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1,
+        "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+      }},
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

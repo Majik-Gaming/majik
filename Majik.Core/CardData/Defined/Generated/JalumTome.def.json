@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "JalumTome", "name": "Jalum Tome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 1},
+        {"$type": "Discard", "count": 1}
+      ]}
+    }]
+  }]}
+}

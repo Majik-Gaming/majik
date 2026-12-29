@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Deprive", "name": "Deprive",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "ReturnPermanents", "count": 1, "noun": "a land"
+    }]}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "YavimayaIconoclast", "name": "Yavimaya Iconoclast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 3, "toughness": 2},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{R}"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "it"},
+            "keywords": [{"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        ]},
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Yavimaya Iconoclast"}
+      }
+    ]
+  }]}
+}

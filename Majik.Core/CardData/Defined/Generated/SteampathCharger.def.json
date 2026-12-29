@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SteampathCharger", "name": "Steampath Charger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warlock"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "PrintedOffspringDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

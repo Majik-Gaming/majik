@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EtheriumHornSorcerer", "name": "Etherium-Horn Sorcerer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{R}", "types": ["Creature", "Artifact"],
+      "subtypes": ["Minotaur", "Wizard", "Sorcerer"], "power": 3, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}{R}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this creature"}
+      },
+      {"$type": "Keyword", "name": "Cascade"}
+    ]
+  }]}
+}

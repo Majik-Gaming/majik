@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MakeshiftMunitions", "name": "Makeshift Munitions",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "count": 1, "noun": "an artifact or creature"
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this enchantment"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

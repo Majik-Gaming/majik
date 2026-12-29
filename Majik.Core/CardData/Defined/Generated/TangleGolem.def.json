@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TangleGolem", "name": "Tangle Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+        "filter": {"$type": "Subtype", "value": "Forest"}
+      },
+      "printedKeyword": "Affinity"
+    }]
+  }]}
+}

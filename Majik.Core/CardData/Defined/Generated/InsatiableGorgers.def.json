@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "InsatiableGorgers", "name": "Insatiable Gorgers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Berserker"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{3}{R}"}}
+    ]
+  }]}
+}

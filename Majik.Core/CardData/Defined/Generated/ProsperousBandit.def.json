@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ProsperousBandit", "name": "Prosperous Bandit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Raccoon", "Rogue"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "PrintedOffspringDef", "price": {"cost": "{1}"}},
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": "TriggeringCombatDamage", "token": "Treasure",
+          "tapped": true
+        }
+      }
+    ]
+  }]}
+}

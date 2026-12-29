@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "YavimayaCoast", "name": "Yavimaya Coast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"], "damageToController": 1}
+    ]
+  }]}
+}

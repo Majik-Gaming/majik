@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ExcavationElephant", "name": "Excavation Elephant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{W}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target artifact card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Excavation Elephant"}
+      }
+    ]
+  }]}
+}

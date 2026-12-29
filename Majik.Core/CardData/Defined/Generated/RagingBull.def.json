@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "RagingBull", "name": "Raging Bull",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ox"], "power": 2, "toughness": 2
+  }}]}
+}

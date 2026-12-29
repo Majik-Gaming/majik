@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ChocoboRacetrack", "name": "Chocobo Racetrack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Green"],
+        "subtypes": ["Bird"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TriggeredAbilityDef",
+            "when": {"$type": "ObjectEnters", "whose": "You",
+              "what": {"$type": "HasCardType", "type": "Land"}
+            },
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "this token"},
+              "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+            }
+          }],
+          "join": "With"
+        }]
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

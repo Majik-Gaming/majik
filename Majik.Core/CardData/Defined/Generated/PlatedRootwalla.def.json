@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PlatedRootwalla", "name": "Plated Rootwalla",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      },
+      "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+    }]
+  }]}
+}

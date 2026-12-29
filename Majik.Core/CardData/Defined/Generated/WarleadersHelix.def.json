@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WarleadersHelix", "name": "Warleader's Helix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 4}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

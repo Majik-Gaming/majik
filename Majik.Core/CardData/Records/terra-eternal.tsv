@@ -1,0 +1,4 @@
+card	line	proved by	text
+Terra Eternal	hash	bafa0b152d59bdd5	
+Terra Eternal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Terra Eternal	1	family:static-bonus(group-clause All lands have indestructible.)	All lands have indestructible.

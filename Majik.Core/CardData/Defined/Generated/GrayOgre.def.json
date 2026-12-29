@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GrayOgre", "name": "Gray Ogre",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ogre"], "power": 2, "toughness": 2
+  }}]}
+}

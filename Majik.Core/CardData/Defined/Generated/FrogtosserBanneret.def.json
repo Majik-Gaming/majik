@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FrogtosserBanneret", "name": "Frogtosser Banneret",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Goblin"},
+          "right": {"$type": "Subtype", "value": "Rogue"},
+          "usesAnd": true
+        }
+      }
+    ]
+  }]}
+}

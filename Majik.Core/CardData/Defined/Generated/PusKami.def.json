@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "PusKami", "name": "Pus Kami",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target nonblack creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasColor", "color": "Black"}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Soulshift", "value": 6}
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ImotiCelebrantOfBounty", "name": "Imoti, Celebrant of Bounty",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{U}", "types": ["Creature"], "subtypes": ["Snake", "Druid"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "StaticSpellKeywordGrantDef", "filter": "Any", "from": "Any", "granted": "Cascade",
+        "minimumManaValue": 6
+      }
+    ]
+  }]}
+}

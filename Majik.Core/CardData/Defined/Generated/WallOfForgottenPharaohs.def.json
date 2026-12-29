@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "WallOfForgottenPharaohs", "name": "Wall of Forgotten Pharaohs",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "target player or planeswalker"}],
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "Joined",
+            "left": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Desert"}},
+            "right": {"$type": "GraveyardCount",
+              "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  "OwnedByTheController",
+                  {"$type": "HasCardSubtype", "subtype": "Desert"}
+                ]},
+                "zone": "Graveyard"
+              }},
+              "comparison": "ACard", "count": 1
+            },
+            "either": true
+          }
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BladeHistorian", "name": "Blade Historian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R/W}{R/W}{R/W}{R/W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "IsAttackingNow", "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Double strike"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

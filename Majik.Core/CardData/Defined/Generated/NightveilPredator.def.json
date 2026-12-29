@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NightveilPredator", "name": "Nightveil Predator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{U}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Hexproof"}
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DeftDuelist", "name": "Deft Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}, {"$type": "Keyword", "name": "Shroud"}]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gravitational Shift	hash	f3ec87786fcaf655	
+Gravitational Shift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Enchantment
+Gravitational Shift	1	family:static-bonus(of creatures_with_flying +2/+0)	Creatures with flying get +2/+0.
+Gravitational Shift	2	family:static-bonus(group-clause Creatures without flying get -2/-0.)	Creatures without flying get -2/-0.

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HopToIt", "name": "Hop to It",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Rabbit"], "keywords": []
+    }}
+  }]}
+}

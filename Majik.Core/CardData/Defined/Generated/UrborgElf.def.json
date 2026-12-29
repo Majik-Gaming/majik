@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "UrborgElf", "name": "Urborg Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}", "{G}", "{U}"]}]
+  }]}
+}

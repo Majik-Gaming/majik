@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "LlanowarScout", "name": "Llanowar Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}}
+    }]
+  }]}
+}

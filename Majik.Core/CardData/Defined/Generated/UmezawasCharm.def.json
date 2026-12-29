@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "UmezawasCharm", "name": "Umezawa's Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Target creature gets +2/+2 until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Target creature gets -1/-1 until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {"text": "You gain 2 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 2}}
+      ]
+    }}
+  }]}
+}

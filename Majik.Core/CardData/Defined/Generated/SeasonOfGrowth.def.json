@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SeasonOfGrowth", "name": "Season of Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"}
+        },
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching",
+            "permanent": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]},
+            "player": null, "cardinality": "Any", "source": null
+          }
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DriftingDjinn", "name": "Drifting Djinn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}{U}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

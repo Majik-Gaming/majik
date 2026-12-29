@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HulkingGoblin", "name": "Hulking Goblin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

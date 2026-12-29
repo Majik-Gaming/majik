@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MaelstromColossus", "name": "Maelstrom Colossus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "Keyword", "name": "Cascade"}]
+  }]}
+}

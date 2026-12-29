@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FarbogRevenant", "name": "Farbog Revenant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Skulk"}, {"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

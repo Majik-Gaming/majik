@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ImpossibleMan", "name": "Impossible Man",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Alien", "Shapeshifter"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+        "effect": {"$type": "BecomeCopy",
+          "of": {"$type": "Target", "slot": 0},
+          "printedReference": "Impossible Man",
+          "except": {"name": "Impossible Man"},
+          "wording": {"his": true}
+        },
+        "targets": [{
+          "description": "another target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

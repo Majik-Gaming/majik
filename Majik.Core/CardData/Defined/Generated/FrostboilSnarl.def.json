@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FrostboilSnarl", "name": "Frostboil Snarl",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Island", "Mountain"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}"]}
+    ]
+  }]}
+}

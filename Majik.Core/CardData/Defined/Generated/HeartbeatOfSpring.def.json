@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HeartbeatOfSpring", "name": "Heartbeat of Spring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TappedForManaDef", "wording": "APlayerTaps",
+      "what": {"$type": "HasCardType", "type": "Land"},
+      "forColorless": false, "adds": null, "additional": false
+    }]
+  }]}
+}

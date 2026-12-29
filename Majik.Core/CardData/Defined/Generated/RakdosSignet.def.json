@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RakdosSignet", "name": "Rakdos Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}{R}"], "price": {"cost": "{1}"}}]
+  }]}
+}

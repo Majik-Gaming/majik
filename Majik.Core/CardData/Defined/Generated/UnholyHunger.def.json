@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "UnholyHunger", "name": "Unholy Hunger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "GraveyardCount",
+              "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+                "filter": {"$type": "And", "operands": [
+                  "OwnedByTheController",
+                  {"$type": "Or", "operands": [
+                    {"$type": "HasCardType", "type": "Instant"},
+                    {"$type": "HasCardType", "type": "Sorcery"}
+                  ]}
+                ]},
+                "zone": "Graveyard"
+              }},
+              "comparison": "AtLeast", "count": 2, "andOr": true
+            },
+            "then": {"$type": "GainLife", "amount": 2}
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

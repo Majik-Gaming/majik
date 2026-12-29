@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BargingSergeant", "name": "Barging Sergeant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Soldier"], "power": 4,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Mentor"}]
+  }]}
+}

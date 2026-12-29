@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GadrakTheCrownScourge", "name": "Gadrak, the Crown-Scourge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "YouControlSeveral",
+          "count": 4,
+          "matching": {"$type": "HasCardType", "type": "Artifact"}
+        }}},
+        "changes": ["CantAttack"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": "NontokenCreaturesDiedThisTurn",
+          "token": "Treasure"
+        }
+      }
+    ]
+  }]}
+}

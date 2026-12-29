@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SerpentineKavu", "name": "Serpentine Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Haste"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

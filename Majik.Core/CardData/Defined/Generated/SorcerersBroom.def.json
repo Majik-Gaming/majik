@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SorcerersBroom", "name": "Sorcerer's Broom",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "Sacrifices", "what": "AnyObject", "another": true},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{3}"},
+        "then": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "this creature"},
+          "count": 1
+        }
+      }
+    }]
+  }]}
+}

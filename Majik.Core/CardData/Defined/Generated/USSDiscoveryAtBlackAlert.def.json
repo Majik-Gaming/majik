@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "USSDiscoveryAtBlackAlert", "name": "U.S.S. Discovery, at Black Alert",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "U.S.S. Discovery"},
+        "effect": {"$type": "Discover", "amount": 5}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 6,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 5, "toughness": 5}
+      }
+    ]
+  }]}
+}

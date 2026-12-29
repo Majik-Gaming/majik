@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RunedServitor", "name": "Runed Servitor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+    }]
+  }]}
+}

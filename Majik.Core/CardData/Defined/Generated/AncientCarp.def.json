@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "AncientCarp", "name": "Ancient Carp",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Fish"], "power": 2, "toughness": 5
+  }}]}
+}

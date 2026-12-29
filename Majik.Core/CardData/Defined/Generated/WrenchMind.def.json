@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WrenchMind", "name": "Wrench Mind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 2,
+        "unlessKind": {"$type": "HasCardType", "type": "Artifact"}
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

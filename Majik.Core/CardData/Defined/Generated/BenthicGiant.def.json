@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BenthicGiant", "name": "Benthic Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

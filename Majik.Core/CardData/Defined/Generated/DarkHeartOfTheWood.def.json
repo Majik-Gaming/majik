@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DarkHeartOfTheWood", "name": "Dark Heart of the Wood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "count": 1, "noun": "a Forest"
+      }],
+      "effect": {"$type": "GainLife", "amount": 3}
+    }]
+  }]}
+}

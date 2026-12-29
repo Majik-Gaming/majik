@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "AlmightyBrushwagg", "name": "Almighty Brushwagg",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Brushwagg"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{G}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

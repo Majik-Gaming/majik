@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThirstForMeaning", "name": "Thirst for Meaning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 2, "unlessKind": {"$type": "HasCardType", "type": "Enchantment"}}
+    ]}}
+  }]}
+}

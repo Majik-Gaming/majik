@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VerdantForce", "name": "Verdant Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EachUpkeep",
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      }
+    }]
+  }]}
+}

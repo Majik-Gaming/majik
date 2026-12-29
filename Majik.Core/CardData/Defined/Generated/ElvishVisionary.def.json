@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ElvishVisionary", "name": "Elvish Visionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

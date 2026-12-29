@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ChameleonMasterOfDisguise", "name": "Chameleon, Master of Disguise",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Shapeshifter", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "EntersAsCopyDef", "origin": "Chameleon, Master of Disguise", "zone": "Battlefield",
+        "from": "You",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"name": "Chameleon, Master of Disguise"}
+      },
+      {"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{2}{U}"}}
+    ]
+  }]}
+}

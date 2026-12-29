@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "MethodsOfTheMighty", "name": "Methods of the Mighty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 3,
+      "modes": [
+        {
+          "text": "Destroy target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Destroy target tapped creature.",
+          "targets": [{
+            "description": "target tapped creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              "IsTappedNow",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Put a +1/+1 counter on each creature you control.", "targets": [],
+          "effect": {"$type": "PutCounters",
+            "who": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}},
+              "distributive": true
+            },
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }
+        }
+      ]
+    }}
+  }]}
+}

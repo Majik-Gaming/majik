@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SpontaneousCombustion", "name": "Spontaneous Combustion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 3,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

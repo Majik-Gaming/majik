@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "NogiDracoZealot", "name": "Nogi, Draco-Zealot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Kobold", "Shaman"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Subtype", "value": "Dragon"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Nogi"},
+        "effect": {"$type": "BecomeCreatureForm", "printedReference": "Nogi", "subtype": "Dragon", "power": 5,
+          "toughness": 5, "keyword": "Flying"
+        },
+        "if": {"$type": "YouControlAtLeast", "count": 3,
+          "filter": {"$type": "HasCardSubtype", "subtype": "Dragon"}
+        }
+      }
+    ]
+  }]}
+}

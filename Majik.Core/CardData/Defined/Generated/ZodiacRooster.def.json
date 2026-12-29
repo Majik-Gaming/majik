@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ZodiacRooster", "name": "Zodiac Rooster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Bird"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Plainswalk"}]
+  }]}
+}

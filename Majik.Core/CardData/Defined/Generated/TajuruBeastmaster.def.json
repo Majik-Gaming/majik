@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TajuruBeastmaster", "name": "Tajuru Beastmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior", "Ally"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Ally"},
+        "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "word": "Rally"
+    }]
+  }]}
+}

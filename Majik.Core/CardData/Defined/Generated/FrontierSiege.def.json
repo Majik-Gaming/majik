@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "FrontierSiege", "name": "Frontier Siege",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "LinkedAnchorTriggersDef", "first": "Khans",
+      "firstTrigger": {
+        "when": "YourMainPhase",
+        "effect": {"$type": "AddFixedMana", "mana": "{G}{G}"},
+        "requiredAnchor": "Khans"
+      },
+      "second": "Dragons",
+      "secondTrigger": {
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "Flying"}
+          ]}
+        },
+        "effect": "FightTriggeringPermanent",
+        "targets": [{
+          "description": "target creature you don't control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "ControlledByYou"}
+          ]}}
+        }],
+        "optional": true, "requiredAnchor": "Dragons"
+      }
+    }]
+  }]}
+}

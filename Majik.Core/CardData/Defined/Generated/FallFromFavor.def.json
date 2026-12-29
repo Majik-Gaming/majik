@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FallFromFavor", "name": "Fall from Favor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}}},
+          {"effect": "BecomeMonarch", "join": "And"}
+        ]}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": [{"$type": "CantUntapDuringStep", "when": {"$type": "Not", "a": "YouHoldTheCrown"}}]
+      }
+    ]
+  }]}
+}

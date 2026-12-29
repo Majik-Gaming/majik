@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LordOfExtinction", "name": "Lord of Extinction",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "AnyObject",
+        "zone": "Graveyard"
+      }},
+      "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "AnyObject",
+        "zone": "Graveyard"
+      }}
+    }]
+  }]}
+}

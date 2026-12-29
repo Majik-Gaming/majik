@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ForbiddenFriendship", "name": "Forbidden Friendship",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateTokensTogether",
+      "parts": [
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Dinosaur"], "keywords": ["Haste"]
+        },
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+          "subtypes": ["Human", "Soldier"], "keywords": []
+        }
+      ],
+      "joins": ["And"]
+    }}
+  }]}
+}

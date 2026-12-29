@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CrossbowAmbush", "name": "Crossbow Ambush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GrantKeywords",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "keywords": [{"name": "Reach"}],
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

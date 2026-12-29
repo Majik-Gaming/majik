@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TurtleSeals", "name": "Turtle-Seals",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Turtle", "Seal"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

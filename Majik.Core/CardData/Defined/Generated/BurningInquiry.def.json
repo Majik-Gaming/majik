@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BurningInquiry", "name": "Burning Inquiry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 3},
+      {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 3, "atRandom": true}
+    ]}}
+  }]}
+}

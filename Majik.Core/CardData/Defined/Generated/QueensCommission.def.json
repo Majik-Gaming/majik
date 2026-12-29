@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "QueensCommission", "name": "Queen's Commission",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Vampire"], "keywords": ["Lifelink"]
+    }}
+  }]}
+}

@@ -1,0 +1,47 @@
+{
+  "version": 1, "classKey": "KnightOfTheReliquary", "name": "Knight of the Reliquary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Land"}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Land"}
+            ]},
+            "zone": "Graveyard"
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Forest"},
+              {"$type": "HasCardSubtype", "subtype": "Plains"}
+            ]},
+            "count": 1, "noun": "a Forest or Plains"
+          }
+        ],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasCardType", "type": "Land"},
+          "to": "OntoTheBattlefield"
+        }
+      }
+    ]
+  }]}
+}

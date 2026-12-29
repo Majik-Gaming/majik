@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DuskriderPeregrine", "name": "Duskrider Peregrine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Bird"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ColorProtectionDef", "color": "Black"},
+      {"$type": "SuspendDef", "timeCounters": 3, "mana": "{1}{W}"}
+    ]
+  }]}
+}

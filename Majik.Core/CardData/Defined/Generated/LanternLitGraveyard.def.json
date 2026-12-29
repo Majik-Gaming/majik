@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LanternLitGraveyard", "name": "Lantern-Lit Graveyard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"], "holdsSource": true}
+    ]
+  }]}
+}

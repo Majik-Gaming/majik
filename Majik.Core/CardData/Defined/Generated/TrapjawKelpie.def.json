@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TrapjawKelpie", "name": "Trapjaw Kelpie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G/U}{G/U}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flash"}, {"$type": "Keyword", "name": "Persist"}]
+  }]}
+}

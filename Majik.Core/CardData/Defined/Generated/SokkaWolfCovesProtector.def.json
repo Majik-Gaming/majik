@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SokkaWolfCovesProtector", "name": "Sokka, Wolf Cove's Protector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Ally"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

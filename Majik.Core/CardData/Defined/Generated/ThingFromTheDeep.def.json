@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ThingFromTheDeep", "name": "Thing from the Deep",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Leviathan"], "power": 9, "toughness": 9
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Island"},
+          "count": 1, "noun": "an Island"
+        },
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

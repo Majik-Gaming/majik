@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TraxosAcademyGuardian", "name": "Traxos, Academy Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Dragon", "Construct"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "requirement": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "NoncreatureSpellsCast"},
+          "minimum": 1
+        }
+      },
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Prowess"}
+    ]
+  }]}
+}

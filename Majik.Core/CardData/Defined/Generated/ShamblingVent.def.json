@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ShamblingVent", "name": "Shambling Vent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}{B}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 3, "subtypes": ["Elemental"],
+          "colors": ["White", "Black"], "keywords": ["Lifelink"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      }
+    ]
+  }]}
+}

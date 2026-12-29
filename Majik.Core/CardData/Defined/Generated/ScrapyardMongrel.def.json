@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ScrapyardMongrel", "name": "Scrapyard Mongrel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Dog"], "power": 3, "toughness": 3},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+        "$type": "HasCardType", "type": "Artifact"
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

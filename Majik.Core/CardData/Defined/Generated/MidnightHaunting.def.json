@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MidnightHaunting", "name": "Midnight Haunting",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+    }}
+  }]}
+}

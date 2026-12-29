@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TidalKraken", "name": "Tidal Kraken",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}{U}", "types": ["Creature"], "subtypes": ["Kraken"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

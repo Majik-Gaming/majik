@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AtlanteanSkirmisher", "name": "Atlantean Skirmisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Connive",
+        "subject": {"$type": "ThisObject", "printedReference": "it"}
+      }
+    }]
+  }]}
+}

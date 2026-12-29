@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "IcehideGolem", "name": "Icehide Golem",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{S}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "supertypes": ["Snow"],
+    "power": 2, "toughness": 2
+  }}]}
+}

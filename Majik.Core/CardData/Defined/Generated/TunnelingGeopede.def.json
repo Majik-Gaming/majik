@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TunnelingGeopede", "name": "Tunneling Geopede",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Insect"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "this creature"
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

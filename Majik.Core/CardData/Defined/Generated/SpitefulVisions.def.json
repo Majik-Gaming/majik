@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SpitefulVisions", "name": "Spiteful Visions",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B/R}{B/R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "Draw"},
+        "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 1, "additional": true}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "APlayer"},
+        "effect": {"$type": "DealDamage", "amount": 1, "recipient": "TriggeringPlayer",
+          "printedSource": "this enchantment"
+        }
+      }
+    ]
+  }]}
+}

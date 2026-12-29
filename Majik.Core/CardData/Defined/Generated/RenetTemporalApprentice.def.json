@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "RenetTemporalApprentice", "name": "Renet, Temporal Apprentice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Renet"},
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "EnteredThisTurn", "NotTheSource"
+          ]}},
+          "distributive": true
+        }}
+      }
+    ]
+  }]}
+}

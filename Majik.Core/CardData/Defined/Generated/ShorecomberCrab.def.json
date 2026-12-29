@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ShorecomberCrab", "name": "Shorecomber Crab",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Crab"], "power": 0, "toughness": 4
+  }}]}
+}

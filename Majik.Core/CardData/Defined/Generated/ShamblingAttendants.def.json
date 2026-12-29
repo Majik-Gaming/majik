@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ShamblingAttendants", "name": "Shambling Attendants",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Delve"}, {"$type": "Keyword", "name": "Deathtouch"}]
+  }]}
+}

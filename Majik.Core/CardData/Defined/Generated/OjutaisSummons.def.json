@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "OjutaisSummons", "name": "Ojutai's Summons",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+      "colors": ["Blue"], "subtypes": ["Djinn", "Monk"], "keywords": ["Flying"]
+    }}
+  }]}
+}

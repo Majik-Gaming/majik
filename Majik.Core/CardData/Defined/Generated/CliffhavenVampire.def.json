@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CliffhavenVampire", "name": "Cliffhaven Vampire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior", "Ally"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

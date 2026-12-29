@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "MuckRats", "name": "Muck Rats",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 1, "toughness": 1
+  }}]}
+}

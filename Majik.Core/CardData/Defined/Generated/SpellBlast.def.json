@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SpellBlast", "name": "Spell Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell with mana value X",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "SpellManaValue", "value": null,
+          "atLeast": null
+        }}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "LeatherbackBaloth", "name": "Leatherback Baloth",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{G}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 5
+  }}]}
+}

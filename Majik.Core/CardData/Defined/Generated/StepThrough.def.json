@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StepThrough", "name": "Step Through",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef",
+      "price": {"$type": "Mana", "cost": "{2}"},
+      "quality": [{"$type": "Subtype", "value": "Wizard"}]
+    }],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

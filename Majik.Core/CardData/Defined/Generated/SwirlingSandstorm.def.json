@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SwirlingSandstorm", "name": "Swirling Sandstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Conditional",
+      "condition": {"$type": "GraveyardCount",
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 7
+      },
+      "then": {"$type": "DealDamage", "amount": 5,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+          ]}},
+          "distributive": true
+        }
+      }
+    }}
+  }]}
+}

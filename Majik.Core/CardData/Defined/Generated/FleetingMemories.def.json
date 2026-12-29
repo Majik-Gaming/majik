@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FleetingMemories", "name": "Fleeting Memories",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "HasCardSubtype", "subtype": "Clue"}},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

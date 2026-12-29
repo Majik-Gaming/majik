@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "RedwoodTreefolk", "name": "Redwood Treefolk",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 3, "toughness": 6
+  }}]}
+}

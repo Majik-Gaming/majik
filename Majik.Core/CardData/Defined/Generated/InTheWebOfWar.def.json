@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "InTheWebOfWar", "name": "In the Web of War",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 2, "toughness": 0,
+          "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]}
+    }]
+  }]}
+}

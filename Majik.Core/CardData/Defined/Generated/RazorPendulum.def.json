@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RazorPendulum", "name": "Razor Pendulum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "End"},
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+        "printedSource": "this artifact"
+      },
+      "if": {"$type": "PlayerCount", "who": "ThatPlayer", "measure": "Life", "comparison": "AtMost",
+        "count": 5
+      }
+    }]
+  }]}
+}

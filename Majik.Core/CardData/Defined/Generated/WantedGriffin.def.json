@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "WantedGriffin", "name": "Wanted Griffin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Mercenary"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+              "effect": {"$type": "ModifyPt",
+                "who": {"$type": "Target", "slot": 0},
+                "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+              },
+              "targets": [{
+                "description": "target creature you control",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  "ControlledByYou"
+                ]}}
+              }],
+              "timing": {"window": "Sorcery", "limit": "None"}
+            }],
+            "join": "With"
+          }]
+        }
+      }
+    ]
+  }]}
+}

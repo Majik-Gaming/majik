@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "KalonianTusker", "name": "Kalonian Tusker",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+  }}]}
+}

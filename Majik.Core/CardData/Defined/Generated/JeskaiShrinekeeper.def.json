@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "JeskaiShrinekeeper", "name": "Jeskai Shrinekeeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{R}{W}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 1}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

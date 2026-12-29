@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Anticipate", "name": "Anticipate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 3, "destinations": ["Hand"],
+      "remainder": "ChosenBottom"
+    }}
+  }]}
+}

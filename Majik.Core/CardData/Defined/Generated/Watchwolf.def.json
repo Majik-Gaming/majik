@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Watchwolf", "name": "Watchwolf",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{G}{W}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 3, "toughness": 3
+  }}]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ChargingBinox", "name": "Charging Binox",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 7, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Assist"}, {"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

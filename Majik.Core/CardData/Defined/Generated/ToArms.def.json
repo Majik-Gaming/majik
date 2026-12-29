@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ToArms", "name": "To Arms!",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Untap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+      }}}}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

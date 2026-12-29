@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "HorribleHordes", "name": "Horrible Hordes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Rampage", "value": 1}]
+  }]}
+}

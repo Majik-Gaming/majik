@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SeaScryer", "name": "Sea Scryer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}"], "price": {"cost": "{1}"}}
+    ]
+  }]}
+}

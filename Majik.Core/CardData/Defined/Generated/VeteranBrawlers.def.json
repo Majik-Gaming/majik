@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "VeteranBrawlers", "name": "Veteran Brawlers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": {"$type": "YouControlOne", "matching": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              {"$type": "Not", "a": "IsTappedNow"}
+            ]}}
+          }
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardType", "type": "Land"}, {"$type": "Not", "a": "IsTappedNow"}]
+        }}},
+        "changes": ["CantBlock"]
+      }
+    ]
+  }]}
+}

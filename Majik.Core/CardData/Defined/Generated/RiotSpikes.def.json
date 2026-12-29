@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RiotSpikes", "name": "Riot Spikes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B/R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": -1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

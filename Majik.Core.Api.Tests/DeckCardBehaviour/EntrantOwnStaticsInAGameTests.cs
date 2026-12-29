@@ -162,6 +162,22 @@ public sealed partial class EntrantOwnStaticsInAGameTests
     }
 
     [Fact]
+    public async Task AnEntryReplacementSeesTheMenaceFromCountersAlreadyOnTheProposedHagra()
+    {
+        using var game = new TestGame();
+        var snake = (Permanent)game.Place(game.Alice, "Hagra Constrictor", ZoneType.Hand);
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, snake) && move.PlusOneCountersOnEnter == 2
+                && LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Abilities)?.HasKeyword("Menace") == true,
+            (move, _) => move with { EntersTapped = true }));
+
+        await game.EnterAsync(game.Alice, snake);
+
+        snake.IsTapped.Should().BeTrue();
+        snake.HasEffectiveKeyword("Menace").Should().BeTrue();
+    }
+
+    [Fact]
     public async Task AGroupStaticDoesNotApplyToAnotherEntrantInTheSameMove()
     {
         using var game = new TestGame();

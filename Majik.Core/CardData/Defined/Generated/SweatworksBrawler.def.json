@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SweatworksBrawler", "name": "Sweatworks Brawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}, {"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

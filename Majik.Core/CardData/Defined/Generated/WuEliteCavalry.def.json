@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WuEliteCavalry", "name": "Wu Elite Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

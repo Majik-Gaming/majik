@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "OracleOfMulDaya", "name": "Oracle of Mul Daya",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      "StaticAdditionalLandPlayDef",
+      {"$type": "LibraryTopLookDef", "public": true},
+      {"$type": "StandingZonePlayDef", "from": "Library", "action": "PlayLand"}
+    ]
+  }]}
+}

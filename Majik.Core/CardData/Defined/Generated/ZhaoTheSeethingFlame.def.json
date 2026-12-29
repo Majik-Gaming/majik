@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ZhaoTheSeethingFlame", "name": "Zhao, the Seething Flame",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

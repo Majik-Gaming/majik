@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DefenderOfChaos", "name": "Defender of Chaos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flash"}, {"$type": "ColorProtectionDef", "color": "White"}]
+  }]}
+}

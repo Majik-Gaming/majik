@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ScatterTheSeeds", "name": "Scatter the Seeds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+    }}
+  }]}
+}

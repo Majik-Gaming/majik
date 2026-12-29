@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WindKinRaiders", "name": "Wind-Kin Raiders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}, {"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

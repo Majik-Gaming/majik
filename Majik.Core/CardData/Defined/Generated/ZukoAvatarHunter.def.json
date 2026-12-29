@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ZukoAvatarHunter", "name": "Zuko, Avatar Hunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Noble"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Red"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Red"],
+          "subtypes": ["Soldier"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

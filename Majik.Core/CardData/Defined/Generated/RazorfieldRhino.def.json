@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RazorfieldRhino", "name": "Razorfield Rhino",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Rhino"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 3,
+        "matching": {"$type": "HasCardType", "type": "Artifact"}
+      }},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

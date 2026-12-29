@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SigiledStarfish", "name": "Sigiled Starfish",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Starfish"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+    }]
+  }]}
+}

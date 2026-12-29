@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GenerousEnt", "name": "Generous Ent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 5, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "quality": [{"$type": "Subtype", "value": "Forest"}]
+      }
+    ]
+  }]}
+}

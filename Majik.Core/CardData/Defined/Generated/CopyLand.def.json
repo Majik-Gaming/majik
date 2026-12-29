@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CopyLand", "name": "Copy Land",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Copy Land", "zone": "Battlefield", "from": "Anyone",
+      "anyOf": [{"type": "Land"}],
+      "except": {"addTypes": ["Enchantment"]}
+    }]
+  }]}
+}

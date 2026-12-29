@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ShikoAndNarsetUnified", "name": "Shiko and Narset, Unified",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Spirit", "Dragon"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "CopyTriggeringCastOrDraw",
+          "copy": {"subject": "TriggeringCast", "policy": "MayChooseNew"},
+          "fallback": {"count": 1}
+        },
+        "word": "Flurry"
+      }
+    ]
+  }]}
+}

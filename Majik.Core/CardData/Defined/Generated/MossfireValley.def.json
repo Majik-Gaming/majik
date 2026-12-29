@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MossfireValley", "name": "Mossfire Valley",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{G}"], "price": {"cost": "{1}"}}]
+  }]}
+}

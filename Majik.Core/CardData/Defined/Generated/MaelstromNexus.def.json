@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MaelstromNexus", "name": "Maelstrom Nexus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}{B}{R}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "StaticSpellKeywordGrantDef", "filter": "Any", "from": "Any",
+      "granted": "Cascade", "ordinal": "FirstEachTurn"
+    }]
+  }]}
+}

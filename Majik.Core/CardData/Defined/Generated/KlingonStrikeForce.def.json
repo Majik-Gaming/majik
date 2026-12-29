@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KlingonStrikeForce", "name": "Klingon Strike Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "it"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SummitApes", "name": "Summit Apes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Ape"], "power": 5, "toughness": 2},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+        "$type": "HasCardSubtype", "subtype": "Mountain"
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Menace"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DrogskolReaver", "name": "Drogskol Reaver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Fog", "name": "Fog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+  }]}
+}

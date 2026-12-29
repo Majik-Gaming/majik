@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crystalline Sliver	hash	c04858befe8c0856	
+Crystalline Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Sliver 2/2
+Crystalline Sliver	1	family:static-bonus(group-clause All Slivers have shroud.)	All Slivers have shroud.

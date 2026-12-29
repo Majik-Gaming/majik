@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GlintSleeveArtisan", "name": "Glint-Sleeve Artisan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Dwarf", "Artificer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Fabricate", "value": 1}]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SearingMeditation", "name": "Searing Meditation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "LifeGain",
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this enchantment"
+        }
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

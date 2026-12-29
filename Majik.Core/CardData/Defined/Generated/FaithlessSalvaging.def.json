@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "FaithlessSalvaging", "name": "Faithless Salvaging",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Discard", "count": 1}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

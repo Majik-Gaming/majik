@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "VolrathsGardens", "name": "Volrath's Gardens",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, {"$type": "TapPermanents", "noun": "creature", "count": 1}],
+      "effect": {"$type": "GainLife", "amount": 2},
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

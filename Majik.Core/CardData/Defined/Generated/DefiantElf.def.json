@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DefiantElf", "name": "Defiant Elf",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

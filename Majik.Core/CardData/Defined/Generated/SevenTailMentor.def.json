@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SevenTailMentor", "name": "Seven-Tail Mentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Fox", "Samurai"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersOrDiesSelf",
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "target creature or Vehicle you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardSubtype", "subtype": "Vehicle"}
+          ]},
+          "ControlledByYou"
+        ]}}
+      }]
+    }]
+  }]}
+}

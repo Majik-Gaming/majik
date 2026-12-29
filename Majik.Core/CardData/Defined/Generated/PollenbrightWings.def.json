@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PollenbrightWings", "name": "Pollenbright Wings",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttachedCreatureHitsAPlayer", "attachment": "Enchanted"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "TriggeringCombatDamage", "power": 1,
+          "toughness": 1, "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

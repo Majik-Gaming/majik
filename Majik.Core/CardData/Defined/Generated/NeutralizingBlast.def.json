@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "NeutralizingBlast", "name": "Neutralizing Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target multicolored spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "ColorsCounted", "several": true}}
+      }]
+    }
+  }]}
+}

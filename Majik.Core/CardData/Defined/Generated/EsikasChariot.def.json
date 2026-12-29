@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "EsikasChariot", "name": "Esika's Chariot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Artifact"], "subtypes": ["Vehicle"], "supertypes": ["Legendary"],
+      "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Esika's Chariot"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Cat"], "keywords": []
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Esika's Chariot"},
+        "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{
+          "description": "target token you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAToken", "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 4, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

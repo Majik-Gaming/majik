@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FledglingDjinn", "name": "Fledgling Djinn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "this creature"}
+      }
+    ]
+  }]}
+}

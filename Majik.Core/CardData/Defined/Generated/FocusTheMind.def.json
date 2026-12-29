@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FocusTheMind", "name": "Focus the Mind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "SpellsCast"},
+        "minimum": 1
+      }
+    }],
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 1}
+    ]}}
+  }]}
+}

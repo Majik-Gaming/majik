@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DreadDrone", "name": "Dread Drone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 0, "toughness": 1, "colors": [],
+        "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+          "join": "TheyHave", "reference": "Token"
+        }]
+      }
+    }]
+  }]}
+}

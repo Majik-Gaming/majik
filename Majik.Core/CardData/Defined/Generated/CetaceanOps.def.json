@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CetaceanOps", "name": "Cetacean Ops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Whale", "Officer"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{1}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

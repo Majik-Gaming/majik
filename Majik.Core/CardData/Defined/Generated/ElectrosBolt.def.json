@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ElectrosBolt", "name": "Electro's Bolt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{1}{R}"}}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

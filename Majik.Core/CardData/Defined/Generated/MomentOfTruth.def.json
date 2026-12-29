@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MomentOfTruth", "name": "Moment of Truth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 3,
+      "destinations": ["Hand", "Graveyard", "Bottom"]
+    }}
+  }]}
+}

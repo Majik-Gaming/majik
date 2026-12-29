@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EmbraalGearSmasher", "name": "Embraal Gear-Smasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "this creature"}
+    }]
+  }]}
+}

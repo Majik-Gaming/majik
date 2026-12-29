@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "HornedKavu", "name": "Horned Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnChosenToOwnersHand", "from": {"filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "And",
+        "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "Red"},
+            {"$type": "HasColor", "color": "Green"}
+          ]},
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]
+      }}}}
+    }]
+  }]}
+}

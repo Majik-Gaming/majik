@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "ArtfulTakedown", "name": "Artful Takedown",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Tap target creature.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Target creature gets -2/-4 until end of turn.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0},
+            "power": -2, "toughness": -4, "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

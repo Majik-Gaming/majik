@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AerieAuxiliary", "name": "Aerie Auxiliary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "counter": {"name": "+1/+1"},
+          "count": 1, "isSupport": true
+        },
+        "targets": [{
+          "description": "up to two other target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0, "max": 2,
+          "rules": {"notItsSource": true}
+        }]
+      }
+    ]
+  }]}
+}

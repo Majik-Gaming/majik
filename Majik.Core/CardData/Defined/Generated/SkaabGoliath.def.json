@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SkaabGoliath", "name": "Skaab Goliath",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Giant"], "power": 6, "toughness": 9
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 2, "type": "Creature"}]},
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

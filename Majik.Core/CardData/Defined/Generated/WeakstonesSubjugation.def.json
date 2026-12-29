@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "WeakstonesSubjugation", "name": "Weakstone's Subjugation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "ArtifactOrCreature"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{3}"},
+          "then": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted",
+            "anyPermanent": true
+          }}
+        }
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

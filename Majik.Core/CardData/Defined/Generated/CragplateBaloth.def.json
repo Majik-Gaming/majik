@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CragplateBaloth", "name": "Cragplate Baloth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{G}"},
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "KickedEntryCountersDef", "count": 4, "grantedKeyword": null,
+        "linkedCardName": "Cragplate Baloth"
+      }
+    ]
+  }]}
+}

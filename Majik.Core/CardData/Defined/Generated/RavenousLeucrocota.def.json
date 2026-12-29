@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RavenousLeucrocota", "name": "Ravenous Leucrocota",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}{G}"}],
+        "effect": {"$type": "KeywordAction", "action": "Monstrosity", "subject": "ThisObject", "amount": 3}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TwilightShepherd", "name": "Twilight Shepherd",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "YourGraveyardCards", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "GraveyardArrival", "origin": "Battlefield"}
+          ]}},
+          "to": "Hand"
+        }
+      },
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

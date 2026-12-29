@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MurasaRanger", "name": "Murasa Ranger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior", "Ranger"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{3}{G}"},
+        "then": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 2
+        }
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

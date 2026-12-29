@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MindscourDragon", "name": "Mindscour Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "AnOpponent", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 4},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

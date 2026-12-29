@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ArmsRace", "name": "Arms Race",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{R}"}],
+      "effect": {"$type": "HandEntryWithEndStep",
+        "entry": {"what": {"$type": "Type", "value": "Artifact"}, "hasteDuration": "IndefiniteDuration"},
+        "delayed": {"$type": "Sacrifice", "subject": "It"}
+      }
+    }]
+  }]}
+}

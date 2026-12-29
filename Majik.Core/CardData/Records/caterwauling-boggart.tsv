@@ -1,0 +1,4 @@
+card	line	proved by	text
+Caterwauling Boggart	hash	9f9f959f6c434814	
+Caterwauling Boggart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Shaman 2/2
+Caterwauling Boggart	1	family:static-bonus(group-clause Goblins you control and Elementals you control have menace.)	Goblins you control and Elementals you control have menace.

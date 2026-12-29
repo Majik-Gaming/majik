@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TortoiseFormation", "name": "Tortoise Formation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GrantKeywords",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "keywords": [{"name": "Shroud"}],
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

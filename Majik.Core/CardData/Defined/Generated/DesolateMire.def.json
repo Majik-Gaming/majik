@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DesolateMire", "name": "Desolate Mire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}{B}"], "price": {"cost": "{1}"}}]
+  }]}
+}

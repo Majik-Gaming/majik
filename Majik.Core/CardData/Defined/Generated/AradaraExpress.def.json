@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AradaraExpress", "name": "Aradara Express",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 8, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 4, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

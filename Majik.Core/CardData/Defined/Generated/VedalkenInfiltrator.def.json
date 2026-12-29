@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VedalkenInfiltrator", "name": "Vedalken Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Rogue"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Unblockable"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 3,
+          "matching": {"$type": "HasCardType", "type": "Artifact"}
+        }},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

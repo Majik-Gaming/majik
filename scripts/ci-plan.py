@@ -196,6 +196,9 @@ def cache_errors(ci_text):
         f"ci.yml: main-caches keeps {sorted(kept)}, but the jobs save the caches of {sorted(saved)}"]
 
 
+RESULTS = ("SCRIPT_RESULTS", "WINDOWS_RESULTS", "CORE_RESULTS", "API_RESULTS", "BOT_SERVER_RESULTS")
+
+
 def verdict_errors(ci_text):
     """build-test's script, run on every way a job result can be wrong."""
     body = job_blocks(ci_text)["build-test"]
@@ -205,15 +208,18 @@ def verdict_errors(ci_text):
         return ["ci.yml: build-test has no 'Every needed job passed' script"]
     script = "\n".join(line[10:] for line in step.group(1).splitlines())
 
-    def legs(*names):
-        return json.dumps({n: "success" for n in names})
+    # As many results as the script asks for: `ci-shard.py --self-test` checks
+    # that number against the job matrix, so a new leg changes nothing here.
+    asked = {name: int(count) for name, count in re.findall(r'all_passed "\$(\w+)" (\d+)', script)}
+
+    def legs(count):
+        return json.dumps({f"leg{n}": "success" for n in range(count)})
 
     good = {
         "PLAN": "success", "GATE": "success", "MAIN_CACHES": "skipped",
         "SCRIPTS": "success", "CORE": "success", "API": "success", "BOT": "success", "WINDOWS_SLOTS": "success",
         "SUITE": "run", "WINDOWS": "true", "EVENT": "pull_request", "REF": "refs/pull/1/merge",
-        "SCRIPT_RESULTS": legs("a", "b"), "WINDOWS_RESULTS": legs("a", "b"),
-        "CORE_RESULTS": legs(*"abcde"), "API_RESULTS": legs(*"abcd"), "BOT_SERVER_RESULTS": legs(*"abcdefghij"),
+        **{name: legs(asked.get(name, 0)) for name in RESULTS},
     }
     no_windows = {"WINDOWS": "false", "WINDOWS_SLOTS": "skipped", "WINDOWS_RESULTS": "{}"}
     covered = dict(no_windows, SUITE="covered", EVENT="push", REF="refs/heads/main", MAIN_CACHES="success",
@@ -222,8 +228,8 @@ def verdict_errors(ci_text):
     refused = [
         {"PLAN": "failure"}, {"SUITE": ""}, {"GATE": "skipped"}, {"GATE": "failure"},
         {"CORE": "skipped"}, {"API": "failure"}, {"BOT": "cancelled"}, {"SCRIPTS": "skipped"},
-        {"WINDOWS_SLOTS": "skipped"}, {"WINDOWS_SLOTS": "failure"}, {"WINDOWS_RESULTS": legs("a")},
-        {"CORE_RESULTS": legs("a")}, {"MAIN_CACHES": "failure"},
+        {"WINDOWS_SLOTS": "skipped"}, {"WINDOWS_SLOTS": "failure"}, {"MAIN_CACHES": "failure"},
+        *({name: legs(asked.get(name, 0) + more)} for name in RESULTS for more in (-1, 1)),
         dict(no_windows, EVENT="merge_group"), dict(no_windows, EVENT="push"),
         dict(no_windows, WINDOWS_SLOTS="failure"), dict(no_windows, CORE="skipped"),
         dict(covered, EVENT="pull_request"), dict(covered, EVENT="merge_group"),

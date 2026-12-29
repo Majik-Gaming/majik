@@ -1,0 +1,4 @@
+card	line	proved by	text
+Always Watching	hash	ce2ebdd49a88e8f0	
+Always Watching	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Always Watching	1	family:static-bonus(group-clause Nontoken creatures you control get +1/+1 and have vigilance.)	Nontoken creatures you control get +1/+1 and have vigilance.

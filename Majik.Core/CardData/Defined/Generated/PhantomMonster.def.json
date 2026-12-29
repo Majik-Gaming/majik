@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PhantomMonster", "name": "Phantom Monster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

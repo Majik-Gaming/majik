@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HorriblyAwry", "name": "Horribly Awry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Devoid"}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0, "destination": "Exile"},
+      "targets": [{
+        "description": "target creature spell with mana value 4 or less",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "SpellManaValue", "value": 4, "atLeast": false}
+        ]}}
+      }]
+    }
+  }]}
+}

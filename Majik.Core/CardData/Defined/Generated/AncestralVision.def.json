@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AncestralVision", "name": "Ancestral Vision",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Sorcery"], "colorIndicator": ["Blue"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 4, "mana": "{U}"}],
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

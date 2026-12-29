@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "UnexpectedAssistance", "name": "Unexpected Assistance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 1}
+    ]}}
+  }]}
+}

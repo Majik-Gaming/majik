@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BarkKnuckleBoxer", "name": "Bark-Knuckle Boxer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Raccoon", "Berserker"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "Expend", "threshold": 4},
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Indestructible"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

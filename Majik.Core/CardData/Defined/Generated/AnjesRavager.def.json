@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AnjesRavager", "name": "Anje's Ravager",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Berserker"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "AttacksEachCombat"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DiscardThenDrawThatMany", "selection": "WholeHand", "drawCount": 3}
+      },
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{1}{R}"}}
+    ]
+  }]}
+}

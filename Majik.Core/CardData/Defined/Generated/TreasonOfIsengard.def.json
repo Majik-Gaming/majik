@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "TreasonOfIsengard", "name": "Treason of Isengard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "LibraryTop"
+        }},
+        {
+          "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Orc"}, "amount": 2},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target instant or sorcery card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Instant"},
+              {"$type": "HasCardType", "type": "Sorcery"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0
+      }]
+    }
+  }]}
+}

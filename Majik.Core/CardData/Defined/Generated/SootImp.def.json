@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SootImp", "name": "Soot Imp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer",
+          "spell": {"$type": "Except", "filter": {"$type": "Color", "value": "Black"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 1}
+      }
+    ]
+  }]}
+}
