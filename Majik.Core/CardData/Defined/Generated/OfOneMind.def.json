@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OfOneMind", "name": "Of One Mind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "YouControlBoth",
+        "first": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Human"}
+        ]},
+        "second": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Human"}}
+        ]}
+      }
+    }],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

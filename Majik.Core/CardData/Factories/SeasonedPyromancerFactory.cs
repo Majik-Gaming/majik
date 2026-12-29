@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "When this creature enters, discard two cards, then draw two cards.
 ///    For each nonland card discarded this way, create a 1/1 red Elemental
 ///    creature token."
-///   The discard-then-draw body mirrors <see cref="CatharticReunionFactory"/>
+///   The discard-then-draw body mirrors Cathartic Reunion
 ///   (discard N then draw N) with the same agent-or-fallback discard policy.
 ///   After discarding, each discarded card is checked for the Land card type
 ///   (CR 205.2a / CR 305.1) — only nonland discards create a token.

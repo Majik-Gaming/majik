@@ -22,8 +22,6 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class AwaitedDrawsInAGameTests
 {
     [Theory]
-    [InlineData("Pearl of Wisdom", 2)]
-    [InlineData("Of One Mind", 2)]
     [InlineData("Hallowed Moonlight", 1)]
     [InlineData("Visions of Beyond", 1)]
     public async Task LegacySpellFactoriesOfferEachReplacement(string name, int count)
@@ -35,8 +33,6 @@ public sealed class AwaitedDrawsInAGameTests
         // body itself while resolving the spell on the real stack.
         var effects = name switch
         {
-            "Pearl of Wisdom" => PearlOfWisdomFactory.BuildResolveEffect(game.Alice),
-            "Of One Mind" => OfOneMindFactory.BuildResolveEffect(game.Alice),
             "Hallowed Moonlight" => HallowedMoonlightFactory.BuildResolveEffect(game.Alice, game.Services.Replacements),
             "Visions of Beyond" => VisionsOfBeyondFactory.BuildResolveEffect(game.Alice, game.Players),
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
@@ -45,6 +41,22 @@ public sealed class AwaitedDrawsInAGameTests
         await game.ResolveAsync();
 
         replacement.Asked.Should().Equal(Enumerable.Repeat(game.Alice, count));
+    }
+
+    [Theory]
+    [InlineData("Pearl of Wisdom")]
+    [InlineData("Of One Mind")]
+    public async Task CostReducedDrawSpellsOfferEachReplacement(string name)
+    {
+        using var game = NewGame();
+        var replacement = AddReplacement(game);
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, "{2}{U}");
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        replacement.Asked.Should().Equal(game.Alice, game.Alice);
     }
 
     [Fact]

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LightningHelix", "name": "Lightning Helix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

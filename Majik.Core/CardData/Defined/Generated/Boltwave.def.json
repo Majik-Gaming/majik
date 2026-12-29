@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Boltwave", "name": "Boltwave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 3, "players": "Opponents",
+      "printedSource": "Boltwave"
+    }}
+  }]}
+}

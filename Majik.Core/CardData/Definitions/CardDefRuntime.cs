@@ -212,7 +212,7 @@ public static class CardDefRuntime
     /// supplied <paramref name="targetResolver"/>, called at resolve time
     /// with the chosen target object surfaced by the caller's
     /// <see cref="Majik.Core.Game.GameContext"/>. This matches the existing
-    /// per-card factory shape (<see cref="LightningHelixFactory.BuildSpellDefinition"/>).
+    /// per-card factory shape (Lightning Helix).
     /// </para>
     ///
     /// <para>
