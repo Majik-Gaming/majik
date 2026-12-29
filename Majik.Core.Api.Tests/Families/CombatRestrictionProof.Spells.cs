@@ -126,7 +126,7 @@ public sealed partial class CombatRestrictionProofTests
 
     private static async Task PlayHasteAndUnblockableActivation(string name, IReadOnlyList<FoundLine> lines)
     {
-        using var game = Table.New(Variant.Plain);
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
         var table = Table.Of(game);
         var you = table.You;
         game.SetTurn(you);
