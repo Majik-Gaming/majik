@@ -17,6 +17,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -95,10 +96,16 @@ internal static partial class RouteComparison
             .Where(ability => ability.ActivatedFrom == ZoneType.Graveyard).SelectMany(ability => ability.Costs)
             .Where(cost => cost is CostDef.Sacrifice).Distinct().ToArray());
         var compareBlocking = after.Faces.Any(face => face.Abilities.Any(ability => ability is RuleEffects.BlockPermission));
+        var needsUnpaidCast = after.Faces.SelectMany(face => face.Abilities).OfType<TriggeredAbilityDef>()
+            .Any(ability => ability.If is ConditionDef.NoManaSpentOnTriggeringSpell);
+        var needsCombatDamage = after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
+            .Any(ability => ability.Targets.Any(target => target.Filter is CombatDamagedPlayerSelector));
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking,
+            needsUnpaidCast: needsUnpaidCast, needsCombatDamage: needsCombatDamage);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -130,7 +137,8 @@ internal static partial class RouteComparison
 
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
-        bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false)
+        bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false,
+        bool needsUnpaidCast = false, bool needsCombatDamage = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -206,6 +214,13 @@ internal static partial class RouteComparison
                 await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
                 foreach (var (happens, act) in Happenings)
                     await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+                if (needsUnpaidCast)
+                    await Game("an opponent casts a spell without spending mana", ZoneType.Battlefield, async (table, _) =>
+                    {
+                        table.Game.SetTurn(table.Game.Bob);
+                        await Casts(table.Game, table.Game.Bob, "Ornithopter");
+                        return true;
+                    });
                 if (row.OracleText?.Contains("second spell each turn", StringComparison.Ordinal) == true)
                     await Game("an opponent casts their second spell", ZoneType.Battlefield, async (table, _) =>
                     {
@@ -251,6 +266,15 @@ internal static partial class RouteComparison
                     });
                 }
                 if (spell) continue;
+                if (needsCombatDamage)
+                    await Game("activate after dealing combat damage", ZoneType.Battlefield, async (table, subject) =>
+                    {
+                        var game = table.Game;
+                        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration((Permanent)subject, game.Bob)]));
+                        await game.RunTurnAsync(game.Alice, 1);
+                        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+                        return Used($"activated {index}", await Activate(game, game.Alice, subject, index));
+                    });
                 // The effect lasts as long as it says, and what it gave is used in combat.
                 await Game("activate, then the turn", ZoneType.Battlefield, async (table, subject) =>
                 {
@@ -519,7 +543,7 @@ internal static partial class RouteComparison
                 }
                 script.OtherTargets = request =>
                 {
-                    var candidates = request.CandidatesIn(table.Game.Context(player)).OrderBy(Name, StringComparer.Ordinal).ToList();
+                    var candidates = request.LegalCandidates.OrderBy(Name, StringComparer.Ordinal).ToList();
                     table._offered.Add($"{request.MinTargets}..{request.MaxTargets} of " + string.Join(",", candidates.Select(Name)));
                     // The first object, and in the second round of games the last one.
                     if (!yes) candidates.Reverse();

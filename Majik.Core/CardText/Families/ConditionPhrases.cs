@@ -37,6 +37,7 @@ internal static class ConditionPhrases
     private static bool NeedsIntervening(ConditionDef condition) => condition switch
     {
         ConditionDef.SourceWasCastByYou => true,
+        ConditionDef.NoManaSpentOnTriggeringSpell => true,
         // CR 603.4. This wording has a game as an intervening condition on a trigger.
         ConditionDef.CountAtLeast { Count: QuantityDef.TurnCount { Fact: QuantityDef.TurnFact.OpponentLifeLost } } => true,
         ConditionDef.Joined joined => NeedsIntervening(joined.Left) || NeedsIntervening(joined.Right),

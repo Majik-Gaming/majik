@@ -308,15 +308,11 @@ public class Spell : ISpell, IHoldsObjects
     public ZoneType? PostResolutionZoneOverride { get; set; }
 
     /// <summary>
-    /// CR 118 — "no mana was spent to cast this spell" sentinel. Stamped by
-    /// the cast (CR 601.2i) when <see cref="ManaSpent"/> is empty: the payment
-    /// spent no mana (a free cast, or one paid with life alone). Read by triggers gated on the free-cast posture
-    /// — Roiling Vortex's "Whenever a player casts a spell, if no mana was
-    /// spent to cast it, …" is the prototypical consumer. Defaults to
-    /// <c>false</c> so hand-built test spells without an explicit stamp are
-    /// treated as normal (mana-paid) casts.
+    /// CR 601.2h: "no mana was spent to cast this spell": it was cast, and the payment spent no mana (a free cast, or
+    /// one paid with life alone). Read from <see cref="ManaSpent"/>, the one record. A copy made on the stack was not
+    /// cast (CR 707.10), so it has no answer and is never one.
     /// </summary>
-    public bool WasFreeCast { get; set; }
+    public bool WasFreeCast => !IsCopy && ManaSpent.IsEmpty;
 
     /// <summary>
     /// CR 601.2h - the mana spent to cast this spell: the units its

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RoilingVortex", "name": "Roiling Vortex",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "TriggeringPlayer", "saysThem": true},
+          "printedSource": "this enchantment"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None"},
+        "effect": {"$type": "DealDamage", "amount": 5, "recipient": "TriggeringPlayer",
+          "printedSource": "this enchantment"
+        },
+        "if": {"$type": "NoManaSpentOnTriggeringSpell", "namesThatSpell": true}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}],
+        "effect": {"$type": "TurnProhibition", "action": "GainLife", "scope": "Opponents",
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

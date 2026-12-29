@@ -610,7 +610,6 @@ public class Stack
                 ? retained.Restore(rebinder) : (ICardObservation?)rebinder.Rebind(original.CopyObservation),
             PermanentCopy = original.PermanentCopy is { CreateAbilities: null } printed
                 ? (Effects.CopyEffects.Snapshot?)rebinder.Rebind(printed) : null,
-            WasFreeCast = original.WasFreeCast,
             WasCastForEscape = original.WasCastForEscape,
             WasCastFromSuspend = original.WasCastFromSuspend,
             WasCastFromHand = original.WasCastFromHand,

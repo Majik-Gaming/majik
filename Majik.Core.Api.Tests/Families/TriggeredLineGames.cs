@@ -121,7 +121,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public bool DealsSourcePower { get; init; }
 
     [GeneratedRegex(@"^(?<may>you may have )?(?:~|it) deals? (?<n>\d+|X) damage to "
-        + @"(?<to>any target|you|that player|defending player|(?:another |up to one )?target .+)$")]
+        + @"(?<to>any target|you|them|that player|defending player|(?:another |up to one )?target .+)$")]
     private static partial Regex Dealing();
 
     /// <summary>The predefined tokens the controller creates (CR 111.10).</summary>
@@ -1182,6 +1182,7 @@ internal static partial class TriggeredLineGames
             match = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal)).Match!;
         }
 
+        if (NoManaSpentConditionGame.IsWording(words.If)) match = match with { Cost = "{0}", Pool = null };
         var card = CastSpells.Hold(game, caster, match);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = words.Own is ThatPlayerDrawEffectGame
@@ -1497,7 +1498,7 @@ internal static partial class TriggeredLineGames
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");
         // CR 603.3d: a targeted recipient is asked for, so a line that never asked has not triggered.
-        if (firings > 0 && words.Dealt is { To: var to } && to is not ("you" or "that player" or "defending player"))
+        if (firings > 0 && words.Dealt is { To: var to } && to is not ("you" or "them" or "that player" or "defending player"))
             StruckBy(game, you, words).Should().NotBeNull($"a target is chosen after '{words.Trigger}'");
         var struck = words.Dealt is { Amount: > 0 } ? StruckBy(game, you, words) : null;
         // Damage to a permanent that left before the ability resolved is not dealt.

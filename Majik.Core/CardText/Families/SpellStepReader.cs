@@ -66,6 +66,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (step is EffectDef.DivideDamage damage) return FixedDividedDamageSpellRow.RenderStep(damage, renderer, face);
         if (step is EffectDef.Tap { Who: Affected.Target { Slot: > 0 } })
             return renderer.Render(NodeKind.Effect, step);
+        if (JoinedInstructionSteps.Spell.Row(step)?.Render(step, renderer) is { } shared) return shared;
         // The words a family writes the step as, then the grammar's.
         foreach (var family in Families.Value)
         {
