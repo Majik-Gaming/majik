@@ -1,0 +1,4 @@
+card	line	proved by	text
+Anurid Barkripper	hash	46f0396b64764a46	
+Anurid Barkripper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Frog Beast 2/2
+Anurid Barkripper	1	family:conditional-self-static(last;+2/+2;;there are seven or more cards in your graveyard;)	Threshold — This creature gets +2/+2 as long as there are seven or more cards in your graveyard.

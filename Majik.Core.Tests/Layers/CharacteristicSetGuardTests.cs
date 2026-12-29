@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
@@ -209,6 +210,10 @@ public sealed class CharacteristicSetGuardTests
         { "subtype", ObjectFilter.Is(CardSubtype.Elf), (int)(CharacteristicSet.Subtypes) },
         { "supertype", ObjectFilter.Is(CardSupertype.Legendary), (int)(CharacteristicSet.Supertypes) },
         { "historic", ObjectFilter.Historic, (int)TypeLine },
+        { "permanent card", ObjectFilter.PermanentCard, (int)CharacteristicSet.Types },
+        { "card types in your graveyard", new ConditionDef.GraveyardCount(
+            Quantity.CardTypesAmong(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
+            ConditionDef.CountComparison.AtLeast, 2).AsFilter(), (int)CharacteristicSet.Types },
         { "colour", ObjectFilter.Is(ManaColor.Red), (int)(CharacteristicSet.Colors) },
         { "keyword", ObjectFilter.HasKeyword("Flying"), (int)(CharacteristicSet.Abilities) },
         { "permanent mana value at least", ObjectFilter.PermanentManaValueAtLeast(1), (int)CharacteristicSet.ManaCost },
@@ -228,6 +233,8 @@ public sealed class CharacteristicSetGuardTests
         { "tapped", ObjectFilter.Tapped, (int)(CharacteristicSet.None) },
         { "monstrous", ObjectFilter.Monstrous, (int)CharacteristicSet.None },
         { "attacking", ObjectFilter.Attacking, (int)(CharacteristicSet.None) },
+        { "entered this turn", new ObjectFilter.EnteredThisTurn(), (int)CharacteristicSet.None },
+        { "source entered this turn", new ObjectFilter.SourceMatches(new ObjectFilter.EnteredThisTurn()), (int)CharacteristicSet.None },
         { "attacking alone", new ObjectFilter.IsAttackingAlone(), (int)CharacteristicSet.None },
         { "blocking the source", new ObjectFilter.BlocksSource(), (int)CharacteristicSet.None },
         { "commander", new ObjectFilter.IsCommander(), (int)CharacteristicSet.None },
@@ -277,6 +284,8 @@ public sealed class CharacteristicSetGuardTests
         var observed = filter is ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             ? Read(Select, probePower: 2, sourcePower: 3) | Read(Select, probePower: 3, sourcePower: 3) | Read(Select, probePower: 4, sourcePower: 3)
             : filter is ObjectFilter.IsHistoricObject ? Read(Select, probeSubtype: CardSubtype.Saga, probeType: CardType.Artifact)
+            : filter == ObjectFilter.PermanentCard ? Read(Select, probeType: CardType.Artifact)
+            : filter is ObjectFilter.GraveyardQuantity ? Read(Select, probeInGraveyard: true)
             : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached, probeIsExiled: filter is ObjectFilter.ExiledWithIt);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
@@ -339,6 +348,8 @@ public sealed class CharacteristicSetGuardTests
             { "greatest mana value", Quantity.GreatestManaValue(Selector.Permanents(Creatures & ObjectFilter.YouControl)),
                 (int)(CharacteristicSet.Types | CharacteristicSet.Controller | CharacteristicSet.ManaCost) },
             { "card types among", Quantity.CardTypesAmong(Selector.Permanents(ObjectFilter.Is(CardSubtype.Elf))), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Types) },
+            { "distinct mana values in graveyard", Quantity.ManaValuesAmong(Selector.CardsIn(ZoneType.Graveyard)),
+                (int)CharacteristicSet.ManaCost },
             { "distinct names", Quantity.DistinctNamesAmong(Selector.Permanents()), (int)CharacteristicSet.Name },
             { "basic land types", Quantity.BasicLandTypesAmong(Selector.Permanents(Creatures)),
                 (int)(CharacteristicSet.Types | CharacteristicSet.Subtypes) },
@@ -366,7 +377,9 @@ public sealed class CharacteristicSetGuardTests
             probeIsCommander: quantity is Quantity.GreatestCommanderManaValueOfYou,
             // CR 305.6. A count of basic land types sees only a basic land type come and go.
             probeSubtype: quantity is Quantity.BasicLandTypesOf ? CardSubtype.Forest : null,
-            probeIsExiled: quantity is Quantity.OfLastExiled).Should().Be(expected, name);
+            probeIsExiled: quantity is Quantity.OfLastExiled,
+            probeInGraveyard: quantity is Quantity.ManaValuesOf,
+            secondGraveyardCard: quantity is Quantity.ManaValuesOf).Should().Be(expected, name);
     }
 
     /// <summary>The two kinds the legacy adapter makes ask the live game and read no row of the
@@ -402,12 +415,14 @@ public sealed class CharacteristicSetGuardTests
     private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
         bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false,
         int probeToughness = 2, ManaColor? probeColor = null, CardSubtype? probeSubtype = null, bool probeIsExiled = false,
-        CardType probeType = CardType.Creature)
+        CardType probeType = CardType.Creature, bool probeInGraveyard = false, bool secondGraveyardCard = false)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
             ? Creature("Source", power, 2) : Permanent("Source", CardType.Enchantment));
-        var probe = b.Add(b.Alice, Permanent("Source", CardType.Artifact));
+        var probe = b.Add(b.Alice, Permanent("Source", CardType.Artifact),
+            probeInGraveyard ? ZoneType.Graveyard : ZoneType.Battlefield);
+        if (secondGraveyardCard) b.Add(b.Alice, Permanent("Other", CardType.Artifact), ZoneType.Graveyard);
         if (probeIsCommander) b.Change(probe, obj => obj with { Commander = true });
         if (probeIsAttachment) b.Attach(probe, source);
         else b.Attach(source, probe);

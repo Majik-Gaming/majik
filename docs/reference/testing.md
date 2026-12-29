@@ -307,8 +307,11 @@ pass can prove the bound by fitting within it. For a growth check, use `ForGrowt
 for the smaller input and `AtMost` for the larger input. The baseline prefers a clean pass.
 It can use the smallest disturbed sample when five disturbed samples are within 2% of it.
 Agreement establishes repeatability and can include a consistently rebuilt weak cache.
-Use a clean window when the assertion needs to exclude that rebuild. Retries are limited
-by attempts and elapsed time, with an initial five attempts to establish agreement.
+Use a clean window when the assertion needs to exclude that rebuild. Sampling is capped at
+128 attempts with at least five attempts to establish agreement. When the initial two-second
+budget expires with no clean pass, a batch whose smallest disturbed pass allocated under
+1 MiB may keep looking for a clean pass for up to 60 seconds total. This cutoff counts in-pass
+warm-up and both sides of a paired measurement. Warm-up bytes still stay out of the assertion.
 The guard lists the remaining direct calls to `MinimumBytes` for comparison baselines and
 measurement self-tests.
 

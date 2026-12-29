@@ -1,0 +1,5 @@
+card	line	proved by	text
+Training Compound	hash	26ce6d92839dd3aa	
+Training Compound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Training Compound	1	family:tap-for-mana(C)	{T}: Add {C}.
+Training Compound	2	family:recent-entry-mana({T}: Add {R} or {G}. Activate only if this land entered this turn or if you control a basic land.)	{T}: Add {R} or {G}. Activate only if this land entered this turn or if you control a basic land.

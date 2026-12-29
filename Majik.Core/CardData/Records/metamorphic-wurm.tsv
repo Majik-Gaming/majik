@@ -1,0 +1,4 @@
+card	line	proved by	text
+Metamorphic Wurm	hash	06f8ae90c723dc53	
+Metamorphic Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elephant Wurm 3/3
+Metamorphic Wurm	1	family:conditional-self-static(last;+4/+4;;there are seven or more cards in your graveyard;)	Threshold — This creature gets +4/+4 as long as there are seven or more cards in your graveyard.

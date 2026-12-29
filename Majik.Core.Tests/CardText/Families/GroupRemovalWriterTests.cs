@@ -86,6 +86,24 @@ public sealed class GroupRemovalWriterTests
         board.Where(p => group.Includes(p, game.Alice)).Select(p => p.Name).Should().BeEquivalentTo(picked.Split('|'), text);
     }
 
+    [Theory]
+    [InlineData("Destroy all creatures that entered this turn.")]
+    [InlineData("Destroy all creatures that entered the battlefield this turn.")]
+    public void ARecentGroupRoundTripsAndPicksOnlyCreaturesThatEntered(string text)
+    {
+        var spell = Read(text);
+        Writer.TryWriteSpell(spell, "Fixture").Should().NotBeNull();
+        var group = spell.Effect.Removes!;
+        using var game = new TestGame();
+        var older = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var entrant = (Permanent)game.Enter(game.Bob, "Hill Giant");
+        var land = (Permanent)game.Enter(game.Alice, "Forest");
+
+        group.Includes(older, game.Alice).Should().BeFalse();
+        group.Includes(entrant, game.Alice).Should().BeTrue();
+        group.Includes(land, game.Alice).Should().BeFalse();
+    }
+
     [Fact]
     public void AGroupOfManaValueX_IsReadOnlyWithAnXToAnnounce()
     {
@@ -106,7 +124,7 @@ public sealed class GroupRemovalWriterTests
     [InlineData("Destroy all creature.")]
     [InlineData("Destroy each creatures.")]
     [InlineData("Destroy all creatures and creatures.")]
-    [InlineData("Destroy all creatures that entered this turn.")]
+    [InlineData("Destroy all creatures that entered under your control this turn.")]
     [InlineData("Destroy all creatures named Grizzly Bears.")]
     [InlineData("Destroy all creatures without protection from red.")]
     [InlineData("Destroy all creatures that are enchanted and tapped.")]

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aven Heartstabber	hash	b5395d32ca87ef9d	
+Aven Heartstabber	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Bird Assassin 1/1
+Aven Heartstabber	1	family:combat-keyword(flying)	Flying
+Aven Heartstabber	2	family:conditional-self-static(first;+2/+2;deathtouch;there are five or more mana values among cards in your graveyard;)	As long as there are five or more mana values among cards in your graveyard, this creature gets +2/+2 and has deathtouch.
+Aven Heartstabber	3	family:triggered(watched-event;When ~ dies^ mill two cards^ then draw a card.)	When this creature dies, mill two cards, then draw a card.

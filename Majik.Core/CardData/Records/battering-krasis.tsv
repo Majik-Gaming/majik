@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battering Krasis	hash	d58f4ca4bd7cfb17	
+Battering Krasis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Shark Beast 2/1
+Battering Krasis	1	family:combat-keyword(trample)	Trample
+Battering Krasis	2	family:evolve(1)	Evolve

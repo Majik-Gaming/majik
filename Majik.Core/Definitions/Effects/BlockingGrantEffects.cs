@@ -17,6 +17,8 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
+        internal override PutCounters? CountersPlaced() => this;
+
         internal override Referent NextReferent => Who.AsAntecedent;
 
         internal override string? SelfWords => Who.SelfWords;
@@ -47,7 +49,14 @@ public abstract partial record EffectDef
                     * Who.Resolve(context).OfType<Permanent>().Count(p => p.Controller == context.Controller && p != fodder)
                 : null;
 
-        internal override ValueTask Resolve(EffectContext context) => PutOnSelected(context, Who, Counter, Count);
+        internal long Apply(EffectContext context, bool countOnCreatures = false) =>
+            CountersService.AddTogether(Who.Resolve(context), Counter, Count, context.Controller, countOnCreatures);
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            Apply(context);
+            return ValueTask.CompletedTask;
+        }
     }
 
     /// <summary>Put an amount of counters measured once at resolution (CR 107.1b, 122.6, 608.2h).</summary>

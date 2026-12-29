@@ -43,6 +43,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
         Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types"]);
         return filter switch
         {
+            _ when filter == ObjectFilter.PermanentCard => "ObjectFilter.PermanentCard",
             ObjectFilter.AnyObject => "ObjectFilter.Any",
             ObjectFilter.HasName n => $"ObjectFilter.Named({Self(n.Name)})",
             ObjectFilter.WithAttached w => Filter(w.Attachment) is { } worn ? $"ObjectFilter.HasAttached({worn})" : null,
@@ -66,6 +67,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
             ObjectFilter.NotTheSource => "ObjectFilter.Other",
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
+            ObjectFilter.EnteredThisTurn entry => $"new ObjectFilter.EnteredThisTurn({(entry.SpellsOutBattlefield ? "true" : "false")})",
+            ObjectFilter.SourceMatches source when Filter(source.Condition) is { } condition => $"new ObjectFilter.SourceMatches({condition})",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
             ObjectFilter.IsAToken => "ObjectFilter.Token",
             ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
@@ -99,6 +102,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
+            ConditionDef.GraveyardCount count => count.SourceIn(this),
             ConditionDef.PlayerCount count =>
                 $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
                 + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"
@@ -110,10 +114,19 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.AttackedWithTotalPower c => $"new ConditionDef.AttackedWithTotalPower({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.HasLinkedExiledCards => "new ConditionDef.HasLinkedExiledCards()",
             ConditionDef.SourceWasCastByYou => "new ConditionDef.SourceWasCastByYou()",
+            ConditionDef.CountersPutThisWay counters => Using("Majik.Core.Counters", $"new ConditionDef.CountersPutThisWay("
+                + $"{Families.PutCountersEffectFamily.SourceOf(counters.Kind)}, {DefinitionLiterals.Number(counters.Minimum)})"),
+            ConditionDef.SourceEnteredThisTurn entry => $"new ConditionDef.SourceEnteredThisTurn({Self(entry.Subject)}, "
+                + $"{(entry.SpellsOutBattlefield ? "true" : "false")})",
+            ConditionDef.EntryOrControl either when Condition(either.Entry) is { } entry && Condition(either.Control) is { } control =>
+                $"new ConditionDef.EntryOrControl({entry}, {control})",
             ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({Self(kicked.LinkedCardName)})",
             ConditionDef.SourceTapState status when status.Source.SourceIn(this) is { } source =>
                 $"new ConditionDef.SourceTapState({source}, {(status.Tapped ? "true" : "false")})",
             ConditionDef.EntrantHasNoNamesake => "new ConditionDef.EntrantHasNoNamesake()",
+            ConditionDef.EntrantComparedWithSource comparison when comparison.Source.SourceIn(this) is { } source =>
+                $"new ConditionDef.EntrantComparedWithSource(EntrantMeasure.{comparison.Measure}, "
+                + $"{(comparison.Greater ? "true" : "false")}, {source}, EntrantComparisonWords.{comparison.Words})",
             ConditionDef.DeclaredAttackersAgainstYou c => $"new ConditionDef.DeclaredAttackersAgainstYou({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.CreaturesYouControlTotalPower c => $"new ConditionDef.CreaturesYouControlTotalPower({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouControlAtLeast c => Filter(c.Filter) is { } filter

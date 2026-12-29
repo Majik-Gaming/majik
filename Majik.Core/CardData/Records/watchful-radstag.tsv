@@ -1,0 +1,5 @@
+card	line	proved by	text
+Watchful Radstag	hash	425df64db95e8ec8	
+Watchful Radstag	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elk Mutant 2/2
+Watchful Radstag	1	family:evolve(1)	Evolve
+Watchful Radstag	2	family:triggered(watched-event;Whenever ~ evolves^ create a token that's a copy of it.)	Whenever this creature evolves, create a token that's a copy of it.

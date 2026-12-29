@@ -169,7 +169,7 @@ public sealed class SweepDescription
         (new(@"^with\s+flying\b", RegexOptions.IgnoreCase),
             _ => (c, _, _) => CombatAbilities.HasFlying(c)),
         (new(@"^that\s+entered(?:\s+the\s+battlefield)?\s+this\s+turn\b", RegexOptions.IgnoreCase),
-            _ => (c, _, turn) => turn?.PermanentsEnteredThisTurn.Contains(c) == true),
+            _ => (c, _, turn) => c is Permanent entrant && turn?.DidEnterThisTurn(entrant) == true),
         (new(@"^\[?with\s+mana\s+value\s+(?<n>\d+)\s+or\s+less\]?", RegexOptions.IgnoreCase),
             m => { var n = int.Parse(m.Groups["n"].Value); return (c, _, _) => CurrentCharacteristics.ManaValue(c) <= n; }),
     ];

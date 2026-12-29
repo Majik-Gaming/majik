@@ -1,0 +1,5 @@
+card	line	proved by	text
+Murasa Behemoth	hash	3383eca2f63edfd4	
+Murasa Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 5/5
+Murasa Behemoth	1	family:combat-keyword(trample)	Trample
+Murasa Behemoth	2	family:conditional-self-static(last;+3/+3;;there is a land card in your graveyard;)	This creature gets +3/+3 as long as there is a land card in your graveyard.

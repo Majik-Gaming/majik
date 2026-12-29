@@ -44,6 +44,7 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
     internal bool IsNever => isNever;
     internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal int ControlledMinimum => controlledMinimum;
+    internal bool ReadsRecentEntry { get; init; }
     internal PaymentReadInputs Inputs => inputs;
     internal ViewSelector? BoardSelection => boardSelection;
     internal CharacteristicSet Characteristics => characteristics;
@@ -142,6 +143,26 @@ internal static class ManaRead
         // only by removing a permanent, which the live loop sees without a board.
         return Controls(source, filter, Through(filter.Reads),
             needsBoardFacts: filter is not ObjectFilter.HasCardType { Type: CardType.Land }, minimum: minimum);
+    }
+
+    // CR 602.5, 605.3a. Earlier mana payments can remove a land, but cannot create a new entry this turn.
+    internal static Func<bool> RecentEntry(Permanent source, ConditionDef.SourceEnteredThisTurn entry,
+        ConditionDef.YouControl? control = null)
+    {
+        if (control is null)
+            return new ManaRead<bool>(ManaReadFrom.FixedChoice, state => Entered(state)) { ReadsRecentEntry = true }.Live;
+
+        var other = (ManaRead<bool>)Controls(source, control.Filter).Target!;
+        return new ManaRead<bool>(ManaReadFrom.Battlefield, state => Either(state) == true,
+            other.Through, controlledPermanent: other.ControlledPermanent, inputs: other.Inputs,
+            boardSelection: other.BoardSelection, characteristics: other.Characteristics, decide: Either)
+        { ReadsRecentEntry = true }.Live;
+
+        bool Entered(ManaPaymentState? state) => state?.IsUnavailable(source) != true
+            && (source.Controller ?? source.Owner) is { } controller && entry.Holds(source, controller);
+
+        bool? Either(ManaPaymentState? state) => Entered(state)
+            ? true : state is null ? other.Live() : other.Decide(state);
     }
 
     private static Sublayer Through(CharacteristicSet reads) =>
@@ -257,11 +278,13 @@ internal static class ManaRead
         ObjectFilter.Or(var first, var second) => InputsOf(first) | InputsOf(second),
         ObjectFilter.Not(var inner) => InputsOf(inner),
         ObjectFilter.WithAttached(var attachment) => InputsOf(attachment),
+        ObjectFilter.SourceMatches(var condition) => InputsOf(condition),
         ObjectFilter.ExiledWithIt(var card) => InputsOf(card),
         ObjectFilter.YouControlOne(var matching) => InputsOf(matching),
         ObjectFilter.YouControlSeveral(_, var matching) => InputsOf(matching),
         ObjectFilter.AnyOnTheBattlefield(var matching) => InputsOf(matching),
         ObjectFilter.ReadAs(_, var inner) => InputsOf(inner),
+        ObjectFilter.GraveyardQuantity count => InputsOf(count.Condition.Cards.Filter),
         _ => PaymentReadInputs.None,
     };
 
@@ -271,13 +294,14 @@ internal static class ManaRead
 
     internal static void ValidateTapCount(QuantityDef amount)
     {
-        if (amount is not QuantityDef.OpponentsAttackedThisTurn && GreatestControlledCommanderValue(amount) is null)
+        if (amount is not QuantityDef.OpponentsAttackedThisTurn && GreatestControlledCommanderValue(amount) is null
+            && GreatestEntrantPower(amount) is null)
             throw new InvalidOperationException("Counted tap mana requires a supported quantity that is stable during payment or has a projected read.");
     }
 
     internal static CountedTapAmount CountedTapOutput(QuantityDef amount, ManaColor type)
     {
-        if (GreatestControlledCommanderValue(amount) is { } greatest)
+        if (((Quantity?)GreatestControlledCommanderValue(amount) ?? GreatestEntrantPower(amount)) is { } greatest)
             return new(null, greatest, type);
 
         // CR 508.6, 800.4i, 605.3b. Payment neither declares attackers nor erases earlier attacks.
@@ -299,6 +323,14 @@ internal static class ManaRead
         && filter is (ObjectFilter.And(ObjectFilter.IsCommander, ObjectFilter.ControlledByYou)
             or ObjectFilter.And(ObjectFilter.ControlledByYou, ObjectFilter.IsCommander))
         && zone == Selector.Permanents(filter) ? greatest : null;
+
+    internal static Quantity.GreatestPowerOf? GreatestEntrantPower(QuantityDef amount) => amount is QuantityDef.InView
+    {
+        Expression: Quantity.GreatestPowerOf
+        {
+            Selector: ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.EnteredThisTurn) } zone,
+        } power,
+    } && zone == Selector.Permanents(zone.Filter) ? power : null;
 
     internal static Func<T> FixedChoice<T>(Func<T> choice) =>
         new ManaRead<T>(ManaReadFrom.FixedChoice, _ => choice()).Live;
@@ -341,7 +373,7 @@ internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter,
 }
 
 internal readonly record struct CountedTapAmount(Func<Player, ManaCost>? Fixed,
-    Quantity.GreatestManaValueOf? Greatest, ManaColor Type);
+    Quantity? Greatest, ManaColor Type);
 
 /// <summary>CR 202.3, 605.3b, 608.2h, 903.3. Read the current mana value of each
 /// selected commander permanent. Its designation survives a copy or face-down effect.</summary>

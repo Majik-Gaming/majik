@@ -1,0 +1,58 @@
+# Creatures that gain abilities or get bigger as graveyards fill, and triggered abilities that check their graveyard.
+Aang, A Lot to Learn
+Anurid Barkripper
+Aven Heartstabber
+Backwoods Survivalists
+Basking Capybara
+Battlewise Aven
+Cabal Initiate
+Centaur Chieftain
+Cephalid Sage
+Crashing Centaur
+Crypt Feaster
+Deathcap Cultivator
+Demolisher Spawn
+Desperate Sentry
+Didact Echo
+Dreadwing Scavenger
+Echo of Dusk
+First-Time Flyer
+Foul Watcher
+Frilled Cave-Wurm
+Gaea's Courser
+Gixian Skullflayer
+Gnarlwood Dryad
+Gorilla Titan
+Hound of the Farbogs
+Inquisitor's Ox
+Kessig Dire Swine
+Krosan Beast
+Locked in the Cemetery
+Metamorphic Wurm
+Moldgraf Scavenger
+Moorland Drifter
+Murasa Behemoth
+Mystic Crusader
+Mystic Enforcer
+Mystic Penitent
+Mystic Visionary
+Mystic Zealot
+Nantuko Calmer
+Oversold Cemetery
+Paranoid Parish-Blade
+Pardic Arsonist
+Pit Keeper
+Ramunap Hydra
+Reclusive Taxidermist
+Scourge Wolf
+Seton's Scout
+Soul Swallower
+Spelleater Wolverine
+Springing Tiger
+Syndicate Infiltrator
+Teroh's Vanguard
+Thraben Foulbloods
+Tidecaller Mentor
+Treacherous Werewolf
+Webweaver Changeling
+Werebear

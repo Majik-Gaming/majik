@@ -155,6 +155,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
         if (Agent is ICastJudgingAgent)
         {
+            if (decision is YesNo { ContinuesChoiceCircle: true })
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, bool>(Task.FromResult(false));
+            }
             if (decision is ChooseOne<ICard> { Options: DiscardReflexivePolicy.Choices options } discard)
             {
                 ct.ThrowIfCancellationRequested();
@@ -174,10 +179,20 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             }
         }
         if (Agent is ICastJudgingAgent && decision is Decision prompt
-            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.ScoredChoices candidates } copy)
+            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.CopyChoices candidates } copy)
         {
             ct.ThrowIfCancellationRequested();
-            return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, candidates)));
+            var options = BotChoiceCircle.BeforeEntryCopy(copy, candidates);
+            if (!ReferenceEquals(options, candidates))
+            {
+                if (options.Count == 0) return As<TAnswer, ICard?>(Task.FromResult<ICard?>(null));
+                copy = copy with { Options = options };
+                if (candidates is not EntersAsCopyReplacement.ScoredChoices)
+                    return As<TAnswer, ICard?>(copy.Context.Entering is not null && Agent is IEntryDecisionAgent entryBot
+                        ? entryBot.DecideEntryAsync(copy, ct) : Route(copy, ct));
+            }
+            if (candidates is EntersAsCopyReplacement.ScoredChoices scored)
+                return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, scored)));
         }
         if (Agent is ICastJudgingAgent && decision is Separate { Context: OptionalTopRevealPolicy.LookOffer looking } look)
         {
@@ -224,7 +239,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             }
 
             case PromptMethod.ChooseTargets:
-                return As<TAnswer, IReadOnlyList<object>>(Agent.ChooseTargetsAsync(view, ((ChooseTargets)d).Request, ct));
+            {
+                var targets = (ChooseTargets)d;
+                var request = Agent is ICastJudgingAgent ? BotChoiceCircle.BeforeTargets(targets) : targets.Request;
+                return As<TAnswer, IReadOnlyList<object>>(Agent.ChooseTargetsAsync(view, request, ct));
+            }
 
             case PromptMethod.Choose when d is DeclarativeChoice declarative:
                 return As<TAnswer, IReadOnlyList<object>>(Agent.ChooseAsync(view, declarative.Request, ct));

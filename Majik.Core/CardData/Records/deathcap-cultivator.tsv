@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deathcap Cultivator	hash	aabd8163c95b03ed	
+Deathcap Cultivator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 2/1
+Deathcap Cultivator	1	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Deathcap Cultivator	2	family:conditional-self-static(last;;deathtouch;there are four or more card types among cards in your graveyard;)	Delirium — This creature has deathtouch as long as there are four or more card types among cards in your graveyard.

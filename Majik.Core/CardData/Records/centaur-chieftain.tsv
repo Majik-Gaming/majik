@@ -1,0 +1,5 @@
+card	line	proved by	text
+Centaur Chieftain	hash	12359753c42aec9c	
+Centaur Chieftain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur 3/3
+Centaur Chieftain	1	family:combat-keyword(haste)	Haste
+Centaur Chieftain	2	family:conditional-self-static(first;;;there are seven or more cards in your graveyard;When this creature enters%2C creatures you control get +1/+1 and gain trample until end of turn.)	Threshold — As long as there are seven or more cards in your graveyard, this creature has "When this creature enters, creatures you control get +1/+1 and gain trample until end of turn."

@@ -189,6 +189,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
             return SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
+        if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
+            return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
         var you = game.Alice;
         if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
@@ -331,6 +333,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { } growth && EntrantGrowthLineGame.Plays(growth))
+                {
+                    await EntrantGrowthLineGame.Play(game, at.You, at.Put(card), growth);
+                    continue;
+                }
                 if (TriggeredLineFamily.Frame(lines[i].Reading)?.Effect is EffectDef.CounterThenCast)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
@@ -459,7 +466,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 Regex.Replace(line, @" unless you pay ((?:\{[^}]+\})+)", static match =>
                     " unless you pay " + ManaCost.Parse(match.Groups[1].Value).AddGenericCost(1).ToBraceString()),
             ];
-            return changed.Where(mutant => mutant != line).Distinct(StringComparer.Ordinal);
+            return changed.Where(mutant => mutant != line && !RedundantAnother(line, mutant)).Distinct(StringComparer.Ordinal);
         }
+
+        // A creature is never strictly bigger than itself at either check (CR 603.4).
+        private static bool RedundantAnother(string line, string mutant) =>
+            line.StartsWith("Whenever another creature you control enters", StringComparison.Ordinal)
+            && line.Contains(" than ~", StringComparison.Ordinal)
+            && mutant == line.Replace("another creature you control enters", "a creature you control enters", StringComparison.Ordinal);
     }
 }
