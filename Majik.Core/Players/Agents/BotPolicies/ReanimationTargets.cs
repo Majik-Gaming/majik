@@ -4,7 +4,7 @@ using Majik.Core.Game;
 namespace Majik.Core.Players.Agents.BotPolicies;
 
 /// <summary>Rank the public eligible cards across graveyards, including pools filled from the Aura's enchant clause.</summary>
-internal sealed class ReanimationTargets() : TargetChoice(145, client: 65, strategy: 45)
+internal sealed class ReanimationTargets() : TargetChoice(145, client: 66, strategy: 45)
 {
     internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked)
