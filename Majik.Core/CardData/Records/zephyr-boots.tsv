@@ -1,0 +1,6 @@
+card	line	proved by	text
+Zephyr Boots	hash	8570df20d93b9036	
+Zephyr Boots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Zephyr Boots	1	family:static-bonus(equipped flying)	Equipped creature has flying.
+Zephyr Boots	2	family:triggered(watched-event;Whenever equipped creature deals combat damage to a player^ draw a card^ then discard a card.)	Whenever equipped creature deals combat damage to a player, draw a card, then discard a card.
+Zephyr Boots	3	family:equip({2})	Equip {2}

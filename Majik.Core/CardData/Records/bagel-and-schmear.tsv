@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bagel and Schmear	hash	9f31adb62db6f5bd	
+Bagel and Schmear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Food
+Bagel and Schmear	1	family:joined-activation(;Share — {W}%2C {T}%2C Sacrifice this artifact: Put a +1/+1 counter on up to one target creature. Draw a card. Activate only as a sorcery.)	Share — {W}, {T}, Sacrifice this artifact: Put a +1/+1 counter on up to one target creature. Draw a card. Activate only as a sorcery.
+Bagel and Schmear	2	family:joined-activation(;Nosh — {2}%2C {T}%2C Sacrifice this artifact: You gain 3 life and draw a card.)	Nosh — {2}, {T}, Sacrifice this artifact: You gain 3 life and draw a card.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Greta, Sweettooth Scourge	hash	04c3ae8be8582b39	
+Greta, Sweettooth Scourge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Legendary Creature — Human Warrior 3/3
+Greta, Sweettooth Scourge	1	family:triggered(watched-event;When ~ enters^ create a Food token.)	When Greta enters, create a Food token.
+Greta, Sweettooth Scourge	2	family:put-counters-activation({G}%2C Sacrifice a Food;1;target creature;Activate only as a sorcery.)	{G}, Sacrifice a Food: Put a +1/+1 counter on target creature. Activate only as a sorcery.
+Greta, Sweettooth Scourge	3	family:joined-activation(;{1}{B}%2C Sacrifice a Food: You draw a card and you lose 1 life.)	{1}{B}, Sacrifice a Food: You draw a card and you lose 1 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ravenous Squirrel	hash	dbce77b079b1cd0a	
+Ravenous Squirrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/G} Creature — Squirrel 1/1
+Ravenous Squirrel	1	family:triggered(watched-event;Whenever you sacrifice an artifact or creature^ put a +1/+1 counter on ~.)	Whenever you sacrifice an artifact or creature, put a +1/+1 counter on this creature.
+Ravenous Squirrel	2	family:joined-activation(;{1}{B}{G}%2C Sacrifice an artifact or creature: You gain 1 life and draw a card.)	{1}{B}{G}, Sacrifice an artifact or creature: You gain 1 life and draw a card.

@@ -6,6 +6,11 @@ namespace Majik.Core.CardText.Families;
 internal sealed class PredefinedTokensRow : TriggerInstructionRow
 {
     internal override string Id => "predefined-tokens";
+    internal override InstructionHost JoinedHosts => InstructionHost.Activation | InstructionHost.Spell;
+    internal override EffectDef? ReadJoined(Phrase phrase, IGrammar grammar) =>
+        grammar is Grammar.Session session && phrase.Text.StartsWith("you create ", StringComparison.Ordinal)
+            ? Read(phrase, session) : null;
+    internal override bool MatchesJoined(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: > 0 } };
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } }

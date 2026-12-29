@@ -57,6 +57,8 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual int ActivationInstructionValue(Game.GameContext game, ICard source, ActivatedAbility activation,
         Func<Permanent, bool>? givesUp) => InstructionValue(game, source, givesUp);
 
+    internal virtual void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) { }
+
     /// <summary>The public value of this instruction's nondraw results, measured against one card for
     /// <see cref="Players.Agents.DrawReplacementJudge"/>. Draws are counted separately (CR 121.6).</summary>
     internal virtual double DrawReplacementValue
