@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ToxicNim", "name": "Toxic Nim",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Zombie"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Infect"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

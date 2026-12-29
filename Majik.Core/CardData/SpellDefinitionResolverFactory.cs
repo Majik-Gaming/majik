@@ -88,7 +88,18 @@ public static class SpellDefinitionResolverFactory
                 && whole is Card { Definition: { Layout: Layout.Split } halves } pair)
                 return FromDefinition(pair, halves.Faces[half == SplitCardCast.Half.Left ? 0 : 1]);
 
-            return spellFactory.LookupSpellDefinitionWithSource(SplitCards.PrintedName(card),
+            var name = SplitCards.PrintedName(card);
+            // CR 608.3: an explicitly constructed permanent with a vanilla namesake
+            // can resolve as itself. It has no printed build to rebind at cast time.
+            if (card is Permanent { PrintedBuild: null, PrintedDefinition: null }
+                && NamedCardFactory.DefinitionOf(name) is
+                {
+                    Layout: Layout.Normal,
+                    Faces: [{ Abilities.Count: 0, Spell: null, Printed.OracleText: null or "" }],
+                })
+                return null;
+
+            return spellFactory.LookupSpellDefinitionWithSource(name,
                 caster, static raw => raw, stack, card, captureOrigin: true).Definition;
         };
     }

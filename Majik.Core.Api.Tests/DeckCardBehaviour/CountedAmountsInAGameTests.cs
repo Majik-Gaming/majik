@@ -62,6 +62,7 @@ public sealed class CountedAmountsInAGameTests
         ["Boneclub Berserker"] = (4, 4),         // the Goblin Guide
         ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard
         ["Crusader of Odric"] = (8, 8),          // seven creatures and itself
+        ["Deadeye Plunderers"] = (5, 5),        // Ornithopter and Sol Ring
         ["Earth Servant"] = (4, 5),              // Stomping Ground is the Mountain
         ["Gatebreaker Ram"] = (2, 2),            // no Gate
         ["Gatherer of Graces"] = (1, 2),        // no Aura

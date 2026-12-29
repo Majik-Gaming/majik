@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RelicOfLegends", "name": "Relic of Legends",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "tap": false,
+        "materialCost": {"$type": "TapPermanents", "noun": "legendary creature", "count": 1}
+      }
+    ]
+  }]}
+}

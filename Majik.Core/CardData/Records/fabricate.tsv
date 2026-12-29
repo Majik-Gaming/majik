@@ -1,4 +1,4 @@
 card	line	proved by	text
 Fabricate	hash	e5608a15d6dd83ad	
-Fabricate	0	-	{2}{U} Sorcery
-Fabricate	1	-	Search your library for an artifact card, reveal it, put it into your hand, then shuffle.
+Fabricate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Fabricate	1	family:spell-instruction(search-library;search your library for an artifact card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for an artifact card, reveal it, put it into your hand, then shuffle.

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SewerShambler", "name": "Sewer Shambler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Swampwalk"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{2}{B}"}
+    ]
+  }]}
+}

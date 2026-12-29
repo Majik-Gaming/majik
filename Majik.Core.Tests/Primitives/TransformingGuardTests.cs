@@ -94,7 +94,7 @@ public sealed class TransformingGuardTests
             {
                 if (IsUnscopedRegistration(target)) return target;
                 if (target.DeclaringType == typeof(FrameBuildContext)
-                    && target.Name is nameof(FrameBuildContext.Add) or nameof(FrameBuildContext.Replace)
+                    && target.Name is nameof(FrameBuildContext.Add) or nameof(FrameBuildContext.AddZoneKeyword) or nameof(FrameBuildContext.Replace)
                         or nameof(FrameBuildContext.WhileOnBattlefield) or nameof(FrameBuildContext.AddPrintedActivation)
                         or nameof(FrameBuildContext.AddStatic) or nameof(FrameBuildContext.PrintedSquad)
                         or nameof(FrameBuildContext.PrintedOffspring)) continue;
@@ -109,7 +109,8 @@ public sealed class TransformingGuardTests
                 // A cost payment runs when the built ability is activated; the frame
                 // registers nothing by naming it.
                 if (target.DeclaringType == typeof(Majik.Core.Abilities.ManaAbilityCosts)
-                    && target.Name == nameof(Majik.Core.Abilities.ManaAbilityCosts.SacrificeSource)) continue;
+                    && target.Name is nameof(Majik.Core.Abilities.ManaAbilityCosts.SacrificeSource)
+                        or nameof(Majik.Core.Abilities.ManaAbilityCosts.Pays)) continue;
                 // A duration compares power within the observer path, which
                 // prevents synchronization of already-registered grants.
                 if (target.DeclaringType == typeof(ContinuousEffectsService)

@@ -186,7 +186,7 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     public void UnsupportedPrintedValuesDoNotCreateAFixedTrigger(string text)
     {
         using var game = new TestGame();
-        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var bearer = game.Place(game.Alice, new Creature("Keyword binder fixture", "{1}{G}", 2, 2));
         KeywordBinder.Bind(bearer, new CardEntity { OracleText = text }, game.Alice, game.Services.Effects);
         bearer.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == text.Split(' ')[0]);
     }

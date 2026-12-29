@@ -36,6 +36,11 @@ internal sealed class WatchedEntryRow : TriggerEventRow
         _ => false,
     };
 
+    // CR 104.4b, 603.6a. The new predefined token can itself enter as a watched permanent.
+    internal override bool Repeats(TriggerDef trigger, EffectDef effect) =>
+        trigger is TriggerDef.ObjectEnters entry && effect is EffectDef.CreatePredefinedTokens
+        && !NoToken(entry.What) && !LandOnly(entry.What);
+
     internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.ObjectEnters { SaysWhen: false, NotPutWithThisAbility: false };
 }

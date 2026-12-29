@@ -1,0 +1,6 @@
+card	line	proved by	text
+Utopia Mycon	hash	3c16aaa3a15392d2	
+Utopia Mycon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Fungus 0/2
+Utopia Mycon	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Utopia Mycon	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Utopia Mycon	3	family:material-for-mana(Sacrifice a Saproling: Add one mana of any color.)	Sacrifice a Saproling: Add one mana of any color.

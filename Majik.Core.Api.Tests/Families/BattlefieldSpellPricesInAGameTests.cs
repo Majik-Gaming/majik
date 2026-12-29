@@ -303,7 +303,7 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
     {
         if (NamedCardFactory.DeclaredDefinitionOf(name) is not null) return game.Place(controller, name);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var result = DefinitionGenerator.GenerateReplacing(row, typeof(BattlefieldSpellPricesInAGameTests));
+        var result = DefinitionGenerator.GenerateReplacing(row);
         Assert.True(result.Card is not null, string.Join("\n", result.Refusals));
         var permanent = (Card)DefinitionBuild.Build(result.Card!.Definition, controller);
         game.Place(controller, permanent);

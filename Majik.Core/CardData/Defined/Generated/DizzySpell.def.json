@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DizzySpell", "name": "Dizzy Spell",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "ZoneKeywordDef", "marker": {"name": "Transmute"}, "parameter": "{1}{U}{U}"}],
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -3, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

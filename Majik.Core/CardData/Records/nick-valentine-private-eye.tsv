@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nick Valentine, Private Eye	hash	bdc879f14ad52ef7	
+Nick Valentine, Private Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Artifact Creature — Synth Detective 2/2
+Nick Valentine, Private Eye	1	family:blocking-pair(except;artifact creatures)	Nick Valentine can't be blocked except by artifact creatures.
+Nick Valentine, Private Eye	2	family:triggered(watched-event;Whenever ~ or another artifact creature you control dies^ you may investigate.)	Whenever Nick Valentine or another artifact creature you control dies, you may investigate.

@@ -145,7 +145,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Abilities.ResolutionContext.Source"/> and are
 ///   <see cref="ActivatedAbility.RebindSafe"/>, so the RebindTo path re-homes
 ///   the REAL abilities to a bearer. The bespoke <b>regenerate-self</b> batch
-///   has joined: <see cref="SkithiryxTheBlightDragonFactory"/> (its printed
+///   has joined: <c>Skithiryx, the Blight Dragon</c> (its printed
 ///   "Regenerate Skithiryx" names the creature, so the oracle fallback's
 ///   "Regenerate this creature" form CANNOT reconstruct it — only RebindTo of
 ///   the real ability re-homes it), <see cref="MortivoreFactory"/> and

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nuka-Cola Vending Machine	hash	b2a9cdc12b71702c	
+Nuka-Cola Vending Machine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Nuka-Cola Vending Machine	1	family:simple-activation(predefined-tokens;{1}%2C {T}: Create a Food token.)	{1}, {T}: Create a Food token.
+Nuka-Cola Vending Machine	2	family:triggered(watched-event;Whenever you sacrifice a Food^ create a tapped Treasure token.)	Whenever you sacrifice a Food, create a tapped Treasure token.

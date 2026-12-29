@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PressForAnswers", "name": "Press for Answers",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DoesNotUntapNextStep",
+          "who": {"$type": "Target", "slot": 0},
+          "subject": "it", "tapFirst": true
+        }},
+        {
+          "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

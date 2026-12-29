@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PhyrexianTower", "name": "Phyrexian Tower",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}{B}"],
+        "materialCost": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "count": 1, "noun": "a creature"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TunnelRats", "name": "Tunnel Rats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}{B}"}],
+      "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource",
+        "to": {"$type": "Battlefield", "tapped": true}
+      },
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

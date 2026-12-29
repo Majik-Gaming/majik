@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "InspiredTinkering", "name": "Inspired Tinkering",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ExileTopForPlay", "count": 3, "expiry": "EndOfYourNextTurn"}},
+      {"effect": {"$type": "CreatePredefinedTokens", "count": 3, "token": "Treasure"}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kykar, Wind's Fury	hash	3d4ea1c817f74c4f	
+Kykar, Wind's Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Legendary Creature — Bird Wizard 3/3
+Kykar, Wind's Fury	1	family:combat-keyword(flying)	Flying
+Kykar, Wind's Fury	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ create a 1/1 white Spirit creature token with flying.)	Whenever you cast a noncreature spell, create a 1/1 white Spirit creature token with flying.
+Kykar, Wind's Fury	3	family:material-for-mana(Sacrifice a Spirit: Add {R}.)	Sacrifice a Spirit: Add {R}.

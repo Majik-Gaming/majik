@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "AshnodsAltar", "name": "Ashnod's Altar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"], "tap": false,
+      "materialCost": {"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }
+    }]
+  }]}
+}

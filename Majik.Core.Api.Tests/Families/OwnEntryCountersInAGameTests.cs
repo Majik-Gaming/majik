@@ -49,7 +49,7 @@ public sealed class OwnEntryCountersInAGameTests
     {
         const string name = "Patched Plaything";
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var definition = DefinitionGenerator.GenerateReplacing(row, typeof(OwnEntryCountersInAGameTests)).Card!.Definition;
+        var definition = DefinitionGenerator.GenerateReplacing(row).Card!.Definition;
         using var game = new TestGame(carol: new(), dave: new(),
             definitions: new Dictionary<string, CardDefinition> { [name] = definition });
         var toy = (Creature)game.Place(game.Alice, name, ZoneType.Hand);

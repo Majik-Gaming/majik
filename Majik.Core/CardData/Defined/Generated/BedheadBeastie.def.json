@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BedheadBeastie", "name": "Bedhead Beastie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Mountain"}]
+      }
+    ]
+  }]}
+}

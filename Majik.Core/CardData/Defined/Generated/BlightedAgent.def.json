@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BlightedAgent", "name": "Blighted Agent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Phyrexian", "Human", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}, {"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

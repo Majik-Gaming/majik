@@ -34,7 +34,7 @@ public sealed class AttackRulesInAGameTests
 
     private static void Restrict(Permanent creature, ObjectFilter? when = null) =>
         RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, when ?? NeedsIsland)
-            .Materialize(new FrameBuildContext(creature, 0, creature.ActiveEffects!));
+            .Materialize(new FrameBuildContext(creature, 0, creature.Owner!.Game!.Services.Effects));
 
     private static AttackRequest Request(Player attacker)
     {

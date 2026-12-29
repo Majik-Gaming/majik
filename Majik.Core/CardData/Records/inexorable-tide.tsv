@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inexorable Tide	hash	6ecf635d1a808dbe	
+Inexorable Tide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Enchantment
+Inexorable Tide	1	family:triggered(watched-event;Whenever you cast a spell^ proliferate.)	Whenever you cast a spell, proliferate.

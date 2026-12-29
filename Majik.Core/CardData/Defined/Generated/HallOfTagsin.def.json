@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HallOfTagsin", "name": "Hall of Tagsin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Powerstone", "tapped": true}
+      }
+    ]
+  }]}
+}

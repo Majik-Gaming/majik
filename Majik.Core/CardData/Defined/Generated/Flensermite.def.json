@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Flensermite", "name": "Flensermite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Gremlin"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}, {"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

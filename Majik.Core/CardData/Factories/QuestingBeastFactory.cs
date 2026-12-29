@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 ///   has prevention <i>shields</i> (<see cref="PreventAllCombatDamageShield"/>
 ///   et al.) but no prevention-<i>suppression</i> surface to disable them —
 ///   the same documented gap deferred by <see cref="WildSlashFactory"/> and
-///   <see cref="SkullcrackFactory"/> ("damage can't be prevented this turn").
+///   Skullcrack ("damage can't be prevented this turn").
 ///   Building that infrastructure here would be half-built engine work, so
 ///   the clause is intentionally not wired. The keyword/block/redirect
 ///   clauses are fully functional; this static is the lone deferral and

@@ -12,6 +12,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.TestSupport;
 using Xunit;
@@ -334,6 +335,10 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
             // An untapped source with its own mana ability could supplement the deliberately short pool.
             var isolatePool = !source.IsTapped && source.Abilities.OfType<IManaAbility>().Any();
             if (isolatePool) source.Tap();
+            // A tapless ability can still sacrifice its own source for the missing mana.
+            var keepSource = source.Abilities.OfType<IManaAbility>().Any(a => !a.TapsAsCost && a.CostSacrificesOrDiscards)
+                ? RuleEffects.CantBeSacrificed(source, Selector.Source) : null;
+            if (keepSource is not null) game.Services.Effects.Register(keepSource);
             var life = controller.LifeTotal;
             foreach (var wrong in ManaPayment.OfTheWrongKind(cost, 0).Select(w => w.Pool).Append(payment.Skip(1).ToArray()))
             {
@@ -347,6 +352,7 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
                 controller.EmptyManaPool();
                 controller.LifeTotal = life;
             }
+            if (keepSource is not null) game.Services.Effects.Unregister(keepSource);
             if (isolatePool) source.Untap();
             var bystander = (Permanent)game.Place(table.Foe, name);
             var stats = (source.Power, source.Toughness, source.IsTapped);

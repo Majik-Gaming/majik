@@ -1,0 +1,4 @@
+card	line	proved by	text
+Krark-Clan Ironworks	hash	72eaa27d9c14dc87	
+Krark-Clan Ironworks	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Krark-Clan Ironworks	1	family:material-for-mana(Sacrifice an artifact: Add {C}{C}.)	Sacrifice an artifact: Add {C}{C}.

@@ -198,7 +198,7 @@ public class WildSlashFactoryTests
     {
         // Ferocious met → "damage can't be prevented this turn" is a
         // documented v1 no-op (no global prevention-suppression infra exists;
-        // see WildSlashFactory / SkullcrackFactory). The base 2 damage is
+        // there is no replacement bus in this fixture). The base 2 damage is
         // unaffected by the rider's presence either way.
         var def = WildSlashFactory.BuildSpellDefinition(
             resolver: x => x,

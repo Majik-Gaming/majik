@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "CallousInspector", "name": "Callous Inspector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 1, "players": "You", "printedSource": "it"}},
+          {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue"}, "join": "Sentence"}
+        ]}
+      }
+    ]
+  }]}
+}

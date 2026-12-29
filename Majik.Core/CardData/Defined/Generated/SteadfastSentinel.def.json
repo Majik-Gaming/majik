@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SteadfastSentinel", "name": "Steadfast Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Eternalize"}, "parameter": "{4}{W}{W}"}
+    ]
+  }]}
+}

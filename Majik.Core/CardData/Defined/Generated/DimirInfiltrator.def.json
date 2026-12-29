@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DimirInfiltrator", "name": "Dimir Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Unblockable"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Transmute"}, "parameter": "{1}{U}{B}"}
+    ]
+  }]}
+}

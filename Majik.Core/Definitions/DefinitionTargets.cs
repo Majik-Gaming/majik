@@ -24,7 +24,7 @@ internal static class DefinitionTargets
                     or ZoneSelector { Zone: Zones.ZoneType.Graveyard, Filter: ObjectFilter.AnyObject }
                     or AnnouncedXSelector { Basis: ZoneSelector { Zone: Zones.ZoneType.Battlefield or Zones.ZoneType.Graveyard } }
                     or GraveyardManaValueSelector { Basis.IsOwnedGraveyard: true }
-                    or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector
+                    or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector or CombatDamagedPlayerSelector
                     or CastManaValuePermanentSelector or SpellSelector or SpellOrPermanentSelector or StackObjectSelector)
                 && !spec.Filter.Equals(Selector.Described(spec.Description))
                 && !(spec.Filter is ZoneSelector { Zone: Zones.ZoneType.Graveyard } && IsLibraryTarget(effect, index)))

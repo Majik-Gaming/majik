@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// is hand-rolled here (the JSON ability schema does not express a
 /// reveal-top-N + opponent-pile-split effect) — same posture as the suggested
 /// analogue <see cref="GiftsUngivenFactory"/> (which reveals a tutored pile and
-/// has the opponent split it) and <see cref="ConsiderFactory"/> (reveal-top-N
+/// has the opponent split it) and <c>Consider</c> (reveal-top-N
 /// card-advantage).
 ///
 /// ## Implemented (v1)

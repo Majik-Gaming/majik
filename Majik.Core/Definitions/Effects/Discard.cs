@@ -14,6 +14,10 @@ public abstract partial record EffectDef
     {
         internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
 
+        /// <summary>A card given up costs most of what a drawn one is worth: the least useful card in hand goes.</summary>
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            UpTo ? base.ModeWorth(view) : -0.75 * (UnlessKind is null ? Count : 1);
+
         public Discard(int count)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);

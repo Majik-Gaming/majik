@@ -212,17 +212,25 @@ public static class ZoneKeywords
     private static bool IsCycling(ActivatedAbility ability) =>
         ability.Costs.OfType<DiscardSelfCost>().Any(c => c.Cycling);
 
-    private static ActivatedAbility? Build(ICard card, Player owner, PrintedKeyword keyword, Reading reading) =>
+    internal static ActivatedAbility? BuildDefined(ICard card, Player owner, ZoneKeywordDef definition)
+    {
+        var keyword = definition.AsPrinted();
+        return Read(keyword) is { } reading && reading.Amount == keyword.Arg
+            ? Build(card, owner, keyword, reading, definition) : null;
+    }
+
+    private static ActivatedAbility? Build(ICard card, Player owner, PrintedKeyword keyword, Reading reading,
+        ZoneKeywordDef? definition = null) =>
         reading.Family.Name switch
         {
-            Transmute => Keywords.Transmute.Build(card, owner, reading.Costs, keyword.Printed),
-            Reinforce => Keywords.Reinforce.Build(card, owner, reading.Costs, reading.Amount, keyword.Printed),
+            Transmute => Keywords.Transmute.Build(card, owner, reading.Costs, keyword.Printed, definition),
+            Reinforce => Keywords.Reinforce.Build(card, owner, reading.Costs, reading.Amount, keyword.Printed, definition),
             // A card in a graveyard that returns to, or is copied onto, the
             // battlefield is a permanent card (CR 110.4a).
-            Unearth when card is Permanent permanent => Keywords.Unearth.Build(permanent, owner, reading.Costs, keyword.Printed),
-            Embalm when card is Permanent permanent => Keywords.Embalm.Build(permanent, owner, reading.Costs, keyword.Printed),
-            Eternalize when card is Permanent permanent => Keywords.Embalm.Build(permanent, owner, reading.Costs, keyword.Printed, eternalize: true),
-            Scavenge when card is Permanent permanent => Keywords.Scavenge.Build(permanent, owner, reading.Costs, keyword.Printed),
+            Unearth when card is Permanent permanent => Keywords.Unearth.Build(permanent, owner, reading.Costs, keyword.Printed, definition),
+            Embalm when card is Permanent permanent => Keywords.Embalm.Build(permanent, owner, reading.Costs, keyword.Printed, eternalize: false, definition),
+            Eternalize when card is Permanent permanent => Keywords.Embalm.Build(permanent, owner, reading.Costs, keyword.Printed, eternalize: true, definition),
+            Scavenge when card is Permanent permanent => Keywords.Scavenge.Build(permanent, owner, reading.Costs, keyword.Printed, definition),
             _ => null,
         };
 

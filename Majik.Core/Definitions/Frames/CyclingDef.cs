@@ -33,7 +33,7 @@ public sealed record CyclingDef : FrameDef
         var card = context.Card;
         var owner = context.Owner;
         var price = Price.Bind(new CostContext(card, owner));
-        context.AddMarker(new KeywordAbility(ZoneKeywords.Cycling, card, owner));
+        context.AddCyclingMarker();
         var printed = AbilitySource.PrintedLine(this, out _);
         if (Quality.Count == 0)
         {

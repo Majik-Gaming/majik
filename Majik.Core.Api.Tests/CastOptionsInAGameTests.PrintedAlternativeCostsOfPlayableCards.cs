@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Commands;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Tokens;
@@ -110,7 +111,9 @@ public partial class CastOptionsInAGameTests
         var flare = t.Find(t.Alice, "Flare of Cultivation");
         var bears = t.Find(t.Alice, "Grizzly Bears");
 
-        var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, flare, Alternative));
+        var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, flare, Alternative),
+            onDecision: (prompt, _) => prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand))
+                ? new ChooseLibraryPickCommand(null) : null);
 
         var option = Offered(prompts, flare, "Alternative");
         option.Should().NotBeNull();

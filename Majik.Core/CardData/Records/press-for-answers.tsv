@@ -1,0 +1,5 @@
+card	line	proved by	text
+Press for Answers	hash	e2691904af1f7972	
+Press for Answers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Press for Answers	1	family:spell-instruction(hold-untap;tap target creature. It doesn't untap during its controller's next untap step)	Tap target creature. It doesn't untap during its controller's next untap step.
+Press for Answers	2	family:investigate(you;1)	Investigate.

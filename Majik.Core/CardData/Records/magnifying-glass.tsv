@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magnifying Glass	hash	387f02770cdc41be	
+Magnifying Glass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Magnifying Glass	1	family:tap-for-mana(C)	{T}: Add {C}.
+Magnifying Glass	2	family:simple-activation(predefined-tokens;{4}%2C {T}: Investigate.)	{4}, {T}: Investigate.

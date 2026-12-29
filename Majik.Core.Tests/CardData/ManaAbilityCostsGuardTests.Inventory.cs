@@ -6,7 +6,9 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -75,7 +77,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
         ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null,
         int ControlledMinimum = 1, bool HoldsSource = false, bool CountsAttackedOpponents = false,
-        bool ReadsCommanderMaximum = false, Quantity? RecentCreatureMaximum = null, bool ReadsRecentEntry = false);
+        bool ReadsCommanderMaximum = false, Quantity? RecentCreatureMaximum = null, bool ReadsRecentEntry = false, CostDef? Material = null);
 
     [Fact]
     [Trait("ReleaseCohort", "MAJIK_UPDATE_MANA_LINE_INVENTORY")]
@@ -191,6 +193,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         bool tap = false, sacrifice = false, once = false;
         int life = 0, energy = 0, damage = 0;
         ManaCost? mana = null;
+        CostDef? material = null;
         var unknownCost = false;
         foreach (var part in cost.Split(", ", StringSplitOptions.TrimEntries))
         {
@@ -202,6 +205,7 @@ public sealed partial class ManaAbilityCostsGuardTests
                 energy = e.Groups["energy"].Length / "{E}".Length;
             else if (!sacrifice && (SelfSacrifice.IsMatch(part)
                 || names.Any(name => part == "Sacrifice " + name))) sacrifice = true;
+            else if (material is null && ReadMaterialPrice(part) is { } price) material = price;
             else unknownCost = true;
         }
 
@@ -289,7 +293,16 @@ public sealed partial class ManaAbilityCostsGuardTests
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
             reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents, readsCommanderMaximum,
-            recentMaximum, readsRecentEntry);
+            recentMaximum, readsRecentEntry, material);
+    }
+
+    private static CostDef? ReadMaterialPrice(string part)
+    {
+        var phrase = new Phrase(part);
+        if (part.StartsWith("Tap ", StringComparison.Ordinal)) return TapPermanentsCostFamily.Read(phrase, resolving: false);
+        if (!part.StartsWith("Sacrifice ", StringComparison.Ordinal)) return null;
+        return Grammar.Engine.Start().Read<CostDef.Sacrifice>(NodeKind.Cost, phrase) is { Group: null } sacrifice
+            ? sacrifice : null;
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -387,7 +400,8 @@ public sealed partial class ManaAbilityCostsGuardTests
             }
             else
             {
-                yield return (mode.Printed, matched.Count == 0 ? "no exact bound mode" : "incomplete set of bound choices");
+                yield return (mode.Printed, mode.Material is not null ? "unverified cost component"
+                    : matched.Count == 0 ? "no exact bound mode" : "incomplete set of bound choices");
             }
         }
     }
@@ -441,10 +455,12 @@ public sealed partial class ManaAbilityCostsGuardTests
             && (cost?.Life ?? 0) == mode.Life + mode.Damage && (cost?.DamageToController ?? 0) == mode.Damage
             && (cost?.Energy ?? 0) == mode.Energy && MatchesCostNote(mode, cost?.Other)
             && (cost?.HoldsSource ?? false) == mode.HoldsSource
-            && cost is null or { Component: null, PlacedCounter: null, RemovedCounter: null, OnlyTaps: false, SacrificesWhenEmpty: false }
+            && cost is null or { PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false }
+            && MatchesMaterial(mode, bound, cost)
             && (cost?.Opaque != true || provedSelfSacrifice)
             && (!ManaCostIsUndeclared(bound) || provedSelfSacrifice)
-            && bound.CostSacrificesOrDiscards == mode.Sacrifice && bound.CostSacrificesOnlyItsSource == mode.Sacrifice
+            && bound.CostSacrificesOrDiscards == (mode.Sacrifice || mode.Material is CostDef.Sacrifice)
+            && bound.CostSacrificesOnlyItsSource == mode.Sacrifice
             && (TurnLimit(bound) is not null) == mode.Once
             && NormaliseSpendScope(bound.SpendRestriction?.Description) == mode.SpellOrAbilityScope
             && bound.SpendRestriction?.SpellFilter == mode.SpellFilter
@@ -453,10 +469,20 @@ public sealed partial class ManaAbilityCostsGuardTests
             && bound.Rider?.Description == mode.Rider;
     }
 
+    private static bool MatchesMaterial(PrintedMode mode, IManaAbility ability, ManaAbilityCost? cost) => mode.Material switch
+    {
+        CostDef.Sacrifice sacrifice => cost is { Component: SacrificeFilteredCost paid, OnlyTaps: false }
+            && ability.Source is Permanent source && paid.Selection.Matches(sacrifice.Filter, sacrifice.Count, source, null),
+        CostDef.TapPermanents tap => cost is { Component: TapUntappedPermanentsCost paid, OnlyTaps: true }
+            && ability.Source is Permanent source && paid.Matches(tap.Count, tap.Noun, (tap.ExcludeSource || mode.Tap) ? source : null),
+        _ => cost is null or { Component: null, OnlyTaps: false },
+    };
+
     private static bool MatchesCostNote(PrintedMode mode, string? note)
     {
         if (mode.Damage != 0) return note == $"Deals {mode.Damage} damage to you";
         if (mode.HoldsSource) return note == "Doesn't untap during your next untap step";
+        if (mode.Material is CostDef.TapPermanents tap) return note == $"Taps {tap.Object}";
         return note is null || (mode.Energy > 0 && note == $"Pays {string.Concat(Enumerable.Repeat("{E}", mode.Energy))}");
     }
 

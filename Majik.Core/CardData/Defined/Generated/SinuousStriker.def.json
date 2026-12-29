@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SinuousStriker", "name": "Sinuous Striker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Snake", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Eternalize"}, "parameter": "—{3}{U}{U}, Discard a card"}
+    ]
+  }]}
+}

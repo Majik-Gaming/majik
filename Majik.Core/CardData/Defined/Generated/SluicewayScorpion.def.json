@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SluicewayScorpion", "name": "Sluiceway Scorpion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}", "types": ["Creature"], "subtypes": ["Scorpion"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{1}{B}{G}"}
+    ]
+  }]}
+}

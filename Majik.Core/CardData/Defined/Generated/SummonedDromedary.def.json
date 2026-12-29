@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SummonedDromedary", "name": "Summoned Dromedary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Camel"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "timing": {"window": "Sorcery", "limit": "None"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

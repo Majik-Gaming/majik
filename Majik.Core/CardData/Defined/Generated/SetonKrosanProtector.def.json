@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SetonKrosanProtector", "name": "Seton, Krosan Protector",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Druid"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}"], "tap": false,
+      "materialCost": {"$type": "TapPermanents", "noun": "Druid", "count": 1}
+    }]
+  }]}
+}

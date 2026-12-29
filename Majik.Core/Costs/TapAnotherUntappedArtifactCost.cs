@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Costs;
 
@@ -22,6 +23,7 @@ public sealed class TapAnotherUntappedArtifactCost : TapPermanentsCost
     }
 
     public override TapRequirement Requirement { get; } = TapRequirement.Exactly(1);
+    internal override ObjectFilter ProjectedFilter { get; } = ObjectFilter.Is(CardType.Artifact);
 
     public override string Description => "tap an untapped artifact you control";
 

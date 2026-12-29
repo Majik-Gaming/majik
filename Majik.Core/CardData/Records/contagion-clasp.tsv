@@ -1,0 +1,5 @@
+card	line	proved by	text
+Contagion Clasp	hash	4dc94f578dd7c70d	
+Contagion Clasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Contagion Clasp	1	family:triggered(enters;When ~ enters^ put a -1/-1 counter on target creature.)	When this artifact enters, put a -1/-1 counter on target creature.
+Contagion Clasp	2	family:simple-activation(keyword-action;{4}%2C {T}: Proliferate.)	{4}, {T}: Proliferate.

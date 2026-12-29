@@ -145,6 +145,11 @@ public sealed class PredefinedTokenFamily()
             : null;
     }
 
+    private protected override LineReading? SharedSpellReading(LineReading reading) =>
+        reading.Self is null && PrintLine(reading) is { } words
+            ? new LineReading(InstructionSpellFamily.FamilyName, $"{PredefinedTokensRow.Name};{SliceInfo.Lower(words.TrimEnd('.'))}")
+            : null;
+
     protected override string? SelfOf(CardEntity? card) => card is null ? null
         : LineText.IsA(card, "Creature") ? "creature" : LineText.IsA(card, "Artifact") ? "artifact" : "enchantment";
 }

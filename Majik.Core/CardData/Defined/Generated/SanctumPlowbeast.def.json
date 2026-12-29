@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SanctumPlowbeast", "name": "Sanctum Plowbeast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Beast"], "power": 3,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Plains"}]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Island"}]
+      }
+    ]
+  }]}
+}

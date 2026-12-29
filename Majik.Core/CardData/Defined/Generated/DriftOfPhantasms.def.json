@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DriftOfPhantasms", "name": "Drift of Phantasms",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 0, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Transmute"}, "parameter": "{1}{U}{U}"}
+    ]
+  }]}
+}

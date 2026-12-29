@@ -110,6 +110,8 @@ internal sealed class DefinitionSourceWriter(string cardName, bool turnChangeFil
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
             ConditionDef.TreasureManaSpentOnTriggeringSpell => "new ConditionDef.TreasureManaSpentOnTriggeringSpell()",
+            ConditionDef.NoManaSpentOnTriggeringSpell noMana =>
+                $"new ConditionDef.NoManaSpentOnTriggeringSpell({(noMana.NamesThatSpell ? "true" : "false")})",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",

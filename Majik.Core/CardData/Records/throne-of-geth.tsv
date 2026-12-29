@@ -1,0 +1,4 @@
+card	line	proved by	text
+Throne of Geth	hash	7732953aa922c75f	
+Throne of Geth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Throne of Geth	1	family:simple-activation(keyword-action;{T}%2C Sacrifice an artifact: Proliferate.)	{T}, Sacrifice an artifact: Proliferate.

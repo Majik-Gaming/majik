@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   -1/-1 counters to creatures) is engine-side; this factory contributes a
 ///   structurally correct marker so combat / damage code can consult it once
 ///   the replacement lands. Same posture as
-///   <see cref="GlistenerElfFactory"/> / <see cref="PlagueStingerFactory"/>.
+///   <c>Glistener Elf</c> / <c>Plague Stinger</c>.
 /// - <b>"Whenever this creature becomes blocked, it gets +2/+2 until end of
 ///   turn" (CR 509.3c)</b>: a <see cref="TriggeredAbility"/> on
 ///   <see cref="Triggers.BecomesBlockedSelf"/>: once as it becomes blocked,

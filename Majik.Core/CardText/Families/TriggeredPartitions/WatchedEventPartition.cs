@@ -83,6 +83,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })
             ?? TriggerProduct.ReadExposed(TriggerProduct.EffectWords(words, phrase.Card, trigger), session, trigger);
         var on = TriggerProduct.EventOf(trigger);
+        if (condition is ConditionDef.NoManaSpentOnTriggeringSpell && trigger is not TriggerDef.SpellCast) return null;
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
         if (read is null || optional && read is EffectDef.GainLife && !optionalGain

@@ -114,7 +114,7 @@ public sealed class TargetCreatureGetsLinesInAGameTests
         }
 
         // At an opponent's 1/1: any creature is a target; toughness 0 or less is the graveyard (CR 704.5f).
-        using (var game = new TestGame())
+        using (var game = NodePilot.Table.New(deck: KeywordLines.Library))
         {
             var card = Castable(game, row, out _);
             var memnite = (Permanent)game.Place(game.Bob, Small);

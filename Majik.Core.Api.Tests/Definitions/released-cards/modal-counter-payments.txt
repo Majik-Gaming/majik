@@ -1,0 +1,4 @@
+# Spells with a mode that lets the targeted spell controller pay to keep it.
+Confusticate and Bebother
+Izzet Charm
+Soul Read

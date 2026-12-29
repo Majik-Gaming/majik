@@ -16,12 +16,12 @@ public class CardDefinitionFactoryTests
     public void FromJson_RoundTripsMinimalLand()
     {
         const string json = """
-        { "name": "Plains", "types": ["Land"], "supertypes": ["Basic"], "subtypes": ["Plains"] }
+        { "name": "Fixture Plains", "types": ["Land"], "supertypes": ["Basic"], "subtypes": ["Plains"] }
         """;
 
         var def = CardDefinitionLoader.FromJson(json);
 
-        def.Name.Should().Be("Plains");
+        def.Name.Should().Be("Fixture Plains");
         def.Types.Should().BeEquivalentTo(new[] { "Land" });
         def.Supertypes.Should().BeEquivalentTo(new[] { "Basic" });
         def.Subtypes.Should().BeEquivalentTo(new[] { "Plains" });

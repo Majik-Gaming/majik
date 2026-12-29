@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PalaceGuard", "name": "Palace Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPermission", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": null}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

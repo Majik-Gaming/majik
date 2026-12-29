@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "KrarkClanIronworks", "name": "Krark-Clan Ironworks",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}"], "tap": false,
+      "materialCost": {"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Artifact"},
+        "count": 1, "noun": "an artifact"
+      }
+    }]
+  }]}
+}

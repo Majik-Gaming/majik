@@ -182,20 +182,27 @@ public sealed class ConstructedActivationTests
     [Fact]
     public void LosingTheMixedFactoryExercisesTheRealBinderFallback()
     {
-        var printed = EmbeddedCardRepository.Shared.GetByName("Skithiryx, the Blight Dragon")!;
-        var record = CardRecords.All[printed.Name];
-        var textWithoutRegeneration = string.Join('\n', PrintedLines.Of(printed).Skip(1).Take(3).Select(line => line.Text));
-        var incomplete = new CardEntity
+        var example = EmbeddedCardRepository.Shared.GetByName("Skithiryx, the Blight Dragon")!;
+        var fullText = string.Join('\n', PrintedLines.Of(example).Skip(1).Select(line => line.Text))
+            .Replace("Skithiryx gains", "This creature gains", StringComparison.Ordinal)
+            .Replace("Regenerate Skithiryx", "Regenerate this creature", StringComparison.Ordinal);
+        CardEntity Fixture(string text) => new()
         {
-            Name = printed.Name, TypeLine = printed.TypeLine, ManaCost = printed.ManaCost, Power = printed.Power,
-            Toughness = printed.Toughness, OracleText = textWithoutRegeneration, Keywords = printed.Keywords,
+            Name = "Mixed activation fixture", TypeLine = example.TypeLine, ManaCost = example.ManaCost, Power = example.Power,
+            Toughness = example.Toughness, OracleText = text, Keywords = example.Keywords,
         };
+        var printed = Fixture(fullText);
+        var incomplete = Fixture(fullText[..fullText.LastIndexOf('\n')]);
+        var lines = PrintedLines.Of(printed);
+        var record = new CardRecord(printed.Name, CardRecords.TextHash(printed),
+            [.. CardRecords.All[example.Name].Lines.Select(line => line with { Text = lines[line.Line].RecordText })]);
         var fallback = new GameOptions { RouteThroughNamedFactories = false };
+        var completeRepo = Mock.Of<ICardRepository>(cards => cards.GetByName(printed.Name) == printed);
         NamedDeckBuild.Visit([printed], (row, _, built, _) =>
         {
             Assert.Equal("text binder", ConstructedLines.Route(built, row));
             Assert.Empty(ConstructedLines.Check(row, Assert.IsAssignableFrom<Card>(built), record));
-        }, options: fallback);
+        }, repository: completeRepo, options: fallback);
 
         var repo = Mock.Of<ICardRepository>(cards => cards.GetByName(printed.Name) == incomplete);
         NamedDeckBuild.Visit([incomplete], (_, _, built, _) =>

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "JungleCreeper", "name": "Jungle Creeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{B}{G}"}],
+      "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

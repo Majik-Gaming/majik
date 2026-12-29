@@ -176,7 +176,6 @@ internal sealed class BecomeCast : ICastStage
         // cards) reads its total. Life paid for Phyrexian mana, convoke and
         // delve are no mana (CR 107.4f, 702.51, 702.66).
         spell.ManaSpent = spent;
-        spell.WasFreeCast = spent.IsEmpty;
         // CR 700.14 — the caster's tally of mana spent on spells, before the cast is announced.
         caster.RecordManaSpentOnSpell(spent);
         if (card is Card concreteForSpent) concreteForSpent.SetManaSpent(spent);

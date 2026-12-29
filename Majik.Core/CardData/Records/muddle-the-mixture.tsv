@@ -1,0 +1,5 @@
+card	line	proved by	text
+Muddle the Mixture	hash	a2a51a33843d65af	
+Muddle the Mixture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
+Muddle the Mixture	1	family:spell-instruction(counter;counter target instant or sorcery spell)	Counter target instant or sorcery spell.
+Muddle the Mixture	2	family:transmute({1}{U}{U})	Transmute {1}{U}{U}

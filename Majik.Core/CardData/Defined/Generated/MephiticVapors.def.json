@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MephiticVapors", "name": "Mephitic Vapors",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+          "type": "Creature"
+        }}},
+        "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+      }},
+      {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

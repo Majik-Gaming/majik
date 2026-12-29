@@ -19,6 +19,8 @@ public sealed class QualifiedLibrarySearchBotGames
     [InlineData("Call the Gatewatch", false, true)]
     [InlineData("Captain Sisay", true, false)]
     [InlineData("Captain Sisay", true, true)]
+    [InlineData("Fabricate", false, false)]
+    [InlineData("Fabricate", false, true)]
     public async Task TheBotSearchesDuringAFourSeatGame(string name, bool activation, bool shipped)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 18)]);
@@ -30,7 +32,8 @@ public sealed class QualifiedLibrarySearchBotGames
         if (source is Majik.Core.Cards.Permanent permanent) permanent.ClearSummoningSickness();
         game.Place(you, "Jace Beleren", ZoneType.Library);
         game.Place(you, "Isamaru, Hound of Konda", ZoneType.Library);
-        foreach (var land in new[] { "Forest", "Plains", "Wastes", "Wastes" }) game.Place(you, land);
+        if (name == "Fabricate") game.Place(you, "Sphere of the Suns", ZoneType.Library);
+        foreach (var land in new[] { "Forest", "Plains", "Island", "Wastes" }) game.Place(you, land);
         game.SetTurn(you, turn: 2);
         var shuffles = game.Record<LibraryShuffledEvent>();
         var revealed = game.Record<CardRevealedEvent>();
@@ -40,7 +43,8 @@ public sealed class QualifiedLibrarySearchBotGames
 
         Assert.True(result.TurnsPlayed > 0);
         Assert.Single(shuffles, e => e.Player == you);
-        Assert.Single(revealed, e => e.Player == you && e.From == ZoneType.Library && e.Viewers is null);
+        var choice = Assert.Single(revealed, e => e.Player == you && e.From == ZoneType.Library && e.Viewers is null);
+        if (name == "Fabricate") Assert.Equal("Sphere of the Suns", choice.Card.Name);
     }
 
     [Theory]

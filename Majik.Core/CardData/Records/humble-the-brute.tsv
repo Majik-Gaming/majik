@@ -1,0 +1,5 @@
+card	line	proved by	text
+Humble the Brute	hash	cf796f8f411c7c76	
+Humble the Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Humble the Brute	1	family:targeted-removal-spell(destroy;target creature with power 4 or greater)	Destroy target creature with power 4 or greater.
+Humble the Brute	2	family:investigate(you;1)	Investigate.
