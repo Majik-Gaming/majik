@@ -247,8 +247,8 @@ public sealed class RouteComparisonTests
         var details = new List<string>();
         foreach (var card in File.ReadAllLines(cards).Select(l => l.Trim()).Where(l => l.Length > 0))
         {
-            // After the factory has gone both games would play the definition.
-            if (NamedCardFactory.DeclaredDefinitionOf(card) is not null)
+            // Hand-written definitions are an old route too. After replacement both games would play the generated one.
+            if (GeneratedCardInventory.Contains(card))
             {
                 verdicts.Add($"not-played\t{card}\tit is built from a definition already");
                 continue;

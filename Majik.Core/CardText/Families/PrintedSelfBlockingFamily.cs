@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
@@ -35,6 +36,9 @@ public sealed class PrintedSelfBlockingFamily : WholeLineFamily
         "unlimited" => Unlimited,
         _ => null,
     };
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is { } line && Frame(line) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
 
     internal static FrameDef? Frame(string line) => ReadParameters(line) switch
     {

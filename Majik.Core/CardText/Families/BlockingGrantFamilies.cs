@@ -20,6 +20,9 @@ public sealed class CreatureBlockingGrantFamily : BlockingGrantFamily
 
     protected override string? PrintLine(LineReading reading) => reading.Parameters == "1" ? Line : null;
 
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is not null ? Seq.Of<AbilityDef>(Frame()) : null;
+
     internal static FrameDef Frame() =>
         RuleEffects.AdditionalBlocks(Selector.SourceMatching(Creature), 1);
 }
@@ -36,6 +39,9 @@ public sealed class EquipmentCountBlockingGrantFamily : BlockingGrantFamily
         text == Line ? new(Name, "equipment") : null;
 
     protected override string? PrintLine(LineReading reading) => reading.Parameters == "equipment" ? Line : null;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is not null ? Seq.Of<AbilityDef>(Frame()) : null;
 
     internal static FrameDef Frame() => RuleEffects.AdditionalBlocks(Selector.Source,
         Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardSubtype.Equipment) & ObjectFilter.AttachedToSource)));
@@ -69,6 +75,9 @@ public sealed class ControllerBlockingGrantFamily : BlockingGrantFamily
         RuleEffects.AdditionalBlocks(Selector.Permanents(requiresCounter
             ? YourCreatures & ObjectFilter.HasCounters(CounterType.PlusOnePlusOne)
             : YourCreatures), 1);
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) is not null ? Seq.Of<AbilityDef>(Frame(reading.Parameters == "counter")) : null;
 }
 
 /// <summary>CR 301.5, 303.4, 509.1a, 611.3a. One printed ability follows the current host.</summary>
@@ -99,6 +108,16 @@ public sealed class AttachedBlockingGrantFamily : BlockingGrantFamily
         "enchanted;1;2/2;vigilance" => Blessing,
         _ => null,
     };
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        TryRender(reading) switch
+        {
+            Equipment => Seq.Of<AbilityDef>(Frame()),
+            Shield => Seq.Of<AbilityDef>(Frame(toughness: 3)),
+            Aura => Seq.Of<AbilityDef>(Frame(additional: null)),
+            Blessing => Seq.Of<AbilityDef>(Frame(power: 2, toughness: 2, keyword: "Vigilance")),
+            _ => null,
+        };
 
     internal static FrameDef Frame(int? additional = 1, int power = 0, int toughness = 0, string? keyword = null) =>
         RuleEffects.AttachedBlocks(Selector.AttachedToMatching(Creature), additional, power, toughness, keyword);

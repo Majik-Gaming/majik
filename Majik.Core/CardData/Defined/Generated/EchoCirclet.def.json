@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EchoCirclet", "name": "Echo Circlet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "RuleEffects.BlockPermission", "definition": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

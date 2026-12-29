@@ -8,8 +8,10 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Counters;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -91,10 +93,11 @@ internal static partial class RouteComparison
         var graveyardPayments = Seq.Of<CostDef>(after.Faces.SelectMany(face => face.Abilities).OfType<ActivatedAbilityDef>()
             .Where(ability => ability.ActivatedFrom == ZoneType.Graveyard).SelectMany(ability => ability.Costs)
             .Where(cost => cost is CostDef.Sacrifice).Distinct().ToArray());
+        var compareBlocking = after.Faces.Any(face => face.Abilities.Any(ability => ability is RuleEffects.BlockPermission));
         var first = await PlayAsync(card, before, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking);
         var second = await PlayAsync(card, after, prepareCopyTarget: prepareCopyTarget, aimAtSource: aimAtSource,
-            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments);
+            prepareCounterTarget: prepareCounterTarget, graveyardPayments: graveyardPayments, compareBlocking: compareBlocking);
         var differences = new List<string>();
         foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
@@ -117,7 +120,7 @@ internal static partial class RouteComparison
 
     internal static async Task<Games> PlayAsync(string card, CardDefinition? definition, IReadOnlyList<string>? library = null,
         Func<TestGame, Action>? watch = null, bool prepareCopyTarget = false, bool aimAtSource = false,
-        bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default)
+        bool prepareCounterTarget = false, Seq<CostDef> graveyardPayments = default, bool compareBlocking = false)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
@@ -147,6 +150,20 @@ internal static partial class RouteComparison
                 await Game("cast with kicker", ZoneType.Hand, (table, subject) =>
                     table.Game.ActAsync(table.Game.Alice,
                         new PriorityAction.CastSpell(subject, [], AdditionalCosts: [PrintedCastCosts.Kicker(subject)!])));
+            if (compareBlocking)
+                await Game("blocking capacity with counters and attachments", ZoneType.Battlefield, (table, subject) =>
+                {
+                    using var scope = table.Game.Game.EnterScope();
+                    var host = (Permanent)table.Game.Alice.Zones.Battlefield.GetCards().First(card => card.Name == "Grizzly Bears");
+                    host.Counters.Add(CounterType.PlusOnePlusOne, 1);
+                    var source = (Permanent)subject;
+                    if (source.Subtypes.Contains(CardSubtype.Equipment) || source.Subtypes.Contains(CardSubtype.Aura))
+                        source.AttachTo(host);
+                    else if (source.IsEffectivelyCreature())
+                        for (var i = 0; i < 2; i++)
+                            ((Permanent)table.Game.Place(table.Game.Alice, "Bonesplitter")).AttachTo(source);
+                    return Task.FromResult(true);
+                });
             if (spell)
             {
                 foreach (var (happens, act) in SpellGames)
@@ -266,7 +283,7 @@ internal static partial class RouteComparison
                 }
                 foreach (var ability in table.Triggered) used.Add($"triggered {ability}");
                 check?.Invoke();
-                steps.Add(new(name + where, $"{outcome}\n{table.Snapshot()}"));
+                steps.Add(new(name + where, $"{outcome}\n{table.Snapshot(compareBlocking)}"));
             }
         }
 
@@ -504,13 +521,18 @@ internal static partial class RouteComparison
             _ => target.GetType().Name,
         };
 
-        public string Snapshot()
+        public string Snapshot(bool compareBlocking)
         {
             var text = new StringBuilder(Unit().Replace(Id().Replace(
                 StateFingerprint.Of(Game.Players, Game.Services.Stack, Game.Services.Triggers.PendingCount), ""), "${color}"));
             foreach (var player in Game.Players)
                 foreach (var line in player.Zones.Battlefield.GetCards().OfType<Permanent>().Select(Characteristics).Order(StringComparer.Ordinal))
                     text.Append('\n').Append(line);
+            if (compareBlocking)
+                foreach (var permanent in Game.Players.SelectMany(player => player.Zones.Battlefield.GetCards())
+                             .OfType<Permanent>().Where(permanent => permanent.IsEffectivelyCreature()))
+                    text.Append('\n').Append(Name(permanent)).Append(" blocking capacity: ")
+                        .Append(Game.Services.Effects.BlockingCapacity(permanent)?.ToString() ?? "unlimited");
             text.Append("\noffered: ").AppendJoin("; ", _offered);
             foreach (var player in Game.Players)
             {

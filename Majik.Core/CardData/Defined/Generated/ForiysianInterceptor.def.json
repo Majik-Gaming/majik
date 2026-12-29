@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ForiysianInterceptor", "name": "Foriysian Interceptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 0,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "RuleEffects.BlockPermission", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

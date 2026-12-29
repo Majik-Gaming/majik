@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ForiysianTotem", "name": "Foriysian Totem",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{R}"}],
+        "effect": {"$type": "AnimateSelf", "power": 4, "toughness": 4, "subtypes": ["Giant"],
+          "colors": ["Red"], "keywords": ["Trample"], "addedTypes": ["Artifact"],
+          "replaceCreatureSubtypes": true
+        }
+      },
+      {"$type": "RuleEffects.BlockPermission", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [{"$type": "Rule", "change": {"$type": "BlockCapacity", "additional": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}
