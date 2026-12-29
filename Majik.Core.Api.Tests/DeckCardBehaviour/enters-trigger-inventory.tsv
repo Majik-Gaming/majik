@@ -10,7 +10,7 @@ Ancestor's Chosen	differs
 Angel of Renewal	differs
 Angel of the Dawn	no-effect
 Angelheart Protector	no-effect
-Animate Dead	lost
+Animate Dead	source-condition
 Annex Sentry	duration
 Aquitect's Defenses	no-effect
 Arashin Foremost	unmeasured
@@ -65,6 +65,7 @@ Craterhoof Behemoth	no-effect
 Crossway Vampire	no-effect
 Cryptic Annelid	no-effect
 Cursed Courtier	lost
+Dance of the Dead	source-condition
 Daring Waverider	no-effect
 Dawnfeather Eagle	no-effect
 Daybreak Charger	no-effect
