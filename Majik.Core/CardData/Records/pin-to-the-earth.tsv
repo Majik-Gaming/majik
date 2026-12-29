@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pin to the Earth	hash	702e860b8b0dd664	
+Pin to the Earth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Pin to the Earth	1	family:enchant-creature(creature)	Enchant creature
+Pin to the Earth	2	family:static-bonus(enchanted -6/-0)	Enchanted creature gets -6/-0.

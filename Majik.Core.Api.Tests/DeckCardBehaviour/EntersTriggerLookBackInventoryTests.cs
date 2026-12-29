@@ -10,6 +10,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -36,7 +37,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// The verdicts that are not "kept" are checked in as <c>enters-trigger-inventory.tsv</c>
 /// (regenerate with <c>MAJIK_UPDATE_ENTERS_INVENTORY=1</c>). Verdicts: "kept"
 /// (the same both times), "no-effect" (the ability changed nothing beyond the
-/// permanent here), "duration" (the source left before its linked duration
+/// permanent here), "source-condition" (the source left and its intervening-if condition failed, CR 603.4),
+/// "duration" (the source left before its linked duration
 /// could start, CR 610.3b, 611.2b), "duration-exiled" (fails, #4120), "unmeasured" (the
 /// card was not cast, or Boomerang could not return it), "differs" and "lost". "lost" fails unless listed (shrink-only).
 /// </para>
@@ -52,7 +54,6 @@ public sealed class EntersTriggerLookBackInventoryTests
     /// permanent leaves at once. Shrink-only; each names its item.</summary>
     private static readonly Dictionary<string, string> LostAllowed = new(StringComparer.Ordinal)
     {
-        ["Animate Dead"] = "correct: its ability says \"if it's on the battlefield\" (CR 603.4)",
         ["Champion of Dusk"] = "correct: the Vampires you control are counted as it resolves, without the Champion (CR 608.2h)",
         ["Cursed Courtier"] = "correct: a Role token attached to a creature that has left is not created (CR 303.4i)",
         ["Dragonhawk, Fate's Tempest"] = "correct: the creatures with power 4 or greater are counted as it resolves, without Dragonhawk (CR 608.2h); the table has no other",
@@ -132,6 +133,13 @@ public sealed class EntersTriggerLookBackInventoryTests
     private static bool GoadsWhileControlled(string name, string text) =>
         text.Contains(" goaded for as long as you control ", StringComparison.Ordinal)
         && Regex.IsMatch(SelfAsTilde(name, text), @" goaded for as long as you control (?:~|this creature)\.");
+
+    private static bool HasOnlySourcePresenceEntryConditions(string name)
+    {
+        if (NamedCardFactory.DeclaredDefinitionOf(name)?.Faces is not [var face]) return false;
+        var entries = face.Abilities.OfType<TriggeredAbilityDef>().Where(frame => frame.When is TriggerDef.EntersSelf).ToArray();
+        return entries.Length > 0 && entries.All(frame => frame.If is ConditionDef.SourceInZone { Zone: ZoneType.Battlefield });
+    }
 
     private static bool IsDuration(string name)
     {
@@ -311,11 +319,15 @@ public sealed class EntersTriggerLookBackInventoryTests
         foreach (var (name, stays, leaves) in played)
         {
             var duration = IsDuration(name);
+            var needsSource = HasOnlySourcePresenceEntryConditions(name);
+            if (needsSource && stays.Cast && leaves.Cast)
+                leaves.After.Should().Be(leaves.Before, $"{name} checks that its source is still on the battlefield (CR 603.4)");
             var verdict =
                 !stays.Cast || !leaves.Cast ? "unmeasured"
                 : duration && leaves.NewlyExiled ? "duration-exiled"
                 : stays.After == stays.Before ? "no-effect"
                 : leaves.After == stays.After ? "kept"
+                : needsSource ? "source-condition"
                 // CR 610.3b, 608.2c: an expired exile leaves no card in exile. Other instructions still resolve.
                 : duration ? (stays.NewlyExiled || leaves.After == leaves.Before ? "duration" : "duration-exiled")
                 : leaves.After == leaves.Before ? "lost"

@@ -132,8 +132,13 @@ public static class EntryReturnPolicy
 
     // CR 603.4: an intervening "if" that is false as the permanent enters makes no ability. The board is asked as it stands, so
     // what the entrant itself would add to a count is not seen; a condition of its cast (kicked, a gift) is false before it.
-    private static bool Asks(TriggeredAbilityDef frame, ICard card, Player self) =>
-        frame.If is not { } condition || card is Permanent permanent && condition.Holds(permanent, self);
+    private static bool Asks(TriggeredAbilityDef frame, ICard card, Player self) => frame.If switch
+    {
+        null => true,
+        // The forecast already assumes this card has entered. On the stack its firing checks the exact object again.
+        ConditionDef.SourceInZone(var zone) when frame.When is TriggerDef.EntersSelf => zone == ZoneType.Battlefield,
+        var condition => card is Permanent permanent && condition.Holds(permanent, self),
+    };
 
     // Entry damage with no opposing permanent or player to take it (CR 603.3d): it would be dealt to the bot's own side. Words
     // that name only the bot's own leave no choice of side, so the card is held only when it could only damage itself.

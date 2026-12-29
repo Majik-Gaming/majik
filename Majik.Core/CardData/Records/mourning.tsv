@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mourning	hash	eaa7662776a87f8c	
+Mourning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Mourning	1	family:enchant-creature(creature)	Enchant creature
+Mourning	2	family:static-bonus(enchanted -2/-0)	Enchanted creature gets -2/-0.
+Mourning	3	family:simple-activation(return-self;{B}: Return this Aura to its owner's hand.)	{B}: Return this Aura to its owner's hand.
