@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Zones;
-using Majik.Core.Costs;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -96,7 +95,7 @@ public class PhyrexianTowerTests
         var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();
         sacAbility.ManaGenerated.Black.Should().Be(2);
         sacAbility.ManaGenerated.Generic.Should().Be(0);
-        sacAbility.ExtraCost!.Component.Should().NotBeNull();
+        sacAbility.SacrificeChoiceCost.Should().NotBeNull();
     }
 
     // -----------------------------------------------------------------------
@@ -130,9 +129,10 @@ public class PhyrexianTowerTests
         fodder.SetOwner(_alice);
         fodder.SetController(_alice);
         _alice.Zones.Battlefield.AddCard(fodder);
+        fodder.SetZone(ZoneType.Battlefield);
 
         var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();
-        ((ISacrificeChoiceCost)sacAbility.ExtraCost!.Component!).ChoosePermanent(fodder);
+        sacAbility.SacrificeChoiceCost!.ChoosePermanents([fodder]);
 
         sacAbility.CanActivate().Should().BeTrue();
         var mana = sacAbility.Activate();
@@ -163,6 +163,7 @@ public class PhyrexianTowerTests
         fodder.SetOwner(_alice);
         fodder.SetController(_alice);
         _alice.Zones.Battlefield.AddCard(fodder);
+        fodder.SetZone(ZoneType.Battlefield);
         land.Tap();
 
         var sacAbility = land.Abilities.OfType<ManaAbility>().Where(ability => ability.HasAdditionalCost).Single();

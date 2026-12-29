@@ -3,7 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -104,7 +103,7 @@ public class PhyrexianAltarTests
             .OfType<ManaAbility>()
             .First(a => a.ManaGenerated.Blue == 1);
 
-        ((ISacrificeChoiceCost)blueAbility.ExtraCost!.Component!).ChoosePermanent(fodder);
+        blueAbility.SacrificeChoiceCost!.ChoosePermanents([fodder]);
         blueAbility.CanActivate().Should().BeTrue();
 
         var mana = blueAbility.Activate();

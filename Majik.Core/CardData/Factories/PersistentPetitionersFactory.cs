@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Which four Advisors are tapped</b>: the cost falls back to the first
 ///   four eligible Advisors in battlefield order when the agent does not set an
 ///   explicit pick (deterministic v1, same posture as
-///   <see cref="TapSpiritsYouControlCost"/> / <see cref="TapElvesYouControlCost"/>).
+///   <see cref="TapSpiritsYouControlCost"/> and the tap cost on Heritage Druid).
 /// </summary>
 [CardName("Persistent Petitioners")]
 public static class PersistentPetitionersFactory
