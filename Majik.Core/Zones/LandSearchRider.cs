@@ -57,6 +57,8 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
     internal bool JudgesDestination { get; init; }
 
+    internal string? ShuffleReason { get; init; }
+
     /// <summary>How many cards are looked for across the chosen zones (CR 701.23a,b).</summary>
     public int Count { get; init; } = 1;
 
@@ -119,7 +121,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         if (available == 0)
         {
             if (!ConditionalShuffle)
-                LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");
+                LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
             return [];
         }
         var chosen = await LibrarySearch.ChooseZonesAsync(searchCtx, searcher, available).ConfigureAwait(false);
@@ -163,7 +165,7 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         // CR 701.23b / 701.24a — shuffle whether or not a card was found.
         if (searchesLibrary || !ConditionalShuffle)
-            LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");
+            LibraryShuffle.ShuffleLibrary(searcher, ShuffleReason ?? $"search:{sourceName}");
         return found;
     }
 

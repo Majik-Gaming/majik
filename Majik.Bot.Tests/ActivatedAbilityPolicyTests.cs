@@ -6,6 +6,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -369,13 +371,7 @@ public class ActivatedAbilityPolicyTests
     private static double DrawDelta(BotTestScenario s, ActivatedAbility ability) =>
         ActivatedAbilityPolicy.ProjectActivateDelta(ability, s.Context, s.Self, ArchetypeWeights.Default);
 
-    private static Land BuildFetch(BotTestScenario s, string name, string a, string b)
-    {
-        var fetch = Majik.Core.CardData.Factories.FetchLandCycleFactory.Create(
-            s.Self, new[] { name, a, b });
-        s.Self.Game!.Place(s.Self, fetch, ZoneType.Battlefield);
-        return fetch;
-    }
+    private static Land BuildFetch(BotTestScenario scenario, string name) => (Land)scenario.Game.Place(scenario.Self, name);
 
     private static void AddBasicToLibrary(BotTestScenario s, string name, CardSubtype subtype)
     {
@@ -390,7 +386,7 @@ public class ActivatedAbilityPolicyTests
     public void FetchAbility_WithTargetInLibrary_ScoresPositive()
     {
         var s = new BotTestScenario();
-        var fetch = BuildFetch(s, "Arid Mesa", "Plains", "Mountain");
+        var fetch = BuildFetch(s, "Arid Mesa");
         AddBasicToLibrary(s, "Mountain", CardSubtype.Mountain);
 
         var ability = fetch.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>().Single();
@@ -409,7 +405,7 @@ public class ActivatedAbilityPolicyTests
         foreach (var archetype in new[] { "Burn", "Prowess", "BorosEnergy", "AzoriusControl", "Other" })
         {
             var s = new BotTestScenario();
-            var fetch = BuildFetch(s, "Bloodstained Mire", "Swamp", "Mountain");
+            var fetch = BuildFetch(s, "Bloodstained Mire");
             AddBasicToLibrary(s, "Mountain", CardSubtype.Mountain);
 
             var ability = fetch.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>().Single();
@@ -426,7 +422,7 @@ public class ActivatedAbilityPolicyTests
         // The deck holds only a Plains — Bloodstained Mire (Swamp/Mountain)
         // has no target. Cracking is a pure loss: pay 1 life + lose a land.
         var s = new BotTestScenario(deck: ["Plains"]);
-        var fetch = BuildFetch(s, "Bloodstained Mire", "Swamp", "Mountain");
+        var fetch = BuildFetch(s, "Bloodstained Mire");
 
         var ability = fetch.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>().Single();
         var delta = ActivatedAbilityPolicy.ProjectActivateDelta(
@@ -442,7 +438,7 @@ public class ActivatedAbilityPolicyTests
         // battlefield + a target in library + priority in our main phase.
         // The bot must propose the activation, not Pass forever.
         var s = new BotTestScenario();
-        var fetch = BuildFetch(s, "Scalding Tarn", "Island", "Mountain");
+        var fetch = BuildFetch(s, "Scalding Tarn");
         AddBasicToLibrary(s, "Mountain", CardSubtype.Mountain);
 
         var pol = new PriorityPolicy(ArchetypeWeights.Default);
@@ -459,7 +455,7 @@ public class ActivatedAbilityPolicyTests
         // Prod path: ServerGameFactory installs BotConfig(archetype) with
         // Strategy="heuristic" → HeuristicStrategy.PickPriorityAction.
         var s = new BotTestScenario();
-        BuildFetch(s, "Bloodstained Mire", "Swamp", "Mountain");
+        BuildFetch(s, "Bloodstained Mire");
         AddBasicToLibrary(s, "Mountain", CardSubtype.Mountain);
 
         var strategy = new HeuristicStrategy(new BotConfig(ArchetypeName: "Burn"));
@@ -471,17 +467,40 @@ public class ActivatedAbilityPolicyTests
     [Fact]
     public void PriorityPolicy_DoesNotCrackFetch_AtCriticallyLowLife()
     {
-        // At 1 life the pay-1-life cost is unpayable (CanPay requires
-        // LifeTotal > amount); at 2 life it's legal but suicidal-adjacent —
-        // the policy should hold the fetch rather than burn the last buffer.
+        // At 2 life the cost is legal. The bot should hold the fetch to keep its life buffer.
         var s = new BotTestScenario(selfLife: 2);
-        BuildFetch(s, "Arid Mesa", "Plains", "Mountain");
+        BuildFetch(s, "Arid Mesa");
         AddBasicToLibrary(s, "Mountain", CardSubtype.Mountain);
 
         var pol = new PriorityPolicy(ArchetypeWeights.Default);
         var action = pol.Pick(s.Context, s.Self);
 
         action.Should().BeOfType<PriorityAction.PassAction>();
+    }
+
+    [Theory]
+    [InlineData(3, true, false)]
+    [InlineData(3, false, false)]
+    [InlineData(20, true, true)]
+    [InlineData(20, false, false)]
+    public void TypedFetch_ScoresFromTheSearchAndKeepsTheLowLifeBuffer(int life, bool hasTarget, bool cracks)
+    {
+        using var game = new TestGame(alice: new(Life: life, Deck: [hasTarget ? "Hallowed Fountain" : "Swamp"]));
+        var frame = new ActivatedAbilityDef(
+            Seq.Of<CostDef>(new CostDef.TapSelf(), new CostDef.Life(1), CostDef.SacrificeSelf.ThisLand), default,
+            new EffectDef.SearchForLands(LandQuality.Of(false, [CardSubtype.Plains, CardSubtype.Island]),
+                FoundLandsGo.OntoTheBattlefield), TimingDef.AnyTime);
+        var fetch = game.Place(game.Alice, new Land("Fetch fixture"));
+        var ability = frame.Bind(fetch, game.Alice, printedLine: "Search your library for a Plains or Island card, put it onto the battlefield.");
+        fetch.AddAbility(ability);
+        var context = game.Context(game.Alice);
+        var weights = ArchetypeWeights.Default;
+        var delta = ActivatedAbilityPolicy.ProjectActivateDelta(ability, context, game.Alice, weights);
+
+        if (cracks) delta.Should().BeGreaterThan(0);
+        else delta.Should().BeLessThan(0);
+        new PriorityPolicy(weights).Pick(context, game.Alice).Should()
+            .BeOfType(cracks ? typeof(PriorityAction.ActivateAbility) : typeof(PriorityAction.PassAction));
     }
 
     [Fact]

@@ -34,7 +34,6 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     /// Saga can take it. Token and tapped-entry sites (#5519) make fixed tokens or move lands.</summary>
     private static readonly IReadOnlyDictionary<string, string> HarmlessSites = new Dictionary<string, string>
     {
-        ["FetchLandCycleFactory"] = "fetches lands only",
         ["GreenSunsZenithFactory"] = "the fallback with no zone service, outside any game",
         ["MatterReshaperFactory"] = "the fallback with no zone service, outside any game",
         ["VeteranExplorerFactory"] = "moves basic lands only",

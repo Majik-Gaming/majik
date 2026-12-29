@@ -49,6 +49,15 @@ public abstract partial record EffectDef
         /// <summary>Zones available to the searcher (CR 701.23a).</summary>
         public SearchZones Zones { get; init; } = SearchZones.Library;
 
+        /// <summary>The search window's label, when it differs from the full printed quality.</summary>
+        public string? PromptLabel { get; init; }
+
+        /// <summary>The existing event tag for the shuffle, when a search has an established tag.</summary>
+        public string? ShuffleReason { get; init; }
+
+        /// <summary>The short stack label when a search already has one in the client.</summary>
+        public string? StackDescription { get; init; }
+
         /// <summary>Whether to reveal before moving. Existing hand searches reveal by default.</summary>
         public bool? Reveal { get; init; }
 
@@ -97,7 +106,7 @@ public abstract partial record EffectDef
                     ? $"{quality} card" : QualifiedSearchWords.Quality(filter))
                 ?? "card";
             var rider = new LandSearchRider(
-                card => card is Card found && LiveDefinition.Matches(filter, scope, found), description)
+                card => card is Card found && LiveDefinition.Matches(filter, scope, found), PromptLabel ?? description)
             {
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
@@ -110,6 +119,7 @@ public abstract partial record EffectDef
                 UpTo = UpTo,
                 HasQuality = Finds != ObjectFilter.Any,
                 JudgesDestination = Tutors,
+                ShuffleReason = ShuffleReason,
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;
@@ -148,6 +158,17 @@ internal static class LandQuality
     /// <summary>Whether <see cref="Words"/> names the filter: a land card, or basic land types.</summary>
     internal static bool Is(ObjectFilter filter) =>
         filter == Land || filter == BasicLand || OnlyLandTypes(WithoutBasic(filter));
+
+    /// <summary>The named land types of a search, empty for any land, or null for a nonland search.</summary>
+    internal static IReadOnlyList<CardSubtype>? NamedTypes(ObjectFilter filter)
+    {
+        if (filter == Land || filter == BasicLand) return [];
+        var typed = WithoutBasic(filter);
+        if (SingleSubtype(typed) is { } one) return [one];
+        if (typed is not ObjectFilter.Or) return null;
+        var types = new List<CardSubtype>();
+        return Collect(typed, types) ? types : null;
+    }
 
     private static bool OnlyLandTypes(ObjectFilter filter) => filter is ObjectFilter.Or(var left, var right)
         ? OnlyLandTypes(left) && OnlyLandTypes(right) : SingleSubtype(filter) is not null;

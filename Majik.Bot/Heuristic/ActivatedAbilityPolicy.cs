@@ -73,9 +73,9 @@ public static class ActivatedAbilityPolicy
         // (-ManaSources - LifeDelta + tiny effect bump), so the bot played
         // fetches and then never cracked them — effectively one fewer land
         // every game. Score the shape directly instead.
-        if (IsLandFetch(ability, out var fetchText))
+        if (FetchLandTypes(ability) is { } wantedTypes)
         {
-            return LandFetchDelta(ability, self, fetchText, weights);
+            return LandFetchDelta(ability, self, wantedTypes, weights);
         }
 
         // A power, toughness or keyword change until end of turn: judged whole by the shared policy,
@@ -239,40 +239,29 @@ public static class ActivatedAbilityPolicy
 
     // ----- Land-fetch shape (fetchlands / Evolving Wilds / Prismatic Vista) -----
 
-    /// <summary>The five basic land types (CR 205.3i) — used to read the
-    /// fetch predicate back out of the effect description so the
-    /// has-a-target gate can scan the library for a matching land.</summary>
     private static readonly (string Token, CardSubtype Subtype)[] BasicLandTypes =
         BasicLandManaColors.Map.Keys.Select(type => (type.ToString(), type)).ToArray();
 
-    /// <summary>
-    /// Shape detection: a <see cref="Land"/> source whose activation cost
-    /// includes a sacrifice and whose effect searches the library and puts
-    /// the result onto the battlefield ("{T}, Pay 1 life, Sacrifice: Search
-    /// your library for a … land card, put it onto the battlefield"). Matched
-    /// on effect-description text (the same sniffing vocabulary EffectDelta
-    /// uses), not card names, so the whole fetch cycle plus Evolving Wilds /
-    /// Prismatic Vista shapes all qualify.
-    /// </summary>
-    private static bool IsLandFetch(IActivatedAbility ability, out string effectText)
+    /// <summary>Rules 602.2 and 701.23. A land sacrifices itself to search its library and put a land onto the
+    /// battlefield. Read the definition directly when there is one. Older text-bound lands keep their existing policy.</summary>
+    private static IReadOnlyList<CardSubtype>? FetchLandTypes(IActivatedAbility ability)
     {
-        effectText = string.Empty;
-        if (ability.Source is not Land) return false;
-        if (ability is not ActivatedAbility concrete) return false;
-        if (!ability.Costs.OfType<AdditionalCost>()
-                .Any(c => c.CostType == AdditionalCostType.Sacrifice))
-        {
-            return false;
-        }
+        if (ability.Source is not Land || ability is not ActivatedAbility concrete) return null;
+        if (concrete.Definition is ActivatedAbilityDef frame)
+            return frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)
+                && frame.Effect is EffectDef.SearchForLands
+                {
+                    Zones: Majik.Core.Zones.SearchZones.Library,
+                    To: FoundLandsGo.OntoTheBattlefield or FoundLandsGo.OntoTheBattlefieldTapped,
+                } search
+                ? LandQuality.NamedTypes(search.Finds)
+                : null;
 
-        var text = string.Join(" | ",
-            concrete.Effects.Select(e => (e.Description ?? string.Empty).ToLowerInvariant()));
-        if (!Mentions(text, "search")) return false;
-        if (!Mentions(text, "librar")) return false;
-        if (!Mentions(text, "battlefield")) return false;
-
-        effectText = text;
-        return true;
+        if (!ability.Costs.OfType<AdditionalCost>().Any(c => c.CostType == AdditionalCostType.Sacrifice)) return null;
+        var text = string.Join(" | ", concrete.Effects.Select(e => (e.Description ?? string.Empty).ToLowerInvariant()));
+        if (!Mentions(text, "search") || !Mentions(text, "librar") || !Mentions(text, "battlefield")) return null;
+        return BasicLandTypes.Where(type => text.Contains(type.Token, StringComparison.OrdinalIgnoreCase))
+            .Select(type => type.Subtype).ToList();
     }
 
     /// <summary>
@@ -284,16 +273,8 @@ public static class ActivatedAbilityPolicy
     /// critically low life when the cost includes a life payment.
     /// </summary>
     private static double LandFetchDelta(
-        IActivatedAbility ability, Player self, string effectText, ArchetypeWeights weights)
+        IActivatedAbility ability, Player self, IReadOnlyList<CardSubtype> wantedTypes, ArchetypeWeights weights)
     {
-        // Read the fetch predicate back out of the description: which basic
-        // land types does it search for? No named type (e.g. "a basic land")
-        // → any land in library counts as a target.
-        var wantedTypes = BasicLandTypes
-            .Where(t => effectText.Contains(t.Token, StringComparison.OrdinalIgnoreCase))
-            .Select(t => t.Subtype)
-            .ToList();
-
         // CR 401.2 — nobody looks at a library: worked out from the bot's own
         // deck less what it can see (SeatLibrary).
         var hasTarget = SeatLibrary.MayHoldLand(self, wantedTypes);
@@ -307,9 +288,8 @@ public static class ActivatedAbilityPolicy
 
         // Pay-life caution: hold the fetch when the life payment would eat
         // into the last couple of points (e.g. at 2 life vs a pay-1 fetch).
-        var lifeCost = ability.Costs.OfType<AdditionalCost>()
-            .Where(c => c.CostType == AdditionalCostType.PayLife)
-            .Sum(c => ExtractInt(c.Description, fallback: 1));
+        var lifeCost = 0;
+        foreach (var cost in ability.Costs) lifeCost += BotLifePolicy.LifeOf(cost, self);
         if (lifeCost > 0 && self.LifeTotal <= lifeCost + 2)
         {
             return -weights.LifeDelta * lifeCost;

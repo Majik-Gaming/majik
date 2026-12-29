@@ -72,7 +72,7 @@ public sealed partial class LandSearchActivationFamily : WholeLineFamily, IAbili
     // The citation of a frame, or null when it is not one activation that is a land search.
     private static string? ParametersOf(ActivatedAbilityDef frame)
     {
-        if (frame is not { Effect: EffectDef.SearchForLands search, Targets.Count: 0 }
+        if (frame is not { Effect: EffectDef.SearchForLands { PromptLabel: null, ShuffleReason: null, StackDescription: null } search, Targets.Count: 0 }
             || LandSearchSource.Sought(search) is not { } sought) return null;
         var renderer = Grammar.Engine.Start();
         var costs = frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)).ToArray();
@@ -228,6 +228,9 @@ internal static class LandSearchSource
         if (search.Zones != Zones.SearchZones.Library)
             set.Add(search.Zones == (Zones.SearchZones.Library | Zones.SearchZones.Graveyard)
                 ? "Zones = SearchZones.Library | SearchZones.Graveyard" : $"Zones = SearchZones.{search.Zones}");
+        if (search.PromptLabel is { } label) set.Add($"PromptLabel = {DefinitionLiterals.Literal(label)}");
+        if (search.StackDescription is { } description) set.Add($"StackDescription = {DefinitionLiterals.Literal(description)}");
+        if (search.ShuffleReason is { } reason) set.Add($"ShuffleReason = {DefinitionLiterals.Literal(reason)}");
         if (search.Reveal is { } reveal) set.Add($"Reveal = {(reveal ? "true" : "false")}");
         if (search.ConditionalShuffle) set.Add("ConditionalShuffle = true");
         if (search.GraveyardFirst) set.Add("GraveyardFirst = true");

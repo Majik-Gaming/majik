@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MistyRainforest", "name": "Misty Rainforest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Life", "amount": 1},
+        {"$type": "SacrificeSelf", "printedReference": "this land"}
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Forest"},
+          {"$type": "HasCardSubtype", "subtype": "Island"}
+        ]},
+        "to": "OntoTheBattlefield", "promptLabel": "land card", "shuffleReason": "fetch-land",
+        "stackDescription": "search library for Forest or Island and put onto battlefield"
+      }
+    }]
+  }]}
+}
