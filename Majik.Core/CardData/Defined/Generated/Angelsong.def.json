@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "Angelsong", "name": "Angelsong",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+  }]}
+}

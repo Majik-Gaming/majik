@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "InvigoratingFalls", "name": "Invigorating Falls",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "InView", "expression": {"$type": "CountOf",
+      "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "zone": "Graveyard"
+      }
+    }}}}
+  }]}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "HornOfGondor", "name": "Horn of Gondor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Horn of Gondor"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Human"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

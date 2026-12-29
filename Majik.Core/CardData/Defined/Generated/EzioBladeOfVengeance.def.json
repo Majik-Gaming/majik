@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EzioBladeOfVengeance", "name": "Ezio, Blade of Vengeance",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Assassin"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeHitsAPlayer", "subtype": "Assassin"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

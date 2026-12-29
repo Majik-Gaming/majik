@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BasaltMonolith", "name": "Basalt Monolith",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}{C}{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this artifact"}}
+      }
+    ]
+  }]}
+}

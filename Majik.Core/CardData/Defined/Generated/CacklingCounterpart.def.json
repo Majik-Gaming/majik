@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CacklingCounterpart", "name": "Cackling Counterpart",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{5}{U}{U}"}]}],
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

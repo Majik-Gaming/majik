@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TempestTechnique", "name": "Tempest Technique",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Storm"},
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "CreatureYouControl"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Enchantment"}, "ControlledByYou"]
+          }}},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Enchantment"}, "ControlledByYou"]
+          }}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

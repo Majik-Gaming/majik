@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "AnkleShanker", "name": "Ankle Shanker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Berserker"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "First strike"}, {"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

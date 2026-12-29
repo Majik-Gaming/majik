@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Mirrorworks", "name": "Mirrorworks",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "CreateTokenCopies",
+          "of": {"$type": "TriggeringPermanent", "words": "that artifact"},
+          "count": 1
+        }
+      }
+    }]
+  }]}
+}

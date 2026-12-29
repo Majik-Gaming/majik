@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "GatheringOfDarkness", "name": "Gathering of Darkness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}},
+        {
+          "effect": {"$type": "KeywordAction",
+            "action": {"$type": "Amass", "subtype": "Goblin"},
+            "amount": 3
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target creature card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0
+      }]
+    }
+  }]}
+}

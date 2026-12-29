@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "IconicShield", "name": "Iconic Shield",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 1, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+            "effect": {"$type": "GrantKeywords",
+              "who": {"$type": "Target", "slot": 0},
+              "keywords": [{"name": "Indestructible"}],
+              "duration": "UntilEndOfTurnDuration"
+            },
+            "targets": [{
+              "description": "another target attacking creature",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                "IsAttackingNow",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]}}
+            }]
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}"}
+    ]
+  }]}
+}

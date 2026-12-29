@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Liquify", "name": "Liquify",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0, "destination": "Exile"},
+      "targets": [{
+        "description": "target spell with mana value 3 or less",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "SpellManaValue", "value": 3,
+          "atLeast": false
+        }}
+      }]
+    }
+  }]}
+}

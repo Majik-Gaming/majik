@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "WoodfallPrimus", "name": "Woodfall Primus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Shaman"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target noncreature permanent",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+            "AnyObject"
+          ]}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

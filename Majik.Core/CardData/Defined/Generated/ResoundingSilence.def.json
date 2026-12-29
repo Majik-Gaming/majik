@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "ResoundingSilence", "name": "Resounding Silence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{5}{G}{W}{U}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "up to two target attacking creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}},
+          "min": 0, "max": 2
+        }]
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

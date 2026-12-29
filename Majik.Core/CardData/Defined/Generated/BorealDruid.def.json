@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BorealDruid", "name": "Boreal Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "supertypes": ["Snow"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"]}]
+  }]}
+}

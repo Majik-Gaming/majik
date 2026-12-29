@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DataExploringHumanity", "name": "Data, Exploring Humanity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Android", "Scientist"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "Discover", "amount": 4},
+      "word": "Seek out"
+    }]
+  }]}
+}

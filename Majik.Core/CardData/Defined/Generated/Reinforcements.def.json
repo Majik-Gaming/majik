@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Reinforcements", "name": "Reinforcements",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "to": "LibraryTop"
+      },
+      "targets": [{
+        "description": "up to three target creature cards from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        },
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

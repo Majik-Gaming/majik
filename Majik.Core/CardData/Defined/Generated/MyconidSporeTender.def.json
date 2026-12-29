@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MyconidSporeTender", "name": "Myconid Spore Tender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Fungus"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "up to one target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}},
+        "min": 0
+      }],
+      "word": "Infesting Spores"
+    }]
+  }]}
+}

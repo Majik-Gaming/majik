@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "WeddingSecurity", "name": "Wedding Security",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "IsAToken",
+            {"$type": "HasCardSubtype", "subtype": "Blood"}
+          ]},
+          "count": 1, "noun": "a Blood token"
+        },
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]}
+      }
+    }]
+  }]}
+}

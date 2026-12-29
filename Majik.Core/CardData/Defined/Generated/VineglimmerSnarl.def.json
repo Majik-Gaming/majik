@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VineglimmerSnarl", "name": "Vineglimmer Snarl",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Forest", "Island"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]}
+    ]
+  }]}
+}

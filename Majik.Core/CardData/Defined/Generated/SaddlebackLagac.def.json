@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SaddlebackLagac", "name": "Saddleback Lagac",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "+1/+1"},
+        "count": 1, "isSupport": true
+      },
+      "targets": [{
+        "description": "up to two other target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2,
+        "rules": {"notItsSource": true}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "YavimayaSojourner", "name": "Yavimaya Sojourner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "power": 4, "toughness": 6
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "quantity": {"$type": "InView", "expression": {"$type": "BasicLandTypesOf", "selector": {
+        "$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]}
+      }}}
+    }]
+  }]}
+}

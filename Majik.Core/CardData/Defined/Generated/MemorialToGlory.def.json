@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MemorialToGlory", "name": "Memorial to Glory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{W}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

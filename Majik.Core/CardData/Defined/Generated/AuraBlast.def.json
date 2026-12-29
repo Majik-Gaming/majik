@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AuraBlast", "name": "Aura Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+      }]
+    }
+  }]}
+}

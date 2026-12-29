@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "FoulWatcher", "name": "Foul Watcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Nightmare", "Bird"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 4
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

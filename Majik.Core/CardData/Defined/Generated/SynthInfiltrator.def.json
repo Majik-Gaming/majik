@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SynthInfiltrator", "name": "Synth Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Synth"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Improvise"},
+      {"$type": "EntersAsCopyDef", "origin": "Synth Infiltrator", "zone": "Battlefield", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"addTypes": ["Artifact", "Creature"], "addSubtypes": ["Synth"]}
+      }
+    ]
+  }]}
+}

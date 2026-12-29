@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VantressPaladin", "name": "Vantress Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 1,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "CastManaSpent.OfColor", "color": "Blue"},
+          "minimum": 3
+        }
+      }
+    ]
+  }]}
+}

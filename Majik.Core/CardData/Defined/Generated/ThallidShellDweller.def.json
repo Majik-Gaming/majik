@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ThallidShellDweller", "name": "Thallid Shell-Dweller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Fungus"], "power": 0, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "Spore"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "RemoveCounters",
+          "counter": {"name": "Spore"},
+          "count": 3, "printedReference": "this creature"
+        }],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

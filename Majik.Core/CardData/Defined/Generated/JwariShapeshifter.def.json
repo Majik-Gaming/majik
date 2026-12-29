@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "JwariShapeshifter", "name": "Jwari Shapeshifter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter", "Ally"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Jwari Shapeshifter", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Creature", "subtype": "Ally"}]
+    }]
+  }]}
+}

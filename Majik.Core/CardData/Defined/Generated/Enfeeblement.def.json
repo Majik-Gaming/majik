@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Enfeeblement", "name": "Enfeeblement",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": -2, "toughness": -2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DeannaTroiPsychicCounsel", "name": "Deanna Troi, Psychic Counsel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Betazoid", "Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "StaticAdditionalEntryCountersDef",
+      "recipients": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou", "NotTheSource"
+      ]},
+      "count": 1
+    }]
+  }]}
+}

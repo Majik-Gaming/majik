@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "PardicArsonist", "name": "Pardic Arsonist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 7
+      }}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+        "$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 3,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "any target"}]
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

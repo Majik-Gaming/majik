@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BloodResearcher", "name": "Blood Researcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Vampire", "Druid"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

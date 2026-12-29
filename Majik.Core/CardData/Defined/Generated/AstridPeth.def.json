@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AstridPeth", "name": "Astrid Peth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Astrid Peth"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Clue"},
+          {"$type": "HasCardSubtype", "subtype": "Food"}
+        ]}},
+        "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+          "printedReference": "Astrid Peth"
+        }},
+        "word": "Brand-new Sky"
+      }
+    ]
+  }]}
+}

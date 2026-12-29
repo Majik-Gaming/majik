@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SkaabWrangler", "name": "Skaab Wrangler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "creatures", "count": 3}],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

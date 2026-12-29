@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "SpikeDrone", "name": "Spike Drone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Spike", "Drone"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 1},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "+1/+1"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "DanceOfTheDead", "name": "Dance of the Dead",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "EnchantCreatureFamily.EnchantCreatureDef", "allowed": "CreatureCardInAGraveyard"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "ReanimateAndAttach", "tapped": true},
+        "if": {"$type": "SourceInZone", "zone": "Battlefield"}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef", "when": "EnchantedCreatureControllersUpkeep",
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}{B}"},
+          "then": {"$type": "Untap", "who": "TriggeringPermanent"},
+          "who": "TriggeringPlayer"
+        }
+      }
+    ]
+  }]}
+}

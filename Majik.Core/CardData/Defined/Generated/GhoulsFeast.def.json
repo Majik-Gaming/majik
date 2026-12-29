@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "GhoulsFeast", "name": "Ghoul's Feast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }}},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

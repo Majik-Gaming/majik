@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AltarOfTheBrood", "name": "Altar of the Brood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": "AnyObject", "another": true},
+      "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Opponents"}, "count": 1}
+    }]
+  }]}
+}

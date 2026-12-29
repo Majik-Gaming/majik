@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fury Sliver	hash	4dc396d680ba6294	
+Fury Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Sliver 3/3
+Fury Sliver	1	family:static-bonus(group-clause All Sliver creatures have double strike.)	All Sliver creatures have double strike.

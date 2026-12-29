@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spitting Sliver	hash	ccac77c7d4b92520	
+Spitting Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Sliver 3/3
+Spitting Sliver	1	family:static-bonus(group-clause All Sliver creatures have first strike.)	All Sliver creatures have first strike.

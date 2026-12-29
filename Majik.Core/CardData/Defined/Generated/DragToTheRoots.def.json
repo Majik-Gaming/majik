@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DragToTheRoots", "name": "Drag to the Roots",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "GraveyardCount",
+        "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 4
+      }
+    }],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target nonland permanent"}]
+    }
+  }]}
+}

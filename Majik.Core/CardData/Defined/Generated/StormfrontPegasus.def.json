@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "StormfrontPegasus", "name": "Stormfront Pegasus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Pegasus"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

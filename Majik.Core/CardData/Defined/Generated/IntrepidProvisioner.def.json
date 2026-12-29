@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "IntrepidProvisioner", "name": "Intrepid Provisioner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "another target Human you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Human"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "EpitaphGolem", "name": "Epitaph Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0},
+        "to": "LibraryBottom"
+      },
+      "targets": [{
+        "description": "target card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "BontusMonument", "name": "Bontu's Monument",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Black"},
+          "right": {"$type": "Type", "value": "Creature"}
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Creature"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

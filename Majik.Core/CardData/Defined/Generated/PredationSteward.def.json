@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "PredationSteward", "name": "Predation Steward",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Elf", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Oil"}, "amount": 2},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{G}"},
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Oil"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Fruition", "name": "Fruition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Forest"}
+      }}},
+      "multiplier": 1
+    }}}
+  }]}
+}

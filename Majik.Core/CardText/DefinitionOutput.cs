@@ -5,7 +5,7 @@ internal enum DefinitionForm { CSharp, Data }
 /// <summary>The generated directory and canonical formats understood by both definition commands.</summary>
 internal static class DefinitionOutput
 {
-    internal const DefinitionForm ActiveForm = DefinitionForm.CSharp;
+    internal const DefinitionForm ActiveForm = DefinitionForm.Data;
     internal const string DirectoryPath = "Majik.Core/CardData/Defined/Generated";
     internal const string DataSuffix = ".def.json";
 

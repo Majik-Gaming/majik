@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DruidOfTheCowl", "name": "Druid of the Cowl",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}"]}]
+  }]}
+}

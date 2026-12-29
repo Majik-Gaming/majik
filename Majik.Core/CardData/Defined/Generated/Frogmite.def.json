@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Frogmite", "name": "Frogmite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Frog"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+        "filter": {"$type": "Type", "value": "Artifact"}
+      },
+      "printedKeyword": "Affinity"
+    }]
+  }]}
+}

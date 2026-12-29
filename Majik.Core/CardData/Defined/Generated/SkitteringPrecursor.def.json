@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SkitteringPrecursor", "name": "Skittering Precursor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Sacrifices", "what": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": "IsAToken"}
+        ]}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1, "colors": [],
+          "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+            "join": "With", "reference": "Token"
+          }]
+        }
+      }
+    ]
+  }]}
+}

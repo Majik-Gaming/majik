@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TerritorialBaloth", "name": "Territorial Baloth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 2, "toughness": 2,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RadioactiveSpider", "name": "Radioactive Spider",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Spider"},
+            {"$type": "HasCardSubtype", "subtype": "Hero"}
+          ]},
+          "to": "IntoYourHand"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"},
+        "flavorWord": "Fateful Bite"
+      }
+    ]
+  }]}
+}

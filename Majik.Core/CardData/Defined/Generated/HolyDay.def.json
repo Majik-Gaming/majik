@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "HolyDay", "name": "Holy Day",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+  }]}
+}

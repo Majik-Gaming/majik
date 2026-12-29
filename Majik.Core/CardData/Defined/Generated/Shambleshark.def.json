@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Shambleshark", "name": "Shambleshark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Shark", "Crab"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flash"}, {"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

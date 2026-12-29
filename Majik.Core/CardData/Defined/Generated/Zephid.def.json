@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Zephid", "name": "Zephid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Shroud"}]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HagraCrocodile", "name": "Hagra Crocodile",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Crocodile"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 2, "toughness": 2,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

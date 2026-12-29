@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "UhuraXenolinguist", "name": "Uhura, Xenolinguist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Human"}}
+        ]}
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "Draw", "count": 1}
+      }
+    }]
+  }]}
+}

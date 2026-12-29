@@ -129,6 +129,8 @@ A static bonus reads its condition as its first layer applies. The same recipien
 
 The bots can project attack and block flags on a detached public board and run it through the layer engine. The current attack declaration still sets the legal attackers. A creature that gains flying by attacking has that flying when blockers are proposed (CR 508.1c, 509.1b).
 
+A static bonus can select a union of battlefield groups with one predicate. A permanent in several arms receives the bonus once from that ability. A projected layer pass checks a source-wide condition before scanning the recipients. A power or toughness change can select by a keyword already determined in layer 6 (CR 611.3a, 613.1f–g, 613.6).
+
 ## Phased status and battlefield membership
 
 Ordinary battlefield reads use `CardsView`, `GetCards`, `Count` and `ContainsCard`. These reads and `Game.TryGet` only see permanents present under the rules (CR 702.26b–d). Copying a game, reversing a payment, clearing damage and removing an owner's objects on departure use the internal `RetainedCardsView` (CR 514.2, 702.26k, 734.1, 800.4a). It includes phased-out permanents in their original order. Use `Game.TryGetRetained` when game maintenance follows an identity through phasing, such as preserving a source's linked exile records (CR 607.2a, 702.26d).

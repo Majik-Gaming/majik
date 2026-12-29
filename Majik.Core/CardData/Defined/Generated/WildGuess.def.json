@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "WildGuess", "name": "Wild Guess",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 1}]}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

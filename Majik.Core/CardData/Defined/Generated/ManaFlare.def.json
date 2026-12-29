@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ManaFlare", "name": "Mana Flare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TappedForManaDef", "wording": "APlayerTaps",
+      "what": {"$type": "HasCardType", "type": "Land"},
+      "forColorless": false, "adds": null, "additional": false
+    }]
+  }]}
+}

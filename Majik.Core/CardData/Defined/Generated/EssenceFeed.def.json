@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "EssenceFeed", "name": "Essence Feed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 3}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "Sentence"},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 0, "toughness": 1, "colors": [],
+            "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+            "abilities": [{"$type": "QuotedAbilityDef",
+              "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+              "join": "TheyHave", "reference": "Token"
+            }]
+          },
+          "join": "And"
+        }
+      ]},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

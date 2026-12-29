@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SkirsdagSupplicant", "name": "Skirsdag Supplicant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 2}
+    }]
+  }]}
+}

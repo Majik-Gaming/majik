@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Blisterpod", "name": "Blisterpod",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Eldrazi", "Scion"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+            "join": "ItHas", "reference": "Token"
+          }]
+        }
+      }
+    ]
+  }]}
+}

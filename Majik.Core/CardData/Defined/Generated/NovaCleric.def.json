@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "NovaCleric", "name": "Nova Cleric",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{W}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Enchantment"
+      }}}}
+    }]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TimeOfHeroes", "name": "Time of Heroes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou",
+        {"$type": "WithCounters", "kind": {"name": "Level"}}
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

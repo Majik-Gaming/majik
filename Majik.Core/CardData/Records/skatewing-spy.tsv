@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skatewing Spy	hash	2e4b3f1fafd8089b	
+Skatewing Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Vedalken Rogue Mutant 2/3
+Skatewing Spy	1	family:adapt(it;2;cost {5}{U})	{5}{U}: Adapt 2.
+Skatewing Spy	2	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has flying.)	Each creature you control with a +1/+1 counter on it has flying.

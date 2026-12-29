@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MysticGate", "name": "Mystic Gate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}{W}", "{W}{U}", "{U}{U}"], "price": {"cost": "{W/U}"}}
+    ]
+  }]}
+}

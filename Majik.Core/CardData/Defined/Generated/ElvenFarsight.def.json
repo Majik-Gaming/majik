@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ElvenFarsight", "name": "Elven Farsight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "RevealTopIf",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "then": {"$type": "Draw", "count": 1},
+      "before": {"operation": "Scry", "count": 3}
+    }}
+  }]}
+}

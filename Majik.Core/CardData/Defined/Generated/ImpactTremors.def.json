@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ImpactTremors", "name": "Impact Tremors",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

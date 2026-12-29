@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RestorationAngel", "name": "Restoration Angel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "Now", "under": "You", "noun": "ThatCard"
+        },
+        "targets": [{
+          "description": "target non-Angel creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Angel"}},
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

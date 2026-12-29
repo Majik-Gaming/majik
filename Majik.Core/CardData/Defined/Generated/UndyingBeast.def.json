@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "UndyingBeast", "name": "Undying Beast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "where": {"position": "Top"},
+        "departedSource": true
+      }
+    }]
+  }]}
+}

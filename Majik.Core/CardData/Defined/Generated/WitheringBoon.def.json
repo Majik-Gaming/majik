@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WitheringBoon", "name": "Withering Boon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Life", "amount": 3}]}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target creature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

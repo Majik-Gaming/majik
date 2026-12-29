@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Tarmogoyf", "name": "Tarmogoyf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Lhurgoyf"], "printedPower": "*",
+      "printedToughness": "1+*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector", "filter": "AnyObject",
+        "zone": "Graveyard"
+      }},
+      "toughness": {"$type": "Sum",
+        "a": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector", "filter": "AnyObject",
+          "zone": "Graveyard"
+        }},
+        "b": 1
+      }
+    }]
+  }]}
+}

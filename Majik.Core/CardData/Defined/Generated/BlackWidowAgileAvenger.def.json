@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "BlackWidowAgileAvenger", "name": "Black Widow, Agile Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Spy", "Hero"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "AnOpponent", "nth": 2},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "Black Widow"},
+            "counter": {"name": "+1/+1"},
+            "count": 1
+          }},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And", "subject": "Named"}
+        ]}
+      }
+    ]
+  }]}
+}

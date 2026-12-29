@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FerventCharge", "name": "Fervent Charge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{W}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": {"$type": "ModifyPt", "who": "TriggeringPermanent", "power": 2, "toughness": 2,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

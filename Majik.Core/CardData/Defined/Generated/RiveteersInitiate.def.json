@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RiveteersInitiate", "name": "Riveteers Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Citizen"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{B/G}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Deathtouch"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

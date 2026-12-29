@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AtarkaPummeler", "name": "Atarka Pummeler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 4, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{R}{R}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "keywords": [{"name": "Menace"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "CreaturesYouControlTotalPower", "atLeast": 8}
+      },
+      "flavorWord": "Formidable"
+    }]
+  }]}
+}

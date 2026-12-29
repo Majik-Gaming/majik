@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RagefireHellkite", "name": "Ragefire Hellkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature"
+          },
+          "then": {"$type": "GrantKeywords",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "keywords": [{"name": "Double strike"}],
+            "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      }
+    ]
+  }]}
+}

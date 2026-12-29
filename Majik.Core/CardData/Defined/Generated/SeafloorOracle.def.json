@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SeafloorOracle", "name": "Seafloor Oracle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourCreatureSubtypeHitsAPlayer", "subtype": "Merfolk"},
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

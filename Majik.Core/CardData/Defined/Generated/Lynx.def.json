@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Lynx", "name": "Lynx",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Forestwalk"}]
+  }]}
+}

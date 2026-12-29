@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WalkingAtlas", "name": "Walking Atlas",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}}
+    }]
+  }]}
+}

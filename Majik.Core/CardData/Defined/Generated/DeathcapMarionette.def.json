@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DeathcapMarionette", "name": "Deathcap Marionette",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Fungus"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 2},
+        "optional": true
+      }
+    ]
+  }]}
+}

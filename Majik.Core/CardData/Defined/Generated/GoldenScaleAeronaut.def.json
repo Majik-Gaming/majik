@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GoldenScaleAeronaut", "name": "Golden-Scale Aeronaut",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Dwarf", "Pilot"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Backup", "value": 1},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "Backup", "count": 1, "abilities": [{"$type": "Keyword", "name": "Flying"}]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AkkiScrapchomper", "name": "Akki Scrapchomper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Goblin"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{R}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "count": 1, "noun": "an artifact or land"
+        }
+      ],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

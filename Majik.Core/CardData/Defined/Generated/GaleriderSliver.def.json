@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GaleriderSliver", "name": "Galerider Sliver",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Flying"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

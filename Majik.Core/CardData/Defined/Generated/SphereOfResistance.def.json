@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SphereOfResistance", "name": "Sphere of Resistance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Increase", "generic": 1
+    }]
+  }]}
+}

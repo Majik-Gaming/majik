@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "FlameJet", "name": "Flame Jet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "target player or planeswalker"}]
+    }
+  }]}
+}

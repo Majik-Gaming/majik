@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RainOfEmbers", "name": "Rain of Embers",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 1,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

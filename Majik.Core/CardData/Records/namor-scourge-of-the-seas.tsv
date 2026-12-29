@@ -1,0 +1,6 @@
+card	line	proved by	text
+Namor, Scourge of the Seas	hash	2711dd95b41938d7	
+Namor, Scourge of the Seas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Mutant Merfolk Villain 4/4
+Namor, Scourge of the Seas	1	family:combat-keyword(flying)	Flying
+Namor, Scourge of the Seas	2	family:static-bonus(group-clause Each other Merfolk you control with a +1/+1 counter on it has flying.)	Each other Merfolk you control with a +1/+1 counter on it has flying.
+Namor, Scourge of the Seas	3	family:triggered(watched-event;At the beginning of combat on your turn^ target creature you control connives.)	At the beginning of combat on your turn, target creature you control connives.

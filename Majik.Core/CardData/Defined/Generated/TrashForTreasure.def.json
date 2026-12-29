@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TrashForTreasure", "name": "Trash for Treasure",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Artifact"},
+      "count": 1, "noun": "an artifact"
+    }]}],
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Battlefield"},
+      "targets": [{
+        "description": "target artifact card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Artifact"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

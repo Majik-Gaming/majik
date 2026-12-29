@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ImprobableAlliance", "name": "Improbable Alliance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Blue"], "subtypes": ["Faerie"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{U}{R}"}],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "Discard", "count": 1}
+        ]}
+      }
+    ]
+  }]}
+}

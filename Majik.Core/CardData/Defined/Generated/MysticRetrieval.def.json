@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MysticRetrieval", "name": "Mystic Retrieval",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{R}"}]}],
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target instant or sorcery card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Instant"},
+              {"$type": "HasCardType", "type": "Sorcery"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

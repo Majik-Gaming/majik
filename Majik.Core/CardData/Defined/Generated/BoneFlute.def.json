@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BoneFlute", "name": "Bone Flute",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+          "type": "Creature"
+        }}},
+        "power": -1,
+        "toughness": {"$type": "Negated", "inner": 0},
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "AtraxiWarden", "name": "Atraxi Warden",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Alien", "Eye"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target tapped creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsTappedNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}},
+          "min": 0
+        }]
+      },
+      {"$type": "SuspendDef", "timeCounters": 5, "mana": "{1}{W}"}
+    ]
+  }]}
+}

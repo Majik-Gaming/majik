@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CravenGiant", "name": "Craven Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

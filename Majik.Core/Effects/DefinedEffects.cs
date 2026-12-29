@@ -457,6 +457,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     private readonly Layer _layer;
     private readonly Permanent _bearer;
     private readonly bool _namesSource;
+    private readonly GroupCount? _groupCount;
     private ContinuousEffectsService? _service;
     internal ConditionalSelfGrant? SelfGrant { get; init; }
     internal override PaymentCharacteristicRead? PaymentRead => SelfGrant?.PaymentRead;
@@ -466,6 +467,25 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     private sealed record ClassLevelGate(int Level)
     {
         internal bool Holds(Permanent source) => source.ClassState?.CurrentLevel >= Level;
+    }
+
+    // CR 109.5, 611.3a. A count on the source uses the same settled result for every recipient.
+    private sealed record GroupCount(Quantity Amount, ZoneSelector Counted, int Minimum, ObjectFilter Recipients)
+    {
+        internal static GroupCount? For(Selector affects, Layer layer)
+        {
+            if (layer < Layer.Abilities || affects is not ZoneSelector { Zone: ZoneType.Battlefield } group
+                || group.Filter is not ObjectFilter.And(ObjectFilter.SourceMatches(var condition), var recipients)) return null;
+            var (noun, minimum) = condition switch
+            {
+                ObjectFilter.YouControlOne(var matching) => (matching, 1),
+                ObjectFilter.YouControlSeveral(var count, var matching) => (matching, count),
+                _ => (null, 0),
+            };
+            if (noun is null) return null;
+            var counted = (ZoneSelector)Selector.Permanents(noun & ObjectFilter.YouControl);
+            return new(Quantity.Count(counted), counted, minimum, recipients);
+        }
     }
 
     internal static Func<Permanent, bool> AtClassLevel(int level) => new ClassLevelGate(level).Holds;
@@ -487,6 +507,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         _layer = layer;
         _bearer = bearer ?? throw new ArgumentNullException(nameof(bearer));
         _namesSource = namesSource;
+        _groupCount = GroupCount.For(def.Affects, layer);
         HasLaterColor = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.Color);
         HasLaterBasePowerAndToughness = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.PtSet);
         // A group adding just a creature type still depends on animations in the same layer (CR 613.8a).
@@ -562,7 +583,16 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     public override bool AppliesTo(Permanent permanent) =>
         Rule is { UsesSelector: false } legacy ? legacy.Which?.Invoke(permanent) ?? ReferenceEquals(permanent, _bearer)
             : HasLaterBasePowerAndToughness ? _service?.StartedOn(this, permanent) is true
+            : _groupCount is { } group ? ReachesGroupMember(group, permanent)
             : DefinedEffects.Picks(this, _service!, permanent);
+
+    private bool ReachesGroupMember(GroupCount group, Permanent permanent)
+    {
+        if (!permanent.IsPresentOnBattlefield || _service is not { } service) return false;
+        var scope = new LiveScope(_bearer, ((IDefinedEffect)this).You, service);
+        return service.SharedCount(group.Amount, group.Counted, scope) >= group.Minimum
+            && LiveDefinition.Matches(group.Recipients, scope, permanent);
+    }
 
     public override void Apply(CreatureCharacteristics chars) => DefinedEffects.Apply(this, _service!, chars);
 

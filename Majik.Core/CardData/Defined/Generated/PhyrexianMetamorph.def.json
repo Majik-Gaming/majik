@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PhyrexianMetamorph", "name": "Phyrexian Metamorph",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U/P}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Shapeshifter"],
+      "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Phyrexian Metamorph", "zone": "Battlefield",
+      "from": "Anyone",
+      "anyOf": [{"type": "Artifact"}, {"type": "Creature"}],
+      "except": {"addTypes": ["Artifact"]}
+    }]
+  }]}
+}

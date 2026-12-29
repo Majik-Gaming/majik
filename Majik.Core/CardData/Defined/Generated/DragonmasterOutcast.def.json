@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DragonmasterOutcast", "name": "Dragonmaster Outcast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Red"],
+        "subtypes": ["Dragon"], "keywords": ["Flying"]
+      },
+      "if": {"$type": "YouControlAtLeast", "count": 6, "filter": {"$type": "HasCardType", "type": "Land"}}
+    }]
+  }]}
+}

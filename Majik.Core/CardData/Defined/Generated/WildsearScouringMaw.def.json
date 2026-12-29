@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WildsearScouringMaw", "name": "Wildsear, Scouring Maw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{G}", "types": ["Creature"], "subtypes": ["Elemental", "Wolf"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "StaticSpellKeywordGrantDef",
+        "filter": {"$type": "Type", "value": "Enchantment"},
+        "from": "Hand", "granted": "Cascade"
+      }
+    ]
+  }]}
+}

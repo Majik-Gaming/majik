@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "USSDefiantToughLittleShip", "name": "U.S.S. Defiant, Tough Little Ship",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "U.S.S. Defiant"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}},
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 5,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Hexproof"}],
+        "creature": {"power": 7, "toughness": 4}
+      }
+    ]
+  }]}
+}

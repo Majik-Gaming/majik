@@ -1,0 +1,4 @@
+card	line	proved by	text
+Two-Headed Sliver	hash	6c7f0db05d827721	
+Two-Headed Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Sliver 1/1
+Two-Headed Sliver	1	family:static-bonus(group-clause All Sliver creatures have menace.)	All Sliver creatures have menace.

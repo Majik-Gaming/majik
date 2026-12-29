@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Concentrate", "name": "Concentrate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

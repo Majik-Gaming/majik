@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HitMonkey", "name": "Hit-Monkey",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Monkey", "Assassin"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Uncounterable"},
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

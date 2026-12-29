@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "TumbleMagnet", "name": "Tumble Magnet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Charge"}, "amount": 3},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Charge"},
+            "count": 1, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact or creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

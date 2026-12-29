@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TheTraveler", "name": "The Traveler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Scout"], "supertypes": ["Legendary"],
+      "toughness": 3, "printedPower": "*", "printedToughness": "3"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "DistinctOf",
+          "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}},
+          "measure": "Name"
+        },
+        "toughness": null
+      }
+    ]
+  }]}
+}

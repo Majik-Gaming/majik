@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RampantGrowth", "name": "Rampant Growth",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefieldTapped", "saysCard": true
+    }}
+  }]}
+}

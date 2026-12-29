@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sokka's Charge	hash	4a2256ecd2170568	
+Sokka's Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Sokka's Charge	1	family:static-bonus(group-clause During your turn%2C Allies you control have double strike and lifelink.)	During your turn, Allies you control have double strike and lifelink.

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VaultSkirge", "name": "Vault Skirge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/P}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Imp"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

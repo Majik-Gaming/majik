@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ThunderheadGunner", "name": "Thunderhead Gunner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Shark", "Pirate"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1},
+        "timing": {"window": "Sorcery", "limit": "OnceEachTurn"}
+      }
+    ]
+  }]}
+}

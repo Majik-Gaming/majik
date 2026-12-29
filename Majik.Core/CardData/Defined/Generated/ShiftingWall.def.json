@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ShiftingWall", "name": "Shifting Wall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"}
+    ]
+  }]}
+}

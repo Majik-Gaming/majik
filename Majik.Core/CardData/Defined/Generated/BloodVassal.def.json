@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BloodVassal", "name": "Blood Vassal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Thrull"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}{B}"], "sacrificeSelf": true, "tap": false}]
+  }]}
+}

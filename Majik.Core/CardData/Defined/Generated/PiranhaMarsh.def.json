@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PiranhaMarsh", "name": "Piranha Marsh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "LoseLife", "who": "Target", "amount": 1},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "TapManaDef", "outputs": ["{B}"]}
+    ]
+  }]}
+}

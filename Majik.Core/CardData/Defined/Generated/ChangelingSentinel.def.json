@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ChangelingSentinel", "name": "Changeling Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

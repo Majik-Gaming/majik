@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SkyriderElf", "name": "Skyrider Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}{U}", "types": ["Creature"], "subtypes": ["Elf", "Warrior", "Ally"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled", "inner": "CastManaSpent.Colors", "multiplier": 1}
+      }
+    ]
+  }]}
+}

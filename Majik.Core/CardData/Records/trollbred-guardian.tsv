@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trollbred Guardian	hash	dc023d367dbc8fef	
+Trollbred Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Troll Frog Warrior 5/5
+Trollbred Guardian	1	family:adapt(it;2;cost {2}{G})	{2}{G}: Adapt 2.
+Trollbred Guardian	2	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has trample.)	Each creature you control with a +1/+1 counter on it has trample.

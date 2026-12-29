@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DragonRoost", "name": "Dragon Roost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{R}{R}"}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Red"],
+        "subtypes": ["Dragon"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

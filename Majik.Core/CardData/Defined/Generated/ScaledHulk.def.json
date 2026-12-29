@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ScaledHulk", "name": "Scaled Hulk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Spirit"},
+          "right": {"$type": "Subtype", "value": "Arcane"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

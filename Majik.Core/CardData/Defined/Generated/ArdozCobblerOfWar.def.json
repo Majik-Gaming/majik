@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "ArdozCobblerOfWar", "name": "Ardoz, Cobbler of War",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true, "orSelf": true, "printedReference": "Ardoz"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{R}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Goblin"], "keywords": ["Haste"]
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "IrencragPyromancer", "name": "Irencrag Pyromancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "DealDamage", "amount": 3,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

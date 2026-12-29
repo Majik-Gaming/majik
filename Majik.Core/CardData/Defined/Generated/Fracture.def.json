@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Fracture", "name": "Fracture",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact, enchantment, or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

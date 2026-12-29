@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TomeOfTheGuildpact", "name": "Tome of the Guildpact",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": "Multicolored", "nth": null,
+          "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

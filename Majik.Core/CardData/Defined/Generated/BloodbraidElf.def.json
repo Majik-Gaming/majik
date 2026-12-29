@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BloodbraidElf", "name": "Bloodbraid Elf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}", "types": ["Creature"], "subtypes": ["Elf", "Berserker"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Cascade"}]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "StrongholdConfessor", "name": "Stronghold Confessor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": null,
+        "linkedCardName": "Stronghold Confessor"
+      }
+    ]
+  }]}
+}

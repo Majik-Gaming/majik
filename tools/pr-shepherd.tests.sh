@@ -6241,7 +6241,7 @@ check "a shorter matrix job has its own limit" test "$(event_count 'HUNG 130 bot
 fresh
 world '[
   {"n":131,"draft":true,"contexts":['"$DONE,$(running dco 299 903)"']},
-  {"n":132,"draft":true,"contexts":['"$DONE,$(running 'bot-server-gate (guards-core)' 1499 904)"']},
+  {"n":132,"draft":true,"contexts":['"$DONE,$(running 'bot-server-gate (guards-core-engine)' 1199 904)"']},
   {"n":133,"draft":true,"contexts":['"$DONE"',["dco","QUEUED","",0,3600]]},
   {"n":134,"draft":true,"contexts":['"$DONE"',["dco","COMPLETED","CANCELLED",0,3600]]},
   {"n":135,"draft":true,"more_checks":true,"contexts":['"$DONE,$(running dco 3600 905)"']},
@@ -6254,12 +6254,12 @@ check "no hang within budget, for queued or finished jobs, partial lists, the qu
     events_are ""
 
 fresh
-world '[{"n":139,"labels":["hold"],"contexts":['"$DONE,$(running dco 600 912),$(running 'bot-server-gate (guards-core)' 1560 913),$(running 'client-contract' 60 914)"']}]'
+world '[{"n":139,"labels":["hold"],"contexts":['"$DONE,$(running dco 600 912),$(running 'bot-server-gate (guards-core-engine)' 1260 913),$(running 'client-contract' 60 914)"']}]'
 loop 2
 check "of three remaining checks on a held head, only the two overdue ones are said, each once" \
     test "$(event_count HUNG)" == 2
 check "the short job is named" test "$(event_count 'HUNG 139 dco running 10 min')" == 1
-check "the long suite gets its full time" test "$(event_count 'HUNG 139 bot-server-gate (guards-core) running 26 min')" == 1
+check "the long suite gets its full time" test "$(event_count 'HUNG 139 bot-server-gate (guards-core-engine) running 21 min')" == 1
 
 fresh
 hung_world "$(running dco 3600 915)"

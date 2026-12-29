@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Junktroller", "name": "Junktroller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 0, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PutIntoLibrary",
+          "who": {"$type": "Target", "slot": 0},
+          "where": {"position": "Bottom"}
+        },
+        "targets": [{
+          "description": "target card from a graveyard",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject", "zone": "Graveyard"}
+        }]
+      }
+    ]
+  }]}
+}

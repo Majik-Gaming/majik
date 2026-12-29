@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SaltMarsh", "name": "Salt Marsh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}]
+  }]}
+}

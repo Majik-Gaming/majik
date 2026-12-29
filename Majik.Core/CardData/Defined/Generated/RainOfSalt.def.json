@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RainOfSalt", "name": "Rain of Salt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "two target lands",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

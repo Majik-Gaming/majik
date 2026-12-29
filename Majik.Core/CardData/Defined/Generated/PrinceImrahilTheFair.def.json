@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PrinceImrahilTheFair", "name": "Prince Imrahil the Fair",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Noble"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Human", "Soldier"], "keywords": []
+      }
+    }]
+  }]}
+}

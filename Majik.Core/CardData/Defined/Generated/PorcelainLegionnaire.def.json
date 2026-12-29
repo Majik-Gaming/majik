@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PorcelainLegionnaire", "name": "Porcelain Legionnaire",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W/P}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Soldier"],
+      "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

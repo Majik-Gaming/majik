@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MonsterMashup", "name": "Monster Mashup",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Werewolf", "Fish", "Zombie", "Vampire"],
+      "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}, {"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

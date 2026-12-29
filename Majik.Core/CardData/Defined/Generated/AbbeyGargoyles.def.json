@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AbbeyGargoyles", "name": "Abbey Gargoyles",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}{W}", "types": ["Creature"], "subtypes": ["Gargoyle"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

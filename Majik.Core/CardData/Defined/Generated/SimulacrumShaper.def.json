@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SimulacrumShaper", "name": "Simulacrum Shaper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped", "saysCard": true
+        },
+        "optional": true
+      },
+      {"$type": "TriggeredAbilityDef", "when": "DiesSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

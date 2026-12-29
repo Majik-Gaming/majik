@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MaelstromWanderer", "name": "Maelstrom Wanderer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{U}{R}", "types": ["Creature"], "subtypes": ["Elemental"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Haste"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "Keyword", "name": "Cascade"}
+    ]
+  }]}
+}

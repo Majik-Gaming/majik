@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "UnbenderTine", "name": "Unbender Tine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{U}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "another target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }]
+  }]}
+}

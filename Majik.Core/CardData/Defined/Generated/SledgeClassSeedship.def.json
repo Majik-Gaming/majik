@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SledgeClassSeedship", "name": "Sledge-Class Seedship",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 7,
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksSelf", "printedReference": "this Spacecraft"},
+            "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Creature"}}
+          }
+        ],
+        "creature": {"power": 4, "toughness": 5}
+      }
+    ]
+  }]}
+}

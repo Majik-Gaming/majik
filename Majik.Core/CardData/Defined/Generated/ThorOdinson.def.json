@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ThorOdinson", "name": "Thor Odinson",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{W}", "types": ["Creature"], "subtypes": ["God", "Warrior", "Hero"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "Keyword", "name": "Prowess"}
+    ]
+  }]}
+}

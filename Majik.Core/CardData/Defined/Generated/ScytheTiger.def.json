@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ScytheTiger", "name": "Scythe Tiger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 3, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Shroud"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Land"},
+            "count": 1, "noun": "a land"
+          },
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Unless"
+        }
+      }
+    ]
+  }]}
+}

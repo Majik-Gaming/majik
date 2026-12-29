@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BloodTollHarpy", "name": "Blood-Toll Harpy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Harpy"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 1}
+      }
+    ]
+  }]}
+}

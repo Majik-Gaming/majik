@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BatteringKrasis", "name": "Battering Krasis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Shark", "Beast"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}, {"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

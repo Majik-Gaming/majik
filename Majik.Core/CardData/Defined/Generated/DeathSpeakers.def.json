@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DeathSpeakers", "name": "Death Speakers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Black"}]
+  }]}
+}

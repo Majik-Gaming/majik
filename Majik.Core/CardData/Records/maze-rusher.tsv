@@ -1,0 +1,5 @@
+card	line	proved by	text
+Maze Rusher	hash	440815cc818af8de	
+Maze Rusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Elemental 6/3
+Maze Rusher	1	family:combat-keyword(haste)	Haste
+Maze Rusher	2	family:static-bonus(group-clause Multicolored creatures you control have haste.)	Multicolored creatures you control have haste.

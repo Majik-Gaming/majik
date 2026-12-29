@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CommandersSphere", "name": "Commander's Sphere",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": [], "set": "CommanderIdentity"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

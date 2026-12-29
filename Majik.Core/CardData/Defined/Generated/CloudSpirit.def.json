@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CloudSpirit", "name": "Cloud Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "CanBlockOnlyFlying"}]
+  }]}
+}

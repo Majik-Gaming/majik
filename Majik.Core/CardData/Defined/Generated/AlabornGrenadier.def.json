@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AlabornGrenadier", "name": "Alaborn Grenadier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Ham, Peter Porker	hash	809ba65ed87961dc	
+Spider-Ham, Peter Porker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Spider Boar Hero 2/2
+Spider-Ham, Peter Porker	1	family:triggered(watched-event;When ~ enters^ create a Food token.)	When Spider-Ham enters, create a Food token.
+Spider-Ham, Peter Porker	2	family:static-bonus(group-clause Animal May-Ham — Other Spiders%2C Boars%2C Bats%2C Bears%2C Birds%2C Cats%2C Dogs%2C Frogs%2C Jackals%2C Lizards%2C Mice%2C Otters%2C Rabbits%2C Raccoons%2C Rats%2C Squirrels%2C Turtles%2C and Wolves you control get +1/+1.)	Animal May-Ham — Other Spiders, Boars, Bats, Bears, Birds, Cats, Dogs, Frogs, Jackals, Lizards, Mice, Otters, Rabbits, Raccoons, Rats, Squirrels, Turtles, and Wolves you control get +1/+1.

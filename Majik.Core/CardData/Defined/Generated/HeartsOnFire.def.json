@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HeartsOnFire", "name": "Hearts on Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "one or two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "max": 2
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "QuirionExplorer", "name": "Quirion Explorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid", "Scout"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "set": {"$type": "CouldProduce", "lands": "OpponentControls", "colorsOnly": true}
+    }]
+  }]}
+}

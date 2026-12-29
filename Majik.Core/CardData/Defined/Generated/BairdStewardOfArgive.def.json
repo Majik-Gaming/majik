@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BairdStewardOfArgive", "name": "Baird, Steward of Argive",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "AttackTaxDef", "attackers": null, "planeswalkers": true, "generic": 1}
+    ]
+  }]}
+}

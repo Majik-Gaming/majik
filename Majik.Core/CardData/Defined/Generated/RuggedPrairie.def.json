@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RuggedPrairie", "name": "Rugged Prairie",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}{R}", "{R}{W}", "{W}{W}"], "price": {"cost": "{R/W}"}}
+    ]
+  }]}
+}

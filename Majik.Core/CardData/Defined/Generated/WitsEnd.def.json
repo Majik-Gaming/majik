@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WitsEnd", "name": "Wit's End",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 1, "amount": "Hand"
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

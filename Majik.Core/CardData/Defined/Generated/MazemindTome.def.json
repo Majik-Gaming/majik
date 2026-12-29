@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "MazemindTome", "name": "Mazemind Tome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "PutCounters",
+            "counter": {"name": "Page"},
+            "count": 1, "recipient": "Source", "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "PutCounters",
+            "counter": {"name": "Page"},
+            "count": 1, "recipient": "Source", "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SelfCounterState",
+          "counter": {"name": "Page"},
+          "atLeast": 4, "printedReference": "this artifact"
+        },
+        "effect": {"$type": "IfYouDo",
+          "act": {"who": {"$type": "ThisObject", "printedReference": "it"}},
+          "then": {"$type": "GainLife", "amount": 4}
+        }
+      }
+    ]
+  }]}
+}

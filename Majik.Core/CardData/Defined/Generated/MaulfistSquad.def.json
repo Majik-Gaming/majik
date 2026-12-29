@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MaulfistSquad", "name": "Maulfist Squad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Keyword", "name": "Fabricate", "value": 1}
+    ]
+  }]}
+}

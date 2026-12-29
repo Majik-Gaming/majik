@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "WeatherTheStorm", "name": "Weather the Storm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {"effect": {"$type": "GainLife", "amount": 3}}
+  }]}
+}

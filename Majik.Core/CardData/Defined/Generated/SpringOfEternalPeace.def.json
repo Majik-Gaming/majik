@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SpringOfEternalPeace", "name": "Spring of Eternal Peace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": 8}}
+  }]}
+}

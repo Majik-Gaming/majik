@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SoulWarden", "name": "Soul Warden",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true
+      },
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

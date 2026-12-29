@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ChaDIchInvestigator", "name": "Cha'DIch Investigator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Red"],
+        "subtypes": ["Klingon", "Warrior"], "keywords": ["Haste"]
+      }
+    }]
+  }]}
+}

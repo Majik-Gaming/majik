@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ReturnedReveler", "name": "Returned Reveler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Satyr"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 3}
+    }]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TotemSpeaker", "name": "Totem Speaker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "HasCardSubtype", "subtype": "Beast"}
+      },
+      "effect": {"$type": "GainLife", "amount": 3},
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "KagemaroFirstToSuffer", "name": "Kagemaro, First to Suffer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Demon", "Spirit"],
+      "supertypes": ["Legendary"], "printedPower": "*", "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": "OwnedByTheController",
+          "zone": "Hand"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Hand"
+        }}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          {"$type": "SacrificeSelf", "printedReference": "Kagemaro"}
+        ],
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Hand"
+          }}},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+              "type": "Creature"
+            }}},
+            "power": {"$type": "Negated", "inner": "X"},
+            "toughness": {"$type": "Negated", "inner": "X"},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LedgerShredder", "name": "Ledger Shredder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird", "Advisor"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "ThisObject", "printedReference": "this creature"}
+        }
+      }
+    ]
+  }]}
+}

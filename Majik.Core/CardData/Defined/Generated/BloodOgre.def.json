@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BloodOgre", "name": "Blood Ogre",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Warrior"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Bloodthirst", "value": 1},
+      {"$type": "Keyword", "name": "First strike"}
+    ]
+  }]}
+}

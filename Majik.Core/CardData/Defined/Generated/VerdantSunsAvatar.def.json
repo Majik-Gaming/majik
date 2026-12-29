@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VerdantSunsAvatar", "name": "Verdant Sun's Avatar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Dinosaur", "Avatar"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "GainLife", "amount": "TriggeringCreatureToughness"}
+    }]
+  }]}
+}

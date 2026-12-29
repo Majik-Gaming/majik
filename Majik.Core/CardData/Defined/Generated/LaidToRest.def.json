@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "LaidToRest", "name": "Laid to Rest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Human"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+          ]},
+          "to": "Dies"
+        },
+        "effect": {"$type": "GainLife", "amount": 2}
+      }
+    ]
+  }]}
+}

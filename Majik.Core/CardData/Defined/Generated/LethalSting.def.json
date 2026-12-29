@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LethalSting", "name": "Lethal Sting",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "PutCounters",
+      "counter": {"name": "-1/-1"},
+      "count": 1, "recipient": "ControlledCreature", "printedReference": "a creature you control"
+    }]}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

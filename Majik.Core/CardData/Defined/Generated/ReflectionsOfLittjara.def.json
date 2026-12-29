@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ReflectionsOfLittjara", "name": "Reflections of Littjara",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "AsEntersChoiceDef", "slot": "CreatureType"},
+      {"$type": "TriggeredAbilityDef", "when": "SpellCastOfChosenCreatureType",
+        "effect": {"$type": "CopySpell", "subject": "TriggeringCast", "policy": "Keep"}
+      }
+    ]
+  }]}
+}

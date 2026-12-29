@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LargeBear", "name": "Large Bear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B/G}{B/G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

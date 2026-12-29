@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RomAndLeetaUnlikelyPair", "name": "Rom and Leeta, Unlikely Pair",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Ferengi", "Bajoran"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Treasure", "tapped": true},
+      "word": "Seek out"
+    }]
+  }]}
+}

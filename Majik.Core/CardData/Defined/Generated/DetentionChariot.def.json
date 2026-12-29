@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "DetentionChariot", "name": "Detention Chariot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this Vehicle"
+        },
+        "targets": [{
+          "description": "target artifact or creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 3, "crews": true}],
+        "effect": "BecomeCrewed"
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{W}"}}
+    ]
+  }]}
+}

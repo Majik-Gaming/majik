@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RagingGoblinoids", "name": "Raging Goblinoids",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Berserker", "Villain"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{2}{R}"}}
+    ]
+  }]}
+}

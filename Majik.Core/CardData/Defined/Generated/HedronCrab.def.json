@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "HedronCrab", "name": "Hedron Crab",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Creature"], "subtypes": ["Crab"], "power": 0, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}],
+      "word": "Landfall"
+    }]
+  }]}
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "SaheelisArtistry", "name": "Saheeli's Artistry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Create a token that's a copy of target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1}
+        },
+        {
+          "text": "Create a token that's a copy of target creature, except it's an artifact in addition to its other types.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "CreateTokenCopies",
+            "of": {"$type": "Target", "slot": 0},
+            "count": 1,
+            "except": {"addTypes": ["Artifact"]}
+          }
+        }
+      ]
+    }}
+  }]}
+}

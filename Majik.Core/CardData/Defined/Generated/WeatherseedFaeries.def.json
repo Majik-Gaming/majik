@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WeatherseedFaeries", "name": "Weatherseed Faeries",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

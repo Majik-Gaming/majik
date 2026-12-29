@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ExperimentOne", "name": "Experiment One",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Ooze"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Evolve"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "RemoveCounters",
+          "counter": {"name": "+1/+1"},
+          "count": 2, "printedReference": "this creature"
+        }],
+        "effect": {"$type": "Regenerate", "who": {"$type": "ThisObject", "printedReference": "it"}}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "ChulaneTellerOfTales", "name": "Chulane, Teller of Tales",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Druid"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Creature"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {
+            "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}},
+            "join": "CommaThen"
+          }
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

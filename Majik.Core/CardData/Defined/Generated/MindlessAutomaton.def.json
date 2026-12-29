@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "MindlessAutomaton", "name": "Mindless Automaton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 2},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "RemoveCounters",
+          "counter": {"name": "+1/+1"},
+          "count": 2, "printedReference": "this creature"
+        }],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

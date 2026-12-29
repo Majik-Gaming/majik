@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BreathOfDarigaaz", "name": "Breath of Darigaaz",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+          ]}},
+          "distributive": true
+        },
+        "players": "Each"
+      },
+      "kicked": {"effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+          ]}},
+          "distributive": true
+        },
+        "players": "Each"
+      }},
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

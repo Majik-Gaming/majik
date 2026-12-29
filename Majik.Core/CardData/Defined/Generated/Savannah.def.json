@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Savannah", "name": "Savannah",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Plains"]
+  }}]}
+}

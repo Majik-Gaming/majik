@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BenthicInfiltrator", "name": "Benthic Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "Keyword", "name": "Ingest"},
+      {"$type": "Keyword", "name": "Unblockable"}
+    ]
+  }]}
+}

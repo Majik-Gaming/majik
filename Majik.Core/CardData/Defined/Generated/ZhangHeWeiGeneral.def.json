@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ZhangHeWeiGeneral", "name": "Zhang He, Wei General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Horsemanship"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Zhang He"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou", "NotTheSource"
+            ]}},
+            "distributive": true
+          },
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

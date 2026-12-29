@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SacredWolf", "name": "Sacred Wolf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

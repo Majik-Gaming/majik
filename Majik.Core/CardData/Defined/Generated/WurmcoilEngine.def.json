@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "WurmcoilEngine", "name": "Wurmcoil Engine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Wurm"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokensTogether",
+          "parts": [
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": [],
+              "subtypes": ["Phyrexian", "Wurm"], "keywords": ["Deathtouch"], "extraTypes": ["Artifact"]
+            },
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": [],
+              "subtypes": ["Phyrexian", "Wurm"], "keywords": ["Lifelink"], "extraTypes": ["Artifact"]
+            }
+          ],
+          "joins": ["And"]
+        }
+      }
+    ]
+  }]}
+}

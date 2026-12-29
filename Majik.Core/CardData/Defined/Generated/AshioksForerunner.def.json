@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AshioksForerunner", "name": "Ashiok's Forerunner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Ashiok, Sculptor of Fears"},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

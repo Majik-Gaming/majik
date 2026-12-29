@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MartyrOfDusk", "name": "Martyr of Dusk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Vampire", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Vampire"], "keywords": ["Lifelink"]
+      }
+    }]
+  }]}
+}

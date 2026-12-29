@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PlayOfTheGame", "name": "Play of the Game",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Assist"}],
+    "spell": {"effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": [
+        "AnyObject",
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+      ]}
+    }}}}
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalismanOfCuriosity", "name": "Talisman of Curiosity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"], "damageToController": 1}
+    ]
+  }]}
+}

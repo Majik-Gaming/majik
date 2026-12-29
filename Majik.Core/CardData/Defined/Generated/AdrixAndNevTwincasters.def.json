@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AdrixAndNevTwincasters", "name": "Adrix and Nev, Twincasters",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TokenCreationReplacementDef", "wording": "UnderYourControl", "multiplier": 2}
+    ]
+  }]}
+}

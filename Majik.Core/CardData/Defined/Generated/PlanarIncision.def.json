@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PlanarIncision", "name": "Planar Incision",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "Now", "under": "Owner",
+        "with": [{"name": "+1/+1"}, 1]
+      },
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SurveillanceRoom", "name": "Surveillance Room",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}}
+    ]
+  }]}
+}

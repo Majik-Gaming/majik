@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BreachingDragonstorm", "name": "Breaching Dragonstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "ExileUntilNonlandCastOrHand", "maximumManaValue": 8}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Dragon"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this enchantment"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UreniOfTheUnwritten", "name": "Ureni of the Unwritten",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{U}{R}", "types": ["Creature"], "subtypes": ["Spirit", "Dragon"],
+      "supertypes": ["Legendary"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Ureni"},
+        "effect": {"$type": "LookForSubtypeCreatureToBattlefield", "count": 8, "subtypes": ["Dragon"]}
+      }
+    ]
+  }]}
+}

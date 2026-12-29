@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "IronLeagueSteed", "name": "Iron League Steed",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Keyword", "name": "Fabricate", "value": 1}
+    ]
+  }]}
+}

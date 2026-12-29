@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FeiyiSnake", "name": "Feiyi Snake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Snake"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

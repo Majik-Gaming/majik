@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SimaYiWeiFieldMarshal", "name": "Sima Yi, Wei Field Marshal",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+      "supertypes": ["Legendary"], "toughness": 4, "printedPower": "*", "printedToughness": "4"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardSubtype", "subtype": "Swamp"}, "ControlledByYou"]
+      }}},
+      "toughness": null
+    }]
+  }]}
+}

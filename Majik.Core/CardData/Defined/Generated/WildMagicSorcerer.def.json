@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WildMagicSorcerer", "name": "Wild-Magic Sorcerer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Orc", "Shaman", "Sorcerer"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "StaticSpellKeywordGrantDef", "filter": "Any", "from": "Exile",
+      "granted": "Cascade", "ordinal": "FirstEachTurn"
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CollarTheCulprit", "name": "Collar the Culprit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with toughness 4 or greater",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "ToughnessCompared", "value": 4, "atLeast": true}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DevouringDeep", "name": "Devouring Deep",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Fish"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Islandwalk"}]
+  }]}
+}

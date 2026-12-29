@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ChargingStrifeknight", "name": "Charging Strifeknight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Spirit", "Knight"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

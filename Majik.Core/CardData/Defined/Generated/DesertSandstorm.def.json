@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DesertSandstorm", "name": "Desert Sandstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 1,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

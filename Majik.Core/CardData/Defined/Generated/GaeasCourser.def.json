@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GaeasCourser", "name": "Gaea's Courser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Soldier"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Draw", "count": 1},
+      "if": {"$type": "GraveyardCount",
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 3
+      }
+    }]
+  }]}
+}

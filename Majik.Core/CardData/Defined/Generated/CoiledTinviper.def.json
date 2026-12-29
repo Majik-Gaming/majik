@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CoiledTinviper", "name": "Coiled Tinviper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Snake"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

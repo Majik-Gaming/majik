@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GarruksCompanion", "name": "Garruk's Companion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

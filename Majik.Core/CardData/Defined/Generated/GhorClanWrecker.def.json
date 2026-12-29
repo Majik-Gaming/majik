@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GhorClanWrecker", "name": "Ghor-Clan Wrecker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Riot"}, {"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

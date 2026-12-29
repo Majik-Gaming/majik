@@ -1,0 +1,44 @@
+{
+  "version": 1, "classKey": "RydiasReturn", "name": "Rydia's Return",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Creatures you control get +3/+3 until end of turn.", "targets": [],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+          }
+        },
+        {
+          "text": "Return up to two target permanent cards from your graveyard to your hand.",
+          "targets": [{
+            "description": "up to two target permanent cards from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Battle"},
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "HasCardType", "type": "Enchantment"},
+                  {"$type": "HasCardType", "type": "Land"},
+                  {"$type": "HasCardType", "type": "Planeswalker"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            },
+            "min": 0, "max": 2
+          }],
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "Target", "slot": 0, "distributive": true},
+            "to": "Hand"
+          }
+        }
+      ]
+    }}
+  }]}
+}

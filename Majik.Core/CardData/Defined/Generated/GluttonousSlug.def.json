@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GluttonousSlug", "name": "Gluttonous Slug",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Slug", "Horror"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}, {"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

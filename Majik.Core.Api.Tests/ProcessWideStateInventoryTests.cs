@@ -79,7 +79,6 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.CardData.LandActivatedAbilityBinder.GrantableKeywords"] = "Table: printed or rules data",
         ["Majik.Core.CardData.LandsBuiltByDefinition.BuiltFromText"] = "Table: printed or rules data",
         ["Majik.Core.CardData.ManlandBinder.ColorWords"] = "Table: printed or rules data",
-        ["Majik.Core.CardData.NamedCardFactory._catalog"] = "Cache: the catalog is installed once before any card lookup",
         ["Majik.Core.CardData.NamedSpellDefinitions.Adapted"] = "Table: printed or rules data",
         ["Majik.Core.CardData.NamedSpellDefinitions.Generated"] = "Table: printed or rules data",
         ["Majik.Core.CardData.NewCards.Awaiting"] = "Table: printed or rules data",

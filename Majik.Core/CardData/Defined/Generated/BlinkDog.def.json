@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BlinkDog", "name": "Blink Dog",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Dog"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Double strike"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+        "effect": {"$type": "PhaseOut", "who": {"$type": "ThisObject", "printedReference": "this creature"}},
+        "flavorWord": "Teleport"
+      }
+    ]
+  }]}
+}

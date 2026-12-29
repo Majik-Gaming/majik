@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WittyRoastmaster", "name": "Witty Roastmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Devil", "Citizen"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true
+      },
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "this creature"
+      },
+      "word": "Alliance"
+    }]
+  }]}
+}

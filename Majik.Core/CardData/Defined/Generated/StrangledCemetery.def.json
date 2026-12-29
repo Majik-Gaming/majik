@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "StrangledCemetery", "name": "Strangled Cemetery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "APlayerHasLifeAtMost", "life": 13}},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]}
+    ]
+  }]}
+}

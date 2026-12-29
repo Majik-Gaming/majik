@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CorpulentCorpse", "name": "Corpulent Corpse",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Fear"},
+      {"$type": "SuspendDef", "timeCounters": 5, "mana": "{B}"}
+    ]
+  }]}
+}

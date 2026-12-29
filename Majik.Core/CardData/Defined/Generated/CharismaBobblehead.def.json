@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CharismaBobblehead", "name": "Charisma Bobblehead",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Bobblehead"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Bobblehead"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "power": 1, "toughness": 1, "colors": ["White"], "subtypes": ["Soldier"], "keywords": []
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

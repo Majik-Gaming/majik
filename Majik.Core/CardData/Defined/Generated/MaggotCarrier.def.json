@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MaggotCarrier", "name": "Maggot Carrier",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LoseLife", "who": "EachPlayer", "amount": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UnnaturalSpeed", "name": "Unnatural Speed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0},
+        "keywords": [{"name": "Haste"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

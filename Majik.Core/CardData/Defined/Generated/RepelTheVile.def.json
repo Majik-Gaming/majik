@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "RepelTheVile", "name": "Repel the Vile",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Exile target creature with power 4 or greater.",
+          "targets": [{
+            "description": "target creature with power 4 or greater",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PowerCompared", "value": 4, "atLeast": true}
+            ]}}
+          }],
+          "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Exile target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

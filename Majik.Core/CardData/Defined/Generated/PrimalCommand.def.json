@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "PrimalCommand", "name": "Primal Command",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 2, "max": 2,
+      "modes": [
+        {
+          "text": "Target player gains 7 life.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "GainLife", "amount": 7, "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Put target noncreature permanent on top of its owner's library.",
+          "targets": [{
+            "description": "target noncreature permanent",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "HasCardType", "type": "Creature"}},
+              "AnyObject"
+            ]}}
+          }],
+          "effect": {"$type": "PutIntoLibrary",
+            "who": {"$type": "Target", "slot": 0},
+            "where": {"position": "Top"}
+          }
+        },
+        {
+          "text": "Target player shuffles their graveyard into their library.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "ShuffleRedraw",
+            "who": {"$type": "Target", "slot": 0},
+            "from": "Graveyard", "count": 0
+          }
+        },
+        {
+          "text": "Search your library for a creature card, reveal it, put it into your hand, then shuffle.",
+          "targets": [],
+          "effect": {"$type": "SearchForLands",
+            "finds": {"$type": "HasCardType", "type": "Creature"},
+            "to": "IntoYourHand"
+          }
+        }
+      ]
+    }}
+  }]}
+}

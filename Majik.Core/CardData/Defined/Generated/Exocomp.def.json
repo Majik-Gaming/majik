@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Exocomp", "name": "Exocomp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

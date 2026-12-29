@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "FuneralRites", "name": "Funeral Rites",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}, "subject": "Named"},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "Comma", "subject": "Shared"},
+      {"effect": {"$type": "Mill", "who": "You", "count": 2}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

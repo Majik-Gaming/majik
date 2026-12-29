@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FoulPlay", "name": "Foul Play",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature with power 2 or less",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 2, "atLeast": false}
+        ]}}
+      }]
+    }
+  }]}
+}

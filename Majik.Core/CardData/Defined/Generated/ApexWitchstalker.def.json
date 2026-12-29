@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ApexWitchstalker", "name": "Apex Witchstalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 6, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 2}
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

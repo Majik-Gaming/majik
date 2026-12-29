@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RamirezDePietro", "name": "Ramirez DePietro",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Pirate"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

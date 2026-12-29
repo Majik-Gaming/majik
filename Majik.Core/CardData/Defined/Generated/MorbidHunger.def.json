@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MorbidHunger", "name": "Morbid Hunger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{7}{B}{B}"}]}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 3}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

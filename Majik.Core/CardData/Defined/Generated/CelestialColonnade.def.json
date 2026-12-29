@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "CelestialColonnade", "name": "Celestial Colonnade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{W}{U}"}],
+        "effect": {"$type": "AnimateSelf", "power": 4, "toughness": 4, "subtypes": ["Elemental"],
+          "colors": ["White", "Blue"], "keywords": ["Flying", "Vigilance"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      }
+    ]
+  }]}
+}

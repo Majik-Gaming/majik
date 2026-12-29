@@ -1,0 +1,4 @@
+card	line	proved by	text
+Synchronous Sliver	hash	f5c03d361c1a21ac	
+Synchronous Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Sliver 3/3
+Synchronous Sliver	1	family:static-bonus(group-clause All Sliver creatures have vigilance.)	All Sliver creatures have vigilance.

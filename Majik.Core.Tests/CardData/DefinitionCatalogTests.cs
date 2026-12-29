@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
@@ -12,24 +11,6 @@ public sealed class DefinitionCatalogTests
     private const string First = "Tarmogoyf";
     private const string Second = "Expansion // Explosion";
     private const string Resource = "catalog-test.definitions.pack";
-
-    [Fact]
-    public void ADeclaredNameMissingFromThePackFailsBeforeEitherSourceIsServed()
-    {
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            NamedCardFactory.WithPack(Pack(Compiled(Second)), Moved(First, Second)));
-        Assert.Contains(First, error.Message);
-        Assert.Contains(Resource, error.Message);
-    }
-
-    [Fact]
-    public void CompiledAndPackedDeclarationsCannotBothClaimAName()
-    {
-        var error = Assert.Throws<InvalidOperationException>(() => NamedCardFactory.WithPack(Pack(Compiled(First))));
-        Assert.Contains("compiled class", error.Message);
-        Assert.Contains(First, error.Message);
-        Assert.Contains(Resource, error.Message);
-    }
 
     [Theory]
     [InlineData("Walking Ballista", "compiled class")]
@@ -58,20 +39,20 @@ public sealed class DefinitionCatalogTests
     {
         const string other = "Second Card";
         var error = Assert.Throws<InvalidOperationException>(() =>
-            NamedCardFactory.WithPack(Pack(Card(other, Compiled(First).ClassKey.ToLowerInvariant()))));
-        Assert.Contains(First, error.Message);
+            NamedCardFactory.WithPack(Pack(Card(other, "walkingballistafactory"))));
+        Assert.Contains("WalkingBallistaFactory", error.Message);
         Assert.Contains(other, error.Message);
         Assert.Contains("Class key", error.Message);
         Assert.Contains(Resource, error.Message);
     }
 
     [Fact]
-    public void BrokenTextCannotFallThroughToACompiledDefinition()
+    public void BrokenTextFailsByCardAndCachesItsError()
     {
-        var input = Compiled(First);
+        var input = Packed(First);
         var bytes = DefinitionPackWriter.Write([input]);
         bytes[^1] = (byte)'!';
-        var catalog = NamedCardFactory.WithPack(DefinitionPack.Open(bytes, Resource), Moved(First));
+        var catalog = NamedCardFactory.WithPack(DefinitionPack.Open(bytes, Resource));
 
         var first = Assert.Throws<FormatException>(() => catalog.Find(First));
         Assert.Same(first, Assert.Throws<FormatException>(() => catalog.Find(First)));
@@ -84,15 +65,15 @@ public sealed class DefinitionCatalogTests
     [Fact]
     public void WhetherACardIsTheRegisteredOne_IsAnsweredWithoutReadingItsText()
     {
-        var fresh = NamedCardFactory.CompiledDeclaration(First)!;
-        var bytes = DefinitionPackWriter.Write([Compiled(First)]);
+        var fresh = NamedCardFactory.RequireDefinition(First);
+        var bytes = DefinitionPackWriter.Write([Packed(First)]);
         bytes[^1] = (byte)'!';
-        var broken = NamedCardFactory.WithPack(DefinitionPack.Open(bytes, Resource), Moved(First));
+        var broken = NamedCardFactory.WithPack(DefinitionPack.Open(bytes, Resource));
         Assert.False(broken.IsRegistered(fresh));
         Assert.Throws<FormatException>(() => broken.Find(First));
         Assert.False(broken.IsRegistered(fresh));
 
-        var good = NamedCardFactory.WithPack(Pack(Compiled(First)), Moved(First));
+        var good = NamedCardFactory.WithPack(Pack(Packed(First)));
         Assert.True(good.IsRegistered(good.Find(First)!));
         Assert.False(good.IsRegistered(fresh));
         Assert.True(NamedCardFactory.IsDeclared(NamedCardFactory.DeclaredDefinitionOf(First)!));
@@ -105,8 +86,8 @@ public sealed class DefinitionCatalogTests
     public async Task CatalogPublishesOneDefinitionPerNameBesideSeedInitialization(bool twoNames)
     {
         var catalog = twoNames
-            ? NamedCardFactory.WithPack(Pack(Compiled(First), Compiled(Second)), Moved(First, Second))
-            : NamedCardFactory.WithPack(Pack(Compiled(First)), Moved(First));
+            ? NamedCardFactory.WithPack(Pack(Packed(First), Packed(Second)))
+            : NamedCardFactory.WithPack(Pack(Packed(First)));
         using var gate = new Barrier(32);
         var readers = Enumerable.Range(0, 32).Select(i => Task.Factory.StartNew(() =>
         {
@@ -120,15 +101,15 @@ public sealed class DefinitionCatalogTests
 
         var results = await Task.WhenAll(readers).WaitAsync(HangGuard.Bound);
         Assert.NotNull(results[0].First);
-        Assert.NotNull(results[0].Second);
+        Assert.Equal(twoNames, results[0].Second is not null);
         Assert.All(results, result =>
         {
             Assert.Same(results[0].First, result.First);
             Assert.Same(results[0].Second, result.Second);
         });
-        Assert.NotSame(NamedCardFactory.CompiledDeclaration(First), results[0].First);
-        Assert.Equal(NamedCardFactory.CompiledDeclaration(First), results[0].First);
-        Assert.Equal(twoNames, !ReferenceEquals(NamedCardFactory.CompiledDeclaration(Second), results[0].Second));
+        Assert.NotSame(NamedCardFactory.RequireDefinition(First), results[0].First);
+        Assert.Equal(NamedCardFactory.RequireDefinition(First), results[0].First);
+        if (twoNames) Assert.Equal(NamedCardFactory.RequireDefinition(Second), results[0].Second);
         Assert.Null(catalog.Find("No Such Majik Test Card"));
         Assert.Single(catalog.DefinitionNames, name => name == First);
         Assert.Single(catalog.ContextNames, name => name == First);
@@ -162,22 +143,13 @@ public sealed class DefinitionCatalogTests
         Assert.Contains(Resource, error.Message);
     }
 
-    [Fact]
-    public void TheProcessCatalogCannotBeReplacedAfterFirstUse()
-    {
-        _ = NamedCardFactory.DeclaredDefinitionOf(First);
-        Assert.Throws<InvalidOperationException>(() => NamedCardFactory.UseTestCatalog(
-            NamedCardFactory.WithPack(Pack())));
-    }
-
-    private static FrozenSet<string> Moved(params string[] names) => names.ToFrozenSet(StringComparer.Ordinal);
     private static DefinitionPack Pack(params DefinitionPackWriter.Input[] cards) =>
         DefinitionPack.Open(DefinitionPackWriter.Write(cards), Resource);
 
-    private static DefinitionPackWriter.Input Compiled(string name)
+    private static DefinitionPackWriter.Input Packed(string name)
     {
-        var card = GeneratedCardInventory.CompiledGenerated().Single(row => row.Name == name);
-        return new(card.ClassKey, name, DefinitionText.Write(card.ClassKey, NamedCardFactory.CompiledDeclaration(name)!));
+        var card = GeneratedCardInventory.Entries.Single(row => row.Name == name);
+        return new(card.ClassKey, name, DefinitionText.Write(card.ClassKey, card.Declaration));
     }
 
     private static DefinitionPackWriter.Input Card(string name, string key) =>

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GaeasHerald", "name": "Gaea's Herald",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "SpellsCannotBeCounteredDef",
+      "filter": {"$type": "Type", "value": "Creature"},
+      "yoursOnly": false
+    }]
+  }]}
+}

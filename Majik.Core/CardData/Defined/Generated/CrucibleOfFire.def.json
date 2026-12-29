@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CrucibleOfFire", "name": "Crucible of Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Dragon"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

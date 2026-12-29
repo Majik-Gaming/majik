@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "IronSuitcase", "name": "Iron Suitcase",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "AnimateSelf", "power": 3, "toughness": 3, "subtypes": ["Construct"],
+          "colors": [], "keywords": ["Flying"], "addedTypes": ["Artifact"], "replaceCreatureSubtypes": true
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RiggingRunner", "name": "Rigging Runner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin", "Pirate"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 1,
+        "condition": {"$type": "YouAttackedWithAtLeast", "creatures": 1}
+      }
+    ]
+  }]}
+}

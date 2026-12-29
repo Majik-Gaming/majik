@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DiligentExcavator", "name": "Diligent Excavator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": "Historic", "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

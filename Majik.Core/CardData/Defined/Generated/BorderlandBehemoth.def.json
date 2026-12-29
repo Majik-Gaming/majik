@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "BorderlandBehemoth", "name": "Borderland Behemoth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Giant", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Giant"}, "ControlledByYou", "NotTheSource"]
+            }}},
+            "times": 4
+          },
+          "toughness": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Giant"}, "ControlledByYou", "NotTheSource"]
+            }}},
+            "times": 4
+          }
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

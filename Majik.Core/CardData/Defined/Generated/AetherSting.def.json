@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AetherSting", "name": "Aether Sting",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "DealDamage", "amount": 1, "recipient": "TriggeringPlayer",
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

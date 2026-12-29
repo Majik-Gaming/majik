@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HeartOfRamos", "name": "Heart of Ramos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}"], "sacrificeSelf": true, "tap": false}
+    ]
+  }]}
+}

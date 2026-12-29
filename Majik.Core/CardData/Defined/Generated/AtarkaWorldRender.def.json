@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AtarkaWorldRender", "name": "Atarka, World Render",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{G}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 6, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks", "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}},
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Double strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

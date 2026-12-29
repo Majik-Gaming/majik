@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RogueElephant", "name": "Rogue Elephant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Forest"},
+          "count": 1, "noun": "a Forest"
+        },
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

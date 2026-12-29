@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MedicineBag", "name": "Medicine Bag",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

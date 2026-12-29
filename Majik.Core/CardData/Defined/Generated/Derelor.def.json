@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Derelor", "name": "Derelor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Thrull"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Increase", "generic": 0,
+      "filter": {"$type": "Color", "value": "Black"},
+      "pips": {"black": 1}
+    }]
+  }]}
+}

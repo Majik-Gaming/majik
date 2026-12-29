@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talon Sliver	hash	3160be4a4ae53466	
+Talon Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Sliver 1/1
+Talon Sliver	1	family:static-bonus(group-clause All Sliver creatures have first strike.)	All Sliver creatures have first strike.

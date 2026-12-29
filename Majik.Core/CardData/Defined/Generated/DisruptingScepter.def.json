@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "DisruptingScepter", "name": "Disrupting Scepter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}, "TapSelf"],
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}],
+      "timing": {"window": "YourTurn", "limit": "None"}
+    }]
+  }]}
+}

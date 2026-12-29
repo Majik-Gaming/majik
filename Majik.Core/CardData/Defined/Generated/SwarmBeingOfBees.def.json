@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SwarmBeingOfBees", "name": "Swarm, Being of Bees",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Insect", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "DiscardCastDef", "kind": "Mayhem", "price": {"cost": "{B}"}}
+    ]
+  }]}
+}

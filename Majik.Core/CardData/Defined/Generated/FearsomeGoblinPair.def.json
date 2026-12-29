@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FearsomeGoblinPair", "name": "Fearsome Goblin Pair",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B/R}", "types": ["Creature"], "subtypes": ["Goblin", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Goblin"}, "amount": 4}
+    }]
+  }]}
+}

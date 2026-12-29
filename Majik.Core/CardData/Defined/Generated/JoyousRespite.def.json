@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "JoyousRespite", "name": "Joyous Respite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]}
+      }}},
+      "multiplier": 1
+    }}}
+  }]}
+}

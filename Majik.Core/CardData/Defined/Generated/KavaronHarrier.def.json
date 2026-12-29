@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "KavaronHarrier", "name": "Kavaron Harrier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+          "subtypes": ["Robot"], "keywords": [], "attackWording": "AfterToken", "extraTypes": ["Artifact"],
+          "fate": {"action": "Sacrifice", "timing": "EndOfCombat", "reference": "ThatToken"},
+          "tappedAndAttacking": true
+        }
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "CarrionThrash", "name": "Carrion Thrash",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{R}{G}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+      },
+      "targets": [{
+        "description": "another target creature card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }]
+  }]}
+}

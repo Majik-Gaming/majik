@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RackAndRuin", "name": "Rack and Ruin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+      "targets": [{
+        "description": "two target artifacts",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+        "min": 2, "max": 2
+      }]
+    }
+  }]}
+}

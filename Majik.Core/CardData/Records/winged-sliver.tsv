@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winged Sliver	hash	addf8802d348f188	
+Winged Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Sliver 1/1
+Winged Sliver	1	family:static-bonus(group-clause All Sliver creatures have flying.)	All Sliver creatures have flying.

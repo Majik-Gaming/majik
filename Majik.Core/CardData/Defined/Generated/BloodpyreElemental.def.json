@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "BloodpyreElemental", "name": "Bloodpyre Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 4, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "It"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

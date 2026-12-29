@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "SylvanAdvocate", "name": "Sylvan Advocate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid", "Ally"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "SourceMatches", "condition": {"$type": "YouControlSeveral", "count": 6,
+            "matching": {"$type": "HasCardType", "type": "Land"}
+          }},
+          {"$type": "Or", "operands": [
+            {"$type": "Not", "a": "NotTheSource"},
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Land"},
+              "ControlledByYou"
+            ]}
+          ]}
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

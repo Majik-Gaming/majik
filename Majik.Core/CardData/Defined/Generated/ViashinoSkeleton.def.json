@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ViashinoSkeleton", "name": "Viashino Skeleton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Skeleton"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{B}"}, {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

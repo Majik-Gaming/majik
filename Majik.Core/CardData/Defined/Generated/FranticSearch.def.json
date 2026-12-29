@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FranticSearch", "name": "Frantic Search",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {"effect": {"$type": "Discard", "count": 2}, "join": "CommaThen"},
+      {
+        "effect": {"$type": "UntapChosen",
+          "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}},
+          "count": 3
+        },
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

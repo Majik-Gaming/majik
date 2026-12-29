@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MetalFatigue", "name": "Metal Fatigue",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Artifact"}
+    }}}}
+  }]}
+}

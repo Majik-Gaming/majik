@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "DragonTempest", "name": "Dragon Tempest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "WithKeyword", "keyword": "flying"}
+          ]}
+        },
+        "effect": {"$type": "GrantKeywords", "who": "TriggeringPermanent",
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Dragon"}
+        },
+        "effect": {"$type": "DealDamage",
+          "amount": {"$type": "CountOf", "group": {"filter": {"$type": "ZoneSelector", "filter": {
+            "$type": "And",
+            "operands": [{"$type": "HasCardSubtype", "subtype": "Dragon"}, "ControlledByYou"]
+          }}}},
+          "recipient": {"$type": "Target", "slot": 0},
+          "dealer": "TriggeringPermanent"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

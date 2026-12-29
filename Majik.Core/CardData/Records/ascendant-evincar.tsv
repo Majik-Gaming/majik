@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ascendant Evincar	hash	041993e95162cd71	
+Ascendant Evincar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Legendary Creature — Phyrexian Vampire Noble 3/3
+Ascendant Evincar	1	family:combat-keyword(flying)	Flying
+Ascendant Evincar	2	family:static-bonus(of other_black_creatures +1/+1)	Other black creatures get +1/+1.
+Ascendant Evincar	3	family:static-bonus(group-clause Nonblack creatures get -1/-1.)	Nonblack creatures get -1/-1.

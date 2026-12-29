@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RiverHeraldScout", "name": "River Herald Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+        "printedReference": "it"
+      }}
+    }]
+  }]}
+}

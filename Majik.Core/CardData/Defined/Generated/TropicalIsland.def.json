@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "TropicalIsland", "name": "Tropical Island",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Island"]
+  }}]}
+}

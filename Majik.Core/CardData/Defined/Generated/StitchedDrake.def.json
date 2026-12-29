@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "StitchedDrake", "name": "Stitched Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Drake"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 1, "type": "Creature"}]},
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

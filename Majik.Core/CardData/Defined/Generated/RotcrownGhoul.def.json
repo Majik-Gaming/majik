@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "RotcrownGhoul", "name": "Rotcrown Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 5},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

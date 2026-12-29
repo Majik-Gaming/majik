@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sinew Sliver	hash	e260fa7d7e651efa	
+Sinew Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Sliver 1/1
+Sinew Sliver	1	family:static-bonus(group-clause All Sliver creatures get +1/+1.)	All Sliver creatures get +1/+1.

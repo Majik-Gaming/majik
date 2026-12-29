@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FinalJudgment", "name": "Final Judgment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardType", "type": "Creature"}
+    }}}}
+  }]}
+}

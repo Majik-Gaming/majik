@@ -1,0 +1,4 @@
+card	line	proved by	text
+Night of Souls' Betrayal	hash	e3eba8710e91fc72	
+Night of Souls' Betrayal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Enchantment
+Night of Souls' Betrayal	1	family:static-bonus(group-clause All creatures get -1/-1.)	All creatures get -1/-1.

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RadiantFountain", "name": "Radiant Fountain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 2}},
+      {"$type": "TapManaDef", "outputs": ["{C}"]}
+    ]
+  }]}
+}

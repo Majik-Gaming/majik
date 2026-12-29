@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SerumVisions", "name": "Serum Visions",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 1}},
+      {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

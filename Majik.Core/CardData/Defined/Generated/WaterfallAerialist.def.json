@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WaterfallAerialist", "name": "Waterfall Aerialist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Djinn", "Wizard"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VowOfWildness", "name": "Vow of Wildness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticAttackRule",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack",
+            "attacked": ["Player", "Planeswalker"], "when": "AnyObject", "protects": "You"
+          }}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": [3, 3], "grantedKeywordName": "Trample"
+      }
+    ]
+  }]}
+}

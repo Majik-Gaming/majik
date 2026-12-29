@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "NobleTemplar", "name": "Noble Templar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric", "Soldier"], "power": 3,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Plains"}]
+      }
+    ]
+  }]}
+}

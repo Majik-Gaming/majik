@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AshePrincessOfDalmasca", "name": "Ashe, Princess of Dalmasca",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel", "Noble"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "Ashe"},
+      "effect": {"$type": "LookAndTakeToHand", "count": 5, "what": {"$type": "Type", "value": "Artifact"}}
+    }]
+  }]}
+}

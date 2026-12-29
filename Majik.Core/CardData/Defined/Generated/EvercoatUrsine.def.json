@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EvercoatUrsine", "name": "Evercoat Ursine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Elemental", "Bear"], "power": 6,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Hideaway", "value": 3},
+      {"$type": "Keyword", "name": "Hideaway", "value": 3},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PlayExiledCard", "atMostOne": true},
+        "if": "HasLinkedExiledCards"
+      }
+    ]
+  }]}
+}

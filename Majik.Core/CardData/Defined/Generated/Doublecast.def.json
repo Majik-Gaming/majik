@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Doublecast", "name": "Doublecast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": "CopyNextInstantOrSorcery"}
+  }]}
+}

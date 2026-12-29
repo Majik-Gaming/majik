@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BituminousBlast", "name": "Bituminous Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Cascade"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

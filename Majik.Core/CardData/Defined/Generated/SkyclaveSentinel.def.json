@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SkyclaveSentinel", "name": "Skyclave Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Gargoyle"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{4}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": null,
+        "linkedCardName": "Skyclave Sentinel"
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters", "kind": {
+          "name": "+1/+1"
+        }}},
+        "changes": ["AttacksAsThoughNoDefender"]
+      }
+    ]
+  }]}
+}

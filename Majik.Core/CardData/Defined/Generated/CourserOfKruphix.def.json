@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "CourserOfKruphix", "name": "Courser of Kruphix",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{G}", "types": ["Creature", "Enchantment"], "subtypes": ["Centaur"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "LibraryTopLookDef", "public": true},
+      {"$type": "StandingZonePlayDef", "from": "Library", "action": "PlayLand"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "GainLife", "amount": 1},
+        "word": "Landfall"
+      }
+    ]
+  }]}
+}

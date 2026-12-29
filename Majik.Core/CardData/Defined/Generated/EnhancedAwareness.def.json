@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EnhancedAwareness", "name": "Enhanced Awareness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 1}
+    ]}}
+  }]}
+}

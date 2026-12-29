@@ -27,6 +27,8 @@ public sealed class SharedCombatForecastTests
     [InlineData("Berserkers' Onslaught", "Prickleboar", "Intrepid Ace", "Crosswinds")]
     [InlineData("Bello, Bard of the Brambles", "Thorned Moloch", "Tarmogoyf", "Glorious Anthem")]
     [InlineData("Unchained Berserker", "Grasping Scoundrel", "Hookblade Veteran", "Wildwood Geist")]
+    [InlineData("Sinew Sliver", "Talon Sliver", "Goblin Chieftain", "Glorious Anthem")]
+    [InlineData("Jetmir, Nexus of Revels", "Fury Sliver", "Weapons Trainer", "Bonesplitter")]
     public void EverySetOfAttackersReadsTheSameAsItsOwnPass(params string[] cards)
     {
         foreach (var opponentsTurn in new[] { false, true })
@@ -108,6 +110,72 @@ public sealed class SharedCombatForecastTests
         Assert.Null(StaticCombatPolicy.For(game.Alice, forecastAttack: true));
         Assert.Null(StaticCombatPolicy.For(game.Alice));
         Assert.NotNull(StaticCombatPolicy.For(game.Bob, forecastAttack: true));
+    }
+
+    [Theory]
+    [InlineData("Glorious Anthem")]
+    [InlineData("Goblin Chieftain")]
+    public void EightAttackersBesideAGroupBonusNeedNoForecastWithoutAnEarlyDamageStep(string source)
+    {
+        using var game = Board([source], 8);
+        using var scope = game.Game.EnterScope();
+
+        Assert.Null(StaticCombatPolicy.For(game.Alice));
+    }
+
+    [Fact]
+    public void LosingAGroupSourceInTheEarlyStepChangesTheRegularDamage()
+    {
+        using var game = Board(["Goblin Chieftain"], 8);
+        using var scope = game.Game.EnterScope();
+        var chieftain = game.Alice.Zones.Battlefield.CardsView.Creatures().Single(card => card.Name == "Goblin Chieftain");
+        var goblin = (Permanent)game.Place(game.Alice, "Goblin Piker");
+        var knight = (Permanent)game.Place(game.Bob, "Youthful Knight");
+        Permanent[] attackers = [chieftain, goblin];
+        var blocks = new BlockPlan([new(knight, chieftain)]);
+        var policy = StaticCombatPolicy.For(game.Alice);
+        Assert.NotNull(policy);
+
+        var forecast = policy.After(attackers, blocks);
+        Assert.Equal(3, forecast.Damage(goblin));
+        Assert.Equal(2, BlockCombatEval.ProjectDamage(blocks, attackers, combat: forecast).Through);
+    }
+
+    [Fact]
+    public void LosingACountedCreatureLowersDamageWhileTheGroupSourceStaysOutOfCombat()
+    {
+        using var game = Board(["Jetmir, Nexus of Revels"], 0);
+        using var scope = game.Game.EnterScope();
+        var jetmir = game.Alice.Zones.Battlefield.CardsView.Creatures().Single();
+        jetmir.Tap();
+        var blocked = (Permanent)game.Place(game.Alice, "Goblin Piker");
+        var unblocked = (Permanent)game.Place(game.Alice, "Goblin Piker");
+        blocked.ClearSummoningSickness();
+        unblocked.ClearSummoningSickness();
+        var knight = (Permanent)game.Place(game.Bob, "Youthful Knight");
+        Permanent[] attackers = [blocked, unblocked];
+        var blocks = new BlockPlan([new(knight, blocked)]);
+        var policy = StaticCombatPolicy.For(game.Alice);
+        Assert.NotNull(policy);
+
+        var forecast = policy.After(attackers, blocks);
+        Assert.Equal(3, forecast.Damage(unblocked));
+        Assert.Equal(2, BlockCombatEval.ProjectDamage(blocks, attackers, combat: forecast).Through);
+    }
+
+    [Fact]
+    public void AttacksThatDifferOnlyInWhoAttacksShareThePassAfterALordHasDied()
+    {
+        using var game = Board(["Goblin Chieftain"], 8);
+        game.Place(game.Bob, "Youthful Knight");
+        using var scope = game.Game.EnterScope();
+        var policy = StaticCombatPolicy.For(game.Alice)!;
+        var able = game.Alice.Zones.Battlefield.CardsView.Creatures().ToArray();
+        var lord = able.Single(creature => creature.Name == "Goblin Chieftain");
+        var other = able.First(creature => creature != lord);
+        for (var mask = 1; mask < 1 << able.Length; mask++)
+            policy.After([.. able.Where((_, i) => (mask & (1 << i)) != 0)]).Without(new HashSet<Permanent> { lord }).SizeDelta(other);
+        Assert.InRange(policy.Passes, 1, 2);
     }
 
     [Fact]

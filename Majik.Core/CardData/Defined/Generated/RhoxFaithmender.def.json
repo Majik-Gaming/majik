@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RhoxFaithmender", "name": "Rhox Faithmender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Rhino", "Monk"], "power": 1, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "LifeGainReplacementDef", "whose": "You", "change": "Multiply", "number": 2}
+    ]
+  }]}
+}

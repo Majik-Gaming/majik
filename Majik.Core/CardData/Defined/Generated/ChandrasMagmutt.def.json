@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ChandrasMagmutt", "name": "Chandra's Magmutt",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Dog"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "target player or planeswalker"}]
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MinisterOfImpediments", "name": "Minister of Impediments",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W/U}", "types": ["Creature"], "subtypes": ["Human", "Advisor"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

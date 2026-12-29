@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Steadfastness", "name": "Steadfastness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByYou"
+      ]}}},
+      "power": 0, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

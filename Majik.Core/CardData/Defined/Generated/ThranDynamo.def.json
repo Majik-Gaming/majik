@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ThranDynamo", "name": "Thran Dynamo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}{C}"]}]
+  }]}
+}

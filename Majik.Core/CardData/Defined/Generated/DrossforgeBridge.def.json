@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DrossforgeBridge", "name": "Drossforge Bridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land", "Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"]}
+    ]
+  }]}
+}

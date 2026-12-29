@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WarriorsOfWakanda", "name": "Warriors of Wakanda",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

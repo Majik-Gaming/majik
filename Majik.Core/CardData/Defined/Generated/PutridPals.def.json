@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PutridPals", "name": "Putrid Pals",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B/G}{B/G}", "types": ["Creature"], "subtypes": ["Human", "Ooze", "Mutant"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 2,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "Departures"},
+          "minimum": 1
+        }
+      }
+    ]
+  }]}
+}

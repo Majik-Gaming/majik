@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MastersCall", "name": "Master's Call",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": [], "subtypes": ["Myr"], "keywords": [], "extraTypes": ["Artifact"]
+    }}
+  }]}
+}

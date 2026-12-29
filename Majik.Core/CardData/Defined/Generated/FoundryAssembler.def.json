@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FoundryAssembler", "name": "Foundry Assembler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["AssemblyWorker"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Improvise"}]
+  }]}
+}

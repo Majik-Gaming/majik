@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GreedyFreebooter", "name": "Greedy Freebooter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}},
+        {"effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MoltenMonstrosity", "name": "Molten Monstrosity",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{R}", "types": ["Creature"], "subtypes": ["Hellion"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "quantity": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "Keyword", "name": "Trample"}
+    ]
+  }]}
+}

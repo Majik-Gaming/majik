@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ElvishAberration", "name": "Elvish Aberration",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Elf", "Mutant"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{G}{G}{G}"]},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Forest"}]
+      }
+    ]
+  }]}
+}

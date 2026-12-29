@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DesertOfTheMindful", "name": "Desert of the Mindful",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{U}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PlagueWind", "name": "Plague Wind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "Not", "a": "ControlledByYou"}
+      ]}}},
+      "cantBeRegenerated": true
+    }}
+  }]}
+}

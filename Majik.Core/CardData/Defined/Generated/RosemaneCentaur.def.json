@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RosemaneCentaur", "name": "Rosemane Centaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{W}", "types": ["Creature"], "subtypes": ["Centaur", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

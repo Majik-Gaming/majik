@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RampagingRendhorn", "name": "Rampaging Rendhorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Riot"}]
+  }]}
+}

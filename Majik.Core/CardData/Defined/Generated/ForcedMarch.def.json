@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ForcedMarch", "name": "Forced March",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}{B}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "manaValue": {"value": "X", "atLeast": false}
+    }}}
+  }]}
+}

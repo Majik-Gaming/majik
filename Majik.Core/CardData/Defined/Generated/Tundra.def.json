@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Tundra", "name": "Tundra",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Island"]
+  }}]}
+}

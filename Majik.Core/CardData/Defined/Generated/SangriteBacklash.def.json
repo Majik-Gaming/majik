@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SangriteBacklash", "name": "Sangrite Backlash",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B/G}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": -3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

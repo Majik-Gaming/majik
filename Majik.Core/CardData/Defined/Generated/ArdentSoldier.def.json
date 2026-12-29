@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ArdentSoldier", "name": "Ardent Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "KickedEntryCountersDef", "count": 1, "grantedKeyword": null,
+        "linkedCardName": "Ardent Soldier"
+      }
+    ]
+  }]}
+}

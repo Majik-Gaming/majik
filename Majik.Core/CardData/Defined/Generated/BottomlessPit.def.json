@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BottomlessPit", "name": "Bottomless Pit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1, "atRandom": true}
+    }]
+  }]}
+}

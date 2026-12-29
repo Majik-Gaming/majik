@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TivadarsCrusade", "name": "Tivadar's Crusade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"}
+    }}}}
+  }]}
+}

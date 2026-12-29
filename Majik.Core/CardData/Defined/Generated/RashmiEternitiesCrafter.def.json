@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RashmiEternitiesCrafter", "name": "Rashmi, Eternities Crafter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{U}", "types": ["Creature"], "subtypes": ["Elf", "Druid"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 1, "targetsAtCast": "None"},
+      "effect": {"$type": "RevealTopCast", "limit": "BelowTriggeringSpell", "fallback": "PutIntoHandIfNotCast"
+      }
+    }]
+  }]}
+}

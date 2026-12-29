@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FastForward", "name": "Fast Forward",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1, "quantity": "OpponentsAttackedThisTurn"
+    }],
+    "spell": {"effect": {"$type": "Goad",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "ControlledByAnOpponent"
+      ]}}},
+      "duration": "UntilYourNextTurnDuration"
+    }}
+  }]}
+}

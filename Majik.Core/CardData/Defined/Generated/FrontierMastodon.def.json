@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FrontierMastodon", "name": "Frontier Mastodon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": 1,
+      "condition": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "PowerCompared", "value": 4, "atLeast": true}
+      ]}}
+    }]
+  }]}
+}

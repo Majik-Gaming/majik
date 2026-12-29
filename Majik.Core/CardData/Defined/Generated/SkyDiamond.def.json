@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SkyDiamond", "name": "Sky Diamond",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{U}"]}]
+  }]}
+}

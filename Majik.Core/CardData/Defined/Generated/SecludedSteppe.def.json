@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SecludedSteppe", "name": "Secluded Steppe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{W}"}}
+    ]
+  }]}
+}

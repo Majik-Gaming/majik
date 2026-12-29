@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CruelTruths", "name": "Cruel Truths",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 2}},
+      {"effect": {"$type": "Draw", "count": 2}, "join": "CommaThen"},
+      {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

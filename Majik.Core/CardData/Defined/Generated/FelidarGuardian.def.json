@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "FelidarGuardian", "name": "Felidar Guardian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Cat", "Beast"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "Now", "under": "Owner", "noun": "ThatCard"
+      },
+      "targets": [{
+        "description": "another target permanent you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "ControlledByYou"
+        ]}}
+      }],
+      "optional": true
+    }]
+  }]}
+}

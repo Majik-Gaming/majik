@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GrowthSpiral", "name": "Growth Spiral",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 1}},
+      {"effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}}, "join": "Sentence"}
+    ]}}
+  }]}
+}

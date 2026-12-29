@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GuardianIdol", "name": "Guardian Idol",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 2, "subtypes": ["Golem"], "colors": [],
+          "keywords": [], "addedTypes": ["Artifact"], "replaceCreatureSubtypes": true
+        }
+      }
+    ]
+  }]}
+}

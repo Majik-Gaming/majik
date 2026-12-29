@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FontOfMythos", "name": "Font of Mythos",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachPlayerStep", "step": "Draw"},
+      "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 2, "additional": true}
+    }]
+  }]}
+}

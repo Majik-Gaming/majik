@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vibrating Sphere	hash	3d1fafabe9c53fff	
+Vibrating Sphere	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Vibrating Sphere	1	family:static-bonus(group-clause During your turn%2C creatures you control get +2/+0.)	During your turn, creatures you control get +2/+0.
+Vibrating Sphere	2	family:static-bonus(group-clause During turns other than yours%2C creatures you control get -0/-2.)	During turns other than yours, creatures you control get -0/-2.

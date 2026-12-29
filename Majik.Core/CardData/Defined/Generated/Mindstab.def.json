@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Mindstab", "name": "Mindstab",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 4, "mana": "{B}"}],
+    "spell": {
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

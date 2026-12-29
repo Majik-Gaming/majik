@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "KrovikanMist", "name": "Krovikan Mist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Illusion"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Illusion"
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Illusion"
+        }}}
+      }
+    ]
+  }]}
+}

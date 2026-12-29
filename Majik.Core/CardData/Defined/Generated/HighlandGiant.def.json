@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "HighlandGiant", "name": "Highland Giant",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 3, "toughness": 4
+  }}]}
+}

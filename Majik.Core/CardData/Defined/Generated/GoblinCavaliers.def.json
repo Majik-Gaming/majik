@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GoblinCavaliers", "name": "Goblin Cavaliers",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 3, "toughness": 2
+  }}]}
+}

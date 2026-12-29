@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GloryscaleViashino", "name": "Gloryscale Viashino",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{G}{W}", "types": ["Creature"], "subtypes": ["Lizard", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": "Multicolored", "nth": null,
+        "targetsAtCast": "None"
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

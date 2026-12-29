@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TreasureHunt", "name": "Treasure Hunt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "RevealToMatch", "match": "Nonland", "hit": "Hand", "remainder": "Hand"}}
+  }]}
+}

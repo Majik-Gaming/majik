@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TimeOfNeed", "name": "Time of Need",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardSupertype", "supertype": "Legendary"},
+        {"$type": "HasCardType", "type": "Creature"}
+      ]},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

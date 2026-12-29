@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ConscriptedInfantry", "name": "Conscripted Infantry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Soldier"], "keywords": [], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

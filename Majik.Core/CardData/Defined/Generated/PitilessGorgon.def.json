@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PitilessGorgon", "name": "Pitiless Gorgon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B/G}{B/G}", "types": ["Creature"], "subtypes": ["Gorgon"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Deathtouch"}]
+  }]}
+}

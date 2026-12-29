@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "FuturistForge", "name": "Futurist Forge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{U}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Draw", "count": 2}
+      }
+    ]
+  }]}
+}

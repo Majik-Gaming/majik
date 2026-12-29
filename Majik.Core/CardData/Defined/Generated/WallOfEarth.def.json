@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WallOfEarth", "name": "Wall of Earth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 6
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}]
+  }]}
+}

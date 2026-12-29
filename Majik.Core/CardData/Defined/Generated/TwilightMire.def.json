@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TwilightMire", "name": "Twilight Mire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}{B}", "{B}{G}", "{G}{G}"], "price": {"cost": "{B/G}"}}
+    ]
+  }]}
+}

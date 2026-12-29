@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TrespasserIlVec", "name": "Trespasser il-Vec",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Shadow"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

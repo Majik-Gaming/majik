@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DragonlairSpider", "name": "Dragonlair Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}{G}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null,
+          "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Insect"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

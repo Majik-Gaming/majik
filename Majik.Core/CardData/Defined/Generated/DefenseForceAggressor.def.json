@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "DefenseForceAggressor", "name": "Defense Force Aggressor",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior"], "power": 2, "toughness": 1
+  }}]}
+}

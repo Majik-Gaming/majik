@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GiftedAetherborn", "name": "Gifted Aetherborn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Aetherborn", "Vampire"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Deathtouch"}, {"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

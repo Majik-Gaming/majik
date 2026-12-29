@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SharlayanNationOfScholars", "name": "Sharlayan, Nation of Scholars",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{W}", "{U}"]}]
+  }]}
+}

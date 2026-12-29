@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Resupply", "name": "Resupply",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "GainLife", "amount": 6}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}
