@@ -960,7 +960,7 @@ public class Player
     /// <paramref name="source"/> as it is now, or as it last existed.</param>
     internal IReadOnlyList<Mana.ManaUnit> DepositMana(ValueObjects.ManaCost mana, Cards.ObjectRef source,
         Mana.ManaDuration lasts, Mana.SpendRestriction? restriction = null, Mana.ManaRider? rider = null,
-        bool? snow = null, bool? treasure = null)
+        bool? snow = null, bool? treasure = null, object? producer = null)
     {
         if (mana == null)
         {
@@ -972,10 +972,10 @@ public class Player
             throw new Domain.Exceptions.InvalidPlayerActionException("Cannot add mana after losing the game");
         }
 
-        var producer = snow is null || treasure is null ? ManaProducer(source) : null;
+        if (snow is null || treasure is null) producer ??= ManaProducer(source);
         var units = Mana.ManaUnit.Of(mana, source, lasts, restriction, rider,
             snow ?? Mana.ManaUnit.IsSnowSource(producer, Game, source),
-            treasure ?? Mana.ManaUnit.IsTreasureSource(producer, Game, source));
+            treasure ?? Mana.ManaUnit.IsTreasureSource(producer, Game, source), producer, Game);
         _manaPool = _manaPool.Add(units);
         Game?.Services.Effects.PoolChanged();
         return units;
