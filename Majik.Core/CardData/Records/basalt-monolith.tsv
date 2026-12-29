@@ -1,0 +1,6 @@
+card	line	proved by	text
+Basalt Monolith	hash	46d0dacefdb2899c	
+Basalt Monolith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Basalt Monolith	1	family:static-does-not-untap(~)	This artifact doesn't untap during your untap step.
+Basalt Monolith	2	family:tap-for-mana(CCC)	{T}: Add {C}{C}{C}.
+Basalt Monolith	3	family:simple-activation(untap-source;{3}: Untap this artifact.)	{3}: Untap this artifact.

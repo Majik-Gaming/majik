@@ -2,8 +2,8 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Untap target ..." (CR 115.1, CR 701.26b): the chosen permanents still legal as it resolves change together. Only a
-/// permanent that changes gives an event.</summary>
+/// <summary>Untap the named source or the chosen permanents (CR 201.5, 400.7, 608.2b, 701.26b). Only a permanent
+/// that becomes untapped gives an event. A stun counter replaces that change (CR 122.1d).</summary>
 public sealed class UntapEffectFamily : INodeFamily<EffectDef.Untap>
 {
     private const string Verb = "untap ";
@@ -16,14 +16,16 @@ public sealed class UntapEffectFamily : INodeFamily<EffectDef.Untap>
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 115.1", "CR 608.2b", "CR 701.26b"],
+        Rules = ["CR 115.1", "CR 122.1d", "CR 201.5", "CR 400.7", "CR 608.2b", "CR 701.26b"],
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352985043",
         // The enclosing whole-line family's games prove it.
         Form = ProofForm.PerCardGames,
     };
 
     public EffectDef.Untap? Read(Phrase phrase, IGrammar grammar) =>
-        TapWords.Read(phrase, Verb, grammar) is { } who ? new EffectDef.Untap(who) : null;
+        ((Affected?)TapWords.Read(phrase, Verb, grammar) ?? TapWords.ReadSource(phrase, Verb, grammar)) is { } who
+            ? new EffectDef.Untap(who) : null;
 
-    public string Render(EffectDef.Untap node, IRenderer renderer) => TapWords.Write(node.Who, Verb, renderer);
+    public string Render(EffectDef.Untap node, IRenderer renderer) => node.Who is Affected.ThisObject
+        ? Verb + renderer.Render(NodeKind.Filter, node.Who) : TapWords.Write(node.Who, Verb, renderer);
 }

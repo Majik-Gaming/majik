@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steelfin Whale	hash	48ebf143c7553cbd	
+Steelfin Whale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Whale 3/4
+Steelfin Whale	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Steelfin Whale	2	family:triggered(watched-event;Whenever an artifact you control enters^ untap ~.)	Whenever an artifact you control enters, untap this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Innocence Kami	hash	e12c76de69c01b1e	
+Innocence Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Spirit 2/3
+Innocence Kami	1	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.
+Innocence Kami	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ untap ~.)	Whenever you cast a Spirit or Arcane spell, untap this creature.

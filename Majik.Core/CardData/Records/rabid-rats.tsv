@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rabid Rats	hash	c378c30ca40826a2	
+Rabid Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Rat 1/1
+Rabid Rats	1	family:simple-activation(turn-change;{T}: Target blocking creature gets -1/-1 until end of turn.)	{T}: Target blocking creature gets -1/-1 until end of turn.

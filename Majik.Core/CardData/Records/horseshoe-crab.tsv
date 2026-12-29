@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horseshoe Crab	hash	889ae92f97548ccd	
+Horseshoe Crab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Crab 1/3
+Horseshoe Crab	1	family:simple-activation(untap-source;{U}: Untap this creature.)	{U}: Untap this creature.

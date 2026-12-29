@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chained Brute	hash	512e8c92d2cb817d	
+Chained Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Devil 4/3
+Chained Brute	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Chained Brute	2	family:simple-activation(untap-source;{1}%2C Sacrifice another creature: Untap this creature. Activate only during your turn.)	{1}, Sacrifice another creature: Untap this creature. Activate only during your turn.

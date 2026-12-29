@@ -38,15 +38,14 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         "Akroan Jailer", "Akroan Mastiff", "Benalish Trapper", "Blinding Drone", "Blinding Mage", "Blinding Souleater",
         "Checkpoint Officer", "Clockwork Drawbridge", "Dazzling Ramparts", "Elite Arrester", "Fan Bearer",
         "Frostbridge Guard", "Gavony Trapper", "Gideon's Lawkeeper", "Goldmeadow Harrier", "Loxodon Mystic",
-        "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
-        "Spinning Wheel", "Squall Drifter", "Stalking Assassin", "Stormscape Apprentice", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
+        "Innocence Kami", "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
+        "Spinning Wheel", "Squall Drifter", "Staff of Domination", "Stalking Assassin", "Stormscape Apprentice", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
     ];
 
     private static readonly string[] Refused =
     [
         "Arashin Sunshield", "Collector's Case", "Giant Killer // Chop Down",
-        "Innocence Kami", "Nomad Decoy", "Proud Mentor", "Sinew Dancer",
-        "Staff of Domination", "Whipcorder",
+        "Nomad Decoy", "Proud Mentor", "Sinew Dancer", "Whipcorder",
     ];
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(FamilyName);
@@ -164,7 +163,7 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
 
     // Stalking Assassin also prints a targeted destroy, which is targeted-removal-activation's.
     private static bool OtherInstruction(ActivatedAbility ability) =>
-        ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Destroy or EffectDef.LoseLife or EffectDef.Regenerate };
+        ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Destroy or EffectDef.LoseLife or EffectDef.Regenerate or EffectDef.Untap };
 
     internal static ActivatedAbility Ability(Permanent source) =>
         source.Abilities.OfType<ActivatedAbility>().Should()

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Saradoc, Master of Buckland	hash	dff807fa0dd56621	
+Saradoc, Master of Buckland	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Halfling Citizen 2/4
+Saradoc, Master of Buckland	1	family:triggered(watched-event;Whenever ~ or another nontoken creature you control with power 2 or less enters^ create a 1/1 white Halfling creature token.)	Whenever Saradoc or another nontoken creature you control with power 2 or less enters, create a 1/1 white Halfling creature token.
+Saradoc, Master of Buckland	2	family:simple-activation(turn-change;Tap two other untapped Halflings you control: Saradoc gets +2/+0 and gains lifelink until end of turn.)	Tap two other untapped Halflings you control: Saradoc gets +2/+0 and gains lifelink until end of turn.

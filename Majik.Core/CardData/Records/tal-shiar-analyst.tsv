@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tal Shiar Analyst	hash	16adfeb40a752152	
+Tal Shiar Analyst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Romulan Scientist 3/2
+Tal Shiar Analyst	1	family:simple-activation(opponent-damage;{T}: This creature deals 1 damage to each opponent.)	{T}: This creature deals 1 damage to each opponent.
+Tal Shiar Analyst	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ untap ~.)	Whenever you cast a noncreature spell, untap this creature.

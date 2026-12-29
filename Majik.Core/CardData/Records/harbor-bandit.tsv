@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harbor Bandit	hash	1a15f3d601394418	
+Harbor Bandit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Rogue 2/2
+Harbor Bandit	1	family:conditional-self-static(last;+1/+1;;you control an Island;)	This creature gets +1/+1 as long as you control an Island.
+Harbor Bandit	2	family:simple-activation(restrict-combat;{1}{U}: This creature can't be blocked this turn.)	{1}{U}: This creature can't be blocked this turn.

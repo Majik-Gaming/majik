@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gearseeker Serpent	hash	82e33e1b66a93a95	
+Gearseeker Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Serpent 5/6
+Gearseeker Serpent	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Gearseeker Serpent	2	family:simple-activation(restrict-combat;{5}{U}: This creature can't be blocked this turn.)	{5}{U}: This creature can't be blocked this turn.

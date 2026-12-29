@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vigilant Drake	hash	2fd416660672ceb0	
+Vigilant Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Drake 3/3
+Vigilant Drake	1	family:combat-keyword(flying)	Flying
+Vigilant Drake	2	family:simple-activation(untap-source;{2}{U}: Untap this creature.)	{2}{U}: Untap this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Anointer of Champions	hash	39309e076b900444	
+Anointer of Champions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Anointer of Champions	1	family:simple-activation(turn-change;{T}: Target attacking creature gets +1/+1 until end of turn.)	{T}: Target attacking creature gets +1/+1 until end of turn.

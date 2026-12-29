@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unraveling Mummy	hash	631900f4c46a8ce6	
+Unraveling Mummy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Zombie 2/3
+Unraveling Mummy	1	family:simple-activation(turn-change;{1}{W}: Target attacking Zombie gains lifelink until end of turn.)	{1}{W}: Target attacking Zombie gains lifelink until end of turn.
+Unraveling Mummy	2	family:simple-activation(turn-change;{1}{B}: Target attacking Zombie gains deathtouch until end of turn.)	{1}{B}: Target attacking Zombie gains deathtouch until end of turn.

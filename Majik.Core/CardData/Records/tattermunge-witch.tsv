@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tattermunge Witch	hash	453781d97a532530	
+Tattermunge Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/G} Creature — Goblin Shaman 2/1
+Tattermunge Witch	1	family:simple-activation(turn-change;{R}{G}: Each blocked creature gets +1/+0 and gains trample until end of turn.)	{R}{G}: Each blocked creature gets +1/+0 and gains trample until end of turn.

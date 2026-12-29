@@ -1,0 +1,6 @@
+card	line	proved by	text
+Galvanic Juggernaut	hash	de630a781f5f3591	
+Galvanic Juggernaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Juggernaut 5/5
+Galvanic Juggernaut	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Galvanic Juggernaut	2	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Galvanic Juggernaut	3	family:triggered(watched-event;Whenever another creature dies^ untap ~.)	Whenever another creature dies, untap this creature.

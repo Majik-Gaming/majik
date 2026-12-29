@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gelectrode	hash	29b4950dd9f3f34d	
+Gelectrode	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Creature — Weird 0/1
+Gelectrode	1	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.
+Gelectrode	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ you may untap ~.)	Whenever you cast an instant or sorcery spell, you may untap this creature.

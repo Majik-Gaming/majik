@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unlikely Alliance	hash	f8a17f74b0c8397f	
+Unlikely Alliance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Unlikely Alliance	1	family:simple-activation(turn-change;{1}{W}: Target nonattacking%2C nonblocking creature gets +0/+2 until end of turn.)	{1}{W}: Target nonattacking, nonblocking creature gets +0/+2 until end of turn.
