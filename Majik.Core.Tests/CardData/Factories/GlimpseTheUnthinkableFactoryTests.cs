@@ -16,7 +16,7 @@ public class GlimpseTheUnthinkableFactoryTests
     [Fact]
     public void Glimpse_Identity_SorceryUBCost()
     {
-        var card = NamedCardFactory.Create("Glimpse the Unthinkable", _alice);
+        var card = (Sorcery)NamedCardFactory.Create("Glimpse the Unthinkable", _alice);
 
         card.Name.Should().Be("Glimpse the Unthinkable");
         card.HasType(CardType.Sorcery).Should().BeTrue();

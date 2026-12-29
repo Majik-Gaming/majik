@@ -16,7 +16,7 @@ public class MindSculptFactoryTests
     [Fact]
     public void MindSculpt_Identity_SorceryOneBlueCost()
     {
-        var card = NamedCardFactory.Create("Mind Sculpt", _alice);
+        var card = (Sorcery)NamedCardFactory.Create("Mind Sculpt", _alice);
 
         card.Name.Should().Be("Mind Sculpt");
         card.HasType(CardType.Sorcery).Should().BeTrue();

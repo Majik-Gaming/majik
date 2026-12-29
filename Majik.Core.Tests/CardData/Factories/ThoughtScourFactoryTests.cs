@@ -16,7 +16,7 @@ public class ThoughtScourFactoryTests
     [Fact]
     public void ThoughtScour_Identity_InstantOneBlueCost()
     {
-        var card = NamedCardFactory.Create("Thought Scour", _alice);
+        var card = (Instant)NamedCardFactory.Create("Thought Scour", _alice);
 
         card.Name.Should().Be("Thought Scour");
         card.HasType(CardType.Instant).Should().BeTrue();

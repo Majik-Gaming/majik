@@ -16,7 +16,7 @@ public class TomeScourFactoryTests
     [Fact]
     public void TomeScour_Identity_SorceryUCost()
     {
-        var card = NamedCardFactory.Create("Tome Scour", _alice);
+        var card = (Sorcery)NamedCardFactory.Create("Tome Scour", _alice);
 
         card.Name.Should().Be("Tome Scour");
         card.HasType(CardType.Sorcery).Should().BeTrue();
