@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barricade Breaker	hash	fb9cdb8f6a8e96a9	
+Barricade Breaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Juggernaut 7/5
+Barricade Breaker	1	family:convoke(improvise)	Improvise
+Barricade Breaker	2	family:attack-each-combat(this)	This creature attacks each combat if able.

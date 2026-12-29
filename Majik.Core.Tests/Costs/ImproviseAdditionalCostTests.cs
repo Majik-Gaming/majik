@@ -16,6 +16,7 @@ using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
 using Majik.Core.Payments;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.Costs;
 
@@ -28,7 +29,6 @@ namespace Majik.Core.Tests.Costs;
 ///   - Cast-flow tap-then-reduce wiring against Kappa Cannoneer.
 ///   - Untapped non-selected artifacts stay untapped after cast.
 ///   - Coloured pips preserved (only generic reduces).
-///   - Bot probe surfaces Kappa with the post-improvise effective cost.
 /// </summary>
 public class ImproviseAdditionalCostTests
 {
@@ -58,7 +58,7 @@ public class ImproviseAdditionalCostTests
     }
 
     private Creature SeedKappaInHand(Player p) =>
-        (Creature)_game.Place(p, KappaCannoneerFactory.CardName, ZoneType.Hand);
+        (Creature)_game.Place(p, "Kappa Cannoneer", ZoneType.Hand);
 
     private GameContext Ctx() =>
         new(_alice, new[] { _alice, _bob }, _alice, turnNumber: 1,
@@ -82,7 +82,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void Constructor_NullChosen_Throws()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var act = () => new ImproviseAdditionalCost(kappa, null!);
         act.Should().Throw<ArgumentNullException>();
     }
@@ -90,7 +90,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void ReductionAmount_EqualsChosenCount()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var a = SeedArtifactOnBattlefield(_alice, "Sol Ring");
         var b = SeedArtifactOnBattlefield(_alice, "Mox Opal");
 
@@ -103,7 +103,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void CanPay_AllUntappedArtifactsControlled_True()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var a = SeedArtifactOnBattlefield(_alice, "Sol Ring");
         var b = SeedArtifactOnBattlefield(_alice, "Mox Opal");
 
@@ -114,7 +114,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void CanPay_ArtifactAlreadyTapped_False()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var tapped = SeedArtifactOnBattlefield(_alice, "Sol Ring", tapped: true);
 
         new ImproviseAdditionalCost(kappa, new Permanent[] { tapped })
@@ -124,7 +124,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void CanPay_OpponentControlled_False()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var foreign = SeedArtifactOnBattlefield(_bob, "Foreign Sol Ring");
 
         new ImproviseAdditionalCost(kappa, new Permanent[] { foreign })
@@ -134,7 +134,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void CanPay_NonArtifactPermanent_False()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         bear.SetOwner(_alice);
         bear.SetController(_alice);
@@ -147,7 +147,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void CanPay_DuplicateArtifact_False()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var a = SeedArtifactOnBattlefield(_alice, "Sol Ring");
 
         new ImproviseAdditionalCost(kappa, new Permanent[] { a, a })
@@ -157,7 +157,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void Pay_TapsAllChosenArtifacts()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var a = SeedArtifactOnBattlefield(_alice, "Sol Ring");
         var b = SeedArtifactOnBattlefield(_alice, "Mox Opal");
 
@@ -171,7 +171,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void Pay_IllegalSelection_ReturnsFalse_AndDoesNotTap()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var foreign = SeedArtifactOnBattlefield(_bob, "Foreign");
 
         new ImproviseAdditionalCost(kappa, new Permanent[] { foreign })
@@ -183,7 +183,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void ApplyTo_ReducesGenericOnly_PreservesColored()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var a = SeedArtifactOnBattlefield(_alice, "A");
         var b = SeedArtifactOnBattlefield(_alice, "B");
         var cost = new ImproviseAdditionalCost(kappa, new Permanent[] { a, b });
@@ -197,7 +197,7 @@ public class ImproviseAdditionalCostTests
     [Fact]
     public void ApplyTo_ExceedsGeneric_FloorsAtZero_NotNegative()
     {
-        var kappa = KappaCannoneerFactory.Create(_alice);
+        var kappa = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         var cards = Enumerable.Range(0, 10)
             .Select(i => SeedArtifactOnBattlefield(_alice, $"A{i}"))
             .Cast<Permanent>().ToList();
@@ -216,7 +216,7 @@ public class ImproviseAdditionalCostTests
         var tappedRock = SeedArtifactOnBattlefield(_alice, "Tapped Rock", tapped: true);
 
         // Artifact creature — selected via HasType(Artifact), not OfType<Artifact>.
-        var artifactCreature = KappaCannoneerFactory.Create(_alice);
+        var artifactCreature = (Creature)NamedCardFactory.Create("Kappa Cannoneer", _alice);
         _game.Place(_alice, artifactCreature);
 
         var foreign = SeedArtifactOnBattlefield(_bob, "Foreign Sol Ring");
@@ -245,7 +245,7 @@ public class ImproviseAdditionalCostTests
         var b = SeedArtifactOnBattlefield(_alice, "Mox Opal");
         var c = SeedArtifactOnBattlefield(_alice, "Lotus Petal");
 
-        var improvise = KappaCannoneerFactory.BuildAdditionalCost(
+        var improvise = new ImproviseAdditionalCost(
             kappa, new Permanent[] { a, b, c });
 
         var agent = new CapturingManaAgent();
@@ -274,7 +274,7 @@ public class ImproviseAdditionalCostTests
             .Select(i => SeedArtifactOnBattlefield(_alice, $"A{i}"))
             .Cast<Permanent>().ToList();
 
-        var improvise = KappaCannoneerFactory.BuildAdditionalCost(kappa, artifacts);
+        var improvise = new ImproviseAdditionalCost(kappa, artifacts);
         var agent = new CapturingManaAgent();
 
         await _flow.CastAsync(
@@ -292,7 +292,7 @@ public class ImproviseAdditionalCostTests
         var picked = SeedArtifactOnBattlefield(_alice, "Picked");
         var spectator = SeedArtifactOnBattlefield(_alice, "Spectator");
 
-        var improvise = KappaCannoneerFactory.BuildAdditionalCost(
+        var improvise = new ImproviseAdditionalCost(
             kappa, new Permanent[] { picked });
 
         var agent = new CapturingManaAgent();
@@ -321,7 +321,7 @@ public class ImproviseAdditionalCostTests
         var kappa = SeedKappaInHand(_alice);
         var artifact = SeedArtifactOnBattlefield(_alice, "Rock");
 
-        var improvise = KappaCannoneerFactory.BuildAdditionalCost(
+        var improvise = new ImproviseAdditionalCost(
             kappa, new Permanent[] { artifact });
         var agent = new CapturingManaAgent();
 
@@ -334,68 +334,6 @@ public class ImproviseAdditionalCostTests
         agent.LastPromptedCost!.Blue.Should().Be(1);
         artifact.IsTapped.Should().BeTrue(
             "artifact tapped during the additional-cost step, before mana-source prompt (CR 605.1)");
-    }
-
-    // ── bot probe ───────────────────────────────────────────────────────────
-
-    [Fact]
-    public void ImproviseAltCostProbe_KappaWithUntappedArtifacts_YieldsCandidate()
-    {
-        var kappa = SeedKappaInHand(_alice);
-        SeedArtifactOnBattlefield(_alice, "Sol Ring");
-        SeedArtifactOnBattlefield(_alice, "Mox Opal");
-
-        var probe = new ImproviseAltCostProbe();
-        var candidates = probe.CandidatesFor(kappa, _alice, Ctx()).ToList();
-
-        candidates.Should().HaveCount(1);
-        var c = candidates[0].Should().BeOfType<ImproviseAlternativeCost>().Subject;
-        c.AdditionalCost.ReductionAmount.Should().Be(2,
-            "default chooser picks min(generic, available) = min(5, 2)");
-        c.AlternativeManaCost.Generic.Should().Be(3,
-            "{5}{U} - {2} improvise = {3}{U}");
-        c.AlternativeManaCost.Blue.Should().Be(1);
-    }
-
-    [Fact]
-    public void ImproviseAltCostProbe_NoArtifacts_YieldsNothing()
-    {
-        var kappa = SeedKappaInHand(_alice);
-
-        var probe = new ImproviseAltCostProbe();
-        probe.CandidatesFor(kappa, _alice, Ctx()).Should().BeEmpty();
-    }
-
-    [Fact]
-    public void ImproviseAltCostProbe_NonImproviseCard_YieldsNothing()
-    {
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        _game.Place(_alice, bolt, ZoneType.Hand);
-        SeedArtifactOnBattlefield(_alice, "Sol Ring");
-
-        var probe = new ImproviseAltCostProbe();
-        probe.CandidatesFor(bolt, _alice, Ctx()).Should().BeEmpty();
-    }
-
-    [Fact]
-    public void ImproviseAltCostProbe_RegisteredInDefaultRegistry()
-    {
-        var reg = AlternativeCostProbeRegistry.CreateDefault();
-
-        reg.Probes.OfType<ImproviseAltCostProbe>().Should().HaveCount(1,
-            "the default registry must include the Improvise probe so the bot's " +
-            "alt-cost stream surfaces Kappa Cannoneer-style cards");
-    }
-
-    [Fact]
-    public void DefaultIsImproviseCard_DetectsKappaCannoneerKeywordMarker()
-    {
-        var kappa = SeedKappaInHand(_alice);
-        ImproviseAltCostProbe.DefaultIsImproviseCard(kappa).Should().BeTrue();
-
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        ImproviseAltCostProbe.DefaultIsImproviseCard(bolt).Should().BeFalse();
     }
 
     // ── support: capture cost passed to the mana prompt ─────────────────────

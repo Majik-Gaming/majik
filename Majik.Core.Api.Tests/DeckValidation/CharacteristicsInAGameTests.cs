@@ -3,6 +3,7 @@ using Majik.Core.CardText;
 using Majik.Core.Effects;
 using System.Text.Json;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -414,6 +415,11 @@ public sealed partial class CharacteristicsInAGameTests
     {
         var t = Table(printed, lands);
         var card = t.In(t.Alice, ZoneType.Hand, printed.Name);
+        // CR 702.132a: this fixture measures the printed price without mana from a helper.
+        if (Majik.Core.Game.Casting.Assist.Has(card))
+            foreach (var source in t.Bob.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(permanent => permanent.Abilities.OfType<IManaAbility>().Any()))
+                source.Tap();
         if (string.IsNullOrEmpty(printed.ManaCost))
             Matches(t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id).Hand.Cards.Single(c => c.InstanceId == card.InstanceId),
                 printed, stackX: null, where: "in hand");
@@ -422,6 +428,10 @@ public sealed partial class CharacteristicsInAGameTests
         bool? offered = null;
         var sent = false;
         var casterIsActive = !NeedsOwnBlocker(printed);
+        // When X = 1 is outside the offer, decline the cast rather than let the
+        // harness answer the still-open prompt with its default smaller X.
+        t.CancelAt = p => sent && x is { } requested && p.MaxX is { } max && max < requested
+            && p.ExpectedKinds.Contains(nameof(ChooseXCommand));
         var first = SpellToAnswer(t, printed);
         var recentTarget = RecentTargetFixture(t, printed);
 

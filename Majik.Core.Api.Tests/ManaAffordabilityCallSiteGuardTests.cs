@@ -45,6 +45,8 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Game/Casting/AnnounceChoices.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit), // escalate pre-check
         [("Majik.Core/Game/Casting/ActivateManaAbilities.cs", "CanPayWithAnySource")] = (1, AnySource), // #3923: which remainder of convoke the mana pays
         [("Majik.Core/Game/Casting/ActivateManaAbilities.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit), // mana alone first in the shared cast offer and cost check
+        [("Majik.Core/Game/Casting/Assist.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // how much one helper could contribute
+        [("Majik.Core/Game/Casting/Assist.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit), // how much the caster can cover beside that help
         [("Majik.Core/Costs/TotalCostPayments.cs", "CanPayWithAnySource")] = (1, AnySource),       // #5985: the one question PartPaymentSearch asks the resolver, for the offer and a bot's answer
         [("Majik.Core/Game/Casting/ChooseTargets.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit),    // #4604: the targets whose price can be paid, where the price reads the target
         [("Majik.Core/Game/Casting/SuspendFromHand.cs", "CanPayWithAnySource")] = (1, AnySource),  // #4604: suspend's cost, for the offer and the action alike (CR 702.62a)

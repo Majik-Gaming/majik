@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>Improvise (CR 702.126 / 702.127)</b>: wired as a
 ///   <see cref="KeywordAbility"/> marker so the bot's
-///   <see cref="Majik.Core.Players.Agents.ImproviseAltCostProbe"/> surfaces
+///   <see cref="Majik.Core.Costs.TotalCostPayments"/> surfaces
 ///   this card. The working cost-reduction primitive is exposed via
 ///   <see cref="BuildAdditionalCost"/>: the caller constructs an
 ///   <see cref="ImproviseAdditionalCost"/> with their pre-selected untapped
@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/>'s
 ///   <c>additionalCosts</c> parameter. With 2 artifacts tapped the printed
 ///   {2}{U} is reduced to {U}; coloured pips are preserved per CR 702.127.
-///   Pattern mirrors <see cref="KappaCannoneerFactory.BuildAdditionalCost"/>.
+///   Pattern mirrors <see cref="Majik.Core.Costs.TotalCostPayments"/>.
 ///
 /// - <b>Counter target spell unless its controller pays {3}</b>: wired in
 ///   <see cref="BuildSpellDefinition"/>. Declares a single 1..1 "target spell"
@@ -71,9 +71,9 @@ public static class MetallicRebukeFactory
         card.SetController(owner);
 
         // CR 702.126 / 702.127 — Improvise keyword marker. The marker is the
-        // same one KappaCannoneerFactory and ChordOfCallingFactory use for
-        // their respective keywords: purely descriptive, but picked up by the
-        // bot's ImproviseAltCostProbe to surface the effective cast cost.
+        // same shape as the marker ChordOfCallingFactory uses for
+        // convoke. Improvise is read by the
+        // shared payment reader to surface the effective cast cost.
         card.AddAbility(new KeywordAbility("Improvise", card, owner));
 
         return card;
@@ -88,7 +88,7 @@ public static class MetallicRebukeFactory
     /// artifacts and folds {1} of generic reduction per tap into the mana
     /// payment. Tests + bots pre-select the artifact list, mirroring the
     /// deferred agent prompt pattern used by
-    /// <see cref="KappaCannoneerFactory.BuildAdditionalCost"/>.
+    /// <see cref="Majik.Core.Costs.TotalCostPayments"/>.
     /// </summary>
     public static ImproviseAdditionalCost BuildAdditionalCost(
         ICard card, IReadOnlyList<Permanent> tappedArtifacts) =>

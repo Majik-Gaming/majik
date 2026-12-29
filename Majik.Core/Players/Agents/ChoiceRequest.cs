@@ -143,6 +143,8 @@ public sealed record ChoiceRequest(
     /// </summary>
     public IReadOnlyList<object>? HarmonizeAnswer { get; init; }
 
+    internal IReadOnlyList<object>? AssistAnswer { get; init; }
+
     /// <summary>What a bot reads about the creature entering as an attacker (CR 508.4).</summary>
     public AttackEntryHint? AttackEntry { get; init; }
 

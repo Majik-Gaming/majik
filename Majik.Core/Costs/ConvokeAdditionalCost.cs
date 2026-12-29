@@ -137,7 +137,7 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
     /// <summary>
     /// Convenience: enumerate untapped creatures the caster currently
     /// controls. Mirrors the bot's selection-source helper used by
-    /// <see cref="Majik.Core.Players.Agents.ConvokeAltCostProbe"/>.
+    /// <see cref="TotalCostPayments"/>.
     /// Returned in battlefield-iteration order. Excludes the spell being
     /// cast (per CR 702.51 — "creatures YOU control"; the spell's own
     /// card is in hand or being moved, not yet on the battlefield).

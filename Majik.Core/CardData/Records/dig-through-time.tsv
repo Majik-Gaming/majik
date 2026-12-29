@@ -1,5 +1,5 @@
 card	line	proved by	text
 Dig Through Time	hash	f6f2ab40160b05c6	
-Dig Through Time	0	-	{6}{U}{U} Instant
-Dig Through Time	1	-	Delve
-Dig Through Time	2	-	Look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.
+Dig Through Time	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U} Instant
+Dig Through Time	1	family:convoke(delve)	Delve
+Dig Through Time	2	family:spell-instruction(look-and-distribute;look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order)	Look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.

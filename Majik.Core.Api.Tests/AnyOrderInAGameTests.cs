@@ -42,6 +42,8 @@ public sealed class AnyOrderInAGameTests
         ["Augur of Bolas"] = new(How.Enters, ["Shock", "Forest", "Island"], ["Shock"], 2),
         ["Collected Company"] = new(How.Cast, ["Elvish Mystic", "Shock", "Forest", "Island", "Swamp", "Plains"],
             ["Elvish Mystic"], 5),
+        ["Dig Through Time"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp", "Plains", "Opt", "Mountain"],
+            ["Shock", "Forest"], 5),
         ["Glint-Nest Crane"] = new(How.Enters, ["Sol Ring", "Shock", "Forest", "Island"], ["Sol Ring"], 3),
         ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Elvish Mystic", "Forest"], [], 3),
         ["Goblin Ringleader"] = new(How.Enters, ["Goblin Piker", "Shock", "Forest", "Island"], [], 3),

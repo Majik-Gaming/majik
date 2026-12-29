@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -49,7 +48,7 @@ public class TreasureCruiseTests
     [Fact]
     public void TreasureCruise_Identity()
     {
-        var c = TreasureCruiseFactory.Create(_alice);
+        var c = NamedCardFactory.Create("Treasure Cruise", _alice);
 
         c.Name.Should().Be("Treasure Cruise");
         c.ManaCost.Should().Be("{7}{U}");
@@ -93,11 +92,8 @@ public class TreasureCruiseTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1,
             StepStateType.PreCombatMain, _stack);
 
-        var def = new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: Array.Empty<TargetRequest>(),
-            EffectFactory: _ => TreasureCruiseFactory.BuildResolveEffect(_alice));
+        var def = NamedCardFactory.RequireDefinition(cruise.Name).Faces[0].Spell!
+            .ToSpellDefinition(cruise, cruise.Name, cruise.ManaCost, _alice);
 
         var spell = await _flow.CastAsync(
             _alice, cruise, def, agent, ctx,
@@ -131,11 +127,8 @@ public class TreasureCruiseTests
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1,
             StepStateType.PreCombatMain, _stack);
 
-        var def = new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: Array.Empty<TargetRequest>(),
-            EffectFactory: _ => TreasureCruiseFactory.BuildResolveEffect(_alice));
+        var def = NamedCardFactory.RequireDefinition(cruise.Name).Faces[0].Spell!
+            .ToSpellDefinition(cruise, cruise.Name, cruise.ManaCost, _alice);
 
         // No delveCost arg — full mana cost path.
         var spell = await _flow.CastAsync(_alice, cruise, def, agent, ctx);
@@ -152,7 +145,7 @@ public class TreasureCruiseTests
     public void TreasureCruise_CapAtAvailable_TooFewCardsRejected()
     {
         // Cruise {7}{U}. Graveyard has only 2 cards. Asking to delve 3 must fail.
-        var cruise = TreasureCruiseFactory.Create(_alice);
+        var cruise = NamedCardFactory.Create("Treasure Cruise", _alice);
         var available = SeedGraveyard(_alice, 2);
 
         // Try to delve 3 by including a phantom card (still in hand) — illegal.

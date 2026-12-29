@@ -13,15 +13,13 @@ namespace Majik.Core.Players.Agents;
 /// registered probe and concatenating their yields.
 ///
 /// <para>The default registry (<see cref="CreateDefault"/>) ships with the
-/// four core probes covering CR 118.9 alternative costs and adjacent
+/// probes covering CR 118.9 alternative costs and adjacent
 /// cost-modifications the heuristic bot needs to make sane casting
 /// decisions:</para>
 ///
 /// <list type="bullet">
 ///   <item><see cref="PitchAltCostProbe"/> — CR 118.9 Force-cycle pitch
 ///   (Force of Will / Force of Negation / Force of Vigor).</item>
-///   <item><see cref="DelveAltCostProbe"/> — CR 702.66 delve, wrapped as a
-///   discovery-friendly <see cref="DelveAlternativeCost"/>.</item>
 ///   <item><see cref="OverloadAltCostProbe"/> — CR 702.96 overload
 ///   (Mizzium Mortars).</item>
 ///   <item><see cref="EnergyAltCostProbe"/> — CR 118.9 + CR 106.13 energy
@@ -40,14 +38,6 @@ namespace Majik.Core.Players.Agents;
 ///   <see cref="MultikickerAltCostProbe.MultikickerCostFor"/> +
 ///   <see cref="MultikickerAltCostProbe.BuildAdditionalCost"/> for the
 ///   bot's "how many times do I kick?" decision (Everflowing Chalice).</item>
-///   <item><see cref="ImproviseAltCostProbe"/> — CR 702.127 Improvise.
-///   Wrapped as a discovery-friendly <see cref="ImproviseAlternativeCost"/>
-///   shim (the underlying <see cref="ImproviseAdditionalCost"/> rides on
-///   the additional-cost rail at cast time).</item>
-///   <item><see cref="ConvokeAltCostProbe"/> — CR 702.51 Convoke.
-///   Wrapped as a discovery-friendly <see cref="ConvokeAlternativeCost"/>
-///   shim (the underlying <see cref="ConvokeAdditionalCost"/> rides on
-///   the additional-cost rail at cast time).</item>
 /// </list>
 ///
 /// <para>Card factories that need a per-card probe (a "this specific card
@@ -112,24 +102,19 @@ public sealed class AlternativeCostProbeRegistry : IAlternativeCostProbe
     }
 
     /// <summary>
-    /// Build the default registry — pre-populated with Pitch (Force cycle),
-    /// Delve, Overload, and Cascade probes. Production wiring (bot agent
-    /// construction) uses this; tests can either pass this default or
-    /// build a hand-rolled registry with only the probes they want.
+    /// Build the default alternative-cost registry. A caller can supply
+    /// its own registry with just the probes it needs.
     /// </summary>
     public static AlternativeCostProbeRegistry CreateDefault()
     {
         return new AlternativeCostProbeRegistry()
             .Register(new PitchAltCostProbe(PitchAltCostProbe.DefaultLookup))
-            .Register(new DelveAltCostProbe())
             .Register(new OverloadAltCostProbe())
             .Register(new EnergyAltCostProbe(EnergyAltCostProbe.DefaultLookup))
             .Register(new EscapeAltCostProbe(EscapeAltCostProbe.DefaultLookup))
             .Register(new KickerAltCostProbe(KickerAltCostProbe.DefaultLookup))
             .Register(new MultikickerAltCostProbe(MultikickerAltCostProbe.DefaultLookup))
             .Register(new SuspendAltCostProbe(SuspendAltCostProbe.DefaultLookup))
-            .Register(new ImproviseAltCostProbe())
-            .Register(new ConvokeAltCostProbe())
             .Register(new DiscardedThisTurnAltCostProbe(DiscardedThisTurnAltCostProbe.DefaultLookup))
             .Register(new MiracleAltCostProbe())
             .Register(new SpectacleAltCostProbe());

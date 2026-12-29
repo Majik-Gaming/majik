@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wind-Kin Raiders	hash	5a1f36d55c2a6183	
+Wind-Kin Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Human Artificer 4/3
+Wind-Kin Raiders	1	family:convoke(improvise)	Improvise
+Wind-Kin Raiders	2	family:combat-keyword(flying)	Flying

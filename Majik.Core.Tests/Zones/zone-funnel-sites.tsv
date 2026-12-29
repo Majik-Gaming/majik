@@ -14,7 +14,6 @@ hand-add	CardData/Factories/CoilingOracleFactory.cs	1
 hand-add	CardData/Factories/ColossalSkyturtleFactory.cs	1
 hand-add	CardData/Factories/CuriousCadaverFactory.cs	1
 hand-add	CardData/Factories/DarkConfidantFactory.cs	1
-hand-add	CardData/Factories/DigThroughTimeFactory.cs	1
 hand-add	CardData/Factories/EternalWitnessFactory.cs	1
 hand-add	CardData/Factories/ExpressiveIterationFactory.cs	1
 hand-add	CardData/Factories/FactOrFictionFactory.cs	1
@@ -51,7 +50,6 @@ hand-add	CardData/Factories/SleightOfHandFactory.cs	1
 hand-add	CardData/Factories/SpellseekerFactory.cs	1
 hand-add	CardData/Factories/SqueeGoblinNabobFactory.cs	1
 hand-add	CardData/Factories/StargazeFactory.cs	1
-hand-add	CardData/Factories/StockUpFactory.cs	1
 hand-add	CardData/Factories/SwordOfLightAndShadowFactory.cs	1
 hand-add	CardData/Factories/TasigurTheGoldenFangFactory.cs	1
 hand-add	CardData/Factories/TezzeretsTouchFactory.cs	1
