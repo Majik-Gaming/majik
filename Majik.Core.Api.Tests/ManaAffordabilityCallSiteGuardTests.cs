@@ -29,6 +29,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Costs/ManaPaymentOptions.cs", "TryAutoSelectSources")] = (3, AutoPay),      // stand-alone options, the no-life check, and cost notes
         [("Majik.Core/Payments/PaymentRequest.cs", "TryAutoSelectSources")] = (1, AutoPay),        // an empty answer that names Phyrexian pips to pay with life (#3885)
         [("Majik.Core/Players/Agents/BotLifePolicy.cs", "TryAutoSelectSources")] = (1, AutoPay),  // #3885: the Phyrexian life the bot's payment would need
+        [("Majik.Core/Players/Agents/BotManaPolicy.cs", "SelectSourcesAllowing")] = (1, BotNames), // names consumable sources after auto-pay declines
         [("Majik.Core/Players/Agents/HeuristicBotAgent.cs", "TryAutoSelectSources")] = (1, AutoPay), // choose sources that can supply more than one pip
         [("Majik.Core/Players/Agents/CastJudge.cs", "CanAutoPay")] = (1, AutoPay),                 // whether one automatic budget can fund a grant and the follow-up cast
         [("Majik.Core/Players/Agents/LandPlayPreference.cs", "CanPayWithAnySource")] = (1, AnySource), // a bot keeps a land in hand while no source can pay what it asks as it enters (CR 118.12a)
@@ -51,7 +52,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Primitives/ResolutionPayment.cs", "CanPayWithAnySource")] = (1, AnySource),   // a variable payment amount can use a named sacrifice source (CR 118.3, 605.3a)
         [("Majik.Core/Payments/Payment.cs", "CanPayWithAnySource")] = (1, AnySource),              // Payment.IsPayable: may any source pay (every offer and refusal of a payment that is not a cast: activation, attack tax, resolution; #4600)
         [("Majik.Bot/BotPlayerAgent.cs", "CanAutoPay")] = (3, AutoPay),                      // token pick; the X it can pay; a Phyrexian cost its sources cannot pay (#3885)
-        [("Majik.Bot/BotPlayerAgent.cs", "SelectSourcesAllowing")] = (5, BotNames),          // token pick; the X it can pay; the sources beside one that becomes a creature
+        [("Majik.Bot/BotPlayerAgent.cs", "SelectSourcesAllowing")] = (4, BotNames),          // token pick; the X it can pay; the sources beside one that becomes a creature
         [("Majik.Core.Api/RemoteAgent.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // the largest X the player can pay
     };
 

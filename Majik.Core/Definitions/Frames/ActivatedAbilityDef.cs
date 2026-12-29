@@ -59,6 +59,9 @@ public sealed record ActivatedAbilityDef : FrameDef
 
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
+    internal override string? TokenAbilitySourceIn(DefinitionSourceWriter writer) =>
+        QuotedAbility.LegacyActivationSource(this, writer);
+
     internal override void Materialize(FrameBuildContext context) => Materialize(context, printedLine: null);
 
     internal void Materialize(FrameBuildContext context, string? printedLine)

@@ -816,6 +816,9 @@ public sealed record TriggeredAbilityDef : FrameDef
             : null;
     }
 
+    internal override string? TokenAbilitySourceIn(CardText.DefinitionSourceWriter writer) =>
+        TriggeredLineFamily.SourceOf(this, writer);
+
     internal override void Materialize(FrameBuildContext context)
     {
         if (When is TriggerDef.Reflexive)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Awakening Zone	hash	622991047cb0d97c	
+Awakening Zone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Awakening Zone	1	family:triggered(watched-event;At the beginning of your upkeep^ you may create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}.")	At the beginning of your upkeep, you may create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}."

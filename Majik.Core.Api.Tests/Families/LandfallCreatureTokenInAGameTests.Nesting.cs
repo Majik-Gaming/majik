@@ -69,19 +69,23 @@ public sealed partial class LandfallCreatureTokenInAGameTests
         Assert.StartsWith(Partition, reading.Parameters, StringComparison.Ordinal);
     }
 
-    // Anything else in quotes stays unread: a third level, an unknown word, a static, a mana or targeted quote, a second ability.
+    // An unsupported or malformed quote leaves the line unread.
     [Theory]
     [InlineData("\"When this token dies, create a 2/2 red Dragon creature token with flying and '{T}: Add {R}.'\"")]
     [InlineData("\"When this token dies, create a 2/2 red Dragon creature token with flying and 'Creatures you control get +1/+1.'\"")]
     [InlineData("\"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn, bravely.'\"")]
-    [InlineData("\"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: Target creature gets +1/+0 until end of turn.'\"")]
-    [InlineData("\"When this token dies, create a 2/2 red Dragon creature token with flying and 'When this token dies, create a 1/1 red Dragon creature token.'\"")]
-    [InlineData("\"When this creature dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
     [InlineData("'When this token dies, create a 2/2 red Dragon creature token with flying.'")]
     public void EveryOtherNestedQuoteIsNotRead(string quote)
     {
         Assert.Null(ReadToken($"with defender and {quote}"));
     }
+
+    [Theory]
+    [InlineData("\"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: Target creature gets +1/+0 until end of turn.'\"")]
+    [InlineData("\"When this token dies, create a 2/2 red Dragon creature token with flying and 'When this token dies, create a 1/1 red Dragon creature token.'\"")]
+    [InlineData("\"When this creature dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
+    public void OtherNestedPermanentAbilitiesAreRead(string quote) =>
+        Assert.NotNull(ReadToken($"with defender and {quote}"));
 
     // The line is the card's own: a family reads no words that its card does not print.
     private static LineReading? ReadToken(string rest)

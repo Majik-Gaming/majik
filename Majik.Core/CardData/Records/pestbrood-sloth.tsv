@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pestbrood Sloth	hash	7e14fbb2b5afb3c2	
+Pestbrood Sloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Plant Sloth 4/4
+Pestbrood Sloth	1	family:combat-keyword(reach)	Reach
+Pestbrood Sloth	2	family:triggered(watched-event;When ~ dies^ create two 1/1 black and green Pest creature tokens with "Whenever this token attacks^ you gain 1 life.")	When this creature dies, create two 1/1 black and green Pest creature tokens with "Whenever this token attacks, you gain 1 life."

@@ -50,8 +50,8 @@ Bandit's Talent	1	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_EachOpp
 Bandit's Talent	3	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelTwo_AtEachOpponentsUpkeep_ThatPlayerLosesTwoWithOneOrFewerCards	At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 2 life.
 Bandit's Talent	5	each opponent	ThreeSeatEachOpponentTests.BanditsTalent_LevelThree_DrawsACardForEachOpponentWithOneOrFewerCards	At the beginning of your draw step, draw an additional card for each opponent who has one or fewer cards in hand.
 Bane of Bala Ged	1	defending player	ThreeSeatDefendingPlayerTests.BaneOfBalaGed_ExilesTwoOfTheAttackedPlayersPermanents	Whenever this creature attacks, defending player exiles two permanents they control.
-Banisher Priest	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 Baneful Omen	1	each opponent	OptionalTopRevealThreeSeatTests.AThirdSeatsRevealCostsBothOtherSeatsTheRevealedManaValue	At the beginning of your end step, you may reveal the top card of your library. If you do, each opponent loses life equal to that card's mana value.
+Banisher Priest	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOpponentAndGetsItsCardBack	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 Banishing Light	1	an opponent	ThreeSeatOpponentTests.BanishingLight_MayExileTheThirdSeatsPermanent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Bargain	1	target opponent	ThreeSeatDrawSpellTests.Bargain_TheThirdSeatMayBeTheOpponent	Target opponent draws a card.
 Bastion of Remembrance	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
@@ -378,6 +378,7 @@ Kroxa, Titan of Death's Hunger	2	each opponent	ThreeSeatEachOpponentTests.Kroxa_
 Kulrath Knight	3	an opponent	WitherThreeSeatTests.KulrathKnightRestrictsBothOpponentsAndExemptsItsController	Creatures your opponents control with counters on them can't attack or block.
 Kurn, Son of Mogh	2	an opponent	WhereXThreeSeatTests.KurnCountsEachOpponentAttacked	Battlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn.
 Landscaper Colos	1	an opponent	-	When this creature enters, put target card from an opponent's graveyard on the bottom of their library.
+Lassoed by the Law	1	an opponent	QuotedTokenThreeSeatTests.LassoCanExileTheThirdSeatsPermanentUntilItLeaves	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Leonin Iconoclast	1	an opponent	CastTargetsThreeSeatTests.AHeroicInstructionCanChooseEitherOpponentsCreature	Heroic — Whenever you cast a spell that targets this creature, destroy target enchantment creature an opponent controls.
 Leyline Binding	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
 Leyline of Combustion	2	an opponent	ThreeSeatAnOpponentTests.LeylineOfCombustion_DamagesWhicheverOpponentTargetedYou	Whenever you and/or at least one permanent you control becomes the target of a spell or ability an opponent controls, this enchantment deals 2 damage to that player.
@@ -440,6 +441,7 @@ Moonlit Scavengers	1	an opponent	ThreeSeatTriggerConditionTests.MoonlitScavenger
 Moonstone Eulogist	2	an opponent	SacrificeTriggerThreeSeatTests.ADeathOnEitherOpposingSideCreatesBlood	Whenever a creature an opponent controls dies, you create a Blood token.
 Morphic Pool	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Mounted Dreadknight	2	an opponent	OwnEntryCountersThreeSeatTests.EntryReadsTheThirdSeatsLifeLossEvenAfterThatPlayerLeaves	This creature enters with a +1/+1 counter on it if an opponent lost life this turn.
+Mysidian Elder	1	each opponent	QuotedTokenThreeSeatTests.AStolenWizardDamagesEachOfItsNewControllersOpponents	When this creature enters, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
 Nadier's Nightblade	1	each opponent	ThreeSeatEachOpponentTests.NadiersNightblade_WhenATokenLeaves_EachOpponentLosesOne	Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.
 Narset, Parter of Veils	1	each opponent	ThreeSeatEachOpponentTests.Narset_EachOpponentDrawsNoMoreThanOneCardATurn	Each opponent can't draw more than one card each turn.
 Nature's Resurgence	1	each player	ThreeSeatDrawSpellTests.NaturesResurgence_EachPlayerCountsTheirOwnGraveyard	Each player draws a card for each creature card in their graveyard.
@@ -488,6 +490,7 @@ Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Eac
 Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_EachOpponentLosesOneForYourDraw	Whenever you draw a card, each opponent loses 1 life.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Purphoros, God of the Forge	3	each opponent	PurphorosDevotionThreeSeatTests.PurphorosDamagesEveryOpponentWhileHeIsAnEnchantment	Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
+Queen Brahne	2	each opponent	QuotedTokenThreeSeatTests.AStolenWizardDamagesEachOfItsNewControllersOpponents	Whenever Queen Brahne attacks, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
 Questing Beast	4	an opponent	ThreeSeatAnOpponentTests.QuestingBeast_DamagesAPlaneswalkerOfTheOpponentItHit	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
 Quiet Contemplation	1	an opponent	ThreeSeatMayPayTests.QuietContemplationOffersBothOpponentsAndHoldsOnlyTheChosenCreature	Whenever you cast a noncreature spell, you may pay {1}. If you do, tap target creature an opponent controls and it doesn't untap during its controller's next untap step.
 Quirion Explorer	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.

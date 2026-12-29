@@ -24,8 +24,8 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
 {
-    // A final quote has its own full stop. If a count follows the quote, the comma is inside it (CR 111.3, 608.2h).
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?:(?<body>(?:When|Whenever|At) [^""\n—]+)\.|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*\.'?"")|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) '[^""\n]*\.')|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*,"" where X is [^""\n—]+)\.)$")]
+    // A final quote has its own full stop (CR 111.3). The instruction reader owns its contents and punctuation.
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^\r\n—]+)(?:\.|(?<=[""']))$")]
     private static partial Regex Printed();
 
     // CR 107.3m and 608.2h: the effect must define X.
@@ -300,7 +300,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // Another triggered token keeps one colour, at most two subtypes and at most two tokens until its own games play more.
         if (read is EffectDef.CreateCreatureTokens made
             && !CreatureTokenEffectFamily.IsTriggeredToken(made)
-            && !SelfTriggerCreatureTokenRow.Matches(mandatory)) return null;
+            && !SelfTriggerCreatureTokenRow.Matches(mandatory)
+            && made.Abilities is not [QuotedAbilityDef]) return null;
         if (read is EffectDef.BecomeMonarch && !EntryBecomeMonarchPartition.Matches(mandatory)) return null;
         if (read is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower }
             && !EntryPowerDamagePartition.Matches(mandatory)) return null;

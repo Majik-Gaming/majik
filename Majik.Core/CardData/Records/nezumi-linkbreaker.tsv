@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nezumi Linkbreaker	hash	2fb20e5401365a44	
+Nezumi Linkbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Rat Warlock 1/1
+Nezumi Linkbreaker	1	family:triggered(watched-event;When ~ dies^ create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.")	When this creature dies, create a 1/1 red Mercenary creature token with "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery."

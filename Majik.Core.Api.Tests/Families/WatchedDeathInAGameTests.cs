@@ -187,11 +187,17 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
-        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
-            return SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
+        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
+        {
+            const string selfCast = "When you cast this spell, ";
+            return line.StartsWith(selfCast, StringComparison.Ordinal)
+                && QuotedTokenEvidence.Read(line[selfCast.Length..]) is { } evidence
+                ? QuotedCreatureTokenEffectGame.PlayOwnCast(game, frame, evidence, sourceLeaves, doubled)
+                : SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
+        }
         var you = game.Alice;
         if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
         {

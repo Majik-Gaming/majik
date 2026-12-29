@@ -697,7 +697,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Blood-Moon-retyped lands are picked by their NEW mana profile.
         var pool = self.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => !p.IsTapped)
+            // CR 605.3a: a tapped token can still pay by its own sacrifice (an Eldrazi Spawn), which has no {T}.
+            .Where(p => !p.IsTapped || p.IsToken)
             .Where(p => HasActivatableManaAbility(p, spend))
             .ToList();
 
@@ -983,9 +984,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
     {
         var sources = request.FloatingManaPays ? null : TryPickManaSources(ctx.Self, request.Mana, request.Cost.Spend);
-        return Task.FromResult(request.OrBackOut(sources is { Count: > 0 }
-            ? request.AnswerFrom(sources)
-            : Majik.Core.Payments.PaymentAnswer.Proposed));
+        return Task.FromResult(BotManaPolicy.EnginePayment(request, sources));
     }
 
     public Task<CombatPlan> DeclareAttackersAsync(GameContext ctx, IReadOnlyList<Permanent> eligibleAttackersAll, CancellationToken ct = default)
