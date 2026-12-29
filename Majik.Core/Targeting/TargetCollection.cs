@@ -622,11 +622,14 @@ public static class TargetCollection
         var prompt = ReferenceEquals(live, req.LegalCandidates)
             ? req
             : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
-        if (who.Source is Card source && req.Effect is { } effect && effect.CountedDamage() is not null)
+        if (prompt is CountedDamageTargetRequest damage)
             // The candidate pool has already read the target restriction. The prompt can now show the whole instruction.
-            prompt = new CountedDamageTargetRequest(prompt, source, who.SourceObject, who.SourceIsSpell)
+            prompt = damage with
             {
-                Description = CardText.Families.DamageRow.CountedTargetWords(effect, req.Spec) ?? prompt.Description,
+                Description = damage.PromptDescription,
+                Source = who.Source as Card,
+                SourceObject = who.SourceObject,
+                SourceIsSpell = who.SourceIsSpell,
             };
         return labelSource is null ? prompt : prompt.WithSourceLabel(labelSource);
     }
