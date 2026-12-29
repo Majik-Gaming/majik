@@ -229,6 +229,12 @@ public abstract partial record EffectDef
                     return BotIntent.None;
             }
 
+            // The player who would discard was chosen before the offer (CR 603.3d), and may have no card left.
+            if (then is PlayersDiscard { UnlessKind: null, Who: Drawers.Target } discard)
+                return discard.Who.Resolve(context).Any(player =>
+                        Players.Agents.BotPolicies.DiscardWorth.For(payer, player, discard.EstimatedCount) > 0)
+                    ? BotIntent.CardAdvantage : BotIntent.None;
+
             // Every printed "if you do" is offered to buy something: an instruction with no intent of its own is card
             // advantage, which the bot pays for.
             return then.Intent == BotIntent.None ? BotIntent.CardAdvantage : then.Intent;

@@ -154,7 +154,7 @@ public static class LightningSkelementalFactory
         //
         // The condition stamps the damaged player as this firing's "that
         // player" (CR 603.3), read at resolution off the context. Self-sourced
-        // (Source == this creature), matching GrimFlayerFactory's predicate.
+        // (Source == this creature).
         // ----------------------------------------------------------------
         var discardEffect = new Effect(
             $"{CardName}: damaged player discards {DiscardCount} cards",

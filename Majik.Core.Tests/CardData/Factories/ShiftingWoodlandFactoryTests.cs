@@ -206,7 +206,7 @@ public class ShiftingWoodlandFactoryTests
     {
         AddToGraveyard(_alice, new Creature("Bear", "{1}{G}", 2, 2));
         AddToGraveyard(_alice, new Artifact("Trinket", "{1}"));
-        UnholyHeatFactory.IsDeliriumActive(_alice).Should().BeFalse(
+        Majik.Core.Rules.CardTypeCount.HasDelirium(_alice).Should().BeFalse(
             "only two card types in the graveyard");
     }
 
@@ -214,7 +214,7 @@ public class ShiftingWoodlandFactoryTests
     public void Delirium_Active_WithFourCardTypes()
     {
         SatisfyDelirium(_alice);
-        UnholyHeatFactory.IsDeliriumActive(_alice).Should().BeTrue(
+        Majik.Core.Rules.CardTypeCount.HasDelirium(_alice).Should().BeTrue(
             "creature + artifact + enchantment + land = four card types");
     }
 

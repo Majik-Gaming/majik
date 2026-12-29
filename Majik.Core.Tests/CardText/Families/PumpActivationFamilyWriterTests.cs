@@ -40,7 +40,7 @@ public sealed class PumpActivationFamilyWriterTests
     [Theory]
     [InlineData("until end of turn.", "until your next turn.")]
     [InlineData("until end of turn.", "until end of turn. Draw a card.")]
-    [InlineData("until end of turn.", "until end of turn. Activate only if you control a Forest.")]
+    [InlineData("until end of turn.", "until end of turn. Activate only if you own a card in exile.")]
     [InlineData("{1}:", "{X}:")]
     [InlineData("{1}:", "Boast — {1}:")]
     [InlineData("{1}:", "{1}, Sacrifice this creature:")]

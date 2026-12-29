@@ -1,5 +1,4 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
-A.I.M. Synthoids	no-effect
 Abominable Treefolk	no-effect
 Accelerated Evolution	no-effect
 Acid Web Spider	unmeasured
@@ -68,7 +67,6 @@ Craterhoof Behemoth	no-effect
 Crossway Vampire	no-effect
 Cryptic Annelid	no-effect
 Cursed Courtier	lost
-Cybernetic Specialist	no-effect
 Dance of the Dead	source-condition
 Daring Waverider	no-effect
 Dawnfeather Eagle	no-effect
@@ -101,6 +99,7 @@ Fae Flight	no-effect
 Faerie Seer	no-effect
 Fairgrounds Warden	duration
 Faith Unbroken	duration
+Faithful Pikemaster	no-effect
 Fang Guardian	no-effect
 Fblthp, the Lost	differs
 Felidar Guardian	no-effect
@@ -113,7 +112,6 @@ Flame-Kin Zealot	no-effect
 Flensing Raptor	unmeasured
 Fogwalker	no-effect
 Food Coma	duration
-Foul Watcher	no-effect
 Fourth Bridge Prowler	no-effect
 Free Borg Revolutionaries	no-effect
 Friendly Ghost	no-effect
@@ -345,7 +343,6 @@ Windshaper Planetar	unmeasured
 Wispweaver Angel	no-effect
 Witching Well	no-effect
 Wood Elves	no-effect
-Wurmwall Sweeper	no-effect
 Yavimaya Iconoclast	no-effect
 Yeva's Forcemage	no-effect
 Zealous Conscripts	no-effect

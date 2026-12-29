@@ -62,7 +62,7 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
         Assert.NotEmpty(readings);
         var expected = new List<string>();
         var observed = new List<string>();
-        foreach (var world in ConditionalCombatRestrictionProof.Worlds)
+        foreach (var world in ConditionalCombatRestrictionProof.WorldsFor(readings))
         {
             using var game = Table.New(variant);
             var table = Table.Of(game);
@@ -149,11 +149,16 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     {
         var proof = new ConditionalCombatRestrictionProof();
         var random = new System.Random(6269);
+        var graveyards = new System.Random(9413);
         var things = ConditionalCombatRestrictionProof.Worlds.SelectMany(w => w.Mine).Distinct().ToArray();
         foreach (var reading in proof.PoolReadings)
             for (var board = 0; board < 25; board++)
             {
                 Thing[] Some() => [.. things.Where(_ => random.Next(8) == 0)];
+                var countsGraveyards = reading.Parameters.Contains("graveyard", StringComparison.Ordinal);
+                var mine = countsGraveyards ? graveyards.Next(12) : 0;
+                var theirs = countsGraveyards ? graveyards.Next(12) : 0;
+                var kind = countsGraveyards ? graveyards.Next(4) : 0;
                 var world = new World($"board {board}", Some(), Some())
                 {
                     Poisoned = random.Next(3) == 0,
@@ -164,6 +169,11 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
                     Attached = new[] { "", "Equipment", "Aura" }[random.Next(3)],
                     Attacking = random.Next(2) == 0,
                     Speed = random.Next(5),
+                    YourGraveyard = mine,
+                    TheirGraveyard = theirs,
+                    Lessons = kind == 1,
+                    Instants = kind == 2,
+                    YourCardTypes = kind == 3 && mine >= 2 ? (mine >= 3 ? 4 : 3) : 0,
                 };
                 using var game = new TestGame();
                 var def = Core.Definitions.CardDefinition.Creature("Fixture Bird", "{4}", 4, 4)
@@ -175,11 +185,11 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
                     game.Services.Effects, 1, "rule");
                 var facts = new Thing("Fixture", ConditionalCombatRestrictionProof.HostTypes("creature", world), "Bird",
                     4 + world.Counters);
-                Assert.Equal(
-                    ConditionalCombatRestrictionProof.Line(world,
-                        ConditionalCombatRestrictionProof.Expected(reading.Parameters, facts, world)) + $" [{reading.Parameters}]",
-                    ConditionalCombatRestrictionProof.Line(world,
-                        ConditionalCombatRestrictionProof.Observe(game, game.Alice, game.Bob, host, world)) + $" [{reading.Parameters}]");
+                var expected = ConditionalCombatRestrictionProof.Expected(reading.Parameters, facts, world);
+                var actual = ConditionalCombatRestrictionProof.Observe(game, game.Alice, game.Bob, host, world);
+                Assert.True(expected == actual, $"{reading.Parameters}: {world}; expected {expected}, observed {actual}; "
+                    + $"mine: {string.Join(", ", world.Mine.Select(thing => thing.Name))}; "
+                    + $"theirs: {string.Join(", ", world.Opponents.Select(thing => thing.Name))}");
             }
     }
 
@@ -187,7 +197,6 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
     [InlineData("This creature can't block unless defending player controls an Island.")]
     [InlineData("This creature can't attack or block unless defending player controls an Island.")]
     [InlineData("This creature can't attack unless an opponent controls an Island.")]
-    [InlineData("This creature can't attack unless defending player has seven or more cards in their graveyard.")]
     [InlineData("This creature can't attack unless there are five or more Islands on the battlefield.")]
     [InlineData("This creature can't attack unless you control more creatures than defending player.")]
     [InlineData("This creature can't attack unless you control two or more other Wolves.")]

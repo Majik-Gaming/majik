@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coati Scavenger	hash	37b18c6cd247fad3	
+Coati Scavenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Raccoon 3/2
+Coati Scavenger	1	family:triggered(watched-event;Descend 4 — When ~ enters^ if there are four or more permanent cards in your graveyard^ return target permanent card from your graveyard to your hand.)	Descend 4 — When this creature enters, if there are four or more permanent cards in your graveyard, return target permanent card from your graveyard to your hand.

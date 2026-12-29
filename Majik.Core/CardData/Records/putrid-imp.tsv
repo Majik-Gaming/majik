@@ -1,0 +1,5 @@
+card	line	proved by	text
+Putrid Imp	hash	d93aba5e5f4fc6f5	
+Putrid Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie Imp 1/1
+Putrid Imp	1	family:pump-activation(self;Discard a card: This creature gains flying until end of turn.)	Discard a card: This creature gains flying until end of turn.
+Putrid Imp	2	family:conditional-self-static(first;+1/+1;# and can't block;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and can't block.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kitesail Corsair	hash	444d6157d3b7f026	
+Kitesail Corsair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Pirate 2/1
+Kitesail Corsair	1	family:conditional-self-static(last;;flying;it's attacking;)	This creature has flying as long as it's attacking.

@@ -21,6 +21,9 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     {
         var printed = Family.TryRender(node) ?? "";
         var cost = CountedBoostWords.Of(Words(node)) is null ? "{X}" : "{1}";
+        if (InstructionSpellFamily.PartitionOf(node) == ConditionedSpellRow.Name
+            && Words(node).IndexOf(ConditionedSpellRow.BasisSeparator, StringComparison.Ordinal) is >= 0 and var split)
+            printed = Words(node)[..split] + ".\n" + printed;
         if (node.Rest is not { } label)
             return new() { Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal",
                 ManaCost = cost, OracleText = printed };

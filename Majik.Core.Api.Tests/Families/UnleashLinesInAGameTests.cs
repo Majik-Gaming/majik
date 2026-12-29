@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -40,6 +41,15 @@ public sealed partial class UnleashLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        foreach (var fourSeats in new[] { false, true })
+        {
+            await CastAndDefend(name, accept: false, threeSeats: false, fourSeats: fourSeats);
+            await CastAndDefend(name, accept: true, threeSeats: false, fourSeats: fourSeats);
+        }
+    }, containedFaults: true);
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
@@ -68,11 +78,12 @@ public sealed partial class UnleashLinesInAGameTests
         await CastAndDefend(Cackler, accept: false, threeSeats: false, addAfterBlock: true);
     }
 
-    private static async Task CastAndDefend(string name, bool accept, bool threeSeats, bool addAfterBlock = false)
+    private static async Task CastAndDefend(string name, bool accept, bool threeSeats, bool addAfterBlock = false, bool fourSeats = false)
     {
         var defender = new Seat(Hand: [name], Battlefield: ["Mountain", "Mountain", "Mountain", "Swamp", "Swamp", "Swamp"]);
         var attacker = new Seat(Battlefield: ["Grizzly Bears"]);
-        var table = threeSeats ? LiveTable.Create(defender, attacker, new Seat()) : LiveTable.Create(defender, attacker);
+        var table = fourSeats ? LiveTable.Create(defender, attacker, new Seat(), new Seat())
+            : threeSeats ? LiveTable.Create(defender, attacker, new Seat()) : LiveTable.Create(defender, attacker);
         using var game = table.Facade;
         var bearer = (Permanent)table.In(table.Alice, ZoneType.Hand, name);
         var bears = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");

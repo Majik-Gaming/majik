@@ -42,7 +42,7 @@ public class BloodbraidMarauderFactoryTests
             _game.Place(owner, card, ZoneType.Graveyard);
         }
 
-        DragonsRageChannelerFactory.IsDeliriumActive(owner).Should().BeTrue(
+        Majik.Core.Rules.CardTypeCount.Distinct(owner.Zones.Graveyard.CardsView).Should().Be(4,
             "the graveyard now holds four distinct card types — delirium is on.");
     }
 

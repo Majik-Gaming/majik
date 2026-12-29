@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unchained Berserker	hash	fa3d2363ea15dcb0	
+Unchained Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Berserker 1/1
+Unchained Berserker	1	family:intrinsic-color-protection(white)	Protection from white
+Unchained Berserker	2	family:conditional-self-static(last;+2/+0;;it's attacking;)	This creature gets +2/+0 as long as it's attacking.

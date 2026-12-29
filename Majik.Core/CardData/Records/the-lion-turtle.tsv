@@ -1,0 +1,7 @@
+card	line	proved by	text
+The Lion-Turtle	hash	9b7e9221ad25cba4	
+The Lion-Turtle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Legendary Creature — Elder Cat Turtle 3/6
+The Lion-Turtle	1	family:combat-keyword(reach;vigilance)	Reach, vigilance
+The Lion-Turtle	2	family:enters-gain-life(3)	When The Lion-Turtle enters, you gain 3 life.
+The Lion-Turtle	3	family:conditional-combat-restriction(attack-block-unless;there are three or more Lesson cards in your graveyard)	The Lion-Turtle can't attack or block unless there are three or more Lesson cards in your graveyard.
+The Lion-Turtle	4	family:tap-for-mana(any color)	{T}: Add one mana of any color.

@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   is the chosen permanent card in the controller's graveyard.</item>
 ///   <item><b>Delirium activation gate (CR 702.105 + 602.5b)</b> — "Activate
 ///   only if there are four or more card types among cards in your graveyard".
-///   Reuses <see cref="UnholyHeatFactory.IsDeliriumActive"/> (which counts
+///   Reuses <see cref="Majik.Core.Rules.CardTypeCount.HasDelirium"/> (which counts
 ///   distinct <see cref="CardType"/> values in the controller's graveyard via
 ///   <see cref="Majik.Core.Rules.CardTypeCount.Distinct"/>).</item>
 /// </list>
@@ -61,7 +61,7 @@ namespace Majik.Core.CardData.Factories;
 /// condition lapse between activation and resolution, after the {2}{G}{G}
 /// cost is already paid), the resolution closure re-checks delirium and
 /// short-circuits cleanly. The delirium count itself reuses the existing
-/// <see cref="UnholyHeatFactory.IsDeliriumActive"/> predicate.
+/// <see cref="Majik.Core.Rules.CardTypeCount.HasDelirium"/> predicate.
 ///
 /// ## Graveyard targeting
 /// "Target permanent card in your graveyard" — a 1..1
@@ -185,7 +185,7 @@ public static class ShiftingWoodlandFactory
                 // re-check is belt-and-braces: fail-closed if delirium lapsed
                 // between activation and resolution (the {2}{G}{G} cost was
                 // already paid).
-                if (!UnholyHeatFactory.IsDeliriumActive(controller)) return;
+                if (!Majik.Core.Rules.CardTypeCount.HasDelirium(controller)) return;
 
                 // No service wired — shape-only path (NamedCardFactory.Create).
                 if (effectsInPlay == null) return;
@@ -229,7 +229,7 @@ public static class ShiftingWoodlandFactory
             // activation gate, consulted by ActionValidator / ActivationPipeline
             // (merged via the general canActivateCheck seam). Re-evaluated live
             // against the controller's graveyard on each check.
-            canActivateCheck: UnholyHeatFactory.IsDeliriumActive);
+            canActivateCheck: Majik.Core.Rules.CardTypeCount.HasDelirium);
 
         land.AddAbility(copyAbility);
 

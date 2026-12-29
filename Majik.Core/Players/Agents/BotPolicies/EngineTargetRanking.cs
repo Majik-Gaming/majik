@@ -166,6 +166,7 @@ internal static class EngineTargetRanking
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => OpponentThreat.Weights(ctx, self));
         var helpfulCast = CastJudge.HelpfulSpellBeingAimed(ctx, request);
         var observed = TurnChangePolicy.ObserveTarget(request, ctx);
+        var damage = request is null ? null : TargetEffect.ConditionedDamage(ctx, self, request);
         return candidates.OrderByDescending(c =>
         {
             if ((observed is { } known ? TurnChangePolicy.WorthOfATrade(known.Change, c, self)
@@ -173,6 +174,12 @@ internal static class EngineTargetRanking
             if (CopyActivationPolicy.WorthOfACopy(effect, c, ctx) is { } copy) return copy;
             double score = Score(c, self, opponent, preferSelf, label, intent)
                 + CastJudge.CastTargetReward(helpfulCast, self, request, c);
+            if (damage is > 0 && c is Permanent { Controller: { } controller } target
+                && controller != self && self.Game?.AreOpponents(self.Id, controller.Id) != false
+                && (target.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(target)
+                        && damage >= target.GetEffectiveToughness() - target.MarkedDamage
+                    || CurrentCharacteristics.HasType(target, CardType.Planeswalker) && damage >= target.GetEffectiveLoyalty()))
+                score += 1000;
             if (observed is { } seen ? TurnChangePolicy.WeakensAnEnemyInCombat(seen.Change, c, self)
                 : TurnChangePolicy.WeakensAnEnemyInCombat(effect, c, self)) return score + 1000;
             if (request is not null && TurnChangePolicy.ServesNow(request, c, ctx, observed)) return score + 1000;

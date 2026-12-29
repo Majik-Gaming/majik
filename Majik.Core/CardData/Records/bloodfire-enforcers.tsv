@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodfire Enforcers	hash	c9333025e0ed71ca	
+Bloodfire Enforcers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Monk 5/2
+Bloodfire Enforcers	1	family:conditional-self-static(last;;first strike|trample;an instant card and a sorcery card are in your graveyard;)	This creature has first strike and trample as long as an instant card and a sorcery card are in your graveyard.
