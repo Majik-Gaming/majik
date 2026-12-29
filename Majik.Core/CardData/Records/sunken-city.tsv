@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunken City	hash	7ee8dd633bb6e381	
+Sunken City	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Enchantment
+Sunken City	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {U}{U}.)	At the beginning of your upkeep, sacrifice this enchantment unless you pay {U}{U}.
+Sunken City	2	family:static-bonus(of blue_creatures +1/+1)	Blue creatures get +1/+1.

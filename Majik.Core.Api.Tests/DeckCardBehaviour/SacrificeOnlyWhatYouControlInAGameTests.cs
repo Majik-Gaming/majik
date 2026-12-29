@@ -21,6 +21,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// controls the ability (CR 109.5, 603.3a), so a permanent another player took before the ability resolves stays
 /// where it is; taken back in time, it is sacrificed. One game for each shape of "sacrifice", at two and four seats.
 /// </summary>
+[WholeCards.OwnCardRows("Changes control after each kind of sacrifice trigger and checks which permanents may be sacrificed.")]
 public sealed class SacrificeOnlyWhatYouControlInAGameTests
 {
     private static readonly string[] Deck = ["Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"];

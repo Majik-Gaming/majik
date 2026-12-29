@@ -177,6 +177,7 @@ public sealed class CombatKeywordLinesInAGameTests
                     request.MinTargets == 0 ? []
                     : request.LegalCandidates.Contains(subject) ? [subject]
                     : request.LegalCandidates.OrderBy(c => c is Permanent { HasSummoningSickness: true })
+                        .ThenBy(c => c is Permanent { Controller: { } controller } && Table.Of(game).Bystanders.Contains(controller))
                         .Take(request.MinTargets).ToList();
         }
 
@@ -236,6 +237,7 @@ public sealed class CombatKeywordLinesInAGameTests
             // The refused block is a contained fault: the only one.
             using var refusals = EngineDiagnostics.Collect();
             using var g = NewGame(Variant.Plain);
+            OtherLines.SilenceOwnEvents(g);
             var card = Subject(g, name);
             var blocker = Other(g, Foe(g), blockerName);
             var fought = await Fight(g, You(g), WithAttackCompany(g, card), (blocker, card));

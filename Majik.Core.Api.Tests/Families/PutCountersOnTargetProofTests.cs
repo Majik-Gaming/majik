@@ -117,7 +117,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // The dies, attacks, enters-or-dies and enters-or-attacks lines (#6120, part 3), the cards a game plays today.
     private static readonly string[] ExpectedTriggers =
     [
-        "Avenging Huntbonder", "Bile-Vial Boggart", "Goblin Assault Team", "Guul Draz Mucklord", "Haazda Vigilante",
+        "Avenging Huntbonder", "Bile-Vial Boggart", "Goblin Assault Team", "Guul Draz Mucklord", "Haazda Vigilante", "Hunting Moa",
         "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
         "Spinal Centipede", "Spitting Dilophosaurus", "Steadfast Sentry", "Venerable Knight",
     ];
@@ -126,7 +126,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly string[] RefusedTriggers =
     [
         "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute", "Haliya, Ascendant Cadet",
-        "Hunting Moa", "Jet, Freedom Fighter",
+        "Jet, Freedom Fighter",
     ];
 
     private static readonly PutCountersOnTargetFamily Reader = new();
