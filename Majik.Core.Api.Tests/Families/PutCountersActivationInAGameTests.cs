@@ -214,8 +214,8 @@ public sealed class PutCountersActivationInAGameTests
         {
             if (cost is CostDef.Sacrifice sacrifice)
             {
-                fodder = sacrifice.Noun.Contains("Swamp", StringComparison.Ordinal)
-                    ? (Permanent)game.Place(game.Alice, "Swamp") : Changeling(game, game.Alice);
+                var noun = ActivationCostGame.SacrificingOther().Match("Sacrifice " + sacrifice.Noun).Groups["noun"].Value;
+                using (game.Game.EnterScope()) fodder = TapNouns.Fodder(game, game.Alice, noun, 0);
                 var offered = fodder;
                 game.Script(game.Alice).QueueChoice(legal => [legal.Single(candidate => ReferenceEquals(candidate, offered))]);
             }

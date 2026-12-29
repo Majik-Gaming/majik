@@ -668,7 +668,25 @@ public class Player
     /// <summary>CR 702.179e. This player's speed is 4.</summary>
     public bool HasMaxSpeed => Speed == 4;
 
-    internal int? LastSpeedTriggerTurn { get; set; }
+    // Keep both stamps in the space a nullable turn used. The high bit records
+    // whether speed fired. Upkeep serials are nonnegative and use the other bits.
+    private int _lastSpeedTriggerTurn;
+    private int _upkeepState;
+    internal int? LastSpeedTriggerTurn
+    {
+        get => _upkeepState < 0 ? _lastSpeedTriggerTurn : null;
+        set
+        {
+            _lastSpeedTriggerTurn = value.GetValueOrDefault();
+            _upkeepState = (_upkeepState & int.MaxValue) | (value.HasValue ? int.MinValue : 0);
+        }
+    }
+
+    internal int UpkeepSerial
+    {
+        get => _upkeepState & int.MaxValue;
+        set => _upkeepState = (_upkeepState & int.MinValue) | value;
+    }
 
     [NotCopied(CopyRule.Transient, "Only used before the player is seated in a game (#4576).")]
     private Cards.LastKnownStore? _detachedMemory;
@@ -1112,7 +1130,8 @@ public class Player
         // the right field (no replacement bus in a sim shell; guard omitted).
         clone.EnergyCounters = EnergyCounters;
         clone.Speed = Speed;
-        clone.LastSpeedTriggerTurn = LastSpeedTriggerTurn;
+        clone._lastSpeedTriggerTurn = _lastSpeedTriggerTurn;
+        clone._upkeepState = _upkeepState;
         // _otherCounters: copy all generic player-counter entries (Experience, etc.)
         foreach (var (type, count) in _otherCounters)
             clone._otherCounters[type] = count;

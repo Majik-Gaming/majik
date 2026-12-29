@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Raptor	hash	f58db570ef179ab5	
+Shivan Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dinosaur 3/1
+Shivan Raptor	1	family:combat-keyword(first strike;haste)	First strike, haste
+Shivan Raptor	2	family:echo({2}{R})	Echo {2}{R}

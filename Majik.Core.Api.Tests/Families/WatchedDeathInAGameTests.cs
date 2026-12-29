@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Simulation;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -468,6 +469,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("double the number of +1/+1 counters", "double the number of charge counters", StringComparison.Ordinal),
                 line.Replace("target permanent", "target creature", StringComparison.Ordinal),
                 line.Replace("target creature.", "target permanent.", StringComparison.Ordinal),
+                Regex.Replace(line, @" unless you pay ((?:\{[^}]+\})+)", static match =>
+                    " unless you pay " + ManaCost.Parse(match.Groups[1].Value).AddGenericCost(1).ToBraceString()),
             ];
             return changed.Where(mutant => mutant != line && !RedundantAnother(line, mutant)).Distinct(StringComparer.Ordinal);
         }

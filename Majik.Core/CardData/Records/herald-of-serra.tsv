@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herald of Serra	hash	fa4737554bafa2d9	
+Herald of Serra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 3/4
+Herald of Serra	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Herald of Serra	2	family:echo({2}{W}{W})	Echo {2}{W}{W}

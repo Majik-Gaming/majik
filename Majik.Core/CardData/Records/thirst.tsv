@@ -1,0 +1,7 @@
+card	line	proved by	text
+Thirst	hash	6d410455f39cb8b5	
+Thirst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Thirst	1	family:enchant-creature(creature)	Enchant creature
+Thirst	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Thirst	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Thirst	4	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {U}.)	At the beginning of your upkeep, sacrifice this Aura unless you pay {U}.

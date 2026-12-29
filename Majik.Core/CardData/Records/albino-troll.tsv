@@ -1,0 +1,5 @@
+card	line	proved by	text
+Albino Troll	hash	8e178afd9b7d044b	
+Albino Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Troll 3/3
+Albino Troll	1	family:echo({1}{G})	Echo {1}{G}
+Albino Troll	2	family:regenerate-self({1}{G})	{1}{G}: Regenerate this creature.

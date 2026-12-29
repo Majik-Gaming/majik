@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kami of the Tended Garden	hash	c2a607eaf4c7ad4b	
+Kami of the Tended Garden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spirit 4/4
+Kami of the Tended Garden	1	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {G}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {G}.
+Kami of the Tended Garden	2	family:soulshift(3)	Soulshift 3

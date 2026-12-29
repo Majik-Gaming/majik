@@ -1,0 +1,7 @@
+card	line	proved by	text
+Melancholy	hash	4fbf290dbeb6ccf2	
+Melancholy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Melancholy	1	family:enchant-creature(creature)	Enchant creature
+Melancholy	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Melancholy	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Melancholy	4	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {B}.)	At the beginning of your upkeep, sacrifice this Aura unless you pay {B}.

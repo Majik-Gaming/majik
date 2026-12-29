@@ -823,6 +823,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         if (When is TriggerDef.Reflexive)
             throw new InvalidOperationException("A resolving instruction creates a reflexive firing (CR 603.12).");
+        if (Effect is EffectDef.MayPay { Form: EffectDef.PaymentForm.Echo })
+            context.AddMarker(new KeywordAbility("Echo", context.Card, context.Owner));
         context.Add(Build(context.Card, context.Owner));
     }
 
@@ -841,6 +843,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         ObjectRef? granter = null, (TriggerProgram.TurnScopedProgram Program, DelayedObjectOperands Operands)? delayed = null)
     {
         var effect = Effect;
+        if (If is ConditionDef.EchoAcquisition && builtFor.Game is { } game) game.TracksUpkeepControl = true;
         granter ??= carriedProgram?.Granter;
         if (NamesGranter && granter is null)
             throw new InvalidOperationException(

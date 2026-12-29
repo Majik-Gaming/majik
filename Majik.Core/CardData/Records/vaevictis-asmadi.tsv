@@ -1,0 +1,8 @@
+card	line	proved by	text
+Vaevictis Asmadi	hash	10bedbfe5ea91a24	
+Vaevictis Asmadi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B}{R}{R}{G}{G} Legendary Creature — Elder Dragon 7/7
+Vaevictis Asmadi	1	family:combat-keyword(flying)	Flying
+Vaevictis Asmadi	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {B}{R}{G}.)	At the beginning of your upkeep, sacrifice Vaevictis Asmadi unless you pay {B}{R}{G}.
+Vaevictis Asmadi	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{B})	{B}: Vaevictis Asmadi gets +1/+0 until end of turn.
+Vaevictis Asmadi	4	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: Vaevictis Asmadi gets +1/+0 until end of turn.
+Vaevictis Asmadi	5	family:pump-until-end-of-turn(fixed-self-power;1;0;{G})	{G}: Vaevictis Asmadi gets +1/+0 until end of turn.

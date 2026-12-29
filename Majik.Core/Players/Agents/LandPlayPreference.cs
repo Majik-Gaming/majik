@@ -1,5 +1,10 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Keywords;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -17,6 +22,25 @@ public static class LandPlayPreference
         } face => face.Card,
         _ => null,
     };
+
+    /// <summary>False for a land that is sacrificed as it arrives unless a price is paid, when its player cannot pay it now
+    /// (CR 118.12a). It stays in hand for a later turn.</summary>
+    internal static bool Survives(ICard land, Player player)
+    {
+        var abilities = land.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility
+                {
+                    Definition:
+                    {
+                        When: TriggerDef.EntersSelf, If: null,
+                        Effect: EffectDef.MayPay { Who: null, Otherwise: EffectDef.SacrificeSource, Price: CostDef.Mana price },
+                    },
+                } && new ManaAvailability(PaymentContext.For(player)).CanPayWithAnySource(ManaCost.Parse(price.Cost),
+                    ManaSpendContext.None) == ManaAffordability.Impossible)
+                return false;
+        return true;
+    }
 
     /// <summary>Use expiring permissions first, then clear the known library top or keep a land in hand for later.</summary>
     public static (int Deadline, int Zone) Order(ICard land) => (ExilePlayPermission.PlayPriority(land), land.Zone switch

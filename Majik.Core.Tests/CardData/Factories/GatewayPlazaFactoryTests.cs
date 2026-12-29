@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -11,7 +11,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="GatewayPlazaFactory"/> — Gateway Plaza (Guilds of
+/// Tests for the printed card — Gateway Plaza (Guilds of
 /// Ravnica). Oracle text (verified against Scryfall):
 ///   "This land enters tapped.
 ///    When this land enters, sacrifice it unless you pay {1}.
@@ -52,7 +52,7 @@ public class GatewayPlazaFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Should().BeOfType<Land>();
         land.Name.Should().Be(CardName);
@@ -71,7 +71,7 @@ public class GatewayPlazaFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(5,
             "one any-colour mana ability per WUBRG; no {C} mode");
@@ -82,7 +82,7 @@ public class GatewayPlazaFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Abilities.OfType<ManaAbility>()
             .Should().NotContain(m =>
@@ -101,7 +101,7 @@ public class GatewayPlazaFactoryTests
         // Unlike Mana Confluence / City of Brass, the {T} ability has NO
         // additional life/pain cost — the downside is the ETB tax, not life.
         var alice = new Player("Alice", 20);
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
         var ability = FindColoredAbility(land, color);
 
         ability.Activate();
@@ -114,7 +114,7 @@ public class GatewayPlazaFactoryTests
     public void GatewayPlaza_CannotActivateColoredWhenTapped()
     {
         var alice = new Player("Alice", 20);
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
         var white = FindColoredAbility(land, "W");
         var blue = FindColoredAbility(land, "U");
 
@@ -133,7 +133,7 @@ public class GatewayPlazaFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         land.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "when this land enters, sacrifice it unless you pay {1} → one trigger");
@@ -143,7 +143,7 @@ public class GatewayPlazaFactoryTests
     public void GatewayPlaza_OnResolve_WithMana_PaysAndStays()
     {
         var alice = new Player("Alice", 20);
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
@@ -161,7 +161,7 @@ public class GatewayPlazaFactoryTests
     public void GatewayPlaza_OnResolve_WithoutMana_SacrificesIt()
     {
         var alice = new Player("Alice", 20);
-        var land = GatewayPlazaFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create(CardName, alice);
 
         alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);

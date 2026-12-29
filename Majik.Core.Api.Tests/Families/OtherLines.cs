@@ -54,9 +54,13 @@ internal static class OtherLines
     }
 
     /// <summary>A creature in a combat game may attack, deal damage, die or reach a step of its controller's turn: what
-    /// its own ability does then is that line's game (CR 603.2). A keyword's trigger is not silenced.</summary>
+    /// its own ability does then is that line's game (CR 603.2). Combat keywords keep their triggers. Echo has
+    /// separate upkeep games (CR 702.30a).</summary>
     public static void SilenceOwnEvents(TestGame game) =>
         game.Services.Triggers.AddAbilitySuppression(typeof(OtherLines), ability => ability is TriggeredAbility
+        {
+            Definition.If: ConditionDef.EchoAcquisition,
+        } or TriggeredAbility
         {
             KeywordName: null,
             Program: TriggerProgram.FrameProgram

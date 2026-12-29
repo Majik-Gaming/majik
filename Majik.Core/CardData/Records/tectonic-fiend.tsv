@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tectonic Fiend	hash	be3fa12d7a9e5cab	
+Tectonic Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Elemental 7/7
+Tectonic Fiend	1	family:echo({4}{R}{R})	Echo {4}{R}{R}
+Tectonic Fiend	2	family:attack-each-combat(this)	This creature attacks each combat if able.
