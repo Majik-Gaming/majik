@@ -182,6 +182,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
     }
 
+    private const string SelfCastHead = "When you cast this spell, ";
+
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
     private static bool IsDeparture(LineReading reading) =>
         TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves;
@@ -194,13 +196,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         if (TriggeredLineFamily.Frame(printed) is { } growth && EntrantGrowthLineGame.Plays(growth))
             return EntrantGrowthLineGame.PlayFrame(game, growth, frame, doubled, sourceLeaves);
         var line = TriggeredLineProof.Line(printed);
-        if (TriggeredLineFamily.Frame(printed)?.When is TriggerDef.SelfCast)
+        if (TriggeredLineFamily.Frame(printed) is { When: TriggerDef.SelfCast } ownCast)
         {
-            const string selfCast = "When you cast this spell, ";
-            return line.StartsWith(selfCast, StringComparison.Ordinal)
-                && QuotedTokenEvidence.Read(line[selfCast.Length..]) is { } evidence
-                ? QuotedCreatureTokenEffectGame.PlayOwnCast(game, frame, evidence, sourceLeaves, doubled)
-                : SelfCastEventGame.PlayReading(game, frame, sourceLeaves);
+            if (line.StartsWith(SelfCastHead, StringComparison.Ordinal)
+                && QuotedTokenEvidence.Read(line[SelfCastHead.Length..]) is { } evidence)
+                return QuotedCreatureTokenEffectGame.PlayOwnCast(game, frame, evidence, sourceLeaves, doubled);
+            var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
+            return SelfCastEventGame.PlayReading(game, frame, sourceLeaves, search);
         }
         var you = game.Alice;
         if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
@@ -357,14 +359,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
                     continue;
                 }
-                if (TriggeredLineFamily.Frame(lines[i].Reading)?.When is TriggerDef.SelfCast)
+                var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (TriggeredLineFamily.Frame(lines[i].Reading) is { When: TriggerDef.SelfCast } ownCast)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    await SelfCastEventGame.PlayCard(game, at, card);
+                    var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
+                    await SelfCastEventGame.PlayCard(game, at, card, search);
                     continue;
                 }
-                var line = TriggeredLineProof.Line(lines[i].Reading);
                 if (DiscoverEffectGame.CastEntryAmount(line) is { } discover)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

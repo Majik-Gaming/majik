@@ -1434,7 +1434,7 @@ internal static partial class TriggeredLineGames
             moment = moment with { Named = [.. picked] };
         }
         if (Offers.TryGetValue(game, out var wrong)) wrong.Should().BeEmpty();
-        if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings); return; }
+        if (words.Own is not null) { CompareOwn(game, you, words, moment, snap, firings, sacrificed); return; }
         // CR 603.5: "you may" is asked, and a line without it asks nothing.
         if (words.Destroys || words.Returns || words.Blinks is not null)
             game.Script(you).YesNoAsked.Any().Should().Be(words.Optional && !words.NothingToAsk, "'you may' is asked and only then");

@@ -82,7 +82,7 @@ public sealed partial class QualifiedSearchBoundaryTests
         LiveTable Position()
         {
             var caster = new Seat(Hand: [spell], Battlefield: ["Plains", "Plains", "Plains"],
-                Library: ["Island", "Grizzly Bears", alternate, wanted, alternate, wanted]);
+                Library: ["Island", "Grizzly Bears", .. Enumerable.Repeat(alternate, 12), .. Enumerable.Repeat(wanted, 12)]);
             var table = seats == 4 ? LiveTable.Create(caster, new Seat(), new Seat(), new Seat())
                 : LiveTable.Create(caster, new Seat());
             table.KeepOpeningHands = true;

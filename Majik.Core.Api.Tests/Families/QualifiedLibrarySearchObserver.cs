@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -108,7 +109,7 @@ internal sealed partial class QualifiedLibrarySearchObserver
             if (e.ArrivedCard.Owner != player || e.ArrivedCard.Name != _witness
                 || e.FromZone != ZoneType.Library || e.ToZone != _destination) return;
             if (_destination == ZoneType.Hand) ordered &= shown > arrived;
-            else ordered &= e.ArrivedCard is Permanent permanent && permanent.IsTapped == _tapped;
+            else ordered &= e.ArrivedCard is Permanent permanent && permanent.IsTapped == EntersTapped(game, player, permanent);
             arrived++;
         });
         game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e =>
@@ -124,6 +125,11 @@ internal sealed partial class QualifiedLibrarySearchObserver
                 ? "search resolved" : $"{shuffles} shuffles, {arrived} arrivals, {shown} reveals, in order: {ordered}";
         };
     }
+
+    private bool EntersTapped(TestGame game, Player player, Permanent card) =>
+        _tapped || (card.HasType(CardType.Creature) || card.HasType(CardType.Land) && !card.HasSupertype(CardSupertype.Basic))
+        && game.Players.Any(other => other != player && other.Zones.Battlefield.CardsView
+            .Any(permanent => permanent.Name == "Thalia, Heretic Cathar" && permanent is Permanent { IsPresentOnBattlefield: true }));
 
     internal Action<int> Watch(TestGame game, Player player, bool includesEarlierEvents = false)
     {

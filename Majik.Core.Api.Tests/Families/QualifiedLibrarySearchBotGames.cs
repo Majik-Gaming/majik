@@ -13,13 +13,13 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class QualifiedLibrarySearchBotGames
 {
     [Theory]
-    [InlineData("Borderland Ranger", "CCG", false, false)]
-    [InlineData("Borderland Ranger", "CCG", false, true)]
-    [InlineData("Call the Gatewatch", "CCW", false, false)]
-    [InlineData("Call the Gatewatch", "CCW", false, true)]
-    [InlineData("Captain Sisay", "", true, false)]
-    [InlineData("Captain Sisay", "", true, true)]
-    public async Task TheBotSearchesDuringAFourSeatGame(string name, string mana, bool activation, bool shipped)
+    [InlineData("Borderland Ranger", false, false)]
+    [InlineData("Borderland Ranger", false, true)]
+    [InlineData("Call the Gatewatch", false, false)]
+    [InlineData("Call the Gatewatch", false, true)]
+    [InlineData("Captain Sisay", true, false)]
+    [InlineData("Captain Sisay", true, true)]
+    public async Task TheBotSearchesDuringAFourSeatGame(string name, bool activation, bool shipped)
     {
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 18)]);
         using var game = new TestGame(seat, seat, seat, seed: 71, dave: seat);
@@ -30,8 +30,8 @@ public sealed class QualifiedLibrarySearchBotGames
         if (source is Majik.Core.Cards.Permanent permanent) permanent.ClearSummoningSickness();
         game.Place(you, "Jace Beleren", ZoneType.Library);
         game.Place(you, "Isamaru, Hound of Konda", ZoneType.Library);
+        foreach (var land in new[] { "Forest", "Plains", "Wastes", "Wastes" }) game.Place(you, land);
         game.SetTurn(you, turn: 2);
-        game.AddMana(you, mana);
         var shuffles = game.Record<LibraryShuffledEvent>();
         var revealed = game.Record<CardRevealedEvent>();
 

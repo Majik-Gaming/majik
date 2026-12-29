@@ -152,6 +152,7 @@ public sealed class TapCostClassGuardTests
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),
         new("Larder Zombie", ["Memnite", "Memnite"], ["Memnite"]),
+        new("Myr Turbine", [.. Enumerable.Repeat("Alpha Myr", 5)], [.. Enumerable.Repeat("Alpha Myr", 4)]),
         new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
         new("Siege Zombie", ["Memnite", "Memnite"], ["Memnite"]),
         new("Skystrike Officer", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),

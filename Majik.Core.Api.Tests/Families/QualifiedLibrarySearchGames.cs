@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Api.Tests.NodePilot;
@@ -129,6 +131,27 @@ public sealed class QualifiedLibrarySearchGames
         await game.ResolveAsync();
         creature.Zone.Should().Be(destination);
         shuffles.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task ASagaFoundByPlanarBridgeAsksForItsChapter()
+    {
+        const string saga = "The Elder Dragon War";
+        var library = Enumerable.Repeat(saga, 12).ToArray();
+        var battlefield = new[] { "Planar Bridge" }.Concat(Enumerable.Repeat("Wastes", 8)).ToArray();
+        var table = LiveTable.Create(new Seat(Battlefield: battlefield, Library: library, Wastes: 0), new Seat());
+        using var facade = table.Facade;
+        var bridge = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Planar Bridge");
+        var search = Assert.Single(bridge.Abilities.OfType<ActivatedAbility>());
+        table.LibraryPickAnswer = prompt =>
+            new ChooseLibraryPickCommand(prompt.Candidates!.First(card => card.Name == saga).InstanceId);
+        table.ModeAnswer = 1;
+
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(bridge.InstanceId, search.Id)));
+
+        table.Problems.Should().BeEmpty();
+        var found = (Permanent)table.In(table.Alice, ZoneType.Battlefield, saga);
+        found.SagaState!.LoreCounters.Should().Be(2);
     }
 
     [Theory]

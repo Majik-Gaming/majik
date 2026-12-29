@@ -135,6 +135,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Slag Fiend"] = ((1, 1), (1, 1), (1, 1)),
             ["Squelching Leeches"] = ((1, 1), (1, 1), (1, 1)),
             ["Swarm of Rats"] = ((1, 1), (0, 1), (0, 1)),
+            ["Ulvenwald Hydra"] = ((5, 5), (5, 5), (5, 5)),
             ["Zendikar Incarnate"] = ((5, 4), (5, 4), (5, 4)),
         };
 

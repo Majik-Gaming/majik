@@ -17,9 +17,9 @@ internal sealed class EachStepEventGame : TriggerEventGame
     internal override bool NamesPlayer(string head) => true;
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then is ShareKeywordsInstructionGame or ThatPlayerDrawInstructionGame or OptionalTopRevealLifeLossInstructionGame
+        then is ShareKeywordsInstructionGame or ThatPlayerDrawInstructionGame or OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
             || words == SourceCountersInstructionGame.Active
-            ? null : "This event proves keyword sharing, the controller's top-card reveal, and counts and draws for the player beginning the step.";
+            ? null : "This event proves keyword sharing, the controller's top-card reveal and search, and counts and draws for the player beginning the step.";
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
