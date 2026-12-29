@@ -59,6 +59,17 @@ public class InvariantDetectionTests
         Kinds(new CardZoneInvariant(), Game()).Should().Contain("in-two-zones|Bear").And.Contain("card-vanished|Lost");
     }
 
+    /// <summary>CR 702.26b, 702.26d: the rules no longer see a phased-out permanent, but it has not left the battlefield.</summary>
+    [Fact]
+    public void CardZones_APhasedOutPermanent_IsStillOnTheBattlefield()
+    {
+        var bear = Put(ZoneType.Battlefield);
+        bear.SetPhasedStatus(new PhasedStatus(_facade.Alice.Id));
+
+        _facade.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+        Kinds(new CardZoneInvariant(), Game()).Should().BeEmpty();
+    }
+
     [Fact]
     public void StateBasedActions_ZeroToughness_AndADeadPlayerStillPlaying_ArePending()
     {
