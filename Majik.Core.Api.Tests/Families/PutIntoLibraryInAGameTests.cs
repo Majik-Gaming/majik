@@ -1,0 +1,271 @@
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Events;
+using Majik.Core.Rules;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class PutIntoLibraryInAGameTests
+{
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task GriptidePutsAStolenCreatureAheadOfItsOwnersNextDraw(int seats)
+    {
+        const string name = "Griptide";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard(name);
+        var owner = game.Players.Last();
+        var creature = (Permanent)game.Place(owner, "Grizzly Bears");
+        var next = game.Place(owner, "Forest", ZoneType.Library);
+        creature.ChangeController(owner == game.Bob ? game.Alice : game.Bob);
+        game.SetTurn(game.Alice);
+        await ScenarioKit.Cast(game, game.Alice, name, "3U", creature);
+        await game.ResolveAsync();
+
+        Assert.Equal(new ICard[] { creature, next }, owner.Zones.Library.GetCards().Take(2));
+        Assert.DoesNotContain(creature, game.Alice.Zones.Library.GetCards());
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public async Task TheOwnerCanSendACommanderToTheCommandZone(int seats, bool sendToCommand)
+    {
+        using var game = CommanderGame(seats);
+        var owner = game.Players.Last();
+        var creature = game.Enter(owner, Assert.Single(game.CommandersOf(owner)));
+        var next = game.Place(owner, "Forest", ZoneType.Library);
+        game.Script(owner).QueueYesNo(sendToCommand);
+        game.SetTurn(game.Alice);
+        await ScenarioKit.Cast(game, game.Alice, "Griptide", "3U", creature);
+        await game.ResolveAsync();
+
+        Assert.Equal(sendToCommand ? ZoneType.Command : ZoneType.Library, creature.Zone);
+        Assert.Same(sendToCommand ? next : creature, owner.Zones.Library.GetCards().First());
+        Assert.Equal(CommandZoneReturn.QuestionInsteadOf(creature.Name, ZoneType.Library),
+            Assert.Single(game.Script(owner).YesNoAsked));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheTokenLeavesAndNeverAppearsInTheLibrary(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard("Griptide");
+        var owner = game.Players.Last();
+        var token = game.Place(owner, new Creature("Library test token", "", 2, 2) { IsToken = true });
+        var next = game.Place(owner, "Forest", ZoneType.Library);
+        var moves = game.Record<CardMovedEvent>();
+        game.SetTurn(game.Alice);
+        await ScenarioKit.Cast(game, game.Alice, "Griptide", "3U", token);
+        await game.ResolveAsync();
+
+        Assert.Contains(moves, move => move.Card == token && move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Library);
+        Assert.Equal(new ICard[] { next }, owner.Zones.Library.GetCards());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task JunktrollerPutsAnotherPlayersGraveyardCardAtTheBottom(int seats)
+    {
+        const string name = "Junktroller";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard(name);
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+        var owner = game.Players.Last();
+        var card = game.Place(owner, "Opt", ZoneType.Graveyard);
+        var next = game.Place(owner, "Island", ZoneType.Library);
+        game.SetTurn(game.Alice);
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>()), card));
+        await game.ResolveAsync();
+
+        Assert.Equal(new ICard[] { next, card }, owner.Zones.Library.GetCards());
+        Assert.Empty(owner.Zones.Graveyard.GetCards());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task UndyingBeastReturnsTheCardItBecameInItsOwnersGraveyard(int seats)
+    {
+        const string name = "Undying Beast";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard(name);
+        var owner = game.Players.Last();
+        var beast = (Permanent)game.Place(owner, name);
+        var next = game.Place(owner, "Swamp", ZoneType.Library);
+        beast.ChangeController(game.Alice);
+        game.Leave(beast, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal(new ICard[] { beast, next }, owner.Zones.Library.GetCards().Take(2));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [ProvesFamily("line.simple-activation", Scenario.Replacement, Partition = "put-into-library")]
+    public async Task ACommanderInAGraveyardCanGoToCommandInstead(int seats)
+    {
+        const string name = "Junktroller";
+        using var game = CommanderGame(seats);
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+        var owner = game.Players.Last();
+        var commander = game.Enter(owner, Assert.Single(game.CommandersOf(owner)));
+        game.Script(owner).QueueYesNo(false);
+        game.Leave(commander, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, commander.Zone);
+        var next = game.Place(owner, "Forest", ZoneType.Library);
+        game.Script(owner).QueueYesNo(true);
+        game.SetTurn(game.Alice);
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>()), commander));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Command, commander.Zone);
+        Assert.Equal(new ICard[] { next }, owner.Zones.Library.GetCards());
+        Assert.Equal([CommandZoneReturn.QuestionFrom(commander.Name, ZoneType.Graveyard),
+            CommandZoneReturn.QuestionInsteadOf(commander.Name, ZoneType.Library)], game.Script(owner).YesNoAsked);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public async Task ADeathTriggerShufflesEvenWhenItsGraveyardObjectIsGone(int seats, bool remove)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard("Alabaster Dragon");
+        var owner = game.Players.Last();
+        var card = game.Place(owner, "Alabaster Dragon");
+        game.Place(owner, "Plains", ZoneType.Library);
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        game.Leave(card, ZoneType.Graveyard);
+        if (remove) Move(game, card, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        Assert.Same(owner, Assert.Single(shuffles).Player);
+        Assert.Equal(remove ? ZoneType.Exile : ZoneType.Library, card.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, 0, 0)]
+    [InlineData(2, 0, 1)]
+    [InlineData(4, 5, 1)]
+    [InlineData(4, 5, 100)]
+    public async Task BeneathZeroIsTheTopAndAShortLibraryUsesTheBottom(int seats, int depth, int librarySize)
+    {
+        const string name = "Unexpectedly Absent";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard(name);
+        var owner = game.Players.Last();
+        var permanent = game.Place(owner, "Grizzly Bears");
+        var expected = new List<ICard>(librarySize + 1);
+        for (var i = 0; i < librarySize; i++) expected.Add(game.Place(owner, "Forest", ZoneType.Library));
+        var moves = game.Record<CardMovedEvent>();
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueX(depth);
+        await ScenarioKit.Cast(game, game.Alice, name, depth == 0 ? "WW" : $"{depth}WW", permanent);
+        await game.ResolveAsync();
+
+        expected.Insert(Math.Min(depth, librarySize), permanent);
+        Assert.Equal(expected, owner.Zones.Library.GetCards());
+        Assert.Same(permanent, Assert.Single(moves, move => move.ToZone == ZoneType.Library).Card);
+    }
+
+    [Theory]
+    [InlineData(2, true, false)]
+    [InlineData(4, false, false)]
+    [InlineData(4, false, true)]
+    public async Task NoxiousRevivalPaysLifeAndOnlyMovesTheOriginalGraveyardObject(int seats, bool own, bool leaves)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var owner = own ? caster : game.Players.Last();
+        var card = game.Place(owner, "Opt", ZoneType.Graveyard);
+        var next = game.Place(owner, "Island", ZoneType.Library);
+        var revival = game.Place(caster, "Noxious Revival", ZoneType.Hand);
+        game.SetTurn(caster);
+        Assert.Equal("{G/P}", revival.ManaCost);
+        Assert.Equal(1, CurrentCharacteristics.ManaValue(revival));
+        Assert.True(await game.CastAsync(caster, revival, card));
+        if (leaves)
+        {
+            Move(game, card, ZoneType.Exile);
+            Move(game, card, ZoneType.Graveyard);
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal(18, caster.LifeTotal);
+        Assert.Equal(leaves ? ZoneType.Graveyard : ZoneType.Library, card.Zone);
+        Assert.Equal(leaves ? new ICard[] { next } : new ICard[] { card, next }, owner.Zones.Library.GetCards());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AnOwnerPrivatelyOrdersTwoPermanentsSentToTheSameDepth(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var owner = game.Players.Last();
+        var first = game.Place(owner, "Grizzly Bears");
+        var second = game.Place(owner, "Hill Giant");
+        var top = game.Place(owner, "Forest", ZoneType.Library);
+        var next = game.Place(owner, "Island", ZoneType.Library);
+        var rest = game.Place(owner, "Mountain", ZoneType.Library);
+        var spec = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 2, 2, TargetRules.None)
+            { Description = "two target creatures" };
+        var destination = new LibraryPlace(LibraryPosition.Ordinal, new QuantityDef.Fixed(3));
+        var fixture = CardDefinition.Instant("Library order fixture", "{U}").Spell(targets => targets.Target(spec),
+            new EffectDef.PutIntoLibrary(new Affected.Target(0, Distributive: true), destination)).Build();
+        var spell = game.Place(game.Alice, DefinitionBuild.Build(fixture, game.Alice), ZoneType.Hand);
+        var asks = 0;
+        game.Script(owner).QueueChoice(cards =>
+        {
+            asks++;
+            Assert.Equal(new object[] { first, second }, cards);
+            return [first, second];
+        });
+        game.AddMana(game.Alice, "U");
+        game.Script(game.Alice).QueueTargets([first, second]);
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(1, asks);
+        Assert.Equal(new ICard[] { top, next, first, second, rest }, owner.Zones.Library.GetCards());
+    }
+
+    private static void Move(TestGame game, Card card, ZoneType destination)
+    {
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCard(card, card.Zone, destination, card.Owner!);
+    }
+
+    private static TestGame CommanderGame(int seats)
+    {
+        var seat = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        return new TestGame(seat, seat, carol: seats == 4 ? seat : null, dave: seats == 4 ? seat : null,
+            format: GameFormat.Commander);
+    }
+
+    private static TestGame WithCard(string name)
+    {
+        var generated = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(name)!);
+        Assert.True(generated.Card is not null, string.Join("; ", generated.Refusals));
+        return new TestGame(definitions: new Dictionary<string, CardDefinition> { [name] = generated.Card!.Definition });
+    }
+}

@@ -10,7 +10,7 @@ internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
 
 /// <summary>An existing trigger row opted into other hosts. A suffix can route an instruction that begins with a card name.</summary>
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
-    string? Suffix = null);
+    string? Suffix = null, string? RequiredText = null);
 
 /// <summary>The exposed instruction rows of the trigger product, indexed once for text and record lookups.</summary>
 internal static class InstructionRows
@@ -101,7 +101,8 @@ internal static class InstructionRows
     private static bool Starts(TriggerInstructionRow row, ReadOnlySpan<char> text)
     {
         foreach (var prefix in row.Exposure!.Prefixes)
-            if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return true;
+            if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return row.Exposure.RequiredText is not { } required || text.Contains(required, StringComparison.Ordinal);
         return false;
     }
 }

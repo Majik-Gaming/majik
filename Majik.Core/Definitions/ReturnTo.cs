@@ -3,6 +3,13 @@ namespace Majik.Core.Definitions;
 /// <summary>Where a card returned from a graveyard goes (CR 400.7).</summary>
 public abstract record ReturnTo : IDefinitionData
 {
+    internal LibraryPlace? LibraryDestination() => this switch
+    {
+        LibraryTop => LibraryPlace.Top,
+        LibraryBottom => LibraryPlace.Bottom,
+        _ => null,
+    };
+
     private ReturnTo()
     {
     }

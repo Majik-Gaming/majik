@@ -416,7 +416,7 @@ public partial class ZoneService
                 if (chooseEntry is not null)
                     await chooseEntry(together.EntriesForChoices()).ConfigureAwait(false);
                 if (chooseLibraryOrder)
-                    await together.ChooseLibraryOrderAsync(ctx, moves[0].Direct?.Index == 0).ConfigureAwait(false);
+                    await together.ChooseLibraryOrderAsync(ctx, moves[0].Direct?.Index).ConfigureAwait(false);
             }
             catch (EntryBoardChanged)
             {
@@ -1296,21 +1296,36 @@ public partial class ZoneService
 
         // CR 400.6, 401.4, 614.6. A replacement can divert a card, e.g. a commander
         // (CR 903.9b). Keep the private answer separate from the public event order.
-        public async ValueTask ChooseLibraryOrderAsync(ResolutionContext resolution, bool top)
+        public async ValueTask ChooseLibraryOrderAsync(ResolutionContext resolution, int? index)
         {
-            if (_moves is null) return;
-            var cards = _moves.Where(e => e.Order == 0 && e.Move.Intent.ToZone == ZoneType.Library && e.IsCurrent)
-                .Select(e => e.Move.Card).ToList();
-            if (cards.Count < 2 || cards[0].Owner is not { } owner) return;
-            _libraryOrder = cards;
-            if (resolution.DecisionsOf(owner) is not { } decisions || !decisions.IsSeated(owner)) return;
-            var end = top ? "top" : "bottom";
-            _libraryOrder = await decisions.Ask(new ChooseOrder<ICard>(owner,
-                new DecisionContext(DecisionReason.ReorderLibrary, $"Order the cards put on the {end} of your library")
-                {
-                    View = resolution.Game,
-                    Intent = BotIntent.LibraryReorder,
-                }, cards), resolution.Ct).ConfigureAwait(false);
+            if (_moves is not { Count: > 1 }) return;
+            var arrivals = _moves.Where(e => e.Order == 0 && e.Move.Intent.ToZone == ZoneType.Library && e.IsCurrent)
+                .Select(e => e.Move.Card).GroupBy(card => card.Owner);
+            var prompt = index switch
+            {
+                null => "Order the cards put on the bottom of your library",
+                0 => "Order the cards put on the top of your library",
+                _ => "Order the cards put into your library",
+            };
+            var game = _moves[0].Move.Card.Owner?.Game;
+            var inTurnOrder = game is null ? arrivals : ApnapOrdering.By(arrivals, group => group.Key,
+                game.Players, game.Services.Effects.ActivePlayer);
+            List<IReadOnlyList<ICard>>? orders = null;
+            foreach (var group in inTurnOrder)
+            {
+                if (group.Key is not { } owner) continue;
+                IReadOnlyList<ICard> cards = group.ToList();
+                if (cards.Count < 2) continue;
+                if (resolution.DecisionsOf(owner) is { } decisions && decisions.IsSeated(owner))
+                    cards = await decisions.Ask(new ChooseOrder<ICard>(owner,
+                        new DecisionContext(DecisionReason.ReorderLibrary, prompt)
+                        {
+                            View = resolution.Game,
+                            Intent = BotIntent.LibraryReorder,
+                        }, cards), resolution.Ct).ConfigureAwait(false);
+                (orders ??= []).Add(cards);
+            }
+            _libraryOrder = orders;
         }
 
         private PreparedMove? Prepare(Entry entry)
@@ -1513,8 +1528,10 @@ public partial class ZoneService
                             permanent.ReleaseAsItLeaves();
                     throw;
                 }
-                if (_libraryOrder is IReadOnlyList<ICard> chosen && chosen[0].Owner?.Zones.Library is Zone library)
-                    library.OrderArrivals(chosen.Where(prepared.ContainsKey).ToList());
+                if (_libraryOrder is List<IReadOnlyList<ICard>> orders)
+                    foreach (var chosen in orders)
+                        if (chosen.Count > 1 && chosen[0].Owner?.Zones.Library is Zone library)
+                            library.OrderArrivals(chosen.Where(prepared.ContainsKey).ToList());
                 if (randomArrivals is { Count: > 1 } && randomLibraryOrderFor is { Zones.Library: Zone bottom })
                 {
                     GameRandomRegistry.ForOrder(randomLibraryOrderFor).Shuffle(randomArrivals);

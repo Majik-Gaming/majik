@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arashin Sovereign	hash	637fc3c9c1525504	
+Arashin Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{W} Creature — Dragon 6/6
+Arashin Sovereign	1	family:combat-keyword(flying)	Flying
+Arashin Sovereign	2	family:triggered(watched-event;When ~ dies^ you may put it on your choice of the top or bottom of its owner's library.)	When this creature dies, you may put it on your choice of the top or bottom of its owner's library.

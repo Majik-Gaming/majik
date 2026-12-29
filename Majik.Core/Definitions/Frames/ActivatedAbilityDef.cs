@@ -21,7 +21,7 @@ public sealed record ActivatedAbilityDef : FrameDef
         if (flavorWord is { Length: 0 }) throw new ArgumentException("A flavor word is a word.", nameof(flavorWord));
         ArgumentNullException.ThrowIfNull(effect);
         ArgumentNullException.ThrowIfNull(timing);
-        DefinitionTargets.RefuseRuntimeBound(targets);
+        DefinitionTargets.RefuseRuntimeBound(targets, effect);
         Costs = costs;
         Targets = targets;
         Effect = effect;

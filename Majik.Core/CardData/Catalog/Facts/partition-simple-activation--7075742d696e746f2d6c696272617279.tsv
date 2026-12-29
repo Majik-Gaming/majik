@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	put-into-library	Baseline	passed	SimpleActivationProofTests.PutIntoLibrary_Baseline	-
+simple-activation	put-into-library	ControlChange	passed	SimpleActivationProofTests.PutIntoLibrary_ControlChange	-
+simple-activation	put-into-library	LastKnownInformation	passed	SimpleActivationProofTests.PutIntoLibrary_SourceLeaves	-
+simple-activation	put-into-library	ThreeSeats	passed	SimpleActivationProofTests.PutIntoLibrary_Multiplayer	-
+simple-activation	put-into-library	Replacement	passed	PutIntoLibraryInAGameTests.ACommanderInAGraveyardCanGoToCommandInstead	-
+simple-activation	put-into-library	Copy	passed	SimpleActivationProofTests.PutIntoLibrary_Copy	-

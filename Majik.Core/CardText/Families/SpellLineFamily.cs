@@ -239,7 +239,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         var targets = new List<string>(spell.Targets.Count);
         foreach (var target in spell.Targets)
         {
-            if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+            if (TargetSpecSource.TryWrite(target, writer, spell.Effect, targets.Count) is not { } source) return null;
             targets.Add(source);
             writer.Namespaces.UnionWith(Imports(source));
         }

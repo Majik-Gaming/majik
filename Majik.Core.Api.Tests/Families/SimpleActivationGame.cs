@@ -198,7 +198,8 @@ internal sealed partial record PrintedActivation(
                 or "You may put a commander you own from the command zone onto the battlefield" => ZoneType.Battlefield,
             _ => (ZoneType?)null,
         };
-        var shared = InstructionGame.Read(instruction);
+        var shared = InstructionGame.Read(instruction)
+            ?? (!graveyard.Success && LibraryMoveObserver.Read(instruction) is not null ? new InstructionGame(instruction) : null);
         if (draws + life + scry + surveil + mill == 0 && shared is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut)
@@ -395,8 +396,16 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
         if (_printed.SharedInstruction is { } instruction)
-            _instructionTarget = instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
-                : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+        {
+            if (instruction.LibraryMove is { } libraryMove)
+            {
+                libraryMove.Stock(_game, _you);
+                _instructionTarget = libraryMove.HasTarget ? libraryMove.Target(_game, _you, InstructionGame.Opponent(_game, _you), 0) : null;
+            }
+            else
+                _instructionTarget = instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
+                    : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+        }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -780,6 +789,7 @@ internal sealed partial class SimpleActivationGame
     /// or milled card to the graveyard, and nothing at another seat.</summary>
     private void CheckLibraries(int draws, int? seen = null, bool exiled = false, bool redirected = false)
     {
+        if (_observeInstruction is not null && _printed.SharedInstruction?.LibraryMove is not null) return;
         if (_printed.Graveyard is { } graveyard)
         {
             var zone = graveyard.To switch

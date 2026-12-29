@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hoarding Recluse	hash	32b814d32c0c167c	
+Hoarding Recluse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spider 2/3
+Hoarding Recluse	1	family:combat-keyword(reach;deathtouch)	Reach, deathtouch
+Hoarding Recluse	2	family:triggered(watched-event;When ~ dies^ put up to one other target card from a graveyard on the bottom of its owner's library.)	When this creature dies, put up to one other target card from a graveyard on the bottom of its owner's library.

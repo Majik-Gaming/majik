@@ -138,6 +138,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (partition == PutIntoLibraryRow.Partition)
+        {
+            var move = effect.Contains("on top of ", StringComparison.Ordinal)
+                ? effect.Replace("on top of ", "on the bottom of ", StringComparison.Ordinal)
+                : effect.Replace("on the bottom of ", "on top of ", StringComparison.Ordinal);
+            if (move != effect) yield return With(costs + move);
+        }
         else if (partition == SimpleInstructionRows.PutOwnedCommander)
         {
             yield return With(costs + (effect.Contains("into your hand", StringComparison.Ordinal)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rishadan Pawnshop	hash	1c73c6f60128015e	
+Rishadan Pawnshop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Rishadan Pawnshop	1	family:simple-activation(put-into-library;{2}%2C {T}: Shuffle target nontoken permanent you control into its owner's library.)	{2}, {T}: Shuffle target nontoken permanent you control into its owner's library.

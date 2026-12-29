@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reito Lantern	hash	2c26a199c64e5baf	
+Reito Lantern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Reito Lantern	1	family:simple-activation(put-into-library;{3}: Put target card from a graveyard on the bottom of its owner's library.)	{3}: Put target card from a graveyard on the bottom of its owner's library.

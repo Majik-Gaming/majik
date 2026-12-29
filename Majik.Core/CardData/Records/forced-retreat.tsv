@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forced Retreat	hash	57e91275dfdf9792	
+Forced Retreat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Forced Retreat	1	family:spell-instruction(put-into-library;put target creature on top of its owner's library)	Put target creature on top of its owner's library.

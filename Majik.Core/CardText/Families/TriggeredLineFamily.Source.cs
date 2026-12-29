@@ -97,7 +97,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         var targets = new List<string>(frame.Targets.Count);
         foreach (var target in frame.Targets)
         {
-            if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+            if (TargetSpecSource.TryWrite(target, writer, frame.Effect, targets.Count) is not { } source) return null;
             targets.Add(source);
             if (source.Contains("ZoneType.", StringComparison.Ordinal)) writer.Namespaces.Add("Majik.Core.Zones");
         }

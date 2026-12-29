@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uproot	hash	f479279c9763175c	
+Uproot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery — Arcane
+Uproot	1	family:spell-instruction(put-into-library;put target land on top of its owner's library)	Put target land on top of its owner's library.
