@@ -332,6 +332,104 @@ public sealed class TargetControllerSpellInAGameTests
         theirs.Zone.Should().NotBe(ZoneType.Battlefield);
     }
 
+    // CR 202.3a, 601.2c: a land has mana value 0, so the bot's own land scores like a foe's. It takes the foe's.
+    [Theory]
+    [InlineData("Cleansing Wildfire", false)]
+    [InlineData("Poison the Well", false)]
+    [InlineData("Spreading Rot", false)]
+    [InlineData("Victorious Destruction", false)]
+    [InlineData("Stone Rain", false)]
+    [InlineData("Poison the Well", true)]
+    [InlineData("Stone Rain", true)]
+    public async Task ABot_TakesAFoesLand_NotItsOwn(string name, bool client)
+    {
+        using var game = Start();
+        foreach (var land in new[] { "Plains", "Island", "Swamp", "Mountain", "Forest", "Swamp" }) game.Place(game.Alice, land);
+        var theirs = game.Place(game.Bob, "Island");
+        game.SetAgent(game.Alice, client
+            ? new BotPlayerAgent(game.Alice, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false))
+            : new HeuristicBotAgent());
+        game.SetAgent(game.Bob, new HeuristicBotAgent());
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, name, ZoneType.Hand))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        theirs.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.Zones.Battlefield.GetCards().Should().HaveCount(6);
+    }
+
+    // CR 608.2b: a target that is still there but may no longer be named is illegal too. Nothing happens to anyone, a later
+    // "Draw a card" included.
+    [Theory]
+    [InlineData("Stroke of Midnight", "2W", "Grizzly Bears")]
+    [InlineData("Cleansing Wildfire", "1R", "Plains")]
+    [InlineData("Geomancer's Gambit", "2R", "Plains")]
+    [InlineData("Price of Freedom", "1R", "Mind Stone")]
+    [InlineData("Swords to Plowshares", "W", "Grizzly Bears")]
+    [InlineData("Smash to Smithereens", "1R", "Mind Stone")]
+    public async Task ATargetGivenHexproofInResponse_NothingHappens(string name, string mana, string permanent)
+    {
+        using var game = Start();
+        var target = game.Place(game.Bob, permanent);
+        await ScenarioKit.Cast(game, game.Alice, name, mana, target);
+        await ScenarioKit.Cast(game, game.Bob, "Tamiyo's Safekeeping", "G", target);
+        var hands = game.Players.Select(p => p.Zones.Hand.Count).ToList();
+        await game.ResolveAsync();
+
+        game.Bob.Zones.Battlefield.GetCards().Should().Equal(target);
+        game.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+        (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20, 22), "only Tamiyo's Safekeeping gave life");
+        game.Players.Select(p => p.Zones.Hand.Count).Should().Equal(hands);
+        game.Script(game.Bob).YesNoAsked.Should().BeEmpty();
+    }
+
+    // CR 608.2b: "an opponent controls" is asked again as the spell resolves.
+    [Theory]
+    [InlineData("Assassin's Trophy", "BG")]
+    [InlineData("Price of Freedom", "1R")]
+    public async Task ATargetItsCasterTookInResponse_NothingHappens(string name, string mana)
+    {
+        using var game = Start();
+        var target = (Permanent)game.Place(game.Bob, "Mind Stone");
+        await ScenarioKit.Cast(game, game.Alice, name, mana, target);
+        game.Services.Effects.Register(ControlEffects.Gain(target, game.Alice));
+        var hand = game.Alice.Zones.Hand.Count;
+        await game.ResolveAsync();
+
+        target.Zone.Should().Be(ZoneType.Battlefield);
+        game.Alice.Zones.Hand.Count.Should().Be(hand);
+        game.Players.SelectMany(p => game.Script(p).YesNoAsked).Should().BeEmpty();
+    }
+
+    // CR 111.10, 109.5: the token's own ability works for the player who got it.
+    [Theory]
+    [InlineData("Get Lost", "1W", "Map Token", "1")]
+    [InlineData("Emergency Eject", "2W", "Lander Token", "2")]
+    [InlineData("Zuko's Exile", "5", "Clue Token", "2")]
+    public async Task ItsControllerUsesTheTokenTheyGot(string name, string mana, string token, string price)
+    {
+        using var game = Start();
+        var target = game.Place(game.Bob, "Grizzly Bears");
+        var giant = game.Place(game.Bob, "Hill Giant");
+        await ScenarioKit.Cast(game, game.Alice, name, mana, target);
+        await game.ResolveAsync();
+
+        var made = Tokens(game.Bob).First();
+        made.Name.Should().Be(token);
+        game.SetTurn(game.Bob, turn: 2);
+        game.AddMana(game.Bob, price);
+        var hand = game.Bob.Zones.Hand.Count;
+        if (token == "Lander Token") game.Script(game.Bob).QueueLibraryPick(cards => cards.First(card => card.Name == "Forest"));
+        var ability = made.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>().Single();
+        (await game.ActivateAsync(game.Bob, ability, token == "Map Token" ? [giant] : [])).Should().BeTrue();
+        await game.ResolveAsync();
+
+        made.Zone.Should().NotBe(ZoneType.Battlefield, "its cost sacrifices it");
+        if (token == "Lander Token")
+            game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.Name == "Forest").IsTapped.Should().BeTrue();
+        else // The Clue draws; the Giant explores the Mountain on top into the hand (CR 701.44a).
+            game.Bob.Zones.Hand.Count.Should().Be(hand + 1);
+    }
+
     private static TestGame Start(IReadOnlyList<string>? library = null)
     {
         var game = Table.New(Variant.Plain, [.. library ?? ScenarioKit.Library]);
