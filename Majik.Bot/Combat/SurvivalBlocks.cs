@@ -90,7 +90,7 @@ internal static class SurvivalBlocks
         || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks, boosted)));
 
     public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
-        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null, StaticCombatPolicy.Projection? combat = null)
     {
         var harm = new OpponentThreat.Harm();
         var through = new Dictionary<Permanent, int>();
@@ -99,7 +99,7 @@ internal static class SurvivalBlocks
         {
             harm += OpponentThreat.HarmOf(attacker, damage);
             through[attacker] = through.GetValueOrDefault(attacker) + damage;
-        }, boosted: boosted);
+        }, boosted: boosted, combat: combat?.WithBlocks(plan));
         return harm.Kills(player) || through.Any(hit => OpponentThreat.CommanderKills(player, hit.Key, hit.Value));
     }
 

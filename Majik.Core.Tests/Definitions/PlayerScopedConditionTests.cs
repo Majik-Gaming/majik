@@ -73,6 +73,22 @@ public sealed class PlayerScopedConditionTests
         condition.HoldsFor(game.Alice, spell).Should().BeFalse("nor is Bob's Alice's");
     }
 
+    /// <summary>Each side of a joined condition is asked its own way: an opponent's board is read from the players given.</summary>
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void JoinedConditions_AskEachSideForThePlayersGiven(bool either, bool bobIsGiven, bool holds)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Mind Stone");
+        var spell = game.Place(game.Alice, new Sorcery("Fixture Spell", "{0}"), ZoneType.Hand);
+        var artifact = new ConditionDef.YouControl(ObjectFilter.Is(CardType.Artifact));
+
+        new ConditionDef.Joined(artifact, new ConditionDef.OpponentControls(artifact), either)
+            .HoldsFor(game.Alice, spell, bobIsGiven ? [game.Alice, game.Bob] : [game.Alice]).Should().Be(holds);
+    }
+
     [Fact]
     public void YouControlYourCommander_HoldsWithYourOwn()
     {
