@@ -37,6 +37,7 @@ internal sealed partial class JoinedInstructionObservation
     internal bool TargetsLand => _parts.Any(part => part.Who == "target land");
     internal int Draws => _parts.Where(part => part.Kind == "draw" && part.Who is "" or "you").Sum(part => part.Count);
     internal int Gains => _parts.Where(part => part.Kind == "gain").Sum(part => part.Count);
+    internal bool ReducesLife => _parts.Any(part => part.Kind is "lose" or "damage");
     internal bool SeatChangesOnly => _parts.All(part => part.Kind is "draw" or "gain" or "lose" or "damage" or "scry" or "surveil");
     internal IReadOnlyList<string> Looks => _parts.Where(part => part.Kind is "scry" or "surveil")
         .Select(part => $"{part.Kind} {part.Count.ToString(CultureInfo.InvariantCulture)}").ToArray();

@@ -91,6 +91,7 @@ public sealed class JoinedStackInstructionsInAGameTests
             [name] = CardDefinition.Artifact(name, "{1}").WithAbility(ActivationOf(name)).Build(),
         });
         var source = (Permanent)game.Place(game.Alice, name);
+        var pridemate = game.Place(game.Alice, "Ajani's Pridemate");
         var drawn = game.Place(game.Alice, "Forest", ZoneType.Library);
         game.SetTurn(game.Alice, turn: 2);
         game.AddMana(game.Alice, "2");
@@ -102,11 +103,15 @@ public sealed class JoinedStackInstructionsInAGameTests
             events.Add("gain");
         });
         game.Services.EventBus.Subscribe<CardDrawnEvent>(_ => events.Add("draw"));
+        game.Services.EventBus.Subscribe<CounterAddedEvent>(added =>
+        {
+            if (added.Target == pridemate) events.Add("trigger");
+        });
         Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>())));
         Assert.Equal(ZoneType.Graveyard, source.Zone);
         Assert.Empty(events);
         await game.ResolveAsync();
-        Assert.Equal(["gain", "draw"], events);
+        Assert.Equal(["gain", "draw", "trigger"], events);
         Assert.Same(drawn, Assert.Single(game.Alice.Zones.Hand.GetCards()));
     }
 
