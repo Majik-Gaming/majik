@@ -175,6 +175,9 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
             case "Ingest":
                 Assert.Contains(top, foe.Zones.Exile.GetCards());
                 break;
+            default:
+                Assert.Fail($"{keyword} has no game that observes what it does.");
+                break;
         }
     }
 

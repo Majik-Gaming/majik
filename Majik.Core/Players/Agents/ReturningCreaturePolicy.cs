@@ -1,6 +1,8 @@
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Keywords;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -20,9 +22,19 @@ internal static class ReturningCreaturePolicy
             UndyingFactory.Keyword when creature.Counters.Count(CounterType.PlusOnePlusOne) == 0 => 1,
             _ => 0,
         };
-        if (counter == 0 || body.Toughness + counter <= 0) return 0;
+        if (counter == 0 || body.Toughness + counter <= 0 || IsExiledInstead(creature)) return 0;
 
         // Keep the returning body's size and two points for still having the card in play.
         return Math.Max(0.0, (double)body.Power + counter) + body.Toughness + counter + 2;
+    }
+
+    // CR 614.6, 700.4. A creature that a public effect would exile instead of putting it into a graveyard does not die.
+    private static bool IsExiledInstead(Permanent creature)
+    {
+        if (creature.Owner?.Replacements is not { } replacements || !replacements.Has<ZoneMoveIntent>()) return false;
+        var death = new ZoneMoveIntent(creature, ZoneType.Battlefield, ZoneType.Graveyard);
+        foreach (var effect in replacements.Registered<ZoneMoveIntent>())
+            if (effect is GraveyardExileReplacement exile && exile.Applies(death, [])) return true;
+        return false;
     }
 }
