@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CandyTrail", "name": "Candy Trail",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Food", "Clue"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 3}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

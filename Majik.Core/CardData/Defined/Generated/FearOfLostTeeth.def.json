@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FearOfLostTeeth", "name": "Fear of Lost Teeth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature", "Enchantment"], "subtypes": ["Nightmare"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        }},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

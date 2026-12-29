@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shire Scarecrow	hash	70801735d0c9bd38	
+Shire Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Scarecrow 0/3
+Shire Scarecrow	1	family:combat-keyword(defender)	Defender
+Shire Scarecrow	2	family:pay-and-tap-for-mana({1};any color;;once)	{1}: Add one mana of any color. Activate only once each turn.

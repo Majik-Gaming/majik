@@ -151,6 +151,28 @@ public sealed class BotPaysOnlyWithWhatItWillActivateTests
         sentry.Zone.Should().Be(ZoneType.Hand);
     }
 
+    // A land that sacrifices itself for more mana pays by tapping; the bot does not give it up for a spell.
+    [Theory]
+    [InlineData("heuristic", false)]
+    [InlineData("mcts", false)]
+    [InlineData("heuristic", true)]
+    [InlineData("mcts", true)]
+    public async Task ALandThatCouldSacrificeItself_OnlyTapsForTheCast(string strategy, bool anotherLand)
+    {
+        using var game = Table(strategy);
+        var vein = game.Place(game.Alice, "Crystal Vein");
+        if (anotherLand) game.Place(game.Alice, "Wastes");
+        var stone = game.Place(game.Alice, "Mind Stone", ZoneType.Hand);
+
+        var (casts, _) = await PlayTurn(game);
+
+        casts.Should().BeEmpty();
+        vein.Zone.Should().Be(ZoneType.Battlefield);
+        // The search may hold Mind Stone when it can cast it.
+        if (strategy == "heuristic" || !anotherLand)
+            stone.Zone.Should().Be(anotherLand ? ZoneType.Battlefield : ZoneType.Hand);
+    }
+
     // The other side of the policy: what is made to be spent is still counted
     // and spent, an Eldrazi Spawn or Scion included (a token that is a creature).
     [Theory]

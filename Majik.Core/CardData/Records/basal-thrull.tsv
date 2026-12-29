@@ -1,0 +1,4 @@
+card	line	proved by	text
+Basal Thrull	hash	43bffdcfd4785856	
+Basal Thrull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Thrull 1/2
+Basal Thrull	1	family:sacrifice-for-mana(BB;tap)	{T}, Sacrifice this creature: Add {B}{B}.

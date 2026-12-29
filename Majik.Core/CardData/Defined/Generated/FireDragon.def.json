@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "FireDragon", "name": "Fire Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Mountain"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          },
+          "amountPlacement": "EqualToAfterInstruction"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

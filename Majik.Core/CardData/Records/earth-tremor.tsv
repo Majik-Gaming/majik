@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earth Tremor	hash	077042cb207117b8	
+Earth Tremor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Earth Tremor	1	family:spell-instruction(damage;Earth Tremor deals damage to target creature or planeswalker equal to the number of lands you control)	Earth Tremor deals damage to target creature or planeswalker equal to the number of lands you control.

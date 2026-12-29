@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HondenOfInfiniteRage", "name": "Honden of Infinite Rage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Enchantment"], "subtypes": ["Shrine"], "supertypes": ["Legendary"]
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Shrine"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Honden of Infinite Rage"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

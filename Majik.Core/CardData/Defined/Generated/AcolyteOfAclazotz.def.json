@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "AcolyteOfAclazotz", "name": "Acolyte of Aclazotz",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature or artifact"
+        }
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

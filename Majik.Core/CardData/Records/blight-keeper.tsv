@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blight Keeper	hash	17fd8add09122ff1	
+Blight Keeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Bat Imp 1/1
+Blight Keeper	1	family:combat-keyword(flying)	Flying
+Blight Keeper	2	family:joined-activation(;{7}{B}%2C {T}%2C Sacrifice this creature: Target opponent loses 4 life and you gain 4 life.)	{7}{B}, {T}, Sacrifice this creature: Target opponent loses 4 life and you gain 4 life.

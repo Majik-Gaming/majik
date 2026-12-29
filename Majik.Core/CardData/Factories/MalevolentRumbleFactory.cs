@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 /// binds Malevolent Rumble at the data-driven layer via
 /// <see cref="OracleSpellBinder"/>. This factory mirrors the template's
 /// resolve body and exposes a card-shape constructor on the same plan as
-/// <see cref="FaithlessLootingFactory"/> / <see cref="TribalFlamesFactory"/>:
+/// <see cref="FaithlessLootingFactory"/> and the generated Tribal Flames definition:
 /// tests and call sites that build cards directly (the bot's deck loader,
 /// integration fixtures that bypass the Scryfall import) get a typed
 /// <see cref="Sorcery"/> without round-tripping through a CardEntity.

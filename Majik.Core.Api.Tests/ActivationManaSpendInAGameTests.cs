@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -320,6 +321,8 @@ public sealed class ActivationManaSpendInAGameTests
         var t = LiveTable.Create(
             new Seat(Hand: new[] { spell }, Battlefield: new[] { land, "Wastes" }),
             new Seat());
+        if (land == "Cavern of Souls")
+            new CreatureTypeChoice(t.In(t.Alice, ZoneType.Battlefield, land)).Choose("Bear");
         var card = t.In(t.Alice, ZoneType.Hand, spell);
         t.PreferTargets.Add(t.Bob.Id);
         bool? offered = null;
@@ -359,6 +362,7 @@ public sealed class ActivationManaSpendInAGameTests
         var t = LiveTable.Create(
             new Seat(Hand: new[] { "Counterspell" }, Battlefield: new[] { "Island", "Island" }),
             new Seat(Hand: new[] { "Grizzly Bears" }, Battlefield: new[] { "Cavern of Souls", "Wastes" }));
+        new CreatureTypeChoice(t.In(t.Bob, ZoneType.Battlefield, "Cavern of Souls")).Choose("Bear");
         var bears = t.In(t.Bob, ZoneType.Hand, "Grizzly Bears");
         var counter = t.In(t.Alice, ZoneType.Hand, "Counterspell");
         var bobCast = false;
@@ -444,18 +448,18 @@ public sealed class ActivationManaSpendInAGameTests
     }
 
     [Fact]
-    public async Task Reversal_Gap_ASourceSacrificedForManaIsNotRestored()
+    public async Task Reversal_RestoresTheSourceSacrificedForMana()
     {
         // Wild Cantor: "Sacrifice this creature: Add one mana of any color."
-        // Not reversed today (#3759): the Cantor stays in the graveyard and its
-        // mana stays in the pool. The seat names the Cantor: auto-pay never
-        // sacrifices it (#3683).
+        // The seat names the Cantor. Reversing restores the permanent and
+        // removes the mana it made (CR 734.1).
         var (t, offered, resolved, poolAfter) = await ActivateWhileReady(new[] { "Grizzly Bears", "Wild Cantor" }, "Wild Cantor", "{G}", nameSource: true);
 
         offered.Should().BeTrue();
         resolved.Should().BeFalse();
-        t.Alice.Zones.Graveyard.GetCards().Should().Contain(c => c.Name == "Wild Cantor");
-        poolAfter.Should().Be(1, "the Cantor's mana stays floating (#3759)");
+        t.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Wild Cantor");
+        t.Alice.Zones.Graveyard.GetCards().Should().NotContain(c => c.Name == "Wild Cantor");
+        poolAfter.Should().Be(0, "the mana made by the reversed sacrifice leaves the pool");
     }
 
     [Fact]

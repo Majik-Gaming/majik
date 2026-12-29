@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MoriokReplica", "name": "Moriok Replica",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{B}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 2}, "subject": "Named"},
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 2}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

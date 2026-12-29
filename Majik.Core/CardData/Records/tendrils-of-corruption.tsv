@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tendrils of Corruption	hash	6862a1ecdc8ac814	
+Tendrils of Corruption	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Tendrils of Corruption	1	family:spell-instruction(damage;Tendrils of Corruption deals X damage to target creature and you gain X life%2C where X is the number of Swamps you control)	Tendrils of Corruption deals X damage to target creature and you gain X life, where X is the number of Swamps you control.

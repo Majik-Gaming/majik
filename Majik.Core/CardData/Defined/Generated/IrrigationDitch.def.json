@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "IrrigationDitch", "name": "Irrigation Ditch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}{U}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

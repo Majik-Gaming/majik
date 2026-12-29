@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "CatGator", "name": "Cat-Gator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{B}", "types": ["Creature"], "subtypes": ["Fish", "Crocodile"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Swamp"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          },
+          "amountPlacement": "EqualToBeforeRecipient"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

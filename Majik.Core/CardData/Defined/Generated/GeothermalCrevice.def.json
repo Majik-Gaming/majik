@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "GeothermalCrevice", "name": "Geothermal Crevice",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}{G}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

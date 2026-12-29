@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ancient Spring	hash	397828cf38b45db7	
+Ancient Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ancient Spring	1	family:enters-tapped(this)	This land enters tapped.
+Ancient Spring	2	family:tap-for-mana(U)	{T}: Add {U}.
+Ancient Spring	3	family:sacrifice-for-mana(WB;tap)	{T}, Sacrifice this land: Add {W}{B}.

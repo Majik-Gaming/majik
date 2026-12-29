@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sphinx of Enlightenment	hash	0a163a29440556ef	
+Sphinx of Enlightenment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Sphinx 5/5
+Sphinx of Enlightenment	1	family:combat-keyword(flying)	Flying
+Sphinx of Enlightenment	2	family:triggered(watched-event;When ~ enters^ target opponent draws a card and you draw three cards.)	When this creature enters, target opponent draws a card and you draw three cards.

@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Services;
 using Majik.Core.Spells;
 using Majik.Core.Zones;
@@ -50,6 +51,7 @@ public sealed class ManaRiderMatrixInAGameTests
         var paidByRider = t.In(t.Alice, ZoneType.Hand, rider);
         var bears = t.In(t.Alice, ZoneType.Hand, "Grizzly Bears");
         var made = t.In(t.Alice, ZoneType.Battlefield, source);
+        if (source == "Cavern of Souls") new CreatureTypeChoice(made).Choose("Goblin");
 
         await t.RunAsync(t.InMain(
             () => { Float(t, made, a => a.SpendRestriction is not null && a.ManaGenerated.ToString() == color); return LiveTable.Cast(paidByRider); },

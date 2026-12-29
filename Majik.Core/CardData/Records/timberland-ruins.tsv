@@ -1,0 +1,6 @@
+card	line	proved by	text
+Timberland Ruins	hash	304b159f0b37fa26	
+Timberland Ruins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Timberland Ruins	1	family:enters-tapped(this)	This land enters tapped.
+Timberland Ruins	2	family:tap-for-mana(G)	{T}: Add {G}.
+Timberland Ruins	3	family:sacrifice-for-mana(any color;tap)	{T}, Sacrifice this land: Add one mana of any color.

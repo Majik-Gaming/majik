@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "RuinsOfTrokair", "name": "Ruins of Trokair",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}{W}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

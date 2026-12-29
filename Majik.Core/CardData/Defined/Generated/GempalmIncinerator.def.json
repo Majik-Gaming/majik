@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "GempalmIncinerator", "name": "Gempalm Incinerator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{R}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"}
+          }}},
+          "then": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          },
+          "amountPlacement": "DefinedX"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

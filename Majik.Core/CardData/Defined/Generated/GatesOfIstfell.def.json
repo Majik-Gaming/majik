@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GatesOfIstfell", "name": "Gates of Istfell",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{W}{U}{U}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 2}},
+          {"effect": {"$type": "Draw", "count": 2}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

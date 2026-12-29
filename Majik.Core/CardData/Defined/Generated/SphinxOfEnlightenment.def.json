@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SphinxOfEnlightenment", "name": "Sphinx of Enlightenment",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Sphinx"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 1}},
+          {"effect": {"$type": "Draw", "count": 3}, "join": "And", "subject": "Named"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

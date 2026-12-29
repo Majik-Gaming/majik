@@ -1,0 +1,5 @@
+card	line	proved by	text
+Infernal Idol	hash	68128c42ca5bbc7d	
+Infernal Idol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Infernal Idol	1	family:tap-for-mana(B)	{T}: Add {B}.
+Infernal Idol	2	family:joined-activation(;{1}{B}{B}%2C {T}%2C Sacrifice this artifact: You draw two cards and lose 2 life.)	{1}{B}{B}, {T}, Sacrifice this artifact: You draw two cards and lose 2 life.

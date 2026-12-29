@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "IreOfKaminari", "name": "Ire of Kaminari",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardSubtype", "subtype": "Arcane"}
+          ]},
+          "zone": "Graveyard"
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Ire of Kaminari"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

@@ -104,9 +104,13 @@ public static class SacrificeGain
             {
                 aim = instruction.Aim;
                 // Removing one player does not justify sacrificing a blocker that another can kill us through.
-                return aim is Player falling && instruction.Value >= Win
-                    && !EndsWell(falling, CardData.ContextOpponents.Of(players, self).ToList(), self)
-                    ? Win - 1 : instruction.Value;
+                if (instruction.Value < Win) return instruction.Value;
+                var opponents = CardData.ContextOpponents.Of(players, self).Where(o => !o.HasLost).ToList();
+                // A group instruction counts one win for each player it finishes, not which of them fall.
+                var ends = aim is Player falling ? EndsWell(falling, opponents, self)
+                    : aim is not null || instruction.Value / Win >= opponents.Count
+                        || !opponents.Any(o => OpponentThreat.CanWinSoon(self, o));
+                return ends ? instruction.Value : Win - 1;
             }
 
             if (definition.Effect is EffectDef.Sequence

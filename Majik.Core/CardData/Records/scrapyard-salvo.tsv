@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scrapyard Salvo	hash	e26653bfdc891625	
+Scrapyard Salvo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Scrapyard Salvo	1	family:spell-instruction(damage;Scrapyard Salvo deals damage to target player or planeswalker equal to the number of artifact cards in your graveyard)	Scrapyard Salvo deals damage to target player or planeswalker equal to the number of artifact cards in your graveyard.

@@ -16,10 +16,11 @@ public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? Abili
 public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = null, ManaDuration Lasts = ManaDuration.Step) : IDefinitionData;
 
 /// <summary>
-/// CR 605.1a, 106.1, 602.1. A printed mana ability whose cost is {T}, or mana and {T}: one entry of
-/// <paramref name="Outputs"/> is all the mana one activation makes ("{C}{G}" is made together), and more than one entry is a
-/// choice, one <see cref="ManaAbility"/> each in printed order. <paramref name="Price"/> is the mana the cost asks beside
-/// {T} ("{1}"), null for none. <paramref name="DamageToController"/> is damage from the source during resolution
+/// CR 605.1a, 106.1, 602.1. A printed mana ability with a tap, a mana price, a sacrifice, or a combination of those.
+/// One entry of <paramref name="Outputs"/> is all the mana one activation makes ("{C}{G}" is made together).
+/// More than one entry is a choice, one <see cref="ManaAbility"/> each in printed order.
+/// <paramref name="Price"/> is the mana paid to activate the ability.
+/// <paramref name="DamageToController"/> is damage from the source during resolution
 /// (CR 120, 605.3b). The definition families support a mana price or a damage rider on a line. With a
 /// <paramref name="Set"/> the line is "{T}: Add one mana of …" of a set read from the game (<see cref="OutputSetMana"/>,
 /// CR 106.7): it prints no mana of its own, so <paramref name="Outputs"/> is empty, and it has no price,
@@ -31,21 +32,25 @@ public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = nul
 /// <paramref name="DoubleOutputIf"/> doubles a single selected color after paying the tap cost (CR 605.3b, 608.2h).
 /// <paramref name="ActivationCondition"/> is read immediately before paying the tap cost (CR 602.5b, 605.3a).
 /// <paramref name="HoldsSource"/> is "this land doesn't untap during your next untap step", after the mana (CR 502.3).
-/// <paramref name="SacrificeSelf"/> adds "Sacrifice this artifact" to the cost (CR 701.21), as a Treasure's line has it.
+/// <paramref name="SacrificeSelf"/> adds "Sacrifice this permanent" to the cost (CR 701.21).
+/// <paramref name="Tap"/> says whether {T} is part of that cost.
+/// <paramref name="OnceEachTurn"/> shares one activation limit across the printed line's outputs (CR 602.5b).
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
     ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
-    bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null, bool Tap = true) : FrameDef
+    bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null, bool Tap = true,
+    bool OnceEachTurn = false) : FrameDef
 {
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
     internal bool IsPlainTap => Tap && IsPlainMana;
 
-    internal bool IsPlainMana => Outputs.Count > 0 && Price is null && DamageToController == 0 && Set is null
+    internal bool IsPlainMana => IsFixedOutput && Price is null && !OnceEachTurn;
+    private bool IsFixedOutput => Outputs.Count > 0 && DamageToController == 0 && Set is null
         && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null && Counted is null && !HoldsSource;
 
-    /// <summary>One ability per output of a plain tap, sourced on <paramref name="bearer"/>.</summary>
+    /// <summary>One granted or quoted ability per output of a plain mana frame.</summary>
     internal ManaAbility Plain(Permanent bearer, Player controller, ManaCost mana, Func<bool>? canActivate) =>
         !SacrificeSelf ? new ManaAbility(bearer, controller, mana, canActivate)
             : new ManaAbility(bearer, controller, mana,
@@ -66,10 +71,10 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             || ActivationCondition is not null || DoubleOutputIf is not null || SacrificeSelf || context.Card is not Permanent))
             throw new InvalidOperationException("A held source mana frame makes plain mana on a permanent.");
 
-        if (!Tap && !SacrificeSelf)
-            throw new InvalidOperationException("Mana without a tap cost requires the sacrifice of its source.");
-        if (SacrificeSelf && (!IsPlainMana || context.Card is not Permanent))
-            throw new InvalidOperationException("A tap and sacrifice mana frame makes plain mana on a permanent.");
+        if (!Tap && Price is null && !SacrificeSelf)
+            throw new InvalidOperationException("Mana without a tap cost requires mana or a sacrifice to activate.");
+        if ((SacrificeSelf || !Tap || OnceEachTurn) && (!IsFixedOutput || context.Card is not Permanent))
+            throw new InvalidOperationException("Tapless, sacrifice and turn-limited mana require fixed output on a permanent.");
 
         if (Counted is { } counted)
         {
@@ -99,7 +104,10 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             return;
         }
 
-        foreach (var ability in FixedAbilities(context.Card, context.Owner)) context.Add(ability);
+        var abilities = SacrificeSelf || !Tap || OnceEachTurn
+            ? FixedCostAbilities((Permanent)context.Card, context.Owner)
+            : OrdinaryFixedAbilities(context.Card, context.Owner);
+        foreach (var ability in abilities) context.Add(ability);
     }
 
     private ManaAbility BuildCounted(Permanent source, Player owner, CountedTapManaDef counted,
@@ -110,7 +118,12 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             RebuildFor = (copy, you) => BuildCounted(copy, you, counted, type, restriction, Rider?.Build(copy)),
         };
 
-    internal IEnumerable<ManaAbility> FixedAbilities(ICard source, Player controller)
+    internal IEnumerable<ManaAbility> FixedAbilities(ICard source, Player controller) =>
+        OnceEachTurn || Price is not null && (!Tap || SacrificeSelf)
+            ? FixedCostAbilities((Permanent)source, controller)
+            : OrdinaryFixedAbilities(source, controller);
+
+    private IEnumerable<ManaAbility> OrdinaryFixedAbilities(ICard source, Player controller)
     {
         if (DoubleOutputIf is { } doubleOutput)
         {
@@ -150,4 +163,25 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             yield return ability;
         }
     }
+
+    private IEnumerable<ManaAbility> FixedCostAbilities(Permanent source, Player controller)
+    {
+        var price = Price is null ? null : ManaCost.Parse(Price.Cost);
+        Action<Player> pay = SacrificeSelf
+            ? ManaAbilityCosts.PayManaAndSacrificeSource(price, source)
+            : price is null ? _ => { } : ManaAbilityCosts.PayMana(price);
+        var canActivate = ManaRead.Cost(() => source.IsPresentOnBattlefield && (!Tap || !source.IsTapped));
+        var turnLimit = OnceEachTurn
+            ? SourceParagraph is { } paragraph ? $"{paragraph.Number}: {paragraph.Text}"
+                : $"{Price?.Cost};{Tap};{SacrificeSelf}: {string.Join(" or ", Outputs)}"
+            : null;
+        foreach (var output in Outputs)
+            yield return new ManaAbility(source, controller, ManaCost.Parse(output), canActivate, pay, tapsAsCost: Tap)
+            {
+                CostSacrificesOrDiscards = SacrificeSelf,
+                CostSacrificesOnlyItsSource = SacrificeSelf,
+                OnceEachTurnLine = turnLimit,
+            };
+    }
+
 }

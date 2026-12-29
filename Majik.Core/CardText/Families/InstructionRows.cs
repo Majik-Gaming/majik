@@ -5,6 +5,8 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
+internal delegate bool InstructionCandidate(ReadOnlySpan<char> text);
+
 [Flags]
 internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
 
@@ -12,7 +14,7 @@ internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
     string? Suffix = null, ImmutableArray<Type> OtherRecords = default, string? RequiredText = null)
 {
-    internal bool TakesCountedTurnChange { get; init; }
+    internal InstructionCandidate? CountedCandidate { get; init; }
 
     internal IEnumerable<Type> RecordTypes => OtherRecords.IsDefault ? [RecordType] : [RecordType, .. OtherRecords];
     internal ImmutableArray<string> AdditionalSuffixes { get; init; } = [];
@@ -28,9 +30,10 @@ internal static class InstructionRows
     private static readonly ImmutableArray<TriggerInstructionRow> Rows =
         [.. All.Where(row => row.Exposure is not null)];
 
-    private static readonly FrozenDictionary<Type, TriggerInstructionRow> Records =
+    private static readonly FrozenDictionary<Type, ImmutableArray<TriggerInstructionRow>> Records =
         Rows.SelectMany(row => row.Exposure!.RecordTypes.Select(type => (Type: type, Row: row)))
-            .ToFrozenDictionary(entry => entry.Type, entry => entry.Row);
+            .GroupBy(entry => entry.Type, entry => entry.Row)
+            .ToFrozenDictionary(group => group.Key, group => group.ToImmutableArray());
 
     private static readonly FrozenDictionary<char, ImmutableArray<TriggerInstructionRow>> Prefixes = Rows
         .SelectMany(row => row.Exposure!.Prefixes.Select(prefix => (Key: char.ToUpperInvariant(prefix[0]), Row: row)))
@@ -39,7 +42,7 @@ internal static class InstructionRows
 
     private static readonly ImmutableArray<TriggerInstructionRow> Suffixes =
         [.. Rows.Where(row => row.Exposure is { } words && (words.Suffix is not null
-            || !words.AdditionalSuffixes.IsEmpty || !words.NumberedSuffixes.IsEmpty))];
+            || !words.AdditionalSuffixes.IsEmpty || !words.NumberedSuffixes.IsEmpty || words.CountedCandidate is not null))];
 
     internal static IEnumerable<string> Partitions(InstructionHost host) =>
         Rows.Where(row => HasHost(row, host)).Select(row => row.Id);
@@ -59,7 +62,7 @@ internal static class InstructionRows
             if (Ends(row.Exposure!, instruction)) return true;
             if (host == InstructionHost.Activation && row.Exposure!.Suffix is { } suffix
                 && text.Contains(suffix, StringComparison.Ordinal)) return true;
-            if (row.Exposure!.TakesCountedTurnChange && CountedTurnChangeFamily.Candidate(text)) return true;
+            if (row.Exposure!.CountedCandidate?.Invoke(instruction) == true) return true;
         }
         return false;
     }
@@ -76,7 +79,7 @@ internal static class InstructionRows
             if (Starts(row, text) && TryRead(row)) return null;
         foreach (var row in Suffixes)
             if ((!prefix.Contains(row) || !Starts(row, text)) && (Ends(row.Exposure!, text)
-                || row.Exposure!.TakesCountedTurnChange && CountedTurnChangeFamily.Candidate(text)) && TryRead(row))
+                || row.Exposure!.CountedCandidate?.Invoke(text) == true) && TryRead(row))
                 return null;
         if (foundTargets is not null)
             for (var i = start; i < foundTargets.Count; i++) grammar.DeclareTarget(foundTargets[i]);
@@ -98,11 +101,26 @@ internal static class InstructionRows
     }
 
     internal static TriggerInstructionRow? Of(EffectDef effect, IReadOnlyList<TargetSpec> targets, InstructionHost host,
-        TriggerOffer offers) => Records.TryGetValue(effect.GetType(), out var row) && Accepts(row, effect, targets, host, offers)
-            ? row : null;
+        TriggerOffer offers)
+    {
+        if (!Records.TryGetValue(effect.GetType(), out var rows)) return null;
+        TriggerInstructionRow? found = null;
+        foreach (var row in rows)
+        {
+            if (!Accepts(row, effect, targets, host, offers)) continue;
+            if (found is not null) return null;
+            found = row;
+        }
+        return found;
+    }
 
-    internal static string? Render(EffectDef effect, IRenderer renderer) =>
-        Records.TryGetValue(effect.GetType(), out var row) ? row.Render(effect, renderer) : null;
+    internal static string? Render(EffectDef effect, IRenderer renderer)
+    {
+        if (!Records.TryGetValue(effect.GetType(), out var rows)) return null;
+        foreach (var row in rows)
+            if (row.Render(effect, renderer) is { } printed) return printed;
+        return null;
+    }
 
     private static bool Accepts(TriggerInstructionRow row, EffectDef effect, IReadOnlyList<TargetSpec> targets,
         InstructionHost host, TriggerOffer offers, int targetStart = 0) =>

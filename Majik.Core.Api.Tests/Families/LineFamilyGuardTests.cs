@@ -131,17 +131,20 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("{1}, {T}: Add {U}{B}.", "1;UB")]
     [InlineData("{1}, {T}: Add {R}{W}.", "1;RW")]
     [InlineData("{1}, {T}: Add one mana of any color.", "1;any color")]
+    [InlineData("{2}, {T}: Add {U}{B}.", "{2};UB;tap;")]
+    [InlineData("{2}, {T}: Add one mana of any color.", "{2};any color;tap;")]
+    [InlineData("{R}: Add {B}.", "{R};B;;")]
     public void ThePaidManaReader_TakesAWholeLine(string line, string parameters) =>
         PaidManaLinesInAGameTests.Family.ParametersOf(null, line).Should().Be(parameters);
 
     [Theory]
     [InlineData("{T}: Add {U}{B}.")]
-    [InlineData("{2}, {T}: Add {U}{B}.")]
+    [InlineData("{1}{1}, {T}: Add {U}{B}.")]
     [InlineData("{1}, {T}: Add {U}{B}")]
     [InlineData("{T}: Add one mana of any color.")]
-    [InlineData("{2}, {T}: Add one mana of any color.")]
+    [InlineData("{X}, {T}: Add one mana of any color.")]
     [InlineData("{1}, {T}: Add one mana of any type.")]
-    [InlineData("{1}, {T}: Add two mana of any one color.")]
+    [InlineData("{1}, {T}: Add two mana in any combination of colors.")]
     [InlineData("{1}, {T}, Sacrifice this artifact: Add one mana of any color.")]
     [InlineData("{1}, {T}: Add one mana of any color. Spend this mana only to cast creature spells.")]
     [InlineData("{1}, {T}, Sacrifice this artifact: Add {U}{B}.")]

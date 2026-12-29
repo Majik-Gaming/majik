@@ -201,6 +201,10 @@ by its event. A targeted instruction must also match the number and kind of anno
 leaves the text unclaimed, and the generator names the printed line. The established spell and activation owners keep their
 existing claims. Joining an exposed instruction to others in one paragraph has its own admission and games.
 
+Set the row's `JoinedHosts` and `MatchesJoined` for the independent forms that have games in each host.
+Use `ReadJoined` and `TakesJoined` only when the joined words or target layout need a separate entry to the same reader.
+`JoinedInstructionSteps` uses `OrderedSteps` for printed order and checks the whole frame's offers and target before admission.
+
 Use `InstructionGame` for an observation independent of the parser. Supply a `TriggerInstructionGame` and the spell or
 activation proof for each exposed host. Add a game when the frame changes what the instruction can see. For instance, prove
 that a chosen sacrifice can make the regeneration target illegal, and that a source can still deal damage after it leaves
@@ -487,6 +491,8 @@ A counted tap frame reads the amount for the activating controller after the tap
 
 A fixed restriction to casting a creature spell of a named creature type uses the same `CostSpellFilter` in `TapManaDef.SpendOnly.Spells` and the Oracle mana binder. `SpendOnlyDef.AbilitiesOf` adds "or activate abilities of" such permanents (CR 109.2), as in "cast Dragon spells or activate abilities of Dragons"; restrictions built from equal data are equal, so the mana of two such sources groups in the payment search. The abilities' source is read as it is when the mana is spent, or as it last existed if it left after the activation began (CR 608.2h). Both card type and subtype are checked on the proposed spell. Each mana unit keeps the restriction through replacement, departure of its source and game copies (CR 106.4, 106.6, 601.2a, 702.73a).
 
+For "of the chosen type", mana production binds the type chosen for the object that made the mana, using its last known information if a cost moved it (CR 106.6, 400.7, 608.2h). The payment offer and live production both use the bound restriction, including on each unit added by a replacement (CR 106.6a). An eligible spell or ability source is checked when the mana is spent.
+
 CR 106.12 and 605.1b distinguish a permanent tapped for mana using its own tap symbol from mana entering a pool. The trigger manager snapshots the triggered mana abilities that match the event. The mana engine resolves their choices and effects during the activation or deposit (CR 605.4a). A tap trigger reads the originating ability's production after replacements. Each added unit retains the trigger's source, duration and spending restriction. The payment search projects the same alternatives and validates the units it spends. A reversed activation takes back its bonus units, reversible damage and pending triggers together (CR 734.1).
 
 A resolving mana instruction evaluates its quantity once. Mana Geyser counts tapped permanents with the effective land type that the spell controller's opponents control. `EffectDef.AddMana` deposits the amount through the resolving mana path. An ordinary cast records its card on the stack. A cardless spell copy records its own spell ID, and its controller and copied snow characteristic govern production. The pool, spending receipt and payment replay retain that identity (CR 106.3, 106.4, 107.4h, 112.1a, 608.2h, 707.10).
@@ -706,6 +712,8 @@ Casting it face down (CR 702.37c, 708.2-4; #5979) is `Costs/FaceDownCastCost`, o
 - a **non-mana activated or loyalty ability's** targets and X (and modes, should one be announced at activation), while `GameContext.ActivatingPlayer` is the player (set by `TurnDriver` through `GameContext.BeginActivation`, ended before the mana step), then its sacrifice-cost and mana prompts;
 - never at **resolution-time** prompts (an ability or spell choosing on resolution, X at resolution, an upkeep payment) or a **triggered** ability's targets (CR 603.3d).
 
+A printed fixed-mana ability that sacrifices its nontoken source records the game before paying that ability's costs. Reversing it restores the same permanent, including its controller, counters and attachments, returns its activation price, and withdraws its mana and waiting triggers (CR 400.7, 734.1). The journal takes activations back in reverse order. It leaves a sacrifice in place if restoring the checkpoint would also undo a library change or a later activation that must stay.
+
 Dispatchers that collect targets must not swallow `CastCancelledException` as an illegal action (it is an `InvalidOperationException`): rethrow it so `PriorityLoop` sees it. Bots (`IPlayerAgent`s that are not `RemoteAgent`) never send it.
 
 ## Reselecting who a creature attacks (CR 508.7)
@@ -884,7 +892,9 @@ Exalted requires exactly one declared attacker in the combat. The source's curre
 
 ### Several instructions in one line
 
-`OrderedSteps` (`CardText/Families`) is the one reader and renderer of "you draw two cards and lose 2 life" and "target player loses 3 life and you gain 3 life" (CR 608.2c). Each instruction is read by its own family; the reader finds the cuts ("and", ", then", a new sentence, "Then", list commas, at most six), and refuses a phrase that divides two ways. The result is an `EffectDef.Instructions`, a `Sequence` whose `Joins` and `Subjects` also hold the printed words; no game can show those words, so they are not fields of the `Sequence` that `pump-and-grant`'s mutation audit changes. A step must be on `OrderedSteps.Independent` (draw, gain life, lose life, each with a printed number): one that reads an earlier step ("if you do", "that much", "it") stays unread, and a new effect joins the list with a game. `EffectDef.LoseLife` (you, each opponent, a target player or opponent) is life loss, not damage (CR 119.3); the same effect record is also available through the shared single-instruction row. `ordered-steps-spell` claims such a paragraph of an instant or sorcery. A frame of another kind (a trigger, an activation) calls `OrderedSteps.Read` with its own phrase and grammar and prints with `OrderedSteps.Render`; it does not divide a line itself. No state-based action or trigger comes between the steps (CR 603.3, 704.3).
+`OrderedSteps` (`CardText/Families`) reads and renders lines such as "you draw two cards and lose 2 life" and "target player loses 3 life and you gain 3 life" (CR 608.2c). Each instruction uses its own reader. `OrderedSteps` finds the cuts at conjunctions, list commas and sentence boundaries, and rejects ambiguous divisions. The resulting `EffectDef.Instructions` keeps the printed form in `Joins` and `Subjects` alongside the ordered effects.
+
+The spell reader uses `OrderedSteps.Independent`. The trigger and activation readers use `JoinedInstructionSteps` to admit independent instructions that their shared rows support in that host. An activation supplies its source after accounting for the costs. A later "it" can refer to a source already established by the frame or an earlier step. `EffectDef.LoseLife` uses the same life-loss path as a standalone instruction (CR 119.3). State-based actions and waiting triggers are handled after resolution (CR 603.3, 704.3).
 
 A spell paragraph can include one fixed divided-damage step and a separate pair of mandatory tap targets. The damage and tap steps declare their own slots, and a permanent can be in both groups (CR 115.3, 601.2c–d). Only the damage slot contributes to the division. Later instructions resolve in printed order whenever at least one target across the spell is still legal (CR 608.2b–c). A copy keeps the share for each announced position when either group is retargeted (CR 115.7f, 707.10).
 

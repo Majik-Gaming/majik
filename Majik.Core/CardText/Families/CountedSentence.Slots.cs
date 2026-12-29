@@ -7,7 +7,9 @@ internal static partial class CountedSentence
 {
     internal const string WhereX = ", where X is ";
 
-    internal enum Placement { DefinedX, AfterInstruction, BeforeDuration, BeforeGrant }
+    private const string Recipient = " to ";
+
+    internal enum Placement { DefinedX, AfterInstruction, BeforeDuration, BeforeGrant, EqualToAfterInstruction, EqualToBeforeRecipient }
 
     internal static bool NeedsSource(QuantityDef amount) =>
         amount.AsCounted is { } counted && !LiveDefinition.NeedsNoSource(counted.Expression);
@@ -21,7 +23,7 @@ internal static partial class CountedSentence
     }
 
     internal static (string Body, QuantityDef Amount, Placement Position)? ReadForEach(Phrase phrase, IGrammar grammar,
-        string? duration = null, string? followingVerb = null)
+        string? duration = null, string? followingVerb = null, int multiplier = 1)
     {
         var at = phrase.Text.IndexOf(ForEach, StringComparison.Ordinal);
         if (at < 0) return null;
@@ -31,8 +33,25 @@ internal static partial class CountedSentence
         var (end, position) = beforeVerb >= 0 && (beforeDuration < 0 || beforeVerb < beforeDuration)
             ? (beforeVerb, Placement.BeforeGrant)
             : beforeDuration >= 0 ? (beforeDuration, Placement.BeforeDuration) : (phrase.Text.Length, Placement.AfterInstruction);
-        return Amount(phrase, grammar, "1" + ForEach + phrase.Text[from..end]) is QuantityDef.Scaled { Multiplier: 1 } amount
+        return Amount(phrase, grammar, DefinitionLiterals.Number(multiplier) + ForEach + phrase.Text[from..end])
+            is QuantityDef.Scaled amount && amount.Multiplier == multiplier
             ? (phrase.Text.Remove(at, end - at), amount, position) : null;
+    }
+
+    // When the amount follows the unit itself, the recipient follows the count. The noun cannot also say " to ".
+    internal static (string Body, QuantityDef Amount, Placement Position)? ReadEqualTo(Phrase phrase, IGrammar grammar,
+        string unit)
+    {
+        var text = phrase.Text;
+        var at = text.IndexOf(EqualTo, StringComparison.Ordinal);
+        if (at < 0) return null;
+        var start = at + EqualTo.Length;
+        var beforeRecipient = text.AsSpan(0, at).EndsWith(unit, StringComparison.Ordinal);
+        var end = beforeRecipient ? text.IndexOf(Recipient, start, StringComparison.Ordinal) : text.Length;
+        if (end <= start) return null;
+        var noun = text[start..end];
+        return noun.Contains(Recipient, StringComparison.Ordinal) || Amount(phrase, grammar, noun) is not { } amount ? null
+            : (text.Remove(at, end - at), amount, beforeRecipient ? Placement.EqualToBeforeRecipient : Placement.EqualToAfterInstruction);
     }
 
     internal static string Insert(string body, QuantityDef amount, Placement position, IRenderer renderer,
@@ -40,6 +59,10 @@ internal static partial class CountedSentence
     {
         var printed = renderer.Render(NodeKind.Quantity, amount);
         if (position == Placement.DefinedX) return body + WhereX + printed;
+        if (position == Placement.EqualToAfterInstruction) return body + EqualTo + printed;
+        if (position == Placement.EqualToBeforeRecipient && followingVerb is not null
+            && body.LastIndexOf(followingVerb, StringComparison.Ordinal) is >= 0 and var recipient)
+            return body.Insert(recipient, EqualTo + printed);
         var at = position switch
         {
             Placement.BeforeDuration when duration is not null => body.LastIndexOf(duration, StringComparison.Ordinal),
@@ -47,8 +70,9 @@ internal static partial class CountedSentence
             Placement.AfterInstruction => body.Length,
             _ => -1,
         };
-        return at >= 0 && printed.StartsWith("1" + ForEach, StringComparison.Ordinal)
-            ? body.Insert(at, printed[1..])
+        var multiplier = printed.IndexOf(ForEach, StringComparison.Ordinal);
+        return at >= 0 && amount is QuantityDef.Scaled && multiplier > 0
+            ? body.Insert(at, printed[multiplier..])
             : throw new InvalidOperationException("The instruction has no place for this amount.");
     }
 }

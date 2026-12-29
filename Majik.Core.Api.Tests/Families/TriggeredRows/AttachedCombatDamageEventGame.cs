@@ -15,6 +15,7 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame || then.MakesDamageCountedTokens(words)
             || head == Equipped && words == JoinedInstructionGame.LifeThenReturn
+            || then is JoinedInstructionGame && JoinedInstructionGame.OnlyController(words)
             ? null : "CR 120.4b, 301.5f, 510.2: the attached hit is proved with counted tokens, top-card reveal, search, or life gain and optional return for Equipment.";
 
     internal override bool NamesPlayer(string head) => true;

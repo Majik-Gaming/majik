@@ -222,6 +222,7 @@ public static class ModeJudge
         var asSpell = definition.OfMode(index);
         if (LifeLossRule.RefusesCast(ctx, self, card, asSpell, free: false)
             || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)
+            || CountedDamageWorth.HoldsSpell(ctx, card, asSpell)
             || HoldPayableCounter.Holds(new(ctx, self, card, price.Alternative), asSpell, forecastX, pools))
             return new(index, Never);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.

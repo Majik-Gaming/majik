@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BazaarOfBaghdad", "name": "Bazaar of Baghdad",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 2}},
+        {"effect": {"$type": "Discard", "count": 3}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

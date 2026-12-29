@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bazaar of Baghdad	hash	1eb87faa91ebb577	
+Bazaar of Baghdad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Bazaar of Baghdad	1	family:joined-activation(;{T}: Draw two cards%2C then discard three cards.)	{T}: Draw two cards, then discard three cards.

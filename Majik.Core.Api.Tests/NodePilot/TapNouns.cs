@@ -59,6 +59,7 @@ internal static class TapNouns
         var land = types.Contains(CardType.Land) || subtypes.Any(LandSubtypes.Contains);
         var definition = creature ? CardDefinition.Creature(name, mana, 1, 1)
             : land ? CardDefinition.Land(name)
+            : types.Contains(CardType.Planeswalker) ? CardDefinition.Planeswalker(name, mana, 2)
             : types.Contains(CardType.Enchantment) ? CardDefinition.Enchantment(name, mana)
             : CardDefinition.Artifact(name, mana);
         if (creature && types.Contains(CardType.Artifact)) definition.WithType(CardType.Artifact);
@@ -69,6 +70,7 @@ internal static class TapNouns
         var token = words.Any(word => word is "token" or "tokens");
         if (token && startingToken) made.MarkAsToken();
         game.Place(seat, made);
+        if (made is Planeswalker walker && walker.Loyalty == 0) walker.AddLoyalty(2);
         return token && !startingToken
             ? TokenFactory.CreateCopies(made, seat, 1, game.Services.Zones).Single()
             : made;
@@ -108,6 +110,7 @@ internal static class TapNouns
         "creature" => CardType.Creature,
         "land" => CardType.Land,
         "enchantment" => CardType.Enchantment,
+        "planeswalker" => CardType.Planeswalker,
         _ => null,
     };
 

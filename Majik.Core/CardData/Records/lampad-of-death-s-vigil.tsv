@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lampad of Death's Vigil	hash	12530e36751def48	
+Lampad of Death's Vigil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment Creature — Nymph 1/3
+Lampad of Death's Vigil	1	family:joined-activation(;{1}%2C Sacrifice a creature: Each opponent loses 1 life and you gain 1 life.)	{1}, Sacrifice a creature: Each opponent loses 1 life and you gain 1 life.

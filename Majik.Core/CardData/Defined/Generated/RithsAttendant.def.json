@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RithsAttendant", "name": "Rith's Attendant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{G}{W}"],
+      "price": {"cost": "{1}"},
+      "sacrificeSelf": true, "tap": false
+    }]
+  }]}
+}
