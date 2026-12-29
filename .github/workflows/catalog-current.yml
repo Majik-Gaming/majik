@@ -59,6 +59,15 @@ jobs:
           status=0
           node tools/status-page/catalog-current.mjs check "$temp/built" "$temp/published" "$revision" \
             https://majik-gaming.github.io/majik/catalog/ || status=$?
+          if ((status == 75)); then
+            published=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1])).sha' "$temp/published/revision.json")
+            recent=$(git log -1 --format=%H --since="24 hours ago" "$published" 2>/dev/null) || recent=
+            if [[ -n "$recent" ]] && git merge-base --is-ancestor "$published" "$revision"; then
+              echo "Waiting for the first publication with the new work reports." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::error::The publication with the old work reports is stale or unrelated to current main."
+          fi
           if ! curl --fail --silent --show-error --max-time 30 -H 'Cache-Control: no-cache' \
             "https://majik-gaming.github.io/majik/?revision=$revision-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             -o "$temp/published.html" || ! GITHUB_SHA="$revision" node tools/status-page/catalog-current.mjs page \
