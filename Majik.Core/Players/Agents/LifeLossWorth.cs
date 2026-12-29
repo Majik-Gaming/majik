@@ -14,7 +14,7 @@ internal static class LifeLossWorth
     {
         var self = game.Self;
         var selfLoss = self.Replacements?.Prohibits(new LifeLossIntent(self, amount)) == true ? 0 : amount;
-        return selfLoss >= self.LifeTotal ? 0 : ForOpponents(game, amount) - selfLoss;
+        return OpponentThreat.TakesTheLastLife(self, selfLoss) ? 0 : ForOpponents(game, amount) - selfLoss;
     }
 
     internal static int For(Player self, Player player, int amount)

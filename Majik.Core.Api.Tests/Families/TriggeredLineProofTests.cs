@@ -956,14 +956,13 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         {
             using var game = new TestGame();
             var card = game.Game.CreateCard(game.Alice, claim.Card);
+            var row = EmbeddedCardRepository.Shared.GetByName(claim.Card)!;
             var installed = card.Abilities.OfType<TriggeredAbility>().Where(a => a.KeywordName is null).ToArray();
-            var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(claim.Card)!)
-                .Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.Text));
+            var printed = PrintedLines.Of(row).Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.Text));
             if (installed.Length > printed) wrong.Add($"{claim.Card}: {installed.Length} triggered abilities for {printed} lines");
             // A keyword the card does not print is as wrong as a trigger it does not print.
-            var text = EmbeddedCardRepository.Shared.GetByName(claim.Card)!.OracleText ?? "";
             foreach (var keyword in card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).Distinct()
-                         .Where(k => !text.Contains(PrintedAs(k), StringComparison.OrdinalIgnoreCase)))
+                         .Where(k => !PrintsKeyword(row, k)))
                 wrong.Add($"{claim.Card}: has {keyword}, which it does not print");
             // Only unfinished hand-built cards can still have a legacy trigger (#6318).
             // Proving the last line puts the factory under the same check as a definition.
@@ -982,6 +981,20 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     }
 
     private const string HandSpelled = "Fang of the Pack";
+
+    private static bool PrintsKeyword(CardEntity card, string keyword)
+    {
+        if (card.OracleText?.Contains(PrintedAs(keyword), StringComparison.OrdinalIgnoreCase) == true) return true;
+        const string protection = "Protection from ";
+        if (!keyword.StartsWith(protection, StringComparison.OrdinalIgnoreCase)) return false;
+
+        // CR 702.16g: a single printed line can give several individual protection keywords.
+        var quality = keyword[protection.Length..];
+        var family = new IntrinsicColorProtectionFamily();
+        return PrintedLines.Of(card).Any(line => family.Read(card, line.Text) is { } reading
+            && family.Define(reading) is { } abilities && abilities.OfType<ColorProtectionDef>()
+                .Any(ability => ability.Color.ToString().Equals(quality, StringComparison.OrdinalIgnoreCase)));
+    }
 
     // The words of the two markers that are no keyword of the rules.
     private static string PrintedAs(string keyword) => keyword switch

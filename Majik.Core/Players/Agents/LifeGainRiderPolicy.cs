@@ -41,7 +41,7 @@ internal static class LifeGainRiderPolicy
     }
 
     internal static int ManaPrice(EffectDef effect, IActivatedAbility ability, Player self) =>
-        effect is EffectDef.GainLife { Who: Drawers.Target or Drawers.Each } && self.LifeTotal > 8
+        effect is EffectDef.GainLife { Who: Drawers.Target or Drawers.Each } && !OpponentThreat.TakesTheLastLife(self, 8)
             ? ability.Costs.OfType<ManaCostCost>().Sum(cost => cost.CostFor(self).CheapestTotal)
             : 0;
 

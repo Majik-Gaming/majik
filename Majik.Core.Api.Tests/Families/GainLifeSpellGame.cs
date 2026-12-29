@@ -3,10 +3,11 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The games of the gain-life row: whoever controls the spell gains the life and nobody else (CR 109.5, 119.3).</summary>
+/// <summary>The gain-life row changes the life of the spell's named players (CR 109.5, 119.3).</summary>
 internal sealed class GainLifeSpellGame : BoardSpellGame
 {
     internal override string Row => "gain-life";
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "you gain 5 life";
     internal override IEnumerable<string> OtherWords =>
         ["you gain 0 life", "you gain X life", "target player gains 7 life",

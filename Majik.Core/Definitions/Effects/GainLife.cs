@@ -84,10 +84,8 @@ public abstract partial record EffectDef
             if (amount <= 0) return ValueTask.CompletedTask;
             if (Who is null or Drawers.You)
                 Fx.GainLife(context.Controller, amount);
-            else if (Who is Drawers.Each)
-                Fx.ChangeLifeTogether(context.Controller, Who.Resolve(context), amount);
             else
-                foreach (var player in Who.Resolve(context)) Fx.GainLife(player, amount);
+                Fx.ChangeLifeTogether(context.Controller, Who.Resolve(context), amount);
             return ValueTask.CompletedTask;
         }
     }

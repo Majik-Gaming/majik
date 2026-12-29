@@ -1,4 +1,3 @@
-using System.Globalization;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -56,14 +55,14 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
             || (optional ? named.Who is not Drawers.You
                 : named.Who is not (Drawers.Each or Drawers.Target)
                     && !words.StartsWith(Prefix, StringComparison.Ordinal))
-            || !int.TryParse(subject[named.Offset..], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
-            || count <= 0) return null;
+            || CountQuantityFamily.Printing(subject[named.Offset..]) is not { } amount) return null;
         if (named.Target is { } target) grammar.DeclareTarget(target);
-        return new EffectDef.GainLife(QuantityDef.Of(count), named.Who is Drawers.You ? null : named.Who);
+        return new EffectDef.GainLife(amount, named.Who is Drawers.You ? null : named.Who);
     }
 
     internal static string? RenderFixed(EffectDef.GainLife node, IRenderer renderer) =>
-        node.Amount is QuantityDef.Fixed amount && PrefixOf(node, renderer) is { } prefix
+        node.Amount is QuantityDef.Fixed { Value: >= 1 and <= CountQuantityFamily.Largest } amount
+            && PrefixOf(node, renderer) is { } prefix
             ? prefix + DefinitionLiterals.Number(amount.Value) + Suffix : null;
 
     private static string? PrefixOf(EffectDef.GainLife node, IRenderer renderer) =>
