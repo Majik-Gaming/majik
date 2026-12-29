@@ -53,6 +53,7 @@ Midnight Entourage
 Might Sliver
 Mindwhisker
 Muscle Sliver
+Namor, Scourge of the Seas
 Night of Souls' Betrayal
 One-Eyed Scarecrow
 Patriot, Young Avenger
@@ -67,6 +68,7 @@ Scuttletide
 Shadow Sliver
 Silver Seraph
 Sinew Sliver
+Skatewing Spy
 Smog Elemental
 Sokka's Charge
 Spectral Guardian
@@ -84,9 +86,11 @@ The Swarmweaver
 Thraben Watcher
 Timber Protector
 Time of Heroes
+Trollbred Guardian
 Two-Headed Sliver
 Vibrating Sphere
 Watcher Sliver
 Weapons Trainer
 Winged Hive Tyrant
 Winged Sliver
+Zegana, Utopian Speaker
