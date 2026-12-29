@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DramaticReversal", "name": "Dramatic Reversal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Untap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": [
+        "AnyObject",
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        "ControlledByYou"
+      ]}
+    }}}}
+  }]}
+}

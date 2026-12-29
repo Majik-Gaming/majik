@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MalleableImpostor", "name": "Malleable Impostor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Shapeshifter"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "EntersAsCopyDef", "origin": "Malleable Impostor", "zone": "Battlefield", "from": "Opponent",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"addSubtypes": ["Faerie", "Shapeshifter"], "addKeywords": ["Flying"]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "LumberingFalls", "name": "Lumbering Falls",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{G}{U}"}],
+        "effect": {"$type": "AnimateSelf", "power": 3, "toughness": 3, "subtypes": ["Elemental"],
+          "colors": ["Green", "Blue"], "keywords": ["Hexproof"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      }
+    ]
+  }]}
+}

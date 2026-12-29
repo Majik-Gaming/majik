@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "AerialGuide", "name": "Aerial Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "another target attacking creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

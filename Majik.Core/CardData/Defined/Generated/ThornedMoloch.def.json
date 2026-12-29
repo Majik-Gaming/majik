@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ThornedMoloch", "name": "Thorned Moloch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "IsAttackingNow"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "First strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

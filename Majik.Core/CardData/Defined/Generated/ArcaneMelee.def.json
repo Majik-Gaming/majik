@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ArcaneMelee", "name": "Arcane Melee",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "filter": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": true
+      }
+    }]
+  }]}
+}

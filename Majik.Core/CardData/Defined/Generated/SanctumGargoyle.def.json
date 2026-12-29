@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SanctumGargoyle", "name": "Sanctum Gargoyle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Gargoyle"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target artifact card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

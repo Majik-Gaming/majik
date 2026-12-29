@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "InspiringRoar", "name": "Inspiring Roar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PutCounters",
+      "who": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}},
+        "distributive": true
+      },
+      "counter": {"name": "+1/+1"},
+      "count": 1
+    }}
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TurtleBlimp", "name": "Turtle Blimp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Red"],
+          "subtypes": ["Mutant"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

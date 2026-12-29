@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Deduce", "name": "Deduce",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 1}},
+      {
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Clue", "investigate": true},
+        "join": "Sentence"
+      }
+    ]}}
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WhispersOfTheMuse", "name": "Whispers of the Muse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{5}"}]
+    }],
+    "spell": {"effect": {"$type": "Draw", "count": 1}}
+  }]}
+}

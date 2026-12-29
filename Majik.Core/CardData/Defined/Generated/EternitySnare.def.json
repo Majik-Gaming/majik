@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EternitySnare", "name": "Eternity Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

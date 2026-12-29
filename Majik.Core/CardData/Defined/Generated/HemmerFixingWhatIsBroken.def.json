@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "HemmerFixingWhatIsBroken", "name": "Hemmer, Fixing What Is Broken",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Aenar", "Artificer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "InYourTurn",
+          {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Spacecraft"},
+            "ControlledByYou"
+          ]}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Hexproof"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "Hemmer"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      }
+    ]
+  }]}
+}

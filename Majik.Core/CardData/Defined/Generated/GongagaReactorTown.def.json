@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GongagaReactorTown", "name": "Gongaga, Reactor Town",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{R}", "{G}"]}]
+  }]}
+}

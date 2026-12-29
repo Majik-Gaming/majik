@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Compulsion", "name": "Compulsion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}"}, {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{U}"},
+          {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

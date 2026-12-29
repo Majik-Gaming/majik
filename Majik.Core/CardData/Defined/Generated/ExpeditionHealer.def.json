@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ExpeditionHealer", "name": "Expedition Healer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Kor", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Cleric"}, "NotTheSource"]
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Lifelink"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AzureDrake", "name": "Azure Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

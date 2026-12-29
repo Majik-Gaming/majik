@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RancorousArchaic", "name": "Rancorous Archaic",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Creature"], "subtypes": ["Avatar"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled", "inner": "CastManaSpent.Colors", "multiplier": 1}
+      }
+    ]
+  }]}
+}

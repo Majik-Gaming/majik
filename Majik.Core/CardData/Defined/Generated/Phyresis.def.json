@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Phyresis", "name": "Phyresis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Infect"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

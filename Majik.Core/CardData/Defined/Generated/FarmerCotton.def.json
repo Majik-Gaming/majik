@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FarmerCotton", "name": "Farmer Cotton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}{W}", "types": ["Creature"], "subtypes": ["Halfling", "Peasant"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateTokensTogether",
+        "parts": [
+          {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1, "colors": ["White"],
+            "subtypes": ["Halfling"], "keywords": []
+          },
+          {"$type": "CreatePredefinedTokens", "count": "X", "token": "Food"}
+        ],
+        "joins": ["And"]
+      }
+    }]
+  }]}
+}

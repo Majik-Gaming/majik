@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GoblinTownFlunkies", "name": "Goblin-town Flunkies",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Goblin"}, "amount": 1}
+      }
+    ]
+  }]}
+}

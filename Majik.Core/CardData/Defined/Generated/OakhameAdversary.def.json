@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "OakhameAdversary", "name": "Oakhame Adversary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 2,
+        "requirement": {"$type": "OpponentControls", "condition": {"$type": "YouControl", "filter": {
+          "$type": "HasColor", "color": "Green"
+        }}}
+      },
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

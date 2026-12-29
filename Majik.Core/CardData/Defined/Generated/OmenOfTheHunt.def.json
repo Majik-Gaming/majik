@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "OmenOfTheHunt", "name": "Omen of the Hunt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped"
+        },
+        "optional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+        ],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      }
+    ]
+  }]}
+}

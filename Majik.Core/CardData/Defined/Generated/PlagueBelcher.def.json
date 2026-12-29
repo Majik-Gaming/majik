@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "PlagueBelcher", "name": "Plague Belcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Beast"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "-1/-1"},
+          "count": 2
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

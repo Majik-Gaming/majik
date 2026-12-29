@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FogOfGnats", "name": "Fog of Gnats",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Insect"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

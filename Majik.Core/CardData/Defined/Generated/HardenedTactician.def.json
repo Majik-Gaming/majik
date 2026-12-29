@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HardenedTactician", "name": "Hardened Tactician",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice", "filter": "IsAToken", "count": 1, "noun": "a token"}
+      ],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

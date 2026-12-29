@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CinderMarsh", "name": "Cinder Marsh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"], "holdsSource": true}
+    ]
+  }]}
+}

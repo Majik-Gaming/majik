@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "NeurokCommando", "name": "Neurok Commando",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shroud"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      }
+    ]
+  }]}
+}

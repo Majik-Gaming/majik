@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "BramblewoodParagon", "name": "Bramblewood Paragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "StaticAdditionalEntryCountersDef",
+        "recipients": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Warrior"},
+          "ControlledByYou", "NotTheSource"
+        ]},
+        "count": 1
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou",
+          {"$type": "WithCounters", "kind": {"name": "+1/+1"}}
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "LoranOfTheThirdPath", "name": "Loran of the Third Path",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Loran"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}},
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PlayersDraw",
+          "who": {"$type": "YouAnd", "others": {"$type": "Target", "slot": 0}},
+          "count": 1
+        },
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

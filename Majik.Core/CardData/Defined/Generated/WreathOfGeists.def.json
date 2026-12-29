@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "WreathOfGeists", "name": "Wreath of Geists",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]},
+            "zone": "Graveyard"
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

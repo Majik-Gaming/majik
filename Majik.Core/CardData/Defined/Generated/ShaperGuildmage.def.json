@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "ShaperGuildmage", "name": "Shaper Guildmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}, "TapSelf"],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

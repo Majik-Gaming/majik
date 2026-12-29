@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BeastAttack", "name": "Beast Attack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{G}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{G}{G}{G}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+      "colors": ["Green"], "subtypes": ["Beast"], "keywords": []
+    }}
+  }]}
+}

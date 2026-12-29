@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DailyBugleBuilding", "name": "Daily Bugle Building",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{1}"}},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Menace"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target legendary creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Legendary"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"},
+        "flavorWord": "Smear Campaign"
+      }
+    ]
+  }]}
+}

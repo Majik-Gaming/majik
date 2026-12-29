@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "ReplicationSpecialist", "name": "Replication Specialist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Moonfolk", "Artificer"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]}
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{1}{U}"},
+          "then": {"$type": "CreateTokenCopies",
+            "of": {"$type": "TriggeringPermanent", "words": "that artifact"},
+            "count": 1
+          }
+        }
+      }
+    ]
+  }]}
+}

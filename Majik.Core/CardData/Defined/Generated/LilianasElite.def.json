@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "LilianasElite", "name": "Liliana's Elite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "zone": "Graveyard"
+        }}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

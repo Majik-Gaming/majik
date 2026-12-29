@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "LesserMasticore", "name": "Lesser Masticore",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Masticore"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 1}]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}"}],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

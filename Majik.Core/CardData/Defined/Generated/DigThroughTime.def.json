@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DigThroughTime", "name": "Dig Through Time",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Delve"}],
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 7, "destinations": ["Hand", "Hand"],
+      "remainder": "ChosenBottom"
+    }}
+  }]}
+}

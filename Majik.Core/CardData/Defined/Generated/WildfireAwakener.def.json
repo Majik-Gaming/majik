@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "WildfireAwakener", "name": "Wildfire Awakener",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{1}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1,
+          "colors": ["Red"], "subtypes": ["Elemental"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TriggeredAbilityDef",
+              "when": {"$type": "BecomesTapped", "printedReference": "this token"},
+              "effect": {"$type": "DealDamage", "amount": 1,
+                "recipient": {"$type": "Target", "slot": 0},
+                "printedSource": "it"
+              },
+              "targets": [{"description": "target player"}]
+            }],
+            "join": "With"
+          }]
+        }
+      }
+    ]
+  }]}
+}

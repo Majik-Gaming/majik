@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DryadArbor", "name": "Dryad Arbor",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Creature", "Land"], "subtypes": ["Forest", "Dryad"], "power": 1,
+    "toughness": 1, "colorIndicator": ["Green"]
+  }}]}
+}

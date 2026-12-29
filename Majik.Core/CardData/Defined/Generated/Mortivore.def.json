@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Mortivore", "name": "Mortivore",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Lhurgoyf"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "zone": "Graveyard"
+        }},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardType", "type": "Creature"},
+          "zone": "Graveyard"
+        }}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

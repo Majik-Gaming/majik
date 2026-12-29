@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SkyTerror", "name": "Sky Terror",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

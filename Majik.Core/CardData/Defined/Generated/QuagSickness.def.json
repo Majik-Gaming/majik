@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "QuagSickness", "name": "Quag Sickness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {
+          "power": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Swamp"}, "ControlledByYou"]
+            }}},
+            "times": -1
+          },
+          "toughness": {"$type": "Product",
+            "a": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardSubtype", "subtype": "Swamp"}, "ControlledByYou"]
+            }}},
+            "times": -1
+          }
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

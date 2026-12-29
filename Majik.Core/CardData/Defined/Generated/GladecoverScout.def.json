@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GladecoverScout", "name": "Gladecover Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

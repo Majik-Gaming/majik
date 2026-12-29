@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "IridescentBlademaster", "name": "Iridescent Blademaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

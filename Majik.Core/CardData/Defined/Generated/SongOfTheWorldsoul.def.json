@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SongOfTheWorldsoul", "name": "Song of the Worldsoul",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "KeywordAction", "action": "Populate"}
+    }]
+  }]}
+}

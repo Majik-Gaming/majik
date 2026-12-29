@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PalaceSentinels", "name": "Palace Sentinels",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": "BecomeMonarch"
+    }]
+  }]}
+}

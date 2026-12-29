@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SyndicateInfiltrator", "name": "Syndicate Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Wizard"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "ManaValuesOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 5
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

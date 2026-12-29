@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "NimbleMongoose", "name": "Nimble Mongoose",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Mongoose"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shroud"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 7
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

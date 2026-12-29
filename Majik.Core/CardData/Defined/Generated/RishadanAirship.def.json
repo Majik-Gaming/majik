@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RishadanAirship", "name": "Rishadan Airship",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "CanBlockOnlyFlying"}]
+  }]}
+}

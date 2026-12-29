@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "RestlessBivouac", "name": "Restless Bivouac",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}{W}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 2, "subtypes": ["Ox"],
+          "colors": ["Red", "White"], "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false,
+          "retainedType": "Land", "durationLast": true
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this land"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

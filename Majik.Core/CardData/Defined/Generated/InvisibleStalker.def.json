@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "InvisibleStalker", "name": "Invisible Stalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}, {"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

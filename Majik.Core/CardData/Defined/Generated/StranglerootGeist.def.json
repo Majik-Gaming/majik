@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "StranglerootGeist", "name": "Strangleroot Geist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Undying"}]
+  }]}
+}

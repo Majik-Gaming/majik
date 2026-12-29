@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PrairieStream", "name": "Prairie Stream",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Island"]},
+    "abilities": [{"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled",
+      "whose": "You", "count": 2,
+      "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]}
+    }}]
+  }]}
+}

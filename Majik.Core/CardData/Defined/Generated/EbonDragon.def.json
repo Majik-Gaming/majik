@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "EbonDragon", "name": "Ebon Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}{B}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{"description": "target opponent"}],
+        "optional": true
+      }
+    ]
+  }]}
+}

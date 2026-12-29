@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "LobberCrew", "name": "Lobber Crew",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": "Multicolored", "nth": null,
+          "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

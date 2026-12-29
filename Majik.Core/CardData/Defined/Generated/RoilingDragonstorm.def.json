@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RoilingDragonstorm", "name": "Roiling Dragonstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 2}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Dragon"},
+          "saysWhen": true
+        },
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this enchantment"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ProwlerClawedThief", "name": "Prowler, Clawed Thief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Rogue", "Villain"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Villain"},
+          "another": true
+        },
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "ThisObject", "printedReference": "Prowler"}
+        }
+      }
+    ]
+  }]}
+}

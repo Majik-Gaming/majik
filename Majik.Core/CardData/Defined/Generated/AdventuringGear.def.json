@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "AdventuringGear", "name": "Adventuring Gear",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "AttachedHost", "attachment": "Equipped"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Landfall"
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

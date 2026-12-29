@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MurasaBehemoth", "name": "Murasa Behemoth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Land"}
+            ]},
+            "zone": "Graveyard"
+          }},
+          "comparison": "ACard", "count": 1
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 3, "toughness": 3}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

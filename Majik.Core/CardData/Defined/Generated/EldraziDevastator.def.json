@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "EldraziDevastator", "name": "Eldrazi Devastator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 8, "toughness": 9
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

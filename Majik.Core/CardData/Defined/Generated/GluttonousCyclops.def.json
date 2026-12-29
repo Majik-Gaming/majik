@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GluttonousCyclops", "name": "Gluttonous Cyclops",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Cyclops"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{R}{R}"}],
+      "effect": {"$type": "KeywordAction", "action": "Monstrosity", "subject": "ThisObject", "amount": 3}
+    }]
+  }]}
+}

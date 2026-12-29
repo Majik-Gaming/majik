@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "HowlingMoon", "name": "Howling Moon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target Wolf or Werewolf you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Wolf"},
+              {"$type": "HasCardSubtype", "subtype": "Werewolf"}
+            ]},
+            "ControlledByYou"
+          ]}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Green"], "subtypes": ["Wolf"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

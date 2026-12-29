@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "LivingHive", "name": "Living Hive",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental", "Insect"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "TriggeringCombatDamage", "power": 1,
+          "toughness": 1, "colors": ["Green"], "subtypes": ["Insect"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SpireGolem", "name": "Spire Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "amount": {"$type": "CostZoneAmount", "scope": "Own", "measure": "Count",
+          "filter": {"$type": "Subtype", "value": "Island"}
+        },
+        "printedKeyword": "Affinity"
+      },
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ShuSoldierFarmers", "name": "Shu Soldier-Farmers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "GainLife", "amount": 4}
+    }]
+  }]}
+}

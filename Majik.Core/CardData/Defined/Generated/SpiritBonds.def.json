@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "SpiritBonds", "name": "Spirit Bonds",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "IsAToken"}
+          ]}
+        },
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{W}"},
+          "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+          }
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{W}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Spirit"},
+            "count": 1, "noun": "a Spirit"
+          }
+        ],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target non-Spirit creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Spirit"}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

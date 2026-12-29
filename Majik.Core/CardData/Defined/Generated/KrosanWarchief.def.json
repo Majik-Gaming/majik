@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "KrosanWarchief", "name": "Krosan Warchief",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Subtype", "value": "Beast"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target Beast",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Beast"}}
+        }]
+      }
+    ]
+  }]}
+}

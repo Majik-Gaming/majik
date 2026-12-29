@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "QuandrixTheProof", "name": "Quandrix, the Proof",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{U}", "types": ["Creature"], "subtypes": ["Elder", "Dragon"],
+      "supertypes": ["Legendary"], "power": 6, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Cascade"},
+      {"$type": "StaticSpellKeywordGrantDef",
+        "filter": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Instant"},
+          "right": {"$type": "Type", "value": "Sorcery"},
+          "usesAnd": true
+        },
+        "from": "Hand", "granted": "Cascade"
+      }
+    ]
+  }]}
+}

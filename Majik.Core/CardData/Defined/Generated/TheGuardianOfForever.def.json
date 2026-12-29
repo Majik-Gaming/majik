@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "TheGuardianOfForever", "name": "The Guardian of Forever",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": "IsAToken"},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another nontoken creature"
+          }
+        ],
+        "effect": {"$type": "ReturnCostCard", "when": "NextEndStep", "under": "Owner"}
+      }
+    ]
+  }]}
+}

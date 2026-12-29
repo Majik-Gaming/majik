@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BondedHorncrest", "name": "Bonded Horncrest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantAttackAlone"},
+      {"$type": "Keyword", "name": "CantBlockAlone"}
+    ]
+  }]}
+}

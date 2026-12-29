@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "IntrusivePackbeast", "name": "Intrusive Packbeast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "up to two target creatures your opponents control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}},
+          "min": 0, "max": 2
+        }]
+      }
+    ]
+  }]}
+}

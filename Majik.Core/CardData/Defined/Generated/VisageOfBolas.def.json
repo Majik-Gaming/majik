@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "VisageOfBolas", "name": "Visage of Bolas",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Nicol Bolas, the Deceiver"},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        },
+        "optional": true
+      },
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}", "{R}"]}
+    ]
+  }]}
+}

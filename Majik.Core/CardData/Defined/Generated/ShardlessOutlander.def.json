@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ShardlessOutlander", "name": "Shardless Outlander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Construct", "Scout"], "power": 6,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

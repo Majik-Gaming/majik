@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "DeepfathomSkulker", "name": "Deepfathom Skulker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Eldrazi"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "Draw", "count": 1},
+        "optional": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{C}"}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "Target", "slot": 0},
+          "restrictions": ["CannotBeBlocked"]
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "OrderOfTheWhiteShield", "name": "Order of the White Shield",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Black"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}{W}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

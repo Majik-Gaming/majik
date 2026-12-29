@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BoggartCursecrafter", "name": "Boggart Cursecrafter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warlock"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

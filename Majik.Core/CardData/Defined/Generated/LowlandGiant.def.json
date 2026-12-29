@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "LowlandGiant", "name": "Lowland Giant",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Giant"], "power": 4, "toughness": 3
+  }}]}
+}

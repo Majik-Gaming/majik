@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Explore", "name": "Explore",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      "AdditionalLandPlayThisTurn",
+      {"$type": "Draw", "count": 1}
+    ]}}
+  }]}
+}

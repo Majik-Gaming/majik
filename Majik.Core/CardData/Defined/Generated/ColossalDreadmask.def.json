@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ColossalDreadmask", "name": "Colossal Dreadmask",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}{G}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Living weapon"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 6, "toughness": 6}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+            "name": "Trample"
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{3}{G}{G}"}
+    ]
+  }]}
+}

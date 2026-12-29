@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DenyTheDivine", "name": "Deny the Divine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0, "destination": "Exile"},
+      "targets": [{
+        "description": "target creature or enchantment spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }
+  }]}
+}

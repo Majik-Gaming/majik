@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GreatGoblinFoulHearted", "name": "Great Goblin, Foul-Hearted",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Noble"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Great Goblin"},
+        "effect": {"$type": "KeywordAction", "action": {"$type": "Amass", "subtype": "Goblin"}, "amount": 3}
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Army"},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

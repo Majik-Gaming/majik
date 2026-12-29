@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Twigwalker", "name": "Twigwalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{G}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 2, "max": 2
+      }]
+    }]
+  }]}
+}

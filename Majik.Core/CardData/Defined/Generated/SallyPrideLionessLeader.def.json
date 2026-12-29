@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "SallyPrideLionessLeader", "name": "Sally Pride, Lioness Leader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Mutant", "Rebel"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Sally Pride"},
+        "effect": {"$type": "CreateCreatureTokens",
+          "count": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": "IsAToken"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "power": 2, "toughness": 2, "colors": ["Red"], "subtypes": ["Mutant"], "keywords": []
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Sally Pride"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

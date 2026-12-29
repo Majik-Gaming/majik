@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MakindiOx", "name": "Makindi Ox",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Ox"], "power": 4, "toughness": 4},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature an opponent controls",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent"
+        ]}}
+      }],
+      "word": "Landfall"
+    }]
+  }]}
+}

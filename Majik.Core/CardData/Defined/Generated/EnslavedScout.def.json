@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "EnslavedScout", "name": "Enslaved Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Mountainwalk"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CourtHomunculus", "name": "Court Homunculus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature", "Artifact"], "subtypes": ["Homunculus"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [{"$type": "HasCardType", "type": "Artifact"}, "NotTheSource"]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

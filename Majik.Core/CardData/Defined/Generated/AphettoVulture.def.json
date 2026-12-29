@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "AphettoVulture", "name": "Aphetto Vulture",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Bird"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "LibraryTop"},
+        "targets": [{
+          "description": "target Zombie card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardSubtype", "subtype": "Zombie"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }],
+        "optional": true
+      }
+    ]
+  }]}
+}

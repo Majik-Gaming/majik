@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SafeholdElite", "name": "Safehold Elite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G/W}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Persist"}]
+  }]}
+}

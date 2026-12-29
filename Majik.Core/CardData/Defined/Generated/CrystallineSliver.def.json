@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CrystallineSliver", "name": "Crystalline Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Sliver"}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Shroud"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

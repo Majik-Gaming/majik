@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HandOfCruelty", "name": "Hand of Cruelty",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "Keyword", "name": "Bushido", "value": 1}
+    ]
+  }]}
+}

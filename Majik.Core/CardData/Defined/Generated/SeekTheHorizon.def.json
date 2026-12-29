@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SeekTheHorizon", "name": "Seek the Horizon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "IntoYourHand", "count": 3, "upTo": true
+    }}
+  }]}
+}

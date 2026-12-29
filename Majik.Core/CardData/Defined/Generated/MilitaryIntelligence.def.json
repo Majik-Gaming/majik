@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MilitaryIntelligence", "name": "Military Intelligence",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerAttacks", "with": {"$type": "HasCardType", "type": "Creature"}, "atLeast": 2},
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

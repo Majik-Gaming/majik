@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "EchoOfEons", "name": "Echo of Eons",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{2}{U}"}]}],
+    "spell": {"effect": {"$type": "ShuffleRedraw",
+      "who": {"$type": "Each", "group": "Each"},
+      "from": "HandAndGraveyard", "count": 7
+    }}
+  }]}
+}

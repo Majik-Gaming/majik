@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AutochthonWurm", "name": "Autochthon Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{10}{G}{G}{G}{W}{W}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 9,
+      "toughness": 14
+    },
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}, {"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

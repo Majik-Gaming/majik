@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "NeverwinterDryad", "name": "Neverwinter Dryad",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Dryad"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}"},
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardSupertype", "supertype": "Basic"},
+          {"$type": "HasCardSubtype", "subtype": "Forest"}
+        ]},
+        "to": "OntoTheBattlefieldTapped"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "SSBotanyBay", "name": "S.S. Botany Bay",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "EachPlayerExiles", "who": "EachOpponent", "from": "Graveyard", "forLinked": true},
+          {"$type": "EachPlayerExiles", "who": "You", "from": "Graveyard", "optional": true, "forLinked": true
+          }
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 8,
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "TriggeredAbilityDef",
+            "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "S.S. Botany Bay"},
+            "effect": {"$type": "ReturnExiledToBattlefield", "requiredType": "Creature",
+              "ownedByController": true
+            }
+          }
+        ],
+        "creature": {"power": 3, "toughness": 5}
+      }
+    ]
+  }]}
+}

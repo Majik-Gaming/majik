@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FallajiExcavation", "name": "Fallaji Excavation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreatePredefinedTokens", "count": 3, "token": "Powerstone", "tapped": true}},
+      {"effect": {"$type": "GainLife", "amount": 3}, "join": "Sentence"}
+    ]}}
+  }]}
+}

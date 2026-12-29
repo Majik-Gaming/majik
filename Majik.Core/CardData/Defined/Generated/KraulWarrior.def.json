@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KraulWarrior", "name": "Kraul Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Insect", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

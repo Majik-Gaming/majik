@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SunscorchedDivide", "name": "Sunscorched Divide",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{W}"], "price": {"cost": "{1}"}}]
+  }]}
+}

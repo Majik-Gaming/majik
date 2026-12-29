@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "VineKami", "name": "Vine Kami",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Keyword", "name": "Soulshift", "value": 6}
+    ]
+  }]}
+}

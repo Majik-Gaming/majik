@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VulshokSorcerer", "name": "Vulshok Sorcerer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman", "Sorcerer"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

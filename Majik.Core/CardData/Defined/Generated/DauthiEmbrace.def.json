@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "DauthiEmbrace", "name": "Dauthi Embrace",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}{B}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0},
+        "keywords": [{"name": "Shadow"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

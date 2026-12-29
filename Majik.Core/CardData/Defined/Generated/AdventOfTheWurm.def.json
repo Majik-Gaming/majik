@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AdventOfTheWurm", "name": "Advent of the Wurm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{G}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+      "colors": ["Green"], "subtypes": ["Wurm"], "keywords": ["Trample"]
+    }}
+  }]}
+}

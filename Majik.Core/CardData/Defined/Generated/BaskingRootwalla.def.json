@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BaskingRootwalla", "name": "Basking Rootwalla",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+      },
+      {"$type": "DiscardCastDef", "kind": "Madness", "price": {"cost": "{0}"}}
+    ]
+  }]}
+}

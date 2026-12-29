@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "PastInFlames", "name": "Past in Flames",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{4}{R}"}]}],
+    "spell": {"effect": "GrantGraveyardFlashback"}
+  }]}
+}

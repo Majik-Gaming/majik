@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "KeenEyedArchers", "name": "Keen-Eyed Archers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Elf", "Archer"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

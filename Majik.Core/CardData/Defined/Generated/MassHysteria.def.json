@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MassHysteria", "name": "Mass Hysteria",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Haste"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

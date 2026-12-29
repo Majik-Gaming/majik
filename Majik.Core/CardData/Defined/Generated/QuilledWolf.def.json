@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "QuilledWolf", "name": "Quilled Wolf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 4, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

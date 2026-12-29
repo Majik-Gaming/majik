@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AnuridMurkdiver", "name": "Anurid Murkdiver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Frog", "Beast"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

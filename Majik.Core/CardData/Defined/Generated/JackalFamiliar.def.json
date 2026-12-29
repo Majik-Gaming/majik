@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "JackalFamiliar", "name": "Jackal Familiar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Jackal"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "CantAttackAlone"},
+      {"$type": "Keyword", "name": "CantBlockAlone"}
+    ]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ThrorsMap", "name": "Thrór's Map",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Thrór's Map"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "IntoYourHand"
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "Discard", "count": 1}
+        ]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "LavakinBrawler", "name": "Lavakin Brawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Warrior"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Elemental"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        },
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "it"},
+          "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "AfterInstruction"
+      }
+    }]
+  }]}
+}

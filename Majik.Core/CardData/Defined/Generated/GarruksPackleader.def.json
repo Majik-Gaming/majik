@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GarruksPackleader", "name": "Garruk's Packleader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 3, "atLeast": true}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

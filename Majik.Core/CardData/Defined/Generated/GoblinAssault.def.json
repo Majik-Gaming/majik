@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GoblinAssault", "name": "Goblin Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Goblin"], "keywords": ["Haste"]
+        }
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardSubtype", "subtype": "Goblin"}
+        ]}},
+        "changes": ["MustAttack"]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VolcanicFallout", "name": "Volcanic Fallout",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Uncounterable"}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

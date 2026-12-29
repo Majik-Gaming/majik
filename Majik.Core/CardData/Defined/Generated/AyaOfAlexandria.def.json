@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "AyaOfAlexandria", "name": "Aya of Alexandria",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Assassin"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsHistoricObject"
+        ]}},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Assassin"], "keywords": ["Menace"]
+        }
+      }
+    ]
+  }]}
+}

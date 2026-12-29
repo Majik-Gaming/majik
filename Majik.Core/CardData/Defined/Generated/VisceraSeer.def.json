@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "VisceraSeer", "name": "Viscera Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Vampire", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardType", "type": "Creature"},
+        "count": 1, "noun": "a creature"
+      }],
+      "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+    }]
+  }]}
+}

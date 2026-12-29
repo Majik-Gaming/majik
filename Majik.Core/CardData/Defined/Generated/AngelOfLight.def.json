@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AngelOfLight", "name": "Angel of Light",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

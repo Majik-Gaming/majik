@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DeliriumSkeins", "name": "Delirium Skeins",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 3}}
+  }]}
+}

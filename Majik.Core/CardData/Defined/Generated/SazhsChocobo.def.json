@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SazhsChocobo", "name": "Sazh's Chocobo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Bird"], "power": 0, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

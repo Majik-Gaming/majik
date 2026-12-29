@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PrimalForcemage", "name": "Primal Forcemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true
+      },
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "TriggeringPermanent", "printedReference": "that creature"},
+        "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

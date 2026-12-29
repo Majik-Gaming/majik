@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WarlordsElite", "name": "Warlord's Elite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "TapPermanents",
+      "noun": "artifacts, creatures, and/or lands", "count": 2
+    }]}]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GrandBallGuest", "name": "Grand Ball Guest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Peasant"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "NonlandEntriesForYou", "atLeast": 2}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

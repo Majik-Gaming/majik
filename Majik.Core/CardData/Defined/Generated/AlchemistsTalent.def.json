@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "AlchemistsTalent", "name": "Alchemist's Talent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"], "subtypes": ["Class"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Class"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 2, "token": "Treasure", "tapped": true}
+      },
+      {"$type": "ClassLevelDef", "level": 2,
+        "cost": {"cost": "{1}{R}"},
+        "abilities": [{"$type": "StaticTapManaGrant",
+          "affected": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Treasure"},
+            "ControlledByYou"
+          ]},
+          "granted": {"outputs": ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"], "sacrificeSelf": true}
+        }]
+      },
+      {"$type": "ClassLevelDef", "level": 3,
+        "cost": {"cost": "{4}{R}"},
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null, "targetsAtCast": "None"},
+          "effect": {"$type": "DealDamage", "amount": "TriggeringSpellManaValue", "players": "Opponents",
+            "printedSource": "this Class"
+          },
+          "if": "TreasureManaSpentOnTriggeringSpell"
+        }]
+      }
+    ]
+  }]}
+}

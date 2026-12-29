@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GrizzlyGhoul", "name": "Grizzly Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}", "types": ["Creature"], "subtypes": ["Zombie", "Bear"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

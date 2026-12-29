@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Embargo", "name": "Embargo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+        ]}},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 2}
+      }
+    ]
+  }]}
+}

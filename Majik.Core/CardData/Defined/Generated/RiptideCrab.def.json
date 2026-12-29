@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RiptideCrab", "name": "Riptide Crab",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Crab"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef", "when": "DiesSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

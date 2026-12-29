@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PrimocEscapee", "name": "Primoc Escapee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{U}", "types": ["Creature"], "subtypes": ["Bird", "Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}
+    ]
+  }]}
+}

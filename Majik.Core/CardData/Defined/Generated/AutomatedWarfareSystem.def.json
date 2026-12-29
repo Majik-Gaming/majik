@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "AutomatedWarfareSystem", "name": "Automated Warfare System",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Artifact"}
+              ]},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature or artifact"
+          },
+          "then": {"$type": "Draw", "count": 1}
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "YellowScarvesGeneral", "name": "Yellow Scarves General",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}, {"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

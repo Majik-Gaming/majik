@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RollingEarthquake", "name": "Rolling Earthquake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "horsemanship"}}
+        ]}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

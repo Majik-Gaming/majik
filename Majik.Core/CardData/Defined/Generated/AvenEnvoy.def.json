@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AvenEnvoy", "name": "Aven Envoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

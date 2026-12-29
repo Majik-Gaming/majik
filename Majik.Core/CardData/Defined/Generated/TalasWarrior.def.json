@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalasWarrior", "name": "Talas Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

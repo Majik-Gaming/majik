@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AlabasterLeech", "name": "Alabaster Leech",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Leech"], "power": 1, "toughness": 3},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Increase", "generic": 0,
+      "filter": {"$type": "Color", "value": "White"},
+      "pips": {"white": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GoblinDirigible", "name": "Goblin Dirigible",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{4}"},
+          "then": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+        }
+      }
+    ]
+  }]}
+}

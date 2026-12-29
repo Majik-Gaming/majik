@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "MercilessResolve", "name": "Merciless Resolve",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "Or", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardType", "type": "Land"}
+      ]},
+      "count": 1, "noun": "a creature or land"
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

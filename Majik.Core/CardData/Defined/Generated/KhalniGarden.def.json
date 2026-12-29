@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KhalniGarden", "name": "Khalni Garden",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1,
+          "colors": ["Green"], "subtypes": ["Plant"], "keywords": []
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{G}"]}
+    ]
+  }]}
+}

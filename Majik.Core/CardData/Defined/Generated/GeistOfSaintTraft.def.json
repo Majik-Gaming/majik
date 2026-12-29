@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "GeistOfSaintTraft", "name": "Geist of Saint Traft",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Spirit", "Cleric"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Geist of Saint Traft"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+          "colors": ["White"], "subtypes": ["Angel"], "keywords": ["Flying"], "attackWording": "AfterToken",
+          "fate": {"action": "Exile", "timing": "EndOfCombat", "reference": "ThatToken"},
+          "tappedAndAttacking": true
+        }
+      }
+    ]
+  }]}
+}

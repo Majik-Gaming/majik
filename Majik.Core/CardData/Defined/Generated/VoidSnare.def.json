@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VoidSnare", "name": "Void Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target nonland permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

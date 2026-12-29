@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MonstrousOnslaught", "name": "Monstrous Onslaught",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "DivideDamage", "targetSlot": 0,
+        "amount": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ArchiveDragon", "name": "Archive Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Dragon", "Wizard"], "power": 4,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      }
+    ]
+  }]}
+}

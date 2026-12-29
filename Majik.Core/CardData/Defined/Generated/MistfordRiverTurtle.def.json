@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MistfordRiverTurtle", "name": "Mistford River Turtle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 1, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotBeBlocked"]
+      },
+      "targets": [{
+        "description": "another target attacking non-Human creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Human"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

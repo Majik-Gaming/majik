@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "DungroveElder", "name": "Dungrove Elder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Treefolk"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Hexproof"},
+      {"$type": "ControlledSubtypePowerToughnessDef", "type": "Land", "subtype": "Forest"}
+    ]
+  }]}
+}

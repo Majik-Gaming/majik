@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SkyhunterCub", "name": "Skyhunter Cub",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Cat", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+        "$type": "HasCardSubtype", "subtype": "Equipment"
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

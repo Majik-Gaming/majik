@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CitadelCastellan", "name": "Citadel Castellan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Renown", "value": 2}
+    ]
+  }]}
+}

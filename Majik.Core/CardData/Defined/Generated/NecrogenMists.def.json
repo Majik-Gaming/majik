@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NecrogenMists", "name": "Necrogen Mists",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EachUpkeep", "namesEachPlayer": true},
+      "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

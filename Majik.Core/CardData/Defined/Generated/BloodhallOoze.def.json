@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "BloodhallOoze", "name": "Bloodhall Ooze",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Ooze"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "if": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "Black"}},
+        "optional": true
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "if": {"$type": "YouControl", "filter": {"$type": "HasColor", "color": "Green"}},
+        "optional": true
+      }
+    ]
+  }]}
+}

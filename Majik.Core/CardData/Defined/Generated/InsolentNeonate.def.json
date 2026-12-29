@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "InsolentNeonate", "name": "Insolent Neonate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Discard", "count": 1},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

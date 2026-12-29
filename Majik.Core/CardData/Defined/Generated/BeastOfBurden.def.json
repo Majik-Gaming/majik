@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BeastOfBurden", "name": "Beast of Burden",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+        "$type": "HasCardType", "type": "Creature"
+      }}}
+    }]
+  }]}
+}

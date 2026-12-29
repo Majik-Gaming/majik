@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Tarpan", "name": "Tarpan",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Horse"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

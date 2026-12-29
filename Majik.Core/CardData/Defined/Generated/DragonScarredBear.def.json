@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DragonScarredBear", "name": "Dragon-Scarred Bear",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"},
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "CreaturesYouControlTotalPower", "atLeast": 8}
+      },
+      "flavorWord": "Formidable"
+    }]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DispellersCapsule", "name": "Dispeller's Capsule",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{2}{W}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact or enchantment",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Enchantment"}
+        ]}}
+      }]
+    }]
+  }]}
+}

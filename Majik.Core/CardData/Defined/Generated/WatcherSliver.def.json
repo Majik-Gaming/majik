@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WatcherSliver", "name": "Watcher Sliver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Sliver"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSubtype", "subtype": "Sliver"}
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

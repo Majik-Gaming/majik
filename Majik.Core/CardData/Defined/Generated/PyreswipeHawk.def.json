@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "PyreswipeHawk", "name": "Pyreswipe Hawk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Bird"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt", "who": "ThisObject",
+          "power": {"$type": "InView", "expression": {"$type": "GreatestManaValueOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Expend", "threshold": 6},
+        "effect": {"$type": "GainControl", "targetSlot": 0,
+          "duration": {"$type": "Conditional",
+            "conditions": [{"object": "Source", "state": "ControlledByYou"}],
+            "sourceWords": "this creature"
+          }
+        },
+        "targets": [{
+          "description": "up to one target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

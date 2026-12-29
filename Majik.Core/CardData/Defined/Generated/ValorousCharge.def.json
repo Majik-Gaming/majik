@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ValorousCharge", "name": "Valorous Charge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasColor", "color": "White"}
+      ]}}},
+      "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

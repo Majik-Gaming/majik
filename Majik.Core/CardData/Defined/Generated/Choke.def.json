@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Choke", "name": "Choke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Island"}},
+      "changes": ["CantUntapDuringStep"]
+    }]
+  }]}
+}

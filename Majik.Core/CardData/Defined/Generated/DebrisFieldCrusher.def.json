@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "DebrisFieldCrusher", "name": "Debris Field Crusher",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Artifact"], "subtypes": ["Spacecraft"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Spacecraft"},
+        "effect": {"$type": "DealDamage", "amount": 3,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "any target"}]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 8,
+        "abilities": [
+          {"$type": "Keyword", "name": "Flying"},
+          {"$type": "ActivatedAbilityDef",
+            "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+            "effect": {"$type": "ModifyPt",
+              "who": {"$type": "ThisObject", "printedReference": "This Spacecraft"},
+              "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+            }
+          }
+        ],
+        "creature": {"power": 1, "toughness": 5}
+      }
+    ]
+  }]}
+}

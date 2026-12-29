@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "TrainedArmodon", "name": "Trained Armodon",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{G}{G}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 3, "toughness": 3
+  }}]}
+}

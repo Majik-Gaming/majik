@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SearingTouch", "name": "Searing Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "OptionalCastPriceDef", "kind": "Buyback",
+      "costs": [{"$type": "Mana", "cost": "{4}"}]
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 1, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

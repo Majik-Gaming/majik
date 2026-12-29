@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FontOfFertility", "name": "Font of Fertility",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{G}"},
+        {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefieldTapped"
+      }
+    }]
+  }]}
+}

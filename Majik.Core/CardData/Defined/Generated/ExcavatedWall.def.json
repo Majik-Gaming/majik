@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ExcavatedWall", "name": "Excavated Wall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "Mill", "who": "You", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "UniversalAutomaton", "name": "Universal Automaton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Shapeshifter"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}]
+  }]}
+}

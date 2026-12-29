@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PelakkaWurm", "name": "Pelakka Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 7}},
+      {"$type": "TriggeredAbilityDef", "when": "DiesSelf", "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

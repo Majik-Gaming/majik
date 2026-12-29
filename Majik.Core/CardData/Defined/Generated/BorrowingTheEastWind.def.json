@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BorrowingTheEastWind", "name": "Borrowing the East Wind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "horsemanship"}
+        ]}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

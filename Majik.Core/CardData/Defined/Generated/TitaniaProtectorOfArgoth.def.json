@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "TitaniaProtectorOfArgoth", "name": "Titania, Protector of Argoth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Titania"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target land card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Land"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Land"},
+          "to": "PutIntoGraveyard"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 3,
+          "colors": ["Green"], "subtypes": ["Elemental"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Nightmare", "name": "Nightmare",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Nightmare", "Horse"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Swamp"}, "ControlledByYou"]
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+          "operands": [{"$type": "HasCardSubtype", "subtype": "Swamp"}, "ControlledByYou"]
+        }}}
+      }
+    ]
+  }]}
+}

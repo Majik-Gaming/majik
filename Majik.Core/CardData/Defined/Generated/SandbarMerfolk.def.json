@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SandbarMerfolk", "name": "Sandbar Merfolk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}]
+  }]}
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "CurseOfMaritLage", "name": "Curse of Marit Lage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+          "$type": "HasCardSubtype", "subtype": "Island"
+        }}}}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Island"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

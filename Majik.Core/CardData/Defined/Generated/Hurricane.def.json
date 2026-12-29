@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Hurricane", "name": "Hurricane",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

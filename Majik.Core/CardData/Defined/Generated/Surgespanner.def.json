@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Surgespanner", "name": "Surgespanner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}{U}"},
+        "then": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+      },
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }]
+  }]}
+}

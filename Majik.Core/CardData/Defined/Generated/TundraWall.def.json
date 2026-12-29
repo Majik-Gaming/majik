@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TundraWall", "name": "Tundra Wall",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}]
+  }]}
+}

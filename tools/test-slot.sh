@@ -12,7 +12,7 @@
 # The same flag allows a filtered run above the measured case limit.
 # On Windows the PowerShell wrapper also rejects an empty test run by default.
 #
-#   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [--project <Name>]... [--shard <name>] [dotnet args, e.g. -c Release]
+#   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [--project <Name>]... [--shard <name>[,<name>...]] [dotnet args, e.g. -c Release]
 # CI runs it on every pull request head and merge queue entry (ci.yml, the
 # bot-server-gate guards leg; Majik-Gaming/majik.project#203, owner,
 # 2026-12-14), so it is not needed before a push; run it to diagnose that leg.
@@ -28,7 +28,8 @@
 # does a --light command after the direct test-command check.
 #
 # --project <Name> (repeatable) limits the sweep to those test projects.
-# --shard <name>, with --project, runs one shard of each of them (it must be
+# --shard <name>, with --project, runs one shard of each of them, or several
+# together with commas between (each must be
 # one scripts/ci-shards.json names for it; the filter is Category=Guard and
 # the shard's namespaces, from scripts/ci-shard.py). CI runs the guards as several legs this way, so that no
 # leg nears its time limit (#6058); scripts/ci-shard.py --self-test fails when a

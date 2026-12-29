@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "NestRobber", "name": "Nest Robber",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Dinosaur"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

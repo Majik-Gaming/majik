@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TelJiladStylus", "name": "Tel-Jilad Stylus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Bottom"},
+        "saysYourLibrary": true
+      },
+      "targets": [{
+        "description": "target permanent you own",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "OwnedByTheController"
+        ]}}
+      }]
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SunbirdsInvocation", "name": "Sunbird's Invocation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "SpellCastFromHand",
+      "effect": "RevealCastByTriggerManaValue"
+    }]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "JacesIngenuity", "name": "Jace's Ingenuity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Omen", "name": "Omen",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "ReorderLibraryTop", "count": 3, "mayShuffle": true}},
+      {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+    ]}}
+  }]}
+}

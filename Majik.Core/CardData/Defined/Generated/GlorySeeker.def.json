@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GlorySeeker", "name": "Glory Seeker",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 2
+  }}]}
+}

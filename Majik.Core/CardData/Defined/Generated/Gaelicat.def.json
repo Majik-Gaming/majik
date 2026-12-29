@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Gaelicat", "name": "Gaelicat",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 3},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 2,
+          "matching": {"$type": "HasCardType", "type": "Artifact"}
+        }},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

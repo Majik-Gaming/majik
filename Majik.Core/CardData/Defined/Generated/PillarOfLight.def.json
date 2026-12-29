@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "PillarOfLight", "name": "Pillar of Light",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature with toughness 4 or greater",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "ToughnessCompared", "value": 4, "atLeast": true}
+        ]}}
+      }]
+    }
+  }]}
+}

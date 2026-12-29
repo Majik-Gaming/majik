@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CatalystElemental", "name": "Catalyst Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{R}{R}"], "sacrificeSelf": true, "tap": false}]
+  }]}
+}

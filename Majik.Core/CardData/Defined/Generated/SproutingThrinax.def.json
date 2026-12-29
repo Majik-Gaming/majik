@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SproutingThrinax", "name": "Sprouting Thrinax",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}{G}", "types": ["Creature"], "subtypes": ["Lizard"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      }
+    }]
+  }]}
+}

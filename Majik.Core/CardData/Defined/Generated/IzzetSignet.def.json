@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "IzzetSignet", "name": "Izzet Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}{R}"], "price": {"cost": "{1}"}}]
+  }]}
+}

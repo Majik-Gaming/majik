@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SlipperyBogle", "name": "Slippery Bogle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G/U}", "types": ["Creature"], "subtypes": ["Beast"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

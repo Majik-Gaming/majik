@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "TreacherousWerewolf", "name": "Treacherous Werewolf",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Werewolf", "Minion"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "GraveyardQuantity", "condition": {
+        "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 7
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+          "effect": {"$type": "LoseLife", "who": "You", "amount": 4}
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

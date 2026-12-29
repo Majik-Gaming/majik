@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Starstorm", "name": "Starstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TemporalFissure", "name": "Temporal Fissure",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

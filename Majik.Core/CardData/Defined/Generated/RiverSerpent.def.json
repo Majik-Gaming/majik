@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RiverSerpent", "name": "River Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": {"$type": "GraveyardQuantity",
+          "condition": {
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": "OwnedByTheController", "zone": "Graveyard"
+            }},
+            "comparison": "AtLeast", "count": 5
+          }
+        }}},
+        "changes": ["CantAttack"]
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{U}"}}
+    ]
+  }]}
+}

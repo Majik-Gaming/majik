@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ArmoredWhirlTurtle", "name": "Armored Whirl Turtle",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 0, "toughness": 5
+  }}]}
+}

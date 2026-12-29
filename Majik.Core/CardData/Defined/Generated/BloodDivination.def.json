@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "BloodDivination", "name": "Blood Divination",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

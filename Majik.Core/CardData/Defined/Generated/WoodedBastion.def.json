@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WoodedBastion", "name": "Wooded Bastion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}{G}", "{G}{W}", "{W}{W}"], "price": {"cost": "{G/W}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "TheElderDragonWar", "name": "The Elder Dragon War",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Enchantment"], "subtypes": ["Saga"]},
+    "abilities": [
+      "ReadAheadDef",
+      {"$type": "ChapterDef", "chapters": [1],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "distributive": true
+          },
+          "players": "Opponents", "printedSource": "~"
+        },
+        "printedReference": "This Saga"
+      },
+      {"$type": "ChapterDef", "chapters": [2], "effect": "DiscardThenDrawThatMany"},
+      {"$type": "ChapterDef", "chapters": [3],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

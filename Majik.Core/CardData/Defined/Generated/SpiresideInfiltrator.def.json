@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SpiresideInfiltrator", "name": "Spireside Infiltrator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents", "printedSource": "it"}
+    }]
+  }]}
+}

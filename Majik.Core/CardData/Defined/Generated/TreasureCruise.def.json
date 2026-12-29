@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "TreasureCruise", "name": "Treasure Cruise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Delve"}],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

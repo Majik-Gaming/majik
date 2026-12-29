@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MarchOfTheMultitudes", "name": "March of the Multitudes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{G}{W}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Soldier"], "keywords": ["Lifelink"]
+    }}
+  }]}
+}

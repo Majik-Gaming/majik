@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RhizomeLurcher", "name": "Rhizome Lurcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}", "types": ["Creature"], "subtypes": ["Fungus", "Zombie"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "zone": "Graveyard"
+      }}}
+    }]
+  }]}
+}

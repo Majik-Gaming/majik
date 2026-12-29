@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "USSEnterpriseCTimeTossed", "name": "U.S.S. Enterprise-C, Time-Tossed",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrDiesSelf", "printedReference": "U.S.S. Enterprise-C"},
+        "effect": {"$type": "DiscardThenDrawThatMany", "selection": "OptionalWholeHand"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 3,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}],
+        "creature": {"power": 6, "toughness": 6}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "PrimordialHydra", "name": "Primordial Hydra",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}{G}", "types": ["Creature"], "subtypes": ["Hydra"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "DoubleCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"}
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "WithCounters",
+          "kind": {"name": "+1/+1"},
+          "atLeast": 10
+        }},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

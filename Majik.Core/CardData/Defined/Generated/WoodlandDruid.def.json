@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WoodlandDruid", "name": "Woodland Druid",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 2
+  }}]}
+}

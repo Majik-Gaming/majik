@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "TeapotSlinger", "name": "Teapot Slinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Raccoon", "Warrior"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Expend", "threshold": 4},
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

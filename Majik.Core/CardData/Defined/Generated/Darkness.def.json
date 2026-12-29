@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Darkness", "name": "Darkness",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "PreventCombatDamageThisTurn", "exceptSubtype": null}}
+  }]}
+}

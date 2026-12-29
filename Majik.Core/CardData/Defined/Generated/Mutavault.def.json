@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Mutavault", "name": "Mutavault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 2, "subtypes": [], "colors": [],
+          "keywords": [], "addedTypes": [], "replaceCreatureSubtypes": false, "retainedType": "Land",
+          "durationLast": true, "allCreatureTypes": true
+        }
+      }
+    ]
+  }]}
+}

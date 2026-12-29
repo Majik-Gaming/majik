@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CovenantOfBlood", "name": "Covenant of Blood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 4}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

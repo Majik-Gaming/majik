@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SplatterThug", "name": "Splatter Thug",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}, {"$type": "Keyword", "name": "Unleash"}]
+  }]}
+}

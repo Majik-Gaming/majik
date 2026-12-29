@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CharityExtractor", "name": "Charity Extractor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Lifelink"}]
+  }]}
+}

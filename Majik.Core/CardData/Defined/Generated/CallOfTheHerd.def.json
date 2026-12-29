@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CallOfTheHerd", "name": "Call of the Herd",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{3}{G}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+      "colors": ["Green"], "subtypes": ["Elephant"], "keywords": []
+    }}
+  }]}
+}

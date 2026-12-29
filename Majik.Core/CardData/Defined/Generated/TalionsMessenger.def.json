@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "TalionsMessenger", "name": "Talion's Messenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Noble"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerAttacks", "with": {"$type": "HasCardSubtype", "subtype": "Faerie"}},
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "Draw", "count": 1},
+          {"$type": "WhenYouDo",
+            "action": {"$type": "EffectDef.Discard", "count": 1},
+            "condition": "ActionResultCondition",
+            "then": {
+              "when": "Reflexive",
+              "effect": {"$type": "PutCounters",
+                "who": {"$type": "Target", "slot": 0},
+                "counter": {"name": "+1/+1"},
+                "count": 1
+              },
+              "targets": [{
+                "description": "target Faerie you control",
+                "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                  {"$type": "HasCardSubtype", "subtype": "Faerie"},
+                  "ControlledByYou"
+                ]}}
+              }]
+            }
+          }
+        ]}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ShatterskullMinotaur", "name": "Shatterskull Minotaur",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1, "quantity": "PartySize"
+      },
+      {"$type": "Keyword", "name": "Haste"}
+    ]
+  }]}
+}

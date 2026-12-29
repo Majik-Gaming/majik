@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SecureTheWastes", "name": "Secure the Wastes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Warrior"], "keywords": []
+    }}
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "InfiltratorIlKor", "name": "Infiltrator il-Kor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Kor", "Rogue"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shadow"},
+      {"$type": "SuspendDef", "timeCounters": 2, "mana": "{1}{U}"}
+    ]
+  }]}
+}

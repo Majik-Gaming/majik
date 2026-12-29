@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "UrborgSkeleton", "name": "Urborg Skeleton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Skeleton"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      },
+      {"$type": "KickedEntryCountersDef", "count": 1, "grantedKeyword": null,
+        "linkedCardName": "Urborg Skeleton"
+      }
+    ]
+  }]}
+}

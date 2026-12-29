@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "IKSNeghVarImperialFlagship", "name": "I.K.S. Negh'Var, Imperial Flagship",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Spacecraft"], "supertypes": ["Legendary"]
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Klingon"},
+            {"$type": "HasCardSubtype", "subtype": "Warrior"}
+          ]},
+          "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Vigilance"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creature", "count": 1, "excludeSource": true,
+          "powerCounts": true
+        }],
+        "effect": {"$type": "PutCountedCounters", "who": "ThisObject",
+          "counter": {"name": "Charge"},
+          "count": "TappedCreaturePower"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "StationSymbolDef", "counters": 10,
+        "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Vigilance"}],
+        "creature": {"power": 6, "toughness": 6}
+      }
+    ]
+  }]}
+}

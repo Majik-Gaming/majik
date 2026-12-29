@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "UnchainedBerserker", "name": "Unchained Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "IsAttackingNow"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

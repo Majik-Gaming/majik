@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "MistmeadowVanisher", "name": "Mistmeadow Vanisher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W/U}", "types": ["Creature"], "subtypes": ["Kithkin", "Wizard"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "ExileThenReturn",
+        "who": {"$type": "Target", "slot": 0},
+        "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+      },
+      "targets": [{
+        "description": "up to one target nonland, nontoken permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          {"$type": "Not", "a": "IsAToken"},
+          "AnyObject"
+        ]}},
+        "min": 0
+      }]
+    }]
+  }]}
+}

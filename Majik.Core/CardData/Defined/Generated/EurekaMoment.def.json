@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EurekaMoment", "name": "Eureka Moment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 2}},
+      {"effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Land"}}, "join": "Sentence"}
+    ]}}
+  }]}
+}

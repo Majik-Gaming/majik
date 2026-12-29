@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "WickerboughElder", "name": "Wickerbough Elder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Shaman"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "-1/-1"}, "amount": 1},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{G}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "-1/-1"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "HarvesterDruid", "name": "Harvester Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": [],
+      "set": {"$type": "CouldProduce", "lands": "YouControl", "colorsOnly": true}
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ShimmerOfPossibility", "name": "Shimmer of Possibility",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 4, "destinations": ["Hand"],
+      "remainder": "RandomBottom"
+    }}
+  }]}
+}

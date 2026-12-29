@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SeizeOpportunity", "name": "Seize Opportunity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+          "targets": [],
+          "effect": {"$type": "ExileTopForPlay", "count": 2, "expiry": "EndOfYourNextTurn"}
+        },
+        {
+          "text": "Up to two target creatures each get +2/+1 until end of turn.",
+          "targets": [{
+            "description": "up to two target creatures",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+            "min": 0, "max": 2
+          }],
+          "effect": {"$type": "ModifyPt",
+            "who": {"$type": "Target", "slot": 0, "distributive": true},
+            "power": 2, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+          }
+        }
+      ]
+    }}
+  }]}
+}

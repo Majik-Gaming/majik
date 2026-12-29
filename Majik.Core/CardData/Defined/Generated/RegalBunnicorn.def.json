@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "RegalBunnicorn", "name": "Regal Bunnicorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Rabbit", "Unicorn"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "ControlledByYou"
+        ]
+      }}},
+      "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [
+          "AnyObject",
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "ControlledByYou"
+        ]
+      }}}
+    }]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ScytheLeopard", "name": "Scythe Leopard",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 1, "toughness": 1,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

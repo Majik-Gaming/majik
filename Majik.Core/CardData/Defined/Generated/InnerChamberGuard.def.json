@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "InnerChamberGuard", "name": "Inner-Chamber Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 0,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bushido", "value": 2}]
+  }]}
+}

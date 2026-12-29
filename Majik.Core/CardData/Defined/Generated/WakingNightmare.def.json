@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WakingNightmare", "name": "Waking Nightmare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

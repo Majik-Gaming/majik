@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "TranquilDomain", "name": "Tranquil Domain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Enchantment"},
+        {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+      ]}
+    }}}}
+  }]}
+}

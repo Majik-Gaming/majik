@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TellingTime", "name": "Telling Time",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 3, "destinations": ["Hand", "Top", "Bottom"]}}
+  }]}
+}

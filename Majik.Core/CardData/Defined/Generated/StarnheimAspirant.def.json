@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "StarnheimAspirant", "name": "Starnheim Aspirant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "filter": {"$type": "Subtype", "value": "Angel"}
+    }]
+  }]}
+}

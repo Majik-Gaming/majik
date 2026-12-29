@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "Plasmancer", "name": "Plasmancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Necron", "Wizard"],
+      "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardSupertype", "supertype": "Basic"},
+            {"$type": "HasCardSubtype", "subtype": "Swamp"}
+          ]},
+          "to": "IntoYourHand"
+        },
+        "word": "Dynastic Advisor"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "BarbtoothWurm", "name": "Barbtooth Wurm",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 6, "toughness": 4
+  }}]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "DemonicLore", "name": "Demonic Lore",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Draw", "count": 3}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "LoseLife", "who": "You",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Hand"
+            }}},
+            "multiplier": 2
+          }
+        }
+      }
+    ]
+  }]}
+}

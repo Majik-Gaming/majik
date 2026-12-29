@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "GorillaChieftain", "name": "Gorilla Chieftain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}", "types": ["Creature"], "subtypes": ["Ape"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{G}"}],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

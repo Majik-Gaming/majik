@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "FireTempest", "name": "Fire Tempest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 6,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

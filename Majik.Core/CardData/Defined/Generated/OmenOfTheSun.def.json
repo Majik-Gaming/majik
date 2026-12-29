@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "OmenOfTheSun", "name": "Omen of the Sun",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+            "colors": ["White"], "subtypes": ["Human", "Soldier"], "keywords": []
+          }},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{W}"},
+          {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+        ],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}
+      }
+    ]
+  }]}
+}

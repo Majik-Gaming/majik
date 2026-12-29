@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SelhoffOccultist", "name": "Selhoff Occultist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

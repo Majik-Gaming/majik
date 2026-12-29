@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PetrifiedPlating", "name": "Petrified Plating",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "SuspendDef", "timeCounters": 2, "mana": "{G}"}
+    ]
+  }]}
+}

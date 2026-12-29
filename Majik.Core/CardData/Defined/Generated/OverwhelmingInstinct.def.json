@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "OverwhelmingInstinct", "name": "Overwhelming Instinct",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerAttacks", "with": {"$type": "HasCardType", "type": "Creature"}, "atLeast": 3},
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

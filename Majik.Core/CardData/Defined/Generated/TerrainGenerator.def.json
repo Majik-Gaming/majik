@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TerrainGenerator", "name": "Terrain Generator",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "MayPutFromHand",
+          "what": {"$type": "Both",
+            "left": {"$type": "Supertype", "value": "Basic"},
+            "right": {"$type": "Type", "value": "Land"}
+          },
+          "entersTapped": true
+        }
+      }
+    ]
+  }]}
+}

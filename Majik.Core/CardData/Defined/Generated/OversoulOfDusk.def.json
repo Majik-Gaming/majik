@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "OversoulOfDusk", "name": "Oversoul of Dusk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G/W}{G/W}{G/W}{G/W}{G/W}", "types": ["Creature"], "subtypes": ["Spirit", "Avatar"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "Blue"},
+      {"$type": "ColorProtectionDef", "color": "Black"},
+      {"$type": "ColorProtectionDef", "color": "Red"}
+    ]
+  }]}
+}

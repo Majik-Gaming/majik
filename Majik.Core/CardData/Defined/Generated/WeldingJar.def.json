@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WeldingJar", "name": "Welding Jar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{0}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+      "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

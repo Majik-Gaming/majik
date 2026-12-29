@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "StationMonitor", "name": "Station Monitor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{U}", "types": ["Creature"], "subtypes": ["Lizard", "Artificer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Drone"], "keywords": ["Flying"],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "Keyword", "name": "CanBlockOnlyFlying"}],
+          "join": "And", "reference": "Token"
+        }],
+        "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

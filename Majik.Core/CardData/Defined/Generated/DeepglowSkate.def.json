@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DeepglowSkate", "name": "Deepglow Skate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Fish"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DoubleCounters", "who": {"$type": "Target", "slot": 0, "distributive": true,
+        "noEach": true
+      }},
+      "targets": [{
+        "description": "any number of target permanents",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"},
+        "min": 0, "max": 2147483647
+      }]
+    }]
+  }]}
+}

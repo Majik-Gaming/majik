@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "CouriersCapsule", "name": "Courier's Capsule",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}{U}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "Draw", "count": 2}
+    }]
+  }]}
+}

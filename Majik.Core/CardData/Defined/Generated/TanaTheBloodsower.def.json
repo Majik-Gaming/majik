@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TanaTheBloodsower", "name": "Tana, the Bloodsower",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "Tana"},
+        "effect": {"$type": "CreateCreatureTokens", "count": "TriggeringCombatDamage", "power": 1,
+          "toughness": 1, "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+        }
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

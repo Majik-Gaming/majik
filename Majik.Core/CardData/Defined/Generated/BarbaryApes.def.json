@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "BarbaryApes", "name": "Barbary Apes",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Ape"], "power": 2, "toughness": 2
+  }}]}
+}

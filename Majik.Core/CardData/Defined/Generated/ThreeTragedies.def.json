@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ThreeTragedies", "name": "Three Tragedies",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

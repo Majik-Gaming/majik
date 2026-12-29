@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "MagistratesVeto", "name": "Magistrate's Veto",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+        {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasColor", "color": "White"}
+        ]},
+        {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasColor", "color": "Blue"}
+        ]}
+      ]}},
+      "changes": ["CantBlock"]
+    }]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "KnightErrant", "name": "Knight Errant",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+  }}]}
+}

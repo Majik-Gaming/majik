@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GiantCindermaw", "name": "Giant Cindermaw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dinosaur", "Beast"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}, "CantGainLifeDef"]
+  }]}
+}

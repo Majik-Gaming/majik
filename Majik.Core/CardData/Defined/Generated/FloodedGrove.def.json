@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FloodedGrove", "name": "Flooded Grove",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}{G}", "{G}{U}", "{U}{U}"], "price": {"cost": "{G/U}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SamuraiEnforcers", "name": "Samurai Enforcers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bushido", "value": 2}]
+  }]}
+}

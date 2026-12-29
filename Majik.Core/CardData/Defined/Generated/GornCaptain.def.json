@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GornCaptain", "name": "Gorn Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Gorn", "Soldier"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Trample"}]
+  }]}
+}

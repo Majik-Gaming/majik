@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WillowFaerie", "name": "Willow Faerie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

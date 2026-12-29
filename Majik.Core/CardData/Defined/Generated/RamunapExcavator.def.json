@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RamunapExcavator", "name": "Ramunap Excavator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Snake", "Cleric"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "StandingZonePlayDef", "from": "Graveyard", "action": "PlayLand"}]
+  }]}
+}

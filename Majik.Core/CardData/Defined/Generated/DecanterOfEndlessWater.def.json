@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "DecanterOfEndlessWater", "name": "Decanter of Endless Water",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [
+      "NoMaximumHandSizeDef",
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]}
+    ]
+  }]}
+}

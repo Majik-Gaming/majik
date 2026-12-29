@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SylvokLifestaff", "name": "Sylvok Lifestaff",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies",
+          "host": {"attachment": "Equipped"}
+        },
+        "effect": {"$type": "GainLife", "amount": 3}
+      },
+      {"$type": "EquipDef", "cost": "{1}"}
+    ]
+  }]}
+}

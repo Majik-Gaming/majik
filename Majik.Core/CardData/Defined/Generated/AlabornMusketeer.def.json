@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AlabornMusketeer", "name": "Alaborn Musketeer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ShipwreckMarsh", "name": "Shipwreck Marsh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 2,
+        "filter": {"$type": "HasCardType", "type": "Land"}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]}
+    ]
+  }]}
+}

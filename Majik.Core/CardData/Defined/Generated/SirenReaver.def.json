@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SirenReaver", "name": "Siren Reaver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Siren", "Pirate"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "requirement": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "YourAttackers"},
+          "minimum": 1
+        }
+      },
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

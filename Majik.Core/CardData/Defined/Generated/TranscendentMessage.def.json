@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "TranscendentMessage", "name": "Transcendent Message",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "Draw", "count": "X"}}
+  }]}
+}

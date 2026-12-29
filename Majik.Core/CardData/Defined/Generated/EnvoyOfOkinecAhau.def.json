@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EnvoyOfOkinecAhau", "name": "Envoy of Okinec Ahau",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Cat", "Advisor"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{4}{W}"}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+        "subtypes": ["Gnome"], "keywords": [], "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

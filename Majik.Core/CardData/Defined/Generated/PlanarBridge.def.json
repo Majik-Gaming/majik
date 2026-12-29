@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PlanarBridge", "name": "Planar Bridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{8}"}, "TapSelf"],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Battle"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"},
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]},
+        "to": "OntoTheBattlefield"
+      }
+    }]
+  }]}
+}

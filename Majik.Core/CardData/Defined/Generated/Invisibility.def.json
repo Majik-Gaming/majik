@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Invisibility", "name": "Invisibility",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

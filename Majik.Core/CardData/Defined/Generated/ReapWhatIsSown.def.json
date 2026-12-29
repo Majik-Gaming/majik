@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ReapWhatIsSown", "name": "Reap What Is Sown",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "up to three target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 3
+      }]
+    }
+  }]}
+}

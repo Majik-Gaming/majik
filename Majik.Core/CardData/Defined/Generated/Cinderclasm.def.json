@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Cinderclasm", "name": "Cinderclasm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{R}"}],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 1,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        }
+      },
+      "kicked": {"effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "distributive": true
+        }
+      }},
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

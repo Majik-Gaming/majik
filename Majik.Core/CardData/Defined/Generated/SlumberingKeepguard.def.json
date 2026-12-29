@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "SlumberingKeepguard", "name": "Slumbering Keepguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Enchantment"}
+        },
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{W}"}],
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "Scaled",
+            "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+              "$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Enchantment"},
+                "ControlledByYou"
+              ]}
+            }}},
+            "multiplier": 1
+          },
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "ThisObject", "printedReference": "This creature"},
+            "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+            "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "AfterInstruction"
+        }
+      }
+    ]
+  }]}
+}

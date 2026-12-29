@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SoltariEmissary", "name": "Soltari Emissary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Soltari", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{W}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Shadow"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

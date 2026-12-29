@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ChromeSteed", "name": "Chrome Steed",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Horse"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 3,
+        "matching": {"$type": "HasCardType", "type": "Artifact"}
+      }},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

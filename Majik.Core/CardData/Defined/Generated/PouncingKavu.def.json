@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PouncingKavu", "name": "Pouncing Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{R}"},
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": "Haste",
+        "linkedCardName": "Pouncing Kavu"
+      }
+    ]
+  }]}
+}

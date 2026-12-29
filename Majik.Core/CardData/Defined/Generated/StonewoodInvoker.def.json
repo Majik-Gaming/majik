@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "StonewoodInvoker", "name": "Stonewood Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Mutant"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{7}{G}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 5, "toughness": 5, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

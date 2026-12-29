@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "IsamaruHoundOfKonda", "name": "Isamaru, Hound of Konda",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Dog"], "supertypes": ["Legendary"], "power": 2,
+    "toughness": 2
+  }}]}
+}

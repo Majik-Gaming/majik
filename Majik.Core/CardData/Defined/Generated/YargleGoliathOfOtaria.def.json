@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "YargleGoliathOfOtaria", "name": "Yargle, Goliath of Otaria",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Frog", "Spirit"], "supertypes": ["Legendary"],
+    "power": 3, "toughness": 9
+  }}]}
+}

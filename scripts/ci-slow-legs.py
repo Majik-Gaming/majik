@@ -445,7 +445,7 @@ def self_test():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     limits = leg_limits(ci)
     for name, wanted in (("core-tests (engine)", None), ("api-tests (rest)", None), ("bot-server-gate (tests)", None),
-                         ("bot-server-gate (guards-core)", None), ("build-test", None)):
+                         ("bot-server-gate (guards-core-engine)", None), ("build-test", None)):
         if not limit_of(limits, name):
             errors.append(f"no time limit read for {name}")
     if limit_of(limits, "bot-server-gate (no-such-leg)") is not None:

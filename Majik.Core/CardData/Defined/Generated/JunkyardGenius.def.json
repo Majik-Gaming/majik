@@ -1,0 +1,45 @@
+{
+  "version": 1, "classKey": "JunkyardGenius", "name": "Junkyard Genius",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Powerstone", "tapped": true}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}{B}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Artifact"}
+              ]},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature or artifact"
+          }
+        ],
+        "effect": {"$type": "Sequence", "steps": [
+          {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou", "NotTheSource"]
+            }}},
+            "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration", "durationFirst": true
+          },
+          {"$type": "GrantKeywords",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou", "NotTheSource"]
+            }}},
+            "keywords": [{"name": "Menace"}, {"name": "Haste"}],
+            "duration": "UntilEndOfTurnDuration", "durationFirst": true
+          }
+        ]}
+      }
+    ]
+  }]}
+}

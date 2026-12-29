@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CaterwaulingBoggart", "name": "Caterwauling Boggart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+        {"$type": "And", "operands": [{"$type": "HasCardSubtype", "subtype": "Goblin"}, "ControlledByYou"]},
+        {"$type": "And", "operands": [{"$type": "HasCardSubtype", "subtype": "Elemental"}, "ControlledByYou"]}
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Menace"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "TakeDown", "name": "Take Down",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Take Down deals 4 damage to target creature with flying.",
+          "targets": [{
+            "description": "target creature with flying",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Take Down deals 1 damage to each creature with flying.", "targets": [],
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "WithKeyword", "keyword": "flying"}
+              ]}},
+              "distributive": true
+            }
+          }
+        }
+      ]
+    }}
+  }]}
+}

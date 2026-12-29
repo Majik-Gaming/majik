@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RagingCougar", "name": "Raging Cougar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Cat"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

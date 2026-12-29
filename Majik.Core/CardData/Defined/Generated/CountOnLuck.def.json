@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CountOnLuck", "name": "Count on Luck",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "ExileTopForPlay", "count": 1}
+    }]
+  }]}
+}

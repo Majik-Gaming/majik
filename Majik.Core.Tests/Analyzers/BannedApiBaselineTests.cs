@@ -357,7 +357,6 @@ public sealed class BannedApiBaselineTests
             .Where(t => t.GetCustomAttributes(inherit: false).Any(a => a.GetType().Name == "CardNameAttribute"))
             .ToList();
         factories.Should().NotBeEmpty();
-        CompiledDefinitionDump.Namespace.Should().StartWith(Majik.Core.Analyzers.CardLambdaAnalyzer.CardNamespace);
         factories
             .Where(t => !t.Namespace!.StartsWith(
                 Majik.Core.Analyzers.CardLambdaAnalyzer.CardNamespace, StringComparison.Ordinal))

@@ -1,0 +1,44 @@
+{
+  "version": 1, "classKey": "ChiefMontgomeryScott", "name": "Chief Montgomery Scott",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{6}"}, "TapSelf"],
+      "effect": {"$type": "MayPutFromHand",
+        "what": {"$type": "Either",
+          "left": {"$type": "Type", "value": "Creature"},
+          "right": {"$type": "Subtype", "value": "Spacecraft"},
+          "usesAnd": false
+        },
+        "additionalCounters": [
+          {
+            "counter": {"name": "+1/+1"},
+            "amount": {"$type": "InView", "expression": {"$type": "DistinctOf",
+              "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Land"},
+                "ControlledByYou"
+              ]}},
+              "measure": "Name"
+            }},
+            "type": "Creature"
+          },
+          {
+            "counter": {"name": "Charge"},
+            "amount": {"$type": "InView", "expression": {"$type": "DistinctOf",
+              "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Land"},
+                "ControlledByYou"
+              ]}},
+              "measure": "Name"
+            }},
+            "subtype": "Spacecraft"
+          }
+        ]
+      },
+      "flavorWord": "Strange new worlds"
+    }]
+  }]}
+}

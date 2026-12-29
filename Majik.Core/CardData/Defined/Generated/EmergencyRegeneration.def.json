@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "EmergencyRegeneration", "name": "Emergency Regeneration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GrantKeywords",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Artifact"},
+        "ControlledByYou"
+      ]}}},
+      "keywords": [{"name": "Hexproof"}, {"name": "Indestructible"}],
+      "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

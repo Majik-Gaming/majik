@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "InkwellLeviathan", "name": "Inkwell Leviathan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}{U}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Leviathan"], "power": 7,
+      "toughness": 11
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Islandwalk"},
+      {"$type": "Keyword", "name": "Shroud"}
+    ]
+  }]}
+}

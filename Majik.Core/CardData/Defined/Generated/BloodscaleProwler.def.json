@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BloodscaleProwler", "name": "Bloodscale Prowler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bloodthirst", "value": 1}]
+  }]}
+}

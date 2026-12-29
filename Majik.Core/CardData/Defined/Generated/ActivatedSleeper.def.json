@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ActivatedSleeper", "name": "Activated Sleeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Shapeshifter"], "power": 0,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "EntersAsCopyDef", "origin": "Activated Sleeper", "zone": "Graveyard", "from": "Anyone",
+        "anyOf": [{"type": "Creature"}],
+        "except": {"addSubtypes": ["Phyrexian"]},
+        "filter": {"$type": "GraveyardArrival", "origin": "Battlefield"}
+      }
+    ]
+  }]}
+}

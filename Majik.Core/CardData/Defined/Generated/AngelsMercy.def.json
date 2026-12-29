@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "AngelsMercy", "name": "Angel's Mercy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": 7}}
+  }]}
+}

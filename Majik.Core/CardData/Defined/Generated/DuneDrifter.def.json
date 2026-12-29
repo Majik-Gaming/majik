@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "DuneDrifter", "name": "Dune Drifter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{W}{B}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target artifact or creature card with mana value X or less from your graveyard",
+          "filter": {"$type": "AnnouncedXSelector",
+            "basis": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Artifact"},
+                  {"$type": "HasCardType", "type": "Creature"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            },
+            "comparison": {"measure": "ManaValue", "atLeast": false, "strict": false}
+          }
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 2, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

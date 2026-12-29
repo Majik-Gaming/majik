@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GoblinTurncoat", "name": "Goblin Turncoat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Goblin", "Mercenary"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+        "count": 1, "noun": "a Goblin"
+      }],
+      "effect": {"$type": "Regenerate", "who": "ThisObject"}
+    }]
+  }]}
+}

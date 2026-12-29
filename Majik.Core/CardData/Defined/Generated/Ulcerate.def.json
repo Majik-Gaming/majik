@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Ulcerate", "name": "Ulcerate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -3, "toughness": -3, "duration": "UntilEndOfTurnDuration"
+        }},
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 3}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

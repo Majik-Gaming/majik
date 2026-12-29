@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PortTown", "name": "Port Town",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Plains", "Island"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}"]}
+    ]
+  }]}
+}

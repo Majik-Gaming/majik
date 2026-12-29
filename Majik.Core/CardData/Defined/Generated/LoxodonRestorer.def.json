@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LoxodonRestorer", "name": "Loxodon Restorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Cleric"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 4}}
+    ]
+  }]}
+}

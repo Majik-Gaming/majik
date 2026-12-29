@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Vorapede", "name": "Vorapede",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 5, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Keyword", "name": "Undying"}
+    ]
+  }]}
+}

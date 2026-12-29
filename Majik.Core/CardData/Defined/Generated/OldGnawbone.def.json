@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OldGnawbone", "name": "Old Gnawbone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Dragon"], "supertypes": ["Legendary"],
+      "power": 7, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectHitsAPlayer", "what": {"$type": "HasCardType", "type": "Creature"}},
+        "effect": {"$type": "CreatePredefinedTokens", "count": "TriggeringCombatDamage", "token": "Treasure"}
+      }
+    ]
+  }]}
+}

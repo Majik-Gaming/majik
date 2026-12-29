@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "JhovallQueen", "name": "Jhovall Queen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Rebel"], "power": 4, "toughness": 7
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}]
+  }]}
+}

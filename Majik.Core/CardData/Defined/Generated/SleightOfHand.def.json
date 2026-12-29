@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "SleightOfHand", "name": "Sleight of Hand",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "LookAndDistribute", "count": 2, "destinations": ["Hand", "Bottom"]}}
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WorfDefiantCommander", "name": "Worf, Defiant Commander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}{B}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Worf"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Klingon", "Warrior"], "keywords": ["Haste"]
+        }
+      },
+      {"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+        "effect": {"$type": "ExileTopForPlay", "count": "OpponentsAttackedThisTurn",
+          "expiry": "EndOfYourNextTurn"
+        },
+        "word": "Battlefront"
+      }
+    ]
+  }]}
+}

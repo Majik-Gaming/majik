@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "IshiIshiAkkiCrackshot", "name": "Ishi-Ishi, Akki Crackshot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Spirit"},
+          "right": {"$type": "Subtype", "value": "Arcane"},
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+        "printedSource": "Ishi-Ishi"
+      }
+    }]
+  }]}
+}

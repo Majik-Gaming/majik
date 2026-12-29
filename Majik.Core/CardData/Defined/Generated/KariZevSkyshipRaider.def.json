@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "KariZevSkyshipRaider", "name": "Kari Zev, Skyship Raider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Pirate"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Kari Zev"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Monkey"], "keywords": [], "attackWording": "NamedEntrantSentence",
+          "fate": {"action": "Exile", "timing": "EndOfCombat", "reference": "ThatToken"},
+          "legendary": true, "named": "Ragavan", "tappedAndAttacking": true
+        }
+      }
+    ]
+  }]}
+}

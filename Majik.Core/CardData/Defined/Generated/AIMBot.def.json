@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AIMBot", "name": "A.I.M. Bot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Villain"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

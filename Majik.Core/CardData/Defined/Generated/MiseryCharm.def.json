@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "MiseryCharm", "name": "Misery Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target Cleric.",
+          "targets": [{
+            "description": "target Cleric",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Cleric"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Return target Cleric card from your graveyard to your hand.",
+          "targets": [{
+            "description": "target Cleric card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardSubtype", "subtype": "Cleric"}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+        },
+        {
+          "text": "Target player loses 2 life.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "LoseLife", "who": "Target", "amount": 2}
+        }
+      ]
+    }}
+  }]}
+}

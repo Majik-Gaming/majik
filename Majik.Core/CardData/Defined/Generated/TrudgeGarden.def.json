@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TrudgeGarden", "name": "Trudge Garden",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "LifeGain",
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "then": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["Green"],
+          "subtypes": ["Fungus", "Beast"], "keywords": ["Trample"]
+        }
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MarshGoblins", "name": "Marsh Goblins",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

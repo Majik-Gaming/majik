@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "NessianAsp", "name": "Nessian Asp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Snake"], "power": 4, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{6}{G}"}],
+        "effect": {"$type": "KeywordAction", "action": "Monstrosity", "subject": "ThisObject", "amount": 4}
+      }
+    ]
+  }]}
+}
