@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hero of the Nyxborn	hash	8f994e58f1a7793d	
+Hero of the Nyxborn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Enchantment Creature — Human Soldier 2/2
+Hero of the Nyxborn	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Human Soldier creature token.)	When this creature enters, create a 1/1 white Human Soldier creature token.
+Hero of the Nyxborn	2	family:triggered(watched-event;Whenever you cast a spell that targets ~^ creatures you control get +1/+0 until end of turn.)	Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.

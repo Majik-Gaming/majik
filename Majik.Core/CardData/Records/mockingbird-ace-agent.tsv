@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mockingbird, Ace Agent	hash	ec05024cbdd89f8a	
+Mockingbird, Ace Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Spy Hero 2/2
+Mockingbird, Ace Agent	1	family:combat-keyword(double strike)	Double strike
+Mockingbird, Ace Agent	2	family:triggered(watched-event;Whenever you cast a spell that targets a creature you control^ put a +1/+1 counter on ~.)	Whenever you cast a spell that targets a creature you control, put a +1/+1 counter on Mockingbird.

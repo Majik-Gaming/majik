@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tenth District Legionnaire	hash	1bbcd2d2172e31fc	
+Tenth District Legionnaire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Soldier 2/2
+Tenth District Legionnaire	1	family:combat-keyword(haste)	Haste
+Tenth District Legionnaire	2	family:triggered(watched-event;Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~^ then scry 1.)	Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature, then scry 1.

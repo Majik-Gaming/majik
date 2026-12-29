@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battlewise Hoplite	hash	2ea7eb882f00ea61	
+Battlewise Hoplite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Human Soldier 2/2
+Battlewise Hoplite	1	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~^ then scry 1.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature, then scry 1.

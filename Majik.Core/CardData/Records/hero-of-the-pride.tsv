@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hero of the Pride	hash	191c73670e131ea5	
+Hero of the Pride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Soldier 2/2
+Hero of the Pride	1	family:triggered(watched-event;Whenever you cast a spell that targets ~^ creatures you control get +1/+0 until end of turn.)	Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.

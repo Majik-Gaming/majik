@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graduation Day	hash	9a02c372d2b57f17	
+Graduation Day	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+Graduation Day	1	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ put a +1/+1 counter on target creature you control.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, put a +1/+1 counter on target creature you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rehearsed Debater	hash	2498c340e4ccb146	
+Rehearsed Debater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Djinn Bard 3/3
+Rehearsed Debater	1	family:combat-keyword(vigilance)	Vigilance
+Rehearsed Debater	2	family:triggered(watched-event;Repartee — Whenever you cast an instant or sorcery spell that targets a creature^ ~ gets +1/+1 until end of turn.)	Repartee — Whenever you cast an instant or sorcery spell that targets a creature, this creature gets +1/+1 until end of turn.

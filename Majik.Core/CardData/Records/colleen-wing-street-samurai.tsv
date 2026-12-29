@@ -1,0 +1,4 @@
+card	line	proved by	text
+Colleen Wing, Street Samurai	hash	21e7b37ce4701743	
+Colleen Wing, Street Samurai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Samurai Hero 2/2
+Colleen Wing, Street Samurai	1	family:triggered(watched-event;Whenever you cast a spell that targets a creature you control^ put a +1/+1 counter on ~. Scry 1.)	Whenever you cast a spell that targets a creature you control, put a +1/+1 counter on Colleen Wing. Scry 1.

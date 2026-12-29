@@ -16,7 +16,8 @@ internal sealed class ControlledCreatureGroupCountersInstructionGame : TriggerIn
 
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is WatchedEntryEventGame && head.StartsWith("Whenever this creature or another ", StringComparison.Ordinal)
-            ? null : "This row has games for the source or another matching permanent entering.";
+        || at is YourCastEventGame && CastAtTargetGame.IsTargetingHead(head)
+            ? null : "The effect's games play a qualifying entry or a targeted cast.";
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hero of Iroas	hash	26b403d89826fdca	
+Hero of Iroas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Hero of Iroas	1	family:spell-cost-reduction(1;Aura)	Aura spells you cast cost {1} less to cast.
+Hero of Iroas	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ put a +1/+1 counter on ~.)	Heroic — Whenever you cast a spell that targets this creature, put a +1/+1 counter on this creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vanguard of Brimaz	hash	13585bdc3d28ae39	
+Vanguard of Brimaz	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Cat Soldier 2/2
+Vanguard of Brimaz	1	family:combat-keyword(vigilance)	Vigilance
+Vanguard of Brimaz	2	family:triggered(watched-event;Heroic — Whenever you cast a spell that targets ~^ create a 1/1 white Cat Soldier creature token with vigilance.)	Heroic — Whenever you cast a spell that targets this creature, create a 1/1 white Cat Soldier creature token with vigilance.

@@ -154,7 +154,8 @@ public sealed class TriggeredMayInventoryTests
 
     private enum Drive
     {
-        Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
+        Cast, Dies, OtherDies, Battlefield, CastTargetingSource, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
+        OpponentCastTargetingYou,
         EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, SelfHit, LifeGain, Sacrifice, Unmeasured,
     }
@@ -227,6 +228,10 @@ public sealed class TriggeredMayInventoryTests
             return Drive.LinkedExileHit;
         if (line == LinkedCreatureTypeLibraryFamily.Look) return Drive.ChosenTypeLibrary;
         if (line == "Whenever this attacks, " + ExileTopOfEachLibraryAndCastSpellsEffectFamily.Words + ".") return Drive.Battlefield;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?Whenever you cast [^,]+ spell that targets this(?: [a-z]+)?[,]"))
+            return Drive.CastTargetingSource;
+        if (line.StartsWith("Whenever an opponent casts a spell that targets you", StringComparison.Ordinal))
+            return Drive.OpponentCastTargetingYou;
         if (line.StartsWith("Whenever this creature becomes tapped, ", StringComparison.Ordinal)) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
@@ -277,6 +282,7 @@ public sealed class TriggeredMayInventoryTests
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
         if (drive == Drive.LifeGain) hand.Add("Sacred Nectar");
         if (drive == Drive.FirstInstantOrSorcery) hand.Add("Lightning Strike");
+        if (drive == Drive.CastTargetingSource) hand.Add("Giant Growth");
         if (ownCast is not null) hand.Add(ownCast);
         // Something for "you may put a Soldier creature card from your hand" to choose.
         if (name == "Preeminent Captain") hand.Add("Elite Vanguard");
@@ -301,8 +307,10 @@ public sealed class TriggeredMayInventoryTests
         // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
         var guardedExile = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
             "exile target creature with toughness ", StringComparison.Ordinal) == true;
-        var bob = new Seat(Hand: bobHand, Battlefield: guardedExile
-                ? ["Plains", "Island", "Ornithopter", "Craw Wurm"] : ["Plains", "Island", "Ornithopter"],
+        string[] bobBoard = guardedExile ? ["Plains", "Island", "Ornithopter", "Craw Wurm"] : ["Plains", "Island", "Ornithopter"];
+        if (drive == Drive.CastTargetingSource) bobBoard = [.. bobBoard, "Ghostly Prison"];
+        if (drive == Drive.OpponentCastTargetingYou) bobBoard = [.. bobBoard, "Mountain"];
+        var bob = new Seat(Hand: bobHand, Battlefield: bobBoard,
             Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]);
         var t = drive == Drive.OwnedCommanderOnEntry
             ? LiveTable.CreateCommander(alice, "Kari Zev, Skyship Raider", bob, "Isamaru, Hound of Konda")
@@ -411,6 +419,10 @@ public sealed class TriggeredMayInventoryTests
                 var equip = ((Permanent)card).Abilities.OfType<EquipActivatedAbility>().Single();
                 steps.Add(() => new ActivateAbilityCommand(card.InstanceId, equip.Id));
                 break;
+            case Drive.CastTargetingSource:
+                t.TargetOrder.Enqueue(card.InstanceId);
+                steps.Add(() => LiveTable.Cast(H("Giant Growth")));
+                break;
             case Drive.RetargetSecondCast:
                 // CR 707.10c: the second spell supplies a target slot for the copy's resolution choice.
                 t.PreferTargets.Add(t.Bob.Id);
@@ -439,9 +451,10 @@ public sealed class TriggeredMayInventoryTests
                 break;
         }
 
-        if (drive == Drive.OpponentCastCounter)
+        if (drive is Drive.OpponentCastCounter or Drive.OpponentCastTargetingYou)
         {
-            var spell = t.In(t.Bob, ZoneType.Hand, "Ornithopter");
+            var spell = t.In(t.Bob, ZoneType.Hand, drive == Drive.OpponentCastCounter ? "Ornithopter" : "Lightning Bolt");
+            if (drive == Drive.OpponentCastTargetingYou) t.TargetOrder.Enqueue(t.Alice.Id);
             var cast = false;
             await t.RunAsync(_ => null, p =>
             {
@@ -452,6 +465,12 @@ public sealed class TriggeredMayInventoryTests
         }
         else
             await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.RevealOddOnAttack or Drive.SelfHit or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
+        if (drive is Drive.CastTargetingSource or Drive.OpponentCastTargetingYou)
+        {
+            t.Problems.Should().BeEmpty();
+            resolved.Should().BeTrue("the announced target must fire the trigger");
+            asks.Should().ContainSingle(ask => ask.Contains(nameof(ChooseYesNoCommand), StringComparison.Ordinal));
+        }
         if (drive == Drive.EquippedHit)
         {
             t.Problems.Should().BeEmpty();
