@@ -93,7 +93,9 @@ internal sealed class ExileGraveyardByTypeRow : TriggerInstructionRow
 
     private static EffectDef? ReadFollowUp(string words, Phrase phrase, Grammar.Session session)
     {
-        var inner = phrase with { Text = words, Referent = Referent.Source };
+        // "you draw a card" names the controller, who does every instruction here (CR 109.5).
+        var said = words.StartsWith(You + "draw ", StringComparison.Ordinal) ? words[You.Length..] : words;
+        var inner = phrase with { Text = said, Referent = Referent.Source };
         var read = OrderedSteps.Read(inner, session, JoinedInstructionSteps.Trigger)
             ?? JoinedInstructionSteps.Trigger.Read(inner, session);
         return read is not null && IsFollowUp(read) ? read : null;
