@@ -32,6 +32,21 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
     protected override async Task<CastProposal> ChooseAfterManaAsync(CastProposal proposal,
         CastStageContext context, CancellationToken ct)
     {
+        if (proposal.GraveyardBeforeMana is { } before && proposal.ToPay is { ManaToPay.PlainGeneric: > 0 } paying)
+        {
+            // CR 601.2g-h, 702.66a: a mana ability can put new cards into this
+            // graveyard. Ask before exiling any of them, keeping earlier choices.
+            var newParts = await TotalCostPayments.ChooseAsync(proposal.Card, proposal.Caster, context.Agent,
+                context.Game, paying, proposal.Additional, proposal.Alternative, proposal.Context!, ct, before)
+                .ConfigureAwait(false);
+            if (newParts.Count > 0)
+            {
+                var costWithDelve = paying.PaidWith(newParts)
+                    .Leaving(TotalCostPayments.Remaining(paying.ManaToPay, newParts));
+                var plan = Payment.PlanWith(costWithDelve, proposal.Context!, [], proposal.Plan.LifePips);
+                proposal = proposal with { Additional = proposal.Additional.AddRange(newParts), ToPay = costWithDelve, Plan = plan };
+            }
+        }
         if (proposal.Additional.IsEmpty && proposal.Alternative is null) return proposal;
         if (proposal.Additional.Exists(part => part is ConvokeAdditionalCost)
             && !TotalCostPayments.HasConvoke(proposal.Card, proposal.Caster))
@@ -73,6 +88,9 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
     {
         if (proposal.Card is not Card card) return;
         card.SetPendingCastColorCounts(receipt.ColorCounts);
+        // Murktide Regent checks how many cards its completed cast delved.
+        if (proposal.Additional.Exists(part => part is DelveCost))
+            card.SetPendingDelveExiledCount(proposal.Additional.OfType<DelveCost>().Sum(part => part.ReductionAmount));
         if (proposal.Alternative is MadnessAlternativeCost)
         {
             card.MarkCastForMadness();

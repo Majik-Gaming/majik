@@ -139,9 +139,19 @@ public static class TotalCostPayments
         ArgumentNullException.ThrowIfNull(spell);
         if (caster is not null && LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
             return Kinds.Where(kind => characteristics.HasKeyword(kind.Keyword)).ToList();
-        var keywords = spell.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
-        if (keywords.Count == 0) return [];
-        return Kinds.Where(kind => keywords.Any(k => string.Equals(k, kind.Keyword, StringComparison.OrdinalIgnoreCase))).ToList();
+        var abilities = spell.Abilities;
+        List<TotalCostPaymentKind>? found = null;
+        foreach (var kind in Kinds)
+        {
+            for (var i = 0; i < abilities.Count; i++)
+            {
+                if (abilities[i] is not KeywordAbility marker
+                    || !marker.Keyword.Equals(kind.Keyword, StringComparison.OrdinalIgnoreCase)) continue;
+                (found ??= []).Add(kind);
+                break;
+            }
+        }
+        return found is not null ? found : Array.Empty<TotalCostPaymentKind>();
     }
 
     internal static bool HasConvoke(ICard spell, Player caster)
@@ -239,7 +249,7 @@ public static class TotalCostPayments
     internal static async Task<IReadOnlyList<IPaysPartOfTotal>> ChooseAsync(
         ICard spell, Player caster, IPlayerAgent agent, GameContext ctx, TotalCost total,
         IEnumerable<IAdditionalCost>? already, IAlternativeCost? alternative,
-        PaymentContext payment, CancellationToken ct)
+        PaymentContext payment, CancellationToken ct, IReadOnlySet<ObjectRef>? graveyardBeforeMana = null)
     {
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(caster);
@@ -251,11 +261,12 @@ public static class TotalCostPayments
         if (kinds.Count == 0) return result;
 
         var carried = (already ?? []).OfType<IPaysPartOfTotal>().ToList();
-        var rest = Remaining(total.Mana, carried);
+        var rest = graveyardBeforeMana is null ? Remaining(total.Mana, carried) : total.ManaToPay;
         var used = new HashSet<ICard>(carried.SelectMany(p => p.PaidWith), ReferenceEqualityComparer.Instance);
         // A kind chosen already is a caller that names the payment itself.
         var toAsk = kinds.Where(kind =>
         {
+            if (graveyardBeforeMana is not null) return kind.FromGraveyard;
             var built = kind.Build(spell, []).GetType();
             return !carried.Any(p => p.GetType() == built);
         }).ToList();
@@ -270,11 +281,16 @@ public static class TotalCostPayments
             var candidates = Available(kind, spell, caster, used, total.Spend);
             var eligible = rest.PlainGeneric > 0 ? candidates
                 : candidates.Where(c => kind.Build(spell, [c]).ManaPaid(rest) >= 1).ToList();
-            var most = Math.Min(kind.Build(spell, eligible).ManaPaid(rest), Math.Max(0, candidates.Count - KeptBack(kind, alternative)));
+            var available = Math.Max(0, candidates.Count - KeptBack(kind, alternative));
+            if (graveyardBeforeMana is not null)
+                eligible = eligible.OfType<Card>().Where(c => !graveyardBeforeMana.Contains(c.Ref)).Cast<ICard>().ToList();
+            var most = Math.Min(kind.Build(spell, eligible).ManaPaid(rest), available);
             if (eligible.Count == 0 || most <= 0) continue;
 
-            var recommended = Recommend(spell, caster, total, alternative, payment, toAsk.Skip(at).ToList(),
-                rest, used, result.SelectMany(p => p.PaidWith).ToList(), candidates);
+            var recommended = graveyardBeforeMana is null
+                ? Recommend(spell, caster, total, alternative, payment, toAsk.Skip(at).ToList(),
+                    rest, used, result.SelectMany(p => p.PaidWith).ToList(), candidates)
+                : eligible.Where(kind.IsFree).Take(most).ToList();
             var request = new ChoiceRequest(
                 ChoiceKind.PickN,
                 $"{kind.Keyword}: choose up to {most} {kind.Objects} to {kind.Action}. "

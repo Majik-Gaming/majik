@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Legendary Artifact Creature — Utrom Warrior. The base
 ///   <see cref="Creature"/> constructor registers only Creature; the
 ///   Artifact type is additively flagged via <c>AddCardType(Artifact)</c>
-///   (mirrors <see cref="FrogmiteFactory"/> / <see cref="KappaCannoneerFactory"/>).
+///   (mirrors <see cref="FrogmiteFactory"/> / <see cref="Majik.Core.CardData.Defined.Generated.KappaCannoneer"/>).
 /// - Blue colour identity from the UU pips.
 ///
 /// ### Affinity for artifacts (CR 702.41 / CR 117.7)

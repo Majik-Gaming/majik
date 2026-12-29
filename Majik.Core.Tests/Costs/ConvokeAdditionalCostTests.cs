@@ -29,7 +29,6 @@ namespace Majik.Core.Tests.Costs;
 ///   - Cast-flow tap-then-reduce wiring against Chord of Calling.
 ///   - Coloured pips reduced only by matching-colour creatures (CR 702.51b).
 ///   - Untapped non-selected creatures stay untapped after cast.
-///   - Bot probe surfaces Chord with the post-convoke effective cost.
 ///   - Floor at zero (CR 118.7a).
 /// </summary>
 public class ConvokeAdditionalCostTests
@@ -477,66 +476,6 @@ public class ConvokeAdditionalCostTests
         // The card never made it to the stack (cost-payment failure → cast
         // is illegal per CR 601.2g).
         chord.Zone.Should().Be(ZoneType.Hand);
-    }
-
-    // ── bot probe ───────────────────────────────────────────────────────────
-
-    [Fact]
-    public void ConvokeAltCostProbe_ChordWithUntappedCreatures_YieldsCandidate()
-    {
-        var chord = SeedChordInHand(_alice);
-        SeedCreatureOnBattlefield(_alice, "B1", "{1}{G}");
-        SeedCreatureOnBattlefield(_alice, "B2", "{1}{G}");
-
-        var probe = new ConvokeAltCostProbe();
-        var candidates = probe.CandidatesFor(chord, _alice, Ctx()).ToList();
-
-        candidates.Should().HaveCount(1);
-        var c = candidates[0].Should().BeOfType<ConvokeAlternativeCost>().Subject;
-        c.AdditionalCost.Should().NotBeNull();
-        c.AdditionalCost!.ReductionAmount.Should().Be(2,
-            "default chooser picks min(payable-pip-count, available)");
-    }
-
-    [Fact]
-    public void ConvokeAltCostProbe_NoCreatures_YieldsNothing()
-    {
-        var chord = SeedChordInHand(_alice);
-
-        var probe = new ConvokeAltCostProbe();
-        probe.CandidatesFor(chord, _alice, Ctx()).Should().BeEmpty();
-    }
-
-    [Fact]
-    public void ConvokeAltCostProbe_NonConvokeCard_YieldsNothing()
-    {
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        _game.Place(_alice, bolt, ZoneType.Hand);
-        SeedCreatureOnBattlefield(_alice, "B1", "{1}{G}");
-
-        var probe = new ConvokeAltCostProbe();
-        probe.CandidatesFor(bolt, _alice, Ctx()).Should().BeEmpty();
-    }
-
-    [Fact]
-    public void ConvokeAltCostProbe_RegisteredInDefaultRegistry()
-    {
-        var reg = AlternativeCostProbeRegistry.CreateDefault();
-
-        reg.Probes.OfType<ConvokeAltCostProbe>().Should().HaveCount(1,
-            "the default registry must include the Convoke probe so the bot's " +
-            "alt-cost stream surfaces Chord of Calling-style cards");
-    }
-
-    [Fact]
-    public void DefaultIsConvokeCard_DetectsChordOfCallingKeywordMarker()
-    {
-        var chord = ChordOfCallingFactory.Create(_alice);
-        ConvokeAltCostProbe.DefaultIsConvokeCard(chord).Should().BeTrue();
-
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        ConvokeAltCostProbe.DefaultIsConvokeCard(bolt).Should().BeFalse();
     }
 
     // ── support: capture cost passed to the mana prompt + X ──────────────────

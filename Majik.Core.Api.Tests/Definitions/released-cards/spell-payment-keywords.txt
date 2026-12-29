@@ -2,19 +2,24 @@
 Arc Reactor
 Barricade Breaker
 Bastion Inventor
+Become Immense
 Bring Down
 Charging Binox
 Death Rattle
+Dig Through Time
 Empty the Pits
 Enraged Giant
 Fen Hauler
 Foundry Assembler
 Freejam Regent
+Gurmag Angler
 Herald of Anguish
 Hooting Mandrills
 Lava-Field Overlord
 Magma Hellion
+Magmatic Sinkhole
 Maverick Thopterist
+Murderous Cut
 Organic Extinction
 Out of Bounds
 Play of the Game
@@ -23,6 +28,7 @@ Shambling Attendants
 Sibsig Muckdraggers
 Sly Requisitioner
 Spellweaver Duo
+Stock Up
 Sultai Scavenger
 Sweatworks Brawler
 Synth Infiltrator

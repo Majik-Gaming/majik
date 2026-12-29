@@ -1,16 +1,21 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Rules;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -107,6 +112,55 @@ public sealed class TotalCostKeywordsInAGameTests
     }
 
     [Fact]
+    public async Task AssistRoutesTheExistingRemotePromptsToTheSeatThatAnswersThem()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Charging Binox"], Battlefield: ["Forest"]),
+            new Seat(Battlefield: Enumerable.Repeat("Wastes", 7).ToArray()), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var spell = table.In(table.Alice, ZoneType.Hand, "Charging Binox");
+        table.XAnswer = 7;
+        table.ChoiceAnswer = prompt => prompt.Label?.StartsWith("Assist: choose", StringComparison.Ordinal) == true
+            ? new ChoiceCommand(prompt.ChoiceView!.Kind, [table.Bob.Id])
+            : null;
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell)));
+
+        table.Problems.Should().BeEmpty();
+        table.Prompts.SelectMany(prompt => prompt.LegalActions?.CastOptions ?? [])
+            .Should().Contain(option => option.CardInstanceId == spell.InstanceId && option.ManaCost == "{7}{G}");
+        table.Prompts.Where(prompt => prompt.Label?.StartsWith("Assist:", StringComparison.Ordinal) == true)
+            .Select(prompt => prompt.PlayerId).Should().Equal(table.Alice.Id, table.Bob.Id, table.Alice.Id, table.Bob.Id);
+        table.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(land => land.IsTapped);
+        spell.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task AssistNeedsTheWholeShortfallFromOneSeatUsingManaThatCanPayForTheSpell()
+    {
+        using var game = Table.New(atLeast: 4, deck: ScenarioKit.Library);
+        var spell = PutDefinition(game, "Out of Bounds");
+        game.AddMana(game.Alice, "{U}");
+        await TargetSpellAsync(game, game.Bob);
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Ancient Ziggurat");
+        foreach (var seat in game.Players.Skip(1)) game.Place(seat, "Wastes");
+
+        KeywordLines.Offer(game, game.Alice).CastableCardIds.Should().NotContain(spell.InstanceId);
+        game.Place(game.Bob, "Wastes");
+        game.Place(game.Bob, "Wastes");
+        KeywordLines.Offer(game, game.Alice).CastableCardIds.Should().Contain(spell.InstanceId);
+    }
+
+    [Fact]
+    public async Task AssistWithNoGenericManaDoesNotAskForAHelper()
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Creature("Only a coloured price", "{U}", 2, 2).WithKeyword("Assist").Build();
+        var spell = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        game.AddMana(game.Alice, "{U}");
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+    }
+
+    [Fact]
     [ProvesKeywordMechanism(KeywordEnforcement.TotalCostPayment, "Gurmag Angler", "Delve")]
     public async Task GurmagAngler_ExilesOnlyTheSixCardsTheCasterPicks()
     {
@@ -130,6 +184,152 @@ public sealed class TotalCostKeywordsInAGameTests
         kept.Zone.Should().Be(ZoneType.Graveyard);
         await game.ResolveAsync();
         card.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GurmagAngler_AsksBeforeDelvingTheCardSacrificedForMana(bool exilePetal)
+    {
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var spell = game.Place(caster, "Gurmag Angler", ZoneType.Hand);
+        var petal = game.Place(caster, "Lotus Petal");
+        var fuel = Enumerable.Range(0, 5).Select(_ => game.Place(caster, "Forest", ZoneType.Graveyard)).ToArray();
+        game.AddMana(caster, "{C}");
+        game.Script(caster).QueueChoice(options =>
+        {
+            options.Should().BeEquivalentTo(fuel);
+            return options;
+        });
+        game.Script(caster).QueueMana(request => request.AnswerFrom([petal]));
+        game.Script(caster).QueueChoice(options =>
+        {
+            options.Should().ContainSingle().Which.Should().Be(petal);
+            petal.Zone.Should().Be(ZoneType.Graveyard);
+            return exilePetal ? [petal] : [];
+        });
+
+        KeywordLines.Offer(game, caster).CastableCardIds.Should().Contain(spell.InstanceId);
+        (await game.CastAsync(caster, spell)).Should().BeTrue();
+        petal.Zone.Should().Be(exilePetal ? ZoneType.Exile : ZoneType.Graveyard);
+        caster.ManaPool.Total.Should().Be(exilePetal ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task AnArtifactCreatureCannotPayTwiceForOneSpell()
+    {
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var definition = CardDefinition.Creature("Two tap payments", "{2}{U}", 2, 2)
+            .WithKeyword("Improvise").WithKeyword("Convoke").Build();
+        var spell = game.Place(caster, DefinitionBuild.Build(definition, caster), ZoneType.Hand);
+        var thopter = (Permanent)game.Place(caster, "Ornithopter");
+        game.AddMana(caster, "{U}");
+        KeywordLines.Offer(game, caster).CastableCardIds.Should().NotContain(spell.InstanceId);
+        var artifact = (Permanent)game.Place(caster, "Bonesplitter");
+        game.Script(caster).QueueChoice(_ => [artifact]);
+        game.Script(caster).QueueChoice(options =>
+        {
+            options.Should().ContainSingle().Which.Should().Be(thopter);
+            return [thopter];
+        });
+        KeywordLines.Offer(game, caster).CastableCardIds.Should().Contain(spell.InstanceId);
+        (await game.CastAsync(caster, spell)).Should().BeTrue();
+        (thopter.IsTapped, artifact.IsTapped).Should().Be((true, true));
+    }
+
+    [Fact]
+    public async Task ImprovisePaysForAnnouncedXWithoutChangingManaValue()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var caster = game.Alice;
+        var card = PutDefinition(game, "Universal Surveillance");
+        var one = (Permanent)game.Place(caster, "Bonesplitter");
+        var two = (Permanent)game.Place(caster, "Ornithopter");
+        var bounds = new List<int?>();
+        game.Services.Decisions.Decided += entry =>
+        {
+            if (entry.Decision is ChooseNumber number && number.Context.Source == card) bounds.Add(number.Max);
+        };
+        game.AddMana(caster, "{U}{U}{U}");
+        game.Script(caster).QueueX(2);
+        game.Script(caster).QueueChoice(_ => [one, two]);
+
+        (await game.CastAsync(caster, card)).Should().BeTrue();
+        bounds.Should().Equal(2);
+        var spell = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle().Subject;
+        (spell.ChosenX, spell.TotalManaSpentThisCast).Should().Be((2, 3));
+        SpellManaValue.Of(spell).Should().Be(5);
+        (one.IsTapped, two.IsTapped).Should().Be((true, true));
+        await game.ResolveAsync();
+        caster.Zones.Hand.GetCards().Should().HaveCount(2);
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Dig Through Time", 2, 7, 6, "{U}{U}")]
+    [InlineData("Dig Through Time", 4, 7, 6, "{U}{U}")]
+    [InlineData("Stock Up", 2, 5, 0, "{2}{U}")]
+    [InlineData("Stock Up", 4, 5, 0, "{2}{U}")]
+    public async Task LooksAtThePrintedNumber_AndLetsTheCasterChooseBothCardsAndOrder(
+        string name, int seats, int seen, int delved, string mana)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var caster = game.Alice;
+        var card = game.Place(caster, name, ZoneType.Hand);
+        var fuel = Enumerable.Range(0, delved).Select(_ => game.Place(caster, "Forest", ZoneType.Graveyard)).ToArray();
+        var library = caster.Zones.Library.CardsView.ToArray();
+        var viewed = library.Take(seen).ToArray();
+        var toHand = new[] { viewed[2], viewed[4] };
+        var toBottom = viewed.Except(toHand).Reverse().ToArray();
+        game.AddMana(caster, mana);
+        if (delved != 0) game.Script(caster).QueueChoice(_ => fuel);
+        game.Script(caster).QueueLibraryPick(options =>
+        {
+            options.Should().Equal(viewed);
+            return toHand[0];
+        });
+        game.Script(caster).QueueLibraryPick(options =>
+        {
+            options.Should().Equal(viewed.Except([toHand[0]]));
+            return toHand[1];
+        });
+        game.Script(caster).QueueChoice(options =>
+        {
+            options.Should().BeEquivalentTo(toBottom);
+            return toBottom;
+        });
+
+        (await game.CastAsync(caster, card)).Should().BeTrue();
+        fuel.Should().OnlyContain(payer => payer.Zone == ZoneType.Exile);
+        await game.ResolveAsync();
+        caster.Zones.Hand.CardsView.Should().BeEquivalentTo(toHand);
+        caster.Zones.Library.CardsView.Should().Equal(library.Skip(seen).Concat(toBottom));
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    public async Task MagmaticSinkhole_DealsFiveDamageToEitherLegalTargetType(bool planeswalker, int seats)
+    {
+        using var game = Table.New(atLeast: seats, deck: ScenarioKit.Library);
+        var caster = game.Alice;
+        var card = game.Place(caster, "Magmatic Sinkhole", ZoneType.Hand);
+        var target = planeswalker
+            ? game.Place(game.Bob, new Planeswalker("Damage target", "{2}{U}", 8))
+            : game.Place(game.Bob, "Wall of Stone");
+        var fuel = Enumerable.Range(0, 5).Select(_ => game.Place(caster, "Forest", ZoneType.Graveyard)).ToArray();
+        game.AddMana(caster, "{R}");
+        game.Script(caster).QueueChoice(_ => fuel);
+
+        (await game.CastAsync(caster, card, target)).Should().BeTrue();
+        fuel.Should().OnlyContain(payer => payer.Zone == ZoneType.Exile);
+        await game.ResolveAsync();
+        if (target is Planeswalker walker) walker.Loyalty.Should().Be(3);
+        else ((Creature)target).Damage.Should().Be(5);
     }
 
     private static ICard PutDefinition(TestGame game, string name)
@@ -161,9 +361,10 @@ public sealed class TotalCostKeywordsInAGameTests
         var plain = cost.WithX(1).HybridResolutions()[0];
         var rest = plain.WithGeneric(plain.Generic - keywords.Count);
         var spellDefinition = game.Context(caster).SpellDefinitions?.Invoke(card, caster);
-        if (spellDefinition?.Effect is EffectDef.CounterSpell)
+        if (spellDefinition?.TargetRequests.Any(request => request.Filter is SpellSelector) == true)
             await TargetSpellAsync(game, table.Foe);
         game.Place(table.Foe, "Hill Giant");
+        game.Place(table.Foe, "Craw Wurm");
         game.Place(table.Foe, "Ornithopter");
         game.Place(table.Foe, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
@@ -182,10 +383,10 @@ public sealed class TotalCostKeywordsInAGameTests
             volunteer.Numbers.Enqueue(1);
             game.SetAgent(helper, volunteer);
         }
-        if (omitLine)
+        if (omitLine && card is Card concrete)
             foreach (var marker in card.Abilities.OfType<KeywordAbility>()
                 .Where(marker => keywords.Contains(marker.Keyword.ToLowerInvariant())).ToArray())
-                card.RemoveAbility(marker);
+                concrete.RemoveAbility(marker);
         KeywordLines.Give(game, caster, rest.ToBraceString());
         var agent = new PaymentAgent(game.Script(caster), helper, payments);
         game.SetAgent(caster, agent);
@@ -220,6 +421,9 @@ public sealed class TotalCostKeywordsInAGameTests
         IReadOnlyDictionary<string, ICard>? payers = null) : StubAgent, IPlayerAgent
     {
         internal Queue<int> Numbers { get; } = new();
+
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext context, CancellationToken ct = default) =>
+            script.ChoosePriorityActionAsync(context, ct);
 
         public Task<int> ChooseXAsync(GameContext context, ICard source, CancellationToken ct = default) =>
             Task.FromResult(Numbers.TryDequeue(out var number) ? number : context.SuggestedActivationX ?? 1);

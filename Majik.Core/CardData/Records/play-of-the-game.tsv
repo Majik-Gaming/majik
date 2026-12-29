@@ -1,0 +1,5 @@
+card	line	proved by	text
+Play of the Game	hash	455aee1a9ba0a33d	
+Play of the Game	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W} Sorcery
+Play of the Game	1	family:convoke(assist)	Assist
+Play of the Game	2	family:group-removal(exile;all nonland permanents)	Exile all nonland permanents.

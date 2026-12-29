@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bastion Inventor	hash	f43af68074fb9695	
+Bastion Inventor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Vedalken Artificer 4/4
+Bastion Inventor	1	family:convoke(improvise)	Improvise
+Bastion Inventor	2	family:static-keyword(hexproof)	Hexproof

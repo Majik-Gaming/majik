@@ -358,7 +358,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 // like the mana cost (the dispatcher pays this; issue 3779).
                 var mandatoryTotal = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, mandatoryAlt, activePlayer: ctx.ActivePlayer);
                 if (mandatoryAlt.CanCastFor(card, ctx.Self)
-                    && TryPickManaSources(ctx.Self, mandatoryTotal, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) != null)
+                    && (TryPickManaSources(ctx.Self, mandatoryTotal, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) != null
+                        || SharedManaPayment.CanBid(ctx, card, mandatoryAlt)))
                 {
                     bids.Add((card, mandatoryTotal, mandatoryAlt,
                         printedCost.TotalValue + vanillaPenalty));
@@ -409,7 +410,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).
             var total = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, alt, activePlayer: ctx.ActivePlayer);
-            if (TryPickManaSources(ctx.Self, total, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) == null) continue;
+            if (TryPickManaSources(ctx.Self, total, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) == null
+                && !SharedManaPayment.CanBid(ctx, card, alt)) continue;
             altBids.Add((total, alt));
         }
         return altBids;
@@ -435,7 +437,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
         var futureValue = (int)FutureCastValue.Total(CoreBotPolicies.FutureCastValueList.Engine, ctx, card);
-        if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
+        if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self))
+            || reserve == 0 && SharedManaPayment.CanBid(ctx, card))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
             bids.Add((card, printedCost, null, printedCost.TotalValue

@@ -124,6 +124,8 @@ internal sealed record CastProposal : Proposals.IPayingProposal
 
     public PaymentPlan Plan { get; init; } = PaymentPlan.Empty;
 
+    internal IReadOnlySet<ObjectRef>? GraveyardBeforeMana { get; init; }
+
     /// <summary>The mana abilities activated for it.</summary>
     public ProducedMana? Mana { get; init; }
 

@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    If that creature or planeswalker would die this turn, exile it instead."
 ///
 /// The 3-damage-to-creature-or-planeswalker target shape mirrors
-/// <see cref="MagmaticSinkholeFactory"/>; the exile-instead rider mirrors
+/// <see cref="Majik.Core.CardData.Defined.Generated.MagmaticSinkhole"/>; the exile-instead rider mirrors
 /// <see cref="PillarOfFlameFactory"/> / <see cref="SpikefieldHazardFactory"/>.
 /// </summary>
 [Trait("Color", "R")]

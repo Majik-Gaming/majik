@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sweatworks Brawler	hash	a15b2b41104e8f1a	
+Sweatworks Brawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Artificer 3/3
+Sweatworks Brawler	1	family:convoke(improvise)	Improvise
+Sweatworks Brawler	2	family:combat-keyword(menace)	Menace

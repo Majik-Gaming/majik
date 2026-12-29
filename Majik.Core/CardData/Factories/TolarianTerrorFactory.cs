@@ -43,8 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Mirrors <see cref="DemilichFactory"/>'s graveyard-count reducer.
 /// - <b>Ward {2} (CR 702.21)</b>: wired as a
 ///   <see cref="KeywordAbility"/> marker plus a <see cref="WardEffect"/>
-///   builder (<see cref="BuildWardEffect"/>) bound to the live card. Same
-///   posture as <see cref="KappaCannoneerFactory"/> — the marker keeps the
+///   builder (<see cref="BuildWardEffect"/>) bound to the live card. The marker keeps the
 ///   keyword-scan surface uniform (bot probes, dispatcher tests, oracle
 ///   reflection); the working <see cref="WardEffect"/> primitive is
 ///   exposed for the spell-resolution path to opt-in via
@@ -81,7 +80,7 @@ public static class TolarianTerrorFactory
     /// supplied <paramref name="card"/>. v1 exposes this as a builder so
     /// the spell-resolution path can opt-in once the Ward trigger
     /// primitive lands (see class xmldoc for the deferred wiring gap).
-    /// Mirrors <see cref="KappaCannoneerFactory.BuildWardEffect"/>.
+    /// Mirrors <see cref="Majik.Core.Keywords.WardEffect"/>.
     /// </summary>
     public static WardEffect BuildWardEffect(Creature card) =>
         new(card, ManaCost.Parse(WardCost));

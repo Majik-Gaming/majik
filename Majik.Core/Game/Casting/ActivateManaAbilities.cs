@@ -97,6 +97,11 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             ToPay = cost.WithComponents(additional),
             BeforeAssist = proposal.Assisting is null ? null : total.ManaToPay,
             Plan = plan,
+            GraveyardBeforeMana = !plan.Activations.IsEmpty && cost.ManaToPay.PlainGeneric > 0
+                && !proposal.Additional.Exists(part => part is DelveCost)
+                && TotalCostPayments.KindsOn(card, caster).Any(kind => kind.FromGraveyard)
+                ? caster.Zones.Graveyard.GetCards().OfType<Card>().Select(c => c.Ref).ToHashSet()
+                : null,
         }, cost);
     }
 
@@ -135,7 +140,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             ? AnnounceChoices.PayableAnnouncements(proposal, context, total.Mana).Any()
             : CanPay(proposal, context, total);
 
-    internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total, bool allowAssist = true)
+    internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total, bool allowAssist = true,
+        Func<Player, bool>? useHelper = null)
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
         var spend = total.Spend;
@@ -154,8 +160,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             if (!allowAssist || left.PlainGeneric == 0 || !Assist.Has(card)) return false;
             foreach (var helper in context.Game.AllPlayers)
             {
-                if (helper == caster || !helper.IsInGame) continue;
-                var share = Assist.MostAvailable(helper, total, left.PlainGeneric);
+                if (helper == caster || !helper.IsInGame || useHelper?.Invoke(helper) == false) continue;
+                var share = Assist.MostAvailable(helper, total, left.PlainGeneric, publicSources: useHelper is not null);
                 if (share > 0 && WithCaster(Assist.Remaining(left, share), already)) return true;
             }
             return false;
@@ -239,10 +245,6 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     {
         if (PartPaymentProblem(total) is { } why)
             throw new InvalidOperationException($"Cannot cast {card.Name}: {why}");
-        // The number delve exiles, for a permanent that counts them as it
-        // enters (Murktide Regent).
-        foreach (var part in total.PaidAnotherWay)
-            if (part is DelveCost delve && card is Card concrete) concrete.SetPendingDelveExiledCount(delve.ReductionAmount);
     }
 
     private static string? PartPaymentProblem(TotalCost total)

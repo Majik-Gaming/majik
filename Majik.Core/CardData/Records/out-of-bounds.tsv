@@ -1,0 +1,5 @@
+card	line	proved by	text
+Out of Bounds	hash	bf900a34f0c80c5c	
+Out of Bounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Out of Bounds	1	family:convoke(assist)	Assist
+Out of Bounds	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {1}{R}, red.
 /// - Single 1..1 "target creature or planeswalker" request (same target shape
-///   as <see cref="MagmaticSinkholeFactory"/>). On resolution deals
+///   as <see cref="Majik.Core.CardData.Defined.Generated.MagmaticSinkhole"/>). On resolution deals
 ///   <see cref="Damage"/> (3) via <see cref="Fx.DealDamageAny(object, int)"/>
 ///   (CR 119 / CR 306.7 — damage to a planeswalker removes that much loyalty).
 ///   CR 608.2b — a target that is no longer a creature/planeswalker is a no-op.

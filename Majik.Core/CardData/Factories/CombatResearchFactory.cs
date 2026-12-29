@@ -62,8 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   enchanted creature is legendary (added to the creature's computed
 ///   <c>Keywords</c> only when Legendary). This matches the engine-wide Ward
 ///   posture: <see cref="Majik.Core.Keywords.WardEffect"/> exists as a
-///   stand-alone helper but the spell-resolution path does not yet consult it
-///   (same gap as <see cref="KappaCannoneerFactory"/>, Reality Smasher, etc.).
+///   stand-alone helper but this factory's spell-resolution path does not consult it.
 ///   The keyword is observable for "has ward"-matters queries; the
 ///   counter-unless-pay enforcement lands when the spell-resolution Ward
 ///   consultation does, engine-wide.

@@ -11,13 +11,12 @@ internal sealed class HoldUnfundedAssist() : CastHold(88, 36)
     internal override bool Holds(ref CastHoldQuestion cast)
     {
         var player = cast.Self;
-        if (!Assist.Has(cast.Card) || cast.Definition is not { } definition
-            || cast.Game.AllPlayers.Any(seat => seat != player && seat.IsInGame && !ContextOpponents.AreOpposed(player, seat)))
-            return false;
+        if (!Assist.Has(cast.Card) || cast.Definition is not { } definition) return false;
         var extra = (cast.Additional ?? []).Concat(definition.AdditionalCostsOrEmpty).Distinct().ToArray();
         var proposal = new CastProposal { Caster = player, Card = cast.Card, Definition = definition, Alternative = cast.Alternative };
         var total = TotalCost.ForCast(cast.Card, player, cast.Game.AllPlayers, cast.Alternative, extra, activePlayer: cast.Game.ActivePlayer);
         var context = new CastDryContext(cast.Game, new ManaAvailability(PaymentContext.For(player)), null);
-        return !ActivateManaAbilities.CanPay(proposal, context, total, allowAssist: false);
+        return !ActivateManaAbilities.CanPay(proposal, context, total,
+            useHelper: helper => !ContextOpponents.AreOpposed(player, helper));
     }
 }

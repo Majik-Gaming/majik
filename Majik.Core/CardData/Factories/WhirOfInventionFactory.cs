@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// Convoke) instead of Convoke. Both halves reuse existing engine primitives —
 /// the X-bounded library tutor (mirroring Chord of Calling) and the
 /// <see cref="ImproviseAdditionalCost"/> cast-flow rail (mirroring
-/// <see cref="KappaCannoneerFactory"/>) — so no new mechanic is introduced.
+/// <see cref="Majik.Core.CardData.Defined.Generated.KappaCannoneer"/>) — so no new mechanic is introduced.
 ///
 /// ## Base shape
 /// Name / Instant / {X}{U}{U}{U} are materialised from the embedded JSON
@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   untapped artifacts. The cast flow's CR 601.2f additional-cost loop taps
 ///   the chosen artifacts and folds {1} of generic reduction per tap into the
 ///   mana payment (coloured pips preserved — CR 702.127). The
-///   <see cref="Majik.Core.Players.Agents.ImproviseAltCostProbe"/> already
+///   <see cref="Majik.Core.Costs.TotalCostPayments"/> already
 ///   surfaces this on the bot-discovery rail for any Improvise card.
 /// - <b>Resolve-time tutor (CR 701.19a / CR 701.20a)</b>: search the
 ///   controller's library for an <em>artifact</em> card with mana value ≤ X,
@@ -94,7 +94,7 @@ public static class WhirOfInventionFactory
 
         // CR 702.127 — Improvise marker. The marker is descriptive; the
         // cost-reduction machinery lives on the ImproviseAdditionalCost
-        // returned by BuildAdditionalCost. Mirrors KappaCannoneerFactory.
+        // returned by BuildAdditionalCost. Read by the shared spell payment flow.
         card.AddAbility(new KeywordAbility("Improvise", card, owner));
 
         return card;
@@ -108,7 +108,7 @@ public static class WhirOfInventionFactory
     /// <c>additionalCosts</c> parameter; the cast flow taps the chosen
     /// artifacts and folds {1} of generic reduction per tap into the mana
     /// payment (coloured pips preserved). Tests + bots pre-select the artifact
-    /// list, mirroring <see cref="KappaCannoneerFactory.BuildAdditionalCost"/>.
+    /// list, mirroring <see cref="Majik.Core.Costs.TotalCostPayments"/>.
     /// </summary>
     public static ImproviseAdditionalCost BuildAdditionalCost(
         ICard card, IReadOnlyList<Permanent> tappedArtifacts) =>

@@ -4,11 +4,41 @@ using Majik.Core.Payments;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed class TapPriceOfferCostTests
+public sealed class TapPriceOfferCostTests(ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public async Task DelveGroupsEquivalentGraveyardCardsAndOffersEachOne(int count)
+    {
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var card = game.Place(caster, "Gurmag Angler", ZoneType.Hand);
+        foreach (var _ in Enumerable.Range(0, count)) game.Place(caster, "Forest", ZoneType.Graveyard);
+        game.AddMana(caster, "{6}{B}");
+        var total = TotalCost.ForCast(card, caster, game.Players);
+        var search = TotalCostPayments.SearchFor(card, caster, total.Mana, total, total.Spend, [],
+            TotalCostPayments.KindsOn(card, caster), null, new ManaAvailability(PaymentContext.For(caster)));
+
+        search.Exists().Should().BeTrue();
+        search.Questions.Should().BeLessThanOrEqualTo(8, "one group has at most six ways to pay generic mana");
+        var offered = 0;
+        if (count > 0)
+            game.Script(caster).QueueChoice(options =>
+            {
+                offered = options.Count;
+                return [];
+            });
+        (await game.CastAsync(caster, card)).Should().BeTrue();
+        offered.Should().Be(count);
+        output.WriteLine($"{count} cards: {search.Questions} affordability calls, {offered} options.");
+    }
+
     [Theory]
     [InlineData(5)]
     [InlineData(10)]
@@ -28,6 +58,7 @@ public sealed class TapPriceOfferCostTests
 
         mana.CanPayWithAnySource(total.Match, total.Spend, limit: new(budget)).Should().Be(ManaAffordability.Impossible);
         budget.Used.Should().Be(0, "the fixed coloured pip cannot be paid even with every land reserved for mana");
+        output.WriteLine($"{landCount} lands: {budget.Used} ordered search states");
         bool Offered() => KeywordLines.Offer(game, caster).CastableCardIds.Contains(card.InstanceId);
         Offered().Should().BeFalse();
         if (landCount == 20)
@@ -37,7 +68,8 @@ public sealed class TapPriceOfferCostTests
             Offered().Should().BeTrue();
             var payable = AllocationMeasurement.MeasureBytes(() => { _ = Offered(); })
                 .ForGrowthBaseline();
-            unpayable.AtMost(2 * payable);
+            var refusedBytes = unpayable.AtMost(2 * payable);
+            output.WriteLine($"Refused offer {refusedBytes:N0} bytes; payable offer {payable:N0} bytes.");
         }
     }
 

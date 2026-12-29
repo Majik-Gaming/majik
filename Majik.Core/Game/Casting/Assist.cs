@@ -36,12 +36,12 @@ internal static class Assist
     internal static ManaCost Remaining(ManaCost mana, int covered) =>
         mana.WithGeneric(mana.Generic - Math.Min(covered, mana.PlainGeneric));
 
-    internal static int MostAvailable(Player helper, TotalCost total, int generic)
+    internal static int MostAvailable(Player helper, TotalCost total, int generic, bool publicSources = false)
     {
         var spend = Spend(total);
-        var mana = new ManaAvailability(PaymentContext.For(helper));
         var pool = Math.Min(generic, helper.SpendablePool(spend).Total);
         if (pool == generic) return pool;
+        var mana = new ManaAvailability(PaymentContext.For(helper), publicSources ? BotManaPolicy.MayTapOrSpend : null);
         return GreatestPayable(pool, generic, amount => mana.CanPayWithAnySource(
             ManaCost.Zero.AddGenericCost(amount), spend) == ManaAffordability.Payable);
     }
@@ -82,7 +82,7 @@ internal static class Assist
             };
             var selected = await AgentDecisions.Of(stage.Agent).Ask(DeclarativeChoice.Of(caster, stage.Game, request), ct)
                 .ConfigureAwait(false);
-            helper = selected.OfType<Player>().SingleOrDefault();
+            helper = selected is [Player volunteer] ? volunteer : null;
             if (helper is null || await RefreshAsync(proposal, ct).ConfigureAwait(false)) return null;
 
             var produced = new ProducedMana(helper);
@@ -160,6 +160,7 @@ internal static class Assist
                 }
                 catch (DecisionInterrupted interruption)
                 {
+                    amount = 0;
                     await RefreshAsync(proposal, ct, interruption.Intake).ConfigureAwait(false);
                 }
             }
@@ -185,7 +186,7 @@ internal static class Assist
             var allocation = Payment.PlanWith(share, payment, []);
             if (!Payment.Validate(share, allocation, payment).IsValid)
                 throw new InvalidOperationException($"Cannot cast {proposal.Card.Name}: assist mana is unavailable (CR 702.132a).");
-            contribution = await Payment.PayActivatedAsync(share, allocation, payment, helper.Mana, ct, proposal: true)
+            contribution = await ProposalPayment.CommitAsync(share, allocation, payment, helper.Mana, ct)
                 .ConfigureAwait(false);
             if (!contribution.Paid) throw new InvalidOperationException(contribution.Failure);
             var spent = contribution.Spent;

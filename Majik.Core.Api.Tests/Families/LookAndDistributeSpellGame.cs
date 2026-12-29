@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.CardText.Families.SpellInstructionRows;
-using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;

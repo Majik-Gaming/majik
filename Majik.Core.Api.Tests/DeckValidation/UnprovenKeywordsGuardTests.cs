@@ -36,7 +36,6 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         ["Ethereal Armor|Enchant"] = "#4990",
         ["Generous Ent|Forestcycling"] = "#4990",
         ["Tasigur, the Golden Fang|Delve"] = "#4990",
-        ["Treasure Cruise|Delve"] = "#4990",
     };
 
     internal static ICard BuildLive(string name)

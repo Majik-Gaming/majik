@@ -7,8 +7,14 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Help a teammate, or counter a public opposing spell that threatens this seat.</summary>
 internal static class AssistPolicy
 {
-    internal static IReadOnlyList<object> Pick(IReadOnlyList<Player> others, CastProposal cast) =>
-        others.FirstOrDefault(seat => Suggested(seat, cast) > 0) is { } helper ? [helper] : [];
+    internal static IReadOnlyList<object> Pick(IReadOnlyList<Player> others, CastProposal cast)
+    {
+        var total = cast.Total!;
+        var helper = others.Where(seat => Suggested(seat, cast) > 0)
+            .Select(seat => (Seat: seat, Available: Assist.MostAvailable(seat, total, total.Mana.PlainGeneric, publicSources: true)))
+            .Where(seat => seat.Available > 0).OrderByDescending(seat => seat.Available).FirstOrDefault();
+        return helper.Seat is null ? [] : [helper.Seat];
+    }
 
     internal static int Suggested(Player helper, CastProposal cast)
     {

@@ -30,9 +30,8 @@ namespace Majik.Core.Tests.Game;
 ///
 /// <para>This pins the engine-driven Convoke path (the previously-deferred
 /// "agent prompt to choose which creatures to tap" — see
-/// <see cref="ConvokeAdditionalCost"/>'s xmldoc), distinct from the bot's
-/// pre-selection probe (<see cref="ConvokeAltCostProbe"/>) which still
-/// supplies a ready-built cost.</para>
+/// <see cref="ConvokeAdditionalCost"/>'s xmldoc). Bots answer the same
+/// prompt using <see cref="TotalCostPaymentPolicy"/>.</para>
 /// </summary>
 public class ConvokeCastPromptTests
 {
