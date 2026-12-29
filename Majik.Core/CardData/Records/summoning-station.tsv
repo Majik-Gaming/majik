@@ -1,0 +1,5 @@
+card	line	proved by	text
+Summoning Station	hash	e4f68bad8f9f30cd	
+Summoning Station	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact
+Summoning Station	1	family:simple-activation(creature-token;{T}: Create a 2/2 colorless Pincher creature token.)	{T}: Create a 2/2 colorless Pincher creature token.
+Summoning Station	2	family:triggered(watched-event;Whenever an artifact is put into a graveyard from the battlefield^ you may untap ~.)	Whenever an artifact is put into a graveyard from the battlefield, you may untap this artifact.

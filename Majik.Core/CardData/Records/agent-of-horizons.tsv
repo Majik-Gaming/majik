@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent of Horizons	hash	5c6274304147712d	
+Agent of Horizons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Rogue 3/2
+Agent of Horizons	1	family:simple-activation(restrict-combat;{2}{U}: This creature can't be blocked this turn.)	{2}{U}: This creature can't be blocked this turn.

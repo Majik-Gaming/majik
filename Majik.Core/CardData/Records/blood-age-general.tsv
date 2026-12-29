@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Age General	hash	1aa40ac66a25a78c	
+Blood Age General	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Spirit Warrior 2/2
+Blood Age General	1	family:simple-activation(turn-change;{T}: Attacking Spirits get +1/+0 until end of turn.)	{T}: Attacking Spirits get +1/+0 until end of turn.

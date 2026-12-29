@@ -1,0 +1,7 @@
+card	line	proved by	text
+Ghitu Firebreathing	hash	bf2f98a1b1121c5b	
+Ghitu Firebreathing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Ghitu Firebreathing	1	family:flash(this)	Flash
+Ghitu Firebreathing	2	family:enchant-creature(creature)	Enchant creature
+Ghitu Firebreathing	3	family:simple-activation(turn-change;{R}: Enchanted creature gets +1/+0 until end of turn.)	{R}: Enchanted creature gets +1/+0 until end of turn.
+Ghitu Firebreathing	4	family:simple-activation(return-self;{R}: Return this Aura to its owner's hand.)	{R}: Return this Aura to its owner's hand.

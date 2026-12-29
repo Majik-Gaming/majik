@@ -162,6 +162,8 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
 
+    /// <summary>Whether to pair this row with trigger events. The shared instruction registry also holds rows for other hosts.</summary>
+    internal virtual bool HasTriggerRoute => true;
     internal virtual InstructionExposure? Exposure => null;
     internal virtual bool MatchesExposed(EffectDef effect) => Matches(effect);
     internal virtual bool AcceptsHost(InstructionHost host, IReadOnlyList<TargetSpec> targets) => true;
@@ -304,7 +306,7 @@ internal static class TriggerProduct
     internal static bool AllowsNonpermanentHost(ReadOnlySpan<char> body) => Routes.Value.AllowsNonpermanentHost(body);
 
     internal static ImmutableArray<TriggerInstructionRow> Instructions { get; } =
-        TriggeredLinePartition.Discover<TriggerInstructionRow>();
+        [.. InstructionRows.All.Where(row => row.HasTriggerRoute)];
 
     internal static ImmutableArray<TriggerOwnEventRow> OwnEventRows { get; } =
         TriggeredLinePartition.Discover<TriggerOwnEventRow>();

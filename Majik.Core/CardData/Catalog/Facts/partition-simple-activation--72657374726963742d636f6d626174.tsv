@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	restrict-combat	Baseline	passed	SimpleActivationProofTests.TurnChangeAsPrinted	-
+simple-activation	restrict-combat	ControlChange	passed	SimpleActivationProofTests.TurnChangeUnderAnotherController	-
+simple-activation	restrict-combat	LastKnownInformation	passed	SourceAndTurnGames.AnUnblockableCreatureKeepsTheRestrictionOnlyOnItsOwnObject	-
+simple-activation	restrict-combat	ThreeSeats	passed	SimpleActivationProofTests.TurnChangeAtThreeSeats	-
+simple-activation	restrict-combat	Replacement	excluded	-	CR 611.2a, 614.1: a combat restriction is continuous.
+simple-activation	restrict-combat	Copy	passed	SimpleActivationProofTests.TurnChangeAsATokenCopy	-

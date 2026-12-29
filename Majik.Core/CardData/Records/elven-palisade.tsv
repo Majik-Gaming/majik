@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elven Palisade	hash	9819249e52b732c2	
+Elven Palisade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Elven Palisade	1	family:simple-activation(turn-change;Sacrifice a Forest: Target attacking creature gets -3/-0 until end of turn.)	Sacrifice a Forest: Target attacking creature gets -3/-0 until end of turn.

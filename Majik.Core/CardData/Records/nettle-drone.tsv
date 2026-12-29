@@ -1,6 +1,6 @@
 card	line	proved by	text
 Nettle Drone	hash	63e7ee99619cb17c	
-Nettle Drone	0	-	{2}{R} Creature — Eldrazi Drone 3/1
+Nettle Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Eldrazi Drone 3/1
 Nettle Drone	1	family:devoid(devoid)	Devoid
-Nettle Drone	2	-	{T}: This creature deals 1 damage to each opponent.
-Nettle Drone	3	-	Whenever you cast a colorless spell, untap this creature.
+Nettle Drone	2	family:simple-activation(opponent-damage;{T}: This creature deals 1 damage to each opponent.)	{T}: This creature deals 1 damage to each opponent.
+Nettle Drone	3	family:triggered(watched-event;Whenever you cast a colorless spell^ untap ~.)	Whenever you cast a colorless spell, untap this creature.

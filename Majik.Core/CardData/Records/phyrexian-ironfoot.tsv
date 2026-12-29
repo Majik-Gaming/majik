@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Ironfoot	hash	17d2202f5811d57f	
+Phyrexian Ironfoot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Snow Artifact Creature — Phyrexian Construct 3/4
+Phyrexian Ironfoot	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Phyrexian Ironfoot	2	family:simple-activation(untap-source;{1}{S}: Untap this creature.)	{1}{S}: Untap this creature.

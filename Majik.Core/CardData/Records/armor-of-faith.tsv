@@ -1,0 +1,6 @@
+card	line	proved by	text
+Armor of Faith	hash	0419b19cff7244ff	
+Armor of Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Armor of Faith	1	family:enchant-creature(creature)	Enchant creature
+Armor of Faith	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Armor of Faith	3	family:simple-activation(turn-change;{W}: Enchanted creature gets +0/+1 until end of turn.)	{W}: Enchanted creature gets +0/+1 until end of turn.

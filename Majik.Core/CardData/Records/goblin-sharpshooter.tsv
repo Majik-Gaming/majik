@@ -1,0 +1,6 @@
+card	line	proved by	text
+Goblin Sharpshooter	hash	69df0794724d2d3f	
+Goblin Sharpshooter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin 1/1
+Goblin Sharpshooter	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Goblin Sharpshooter	2	family:triggered(watched-event;Whenever a creature dies^ untap ~.)	Whenever a creature dies, untap this creature.
+Goblin Sharpshooter	3	family:targeted-damage-activation(any-target;{T}: This creature deals 1 damage to any target.)	{T}: This creature deals 1 damage to any target.

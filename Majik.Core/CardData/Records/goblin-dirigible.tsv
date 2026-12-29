@@ -1,0 +1,6 @@
+card	line	proved by	text
+Goblin Dirigible	hash	6331b9060f6e8ae4	
+Goblin Dirigible	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Construct 4/4
+Goblin Dirigible	1	family:combat-keyword(flying)	Flying
+Goblin Dirigible	2	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Goblin Dirigible	3	family:triggered(watched-event;At the beginning of your upkeep^ you may pay {4}. If you do^ untap ~.)	At the beginning of your upkeep, you may pay {4}. If you do, untap this creature.

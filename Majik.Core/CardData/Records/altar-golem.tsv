@@ -1,0 +1,7 @@
+card	line	proved by	text
+Altar Golem	hash	a39848aed5cf8ed1	
+Altar Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Golem */*
+Altar Golem	1	family:combat-keyword(trample)	Trample
+Altar Golem	2	family:counted-size(each the number of creatures on the battlefield)	Altar Golem's power and toughness are each equal to the number of creatures on the battlefield.
+Altar Golem	3	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Altar Golem	4	family:simple-activation(untap-source;Tap five untapped creatures you control: Untap this creature.)	Tap five untapped creatures you control: Untap this creature.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mage-Ring Responder	hash	20e1bc0ecfbc12c5	
+Mage-Ring Responder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Golem 7/7
+Mage-Ring Responder	1	family:static-does-not-untap(~)	This creature doesn't untap during your untap step.
+Mage-Ring Responder	2	family:simple-activation(untap-source;{7}: Untap this creature.)	{7}: Untap this creature.
+Mage-Ring Responder	3	family:triggered(attacks-defender-creature-damage;Whenever ~ attacks^ it deals 7 damage to target creature defending player controls.)	Whenever this creature attacks, it deals 7 damage to target creature defending player controls.

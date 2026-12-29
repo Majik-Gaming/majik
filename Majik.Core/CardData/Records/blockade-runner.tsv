@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blockade Runner	hash	2639e3925e01f953	
+Blockade Runner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk 2/2
+Blockade Runner	1	family:simple-activation(restrict-combat;{U}: This creature can't be blocked this turn.)	{U}: This creature can't be blocked this turn.
