@@ -364,6 +364,7 @@ Kalitas, Traitor of Ghet	2	an opponent	ThreeSeatAnOpponentTests.Kalitas_ExilesTh
 Kambal, Consul of Allocation	1	an opponent	ThreeSeatAnOpponentTests.Kambal_DrainsWhicheverOpponentCast	Whenever an opponent casts a noncreature spell, that player loses 2 life and you gain 2 life.
 Kami of the Crescent Moon	1	each player	StepPlayerDrawThreeSeatTests.TheThirdSeatsDrawStepDrawsForThatSeat	At the beginning of each player's draw step, that player draws an additional card.
 Kang, Suspicious Captain	1	an opponent	GoadedDeclarationThreeSeatTests.KangCanGoadTheThirdSeatsCreatureAndRewardItsAttack	When Kang enters, choose target creature an opponent controls. Kang and that creature are goaded for as long as you control Kang.
+Kang, Temporal Tyrant	2	each opponent	SecondDrawThreeSeatTests.KangDrainsBothOpponentsOnItsControllersSecondDraw	Whenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life.
 Kapsho Kitefins	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature or another creature you control enters, tap target creature an opponent controls.
 Karn, Scion of Urza	1	an opponent	-	+1: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it.
 Karn, the Great Creator	1	an opponent	ThreeSeatAnOpponentControlsTests.KarnTheGreatCreator_NeitherOpponentActivatesAnArtifact	Activated abilities of artifacts your opponents control can't be activated.

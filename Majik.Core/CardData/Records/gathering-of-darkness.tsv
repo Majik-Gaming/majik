@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gathering of Darkness	hash	04521ed2556e4fdc	
+Gathering of Darkness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Gathering of Darkness	1	family:graveyard-return-spell(hand;up to one target creature card)	Return up to one target creature card from your graveyard to your hand.
+Gathering of Darkness	2	family:amass(you;3 Goblins)	Amass Goblins 3.

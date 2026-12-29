@@ -47,6 +47,7 @@ public record DiscardRule(int Count)
     /// <summary>The wording a person sees.</summary>
     public string? Prompt { get; init; }
 
+    internal sealed record WithReceipt(int Count, List<DiscardReceipt> Receipt) : DiscardRule(Count);
     internal sealed record ForReflexive(int Count, EffectDef.WhenYouDo Frame, ICard Source) : DiscardRule(Count);
 
     /// <summary>The wording of the question of <see cref="InsteadKind"/>.</summary>
@@ -202,7 +203,8 @@ public static class DiscardChoice
                     var remaining = Eligible(player, rule).Where(c => !picked[player].Contains(c)).ToList();
                     // Nothing to choose when the rest must go anyway (CR 609.3).
                     if (remaining.Count == 0) return null;
-                    IReadOnlyList<ICard> options = remaining;
+                    IReadOnlyList<ICard> options = rule is DiscardRule.WithReceipt
+                        ? new Players.Agents.BotPolicies.CreatureActionChoices.Discards(remaining) : remaining;
                     if (rule is DiscardRule.ForReflexive(var _, var reflexive, var source) && rc.Game is { } game)
                         options = new DiscardReflexivePolicy.Choices(remaining, reflexive.Condition,
                             DiscardReflexivePolicy.Reward(reflexive, game, player, source));
@@ -230,7 +232,8 @@ public static class DiscardChoice
             }
             foreach (var card in picked[player]) chosen.Add(new Answered<ICard>(player, card));
         }
-        return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost);
+        return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost,
+            receipt: (rule as DiscardRule.WithReceipt)?.Receipt);
     }
 
     /// <summary>
@@ -265,6 +268,15 @@ public static class DiscardChoice
         return discarded.Select(static d => d.Answer).ToList();
     }
 
+    /// <summary>CR 701.9c. The discard and the characteristics known as it happened.</summary>
+    internal static async Task<IReadOnlyList<DiscardReceipt>> DiscardWithReceiptAsync(
+        ResolutionContext context, Player player, int count)
+    {
+        List<DiscardReceipt> receipt = [];
+        await EachAsync(context, [player], new DiscardRule.WithReceipt(count, receipt)).ConfigureAwait(false);
+        return receipt;
+    }
+
     /// <summary><see cref="DiscardAsync(ResolutionContext, Player, DiscardRule, IEventBus?, IDecisions?)"/>
     /// of <paramref name="count"/> cards the player chooses.</summary>
     public static Task<IReadOnlyList<ICard>> DiscardAsync(
@@ -279,7 +291,7 @@ public static class DiscardChoice
     /// the hand since they were chosen are not discarded.
     /// </summary>
     private static IReadOnlyList<Answered<ICard>> Carry(
-        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost, ICard? source = null)
+        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost, ICard? source = null, List<DiscardReceipt>? receipt = null)
     {
         var tried = new List<Answered<ICard>>();
         if (chosen.Count == 0) return tried;
@@ -288,7 +300,8 @@ public static class DiscardChoice
             foreach (var (player, card) in chosen)
             {
                 if (card.Zone != ZoneType.Hand) continue;
-                Fx.DiscardCard(player, card, wasCost: asCost, bus, source: source);
+                if (player.HasLost) continue;
+                Fx.DiscardCard(player, card, wasCost: asCost, bus, forCycling: false, source, receipt);
                 tried.Add(new Answered<ICard>(player, card));
             }
         }

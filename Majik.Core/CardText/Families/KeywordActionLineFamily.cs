@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.CardText.Families;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Tokens;
@@ -287,11 +288,50 @@ public sealed class ExploreFamily() : KeywordActionLineFamily(KeywordActionFamil
     }
 }
 
-public sealed class AmassFamily() : KeywordActionLineFamily(KeywordActionFamilies.Amass);
+public sealed class AmassFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Amass);
 
-public sealed class AdaptFamily() : KeywordActionLineFamily(KeywordActionFamilies.Adapt);
+public sealed class AdaptFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Adapt);
 
-public sealed class PopulateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Populate);
+public sealed class PopulateFamily() : FixedKeywordActionLineFamily(KeywordActionFamilies.Populate);
+
+/// <summary>The historical fixed-action citations deliver the same instruction as the shared row.</summary>
+public abstract class FixedKeywordActionLineFamily : KeywordActionLineFamily
+{
+    private static readonly AdaptFamily Adapt = new();
+    private static readonly PopulateFamily Populate = new();
+
+    private protected FixedKeywordActionLineFamily(string action) : base(action) { }
+
+    internal static bool ReadsActivation(string line) => Adapt.ReadAction(line) is not null || Populate.ReadAction(line) is not null;
+
+    internal static ActivatedAbilityDef? ReadActivation(string words)
+    {
+        var source = TriggeredLineFamily.Host(null);
+        var session = Grammar.Engine.Start(source);
+        return ActivatedFrameFamily.Read(new Phrase(words, source), session,
+            static (body, grammar) => InstructionRows.Read(body, grammar, InstructionHost.Activation,
+                TriggerOffer.Source | TriggerOffer.SourcePermanent));
+    }
+
+    public override SpellDef? DefineSpell(LineReading reading)
+    {
+        if (TryRender(reading) is not { } words || ReadAction(words) is not { Trigger.Length: 0, Cost.Length: 0 }) return null;
+        var session = Grammar.Engine.Start();
+        return InstructionRows.Read(new Phrase(LineText.Bare(words)[..^1]), session, InstructionHost.Spell, TriggerOffer.Source)
+            is { } effect ? new SpellDef(default, effect) : null;
+    }
+
+    public override Seq<AbilityDef>? Define(LineReading reading)
+    {
+        if (TryRender(reading) is not { } words || ReadAction(words) is not { } action) return null;
+        if (action.Cost.Length > 0)
+            return ReadActivation(words) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+        if (action.Trigger.Length == 0 || reading.Self is not { } kind) return null;
+        var row = TriggeredLineFamily.Host("this " + kind);
+        return Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(words, row, out _) is { } trigger ? Seq.Of<AbilityDef>(trigger) : null;
+    }
+}
 
 public sealed class ExertFamily() : KeywordActionLineFamily(KeywordActionFamilies.Exert);
 

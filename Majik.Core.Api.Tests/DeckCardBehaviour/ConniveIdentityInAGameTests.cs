@@ -493,7 +493,7 @@ public sealed class ConniveIdentityInAGameTests
     [InlineData(4)]
     public void UnprovedVariantsRemainRefused(int seats)
     {
-        string[] names = ["Mob Lookout", "Raffine, Scheming Seer", "Amalia Benavides Aguirre"];
+        string[] names = ["Raffine, Scheming Seer", "Amalia Benavides Aguirre"];
         var refused = CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats);
         Assert.Equal(names.Order(), refused.Select(r => r.Name).Order());
     }

@@ -127,5 +127,5 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     // A land's "{mana}, {T}: Surveil N" and "{M}, {T}: Tap target creature." are older families' lines.
     private protected override bool Leaves(CardEntity card, string line) =>
-        PayAndTapToSurveilFamily.Claims(card, line) || PayAndTapTargetFamily.Claims(line);
+        PayAndTapToSurveilFamily.Claims(card, line) || PayAndTapTargetFamily.Claims(line) || FixedKeywordActionLineFamily.ReadsActivation(line);
 }

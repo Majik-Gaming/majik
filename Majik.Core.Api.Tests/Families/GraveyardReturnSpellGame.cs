@@ -157,7 +157,7 @@ internal static class GraveyardReturnSpellGame
 
     internal static async Task Plays(string name, Variant variant)
     {
-        if (SpellParagraphsInAGameTests.Composes(name))
+        if (SpellParagraphsInAGameTests.FirstInstructionThenDraws(name))
         {
             await SpellParagraphsInAGameTests.Plays(name, variant);
             return;
@@ -232,7 +232,7 @@ internal static class GraveyardReturnSpellGame
     /// a new object the spell does not return.</summary>
     internal static async Task CounteredAndMoved(string name, Variant variant)
     {
-        if (SpellParagraphsInAGameTests.Composes(name))
+        if (SpellParagraphsInAGameTests.FirstInstructionThenDraws(name))
         {
             await SpellParagraphsInAGameTests.CounteredThenCastAgain(name);
             return;

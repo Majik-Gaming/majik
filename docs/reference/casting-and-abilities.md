@@ -186,6 +186,11 @@ A shared instruction extends `TriggerInstructionRow` in `CardText/Families/Trigg
 `InstructionExposure` with its effect type, supported hosts and printed prefix or suffix. `InstructionRows` indexes the
 discovered rows. Reuse the effect's reader and renderer and describe which records and target layouts the games cover.
 
+The keyword-action instruction discovers one case per typed action. A case supplies its printed words, host and
+subject requirements, rendering, and resolution. The record stores the action's own arguments separately from its
+subject and quantity. An optional number in a suffix is indexed without assuming what name comes before it. Keep the
+historical keyword-action citations where their existing line proofs apply.
+
 The host reads the costs, timing or event and supplies the resulting context. A spell offers its identity as a damage source.
 An activation can offer the original permanent unless its cost necessarily removes it. A trigger offers the facts established
 by its event. A targeted instruction must also match the number and kind of announced targets. An unsupported combination

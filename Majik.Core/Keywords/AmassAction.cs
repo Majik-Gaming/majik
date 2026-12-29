@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.Decisions;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -43,21 +45,29 @@ public static class AmassAction
     /// chose, "the amassed Army" of the card that asked (CR 701.47c), whether
     /// or not it received counters; null when there was none to choose.
     /// </summary>
-    public static async ValueTask<Permanent?> AmassAsync(
+    public static ValueTask<Permanent?> AmassAsync(
         Player player,
         CardSubtype subtype,
         int count,
         IDecisions? decisions = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default) => AmassAsync(player, subtype, count, decisions, ct, context: null);
+
+    internal static async ValueTask<Permanent?> AmassAsync(
+        Player player, CardSubtype subtype, int count, IDecisions? decisions,
+        CancellationToken ct, ResolutionContext? context)
     {
         ArgumentNullException.ThrowIfNull(player);
+        if (!player.IsInGame) return null;
         if (count < 0) count = 0;
         var services = player.Game?.Services;
 
         // "If you don't control an Army creature, create a 0/0 black [subtype]
         // Army creature token."
         if (!ArmiesOf(player).Any())
-            TokenFactory.CreateArmy(player, subtype, services?.Zones ?? ZoneServiceRegistry.Get(player));
+            await TokenFactory.CreateOnBattlefieldAsync(TokenFactory.ArmySpec(subtype), player, 1,
+                context ?? ResolutionContext.For(player, null, null, null, ct)).ConfigureAwait(false);
+
+        if (!player.IsInGame) return null;
 
         // "Choose an Army creature you control."
         var armies = ArmiesOf(player).ToList();
@@ -68,6 +78,9 @@ public static class AmassAction
             _ => await ChooseAsync(player, armies, decisions, ct).ConfigureAwait(false),
         };
 
+        if (!player.IsInGame) return null;
+        if (army is not { IsPresentOnBattlefield: true } || army.Controller != player
+            || !army.IsEffectivelyCreature() || !CurrentCharacteristics.HasSubtype(army, CardSubtype.Army)) army = null;
         if (army is not null)
         {
             // "Put N +1/+1 counters on that creature."
@@ -92,14 +105,15 @@ public static class AmassAction
     public static IEnumerable<Permanent> ArmiesOf(Player player) =>
         player.Zones.Battlefield.GetCards().Creatures().Where(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Army));
 
-    private static async ValueTask<Permanent> ChooseAsync(
+    private static async ValueTask<Permanent?> ChooseAsync(
         Player player, List<Permanent> armies, IDecisions? asking, CancellationToken ct)
     {
         var decisions = asking ?? PlayerDecisions.Of(player);
         if (!decisions.IsSeated(player)) return armies[0];
+        var choices = new CreatureActionChoices(armies, Copy: false);
         var picked = await decisions.Ask(new ChooseOne<ICard>(
-            player, new DecisionContext(DecisionReason.FromBattlefield) { Intent = BotIntent.Buff }, armies), ct)
+            player, new DecisionContext(DecisionReason.FromBattlefield) { Intent = BotIntent.Buff }, choices), ct)
             .ConfigureAwait(false);
-        return (Permanent)picked!;
+        return picked as Permanent;
     }
 }

@@ -40,22 +40,41 @@ public sealed class SimultaneousDiscards
 internal readonly record struct PendingDiscard(
     Player Player, ICard Card, bool WasCost, IEventBus? Bus, bool ForCycling, ICard? Source);
 
+/// <summary>CR 701.9c. The public facts established before discard events are published.</summary>
+internal readonly record struct DiscardReceipt(ICard Card, bool KnownNonland);
+
 /// <summary>The discards of one open simultaneous move (CR 603.2c): collected as each is made, and announced
 /// together once every card has moved.</summary>
 internal sealed class DiscardBatchBuilder
 {
-    private readonly List<PendingDiscard> _pending = [];
+    private sealed class WithReceipts(IEnumerable<PendingDiscard> pending) : List<PendingDiscard>(pending)
+    {
+        internal Dictionary<int, List<DiscardReceipt>> ByPosition { get; } = [];
+    }
 
-    public void Add(PendingDiscard discard) => _pending.Add(discard);
+    private List<PendingDiscard> _pending = [];
+
+    public void Add(PendingDiscard discard, List<DiscardReceipt>? receipt)
+    {
+        // Only a batch with a receipt needs storage for the result.
+        if (receipt is not null)
+        {
+            if (_pending is not WithReceipts) _pending = new WithReceipts(_pending);
+            ((WithReceipts)_pending).ByPosition.Add(_pending.Count, receipt);
+        }
+        _pending.Add(discard);
+    }
 
     public void Publish()
     {
         // CR 614.6 — a discard replaced by nothing is not part of the event.
         var made = new List<DiscardedEvent>(_pending.Count);
         var buses = new List<IEventBus?>(_pending.Count);
-        foreach (var discard in _pending)
+        var receipts = (_pending as WithReceipts)?.ByPosition;
+        for (var i = 0; i < _pending.Count; i++)
         {
-            if (Primitives.Fx.Settle(discard) is not { } discarded) continue;
+            var discard = _pending[i];
+            if (Primitives.Fx.Settle(discard, receipts?.GetValueOrDefault(i)) is not { } discarded) continue;
             made.Add(discarded);
             buses.Add(discard.Bus);
         }

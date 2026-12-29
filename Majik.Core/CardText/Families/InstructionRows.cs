@@ -10,7 +10,11 @@ internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
 
 /// <summary>An existing trigger row opted into other hosts. A suffix can route an instruction that begins with a card name.</summary>
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
-    string? Suffix = null);
+    string? Suffix = null)
+{
+    internal ImmutableArray<string> AdditionalSuffixes { get; init; } = [];
+    internal ImmutableArray<string> NumberedSuffixes { get; init; } = [];
+}
 
 /// <summary>The exposed instruction rows of the trigger product, indexed once for text and record lookups.</summary>
 internal static class InstructionRows
@@ -27,7 +31,8 @@ internal static class InstructionRows
         .ToFrozenDictionary(group => group.Key, group => group.Distinct().ToImmutableArray());
 
     private static readonly ImmutableArray<TriggerInstructionRow> Suffixes =
-        [.. Rows.Where(row => row.Exposure!.Suffix is not null)];
+        [.. Rows.Where(row => row.Exposure is { } words && (words.Suffix is not null
+            || !words.AdditionalSuffixes.IsEmpty || !words.NumberedSuffixes.IsEmpty))];
 
     internal static IEnumerable<string> Partitions(InstructionHost host) =>
         Rows.Where(row => HasHost(row, host)).Select(row => row.Id);
@@ -41,11 +46,12 @@ internal static class InstructionRows
         foreach (var row in Suffixes)
         {
             if (!HasHost(row, host)) continue;
-            var suffix = row.Exposure!.Suffix;
-            // An activation's printed timing can follow the instruction. A spell paragraph with
-            // another clause after this suffix has no shared one-instruction reading.
-            if (host == InstructionHost.Activation ? text.Contains(suffix, StringComparison.Ordinal)
-                : text.TrimEnd('.').EndsWith(suffix, StringComparison.Ordinal)) return true;
+            // An activation's timing can follow the instruction's period.
+            var end = host == InstructionHost.Activation ? text.IndexOf(". Activate ", StringComparison.Ordinal) : -1;
+            var instruction = end >= 0 ? text[..end] : text.TrimEnd('.');
+            if (Ends(row.Exposure!, instruction)) return true;
+            if (host == InstructionHost.Activation && row.Exposure!.Suffix is { } suffix
+                && text.Contains(suffix, StringComparison.Ordinal)) return true;
         }
         return false;
     }
@@ -61,7 +67,7 @@ internal static class InstructionRows
         foreach (var row in prefix)
             if (Starts(row, text) && TryRead(row)) return null;
         foreach (var row in Suffixes)
-            if (!prefix.Contains(row) && text.EndsWith(row.Exposure!.Suffix, StringComparison.Ordinal) && TryRead(row))
+            if ((!prefix.Contains(row) || !Starts(row, text)) && Ends(row.Exposure!, text) && TryRead(row))
                 return null;
         if (foundTargets is not null)
             for (var i = start; i < foundTargets.Count; i++) grammar.DeclareTarget(foundTargets[i]);
@@ -92,11 +98,37 @@ internal static class InstructionRows
     private static bool Accepts(TriggerInstructionRow row, EffectDef effect, IReadOnlyList<TargetSpec> targets,
         InstructionHost host, TriggerOffer offers, int targetStart = 0) =>
         HasHost(row, host) && row.Records(effect) && row.MatchesExposed(effect) && row.Takes(effect, targets)
-        && row.AcceptsHost(host, targets) && (row.TargetSlot(effect) is not int slot || slot == targetStart)
-        && (row.Needs(effect) & ~offers) == 0;
+        && row.AcceptsHost(effect, host, targets) && (row.TargetSlot(effect) is not int slot || slot == targetStart)
+        && (row.Needs(effect, host) & ~offers) == 0;
 
     private static bool HasHost(TriggerInstructionRow row, InstructionHost host) =>
         (row.Exposure!.Hosts & host) != 0;
+
+    internal static bool Starts(ReadOnlySpan<char> text, string? prefix) =>
+        prefix is not null && text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool Ends(ReadOnlySpan<char> text, string? suffix, string? numberedSuffix) =>
+        suffix is not null && text.EndsWith(suffix, StringComparison.Ordinal)
+        || numberedSuffix is not null && BeforeNumber(text).EndsWith(numberedSuffix, StringComparison.Ordinal);
+
+    private static bool Ends(InstructionExposure exposure, ReadOnlySpan<char> text)
+    {
+        if (Ends(text, exposure.Suffix, null)) return true;
+        foreach (var suffix in exposure.AdditionalSuffixes)
+            if (Ends(text, suffix, null)) return true;
+        if (exposure.NumberedSuffixes.IsEmpty) return false;
+        var subject = BeforeNumber(text);
+        foreach (var suffix in exposure.NumberedSuffixes)
+            if (subject.EndsWith(suffix, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    private static ReadOnlySpan<char> BeforeNumber(ReadOnlySpan<char> text)
+    {
+        var end = text.Length;
+        while (end > 0 && char.IsAsciiDigit(text[end - 1])) end--;
+        return end < text.Length && end > 0 && text[end - 1] == ' ' ? text[..(end - 1)] : text;
+    }
 
     private static bool Starts(TriggerInstructionRow row, ReadOnlySpan<char> text)
     {

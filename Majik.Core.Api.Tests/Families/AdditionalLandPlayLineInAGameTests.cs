@@ -1,6 +1,7 @@
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
@@ -29,9 +30,11 @@ public sealed class AdditionalLandPlayLineInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    // The line alone, and Loot, whose other line has a game of its own.
+    // Include the cards whose companion land permission or explore trigger has its own game.
     public static bool Selects(CardEntity card) => card.OracleText == Line || card.Name == "Loot, Exuberant Explorer"
-        || StandingZonePlayFamilyGames.Selects(card);
+        || StandingZonePlayFamilyGames.Selects(card)
+        || PrintedLines.Of(card) is [_, { Text: Line }, { Text: var trigger }]
+            && trigger.EndsWith(", that creature explores.", StringComparison.OrdinalIgnoreCase);
 
     [Theory]
     [InlineData("Exploration", 2)]

@@ -928,14 +928,13 @@ public static class TokenFactory
     {
         ArgumentNullException.ThrowIfNull(controller);
 
-        var subtypes = subtype == CardSubtype.Army
-            ? new[] { CardSubtype.Army }
-            : new[] { subtype, CardSubtype.Army };
-        var spec = new TokenSpec(
-            Power: 0, Toughness: 0,
-            Subtypes: subtypes, Colors: new[] { ManaColor.Black });
+        var spec = ArmySpec(subtype);
         return CreateOnBattlefield(spec, controller, count: 1, zones, replacements: null);
     }
+
+    internal static TokenSpec ArmySpec(CardSubtype subtype) =>
+        new(0, 0, subtype == CardSubtype.Army ? [CardSubtype.Army] : [subtype, CardSubtype.Army],
+            Colors: [ManaColor.Black]);
 
     /// <summary>One Treasure (CR 111.10a): <see cref="CreatePredefined"/>.</summary>
     public static Artifact CreateTreasure(Player controller, ZoneService? zones = null, bool entersTapped = false) =>

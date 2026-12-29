@@ -1,0 +1,5 @@
+card	line	proved by	text
+Revel Ruiner	hash	6e821f4a85375fcc	
+Revel Ruiner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Octopus Rogue 3/1
+Revel Ruiner	1	family:combat-keyword(menace)	Menace
+Revel Ruiner	2	family:triggered(watched-event;When ~ enters^ it connives.)	When this creature enters, it connives.

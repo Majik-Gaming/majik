@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fleetfeather Cockatrice	hash	0934099a86ad345c	
+Fleetfeather Cockatrice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U} Creature — Cockatrice 3/3
+Fleetfeather Cockatrice	1	family:flash(this)	Flash
+Fleetfeather Cockatrice	2	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Fleetfeather Cockatrice	3	family:simple-activation(keyword-action;{5}{G}{U}: Monstrosity 3.)	{5}{G}{U}: Monstrosity 3.

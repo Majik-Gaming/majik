@@ -127,6 +127,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Beast of Burden"] = ((4, 4), (3, 3), (3, 3)),
             ["Boneyard Wurm"] = ((1, 1), (1, 1), (2, 2)),
             ["Crusader of Odric"] = ((4, 4), (3, 3), (3, 3)),
+            ["Wayfaring Temple"] = ((4, 4), (3, 3), (3, 3)),
             ["Lord of Extinction"] = ((6, 6), (6, 6), (7, 7)),
             ["Maro"] = ((0, 0), (1, 1), (0, 0)),
             ["Matca Rioters"] = ((5, 5), (5, 5), (5, 5)),
