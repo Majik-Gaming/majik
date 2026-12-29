@@ -914,8 +914,7 @@ public static partial class Payment
         catch (InvalidOperationException) { return false; } // a named source has no mana ability
         if (abilities is null) return false;
         if (PoolAfter(payer, abilities) is not { } pool) return false;
-        if (ManaUnitSelection.Select(pool, match, cost.Spend) is not { } units) return false;
-        if (Assign(units, match) is not { } assignments) return false;
+        if (SelectAssignments(pool, match, match, cost.Spend) is not { } assignments) return false;
 
         steps = abilities;
         plan = new PaymentPlan(
@@ -924,6 +923,11 @@ public static partial class Payment
             lifePips.Select(c => (NonManaChoice)new PhyrexianLife(c)).ToImmutableArray());
         return true;
     }
+
+    // Select for the goal and name the actual symbols of the locked cost (CR 601.2h).
+    private static ImmutableArray<UnitAssignment>? SelectAssignments(
+        ManaPool pool, ManaCost goal, ManaCost match, ManaSpendContext spend) =>
+        ManaUnitSelection.Select(pool, goal, spend) is { } units ? Assign(units, match) : null;
 
     /// <summary>Each unit with the symbol of <paramref name="match"/> it
     /// pays: a coloured symbol while one of its colour is unpaid, {C} for

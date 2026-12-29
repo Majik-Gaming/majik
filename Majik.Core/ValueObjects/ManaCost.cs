@@ -178,6 +178,8 @@ public class ManaCost : IEquatable<ManaCost>
     // the receipt keep the original symbols (CR 601.2f, 601.2h).
     internal ManaCost WithPlanningResolutions(ManaCost[] resolutions)
     {
+        if (Snow > 0 && Array.Exists(resolutions, resolution => resolution.Snow != Snow))
+            throw new ArgumentException("Planning resolutions must preserve the snow symbols (CR 107.4h).", nameof(resolutions));
         var goal = (ManaCost)MemberwiseClone();
         goal._hybridResolutions = Array.AsReadOnly(resolutions);
         return goal;
@@ -599,7 +601,7 @@ public class ManaCost : IEquatable<ManaCost>
         checked(Generic * count), checked(White * count), checked(Blue * count), checked(Black * count),
         checked(Red * count), checked(Green * count), xSymbols: 0, checked(Colorless * count), checked(Snow * count));
 
-    // The price after reserving one named unit for a matching symbol (CR 601.2h).
+    // After a named unit pays one symbol of an already resolved cost (CR 601.2h).
     internal ManaCost WithoutSymbol(Payments.CostSymbol symbol) =>
         new(Generic - (symbol.Kind == Payments.CostSymbolKind.Colored ? 0 : 1),
             White - (symbol.Color == ManaColor.White ? 1 : 0), Blue - (symbol.Color == ManaColor.Blue ? 1 : 0),

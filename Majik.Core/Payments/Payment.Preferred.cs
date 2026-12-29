@@ -56,8 +56,7 @@ public static partial class Payment
             }
             if (!SameTier(ranks, selected)) continue;
             if (PoolAfter(payer, selected) is not { } pool
-                || ManaUnitSelection.Select(pool, goal, cost.Spend) is not { } units
-                || Assign(units, match) is not { } assignments) continue;
+                || SelectAssignments(pool, goal, match, cost.Spend) is not { } assignments) continue;
             var plan = original with { Activations = selected.Select(a => UseOf(a, context.Layers)).ToImmutableArray(),
                 Assignments = assignments };
             var result = wish.Count(plan);

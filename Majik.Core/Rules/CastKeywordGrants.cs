@@ -58,15 +58,13 @@ internal static class CastKeywordGrants
             for (var i = 0; i < battlefield.Count; i++)
             {
                 if (battlefield[i] is not Card source || !ReferenceEquals(source.Controller, caster)
-                    || !source.IsPresentOnBattlefield || !source.HasOwnAbility<StaticSpellKeywordGrantDef.Grant>()) continue;
-                var printed = source.AbilitiesOnUpFace;
-                for (var j = 0; j < printed.Count; j++)
+                    || !source.IsPresentOnBattlefield) continue;
+                var abilities = source.Abilities;
+                for (var j = 0; j < abilities.Count; j++)
                 {
-                    if (printed[j] is not StaticSpellKeywordGrantDef.Grant { Definition.Ordinal: SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn } whose
-                        || !whose.Definition.Gives(spell, spell.Zone, firstPaidWithTreasureMana: true)) continue;
-                    var active = source.Abilities;
-                    for (var k = 0; k < active.Count; k++)
-                        if (ReferenceEquals(active[k], whose)) return true;
+                    if (abilities[j] is StaticSpellKeywordGrantDef.Grant
+                        { Definition: { Ordinal: SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn } grant }
+                        && grant.Gives(spell, spell.Zone, firstPaidWithTreasureMana: true)) return true;
                 }
             }
         }

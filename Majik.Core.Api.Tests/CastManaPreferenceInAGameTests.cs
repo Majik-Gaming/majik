@@ -1,3 +1,4 @@
+using System.Reflection;
 using FluentAssertions;
 using Majik.Bot;
 using Majik.Core.Api.Commands;
@@ -8,7 +9,6 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -43,7 +43,7 @@ public sealed class CastManaPreferenceInAGameTests
             if (floating.Length > 0) game.AddMana(game.Alice, floating);
             var explosives = (Permanent)game.Place(game.Alice, "Engineered Explosives", ZoneType.Hand);
             if (seat == Payer.Automatic) game.Script(game.Alice).QueueX(x);
-            else game.SetAgent(game.Alice, new AnnounceXThenAskBot(x, Bot(game, seat)));
+            else game.SetAgent(game.Alice, AnnounceXThenAskBot.Wrap(Bot(game, seat), x));
 
             (await game.CastAsync(game.Alice, explosives)).Should().BeTrue();
             await game.ResolveAsync();
@@ -245,13 +245,26 @@ public sealed class CastManaPreferenceInAGameTests
     private static IPlayerAgent Bot(TestGame game, Payer seat) => seat == Payer.EngineBot ? new HeuristicBotAgent()
         : new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
 
-    private sealed class AnnounceXThenAskBot(int x, IPlayerAgent bot) : StubAgent, IPlayerAgent
+    public class AnnounceXThenAskBot : DispatchProxy
     {
-        public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct) => Task.FromResult(x);
-        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct) =>
-            Task.FromResult(PriorityAction.Pass);
-        public Task<PaymentAnswer> ChoosePaymentAsync(GameContext ctx, PaymentRequest request, CancellationToken ct) =>
-            bot.ChoosePaymentAsync(ctx, request, ct);
+        private IPlayerAgent _bot = null!;
+        private int _x;
+
+        internal static IPlayerAgent Wrap(IPlayerAgent bot, int x)
+        {
+            var proxy = SeatProxies.Over<AnnounceXThenAskBot>(bot);
+            var wrapper = (AnnounceXThenAskBot)(object)proxy;
+            wrapper._bot = bot;
+            wrapper._x = x;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args) => method!.Name switch
+        {
+            nameof(IPlayerAgent.ChooseXAsync) => Task.FromResult(_x),
+            nameof(IPlayerAgent.ChoosePriorityActionAsync) => Task.FromResult(PriorityAction.Pass),
+            _ => method.Invoke(_bot, args),
+        };
     }
 
     private static string[] DrawPile(int count = 8) => [.. Enumerable.Repeat("Forest", count)];

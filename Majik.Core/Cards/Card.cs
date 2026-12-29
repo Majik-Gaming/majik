@@ -3207,13 +3207,6 @@ public partial class Card : ICard
         }
     }
 
-    internal bool HasOwnAbility<T>() where T : IAbility
-    {
-        foreach (var ability in _abilities)
-            if (ability is T) return true;
-        return false;
-    }
-
     // Apart from the getter, which is read constantly: a lambda there would allocate on every read.
     private IReadOnlyList<IAbility> AbilitiesLeftBy(Majik.Core.Effects.AbilityLoss loss) =>
         _abilities.Where(a => IsOnShownFace(a) && !loss.Takes(a)).ToList().AsReadOnly();
