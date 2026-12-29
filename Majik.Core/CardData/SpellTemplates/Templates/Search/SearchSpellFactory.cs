@@ -186,61 +186,19 @@ internal static class SearchSpellFactory
         Player caster, string effectLabel) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: p => new IEffect[] { new Effect($"{effectLabel}: up to two basics -> battlefield-tapped + hand", async ctx =>
+        EffectFactory: _ => new IEffect[] { new Effect($"{effectLabel}: up to two basics -> battlefield-tapped + hand", async ctx =>
         {
-            var you = ctx.YouOf(caster);
-            bool IsBasicLand(ICard c) => Majik.Core.Cards.BasicLand.Is(c);
-
-            var pickCtx = BuildPickContext(you, p);
-            var picks = new List<ICard>(capacity: 2);
-
-            // First pick — destined for the battlefield (tapped).
-            var firstCandidates = you.Zones.Library.GetCards().Where(IsBasicLand).ToList();
-            if (firstCandidates.Count > 0)
+            var searcher = ctx.YouOf(caster);
+            var search = LandSearchRider.BasicLandCard with
             {
-                ICard? first = ctx.Decisions.IsSeated(you)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        you, pickCtx, firstCandidates,
-                        "basic land card to put onto the battlefield tapped", ctx.Ct).ConfigureAwait(false))
-                    : firstCandidates[0];
-                if (first != null) picks.Add(first);
-            }
-
-            // Second pick — destined for hand. Agent may decline ("up to two").
-            var secondCandidates = you.Zones.Library.GetCards()
-                .Where(c => IsBasicLand(c) && !ReferenceEquals(c, picks.Count > 0 ? picks[0] : null))
-                .ToList();
-            if (secondCandidates.Count > 0)
-            {
-                ICard? second = ctx.Decisions.IsSeated(you)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        you, pickCtx, secondCandidates,
-                        "basic land card to put into your hand", ctx.Ct).ConfigureAwait(false))
-                    : secondCandidates[0];
-                if (second != null) picks.Add(second);
-            }
-
-            // Move the first pick to battlefield tapped (when present).
-            // Second pick to hand (when present). When only one pick was
-            // made it goes to the battlefield tapped — see class docs.
-            // "reveal those cards" (CR 701.20a): every card found, while it
-            // is still in the library, the one for the hand too.
-            foreach (var found in picks) LibrarySearch.PublishRevealIfRequested(you, found, effectLabel);
-
-            if (picks.Count >= 1)
-            {
-                var bfPick = picks[0];
-                var zones = ZoneServiceRegistry.Get(you);
-                ZoneService.PutOntoBattlefieldTapped(bfPick, you, zones);
-            }
-            if (picks.Count >= 2)
-            {
-                await PutIntoHandAsync(picks[1], you, ctx).ConfigureAwait(false);
-            }
-
-            // CR 701.20a — shuffle once after the search effect, even
-            // when zero cards were found (the search still happened).
-            LibraryShuffle.ShuffleLibrary(you, $"search-two-basics/{effectLabel}");
+                Destination = Majik.Core.Definitions.FoundLandsGo.TappedBattlefieldThenHand,
+                Optional = false,
+                Count = 2,
+                UpTo = true,
+                Reveal = true,
+                ShuffleReason = $"search-two-basics/{effectLabel}",
+            };
+            await search.SearchAsync(ctx, searcher, effectLabel).ConfigureAwait(false);
         }) });
 
     /// <summary>

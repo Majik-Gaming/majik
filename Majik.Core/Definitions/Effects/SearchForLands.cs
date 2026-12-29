@@ -17,6 +17,12 @@ public enum FoundLandsGo
 
     /// <summary>"Reveal it, put it into your hand" (CR 701.20a): every printed wording reveals the card first.</summary>
     IntoYourHand,
+
+    /// <summary>Set the found card aside and finish the shuffle with it on top (CR 701.24b).</summary>
+    TopAfterShuffle,
+
+    /// <summary>Put the first found land onto the battlefield tapped and the second into hand (CR 608.2c).</summary>
+    TappedBattlefieldThenHand,
 }
 
 public abstract partial record EffectDef

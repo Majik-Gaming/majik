@@ -80,43 +80,17 @@ public static class WorldlyTutorFactory
             {
                 new Effect("tutor creature -> top of library", async ctx =>
                 {
-                    static bool Pred(ICard c) => CurrentCharacteristics.HasType(c, CardType.Creature);
-
-                    var candidates = caster.Zones.Library.GetCards().Where(Pred).ToList();
-
-                    // Mirror MysticalTutorFactory: agent-driven pick with a
-                    // deterministic first-match fallback. The kindLabel is
-                    // the prompt string surfaced to the agent so
-                    // LibraryPickPolicy can score by oracle wording.
-                    var asks = candidates.Count > 0 && ctx.Decisions.IsSeated(caster);
-                    ICard? pick = asks
-                        ? (await ctx.Decisions.SearchLibraryAsync(
-                            caster, ctx.Game, candidates,
-                            "creature card", ctx.Ct).ConfigureAwait(false))
-                        : candidates.FirstOrDefault();
-                    if (pick == null)
+                    var searcher = ctx.YouOf(caster);
+                    var search = new LandSearchRider(static card => CurrentCharacteristics.HasType(card, CardType.Creature),
+                        "creature card")
                     {
-                        // The library was searched: it is shuffled all the same.
-                        Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(caster, "worldly-tutor");
-                        return;
-                    }
-
-                    // CR 701.18 — "reveal that card": surface the found
-                    // creature publicly before it moves to the top of library.
-                    Majik.Core.Zones.LibrarySearch.PublishRevealIfRequested(
-                        caster, pick, CardName);
-
-                    caster.Zones.Library.RemoveCard(pick);
-                    // CR 701.20a — shuffle the library AFTER the search.
-                    // Sequence the shuffle BEFORE the top-of-library
-                    // placement so the picked card ends up on top of a
-                    // randomized library (matches Mystical / Vampiric
-                    // Tutor; the printed oracle "then shuffle and put
-                    // that card on top of your library" is implemented
-                    // as shuffle-the-rest + place-on-top, per the
-                    // canonical engine convention used elsewhere).
-                    Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(caster, "worldly-tutor");
-                    caster.Zones.Library.InsertCardAt(0, pick);
+                        Destination = Majik.Core.Definitions.FoundLandsGo.TopAfterShuffle,
+                        Optional = false,
+                        Reveal = true,
+                        HasQuality = true,
+                        ShuffleReason = "worldly-tutor",
+                    };
+                    await search.SearchAsync(ctx, searcher, CardName).ConfigureAwait(false);
                 }),
             });
     }

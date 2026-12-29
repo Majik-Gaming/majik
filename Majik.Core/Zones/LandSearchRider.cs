@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -56,6 +57,10 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
     internal bool HasQuality { get; init; } = true;
 
     internal bool JudgesDestination { get; init; }
+
+    internal string? ShuffleReason { get; init; }
+
+    internal FoundLandsGo Destination { get; init; }
 
     /// <summary>How many cards are looked for across the chosen zones (CR 701.23a,b).</summary>
     public int Count { get; init; } = 1;
@@ -116,10 +121,11 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
             ? searcher.Game?.Services.Effects.LibrarySearchLimit(searcher)
             : null;
         var available = libraryLimit == 0 ? Zones & ~SearchZones.Library : Zones;
+        var shuffleReason = ShuffleReason ?? $"search:{sourceName}";
         if (available == 0)
         {
             if (!ConditionalShuffle)
-                LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");
+                LibraryShuffle.ShuffleLibrary(searcher, shuffleReason);
             return [];
         }
         var chosen = await LibrarySearch.ChooseZonesAsync(searchCtx, searcher, available).ConfigureAwait(false);
@@ -136,7 +142,9 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         var candidates = (shown ?? library).Where(Finds).ToList();
         var found = new List<ICard>(Count);
-        while (found.Count < Count && (searchesLibrary && found.Count == 0 || candidates.Count > 0))
+        var askWithNoMatches = Destination != FoundLandsGo.TopAfterShuffle
+            && Destination != FoundLandsGo.TappedBattlefieldThenHand;
+        while (found.Count < Count && (searchesLibrary && askWithNoMatches && found.Count == 0 || candidates.Count > 0))
         {
             var mayDecline = UpTo || HasQuality
                 && (!searchesGraveyard || !candidates.Any(static card => card.Zone == ZoneType.Graveyard));
@@ -157,18 +165,25 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         // moves (CR 701.20a, 608.2c).
         if (Reveal ?? IntoHand)
             foreach (var card in found) LibrarySearch.PublishRevealIfRequested(searcher, card, sourceName, card.Zone);
+        if (Destination == FoundLandsGo.TopAfterShuffle)
+        {
+            LibraryShuffle.ShufflePuttingOnTop(searcher, shuffleReason, found.FirstOrDefault());
+            return found;
+        }
         if (found.Count > 0) await MoveFoundAsync(found, searcher, searchCtx).ConfigureAwait(false);
         foreach (var card in found)
             if (card is Permanent entered && entered.IsPresentOnBattlefield) OnEntered?.Invoke(entered);
 
         // CR 701.23b / 701.24a — shuffle whether or not a card was found.
         if (searchesLibrary || !ConditionalShuffle)
-            LibraryShuffle.ShuffleLibrary(searcher, $"search:{sourceName}");
+            LibraryShuffle.ShuffleLibrary(searcher, shuffleReason);
         return found;
     }
 
     // The words over one pick: which of several it is, and what a card after the first must share.
-    private string Label(int found) => Count == 1 ? Description
+    private string Label(int found) => Destination == FoundLandsGo.TappedBattlefieldThenHand
+        ? found == 0 ? $"{Description} to put onto the battlefield tapped" : $"{Description} to put into your hand"
+        : Count == 1 ? Description
         : ShareALandType && found > 0 ? $"{Description} that shares a land type ({found + 1} of {Count})"
         : $"{Description} ({found + 1} of {Count})";
 
@@ -183,6 +198,14 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         // The awaited entry: a shock land's "you may pay 2 life" asks the searcher.
         var zones = ZoneServiceRegistry.Get(searcher);
+        if (Destination == FoundLandsGo.TappedBattlefieldThenHand)
+        {
+            await ZoneService.PutOntoBattlefieldAsync(found[0], searcher, searchCtx, zones, tapped: true)
+                .ConfigureAwait(false);
+            if (found is [_, var other] && !searcher.HasLost)
+                await LibrarySearch.MoveToHandAsync(searchCtx, searcher, [other]).ConfigureAwait(false);
+            return;
+        }
         if (found is [var only])
             await ZoneService.PutOntoBattlefieldAsync(only, searcher, searchCtx, zones, EntersTapped).ConfigureAwait(false);
         else

@@ -85,39 +85,18 @@ public static class VampiricTutorFactory
             {
                 new Effect("tutor any card -> top of library; lose 2 life", async ctx =>
                 {
-                    var candidates = caster.Zones.Library.GetCards().ToList();
-                    if (candidates.Count > 0)
+                    var searcher = ctx.YouOf(caster);
+                    var search = new LandSearchRider(static card => true,
+                        "any card")
                     {
-                        // Mirror MysticalTutorFactory: agent-driven pick
-                        // with a deterministic first-match fallback. The
-                        // kindLabel ("any card") is the prompt string
-                        // surfaced to the agent so policies can score /
-                        // filter on oracle wording.
-                        ICard? pick = ctx.Decisions.IsSeated(caster)
-                            ? (await ctx.Decisions.SearchLibraryAsync(
-                                caster, ctx.Game, candidates,
-                                "any card", ctx.Ct).ConfigureAwait(false))
-                            : candidates[0];
-
-                        if (pick != null)
-                        {
-                            caster.Zones.Library.RemoveCard(pick);
-                            // CR 701.20a — Vampiric Tutor's printed oracle is
-                            // "search your library for a card, then shuffle,
-                            // then put that card on top of your library."
-                            // Shuffle the (now without-pick) library, THEN
-                            // insert the pick on top so the controller still
-                            // draws it next turn.
-                            Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(caster, "vampiric-tutor");
-                            caster.Zones.Library.InsertCardAt(0, pick);
-                        }
-                    }
-
-                    // CR 119.3 — the 2-life payment is unconditional. It
-                    // fires whether or not the tutor found a card (CR
-                    // 701.19a allows declining, but the cost-side life
-                    // loss is a separate resolve instruction).
-                    Fx.LoseLife(caster, 2);
+                        Destination = Majik.Core.Definitions.FoundLandsGo.TopAfterShuffle,
+                        Optional = false,
+                        Reveal = false,
+                        HasQuality = false,
+                        ShuffleReason = "vampiric-tutor",
+                    };
+                    await search.SearchAsync(ctx, searcher, CardName).ConfigureAwait(false);
+                    Fx.LoseLife(searcher, 2);
                 }),
             });
     }

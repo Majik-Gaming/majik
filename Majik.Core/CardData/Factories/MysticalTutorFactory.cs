@@ -77,40 +77,17 @@ public static class MysticalTutorFactory
             {
                 new Effect("tutor instant/sorcery -> top of library", async ctx =>
                 {
-                    static bool Pred(ICard c) =>
-                        CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery);
-
-                    var candidates = caster.Zones.Library.GetCards().Where(Pred).ToList();
-
-                    // Mirror SearchSpellFactory: agent-driven pick with a
-                    // deterministic first-match fallback. The kindLabel is
-                    // the prompt string surfaced to the agent so policies
-                    // can score / filter by oracle wording.
-                    var asks = candidates.Count > 0 && ctx.Decisions.IsSeated(caster);
-                    ICard? pick = asks
-                        ? (await ctx.Decisions.SearchLibraryAsync(
-                            caster, ctx.Game, candidates,
-                            "instant or sorcery card", ctx.Ct).ConfigureAwait(false))
-                        : candidates.FirstOrDefault();
-                    if (pick == null)
+                    var searcher = ctx.YouOf(caster);
+                    var search = new LandSearchRider(static card => CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery),
+                        "instant or sorcery card")
                     {
-                        // The library was searched: it is shuffled all the same.
-                        Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(caster, "mystical-tutor");
-                        return;
-                    }
-                    LibrarySearch.PublishRevealIfRequested(caster, pick, CardName);
-
-                    caster.Zones.Library.RemoveCard(pick);
-                    // CR 701.20a — shuffle the library AFTER the search.
-                    // Sequence the shuffle BEFORE the top-of-library
-                    // placement so the picked card ends up on top of a
-                    // randomized library (matches every other Vampiric /
-                    // Mystical Tutor implementation; the printed oracle
-                    // "then shuffle" historically means shuffle the rest
-                    // of the deck while preserving the just-placed card —
-                    // see ruling on Vampiric Tutor / CR 701.20).
-                    Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(caster, "mystical-tutor");
-                    caster.Zones.Library.InsertCardAt(0, pick);
+                        Destination = Majik.Core.Definitions.FoundLandsGo.TopAfterShuffle,
+                        Optional = false,
+                        Reveal = true,
+                        HasQuality = true,
+                        ShuffleReason = "mystical-tutor",
+                    };
+                    await search.SearchAsync(ctx, searcher, CardName).ConfigureAwait(false);
                 }),
             });
     }
