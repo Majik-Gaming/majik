@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marchesa's Emissary	hash	eca6bcad7f37b221	
+Marchesa's Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Rogue 2/2
+Marchesa's Emissary	1	family:static-keyword(hexproof)	Hexproof
+Marchesa's Emissary	2	family:triggered-keyword(Dethrone)	Dethrone

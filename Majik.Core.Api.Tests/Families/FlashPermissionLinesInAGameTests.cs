@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -34,6 +35,8 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(FlashPermissionFamily.FamilyName);
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
+
     public static TheoryData<string> Cards() => Family.Cards();
 
     public static TheoryData<LineReading> Readings()
@@ -46,7 +49,7 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         "Blur of Heroism", "Hypersonic Dragon", "Shimmer Myr", "Vivien, Champion of the Wilds",
-        "Whirlwing Stormbrood // Dynamic Soar", "Yeva, Nature's Herald");
+        "Whirlwing Stormbrood // Dynamic Soar", "Wizards of Thay", "Yeva, Nature's Herald");
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

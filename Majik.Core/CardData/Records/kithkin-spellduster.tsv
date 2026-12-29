@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kithkin Spellduster	hash	1e904d8e19ed7567	
+Kithkin Spellduster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Kithkin Wizard 2/3
+Kithkin Spellduster	1	family:combat-keyword(flying)	Flying
+Kithkin Spellduster	2	family:targeted-removal-activation(destroy;{1}{W}%2C Sacrifice this creature: Destroy target enchantment.)	{1}{W}, Sacrifice this creature: Destroy target enchantment.
+Kithkin Spellduster	3	family:triggered-keyword(Persist)	Persist

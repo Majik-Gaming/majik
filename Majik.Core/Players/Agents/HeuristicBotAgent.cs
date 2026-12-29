@@ -1321,7 +1321,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             if (lethalIncoming && !atkMenace)
             {
                 var chump = able
-                    .OrderBy(b => Cmc(b))
+                    .OrderBy(CombatLoss)
                     .FirstOrDefault();
                 if (chump != null)
                 {

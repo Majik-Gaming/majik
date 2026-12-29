@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// CR 702.78 — Persist: "When this creature dies, if it had no -1/-1
 /// counters on it, return it to the battlefield under its owner's
 /// control with a -1/-1 counter on it." See
-/// <see cref="Majik.Core.Keywords.PersistFactory"/> for the death-trigger
+/// <see cref="KeywordTriggers"/> for the death-trigger
 /// primitive.
 ///
 /// ## Implemented (v1)
@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AbilityEffects.GrantUntilEndOfTurn"/> primitive grants a
 ///   bare keyword string at Layer 6 — it does NOT attach the actual
 ///   CR 702.78 death-trigger. The standalone
-///   <see cref="Majik.Core.Keywords.PersistFactory"/> requires a fixed
+///   <see cref="KeywordTriggers"/> requires a fixed
 ///   <see cref="Creature"/> at construction time and registers a
 ///   <see cref="TriggeredAbility"/> directly on the creature, which
 ///   does not have a clean end-of-turn unregister path. Until a
@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <b>Tracking</b>: when the engine grows
 ///   <c>GrantTriggeredAbilityUntilEndOfTurnEffect</c>, swap
 ///   <see cref="GrantedKeyword"/> to "Persist" and additionally
-///   register <see cref="Majik.Core.Keywords.PersistFactory.Build"/>'s
+///   register <see cref="KeywordTriggers.Build"/>'s
 ///   death-trigger with that EOT-scoped wrapper. Behaviour delta is
 ///   isolated to the resolution closure.
 /// - <b>Target prompting</b>: activated-ability flow does not yet

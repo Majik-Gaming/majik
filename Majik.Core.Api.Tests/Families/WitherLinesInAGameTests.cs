@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -29,6 +30,9 @@ public sealed partial class WitherLinesInAGameTests
         "Oona's Gatewarden", "Rustrazor Butcher", "Scuzzback Scrapper", "Sickle Ripper", "Smoldering Butcher",
         "Twinblade Slasher", "Wildslayer Elves",
     ];
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new WitherLinesInAGameTests().EveryClaimedCreatureDealsDamageAsCountersAndStillTakesLife(name));
 
     public static TheoryData<string> Cards() => Family.Cards();
 

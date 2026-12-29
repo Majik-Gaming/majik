@@ -49,12 +49,16 @@ internal sealed class TriggerFindings
 internal static class ConstructedTriggers
 {
     /// <summary>A keyword that is a triggered ability (CR 702): a marker alone is no credit.</summary>
-    private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> OtherTriggeredKeywords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", CascadeHelper.Keyword, Demonstrate.Keyword,
-        "Undying", "Persist", "Living weapon",
-        "Battle cry", Dethrone.Keyword, Myriad.Keyword, "Ingest", "Evoke", "Fabricate", "Hideaway", Renown.Keyword, Evolve.Keyword,
+        CascadeHelper.Keyword,
+        Demonstrate.Keyword,
+        EvokeFactory.Keyword,
+        EquipmentEntry.LivingWeapon,
+        StormHelper.Keyword,
     };
+
+    private static bool IsTriggering(string keyword) => KeywordTriggers.Has(keyword) || OtherTriggeredKeywords.Contains(keyword);
 
     /// <summary>The keywords whose behaviour a later item compares. One not listed here fails.</summary>
     private static readonly Dictionary<string, string> LaterKeywords = new(StringComparer.OrdinalIgnoreCase)
@@ -155,7 +159,7 @@ internal static class ConstructedTriggers
                 readings[i] = new(parameter, amount);
             }
             else if (!piece.Equals(name, StringComparison.OrdinalIgnoreCase)
-                || !(ConstructedKeywordMarkers.IsPlain(name) || Triggering.Contains(name))
+                || !(ConstructedKeywordMarkers.IsPlain(name) || IsTriggering(name))
                 || LaterKeywords.ContainsKey(name) || BattlefieldActivations.Contains(name) || name is "Evoke" or "Equip")
             {
                 return $"unsupported keyword in a Ward list: {piece}";
@@ -338,7 +342,7 @@ internal static class ConstructedTriggers
                         KeywordTrigger(name, value);
                         NotCompared("Keyword, Evoke cost (#6320)");
                     }
-                    else if (Triggering.Contains(name))
+                    else if (IsTriggering(name))
                     {
                         Marker(name, value);
                         KeywordTrigger(name, value);
@@ -616,11 +620,20 @@ internal static class ConstructedTriggers
             {
                 claimLine?.Invoke(line.Number);
                 string? difference = null;
-                foreach (var live in Open().Where(t => t.Program is TriggerProgram.KeywordProgram program
-                    && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase)
-                    && program.Value == value && t.CarriesOnlyItsProgram))
+                foreach (var live in Open().Where(t => t.CarriesOnlyItsProgram))
                 {
-                    difference = LiveBinding.Difference(live.Program!.Build(card, card.Owner!, Rebuilt), live);
+                    var expected = live.Program switch
+                    {
+                        TriggerProgram.KeywordProgram program when program.Value == value
+                            && string.Equals(program.Keyword, name, StringComparison.OrdinalIgnoreCase) =>
+                            program.Build(card, card.Owner!, Rebuilt),
+                        TriggerProgram.FrameProgram { Keyword: { } tag } when card is Permanent bearer && value is null
+                            && string.Equals(tag, name, StringComparison.OrdinalIgnoreCase) && KeywordTriggers.Has(name) =>
+                            KeywordTriggers.Build(name, bearer, card.Owner!, value, Rebuilt),
+                        _ => null,
+                    };
+                    if (expected is null) continue;
+                    difference = LiveBinding.Difference(expected, live);
                     if (difference is not null) continue;
                     consumed.Add(live);
                     Count(found.Compared, "keyword trigger");

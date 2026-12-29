@@ -15,6 +15,7 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class Ingest
 {
+    internal const string Keyword = "Ingest";
     /// <summary>The ingest trigger of <paramref name="source"/>.</summary>
     public static TriggeredAbility Build(Permanent source, Player controller) => Build(source, controller, restored: null);
 
@@ -41,6 +42,6 @@ public static class Ingest
                         await Fx.MoveToExileAsync(top, rc).ConfigureAwait(false);
                 }),
             },
-            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = "Ingest", Program = TriggerProgram.OfKeyword("Ingest") };
+            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = Keyword, Program = TriggerProgram.OfKeyword(Keyword) };
     }
 }

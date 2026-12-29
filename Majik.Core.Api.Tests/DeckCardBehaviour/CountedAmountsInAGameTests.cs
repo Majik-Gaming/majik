@@ -167,6 +167,7 @@ public sealed class CountedAmountsInAGameTests
         ["Snow Villiers"] = (8, 3),
         ["Soulsurge Elemental"] = (8, 1),
         ["Spellheart Chimera"] = (1, 3),
+        ["Sumala Rumblers"] = (8, 4),          // seven other creatures
         ["Territorial Kavu"] = (3, 3),
         ["Tishana, Voice of Thunder"] = (3, 3),     // three cards in hand
         ["Uril, the Miststalker"] = (5, 5),

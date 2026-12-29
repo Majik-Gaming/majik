@@ -41,7 +41,7 @@ public class GlenElendraArchmageTests
         archmage.Abilities.OfType<KeywordAbility>().Should()
             .Contain(k => k.Keyword == "Flying", "Glen Elendra Archmage has Flying");
         archmage.Abilities.OfType<KeywordAbility>().Should()
-            .Contain(k => k.Keyword == "Persist", "PersistFactory attaches the keyword marker");
+            .Contain(k => k.Keyword == "Persist", "the printed persist ability carries its keyword marker");
     }
 
     [Fact]

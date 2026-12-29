@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herald of the Host	hash	702fc9502537e74b	
+Herald of the Host	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 4/4
+Herald of the Host	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Herald of the Host	2	family:triggered-keyword(Myriad)	Myriad

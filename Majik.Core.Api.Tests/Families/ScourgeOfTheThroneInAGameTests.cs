@@ -25,7 +25,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[PlaysFamily(DethroneKeywordFamily.FamilyName, FirstAttackMostLifeCombatFamily.FamilyName)]
+[PlaysFamily(FirstAttackMostLifeCombatFamily.FamilyName)]
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class ScourgeOfTheThroneInAGameTests

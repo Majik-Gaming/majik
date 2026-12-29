@@ -244,9 +244,16 @@ public sealed class EntersTriggerLookBackInventoryTests
 
         var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
             || rules.Contains("exile target tapped creature ", StringComparison.Ordinal));
+        var returnsRecentCards = row.OracleText?.Contains(
+            "in your graveyard that were put there from the battlefield this turn", StringComparison.Ordinal) == true;
         var steps = t.InMain(
             () =>
             {
+                // CR 400.7. A card the return can find must move from the battlefield during this turn.
+                if (returnsRecentCards)
+                    using (t.Facade.Game.EnterScope())
+                        t.Facade.Game.Services.Zones.MoveCard(
+                            t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears"), ZoneType.Battlefield, ZoneType.Graveyard);
                 // Tap after the turn's untap step so both games stock the printed tapped-creature filter.
                 if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)

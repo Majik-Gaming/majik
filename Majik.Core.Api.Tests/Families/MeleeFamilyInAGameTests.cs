@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -24,19 +25,26 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily("melee")]
 public sealed class MeleeFamilyInAGameTests(ITestOutputHelper output)
 {
-    private const string F = "line.melee";
+    private const string F = "line.triggered-keyword";
     private const string Wings = "Wings of the Guard"; // 1/1 flying, melee
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("melee");
+    public static readonly WholeLineFamily Family = FamilyRegistry.Reader<TriggeredKeywordFamily>();
 
-    public static TheoryData<string> Cards() => Family.Cards();
+    private static IEnumerable<string> MeleeCards() =>
+        Family.All().Where(line => line.Parameters == "Melee").Select(line => line.Card).Distinct();
+
+    public static TheoryData<string> Cards()
+    {
+        var cards = new TheoryData<string>();
+        foreach (var name in MeleeCards()) cards.Add(name);
+        return cards;
+    }
 
     // ── The cards (Baseline, and the generated seatings) ────────────────
 
@@ -67,7 +75,7 @@ public sealed class MeleeFamilyInAGameTests(ITestOutputHelper output)
 
     private async Task Sweep(Variant variant)
     {
-        var all = Family.PlayedCards();
+        var all = MeleeCards().ToList();
         all.Should().NotBeEmpty();
         var cards = CardFilter.ForReleaseChecks().Of(all, name => name);
         if (cards.Count == 0)
@@ -85,7 +93,7 @@ public sealed class MeleeFamilyInAGameTests(ITestOutputHelper output)
     /// count (CR 508.6, 702.121a). Read at your declare blockers priority, and again after cleanup.</summary>
     private static async Task Attacks(string name, Variant variant)
     {
-        var instances = Family.LinesOf(name).Count;
+        var instances = Family.LinesOf(name).Count(line => line.Parameters == "Melee");
         using var g = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(g);
         var you = table.You;
@@ -121,7 +129,7 @@ public sealed class MeleeFamilyInAGameTests(ITestOutputHelper output)
 
         var (fired, seen) = await Fight(g, table.You, card, [new(card, walker)]);
 
-        fired.Should().Be(Family.LinesOf(name).Count, $"{name} attacks (CR 508.3a)");
+        fired.Should().Be(Family.LinesOf(name).Count(line => line.Parameters == "Melee"), $"{name} attacks (CR 508.3a)");
         seen.Should().Be(printed, $"{name} attacked a planeswalker and no player (CR 508.6)");
     }
 

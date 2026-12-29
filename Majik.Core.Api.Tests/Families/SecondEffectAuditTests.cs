@@ -55,8 +55,8 @@ public sealed class SecondEffectAuditTests
         new(SecondEffect.AlternatePriceUnderPlayPermission, Dragon,
             "family:modal-triggered(dies;exile-two-through-next-turn;three-treasures)", Fireblast, ["Murder", "Mountain", "Swamp", "Wastes"],
             new ModalTriggeredLineFamily()),
-        new(SecondEffect.CounterCancellationDuringDeath, "Strangleroot Geist", "family:undying(this)",
-            "Battlegrowth", ["Skinrender"], new UndyingFamily()),
+        new(SecondEffect.CounterCancellationDuringDeath, "Strangleroot Geist", "family:triggered-keyword(Undying)",
+            "Battlegrowth", ["Skinrender"], new Majik.Core.CardText.Families.TriggeredKeywordFamily()),
     ];
 
     [Fact]

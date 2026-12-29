@@ -114,8 +114,6 @@ public abstract partial record EffectDef
             creature.ActiveEffects!.Register(
                 keyword.StartsWith(protection, StringComparison.OrdinalIgnoreCase)
                     ? AbilityEffects.Gains(creature, GrantedAbility.Protection(keyword[protection.Length..]))
-                : Abilities.KeywordTriggers.Has(keyword)
-                    ? AbilityEffects.Gains(creature, GrantedAbility.Keyword(keyword))
                     : AbilityEffects.GrantUntilEndOfTurn(creature, keyword));
         }
     }

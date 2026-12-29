@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lingering Tormentor	hash	777a36a80284728f	
+Lingering Tormentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Spirit 2/2
+Lingering Tormentor	1	family:color-evasion(fear)	Fear
+Lingering Tormentor	2	family:triggered-keyword(Persist)	Persist
