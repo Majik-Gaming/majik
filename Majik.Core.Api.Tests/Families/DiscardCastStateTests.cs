@@ -35,13 +35,6 @@ public sealed class DiscardCastStateTests
     }
 
     [Fact]
-    public void MayhemWithoutAPriceStillNeedsTheLandPlayRule()
-    {
-        var land = EmbeddedCardRepository.Shared.GetByName("Oscorp Industries")!;
-        Assert.Equal("Mayhem", PrintedCastWays.Of(land)?.Text);
-    }
-
-    [Fact]
     public void AGraveyardPermissionFollowsTheDiscardedObjectIntoAForkAndEndsAtTheNextMove()
     {
         using var game = new TestGame();

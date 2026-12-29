@@ -221,6 +221,25 @@ public class MissingCastWaysAreRefusedTests
 ]+?)?[{—])",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline);
 
+    [Theory]
+    [InlineData("Carnage, Crimson Chaos", 2, 0)]
+    [InlineData("Green Goblin, Back for More", 2, 0)]
+    [InlineData("Oscorp Industries", 2, 4)]
+    [InlineData("Prison Break", 1, 0)]
+    [InlineData("Rocket-Powered Goblin Glider", 1, 0)]
+    [InlineData("Sandman's Quicksand", 2, 0)]
+    [InlineData("Scarlet Spider, Kaine", 2, 0)]
+    public void TheRemainingMayhemCardsAreRefusedForTheirUnreadLines(string name, int unread, int other)
+    {
+        var card = Repo.GetByName(name)!;
+        Assert.Null(PrintedCastWays.Of(card));
+        Assert.NotNull(CardImplementation.RefusalOf(name));
+        var generated = Majik.Core.CardText.DefinitionGenerator.Generate(card);
+        Assert.Null(generated.Card);
+        var lines = other == 0 ? new[] { unread } : new[] { unread, other };
+        Assert.Equal(lines.Select(line => $"line {line} is not read whole by any family"), generated.Refusals);
+    }
+
     private static readonly System.Text.RegularExpressions.Regex ReminderText = new(@"[ ]*\([^()]*\)");
 
     private static IEnumerable<string> Texts(CardEntity card) =>

@@ -27,7 +27,7 @@ namespace Majik.Core.Tests.CardData;
 /// <c>Fx.DiscardCard</c> funnel). Each card is a JSON def / CardDef-DSL shape +
 /// thin <c>[CardName]</c> factory mapping onto an already-shipped primitive:
 ///
-///   - Twins of Maurer Estate — vanilla 3/5 Vampire (no abilities).
+///   - Twins of Maurer Estate — 3/5 Vampire with Madness.
 ///   - Kitchen Imp — 2/2 Imp with Flying + Haste.
 ///   - Ichor Slick — Sorcery, "target creature gets -3/-3 until end of turn".
 ///   - Just the Wind — Instant, "return target creature to its owner's hand".
@@ -79,7 +79,7 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void TwinsOfMaurerEstate_Identity_Vanilla()
+    public void TwinsOfMaurerEstate_Identity_Madness()
     {
         var c = (Creature)NamedCardFactory.Create("Twins of Maurer Estate", _alice);
 
@@ -92,7 +92,10 @@ public class TwinsKitchenImpVanillaMadnessBodiesTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
-        c.Abilities.OfType<KeywordAbility>().Should().BeEmpty("vanilla — no printed keywords");
+        var keyword = c.Abilities.OfType<KeywordAbility>().Should().ContainSingle().Which;
+        keyword.Keyword.Should().Be("Madness");
+        keyword.Parameter.Should().Be("{2}{B}");
+        c.PrintedMadnessCost.Should().Be(ManaCost.Parse("{2}{B}"));
         c.Abilities.OfType<TriggeredAbility>().Should().BeEmpty();
         c.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
     }

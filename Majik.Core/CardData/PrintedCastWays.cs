@@ -32,11 +32,6 @@ internal static class PrintedCastWays
     /// on the card or on any face of it.</summary>
     internal static UnimplementedCards.Gap? Of(CardEntity row)
     {
-        if (row.OracleText?.Contains("Mayhem", StringComparison.Ordinal) == true
-            && PrintedKeywordLines.Parse(row.OracleText).Any(keyword => keyword.Name == "Mayhem")
-            && (row.Print.Faces.Count != 1 || !row.Print.Faces[0].Abilities.Any(
-                ability => ability is Majik.Core.Definitions.DiscardCastDef { Kind: Majik.Core.Definitions.DiscardCastKind.Mayhem })))
-            return new UnimplementedCards.Gap(UnimplementedCards.CastKeywordsNeverOffered, "Mayhem");
         if (In(row.OracleText) is { } onCard) return onCard;
         foreach (var face in row.Faces)
             if (In(face.OracleText) is { } onFace) return onFace;
