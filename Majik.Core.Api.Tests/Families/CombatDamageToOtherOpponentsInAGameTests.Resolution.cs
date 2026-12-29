@@ -19,10 +19,11 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class CombatDamageToOtherOpponentsInAGameTests
 {
-    [Theory]
-    [InlineData(Hydra, 8, false)]
-    [InlineData("Dáin of the Ancient Halls", 1, true)]
-    public async Task ARecipientWhoConcedesDuringReplacementDoesNotCancelDamageToAnotherOpponent(
+    [Fact]
+    public Task ARecipientWhoConcedesDuringReplacementDoesNotCancelDamageToAnotherOpponent() =>
+        CheckDamageWhenARecipientConcedes(Hydra, 8, dealsToDefender: false);
+
+    internal static async Task CheckDamageWhenARecipientConcedes(
         string name, int amount, bool dealsToDefender)
     {
         using var game = Table(4);

@@ -234,8 +234,7 @@ public record TargetRequest(
         For(spec, effect.Intent) with
         {
             Effect = effect,
-            Description = CardText.Families.CountedTurnChangeFamily.TargetWords(effect, spec)
-                ?? CardText.Families.DamageRow.CountedTargetWords(effect, spec) ?? spec.Description,
+            Description = CardText.Families.CountedTurnChangeFamily.TargetWords(effect, spec) ?? spec.Description,
         };
 
     /// <summary>True when <see cref="LegalCandidates"/> is the engine's legal
@@ -315,6 +314,22 @@ public record TargetRequest(
                 ? equipment : null,
         };
     }
+}
+
+/// <summary>The source of a counted-damage prompt, including the firing's incarnation (CR 113.7a, 400.7).</summary>
+internal sealed record CountedDamageTargetRequest : TargetRequest
+{
+    internal CountedDamageTargetRequest(TargetRequest request, Card source, ObjectRef? sourceObject, bool sourceIsSpell)
+        : base(request)
+    {
+        Source = source;
+        SourceObject = sourceObject;
+        SourceIsSpell = sourceIsSpell;
+    }
+
+    internal Card Source { get; }
+    internal ObjectRef? SourceObject { get; }
+    internal bool SourceIsSpell { get; }
 }
 
 /// <summary>

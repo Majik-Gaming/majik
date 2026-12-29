@@ -15,6 +15,11 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Count damage as it resolves, including both uses of a defined X (CR 107.3c, 608.2b, 608.2h).</summary>
 public sealed partial class CountDamageInAGameTests
 {
+    [Fact]
+    public Task DainDamagesTheRemainingOpponentsWhenOneConcedesDuringReplacement() =>
+        CombatDamageToOtherOpponentsInAGameTests.CheckDamageWhenARecipientConcedes(
+            "Dáin of the Ancient Halls", 1, dealsToDefender: true);
+
     [Theory]
     [InlineData(2, false, false)]
     [InlineData(4, true, false)]
@@ -155,14 +160,14 @@ public sealed partial class CountDamageInAGameTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task BothBotsHoldAnEmptySpellAndChooseAUsefulTarget(bool client, bool lethal)
+    public async Task BothBotsHoldAnEmptySpellAndChooseTheMostValuableKillableTarget(bool client, bool lethal)
     {
         using var game = NewGame(4);
         var spell = GeneratedSpell(game, "Spire Barrage");
         var small = game.Place(game.Bob, "Grizzly Bears");
-        var large = game.Place(game.Bob, "Hill Giant");
-        IPlayerAgent bot = client ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 41))
-            : new HeuristicBotAgent();
+        var large = game.Place(game.Bob, "Shivan Dragon");
+        var tooLarge = game.Place(game.Bob, "Ghalta, Primal Hunger");
+        var bot = DamageBot(game, client);
         game.SetAgent(game.Alice, bot);
         game.SetTurn(game.Alice);
         game.AddMana(game.Alice, "{4}{R}");
@@ -172,16 +177,49 @@ public sealed partial class CountDamageInAGameTests
         Assert.False(CastJudge.WouldCast(game.Context(game.Alice), spell));
         Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
 
-        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Mountain");
-        if (lethal) game.Carol.LoseLife(17);
+        for (var i = 0; i < 5; i++) game.Place(game.Alice, "Mountain");
+        if (lethal) game.Carol.LoseLife(15);
         var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
         Assert.Same(spell, cast.Card);
         Assert.True(await game.ActAsync(game.Alice, cast));
         await game.ResolveAsync();
         Assert.Equal(lethal, game.Carol.HasLost);
-        Assert.Equal(lethal ? ZoneType.Battlefield : ZoneType.Graveyard, small.Zone);
-        Assert.Equal(ZoneType.Battlefield, large.Zone);
+        Assert.Equal(ZoneType.Battlefield, small.Zone);
+        Assert.Equal(lethal ? ZoneType.Battlefield : ZoneType.Graveyard, large.Zone);
+        Assert.Equal(ZoneType.Battlefield, tooLarge.Zone);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsUseTheTriggersSourceWhileAnotherSpellIsOnTheStack(bool client)
+    {
+        using var game = NewGame(4);
+        var small = game.Place(game.Bob, "Grizzly Bears");
+        var shielded = game.Place(game.Bob, "Hill Giant");
+        var veteran = game.Game.CreateCard(game.Alice, "Volley Veteran");
+        var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        game.Place(game.Alice, "Swab Goblin");
+        game.Place(game.Alice, "Swab Goblin");
+        game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (damage, _) => ReferenceEquals(damage.Source, veteran) && ReferenceEquals(damage.TargetCreature, shielded),
+            (_, _) => null));
+
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "{R}");
+        Assert.True(await game.CastAsync(game.Alice, shock, game.Bob));
+        Assert.Single(game.Services.Stack.GetAll());
+        game.SetAgent(game.Alice, DamageBot(game, client));
+        await game.EnterAsync(game.Alice, veteran);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, small.Zone);
+        Assert.Equal(ZoneType.Battlefield, shielded.Zone);
+    }
+
+    private static IPlayerAgent DamageBot(TestGame game, bool client) => client
+        ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 41))
+        : new HeuristicBotAgent();
 
     [Fact]
     public void TheBotsValueLifeGainEvenWhenTheDamageWillBePrevented()

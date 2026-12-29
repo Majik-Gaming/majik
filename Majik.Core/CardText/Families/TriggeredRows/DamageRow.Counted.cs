@@ -16,17 +16,6 @@ internal sealed partial class DamageRow
             || text.Contains(CountedSentence.EqualTo, StringComparison.Ordinal)
             || text.Contains(CountedSentence.ForEach, StringComparison.Ordinal));
 
-    internal static EffectDef.DealDamage? BoundDamage(EffectDef? effect) => effect switch
-    {
-        EffectDef.WhereX { AmountPlacement: not null, Then: EffectDef.DealDamage { Amount: QuantityDef.X } damage } => damage,
-        EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX, Then: EffectDef.Instructions
-        {
-            Steps: [EffectDef.DealDamage { Amount: QuantityDef.X } hit, EffectDef.GainLife { Amount: QuantityDef.X }],
-            Joins: [EffectDef.StepJoin.And], Subjects.Count: 0,
-        } } => hit,
-        _ => null,
-    };
-
     private static EffectDef? ReadCounted(Phrase phrase, Grammar.Session session)
     {
         var domain = phrase.Text.StartsWith(Domain, StringComparison.OrdinalIgnoreCase);
@@ -91,10 +80,11 @@ internal sealed partial class DamageRow
 
     internal static string? CountedTargetWords(EffectDef effect, TargetSpec target)
     {
-        if (BoundDamage(effect) is not { Recipient: Affected.Target { Slot: 0 } } hit) return null;
+        if (effect is not EffectDef.WhereX bound
+            || bound.CountedDamage() is not { Recipient: Affected.Target { Slot: 0 } } hit) return null;
         var renderer = Grammar.Engine.Start();
         renderer.UseTargets([target]);
-        return RenderCounted((EffectDef.WhereX)effect, hit, renderer) is { } printed ? SliceInfo.Sentence(printed) : null;
+        return RenderCounted(bound, hit, renderer) is { } printed ? SliceInfo.Sentence(printed) : null;
     }
 
     internal static string? CountedQuestion(EffectDef.WhereX bound, IReadOnlyList<TargetSpec> targets)

@@ -28,7 +28,7 @@ public static class TargetedDamageActivationPolicy
         ArgumentNullException.ThrowIfNull(game);
         if (Judged(ability) is not { } judged) return true;
         // Asked of every ability a bot is offered: an opponent to hit for nothing given up needs no look at the board.
-        if (DamageRow.BoundDamage(judged.Frame.Effect) is not null)
+        if (judged.Frame.Effect.CountedDamage() is not null)
             return Choice(judged.Frame, judged.Ability, judged.Source, game) is not null;
         var aimed = judged.Frame.Targets[0];
         if (SourceDamagePhrase.MayBeAPlayer(aimed) && GivenUp(judged.Frame, judged.Ability, judged.Source, game.Self) is null)
@@ -51,7 +51,7 @@ public static class TargetedDamageActivationPolicy
 
     /// <summary>Whether the frame is such damage: one target and no other effect.</summary>
     private static bool Deals(ActivatedAbilityDef frame) =>
-        frame.Targets.Count == 1 && (DamageRow.BoundDamage(frame.Effect) ?? frame.Effect)
+        frame.Targets.Count == 1 && (frame.Effect.CountedDamage() ?? frame.Effect)
             is EffectDef.DealDamage { Recipient: Affected.Target, Players: DamagedPlayers.None, Dealer: null };
 
     private static (ActivatedAbilityDef Frame, ActivatedAbility Ability, ICard Source)? Judged(IActivatedAbility ability) =>
@@ -62,7 +62,7 @@ public static class TargetedDamageActivationPolicy
     private static object? Choice(ActivatedAbilityDef frame, ActivatedAbility ability, ICard source, GameContext game)
     {
         var givenUp = GivenUp(frame, ability, source, game.Self);
-        if (DamageRow.BoundDamage(frame.Effect) is not null)
+        if (frame.Effect.CountedDamage() is not null)
         {
             var counted = InstructionWorth.DamageAmount(frame.Effect, game.Self, source: source as Permanent,
                 sacrificesSource: frame.Costs.Any(cost => cost is CostDef.SacrificeSelf));

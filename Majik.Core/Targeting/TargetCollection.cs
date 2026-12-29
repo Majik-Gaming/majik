@@ -362,7 +362,7 @@ public static class TargetCollection
                     $"Cannot {verb} {SourceName(card, labelSource)}: target request '{req.Description}' " +
                     $"needs {req.MinTargets} legal target(s); there are {legalCount} ({Rule(verb)}).");
 
-            var promptReq = Prompted(req, live, ownPoolEmpty, labelSource);
+            var promptReq = Prompted(req, live, ownPoolEmpty, labelSource, who);
             if (req.Effect is Definitions.EffectDef.Exile { MayExileSecondInOwnMain: true } && req.DistinctFromRequest.HasValue)
             {
                 var note = ctx.IsOwnMainPhase(controller) ? "optional" : "optional, won't be exiled outside your main phase";
@@ -605,7 +605,7 @@ public static class TargetCollection
         ctx = ctx.AsSeenBy(chooser);
         var who = new TargetChooser(chooser, source, X: 0) { SourceObject = (source as Card)?.Ref };
         var live = Affordable(Candidates(req.Spec, ctx, who, current: null), payable);
-        return Prompted(req, live, OwnPoolEmpty(req), source);
+        return Prompted(req, live, OwnPoolEmpty(req), source, who);
     }
 
     private static bool OwnPoolEmpty(TargetRequest req) =>
@@ -617,11 +617,17 @@ public static class TargetCollection
         payable is not null && live.Where(payable).ToList() is { Count: > 0 } affordable ? affordable : live;
 
     private static TargetRequest Prompted(
-        TargetRequest req, IReadOnlyList<object> live, bool ownPoolEmpty, object? labelSource)
+        TargetRequest req, IReadOnlyList<object> live, bool ownPoolEmpty, object? labelSource, TargetChooser who)
     {
         var prompt = ReferenceEquals(live, req.LegalCandidates)
             ? req
             : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
+        if (who.Source is Card source && req.Effect is { } effect && effect.CountedDamage() is not null)
+            // The candidate pool has already read the target restriction. The prompt can now show the whole instruction.
+            prompt = new CountedDamageTargetRequest(prompt, source, who.SourceObject, who.SourceIsSpell)
+            {
+                Description = CardText.Families.DamageRow.CountedTargetWords(effect, req.Spec) ?? prompt.Description,
+            };
         return labelSource is null ? prompt : prompt.WithSourceLabel(labelSource);
     }
 

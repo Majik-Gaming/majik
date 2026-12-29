@@ -41,7 +41,11 @@ internal sealed class CountedDamageEffectGame : TriggeredEffectGame
         printed.ArrangeGroup(game, you);
         var foe = game.Players.First(other => other != you);
         var target = printed.Aims ? printed.Target(game, you, foe) : null;
-        if (target is not null) game.Script(you).OtherTargets = _ => [target];
+        // A mutation can change who controls the legal recipient. Keep the printed
+        // target in the witness while letting the mutated ability choose legally.
+        if (target is not null)
+            game.Script(you).OtherTargets = request => request.LegalCandidates.Contains(target)
+                ? [target] : request.LegalCandidates.Take(1).ToArray();
         var attacks = printed.Recipient == "defending player" ? game.Record<CreatureAttacksEvent>() : null;
         _games.AddOrUpdate(game, new(printed, you, source, target, game.Record<DamageDealtEvent>(), attacks));
     }

@@ -9,11 +9,13 @@ namespace Majik.Core.Players.Agents;
 /// <summary>The public value of counted damage before targets, with prevention and a shared life gain valued separately.</summary>
 internal static class CountedDamageWorth
 {
+    private enum Priority { None, LifeLoss, Permanent, Win }
+
     internal static bool HoldsSpell(GameContext game, ICard source, SpellDefinition spell)
     {
-        if (InstructionWorth.DamageAmount(spell.Effect, game.Self, spell: source as Card) is not { } amount) return false;
+        if (spell.Effect?.CountedDamage() is not { } damage
+            || InstructionWorth.DamageAmount(spell.Effect, game.Self, spell: source as Card) is not { } amount) return false;
         if (amount <= 0) return true;
-        var damage = CardText.Families.DamageRow.BoundDamage(spell.Effect)!;
         if (damage.Recipient is not Definitions.Affected.Target)
             return damage.Recipient is Definitions.Affected.Each group && damage.Players == Definitions.DamagedPlayers.None
                 && !group.PicksAny(game.Self, amount);
@@ -23,38 +25,40 @@ internal static class CountedDamageWorth
             && Best(game.Self, source, amount, TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(game.Self, source))) is null;
     }
 
-    internal static object? Best(Player self, object source, int amount, IReadOnlyList<object> candidates, int? price = null)
+    internal static object? Best(Player self, object source, int amount, IReadOnlyList<object> candidates,
+        int? price = null, DamageSourceInfo? sourceInfo = null)
     {
         if (amount <= 0) return null;
-        object? best = null;
-        var bestValue = 0;
+        var best = (Target: (object?)null, Rank: Priority.None, Value: 0);
+        sourceInfo ??= DamageSourceInfo.Of(source);
         foreach (var target in candidates)
         {
-            if (DamageFunnel.IntentFor(target, amount, source, combat: false) is not { } hit) continue;
+            if (DamageFunnel.IntentFor(target, amount, source, combat: false, sourceInfo) is not { } hit) continue;
             var bus = self.Game?.Services.Replacements;
             var result = bus?.Has<DamageIntent>() == true ? bus.PreviewDamageSequence(greatest: false)(hit) : hit;
             if (result is not { Amount: > 0, Target: { } reached }) continue;
-            var value = Value(self, source, reached, result.Amount, price);
-            if (value <= 0 || !InstructionWorth.Prefers(target, value, best, bestValue)) continue;
-            (best, bestValue) = (target, value);
+            var (rank, value) = Value(self, reached, result.Amount, result.SourceInfo?.Deathtouch == true, price);
+            if (rank == Priority.None || rank < best.Rank || rank == best.Rank
+                && !InstructionWorth.Prefers(target, value, best.Target, best.Value)) continue;
+            best = (target, rank, value);
         }
-        return best;
+        return best.Target;
     }
 
-    private static int Value(Player self, object source, object reached, int amount, int? price)
+    private static (Priority Rank, int Value) Value(Player self, object reached, int amount, bool deathtouch, int? price)
     {
         if (reached is Player player && !player.HasLost && ContextOpponents.AreOpposed(self, player))
         {
             var loss = LifeLossWorth.For(self, player, amount);
-            return loss == SacrificeGain.Win ? 1000 : price is null ? Math.Min(40, loss) : 0;
+            return loss == SacrificeGain.Win ? (Priority.Win, 0)
+                : price is null && loss > 0 ? (Priority.LifeLoss, Math.Min(40, loss)) : default;
         }
         if (reached is not Permanent { Controller: { } controller } permanent || !ContextOpponents.AreOpposed(self, controller)
-            || SacrificeSituation.IsDoomed(permanent)) return 0;
-        var deathtouch = source is Permanent dealer && Combat.CombatAbilities.HasDeathtouch(dealer);
-        if (!TargetedDamageActivationPolicy.Fells(permanent, amount, deathtouch)
-            || price is { } points && SacrificeTradePolicy.Value(permanent) < points) return 0;
+            || SacrificeSituation.IsDoomed(permanent)
+            || !TargetedDamageActivationPolicy.Fells(permanent, amount, deathtouch)) return default;
 
-        // Preserve damage for the smallest creature that will actually fall. Removing a blocker beats nonlethal face damage.
-        return 100 - Math.Clamp(permanent.GetEffectiveToughness() - permanent.MarkedDamage, 0, 50);
+        // Use the same board value as fixed damage once this permanent is killable.
+        var value = SacrificeTradePolicy.Value(permanent);
+        return price is { } points && value < points ? default : (Priority.Permanent, value);
     }
 }
