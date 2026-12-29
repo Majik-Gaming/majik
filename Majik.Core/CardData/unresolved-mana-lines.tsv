@@ -143,7 +143,6 @@ Lindblum, Industrial Regency // Mage Siege	Lindblum, Industrial Regency	2	{T}: A
 Loam Dryad		1	{T}, Tap an untapped creature you control: Add one mana of any color.	unverified cost component
 Loot, the Pathfinder		2	Exhaust — {G}, {T}: Add three mana of any one color.	enforcing the exhaust limit when choosing three mana of one color
 Lord of the Forsaken		3	Pay 1 life: Add {C}. Spend this mana only to cast a spell from your graveyard.	no exact bound mode
-Lotus Petal		1	{T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode
 Lys Alana Dignitary		2	{T}: Add {G}{G}. Activate only if there is an Elf card in your graveyard.	unverified restriction, condition, or rider
 Mage-Ring Network		3	{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way.	choosing how many storage counters to remove for colorless mana
 Makindi Stampede // Makindi Mesas	Makindi Mesas	3	{T}: Add {W}.	no exact bound mode

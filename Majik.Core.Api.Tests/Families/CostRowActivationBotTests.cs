@@ -57,6 +57,33 @@ public sealed class CostRowActivationBotTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task TheCounterThatKeepsItAliveIsSpent_OnlyToTakeAnOpponentOutOrWhenItIsLeaving(int seats)
+    {
+        using var game = Seats(seats);
+        var ballista = Put(game, "Walking Ballista");
+        ballista.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+        var ping = ballista.Abilities.OfType<ActivatedAbility>()
+            .Single(a => a.Costs.All(cost => cost is not Majik.Core.Costs.ManaCostCost));
+        bool Pays() => ObjectCostActivationPolicy.WorthActivating(ping, game.Alice, game.Context(game.Alice));
+
+        Pays().Should().BeFalse("one damage is not worth the creature");
+        var shock = game.Place(game.Bob, "Shock", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        (await game.CastAsync(game.Bob, shock, ballista)).Should().BeTrue();
+        Pays().Should().BeTrue("Shock takes it anyway");
+        await game.ResolveAsync();
+
+        var second = Put(game, "Walking Ballista");
+        second.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+        ping = second.Abilities.OfType<ActivatedAbility>()
+            .Single(a => a.Costs.All(cost => cost is not Majik.Core.Costs.ManaCostCost));
+        game.Bob.LoseLife(game.Bob.LifeTotal - 1);
+        Pays().Should().BeTrue("one damage takes Bob out");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public void ALandIsReturnedForACard_OnlyOnceItIsUsed(int seats)
     {
         using var game = Seats(seats);

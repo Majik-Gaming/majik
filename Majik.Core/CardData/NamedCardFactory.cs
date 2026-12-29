@@ -70,8 +70,7 @@ public static partial class NamedCardFactory
 
     static partial void ResolveDefinition(string name, ref CardDefinition? result, ref bool handled)
     {
-        // CR 201.6: an alternate name has no effect on the game; the card it names is built.
-        result = Catalog.Find(name is null ? null! : CardNameAliases.Resolve(name));
+        result = Catalog.Find(name);
         handled = true;
     }
 
@@ -158,6 +157,9 @@ public static partial class NamedCardFactory
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Name required", nameof(name));
         if (owner == null) throw new ArgumentNullException(nameof(owner));
+
+        // CR 201.6: an alternate name has no effect on the game; the card it names is built.
+        name = CardNameAliases.Resolve(name);
 
         // 0) Effects-aware dispatch — only for factories that expose a
         //    Create(Player, ContinuousEffectsService) overload. Returns null
