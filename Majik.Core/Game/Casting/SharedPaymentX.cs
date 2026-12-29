@@ -21,8 +21,7 @@ internal static class SharedPaymentX
         if (!assist && kinds.All(kind => kind.PaysItsColours)) return false;
 
         var mana = new ManaAvailability(PaymentContext.For(caster));
-        long capacity = (long)mana.Potential + kinds.Sum(kind => kind.Candidates(card, caster).Count)
-            + additional.OfType<IReducesTotalCost>().Sum(price => Math.Max(0, price.ReductionAmount));
+        long capacity = (long)mana.Potential + kinds.Sum(kind => kind.Candidates(card, caster).Count);
         if (assist)
         {
             var mostHelp = 0;
@@ -32,12 +31,14 @@ internal static class SharedPaymentX
             capacity += mostHelp;
         }
 
+        capacity += CostReduction.XTheDiscountsPay(x => Total(x).Mana);
+
         var context = new CastDryContext(game, mana, null);
         var trial = new CastProposal { Caster = caster, Card = card, Definition = definition, Alternative = alternative };
         for (var x = (int)Math.Min(maximum, capacity); x >= 0; x--)
         {
             if (!CostReduction.IsXAllowed(card, caster, x, alternative)) continue;
-            var total = TotalCost.ForCast(card, caster, game.AllPlayers, alternative, additional, x: x, activePlayer: game.ActivePlayer);
+            var total = Total(x);
             if (ActivateManaAbilities.CanPay(trial, context, total, allowAssist))
             {
                 if (!mana.StoppedAtSearchLimit) largest = x;
@@ -46,5 +47,8 @@ internal static class SharedPaymentX
             if (mana.StoppedAtSearchLimit) break;
         }
         return true;
+
+        TotalCost Total(int x) =>
+            TotalCost.ForCast(card, caster, game.AllPlayers, alternative, additional, x: x, activePlayer: game.ActivePlayer);
     }
 }

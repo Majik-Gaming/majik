@@ -9,6 +9,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("one object never pays for two parts of a price, and which graveyard cards a bot keeps when it delves")]
 public sealed class TapPriceOfferCostTests(ITestOutputHelper output)
 {
     [Theory]

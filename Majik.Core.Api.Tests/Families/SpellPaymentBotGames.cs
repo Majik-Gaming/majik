@@ -8,6 +8,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[WholeCards.OwnCardRows("both bots finish whole games after paying with objects, and never ask opponents turn after turn to fund a spell")]
 public sealed class SpellPaymentBotGames
 {
     [ReleaseCardTheory]
