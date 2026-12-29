@@ -258,7 +258,7 @@ internal static class TargetControllerSpellGame
         spell.Zone.Should().Be(ZoneType.Graveyard);
         mine.Append(theirs).Should().OnlyContain(card => card.Zone == ZoneType.Graveyard);
         foreach (var player in game.Players)
-            player.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure").Should()
+            player.Zones.Battlefield.GetCards().Count(card => card.Name == "Treasure Token").Should()
                 .Be(player == alice ? 4 : player == opponent ? 2 : 0, $"{player.Name}'s Treasures");
     }
 
