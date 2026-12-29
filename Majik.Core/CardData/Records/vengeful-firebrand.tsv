@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vengeful Firebrand	hash	fa70cdc3927fa11a	
+Vengeful Firebrand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental Warrior 5/2
+Vengeful Firebrand	1	family:conditional-self-static(last;;haste;a Warrior card is in your graveyard;)	This creature has haste as long as a Warrior card is in your graveyard.
+Vengeful Firebrand	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

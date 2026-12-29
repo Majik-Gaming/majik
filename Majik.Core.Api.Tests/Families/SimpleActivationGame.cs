@@ -543,6 +543,7 @@ internal sealed partial class SimpleActivationGame
                 or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
                 or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
+            && (_printed.Taps is not { } tap || frame.Targets is [var target] && target.Max == tap.Count)
             && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -623,6 +624,19 @@ internal sealed partial class SimpleActivationGame
     // graveyard, so that a look that did not happen shows.
     internal async Task<bool> ActivateAsync(ActivatedAbility ability)
     {
+        if (ConditionArrangement.PrintedCondition(_line, _source) is { } condition)
+        {
+            var filter = condition.AsFilter();
+            var restore = condition.Holds(_source, _you) ? ConditionArrangement.Deny(_game, _you, _source, filter) : null;
+            condition.Holds(_source, _you).Should().BeFalse(_line);
+            QueueAnswers();
+            if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
+            await ConditionArrangement.RefusesActivation(_game, _you, _source, ability, _line);
+            _game.Script(_you).DiscardQueuedAnswers();
+            restore?.Invoke();
+            if (!condition.Holds(_source, _you)) ConditionArrangement.Satisfy(_game, _you, _source, filter);
+            condition.Holds(_source, _you).Should().BeTrue(_line);
+        }
         _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
         _sorcery = ability.IsSorcerySpeed;
         _before = _game.Players.ToDictionary(p => p, Look);

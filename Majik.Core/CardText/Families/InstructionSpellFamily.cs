@@ -33,6 +33,25 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
     internal override bool ReadsOrdinarySplitSpells => true;
 
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
+    {
+        if (base.ReadPrintedLine(printed, card, text) is { } alone) return alone;
+        if (printed.Number != 2 || printed.Face is not null || !text.Contains(" instead", StringComparison.Ordinal)
+            || !LineText.HasOneFace(card) || card.Faces.Count > 0
+            || !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
+            || PrintedLines.Of(card) is not [_, var first, _]) return null;
+        var words = first.Text.TrimEnd('.') + ConditionedSpellRow.BasisSeparator + printed.Text.TrimEnd('.');
+        return new ConditionedSpellRow().ReadSpell(words, card) is { } read
+            ? new LineReading(Name, $"{ConditionedSpellRow.Name};{words}", read.Self) : null;
+    }
+
+    protected override string? PrintLine(LineReading reading)
+    {
+        var line = base.PrintLine(reading);
+        var separator = line?.IndexOf(ConditionedSpellRow.BasisSeparator, StringComparison.Ordinal) ?? -1;
+        return separator < 0 ? line : line![(separator + ConditionedSpellRow.BasisSeparator.Length)..];
+    }
+
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
 
@@ -122,6 +141,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         spell.Kicked is not null || base.Says(spell, self, RowOf(spell, out _) is { } row ? row.Canonical(words) : words);
 
     private protected override bool Writes(SpellDef spell, string cardName) =>
-        // A kicked spell's two halves were read from their own words, which its records do not all hold.
-        spell.Kicked is not null ? Accepts(spell) : SpellParagraphs.IsComposed(spell) || base.Writes(spell, cardName);
+        // These clauses read back from the printed paragraphs. The spell record keeps the instructions, not the
+        // original placement of the condition or the pronouns that refer to the first paragraph's target.
+        spell.Kicked is not null || spell.Effect is EffectDef.Conditional or EffectDef.InsteadIf
+            ? Accepts(spell) : SpellParagraphs.IsComposed(spell) || base.Writes(spell, cardName);
 }

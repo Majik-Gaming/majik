@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stallion of Ashmouth	hash	cbc6a9f336cc2924	
+Stallion of Ashmouth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Nightmare Horse 3/3
+Stallion of Ashmouth	1	family:pump-activation(self;Delirium — {1}{B}: This creature gets +1/+1 until end of turn. Activate only if there are four or more card types among cards in your graveyard.)	Delirium — {1}{B}: This creature gets +1/+1 until end of turn. Activate only if there are four or more card types among cards in your graveyard.

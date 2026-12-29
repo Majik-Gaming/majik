@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sigiled Contender	hash	0750751dd2b8d6db	
+Sigiled Contender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Warrior 3/3
+Sigiled Contender	1	family:conditional-self-static(last;;lifelink;it has a +1/+1 counter on it;)	This creature has lifelink as long as it has a +1/+1 counter on it.

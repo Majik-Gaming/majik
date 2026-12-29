@@ -487,7 +487,7 @@ public sealed class ActivatedConditionPoolGuardTests(Xunit.Abstractions.ITestOut
     [InlineData("{T}, Tap an untapped creature you control: This creature gets +1/+1 until end of turn.")]
     [InlineData("{1}{R}: Target creature can't block this turn.")]
     [InlineData("{R}: This creature gains first strike until end of turn.")]
-    public void AFamilyThatReadsThePlainLineRefusesTheConditionedOne(string plain)
+    public void EveryFamilyThatReadsAConditionedLinePrintsTheCondition(string plain)
     {
         // A family reads a line the card prints: the same card with the words added is the line a condition would stand on.
         CardEntity Printing(string text) => new() { Name = "Probe", TypeLine = "Creature — Elf", OracleText = text, Power = "1", Toughness = "1" };
@@ -498,7 +498,9 @@ public sealed class ActivatedConditionPoolGuardTests(Xunit.Abstractions.ITestOut
         var conditioned = plain + " Activate only if you control a creature with power 4 or greater.";
         var with = Printing(conditioned);
         Assert.NotNull(Grammar.Engine.ReadLine<ActivatedAbilityDef>(conditioned, with, out _));
-        foreach (var family in families) Assert.Null(family.Read(with, conditioned));
+        foreach (var family in families)
+            if (family.Read(with, conditioned) is { } reading)
+                Assert.Equal(conditioned, family.TryRender(reading));
     }
 
     /// <summary>The two-part lines have their own reader in the combat-restriction family, not the frame's (#6545).</summary>

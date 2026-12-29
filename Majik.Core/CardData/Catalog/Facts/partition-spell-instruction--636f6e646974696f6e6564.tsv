@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	conditioned	Baseline	passed	ConditionedSpellProofTests.Baseline	-
+spell-instruction	conditioned	ControlChange	passed	ConditionedSpellProofTests.ControlChange	-
+spell-instruction	conditioned	LastKnownInformation	passed	ConditionedSpellProofTests.Countered	-
+spell-instruction	conditioned	ThreeSeats	passed	ConditionedSpellProofTests.ThreeSeats	-
+spell-instruction	conditioned	Replacement	passed	ConditionedSpellProofTests.Replacement	-
+spell-instruction	conditioned	Copy	passed	ConditionedSpellProofTests.Copy	-

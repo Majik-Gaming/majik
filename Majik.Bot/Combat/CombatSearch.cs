@@ -5,6 +5,7 @@ using Majik.Core.Combat;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using BlockerDeclaration = Majik.Core.Players.Agents.BlockerDeclaration;
 using Majik.Core.Zones;
 
 namespace Majik.Bot.Combat;
@@ -113,9 +114,15 @@ internal static class CombatSearch
         // Pass 1: greedy block projection over all attacker subsets.
         var (best, bestScore) = SearchSubsets(
             usable, oppBlockers, opp, weights,
-            WithAttackRewards((subset, blockers) => sharedBlocks
-                ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, pump?.Project(subset))
-                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
+            WithAttackRewards((subset, blockers) =>
+            {
+                StaticCombatPolicy.Projection? combat = null;
+                var stats = pump?.Project(subset, out combat);
+                memo.Project(combat);
+                return sharedBlocks
+                    ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, stats, combat)
+                    : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, stats);
+            },
                 openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d),
             scored, deep: false, accompanied);
 
@@ -132,7 +139,12 @@ internal static class CombatSearch
             (best, bestScore) = SearchSubsets(
                 usable, oppBlockers, opp, weights,
                 WithAttackRewards((subset, blockers) =>
-                    ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
+                {
+                    StaticCombatPolicy.Projection? combat = null;
+                    var stats = pump?.Project(subset, out combat);
+                    memo.Project(combat);
+                    return ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, stats);
+                },
                     openHitRewards, groupedHits, returns, committedReturns, weights.BoardPower / 2d),
                 deepScored, deep: true, accompanied);
             scored.Clear();
@@ -193,12 +205,14 @@ internal static class CombatSearch
 
     private static double ScoreSharedBlockForecast(
         Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers,
-        ArchetypeWeights weights, int limit, IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
+        ArchetypeWeights weights, int limit, IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted,
+        StaticCombatPolicy.Projection? combat)
     {
         var worst = double.PositiveInfinity;
-        foreach (var plan in BlockCombatEval.ForecastPlans(defender, attackers, blockers, limit))
+        foreach (var plan in BlockCombatEval.ForecastPlans(defender, attackers, blockers, limit, combat))
         {
-            var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers, abilities: weights.Abilities, boosted: boosted);
+            var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers,
+                abilities: weights.Abilities, boosted: boosted, combat: combat?.WithBlocks(plan));
             worst = Math.Min(worst, CombatEval.Score(0, through, attackersLost, blockersLost, weights, defender.LifeTotal));
         }
         return worst;
@@ -404,7 +418,7 @@ internal static class CombatSearch
             if (!legal) continue;
 
             var (botLifeLost, oppLifeLost, botKilled, oppKilled) =
-                ProjectCombatWithAssignment(attackers, oppBlockers, assignment, weights.Abilities, boosted);
+                ProjectCombatWithAssignment(attackers, oppBlockers, assignment, weights.Abilities, boosted, memo.Combat);
             var score = CombatEval.Score(botLifeLost, oppLifeLost, botKilled, oppKilled, weights, oppLifeBefore);
 
             if (!anyEvaluated || score < worstForBot)
@@ -429,6 +443,7 @@ internal static class CombatSearch
     {
         var ordered = attackers.OrderByDescending(c => boosted?[c].Damage ?? c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
+        List<BlockerDeclaration>? projectedBlocks = memo.Combat is null ? null : [];
 
         int oppLifeLost = 0;
         double botPowerKilled = 0, oppPowerKilled = 0;
@@ -446,10 +461,27 @@ internal static class CombatSearch
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null) { oppLifeLost += damage; continue; }
             avail.Remove(blocker);
+            if (projectedBlocks is not null)
+            {
+                projectedBlocks.Add(new(blocker, att));
+                continue;
+            }
             if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.CombatLoss(att, abilities);
             if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.CombatLoss(blocker, abilities);
         }
-        return (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);
+        return projectedBlocks is not null
+            ? ProjectConditionalDamage(attackers, projectedBlocks, abilities, boosted, memo.Combat!)
+            : (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);
+    }
+
+    private static (int, int, double, double) ProjectConditionalDamage(IReadOnlyList<Permanent> attackers,
+        IReadOnlyList<BlockerDeclaration> blocks, double abilities,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted, StaticCombatPolicy.Projection combat)
+    {
+        var plan = new BlockPlan(blocks);
+        var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers,
+            abilities: abilities, boosted: boosted, combat: combat.WithBlocks(plan));
+        return (0, through, attackersLost, blockersLost);
     }
 
     /// <summary>
@@ -464,8 +496,18 @@ internal static class CombatSearch
             IReadOnlyList<Permanent> oppBlockers,
             int[] assignment,
             double abilities,
-            IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
+            IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted,
+            StaticCombatPolicy.Projection? combat)
     {
+        if (combat is not null)
+        {
+            var blocks = new List<BlockerDeclaration>();
+            for (var i = 0; i < assignment.Length; i++)
+                if (assignment[i] >= 0)
+                    blocks.Add(new(oppBlockers[i], attackers[assignment[i]]));
+            return ProjectConditionalDamage(attackers, blocks, abilities, boosted, combat);
+        }
+
         int oppLifeLost = 0;
         double botPowerKilled = 0, oppPowerKilled = 0;
         int botLifeLost = 0;

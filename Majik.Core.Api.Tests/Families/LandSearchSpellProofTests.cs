@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -172,7 +173,10 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
             });
         }
 
-        spell.Definition!.Faces[0].Spell.Should().Be(Family.DefineSpell(reading));
+        var definition = spell.Definition!.Faces[0].Spell;
+        if (definition?.Effect is EffectDef.InsteadIf choice)
+            definition = new SpellDef(definition.Targets, choice.Usually, definition.Kicked, definition.Wording);
+        definition.Should().Be(Family.DefineSpell(reading));
         var destination = ReferenceEquals(owner, you) ? ReboundKeywordProofTests.HandCastDestination(row) : ZoneType.Graveyard;
         spell.Zone.Should().Be(replacement is null ? destination : ZoneType.Exile);
         owner.Zones.GetZone(spell.Zone).GetCards().Should().Contain(spell);

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Fiery Impulse	hash	074e09282a37a49c	
-Fiery Impulse	0	-	{R} Instant
-Fiery Impulse	1	-	Fiery Impulse deals 2 damage to target creature.
-Fiery Impulse	2	-	Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, Fiery Impulse deals 3 damage instead.
+Fiery Impulse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Fiery Impulse	1	family:targeted-damage(spell;2;creature)	Fiery Impulse deals 2 damage to target creature.
+Fiery Impulse	2	family:spell-instruction(conditioned;Fiery Impulse deals 2 damage to target creature ^ Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard%2C Fiery Impulse deals 3 damage instead)	Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, Fiery Impulse deals 3 damage instead.

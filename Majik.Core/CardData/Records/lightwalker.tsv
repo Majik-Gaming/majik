@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightwalker	hash	fa9e3edc417e28fe	
+Lightwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior 2/1
+Lightwalker	1	family:conditional-self-static(last;;flying;it has a +1/+1 counter on it;)	This creature has flying as long as it has a +1/+1 counter on it.
