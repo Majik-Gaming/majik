@@ -100,7 +100,6 @@ public static class LibrarySearch
             Optional = false,
             Reveal = true,
             ShuffleReason = reason,
-            PromptWhenEmpty = true,
         };
         var found = await search.SearchAsync(ctx, searcher, reason).ConfigureAwait(false);
         return found.FirstOrDefault();

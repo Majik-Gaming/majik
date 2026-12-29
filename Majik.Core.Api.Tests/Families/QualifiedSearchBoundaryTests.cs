@@ -170,6 +170,80 @@ public sealed partial class QualifiedSearchBoundaryTests
         shuffles.Should().HaveCount(casterLeaves ? 0 : 1);
     }
 
+    // CR 701.23a, b. The searcher looks at every card of the library even where none matches, and nobody else does.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASearchWithNoMatchStillShowsTheLibraryToItsSearcher(int seats)
+    {
+        foreach (var (spell, land, sources) in new[]
+        {
+            ("Mystical Tutor", "Island", 1), ("Worldly Tutor", "Forest", 1), ("Enlightened Tutor", "Plains", 1),
+            ("Loyal Tutor", "Plains", 1), ("Personal Tutor", "Island", 1), ("Sylvan Tutor", "Forest", 1),
+            ("Cultivate", "Forest", 3), ("Kodama's Reach", "Forest", 3),
+        })
+        {
+            var caster = new Seat(Hand: [spell], Battlefield: [.. Enumerable.Repeat(land, sources)],
+                Library: [.. Enumerable.Repeat("Urza's Mine", 12)], Wastes: 0);
+            var table = seats == 4 ? LiveTable.Create(caster, new Seat(), new Seat(), new Seat())
+                : LiveTable.Create(caster, new Seat());
+            using var live = table.Facade;
+            var source = table.In(table.Alice, ZoneType.Hand, spell);
+            Guid[] library = [];
+            table.Observe = prompt =>
+            {
+                if (prompt.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand)))
+                    library = [.. table.Alice.Zones.Library.GetCards().Cast<Card>().Select(card => card.InstanceId)];
+            };
+            var shuffles = new List<LibraryShuffledEvent>();
+            live.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+            {
+                if (e.Reason != "game-start") shuffles.Add(e);
+            });
+
+            await table.RunAsync(table.InMain(() => LiveTable.Cast(source)));
+
+            table.Problems.Should().BeEmpty(spell);
+            var look = table.Prompts.Where(prompt => prompt.LibraryView is not null).Should().ContainSingle(spell).Which;
+            look.PlayerId.Should().Be(table.Alice.Id);
+            look.Candidates.Should().BeEmpty(spell);
+            look.ChoiceView!.Min.Should().Be(0);
+            library.Should().NotBeEmpty();
+            look.LibraryView!.Select(card => card.InstanceId).Should().Equal(library, spell);
+            shuffles.Should().ContainSingle(spell).Which.Player.Should().BeSameAs(table.Alice);
+        }
+    }
+
+    // CR 119.3, 608.2c, 704.5a. The life is lost after the search and is no price: at 2 life the spell resolves whole and
+    // its controller loses the game. CR 701.23e: the card found is shown to nobody.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APrivateTutorResolvesAtTwoLifeAndItsControllerLoses(int seats)
+    {
+        foreach (var (spell, mana) in new[] { ("Vampiric Tutor", "B"), ("Imperial Seal", "B"), ("Cruel Tutor", "2B") })
+        {
+            var stock = new TestSeat(Deck: ["Swamp", "Swamp", "Swamp"]);
+            var extra = seats == 4 ? stock : null;
+            using var game = new TestGame(stock with { Life = 2 }, stock, extra, dave: extra, playersGame: true);
+            var wanted = game.Place(game.Alice, "Opt", ZoneType.Library);
+            var tops = new List<ICard>();
+            game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e => tops.Add(e.Player.Zones.Library.CardsView[0]));
+            var reveals = game.Record<CardRevealedEvent>();
+            game.Script(game.Alice).QueueLibraryPick(cards => cards.Single(card => card == wanted));
+
+            await ScenarioKit.Cast(game, game.Alice, spell, mana);
+            game.Alice.LifeTotal.Should().Be(2, spell);
+            await game.ResolveAsync();
+
+            tops.Should().Equal([wanted], spell);
+            reveals.Should().BeEmpty(spell);
+            game.Alice.LifeTotal.Should().Be(0, spell);
+            game.Alice.HasLost.Should().BeTrue(spell);
+            game.Bob.HasLost.Should().BeFalse(spell);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

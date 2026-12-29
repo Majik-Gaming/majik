@@ -62,8 +62,6 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
     internal FoundLandsGo Destination { get; init; }
 
-    internal bool PromptWhenEmpty { get; init; }
-
     /// <summary>How many cards are looked for across the chosen zones (CR 701.23a,b).</summary>
     public int Count { get; init; } = 1;
 
@@ -144,8 +142,10 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
         var candidates = (shown ?? library).Where(Finds).ToList();
         var found = new List<ICard>(Count);
         var hasOrderedDestination = Destination is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand;
-        var askWithNoMatches = PromptWhenEmpty || !hasOrderedDestination;
-        while (found.Count < Count && (searchesLibrary && askWithNoMatches && found.Count == 0 || candidates.Count > 0))
+        // CR 701.23a, b. The searcher looks through the library even where nothing in it matches. Only a search for just
+        // "a card" asks nothing then: the library is empty, so there is nothing to see.
+        var looksWithNoMatches = searchesLibrary && (UpTo || HasQuality);
+        while (found.Count < Count && (looksWithNoMatches && found.Count == 0 || candidates.Count > 0))
         {
             var mayDecline = UpTo || HasQuality
                 && (!searchesGraveyard || !candidates.Any(static card => card.Zone == ZoneType.Graveyard));
