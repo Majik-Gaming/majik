@@ -208,6 +208,52 @@ public sealed partial class PutIntoLibraryInAGameTests
     }
 
     [Theory]
+    [InlineData(2, 0)]
+    [InlineData(4, 2)]
+    [InlineData(4, 9)]
+    public async Task QuarryColossusCountsThePlainsAsItsAbilityResolves(int seats, int plains)
+    {
+        const string name = "Quarry Colossus";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard(name);
+        var owner = game.Players.Last();
+        var creature = game.Place(owner, "Grizzly Bears");
+        game.Place(owner, "Plains");
+        var leaving = game.Place(game.Alice, "Plains");
+        var expected = Enumerable.Range(0, 4).Select(_ => (ICard)game.Place(owner, "Forest", ZoneType.Library)).ToList();
+        game.Script(game.Alice).QueueTargets([creature]);
+        game.Enter(game.Alice, name);
+        Move(game, leaving, ZoneType.Graveyard);
+        for (var i = 0; i < plains; i++) game.Place(game.Alice, "Plains");
+        await game.ResolveAsync();
+
+        expected.Insert(Math.Min(plains, expected.Count), creature);
+        Assert.Equal(expected, owner.Zones.Library.GetCards());
+    }
+
+    [Theory]
+    [InlineData(2, 0, false)]
+    [InlineData(4, 1, true)]
+    public async Task TheControllerOfADeathTriggerChoosesAnEndOfTheOwnersLibrary(int seats, int end, bool stolen)
+    {
+        const string name = "Arashin Sovereign";
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = WithCard(name);
+        var owner = game.Players.Last();
+        var creature = (Permanent)game.Place(owner, name);
+        var next = game.Place(owner, "Forest", ZoneType.Library);
+        var controller = stolen ? game.Alice : owner;
+        creature.ChangeController(controller);
+        game.Script(controller).QueueYesNo(true);
+        game.Script(controller).QueueMode(end);
+        game.Leave(creature, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Assert.Equal(end == 0 ? new ICard[] { creature, next } : [next, creature], owner.Zones.Library.GetCards());
+        Assert.Single(game.Script(controller).YesNoAsked);
+    }
+
+    [Theory]
     [InlineData(2, true, false)]
     [InlineData(4, false, false)]
     [InlineData(4, false, true)]

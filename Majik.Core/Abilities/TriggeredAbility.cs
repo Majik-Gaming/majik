@@ -1627,6 +1627,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
             && ReturnsOnlySecondLegends(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
+        if (frame.Effect is Definitions.EffectDef.PutIntoLibrary placement
+            && placement.CostsItsController(new(context, Source as ICard)))
+            return offered with { Intent = BotIntent.BenefitsOpponent };
         // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
         // bot declines, so it never repeats a free return (CR 603.5).
         if (frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)

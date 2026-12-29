@@ -12,6 +12,9 @@ public sealed record LibraryPlace(LibraryPosition Position, QuantityDef? Depth =
     internal static LibraryPlace Top { get; } = new(LibraryPosition.Top);
     internal static LibraryPlace Bottom { get; } = new(LibraryPosition.Bottom);
 
+    /// <summary>The two answers to "your choice of the top or bottom", in this order.</summary>
+    internal static IReadOnlyList<string> Ends { get; } = ["Top of its owner's library", "Bottom of its owner's library"];
+
     internal int? Index(EffectContext context) => Position switch
     {
         LibraryPosition.Top => 0,
@@ -27,8 +30,10 @@ public sealed record LibraryPlace(LibraryPosition Position, QuantityDef? Depth =
         if (Position == LibraryPosition.ChooseEnd && cards.Count != 0)
         {
             if (context.Controller.HasLost) return;
-            var end = await resolution.Decisions.ModeAsync(context.Controller, resolution.Game,
-                ["Top of its owner's library", "Bottom of its owner's library"], intents: null, resolution.Ct).ConfigureAwait(false);
+            // An opponent's card on top is their next draw: the intents say so to a bot.
+            var topHelps = cards.All(card => card.Owner == context.Controller);
+            var end = await resolution.Decisions.ModeAsync(context.Controller, resolution.Game, Ends,
+                [topHelps ? BotIntent.None : BotIntent.BenefitsOpponent, BotIntent.None], resolution.Ct).ConfigureAwait(false);
             if (end == 0) index = 0;
             if (context.Controller.HasLost) return;
         }

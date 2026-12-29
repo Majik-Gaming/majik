@@ -37,7 +37,7 @@ internal static class LibraryMoveWorth
         if (card.Zone != ZoneType.Graveyard) return 0;
         var value = Math.Max(1, SacrificeTradePolicy.CardValue(card));
         if (card.Owner == game.Self) return place is LibraryPosition.Top or LibraryPosition.ChooseEnd ? value : 0;
-        if (place is not (LibraryPosition.Bottom or LibraryPosition.Shuffled)) return -value;
+        if (place is not (LibraryPosition.Bottom or LibraryPosition.Shuffled or LibraryPosition.ChooseEnd)) return -value;
         return GraveyardHateActivationPolicy.UsableFromGraveyard(card) ? value + 1 : 1;
     }
 }

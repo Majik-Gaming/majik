@@ -29,6 +29,23 @@ public abstract partial record EffectDef
             Who is Affected.ThisObject && source is Permanent permanent && givesUp?.Invoke(permanent) != true
                 ? LibraryMoveWorth.For(game, permanent, Where.Position) : 0;
 
+        internal override (ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<TargetSpec> targets) =>
+            Who is Affected.Target && targets is [{ Min: > 0, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } aimed } spec]
+                ? (aimed.Filter, spec.Min) : null;
+
+        /// <summary>Whether a move its controller may decline (CR 603.5) would cost them more than it gains: their own chosen
+        /// card, or an opponent's put back on top. The answer a bot reads.</summary>
+        internal bool CostsItsController(EffectContext context)
+        {
+            var you = context.Controller;
+            if (you.Game is not { } live) return false;
+            var game = new Game.GameContext(you, live.Players, you, live.TurnNumber, live.CurrentStep, live.Services.Stack);
+            if (DepartedSource)
+                return context.DepartedSourceInGraveyard() is { } arrived && LibraryMoveWorth.For(game, arrived, Where.Position) < 0;
+            return Who is Affected.Target && Who.Resolve(context) is { Count: > 0 } picks
+                && picks.All(pick => InstructionTargetValue(game, pick) is not > 0);
+        }
+
         public override RecipientChange? DescribeRecipientChange() => DepartedSource
             ? null : new(Who, Helps: false, Temporary: false);
 

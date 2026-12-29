@@ -98,6 +98,72 @@ public sealed partial class PutIntoLibraryInAGameTests
         Assert.Contains(moves, move => move.Card == threat && move.ToZone == ZoneType.Library);
     }
 
+    [Theory]
+    [InlineData("Vedalken Dismisser", "5U", false)]
+    [InlineData("Vedalken Dismisser", "5U", true)]
+    [InlineData("Looming Hoverguard", "4UU", true)]
+    public async Task TheBotWaitsWithAnEntryThatCouldOnlyTakeItsOwn(string name, string mana, bool theirs)
+    {
+        using var game = WithCard(name);
+        var you = game.Alice;
+        var bot = Bot(you, client: true, seed: 5);
+        game.SetAgent(you, bot);
+        game.SetTurn(you, StepStateType.PreCombatMain);
+        var entrant = game.Place(you, name, ZoneType.Hand);
+        Card[] own = [game.Place(you, "Hill Giant"), game.Place(you, "Howling Mine")];
+        game.AddMana(you, mana);
+        Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+
+        if (!theirs) return;
+        Card[] others = [game.Place(game.Bob, "Hill Giant"), game.Place(game.Bob, "Howling Mine")];
+        var action = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.True(await game.ActAsync(you, action));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, entrant.Zone);
+        Assert.All(own, card => Assert.Equal(ZoneType.Battlefield, card.Zone));
+        Assert.Single(others, card => card.Zone == ZoneType.Library);
+    }
+
+    // CR 400.3, 603.5: the ability's controller decides about a card that goes to its owner's library.
+    [Theory]
+    [InlineData("Avenging Angel", false, 0)]
+    [InlineData("Avenging Angel", true, null)]
+    [InlineData("Arashin Sovereign", false, 0)]
+    [InlineData("Arashin Sovereign", true, 2)]
+    [InlineData("Angel of Fury", false, -1)]
+    public async Task BothBotsPutTheirOwnDeadCreatureOnTopAndNeverAnOpponents(string name, bool stolen, int? place)
+    {
+        foreach (var client in new[] { false, true })
+        {
+            using var game = WithCard(name);
+            var you = game.Alice;
+            game.SetAgent(you, Bot(you, client, seed: 5));
+            var owner = stolen ? game.Bob : you;
+            var creature = (Permanent)game.Place(owner, name);
+            for (var i = 0; i < 2; i++) game.Place(owner, "Forest", ZoneType.Library);
+            if (stolen) creature.ChangeController(you);
+            game.Leave(creature, ZoneType.Graveyard);
+            await game.ResolveAsync();
+
+            Assert.Equal(place is null ? ZoneType.Graveyard : ZoneType.Library, creature.Zone);
+            if (place is >= 0 and var index) Assert.Same(creature, owner.Zones.Library.GetCards().ElementAt(index));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsDeclineToPutTheirOwnGraveyardCardOnTheBottom(bool client)
+    {
+        using var game = WithCard("Nantuko Tracer");
+        var you = game.Alice;
+        game.SetAgent(you, Bot(you, client, seed: 5));
+        var card = game.Place(you, "Serra Angel", ZoneType.Graveyard);
+        game.Enter(you, "Nantuko Tracer");
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, card.Zone);
+    }
+
     private static IPlayerAgent Bot(Player player, bool client, int seed) => client
         ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed, Strategy: "heuristic"))
         : new HeuristicBotAgent();
