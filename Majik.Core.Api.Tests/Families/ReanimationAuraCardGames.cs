@@ -180,6 +180,27 @@ public sealed class ReanimationAuraCardGames
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BothBotsPayToUntapACreatureTheyControlWhoeverControlsTheAura(bool desktop, bool stolen)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Swamp"]), bob: new(Deck: ["Swamp"]));
+        var creature = AttachToBattlefieldHost(game, "Dance of the Dead");
+        var payer = stolen ? game.Bob : game.Alice;
+        creature.ChangeController(payer);
+        game.Place(payer, "Swamp");
+        game.Place(payer, "Swamp");
+        game.SetAgent(payer, desktop ? BotSeat.Create(payer, "Upkeep fixture", seed: 62) : new HeuristicBotAgent());
+        game.SetTurn(payer);
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        creature.IsTapped.Should().BeFalse("the creature is its controller's gain, whoever controls the ability (CR 118.12, 603.3a)");
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(100)]
