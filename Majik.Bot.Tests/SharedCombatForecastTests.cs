@@ -27,6 +27,8 @@ public sealed class SharedCombatForecastTests
     [InlineData("Berserkers' Onslaught", "Prickleboar", "Intrepid Ace", "Crosswinds")]
     [InlineData("Bello, Bard of the Brambles", "Thorned Moloch", "Tarmogoyf", "Glorious Anthem")]
     [InlineData("Unchained Berserker", "Grasping Scoundrel", "Hookblade Veteran", "Wildwood Geist")]
+    [InlineData("Sinew Sliver", "Talon Sliver", "Goblin Chieftain", "Glorious Anthem")]
+    [InlineData("Jetmir, Nexus of Revels", "Fury Sliver", "Weapons Trainer", "Bonesplitter")]
     public void EverySetOfAttackersReadsTheSameAsItsOwnPass(params string[] cards)
     {
         foreach (var opponentsTurn in new[] { false, true })
@@ -159,6 +161,21 @@ public sealed class SharedCombatForecastTests
         var forecast = policy.After(attackers, blocks);
         Assert.Equal(3, forecast.Damage(unblocked));
         Assert.Equal(2, BlockCombatEval.ProjectDamage(blocks, attackers, combat: forecast).Through);
+    }
+
+    [Fact]
+    public void AttacksThatDifferOnlyInWhoAttacksShareThePassAfterALordHasDied()
+    {
+        using var game = Board(["Goblin Chieftain"], 8);
+        game.Place(game.Bob, "Youthful Knight");
+        using var scope = game.Game.EnterScope();
+        var policy = StaticCombatPolicy.For(game.Alice)!;
+        var able = game.Alice.Zones.Battlefield.CardsView.Creatures().ToArray();
+        var lord = able.Single(creature => creature.Name == "Goblin Chieftain");
+        var other = able.First(creature => creature != lord);
+        for (var mask = 1; mask < 1 << able.Length; mask++)
+            policy.After([.. able.Where((_, i) => (mask & (1 << i)) != 0)]).Without(new HashSet<Permanent> { lord }).SizeDelta(other);
+        Assert.InRange(policy.Passes, 1, 2);
     }
 
     [Fact]
