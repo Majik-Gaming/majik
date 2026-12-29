@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nezumi Bone-Reader	hash	d33d0b57462d321c	
+Nezumi Bone-Reader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Rat Shaman 1/1
+Nezumi Bone-Reader	1	family:simple-activation(players-discard;{B}%2C Sacrifice a creature: Target player discards a card. Activate only as a sorcery.)	{B}, Sacrifice a creature: Target player discards a card. Activate only as a sorcery.

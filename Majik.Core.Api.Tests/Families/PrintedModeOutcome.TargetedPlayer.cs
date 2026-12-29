@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -7,17 +8,29 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed partial class PrintedModeOutcome
 {
+    [GeneratedRegex(@"^Target player draws (a card|two cards|three cards|four cards)(?:, then discards (a card|two cards|three cards|four cards))?$")]
+    private static partial Regex TargetedDraw();
+
     private bool FollowTargetedPlayerInstruction(string words, IReadOnlyList<object> picks,
         IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
     {
         if (FollowWholeHandRedraw(words, picks, offered, ref slot)) return true;
+        if (TargetedDraw().Match(words) is { Success: true } draw)
+        {
+            var drawer = PickPlayer(picks, offered, ref slot);
+            FromLibrary(drawer, Number(draw.Groups[1].Value.Split(' ')[0]));
+            if (draw.Groups[2].Success) Discard(drawer, Number(draw.Groups[2].Value.Split(' ')[0]));
+            return true;
+        }
+        if (DiscardInstructionGame.Read(words, AnnouncedX) is { Targets: true } discard)
+        {
+            var player = PickPlayer(picks, offered, ref slot, opponentOnly: discard.Who == "target opponent");
+            var available = _rows.Count(row => row.Owner == player && row.Zone == ZoneType.Hand);
+            Discard(player, Math.Min(discard.Count, Math.Max(0, available - _discards.GetValueOrDefault(player))));
+            return true;
+        }
         switch (words)
         {
-            case "Target player draws two cards, then discards two cards":
-                var drawer = PickPlayer(picks, offered, ref slot);
-                FromLibrary(drawer, 2);
-                Discard(drawer, 2);
-                return true;
             case "Target player creates a Treasure token":
             case "Target player creates two Treasure tokens":
                 var creator = PickPlayer(picks, offered, ref slot);
@@ -31,9 +44,11 @@ internal sealed partial class PrintedModeOutcome
         }
     }
 
-    private Player PickPlayer(IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
+    private Player PickPlayer(IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot,
+        bool opponentOnly = false)
     {
-        offered[slot].Should().BeEquivalentTo(_game.Players.Cast<object>(), options => options.ComparingByValue<object>());
+        offered[slot].Should().BeEquivalentTo(_game.Players.Where(seat => !opponentOnly || seat != You).Cast<object>(),
+            options => options.ComparingByValue<object>());
         return (Player)picks[slot++];
     }
 

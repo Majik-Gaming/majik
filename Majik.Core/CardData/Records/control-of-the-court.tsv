@@ -1,0 +1,4 @@
+card	line	proved by	text
+Control of the Court	hash	6d09da9718cc417d	
+Control of the Court	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Control of the Court	1	family:spell-instruction(draw-discard;draw four cards%2C then discard three cards at random)	Draw four cards, then discard three cards at random.

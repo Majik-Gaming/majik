@@ -22,6 +22,15 @@ public abstract record Drawers : IDefinitionData
 
     internal abstract string? SourceIn(DefinitionSourceWriter writer);
 
+    /// <summary>The player who controls the resolving spell or ability (CR 109.5).</summary>
+    public sealed record You : Drawers
+    {
+        private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats) =>
+            [context.Controller];
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new Drawers.You()";
+    }
+
     /// <summary>"That player": the player supplied by the event (CR 603.2), who does not need to be targeted (CR 115.1).</summary>
     public sealed record TriggeringPlayer : Drawers
     {
@@ -29,6 +38,15 @@ public abstract record Drawers : IDefinitionData
             context.Resolution.TriggeringPlayer is { } player ? [player] : [];
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new Drawers.TriggeringPlayer()";
+    }
+
+    /// <summary>The defender identified by the attack that fired the ability (CR 508.5, 113.7a).</summary>
+    public sealed record DefendingPlayer : Drawers
+    {
+        private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats) =>
+            context.Resolution.DefendingPlayer is { } player ? [player] : [];
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new Drawers.DefendingPlayer()";
     }
 
     /// <summary>"Target player", "target opponent": the players chosen for target slot <paramref name="Slot"/> who are

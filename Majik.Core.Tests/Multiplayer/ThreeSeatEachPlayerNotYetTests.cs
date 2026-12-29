@@ -56,7 +56,6 @@ public class ThreeSeatEachPlayerNotYetTests
 
     [Theory]
     [InlineData("Blasphemous Edict", "3BB", 4877)]
-    [InlineData("Burning Inquiry", "R", 4931)]
     [InlineData("Exhume", "1B", 4795)]
     [InlineData("Reforge the Soul", "3RR", 4405)]
     [InlineData("Show and Tell", "2U", 4795)]

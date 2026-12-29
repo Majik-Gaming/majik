@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 /// two cards of THEIR own choice (CR 701.7a — the discarding player chooses),
 /// agent-driven via <see cref="IPlayerAgent.ChooseFromHandAsync"/> with a
 /// deterministic first-card fallback; fewer than two in hand discards as many
-/// as possible (CR 701.7c). Same body as <see cref="MindRotFactory"/>.
+/// as possible (CR 701.7c). Same body as Mind Rot.
 /// </summary>
 [CardName("Esper Charm")]
 public static class EsperCharmFactory
@@ -108,7 +108,7 @@ public static class EsperCharmFactory
     /// <see cref="IPlayerAgent.ChooseFromHandAsync"/>
     /// (<see cref="BotIntent.Discard"/>); null → deterministic first-card
     /// fallback (CR 701.7a — player chooses; test fixtures still produce
-    /// deterministic output). Mirrors <see cref="MindRotFactory"/>.</param>
+    /// deterministic output). Mirrors Mind Rot.</param>
     public static SpellDefinition BuildDefinition(
         Player caster,
         Func<object, object> targetResolver,

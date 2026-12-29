@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sanity Gnawers	hash	82c19f57b72594e2	
+Sanity Gnawers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Rat 1/1
+Sanity Gnawers	1	family:triggered(watched-event;When ~ enters^ target player discards a card at random.)	When this creature enters, target player discards a card at random.

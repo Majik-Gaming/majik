@@ -398,12 +398,6 @@ internal sealed partial class PrintedModeOutcome
             FromLibrary(You, Number(draw.Groups["n"].Value));
             if (words.EndsWith("discard a card", StringComparison.Ordinal)) Discard(You, 1);
         }
-        else if (words == "Target player draws a card")
-        {
-            var player = (Player)picks[slot];
-            Pick("player", picks, offered, ref slot);
-            FromLibrary(player, 1);
-        }
         else if (Gain().Match(words) is { Success: true } gain)
         {
             _life[You] += Number(gain.Groups["n"].Value);

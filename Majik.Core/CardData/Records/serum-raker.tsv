@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serum Raker	hash	c976743a219a294f	
+Serum Raker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Phyrexian Drake 3/2
+Serum Raker	1	family:combat-keyword(flying)	Flying
+Serum Raker	2	family:triggered(watched-event;When ~ dies^ each player discards a card.)	When this creature dies, each player discards a card.

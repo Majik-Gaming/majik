@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elderfang Disciple	hash	ba6c21d54d362031	
+Elderfang Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Cleric 1/1
+Elderfang Disciple	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this creature enters, each opponent discards a card.

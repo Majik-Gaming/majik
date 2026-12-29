@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stony-Voiced Goblins	hash	6888ebec1973e22a	
+Stony-Voiced Goblins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Bard 1/1
+Stony-Voiced Goblins	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this creature enters, each opponent discards a card.
