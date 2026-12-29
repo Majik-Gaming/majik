@@ -1,0 +1,272 @@
+using FluentAssertions;
+using Majik.Bot;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.Core.ValueObjects;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests;
+
+[OwnCardRows("These games cover shared payment preferences on the boards that exposed them.")]
+public sealed class CastManaPreferenceInAGameTests
+{
+    [Theory]
+    [InlineData(0, "", 0, 0)]
+    [InlineData(1, "", 1, 1)]
+    [InlineData(2, "", 2, 2)]
+    [InlineData(3, "RR", 3, 2)]
+    [InlineData(5, "", 5, 5)]
+    public async Task ExplosivesUsesTheMostColorsForItsAnnouncedX(int x, string floating, int charges, int taps)
+    {
+        var board = x switch
+        {
+            3 => "Forest,Island",
+            5 => "Mountain,Mountain,Forest,Island,Plains,Swamp",
+            _ => "Mountain,Mountain,Forest",
+        };
+        foreach (var seat in Enum.GetValues<Payer>())
+        {
+            using var game = new TestGame();
+            var lands = PutLands(game, board);
+            game.SetTurn(game.Alice);
+            if (floating.Length > 0) game.AddMana(game.Alice, floating);
+            var explosives = (Permanent)game.Place(game.Alice, "Engineered Explosives", ZoneType.Hand);
+            if (seat == Payer.Automatic) game.Script(game.Alice).QueueX(x);
+            else game.SetAgent(game.Alice, new AnnounceXThenAskBot(x, Bot(game, seat)));
+
+            (await game.CastAsync(game.Alice, explosives)).Should().BeTrue();
+            await game.ResolveAsync();
+
+            explosives.Counters.Count(CounterType.Charge).Should().Be(charges, "{0} pays for X = {1}", seat, x);
+            lands.Count(land => land.IsTapped).Should().Be(taps);
+        }
+    }
+
+    [Theory]
+    [InlineData("Swamp,Swamp,Swamp,Forest,Island")]
+    [InlineData("Forest,Island,Swamp,Swamp,Swamp")]
+    [InlineData("Swamp,Overgrown Tomb,Watery Grave")]
+    [InlineData("Swamp,Swamp,Swamp,Overgrown Tomb,Watery Grave")]
+    public async Task PainfulTruthsSpendsThreeColors(string lands)
+    {
+        foreach (var seat in Enum.GetValues<Payer>())
+        {
+            using var game = StartGame(seat, lands);
+            var truths = game.Place(game.Alice, "Painful Truths", ZoneType.Hand);
+
+            await Cast(game, seat, truths);
+            await game.ResolveAsync();
+
+            game.Alice.LifeTotal.Should().Be(17, "{0} uses all three colors", seat);
+        }
+    }
+
+    [Theory]
+    [InlineData("Tajuru Stalwart", "Forest,Forest,Forest,Island,Plains", 3)]
+    [InlineData("Glinting Creeper", "Forest,Forest,Forest,Forest,Forest,Island,Swamp", 6)]
+    public async Task BothBotsAndAutomaticPaymentGiveConvergeCreaturesTheirCounters(string name, string lands, int count)
+    {
+        foreach (var seat in Enum.GetValues<Payer>())
+        {
+            using var game = StartGame(seat, lands);
+            var creature = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+
+            await Cast(game, seat, creature);
+            await game.ResolveAsync();
+
+            creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(count, "{0} spends three colors", seat);
+        }
+    }
+
+    [Theory]
+    [InlineData("Thalia, Guardian of Thraben", "Swamp,Swamp,Forest,Island", 3)]
+    [InlineData("Jet Medallion", "Swamp,Forest", 2)]
+    public async Task TheLockedCostIncludesTaxesAndReductions(string modifier, string board, int draws)
+    {
+        using var game = new TestGame(alice: new(Deck: DrawPile()));
+        var lands = PutLands(game, board);
+        game.Place(modifier.StartsWith("Thalia", StringComparison.Ordinal) ? game.Bob : game.Alice, modifier);
+        game.SetTurn(game.Alice);
+        var truths = game.Place(game.Alice, "Painful Truths", ZoneType.Hand);
+
+        await Cast(game, Payer.Automatic, truths);
+        await game.ResolveAsync();
+
+        lands.Should().OnlyContain(land => land.IsTapped);
+        game.Alice.LifeTotal.Should().Be(20 - draws);
+    }
+
+    [Theory]
+    [InlineData("Ardenvale Paladin", "Island,Island,Plains,Plains,Plains", 1)]
+    [InlineData("Henge Walker", "Forest,Island,Swamp,Swamp,Swamp", 1)]
+    [InlineData("Steel Exemplar", "Forest,Island,Swamp,Swamp,Swamp,Swamp,Swamp", 2)]
+    public async Task AThresholdRewardsOnlyWhatItsConditionCounts(string name, string lands, int count)
+    {
+        using var game = StartGame(Payer.Automatic, lands);
+        var creature = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+
+        await Cast(game, Payer.Automatic, creature);
+        await game.ResolveAsync();
+
+        creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(count);
+    }
+
+    [Theory]
+    [InlineData(3, 8)]
+    [InlineData(20, 3)]
+    [InlineData(20, 2)]
+    public async Task BotsDrawWithTheColorsTheyCanSpare(int life, int library)
+    {
+        foreach (var seat in new[] { Payer.EngineBot, Payer.ClientBot })
+        {
+            using var game = StartGame(seat, "Swamp,Swamp,Swamp,Forest,Island", life, library);
+            var draws = game.Record<CardDrawnEvent>();
+            var truths = game.Place(game.Alice, "Painful Truths", ZoneType.Hand);
+
+            await Cast(game, seat, truths);
+            await game.ResolveAsync();
+
+            var count = Math.Min(2, library - 1);
+            draws.Should().HaveCount(count);
+            game.Alice.LifeTotal.Should().Be(life - count);
+        }
+    }
+
+    [Fact]
+    public async Task AFreeProposalDoesNotTakeDamageForASpareColor()
+    {
+        using var game = StartGame(Payer.Automatic, "Wastes,Karplusan Forest");
+        var explosives = (Permanent)game.Place(game.Alice, "Engineered Explosives", ZoneType.Hand);
+        game.Script(game.Alice).QueueX(2);
+
+        await Cast(game, Payer.Automatic, explosives);
+        await game.ResolveAsync();
+
+        explosives.Counters.Count(CounterType.Charge).Should().Be(0);
+        game.Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    public async Task TheProposalKeepsTheOldChoiceWhenItAlreadyPaysTheBestColors()
+    {
+        using var game = StartGame(Payer.Automatic, "Swamp,Forest,Island,Mountain");
+        var truths = game.Place(game.Alice, "Painful Truths", ZoneType.Hand);
+        var mountain = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(land => land.Name == "Mountain");
+
+        await Cast(game, Payer.Automatic, truths);
+        await game.ResolveAsync();
+
+        mountain.IsTapped.Should().BeFalse();
+        game.Alice.LifeTotal.Should().Be(17);
+    }
+
+    [Theory]
+    [InlineData("Painful Truths", 3)]
+    [InlineData("Grizzly Bears", null)]
+    public async Task TheFacadeSendsTheMeasureOnlyForASpellThatReadsItsPayment(string name, int? count)
+    {
+        var table = LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Swamp", "Swamp", "Forest", "Island"]), new Seat());
+        var card = table.In(table.Alice, ZoneType.Hand, name);
+        ManaPaymentViewDto? prompt = null;
+        table.ManaAnswer = p =>
+        {
+            if (p.PlayerId != table.Alice.Id) return null;
+            prompt = p.ManaPayment;
+            return new ChooseManaCommand([]);
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(card)));
+
+        table.Problems.Should().BeEmpty();
+        prompt.Should().NotBeNull();
+        prompt!.Preference.Should().Be(count is { } n ? new PaymentPreferenceDto("Colors", null, null, null, n, n) : null);
+    }
+
+    [Fact]
+    public async Task AnAnyColorAbilityCanSupplyTheMissingColor()
+    {
+        using var game = StartGame(Payer.Automatic, "Mountain,Mountain,Forest");
+        var bird = (Permanent)game.Place(game.Alice, "Birds of Paradise");
+        bird.ClearSummoningSickness();
+        var explosives = (Permanent)game.Place(game.Alice, "Engineered Explosives", ZoneType.Hand);
+        game.Script(game.Alice).QueueX(3);
+
+        await Cast(game, Payer.Automatic, explosives);
+        await game.ResolveAsync();
+
+        bird.IsTapped.Should().BeTrue();
+        explosives.Counters.Count(CounterType.Charge).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task AutomaticPaymentUsesFloatingTreasureManaForItsFirstCascade()
+    {
+        using var game = StartGame(Payer.Automatic, "Forest,Forest");
+        game.Place(game.Alice, "Rain of Riches");
+        var bear = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(game.Alice, "GG");
+        await RainOfRichesInAGameTests.FloatTreasureAsync(game, game.Alice, ManaColor.Red);
+
+        await Cast(game, Payer.Automatic, bear);
+
+        RainOfRichesInAGameTests.Cascades(game).Should().ContainSingle();
+        game.Script(game.Alice).PaymentsAsked.Last().Preference.Should().Be(
+            new PaymentPreferenceView(PaymentMeasure.Treasure, null, 1, null, 1, 1));
+    }
+
+    private enum Payer { Automatic, EngineBot, ClientBot }
+
+    private static TestGame StartGame(Payer seat, string lands, int life = 20, int library = 8)
+    {
+        var game = new TestGame(alice: new(Deck: DrawPile(library), Life: life));
+        PutLands(game, lands);
+        game.SetTurn(game.Alice);
+        if (seat != Payer.Automatic) game.SetAgent(game.Alice, Bot(game, seat));
+        return game;
+    }
+
+    private static IPlayerAgent Bot(TestGame game, Payer seat) => seat == Payer.EngineBot ? new HeuristicBotAgent()
+        : new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1));
+
+    private sealed class AnnounceXThenAskBot(int x, IPlayerAgent bot) : StubAgent, IPlayerAgent
+    {
+        public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct) => Task.FromResult(x);
+        public Task<PaymentAnswer> ChoosePaymentAsync(GameContext ctx, PaymentRequest request, CancellationToken ct) =>
+            bot.ChoosePaymentAsync(ctx, request, ct);
+    }
+
+    private static string[] DrawPile(int count = 8) => [.. Enumerable.Repeat("Forest", count)];
+
+    private static Permanent[] PutLands(TestGame game, string lands)
+    {
+        var placed = lands.Split(',').Select(name => (Permanent)game.Place(game.Alice, name)).ToArray();
+        foreach (var land in placed)
+            if (land.IsTapped) land.Untap();
+        return placed;
+    }
+
+    private static async Task Cast(TestGame game, Payer seat, ICard card)
+    {
+        if (seat == Payer.Automatic)
+        {
+            (await game.CastAsync(game.Alice, card)).Should().BeTrue();
+            return;
+        }
+        using var scope = game.Game.EnterScope();
+        var agent = AgentRegistry.Get(game.Alice)!;
+        var action = await agent.ChoosePriorityActionAsync(game.Context(game.Alice));
+        action.Should().BeOfType<PriorityAction.CastSpell>().Which.Card.Should().BeSameAs(card, "{0} casts the spell", seat);
+        (await game.ActAsync(game.Alice, action)).Should().BeTrue();
+    }
+}

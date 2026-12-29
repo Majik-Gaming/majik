@@ -287,8 +287,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
         => WrapAsync(() =>
         {
+            if (CastManaDrawPolicy.Choose(ctx, request) is { } preferredPayment) return preferredPayment;
             if (request.FloatingManaPays) return Majik.Core.Payments.PaymentAnswer.Proposed;
-            if (CastManaDrawPolicy.PreferColors(ctx, _self, request) is { } colorful) return colorful;
             var cost = request.Cost.Match;
             Majik.Core.Mana.ManaSpendContext? spend = request.Cost.Spend;
             // CR 601.2g-h — a source the cost itself taps or sacrifices makes

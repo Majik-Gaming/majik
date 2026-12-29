@@ -132,6 +132,26 @@ public sealed class PaymentRequest
     /// pays.</summary>
     public bool AutoPayAvailable => Proposal is not null;
 
+    /// <summary>What the spell counts and what the proposal pays (CR 601.2h).</summary>
+    public PaymentPreferenceView? Preference
+    {
+        get
+        {
+            if (PaymentPreference.For(Cost, Context) is not { } wish) return null;
+            var count = Proposal is { } plan ? wish.Count(plan) : (int?)null;
+            return wish.View(count, count);
+        }
+    }
+
+    internal PaymentAnswer? PreferredAnswer(PaymentPreference wish, int? colorCap)
+    {
+        if (Proposal is not { } plan) return null;
+        if (wish.Measure != PaymentMeasure.Colors || colorCap is not { } cap || wish.Count(plan) <= cap)
+            return PaymentAnswer.Proposed;
+        var capped = Payment.Propose(Cost, Context, new SearchLimitStatus(_budget), out _, wish, cap);
+        return capped is not null && wish.Count(capped) <= cap ? PaymentAnswer.Of(capped) : PaymentAnswer.Cancelled;
+    }
+
     /// <summary>What the prompt offers: the sources the player may name and
     /// why there is no proposal (#3916). No source when the floating mana
     /// already pays (<see cref="FloatingManaPays"/>).</summary>

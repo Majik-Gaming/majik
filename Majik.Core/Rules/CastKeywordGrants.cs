@@ -47,6 +47,32 @@ internal static class CastKeywordGrants
         return instances ?? (IReadOnlyList<TriggeredAbility>)[];
     }
 
+    // CR 106.3, 601.2h-i. Use the same grant for the proposal as for the cast event.
+    internal static bool WantsTreasureMana(Card spell, Player caster)
+    {
+        if (caster.Game is not { } game || game.Services.TurnState.HasCastWithTreasureMana(caster)) return false;
+        var players = game.Players;
+        for (var p = 0; p < players.Count; p++)
+        {
+            var battlefield = players[p].Zones.Battlefield.CardsView;
+            for (var i = 0; i < battlefield.Count; i++)
+            {
+                if (battlefield[i] is not Card source || !ReferenceEquals(source.Controller, caster)
+                    || !source.IsPresentOnBattlefield || !source.HasOwnAbility<StaticSpellKeywordGrantDef.Grant>()) continue;
+                var printed = source.AbilitiesOnUpFace;
+                for (var j = 0; j < printed.Count; j++)
+                {
+                    if (printed[j] is not StaticSpellKeywordGrantDef.Grant { Definition.Ordinal: SpellGrantOrdinal.FirstPaidWithTreasureManaEachTurn } whose
+                        || !whose.Definition.Gives(spell, spell.Zone, firstPaidWithTreasureMana: true)) continue;
+                    var active = source.Abilities;
+                    for (var k = 0; k < active.Count; k++)
+                        if (ReferenceEquals(active[k], whose)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static TriggeredAbility Build(GrantedSpellKeyword keyword, Spells.ISpell spell, Player caster) => keyword switch
     {
         GrantedSpellKeyword.Cascade => CascadeHelper.Build(spell.Card, caster, SpellManaValue.Of(spell)),
