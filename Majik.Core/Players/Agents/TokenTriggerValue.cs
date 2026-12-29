@@ -57,20 +57,30 @@ public static class TokenTriggerValue
                 or FaceReplacement<TokenCreationIntent> { Inner: ModifyTokenCreation })
                 && effect is IReplacementSource { Source: Permanent { IsPresentOnBattlefield: true, IsFaceDown: false } source }
                 && !ReferenceEquals(source, leaving) && !replacements.IsGatedByItsSource(effect))
-            .ToArray();
+            .OrderBy(static effect => effect is TokenDoublerReplacement or ModifyTokenCreation { IsMultiplier: true }
+                or FaceReplacement<TokenCreationIntent> { Inner: ModifyTokenCreation { IsMultiplier: true } })
+            .ToList();
 
-        // Applying additions first gives the greatest count when a multiplier can increase them.
-        // An addition per matching token also sees tokens another replacement has added.
-        foreach (var effect in applicable.OrderBy(static effect => effect is TokenDoublerReplacement
-                or ModifyTokenCreation { IsUnfilteredMultiplier: true }
-                or FaceReplacement<TokenCreationIntent> { Inner: ModifyTokenCreation { IsUnfilteredMultiplier: true } }))
-            if (effect.Applies(intent, [])) intent = effect.Preview(intent, []) ?? intent;
+        // Prefer additions before multipliers. A new kind of token can make an earlier effect apply (CR 616.1f).
+        for (var index = 0; index < applicable.Count;)
+        {
+            var effect = applicable[index];
+            if (!effect.Applies(intent, []))
+            {
+                index++;
+                continue;
+            }
+            intent = effect.Preview(intent, []) ?? intent;
+            applicable.RemoveAt(index);
+            index = 0;
+        }
         return intent;
     }
 
     internal static int ForecastCount(EffectDef.CreateCreatureTokens token, Permanent leaving, Player creator, int count)
     {
-        if (count <= 0 || creator.Replacements is not { } replacements || !replacements.Has<TokenCreationIntent>()) return count;
+        if (count <= 0) return 0;
+        if (creator.Replacements is not { } replacements || !replacements.Has<TokenCreationIntent>()) return count;
         var spec = token.TokenSpec();
         var adjusted = Forecast(new(creator, spec, count), leaving);
         var total = 0;

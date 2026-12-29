@@ -19,7 +19,8 @@ internal sealed class ModifyTokenCreation(Permanent source, IAbility ability, To
     public ICard Source => source;
     public bool OneShot => false;
     public object Tag => (this, source.Ref);
-    internal bool IsUnfilteredMultiplier => _extra is null && def.Type is null && def.Kind is null;
+    internal bool IsMultiplier => _extra is null;
+    internal bool IsUnfilteredMultiplier => IsMultiplier && def.Type is null && def.Kind is null;
 
     public bool Applies(TokenCreationIntent intent, IReadOnlyList<object> history)
     {
