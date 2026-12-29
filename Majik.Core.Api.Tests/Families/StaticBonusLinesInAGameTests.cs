@@ -335,8 +335,25 @@ public sealed class StaticBonusLinesInAGameTests
         aura.Controller.Should().Be(table.You);
         aura.AttachedTo.Should().BeSameAs(first, $"{name} entered attached to the creature (CR 303.4f)");
         var wearers = new[] { first, second, theirs };
+        foreach (var reading in Family.LinesOf(name))
+            if (StaticBonusFamily.Parse(reading.Parameters)?.AttachmentCondition is { } condition)
+                await StaticPlayerConditionGame.PrepareFalse(game, table.You, condition);
         var enchanted = wearers.Select(creature => (Stats: StaticBonusProof.Stats(creature),
             Skills: StaticBonusProof.Keywords(creature).ToArray())).ToArray();
+        if (parts.AttachmentCondition is { } filter)
+        {
+            var undo = await StaticPlayerConditionGame.Enable(game, table.You, aura, filter);
+            var (powerOn, toughnessOn) = StaticBonusProof.Stats(first);
+            var baseline = enchanted[0];
+            (powerOn - baseline.Stats.Item1, toughnessOn - baseline.Stats.Item2).Should().Be(parts.Change ?? (0, 0));
+            StaticBonusProof.Keywords(first).Except(baseline.Skills)
+                .Should().Equal(parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
+            await undo();
+            StaticBonusProof.Stats(first).Should().Be(baseline.Stats);
+            StaticBonusProof.Keywords(first).Should().Equal(baseline.Skills);
+            ScenarioKit.Leave(game, aura);
+            return;
+        }
         StaticBonusProof.ExpectProtection(first, parts, true, "the Aura protects its host");
 
         // CR 611.3b, 613.4c, 514.2: compare the same creatures after the temporary effects have expired.

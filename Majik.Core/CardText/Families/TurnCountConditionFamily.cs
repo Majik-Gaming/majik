@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -7,6 +8,15 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Player-scoped thresholds on the turn's facts (CR 109.5, 119.3, 508.1, 601.2i, 700.4).</summary>
 public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.CountAtLeast>
 {
+    private const string NoCasts = "You haven't cast a spell this turn";
+    private const string More = " or more ";
+    private static readonly (string Verb, string Noun, QuantityDef.TurnFact Fact)[] Thresholds =
+    [
+        ("You've drawn ", "cards", QuantityDef.TurnFact.CardsDrawn),
+        ("You've cast ", "spells", QuantityDef.TurnFact.SpellsCast),
+        ("You've cast ", "noncreature spells", QuantityDef.TurnFact.NoncreatureSpellsCast),
+    ];
+
     private static readonly (string Words, QuantityDef.TurnFact Fact)[] Events =
     [
         ("A creature died this turn", QuantityDef.TurnFact.CreatureDeaths),
@@ -33,9 +43,18 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
     {
         var text = phrase.Text;
         if (!text.EndsWith(" this turn", StringComparison.Ordinal)) return null;
+        if (text == NoCasts) return new(new QuantityDef.TurnCount(QuantityDef.TurnFact.SpellsCast), 1) { Negated = true };
         foreach (var (words, fact) in Events)
             if (text == words) return new(new QuantityDef.TurnCount(fact), 1);
         if (text == "You gained life this turn") return new(new QuantityDef.LifeGainedThisTurn(), 1);
+        foreach (var (verb, noun, fact) in Thresholds)
+        {
+            var ending = $"{More}{noun} this turn";
+            if (text.Length > verb.Length + ending.Length && text.StartsWith(verb, StringComparison.Ordinal)
+                && text.EndsWith(ending, StringComparison.Ordinal)
+                && CardCount.Read(text[verb.Length..^ending.Length] + " cards", extended: true) is { } count)
+                return new(new QuantityDef.TurnCount(fact), count);
+        }
         return LifeThreshold().Match(text) is { Success: true } match
             && int.TryParse(match.Groups["minimum"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var minimum)
             && minimum > 1 ? new(new QuantityDef.LifeGainedThisTurn(), minimum) : null;
@@ -48,7 +67,14 @@ public sealed partial class TurnCountConditionFamily : INodeFamily<ConditionDef.
                 : $"You've gained {DefinitionLiterals.Number(node.Minimum)} or more life this turn";
         foreach (var (words, fact) in Events)
             if (node is { Count: QuantityDef.TurnCount turn, Minimum: 1 } && turn == new QuantityDef.TurnCount(fact))
-                return words;
+            {
+                if (!node.Negated) return words;
+                if (fact == QuantityDef.TurnFact.SpellsCast) return NoCasts;
+            }
+        foreach (var (verb, noun, fact) in Thresholds)
+            if (node is { Negated: false, Minimum: > 1, Count: QuantityDef.TurnCount turn } && turn == new QuantityDef.TurnCount(fact)
+                && CardCount.Words(node.Minimum, extended: true) is { } words)
+                return $"{verb}{words[..^6]}{More}{noun} this turn";
         throw new ArgumentException($"This condition has no printed turn wording: {node}.", nameof(node));
     }
 }

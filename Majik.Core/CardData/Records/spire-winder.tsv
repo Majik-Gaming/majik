@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spire Winder	hash	986563b009b5130d	
+Spire Winder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Snake 2/3
+Spire Winder	1	family:combat-keyword(flying)	Flying
+Spire Winder	2	family:permanent-ascend(this)	Ascend
+Spire Winder	3	family:conditional-self-static(last;+1/+1;;you have the city's blessing;)	This creature gets +1/+1 as long as you have the city's blessing.

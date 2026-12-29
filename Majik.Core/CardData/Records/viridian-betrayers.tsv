@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viridian Betrayers	hash	93fbbeed4e676cc1	
+Viridian Betrayers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Phyrexian Elf Warrior 3/1
+Viridian Betrayers	1	family:conditional-self-static(last;;infect;an opponent is poisoned;)	This creature has infect as long as an opponent is poisoned.

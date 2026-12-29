@@ -238,7 +238,7 @@ internal static class BlockCombatEval
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
         Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null,
         IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null,
-        StaticCombatPolicy.Projection? combat = null)
+        StaticCombatPolicy.Projection? combat = null, Player? defendingPlayer = null)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
@@ -252,6 +252,7 @@ internal static class BlockCombatEval
                 remaining[creature] = (int)Math.Clamp((long)remaining[creature] + change, int.MinValue, int.MaxValue);
         var through = 0;
         var initialCombat = combat;
+        StaticPlayerPolicy.DamageFacts? earlyPlayerDamage = null;
         HashSet<Permanent>? firstStrikers = null;
         HashSet<Permanent>? departed = null;
         var hasEarlyStep = false;
@@ -264,6 +265,7 @@ internal static class BlockCombatEval
         }
         if (hasEarlyStep)
         {
+            earlyPlayerDamage = combat?.TrackPlayerDamage();
             DamageStep(first: true);
             if (combat is not null) AfterEarlyDamage();
         }
@@ -272,6 +274,7 @@ internal static class BlockCombatEval
 
         void AfterEarlyDamage()
         {
+            Update(combat!.AfterDamage(earlyPlayerDamage));
             // Finish state-based actions before evaluating characteristics for the regular step (CR 704.3, 510.4).
             while (true)
             {
@@ -279,11 +282,15 @@ internal static class BlockCombatEval
                 foreach (var creature in remaining.Keys)
                     if (IsLethal(creature)) (departed ??= []).Add(creature);
                 if (departed is null || departed.Count == previousLosses) return;
-                var previous = combat!;
-                var next = previous.Without(departed);
+                Update(combat!.Without(departed));
+            }
+
+            void Update(StaticCombatPolicy.Projection next)
+            {
+                if (ReferenceEquals(next, combat)) return;
                 foreach (var creature in remaining.Keys)
-                    if (!departed.Contains(creature))
-                        remaining[creature] += next.SizeDelta(creature).Toughness - previous.SizeDelta(creature).Toughness;
+                    if (departed?.Contains(creature) != true)
+                        remaining[creature] += next.SizeDelta(creature).Toughness - combat!.SizeDelta(creature).Toughness;
                 combat = next;
             }
         }
@@ -344,18 +351,27 @@ internal static class BlockCombatEval
                     var lethal = Math.Max(0, remaining[recipient] - already);
                     var damage = Math.Min(power, deathtouch ? Math.Min(1, lethal) : lethal);
                     assigned[recipient] = already + (deathtouch && damage > 0 ? lethal : damage);
+                    var actual = damage;
                     if (projection is not null && damage > 0)
                     {
-                        var actual = projection.Replace(source, recipient, damage);
-                        if (deathtouch && actual > 0 && !Has(recipient, "Indestructible"))
-                            actual = Math.Max(actual, remaining[recipient]);
-                        dealt[recipient] = dealt.GetValueOrDefault(recipient) + actual;
+                        actual = projection.Replace(source, recipient, damage);
+                        var loss = deathtouch && actual > 0 && !Has(recipient, "Indestructible")
+                            ? Math.Max(actual, remaining[recipient]) : actual;
+                        dealt[recipient] = dealt.GetValueOrDefault(recipient) + loss;
                     }
+                    if (first && earlyPlayerDamage is not null)
+                        earlyPlayerDamage.Add(source.Controller, null, actual, Has(source, "Lifelink"), infect: false);
                     power -= damage;
                     if (power == 0) break;
                 }
                 if (spill && power > 0 && (lifeAttackers is null || lifeAttackers.Contains(source)))
                 {
+                    if (first && earlyPlayerDamage is not null)
+                    {
+                        var combatState = CombatStatus.Of(source);
+                        var defender = combatState?.IsAttacking(source) == true ? combatState.DefenderOf(source) as Player : defendingPlayer;
+                        earlyPlayerDamage.Add(source.Controller, defender, power, Has(source, "Lifelink"), Has(source, "Infect"));
+                    }
                     through += power;
                     recordThrough?.Invoke(source, power);
                     projection?.RecordHit(source, power, first);

@@ -88,7 +88,7 @@ internal static class ConditionArrangement
                     using var scope = game.Game.EnterScope();
                     game.Services.TurnState.Reset();
                 };
-            case ObjectFilter.LivePlayerCountAtLeast count:
+            case ObjectFilter.TurnCountAtLeast count:
                 return TurnFact(game, player, count);
             case ObjectFilter.AnyOpponentWith opponent:
                 var foe = game.Players.First(p => p.IsInGame && ContextOpponents.AreOpposed(player, p));
@@ -135,7 +135,7 @@ internal static class ConditionArrangement
         }
     }
 
-    private static Action TurnFact(TestGame game, Player player, ObjectFilter.LivePlayerCountAtLeast count)
+    private static Action TurnFact(TestGame game, Player player, ObjectFilter.TurnCountAtLeast count)
     {
         using var scope = game.Game.EnterScope();
         var turn = game.Services.TurnState;
@@ -164,7 +164,7 @@ internal static class ConditionArrangement
         };
     }
 
-    private static Action SetHand(TestGame game, Player player, int count)
+    internal static Action SetHand(TestGame game, Player player, int count)
     {
         var parked = player.Zones.Hand.GetCards().OfType<Card>().Skip(count).ToArray();
         var made = new List<Card>();

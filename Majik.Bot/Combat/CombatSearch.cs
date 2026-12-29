@@ -212,7 +212,7 @@ internal static class CombatSearch
         foreach (var plan in BlockCombatEval.ForecastPlans(defender, attackers, blockers, limit, combat))
         {
             var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers,
-                abilities: weights.Abilities, boosted: boosted, combat: combat?.WithBlocks(plan));
+                abilities: weights.Abilities, boosted: boosted, combat: combat?.WithBlocks(plan), defendingPlayer: defender);
             worst = Math.Min(worst, CombatEval.Score(0, through, attackersLost, blockersLost, weights, defender.LifeTotal));
         }
         return worst;

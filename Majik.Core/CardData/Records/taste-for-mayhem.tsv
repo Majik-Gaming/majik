@@ -1,0 +1,6 @@
+card	line	proved by	text
+Taste for Mayhem	hash	325f9918a9e738ca	
+Taste for Mayhem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Taste for Mayhem	1	family:enchant-creature(creature)	Enchant creature
+Taste for Mayhem	2	family:static-bonus(enchanted +2/+0)	Enchanted creature gets +2/+0.
+Taste for Mayhem	3	family:static-bonus(attachment-clause Hellbent — Enchanted creature gets an additional +2/+0 as long as you have no cards in hand.)	Hellbent — Enchanted creature gets an additional +2/+0 as long as you have no cards in hand.

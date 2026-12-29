@@ -64,19 +64,22 @@ public sealed partial class OwnSpellCostInAGameTests
             ["Yavimaya Sojourner"] = new(2, ZoneType.Battlefield, ["Forest", "Island"]),
         };
 
-    private static readonly IReadOnlyDictionary<string, (int Savings, string Event)> History =
-        new Dictionary<string, (int, string)>(StringComparer.Ordinal)
+    private sealed record TurnFact(int Savings, string Event, int Occurrences = 1);
+
+    private static readonly IReadOnlyDictionary<string, TurnFact> History =
+        new Dictionary<string, TurnFact>(StringComparer.Ordinal)
         {
-            ["Bone Picker"] = (3, "death"),
-            ["Diregraf Rebirth"] = (1, "death"),
-            ["Dreaded Bat-Cloud"] = (3, "death"),
-            ["Focus the Mind"] = (2, "cast"),
-            ["Gigastorm Titan"] = (3, "cast"),
-            ["Inspired Fire"] = (1, "draw"),
-            ["Mortality Spear"] = (2, "life"),
-            ["Purple Worm"] = (2, "death"),
-            ["Sanguine Indulgence"] = (3, "life"),
-            ["Traxos, Academy Guardian"] = (2, "cast"),
+            ["Bone Picker"] = new(3, "death"),
+            ["Diregraf Rebirth"] = new(1, "death"),
+            ["Dreaded Bat-Cloud"] = new(3, "death"),
+            ["Focus the Mind"] = new(2, "cast"),
+            ["Gigastorm Titan"] = new(3, "cast"),
+            ["Gwaihir the Windlord"] = new(2, "draw", 2),
+            ["Inspired Fire"] = new(1, "draw"),
+            ["Mortality Spear"] = new(2, "life"),
+            ["Purple Worm"] = new(2, "death"),
+            ["Sanguine Indulgence"] = new(3, "life"),
+            ["Traxos, Academy Guardian"] = new(2, "cast"),
         };
 
     private static readonly IReadOnlyDictionary<string, int> Attacks = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -156,8 +159,11 @@ public sealed partial class OwnSpellCostInAGameTests
 
         if (History.TryGetValue(name, out var history))
         {
-            Less(0);
-            await MakeFact(game, history.Event);
+            for (var n = 0; n < history.Occurrences; n++)
+            {
+                Less(0);
+                await MakeFact(game, history.Event);
+            }
             Less(history.Savings);
             return;
         }

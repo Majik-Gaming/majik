@@ -20,7 +20,7 @@ namespace Majik.Core.Effects;
 /// service. The engine's own reading is on the kinds themselves and reads no
 /// game. A kind with no case here, a function among them, is refused.
 /// </summary>
-internal static class LiveDefinition
+internal static partial class LiveDefinition
 {
     /// <summary>Whether <paramref name="selector"/> picks <paramref name="permanent"/>.</summary>
     public static bool Picks(Selector selector, in LiveScope scope, Permanent permanent,
@@ -111,26 +111,33 @@ internal static class LiveDefinition
     public static bool Supports(ObjectFilter? filter, bool inAttackRule = false) =>
         Supports(filter, inAttackRule, liveOnlyConditions: false);
 
+    internal static bool SupportsStatic(ObjectFilter filter) =>
+        Supports(filter, inAttackRule: false, liveOnlyConditions: false, staticPlayerFacts: true);
+
     /// <summary>Whether a live activation can evaluate the whole condition before paying any costs.</summary>
     internal static bool SupportsActivationCondition(ObjectFilter filter) =>
         Supports(filter, inAttackRule: false, liveOnlyConditions: true);
 
-    private static bool Supports(ObjectFilter? filter, bool inAttackRule, bool liveOnlyConditions) => filter switch
+    private static bool Supports(ObjectFilter? filter, bool inAttackRule, bool liveOnlyConditions, bool staticPlayerFacts = false) => filter switch
     {
-        ObjectFilter.And f => Supports(f.A, inAttackRule, liveOnlyConditions) && Supports(f.B, inAttackRule, liveOnlyConditions),
-        ObjectFilter.Or f => Supports(f.A, inAttackRule, liveOnlyConditions) && Supports(f.B, inAttackRule, liveOnlyConditions),
-        ObjectFilter.Not f => Supports(f.A, inAttackRule, liveOnlyConditions),
-        ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule, liveOnlyConditions),
-        ObjectFilter.SourceMatches f => Supports(f.Condition, inAttackRule, liveOnlyConditions),
-        ObjectFilter.ExiledWithIt f => Supports(f.Card, inAttackRule, liveOnlyConditions),
-        ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
-        ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
-        ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
+        ObjectFilter.And f => Supports(f.A, inAttackRule, liveOnlyConditions, staticPlayerFacts)
+            && Supports(f.B, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.Or f => Supports(f.A, inAttackRule, liveOnlyConditions, staticPlayerFacts)
+            && Supports(f.B, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.Not f => Supports(f.A, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.SourceMatches f => Supports(f.Condition, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.ExiledWithIt f => Supports(f.Card, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule, liveOnlyConditions, staticPlayerFacts),
         ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule)
-            && Supports(f.Condition, inAttackRule, liveOnlyConditions),
-        ObjectFilter.GraveyardQuantity count => Supports(count.Condition.Cards.Filter, inAttackRule, liveOnlyConditions),
-        ObjectFilter.AnyOpponentWith f => liveOnlyConditions && Supports(f.Condition, inAttackRule, liveOnlyConditions),
-        ObjectFilter.ControlsGreatest or ObjectFilter.LivePlayerCountAtLeast or ObjectFilter.LiveLifeGainedAtLeast => liveOnlyConditions,
+            && Supports(f.Condition, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.GraveyardQuantity count => Supports(count.Condition.Cards.Filter, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.AnyOpponentWith f => liveOnlyConditions && Supports(f.Condition, inAttackRule, liveOnlyConditions, staticPlayerFacts),
+        ObjectFilter.TurnCountAtLeast turn => liveOnlyConditions || staticPlayerFacts && turn.CanProject,
+        ObjectFilter.PlayerCount count => staticPlayerFacts && !count.Condition.AsksTheEventObject,
+        ObjectFilter.ControlsGreatest or ObjectFilter.LiveLifeGainedAtLeast => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -211,10 +218,9 @@ internal static class LiveDefinition
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
         // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
         ObjectFilter.AnyOpponentWith condition => AnyOpponentWith(condition.Condition, scope, obj),
-        ObjectFilter.LivePlayerCountAtLeast count => scope.You is { } player
-            && count.Count.For(player) >= count.Minimum,
+        ObjectFilter.TurnCountAtLeast count => TurnCountMeets(count, scope),
         ObjectFilter.LiveLifeGainedAtLeast life => scope.You is { } recipient && recipient.LifeGainedThisTurn >= life.Minimum,
-        ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players),
+        ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players, scope.ProposedSpell ?? scope.Entering),
         ObjectFilter.GraveyardQuantity count => count.Condition.Meets(scope),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
         ObjectFilter.GraveyardArrival f => obj is { Zone: ZoneType.Graveyard, Owner.Game: { } game }
@@ -266,7 +272,7 @@ internal static class LiveDefinition
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
         ObjectFilter.IsMonstrous => obj is Permanent { IsPresentOnBattlefield: true, IsMonstrous: true },
-        ObjectFilter.SourceMatches f => scope.Source is { } source && !scope.SourceHasLeft && Matches(f.Condition, scope, source),
+        ObjectFilter.SourceMatches f => SourceMatches(f.Condition, scope),
         ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant
             && (entrant.Controller ?? entrant.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(entrant) == true,
         ObjectFilter.IsAttackingNow => obj is Permanent permanent && permanent.IsAttacking(),

@@ -118,7 +118,10 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var card = original is null ? table.Arrive(name) : table.TakeNow(original);
             if (condition is ConditionDef.GraveyardCount graveyard)
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
-            StaticSourceConditionGame.PrepareFalse(game, card, condition.AsFilter());
+            var filter = condition.AsFilter();
+            var playerFact = StaticPlayerConditionGame.Handles(filter);
+            if (playerFact) await StaticPlayerConditionGame.PrepareFalse(game, card.Controller!, filter);
+            else StaticSourceConditionGame.PrepareFalse(game, card, filter);
             var before = Read(original ?? card);
             // What this card's condition adds may also be counted by another of its lines (a Gate for "for each Gate").
             // Only there does a line that changes no size leave the size to the other line's game.
@@ -156,10 +159,12 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 ConditionArrangement.Satisfy(game, table.Foe, card, condition.AsFilter());
                 Expect(card, alone, readsSize, $"{name}: an opponent's permanents do not count");
             }
-            var undo = ConditionArrangement.Satisfy(game, table.You, card, condition.AsFilter());
+            var undo = playerFact ? await StaticPlayerConditionGame.Enable(game, card.Controller!, card, filter) : null;
+            var undoOther = playerFact ? null : ConditionArrangement.Satisfy(game, table.You, card, filter);
             Expect(card, has, readsSize, $"{name}: {parts.Condition} is true");
             ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: true);
-            undo();
+            if (undo is not null) await undo();
+            else undoOther!();
             Expect(card, alone, readsSize, $"{name}: the added permanent is gone");
             ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: false);
             game.Leave(card, ZoneType.Graveyard);

@@ -221,7 +221,7 @@ public static class RuleEffects
             ZoneSelector { Zone: Zones.ZoneType.Battlefield } battlefield => battlefield.Filter,
             _ => null,
         };
-        if (!LiveDefinition.Supports(filter))
+        if (filter is null || !LiveDefinition.SupportsStatic(filter))
             throw new ArgumentException("A static rule requires a supported battlefield selector.", nameof(which));
     }
 

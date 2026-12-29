@@ -378,14 +378,6 @@ public sealed class TurnDriver
         activePlayer.Game?.ForgetUnreferencedObjects();
 
         activePlayer.Game?.ExpireGoads(activePlayer);
-        // CR 611.2a, 611.3a. The new turn's live conditions are settled before anyone observes the turn.
-        TurnState.ClearEntryHistory();
-        _continuousEffects?.BeginTurn(activePlayer, turnNumber);
-        _eventBus?.Publish(new Majik.Core.Events.TurnStartedEvent(activePlayer, turnNumber));
-
-        // CR 305.2 — land drops reset at turn start.
-        _landDropTracker.ResetTurn();
-
         // CR 119.3 — per-player life-loss counters reset at turn start.
         // Consulted by Spectacle alt-cost, Revolt, "if you lost life this
         // turn" triggers, etc. Reset before TurnState.Reset to keep
@@ -404,8 +396,12 @@ public sealed class TurnDriver
             ? TurnState.SpellsCastByPlayer(_previousTurnActivePlayer)
             : 0;
 
-        // Reset per-turn event tally (revolt, connive X, draw watchers).
-        TurnState.Reset(clearEntryHistory: false);
+        // CR 500.1, 611.3a. Reset the old turn's facts before announcing the new turn.
+        TurnState.Reset();
+        _continuousEffects?.BeginTurn(activePlayer, turnNumber);
+        _eventBus?.Publish(new Majik.Core.Events.TurnStartedEvent(activePlayer, turnNumber));
+        // CR 305.2 — land drops reset at turn start.
+        _landDropTracker.ResetTurn();
 
         // CR 500.1 — fresh turn restarts the turn-state sequence. Clear the
         // tracked state so the TurnBeginning transition below always fires,

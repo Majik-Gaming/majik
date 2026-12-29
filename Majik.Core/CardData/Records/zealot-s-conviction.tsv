@@ -1,0 +1,7 @@
+card	line	proved by	text
+Zealot's Conviction	hash	8b381706ba4d90dc	
+Zealot's Conviction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Zealot's Conviction	1	family:flash(this)	Flash
+Zealot's Conviction	2	family:enchant-creature(creature)	Enchant creature
+Zealot's Conviction	3	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
+Zealot's Conviction	4	family:static-bonus(attachment-clause Corrupted — As long as an opponent has three or more poison counters%2C enchanted creature gets an additional +1/+0 and has first strike.)	Corrupted — As long as an opponent has three or more poison counters, enchanted creature gets an additional +1/+0 and has first strike.

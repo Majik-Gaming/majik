@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Families/StaticPlayerFactsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.StaticPlayerFactsInAGameTests	-	Live player thresholds at two and four seats
+Majik.Core.Api.Tests/Families/StaticPlayerConditionGame.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticProofTests	-	Player facts in the shared static ability proof
+Majik.Core/CardText/Families/StaticClause.Player.cs	Majik.Core.Api.Tests	class	Families.StaticPlayerFactsInAGameTests	-	Player clauses in a real game
+Majik.Core/Targeting/ObjectFilter.PlayerFacts.cs	Majik.Core.Api.Tests	class	Families.StaticPlayerFactsInAGameTests	-	Live and projected player facts
+Majik.Core/Players/Agents/StaticPlayerPolicy.cs	Majik.Core.Api.Tests	class	Families.StaticPlayerFactsInAGameTests	-	Public combat forecasts
+Majik.Core.Tests/Definitions/Cases/ConditionDefCitysBlessingCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	City's blessing condition data
