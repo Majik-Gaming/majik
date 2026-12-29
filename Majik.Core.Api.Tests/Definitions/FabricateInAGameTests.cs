@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Events;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -47,5 +48,31 @@ public sealed class FabricateInAGameTests
         else
             reveals.Should().BeEmpty();
         shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopySearchesItsControllersLibrary(int seats)
+    {
+        using var minimum = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, "Fabricate", ZoneType.Hand);
+        var originalPick = game.Place(game.Alice, "Sphere of the Suns", ZoneType.Library);
+        var copyPick = game.Place(game.Bob, "Mind Stone", ZoneType.Library);
+        var reveals = game.Record<CardRevealedEvent>();
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2U");
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        using (game.Game.EnterScope())
+            SpellCopier.PushCopyOfTopSpell(game.Services.Stack, game.Services.Stack.Top!, game.Bob);
+        await game.ResolveAsync();
+
+        reveals.Select(e => (e.Player, e.Card)).Should().Equal((game.Bob, copyPick), (game.Alice, originalPick));
+        shuffles.Select(e => e.Player).Should().Equal(game.Bob, game.Alice);
+        game.Bob.Zones.Hand.GetCards().Should().Equal(copyPick);
+        game.Alice.Zones.Hand.GetCards().Should().Equal(originalPick);
     }
 }

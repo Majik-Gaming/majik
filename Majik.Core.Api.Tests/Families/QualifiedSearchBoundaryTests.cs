@@ -121,13 +121,17 @@ public sealed partial class QualifiedSearchBoundaryTests
         fork.Should().NotBe(replay);
     }
 
-    [Fact]
-    public async Task ConcedingAtThePickAbandonsTheSearch()
+    [Theory]
+    [InlineData(Kirk, Enterprise, true)]
+    [InlineData("Fabricate", "Sphere of the Suns", false)]
+    public async Task ConcedingAtThePickAbandonsTheSearch(string spell, string match, bool inGraveyard)
     {
-        var table = LiveTable.Create(new Seat(Hand: [Kirk], Battlefield: ["Plains", "Island", "Forest", "Forest"],
-            Graveyard: [Enterprise], Library: ["Forest", "Plains"]), new Seat(), new Seat(), new Seat());
+        var table = LiveTable.Create(new Seat(Hand: [spell], Battlefield: ["Plains", "Island", "Forest", "Forest"],
+            Graveyard: inGraveyard ? [match] : [],
+            Library: inGraveyard ? ["Forest", "Plains"] : [.. Enumerable.Repeat(match, 8)]),
+            new Seat(), new Seat(), new Seat());
         using var live = table.Facade;
-        var source = table.In(table.Alice, ZoneType.Hand, Kirk);
+        var source = table.In(table.Alice, ZoneType.Hand, spell);
         PromptDto? abandoned = null;
         Task? concession = null;
         table.CancelPrompt = prompt => ReferenceEquals(prompt, abandoned);

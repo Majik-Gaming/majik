@@ -70,18 +70,18 @@ public sealed partial class QualifiedSearchBoundaryTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task ALibraryOnlySearchCanReplayAndForkAtThePrivatePick(int seats)
+    [InlineData(2, "Call the Gatewatch", "Jace Beleren", "Garruk Wildspeaker", "Plains")]
+    [InlineData(4, "Call the Gatewatch", "Jace Beleren", "Garruk Wildspeaker", "Plains")]
+    [InlineData(2, "Fabricate", "Sphere of the Suns", "Mind Stone", "Island")]
+    [InlineData(4, "Fabricate", "Sphere of the Suns", "Mind Stone", "Island")]
+    public async Task ALibraryOnlySearchCanReplayAndForkAtThePrivatePick(int seats, string spell, string wanted,
+        string alternate, string land)
     {
         const int seed = 82;
-        const string spell = "Call the Gatewatch";
-        const string wanted = "Jace Beleren";
-        const string alternate = "Garruk Wildspeaker";
 
         LiveTable Position()
         {
-            var caster = new Seat(Hand: [spell], Battlefield: ["Plains", "Plains", "Plains"],
+            var caster = new Seat(Hand: [spell], Battlefield: [land, land, land],
                 Library: ["Island", "Grizzly Bears", .. Enumerable.Repeat(alternate, 12), .. Enumerable.Repeat(wanted, 12)]);
             var table = seats == 4 ? LiveTable.Create(caster, new Seat(), new Seat(), new Seat())
                 : LiveTable.Create(caster, new Seat());
