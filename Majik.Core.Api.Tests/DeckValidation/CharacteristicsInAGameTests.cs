@@ -300,9 +300,9 @@ public sealed partial class CharacteristicsInAGameTests
         }
 
         await t.RunAsync(Alice, p => first.Activate(t, printed, p), maxTurns: 1);
-        t.Problems.Should().BeEmpty($"{printed.Name} is cast for exactly its printed cost");
+        t.Problems.Should().BeEmpty($"{printed.Name} is cast with lands that make its price here");
         first.WasAnswered(t, printed);
-        offered.Should().BeTrue($"{printed.Name} is offered with lands that make {printed.ManaCost}");
+        offered.Should().BeTrue($"{printed.Name} is offered with lands that make its price here");
         onStack.Should().NotBeNull($"{printed.Name} was on the stack");
         Matches(onStack!, printed, stackX: x, where: "on the stack");
 
@@ -1074,13 +1074,19 @@ public sealed partial class CharacteristicsInAGameTests
         return me.Battlefield.Cards.Single(c => c.InstanceId == card.InstanceId);
     }
 
-    /// <summary>Basic lands that make exactly the printed cost with X = 1.</summary>
+    /// <summary>Lands that pay the card's price here, with X = 1.</summary>
     private static List<string> PayingLands(Printed printed)
     {
         var lands = KeywordLines.LandsFor(printed.ManaCost, x: 1).ToList();
+        var oracle = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        // This game casts in its own turn. Remove the printed generic and colored savings (CR 118.7).
+        const string ownTurn = "During your turn, this spell costs ";
+        if (oracle.StartsWith(ownTurn, StringComparison.Ordinal)
+            && oracle.IndexOf(" less to cast.", ownTurn.Length, StringComparison.Ordinal) is var end && end >= 0)
+            foreach (var saving in KeywordLines.LandsFor(oracle[ownTurn.Length..end], x: 1))
+                if (!lands.Remove(saving) && saving != "Wastes") lands.Remove("Wastes");
         // CR 305.6, 601.2f. For a domain reducer, fund its printed cost with
         // lands that have no basic land types so the test sees the printed price.
-        var oracle = Repo.GetByName(printed.Name)?.OracleText ?? "";
         return oracle.Contains("less to cast for each basic land type among lands you control.", StringComparison.Ordinal)
             ? lands.Select(land => NotTheBasic.GetValueOrDefault(land, land)).ToList()
             : lands;
