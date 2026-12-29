@@ -88,7 +88,8 @@ public sealed class CharacteristicContext
         if (layers is null && source.Zone == ZoneType.Stack)
             layers = you.Game?.Services.Effects;
         var players = layers?.PlayersProvider?.Invoke()?.ToList();
-        return new CharacteristicContext(source, you, players ?? [you], layers, inLayerPass: inLayerPass);
+        // CR 604.3: a card outside the battlefield can still count the whole game's zones.
+        return new CharacteristicContext(source, you, players ?? you.Game?.Players ?? [you], layers, inLayerPass: inLayerPass);
     }
 
     // CR 601.2a, 109.5. The caster is "you" on the proposed stack object.
