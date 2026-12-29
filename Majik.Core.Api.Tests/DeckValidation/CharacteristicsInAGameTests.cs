@@ -884,13 +884,15 @@ public sealed partial class CharacteristicsInAGameTests
         string[] recentTarget = NeedsRecentTarget(printed) ? ["Memnite"] : [];
         string[] opposingHand = text.Contains("If an opponent has no cards in hand, this spell costs", StringComparison.Ordinal)
             ? ["Wastes"] : [];
+        // A spell that removes "target Plains or Island" has one to aim at (CR 601.2c).
+        var plains = text.Contains("target Plains or Island", StringComparison.Ordinal) ? new[] { "Plains" } : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting, .. ForPrice(ZoneType.Battlefield)],
                 Graveyard: [.. counted, .. own, .. ForPrice(ZoneType.Graveyard)]),
-            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
+            new Seat(Hand: opposingHand, Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. multicolored, .. plains, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
             || text.Contains("Return target tapped creature", StringComparison.Ordinal)

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Resculpt", "name": "Resculpt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+          "colors": ["Blue", "Red"], "subtypes": ["Elemental"], "keywords": []
+        }
+      },
+      "targets": [{
+        "description": "target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

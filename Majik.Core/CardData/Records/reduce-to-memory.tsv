@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reduce to Memory	hash	ac35fba1b296f93b	
+Reduce to Memory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery — Lesson
+Reduce to Memory	1	family:target-controller-spell(creature-tokens;exile target nonland permanent. Its controller creates a 3/2 red and white Spirit creature token)	Exile target nonland permanent. Its controller creates a 3/2 red and white Spirit creature token.

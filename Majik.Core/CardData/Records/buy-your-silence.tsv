@@ -1,0 +1,4 @@
+card	line	proved by	text
+Buy Your Silence	hash	b4e2e510be5c735e	
+Buy Your Silence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Buy Your Silence	1	family:target-controller-spell(predefined-tokens;exile target nonland permanent. Its controller creates a Treasure token)	Exile target nonland permanent. Its controller creates a Treasure token.

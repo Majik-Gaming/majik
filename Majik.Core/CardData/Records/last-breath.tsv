@@ -1,0 +1,4 @@
+card	line	proved by	text
+Last Breath	hash	d1f0da0618e40356	
+Last Breath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Last Breath	1	family:target-controller-spell(gains-life;exile target creature with power 2 or less. Its controller gains 4 life)	Exile target creature with power 2 or less. Its controller gains 4 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zuko's Exile	hash	29caa477814b4575	
+Zuko's Exile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Instant — Lesson
+Zuko's Exile	1	family:target-controller-spell(predefined-tokens;exile target artifact%2C creature%2C or enchantment. Its controller creates a Clue token)	Exile target artifact, creature, or enchantment. Its controller creates a Clue token.

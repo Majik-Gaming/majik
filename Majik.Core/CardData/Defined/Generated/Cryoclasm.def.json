@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Cryoclasm", "name": "Cryoclasm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "DealDamage", "amount": 3, "recipient": "ChosenPlayer",
+          "printedSource": "Cryoclasm"
+        },
+        "noun": "Land"
+      },
+      "targets": [{
+        "description": "target Plains or Island",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Plains"},
+          {"$type": "HasCardSubtype", "subtype": "Island"}
+        ]}}
+      }]
+    }
+  }]}
+}

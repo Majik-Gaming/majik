@@ -400,8 +400,8 @@ public class ExportModernCardsCommandTests
 
         ReadGzippedText(outputPath).Should().NotContainEquivalentOf("isImplemented");
         var entities = CardSeed.ToEntities(ReadGzippedSeed(outputPath));
-        // Both have [CardName] factories in Majik.Core (PathToExile,
-        // LightningBolt) and so must come back implemented.
+        // Path to Exile has a definition and LightningBolt a [CardName] factory,
+        // so both must come back implemented.
         entities.Single(r => r.Name == "Path to Exile").HasRules.Should().BeTrue();
         entities.Single(r => r.Name == "Lightning Bolt").HasRules.Should().BeTrue();
     }
@@ -463,7 +463,7 @@ public class ExportModernCardsCommandTests
 
         names.Should().Contain("Forest", "basic lands have packed definitions");
         names.Should().Contain("Path to Exile",
-            "PathToExileFactory carries [CardName(\"Path to Exile\")]");
+            "Path to Exile is built from its definition");
         names.Should().NotContain("Definitely Not A Real Card");
     }
 

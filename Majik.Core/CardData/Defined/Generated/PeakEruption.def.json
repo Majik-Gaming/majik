@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "PeakEruption", "name": "Peak Eruption",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ThenForTargetController", "slot": 0,
+        "first": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "rider": {"$type": "DealDamage", "amount": 3, "recipient": "ChosenPlayer",
+          "printedSource": "Peak Eruption"
+        },
+        "noun": "Land"
+      },
+      "targets": [{
+        "description": "target Mountain",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Mountain"}}
+      }]
+    }
+  }]}
+}
