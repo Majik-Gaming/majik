@@ -49,14 +49,12 @@ public abstract partial record EffectDef
         /// <summary>Zones available to the searcher (CR 701.23a).</summary>
         public SearchZones Zones { get; init; } = SearchZones.Library;
 
-        /// <summary>The search window's label, when it differs from the full printed quality.</summary>
-        public string? PromptLabel { get; init; }
+        /// <summary>Use the established fetch-land prompt, stack label and shuffle tag for this search.</summary>
+        public bool FetchLandPresentation { get; init; }
 
-        /// <summary>The existing event tag for the shuffle, when a search has an established tag.</summary>
-        public string? ShuffleReason { get; init; }
-
-        /// <summary>The short stack label when a search already has one in the client.</summary>
-        public string? StackDescription { get; init; }
+        internal string? StackDescription => FetchLandPresentation && LandQuality.Words(Finds) is { } quality
+            ? $"search library for {quality[..^" card".Length]} and put onto battlefield"
+            : null;
 
         /// <summary>Whether to reveal before moving. Existing hand searches reveal by default.</summary>
         public bool? Reveal { get; init; }
@@ -106,7 +104,7 @@ public abstract partial record EffectDef
                     ? $"{quality} card" : QualifiedSearchWords.Quality(filter))
                 ?? "card";
             var rider = new LandSearchRider(
-                card => card is Card found && LiveDefinition.Matches(filter, scope, found), PromptLabel ?? description)
+                card => card is Card found && LiveDefinition.Matches(filter, scope, found), FetchLandPresentation ? "land card" : description)
             {
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
@@ -119,7 +117,7 @@ public abstract partial record EffectDef
                 UpTo = UpTo,
                 HasQuality = Finds != ObjectFilter.Any,
                 JudgesDestination = Tutors,
-                ShuffleReason = ShuffleReason,
+                ShuffleReason = FetchLandPresentation ? "fetch-land" : null,
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;

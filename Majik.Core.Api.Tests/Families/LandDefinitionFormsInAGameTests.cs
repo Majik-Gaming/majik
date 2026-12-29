@@ -23,6 +23,7 @@ public sealed class LandDefinitionFormsInAGameTests
         generated.Card.Should().NotBeNull(string.Join(", ", generated.Refusals));
         var ability = generated.Card!.Lines.Single(line => line.Reading.Family == family).Abilities.Single();
         ability.GetType().Should().BeAssignableTo(form);
+        DefinitionSource.Write(generated.Card).Should().NotBeEmpty();
     }
 
     [Theory]

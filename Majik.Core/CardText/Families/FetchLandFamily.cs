@@ -47,14 +47,12 @@ public sealed class FetchLandFamily() : WholeLineFamily("fetch-land", "CR 701.23
             [Enum.Parse<CardSubtype>(types.Groups[1].Value), Enum.Parse<CardSubtype>(types.Groups[2].Value)]),
             FoundLandsGo.OntoTheBattlefield)
         {
-            PromptLabel = "land card",
-            ShuffleReason = "fetch-land",
-            StackDescription = $"search library for {types.Groups[1].Value} or {types.Groups[2].Value} and put onto battlefield",
+            FetchLandPresentation = true,
         }, TimingDef.AnyTime);
 
     private LineReading? ReadingOf(ActivatedAbilityDef frame)
     {
-        if (frame.Effect is not EffectDef.SearchForLands { Finds: var finds }
+        if (frame.Effect is not EffectDef.SearchForLands { FetchLandPresentation: true, Finds: var finds }
             || LandQuality.Words(finds) is not { } words) return null;
         var types = words[..^" card".Length];
         return Parameters.Match(types) is { Success: true } match && Frame(match) == frame

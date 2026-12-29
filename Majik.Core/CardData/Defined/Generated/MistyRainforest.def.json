@@ -13,8 +13,7 @@
           {"$type": "HasCardSubtype", "subtype": "Forest"},
           {"$type": "HasCardSubtype", "subtype": "Island"}
         ]},
-        "to": "OntoTheBattlefield", "promptLabel": "land card", "shuffleReason": "fetch-land",
-        "stackDescription": "search library for Forest or Island and put onto battlefield"
+        "to": "OntoTheBattlefield", "fetchLandPresentation": true
       }
     }]
   }]}
