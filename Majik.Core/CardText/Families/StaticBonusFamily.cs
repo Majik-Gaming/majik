@@ -15,7 +15,7 @@ namespace Majik.Core.CardText.Families;
 /// a one-faced card: "Equipped creature gets +1/+1 and has trample.", "Enchanted creature has flying and first strike.",
 /// "Enchanted creature gets -2/-2." Also reads a single keyword granted to all, other, or attacking creatures you
 /// control, and fixed power and toughness bonuses for controlled permanents of a printed creature subtype.
-/// A change, keywords or both for any other group the shared group reader prints back exactly is read too.
+/// A change, keywords or both can also apply to a union of live permanent groups under a source-wide condition.
 /// The power and toughness change applies in layer 7c (CR 613.4c) and the keywords in layer 6 (CR 613.1f).
 /// The subject is "Equipped creature" on an Equipment (CR 301.5) and "Enchanted creature" on an Aura (CR 303.4); the
 /// verb agrees with it, and a card that is also a creature (Bestow, Reconfigure) is not read.
@@ -27,8 +27,8 @@ namespace Majik.Core.CardText.Families;
 /// (CR 702.16g).</para>
 /// <para>Left unread: "Equipped creature gets +N/+M." (<see cref="EquippedCreatureGetsFamily"/> reads that exact line);
 /// a keyword that needs a number, an ability object or a trigger of its own (ward, melee, exalted, prowess,
-/// flanking: step 6 of #3842); a keyword with a condition ("as long as"); a quoted ability (step 4); a count ("for each");
-/// other protection shapes, any word after the keywords, a group held to power, toughness or mana value, keywords
+/// flanking: step 6 of #3842); a quoted ability (step 4); a computed bonus ("for each"); other protection shapes,
+/// an unknown rider, a group held to power or toughness, keywords
 /// for a group held to a keyword (CR 613.8), other
 /// attachments (later steps of #3842); and a line that is no whole line of the card.</para>
 /// <para>Parameters: the subject word, then the change when there is one, then the keywords joined by "|" in printed
@@ -82,6 +82,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null, bool IncludesSource = false, ImmutableArray<ProtectionGrantDef> Protections = default)
     {
         internal StaticClause.Change? PrintedChange { get; init; }
+        internal ObjectFilter? GroupCondition { get; init; }
         internal bool Equipment => Subject == Equipped;
         internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of or TurnHexproof;
         internal bool AttackingOnly => Subject == Attacking;
@@ -111,7 +112,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (card is null || !LineText.HasOneFace(card)) return null;
         var line = LineText.Bare(text).Replace('−', '-');
-        if (line.StartsWith(DuringYourTurn, StringComparison.Ordinal)) return ReadTurnHexproof(line, card);
+        if (line.StartsWith(DuringYourTurn, StringComparison.Ordinal) && ReadTurnHexproof(line, card) is { } hexproof)
+            return hexproof;
         if ((ReadGroup(line, card) ?? ReadGroupPt(line, card) ?? ReadGroupOf(line, card)) is { } group) return group;
         const string dash = " — ";
         if (line.Contains(EntryHistoryPhrase.ShortRelativeClause, StringComparison.Ordinal)
@@ -119,6 +121,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             && !ActivatedFrameFamily.IsRulesWord(line[..flavor])
             && ReadGroupOf(line[(flavor + dash.Length)..], card) is { } recent)
             return recent with { Rest = line[..flavor] };
+        if (ReadLiveGroup(line, card) is { } liveGroup) return liveGroup;
         if (LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(line) is not { Success: true } m) return null;
         var equipment = m.Groups["subject"].Value == "Equipped";
@@ -146,6 +149,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     protected override string? PrintLine(LineReading reading)
     {
+        if (reading.Parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal))
+            return ParseLiveGroup(reading.Parameters)?.Printed.Replace(OwnName, reading.Self ?? OwnName, StringComparison.Ordinal);
         if (Parse(reading.Parameters) is not { } parts) return null;
         if (reading.Rest is { } word)
             return parts.Group is { } entrants && GroupTerms.Has(entrants.Filter, EntryHistoryPhrase.Short)
@@ -176,7 +181,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         return Seq.Of<AbilityDef>(parts switch
         {
             { Subject: TurnHexproof } => new AbilityDef.Static(GroupEffect(TurnGroup(parts), null, ["Hexproof"])),
-            { Group: { } any } => new AbilityDef.Static(GroupEffect(any, parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
+            { Group: { } any } => new AbilityDef.Static(GroupEffect(any, parts.Change, parts.Keywords.Select(SliceInfo.Sentence), parts.GroupCondition)),
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
             { IsGroup: true, Change: { } change } => new AbilityDef.Static(ControlledPtEffect(change)),
             { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
@@ -207,7 +212,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
         if (fixedAbility.Effect.Affects is ZoneSelector)
-            return WriteTurnHexproof(fixedAbility.Effect, cardName) ?? WriteGroup(fixedAbility.Effect);
+            return WriteTurnHexproof(fixedAbility.Effect, cardName) ?? WriteGroup(fixedAbility.Effect, cardName);
         if (WritePairedProtection(fixedAbility.Effect) is { } protection) return protection;
         if (Written(fixedAbility) is not { } written) return null;
         var change = written.Change is { } c
@@ -314,6 +319,12 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>What a citation's parameters hold, or null when they are not ones this family reads.</summary>
     internal static Parts? Parse(string parameters)
     {
+        if (parameters.StartsWith(LiveGroupPrefix, StringComparison.Ordinal) && ParseLiveGroup(parameters) is { } live)
+            return new Parts(Of, live.Size?.Values, live.Keywords, Group: live.Members)
+            {
+                PrintedChange = live.Size,
+                GroupCondition = live.Condition,
+            };
         if (parameters.StartsWith(TurnHexproof + " ", StringComparison.Ordinal)) return ParseTurnHexproof(parameters);
         if (parameters.StartsWith(GroupPt + " ", StringComparison.Ordinal)
             || parameters.StartsWith(GroupPtOther + " ", StringComparison.Ordinal)) return ParseGroupPt(parameters);

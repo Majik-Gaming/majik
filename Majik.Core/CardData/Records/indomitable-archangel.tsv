@@ -1,0 +1,5 @@
+card	line	proved by	text
+Indomitable Archangel	hash	be2e3c0aa12987b9	
+Indomitable Archangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 4/4
+Indomitable Archangel	1	family:combat-keyword(flying)	Flying
+Indomitable Archangel	2	family:static-bonus(group-clause Metalcraft — Artifacts you control have shroud as long as you control three or more artifacts.)	Metalcraft — Artifacts you control have shroud as long as you control three or more artifacts.

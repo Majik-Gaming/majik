@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pridemalkin	hash	449e4e44c138b398	
+Pridemalkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Cat 2/1
+Pridemalkin	1	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you control)	When this creature enters, put a +1/+1 counter on target creature you control.
+Pridemalkin	2	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has trample.)	Each creature you control with a +1/+1 counter on it has trample.

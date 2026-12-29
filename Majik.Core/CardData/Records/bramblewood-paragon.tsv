@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bramblewood Paragon	hash	924ec9c8bb4c4af5	
+Bramblewood Paragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Warrior 2/2
+Bramblewood Paragon	1	family:additional-entry-counters(Each other Warrior creature you control;an)	Each other Warrior creature you control enters with an additional +1/+1 counter on it.
+Bramblewood Paragon	2	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has trample.)	Each creature you control with a +1/+1 counter on it has trample.

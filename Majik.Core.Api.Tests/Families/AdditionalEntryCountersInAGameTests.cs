@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -20,8 +22,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The generated Globe and Arlinn, Voice of the Pack play the whole static line. Other cards the reader
-/// recognizes still need to build and prove their complete printed abilities.</summary>
+/// <summary>Plays the static entry replacement on each generated source that the family claims.</summary>
 [PlaysFamily(AdditionalEntryCountersFamily.FamilyName)]
 [Trait("Category", "Guard")]
 public sealed class AdditionalEntryCountersInAGameTests
@@ -34,7 +35,40 @@ public sealed class AdditionalEntryCountersInAGameTests
 
     private const string Arlinn = "Arlinn, Voice of the Pack";
 
-    public static bool Selects(CardEntity card) => card.Name is Globe or Arlinn;
+    private const string Paragon = "Bramblewood Paragon";
+
+    public static bool Selects(CardEntity card) => card.Name is Globe or Arlinn or Paragon;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => name switch
+    {
+        Globe => new AdditionalEntryCountersInAGameTests().DragonsEnterWithCountersBeforePriorityInAPlayersGame(2),
+        Arlinn => new AdditionalEntryCountersInAGameTests().WolvesAndWerewolvesOfArlinnsControllerEnterWithOneCounter(2),
+        Paragon => new AdditionalEntryCountersInAGameTests().OnlyOtherWarriorsGetTheCounterAndItsTrample(2),
+        _ => throw new NotSupportedException(name),
+    });
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OnlyOtherWarriorsGetTheCounterAndItsTrample(int seats)
+    {
+        var extra = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra);
+        var source = (Permanent)await game.EnterAsync(game.Alice, Paragon);
+        CountersOn(source).Should().Be(0, "CR 614.12: the replacement cannot affect its own entry");
+
+        var entering = await game.EnterAsync(game.Alice, "Elvish Warrior");
+        CountersOn(entering).Should().Be(1);
+        ((Permanent)entering).HasEffectiveKeyword("Trample").Should().BeTrue();
+        CountersOn(await game.EnterAsync(game.Alice, "Grizzly Bears")).Should().Be(0);
+        foreach (var opponent in game.Players.Skip(1))
+            CountersOn(await game.EnterAsync(opponent, "Elvish Warrior")).Should().Be(0);
+
+        ScenarioKit.Leave(game, source);
+        CountersOn(entering).Should().Be(1, "the counter already placed remains");
+        ((Permanent)entering).HasEffectiveKeyword("Trample").Should().BeFalse();
+        CountersOn(await game.EnterAsync(game.Alice, "Elvish Warrior")).Should().Be(0);
+    }
 
     [Theory]
     [InlineData(2)]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodcrusher of Khorne	hash	d292b6b714f171ac	
+Bloodcrusher of Khorne	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Demon Knight 3/3
+Bloodcrusher of Khorne	1	family:combat-keyword(trample)	Trample
+Bloodcrusher of Khorne	2	family:static-bonus(group-clause Devastating Charge — Other creatures you control have trample.)	Devastating Charge — Other creatures you control have trample.

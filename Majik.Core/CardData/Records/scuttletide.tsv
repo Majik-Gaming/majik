@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scuttletide	hash	b16d2d7ee2a51adb	
+Scuttletide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Scuttletide	1	family:simple-activation(creature-token;{1}%2C Discard a card: Create a 0/3 blue Crab creature token.)	{1}, Discard a card: Create a 0/3 blue Crab creature token.
+Scuttletide	2	family:static-bonus(group-clause Delirium — Crabs you control get +1/+1 as long as there are four or more card types among cards in your graveyard.)	Delirium — Crabs you control get +1/+1 as long as there are four or more card types among cards in your graveyard.

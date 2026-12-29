@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hero of the Dunes	hash	0f7624cf15486d25	
+Hero of the Dunes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Creature — Human Soldier 3/2
+Hero of the Dunes	1	family:triggered(watched-event;When ~ enters^ return target artifact or creature card with mana value 3 or less from your graveyard to the battlefield.)	When this creature enters, return target artifact or creature card with mana value 3 or less from your graveyard to the battlefield.
+Hero of the Dunes	2	family:static-bonus(group-clause Creatures you control with mana value 3 or less get +1/+0.)	Creatures you control with mana value 3 or less get +1/+0.

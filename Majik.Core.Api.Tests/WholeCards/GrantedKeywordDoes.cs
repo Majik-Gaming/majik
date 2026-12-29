@@ -35,14 +35,19 @@ internal static class GrantedKeywordDoes
             var parts = StaticBonusFamily.Parse(line.Parameters)!;
             var defined = (AbilityDef.Static)StaticBonusLinesInAGameTests.Family
                 .Define(new LineReading(StaticBonusLinesInAGameTests.Family.Name, line.Parameters))!.Value.Single();
-            return new StaticBonusGroupWorld.Line((ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords);
+            return new StaticBonusGroupWorld.Line(parts.Group ?? (ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords, parts.GroupCondition);
         })]);
         var holder = world.Holder(keyword);
         holder.Should().NotBeNull($"{card} gives {keyword} to some permanent");
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
         if (CreatureAuraEnchantGame.HasOrdinaryDefinition(row))
             AttachedCombatRestrictionInAGameTests.PlaceAura(game, table, card, holder!, textRoute: false);
-        else table.Arrive(card);
+        else
+        {
+            var source = table.Arrive(card);
+            foreach (var guard in world.Conditions)
+                StaticGroupConditionGame.Satisfy(game, source, guard);
+        }
         holder!.ClearSummoningSickness();
         await Does(game, holder, keyword, card, world.ReadsEntryHistory);
     }
@@ -59,6 +64,13 @@ internal static class GrantedKeywordDoes
         game.Script(controller).QueueTargets([holder]);
         switch (keyword)
         {
+            case "defender":
+                game.SetTurn(controller);
+                ConditionalCombatRestrictionInAGameTests.CanAttack(game, (Creature)holder).Should().BeFalse($"{why} (CR 702.3b)");
+                break;
+            case "shadow":
+                ColorEvasionProof.CheckOffer(game, other, holder, Blocker("Grizzly Bears")).Should().BeFalse($"{why} (CR 702.28b)");
+                break;
             case "haste":
                 game.SetTurn(controller);
                 holder.HasSummoningSickness = true;

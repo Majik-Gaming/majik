@@ -266,11 +266,19 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
         List<ObjectRef>? picked = null;
         var view = scope.View;
         var objects = view.Board.Objects;
+        var filter = Filter;
+        // CR 611.3a: a condition on the source is the same for every recipient in this pass.
+        if (Zone == ZoneType.Battlefield && filter is ObjectFilter.And(ObjectFilter.SourceMatches(var condition), var members))
+        {
+            if (view.Board.Find(scope.Source) is not { } source || !SourceSelector.Admits(condition, scope, source))
+                return Array.Empty<ObjectRef>();
+            filter = members;
+        }
         // Only the objects of the zone are looked at: a board is mostly libraries.
         foreach (var index in view.Board.IndexesIn(Zone))
         {
             var obj = objects[index];
-            if (!Filter.MatchesCurrent(scope, obj, view.Row(index))) continue;
+            if (!filter.MatchesCurrent(scope, obj, view.Row(index))) continue;
             (picked ??= new List<ObjectRef>()).Add(obj.Ref);
         }
         return picked ?? (IReadOnlyList<ObjectRef>)Array.Empty<ObjectRef>();

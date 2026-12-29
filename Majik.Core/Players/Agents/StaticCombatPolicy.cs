@@ -15,7 +15,7 @@ namespace Majik.Core.Players.Agents;
 internal sealed class StaticCombatPolicy
 {
     [Flags]
-    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4 }
+    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4, Group = 8 }
 
     private readonly LegacyCapture _capture;
     private readonly Player _active;
@@ -43,7 +43,7 @@ internal sealed class StaticCombatPolicy
             {
                 SourceSelector source => FactsOf(source.Filter),
                 AttachedToSelector attachment => FactsOf(attachment.Filter),
-                ZoneSelector group => FactsOf(group.Filter),
+                ZoneSelector group => FactsOf(group.Filter) | (StaticGroupPolicy.ReachesOtherCombatants(effect) ? Facts.Group : Facts.None),
                 _ => Facts.None,
             }
             : Facts.None;

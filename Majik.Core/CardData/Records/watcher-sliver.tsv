@@ -1,0 +1,4 @@
+card	line	proved by	text
+Watcher Sliver	hash	2ab738ef32f20a82	
+Watcher Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Sliver 2/2
+Watcher Sliver	1	family:static-bonus(group-clause All Sliver creatures get +0/+2.)	All Sliver creatures get +0/+2.

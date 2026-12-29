@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskshell Crawler	hash	5d52956c055f2100	
+Duskshell Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 0/3
+Duskshell Crawler	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
+Duskshell Crawler	2	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has trample.)	Each creature you control with a +1/+1 counter on it has trample.

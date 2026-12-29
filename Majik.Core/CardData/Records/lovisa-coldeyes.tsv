@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lovisa Coldeyes	hash	e841fbb15422349b	
+Lovisa Coldeyes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Human 3/3
+Lovisa Coldeyes	1	family:static-bonus(group-clause Each creature that's a Barbarian%2C a Warrior%2C or a Berserker gets +2/+2 and has haste.)	Each creature that's a Barbarian, a Warrior, or a Berserker gets +2/+2 and has haste.

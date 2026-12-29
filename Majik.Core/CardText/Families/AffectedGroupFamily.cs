@@ -23,7 +23,7 @@ namespace Majik.Core.CardText.Families;
 /// <para>The words become the terms of an <see cref="ObjectFilter"/> and are written back from those terms: a term the reader
 /// drops or widens is a word the line printed and the rendering has not.</para>
 /// </summary>
-public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
+public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
 {
     private static readonly string[] Colors = ["white", "blue", "black", "red", "green"];
 
@@ -63,8 +63,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         var name = type.ToString();
         return name switch
         {
-            "Equipment" or "Merfolk" or "Plains" or "Spacecraft" => name,
-            "Octopus" => "Octopuses",
+            "Aetherborn" or "Eldrazi" or "Equipment" or "Merfolk" or "Plains" or "Spacecraft" or "Spawn" or "Treefolk" => name,
+            "Hero" => "Heroes", "Mouse" => "Mice", "Octopus" => "Octopuses", "Pegasus" => "Pegasi",
             "Elf" => "Elves", "Wolf" => "Wolves", "Werewolf" => "Werewolves", "Dwarf" => "Dwarves", "Fungus" => "Fungi",
             _ when name.EndsWith('y') && !"aeiou".Contains(name[^2]) => name[..^1] + "ies",
             _ when name.EndsWith('x') || name.EndsWith("sh", StringComparison.Ordinal) || name.EndsWith("ch", StringComparison.Ordinal) => name + "es",
@@ -587,9 +587,9 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
             && either.Groups[3].Value == LineText.Article(either.Groups[4].Value))
             return ObjectFilter.Is(one) | ObjectFilter.Is(two);
 
-        if (text == CounterWords(null, each)) return ObjectFilter.HasCounters();
-        if (text == CounterWords(CounterType.PlusOnePlusOne, each)) return ObjectFilter.HasCounters(CounterType.PlusOnePlusOne);
-        if (declaration && text == CounterWords(CounterType.MinusOneMinusOne, each)) return ObjectFilter.HasCounters(CounterType.MinusOneMinusOne);
+        if (text == CounterQualifierWords(null, each)) return ObjectFilter.HasCounters();
+        if (text == CounterQualifierWords(CounterType.PlusOnePlusOne, each)) return ObjectFilter.HasCounters(CounterType.PlusOnePlusOne);
+        if (declaration && text == CounterQualifierWords(CounterType.MinusOneMinusOne, each)) return ObjectFilter.HasCounters(CounterType.MinusOneMinusOne);
         if (declaration && text == EnchantedQualifier) return Enchanted;
         if (declaration && text == "with power less than this creature's power") return ObjectFilter.PowerLessThanSource;
         if (PermanentPhrase.ReadPower(text) is { } power) return power;
@@ -608,7 +608,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         return any;
     }
 
-    private static string CounterWords(CounterType? kind, bool each)
+    private static string CounterQualifierWords(CounterType? kind, bool each)
     {
         var sign = kind is null ? "" : kind == CounterType.PlusOnePlusOne ? "+1/+1 " : "-1/-1 ";
         return each ? $"with a {sign}counter on it" : $"with {sign}counters on them";
@@ -734,7 +734,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                     break;
                 case ObjectFilter.WithCounters c when whole && c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne
                     || declaration && c.Kind == CounterType.MinusOneMinusOne):
-                    Fill(ref qualifier, CounterWords(c.Kind, each)); break;
+                    Fill(ref qualifier, CounterQualifierWords(c.Kind, each)); break;
                 case ObjectFilter.LowerPowerThanSource when declaration:
                     Fill(ref qualifier, "with power less than this creature's power"); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, PermanentPhrase.PowerWords(p)); break;

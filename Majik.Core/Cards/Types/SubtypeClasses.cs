@@ -65,6 +65,9 @@ internal static class SubtypeClasses
     internal static readonly ImmutableArray<CardSubtype> CreaturesByName =
         [.. Creatures.OrderBy(SubtypeNames.Printed, StringComparer.Ordinal)];
 
+    // CR 700.12. Outlaw is a grouping of subtypes.
+    internal static readonly ImmutableArray<CardSubtype> Outlaws = [Assassin, Mercenary, Pirate, Rogue, Warlock];
+
     // CR 205.3q
     internal static readonly FrozenSet<CardSubtype> Battles = Set(Siege);
 

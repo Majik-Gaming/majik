@@ -1,0 +1,4 @@
+card	line	proved by	text
+A Tale for the Ages	hash	4bb63019034fa30b	
+A Tale for the Ages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+A Tale for the Ages	1	family:static-bonus(group-clause Enchanted creatures you control get +2/+2.)	Enchanted creatures you control get +2/+2.

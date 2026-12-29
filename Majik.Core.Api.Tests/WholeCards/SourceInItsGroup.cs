@@ -45,10 +45,10 @@ internal static class SourceInItsGroup
             if (!parts.IsGroup && parts.Group is null) return;
             var defined = (AbilityDef.Static)StaticBonusLinesInAGameTests.Family.Define(line.Reading)!.Value.Single();
             var filter = ((ZoneSelector)defined.Effect.Affects).Filter;
-            StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Other).Should().Be(Other.IsMatch(line.Text),
+            StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Other).Should().Be(SubjectSaysOther(line.Text),
                 $"{name}: \"{line.Text}\" leaves its source out only when it says \"other\"");
             named.UnionWith(parts.Keywords);
-            if (!Holds(filter, put, game.Alice, entered)) continue;
+            if (!Holds(filter, put, game.Alice, entered, game, source)) continue;
             power += parts.Change?.Power ?? 0;
             toughness += parts.Change?.Toughness ?? 0;
             given.UnionWith(parts.Keywords);
@@ -63,12 +63,22 @@ internal static class SourceInItsGroup
             source.HasEffectiveKeyword(keyword).Should().BeFalse($"{name} is not in the group it gives {keyword}");
     }
 
-    // Alone on the battlefield it does not attack, holds no counter, has nothing attached and is no token.
-    private static bool Holds(ObjectFilter filter, CountedSizeGame.Put put, Player you, bool entered) => filter switch
+    private static bool SubjectSaysOther(string line)
     {
-        ObjectFilter.And(var a, var b) => Holds(a, put, you, entered) && Holds(b, put, you, entered),
-        ObjectFilter.Or(var a, var b) => Holds(a, put, you, entered) || Holds(b, put, you, entered),
-        ObjectFilter.Not(var inner) => !Holds(inner, put, you, entered),
+        if (StaticClause.Label(line) is { } label) line = line[(label.Length + StaticClause.WordDash.Length)..];
+        var (_, body) = StaticClause.SplitGuard(line).FirstOrDefault();
+        return Other.IsMatch(body ?? line);
+    }
+
+    // Alone on the battlefield it does not attack, holds no counter, has nothing attached and is no token.
+    private static bool Holds(ObjectFilter filter, CountedSizeGame.Put put, Player you, bool entered, TestGame game, Permanent source) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => Holds(a, put, you, entered, game, source) && Holds(b, put, you, entered, game, source),
+        ObjectFilter.Or(var a, var b) => Holds(a, put, you, entered, game, source) || Holds(b, put, you, entered, game, source),
+        ObjectFilter.Not(var inner) => !Holds(inner, put, you, entered, game, source),
+        ObjectFilter.SourceMatches(var condition) => StaticGroupConditionGame.Holds(game, source, condition),
+        ObjectFilter.PermanentManaValue mana => mana.Includes(source.GetEffectiveManaValue()),
+        ObjectFilter.ColorsCounted colors => colors.Several ? source.GetEffectiveColors().Count > 1 : source.GetEffectiveColors().Count == 1,
         ObjectFilter.EnteredThisTurn => entered,
         ObjectFilter.IsAttackingNow or ObjectFilter.WithCounters or ObjectFilter.WithAttached => false,
         ObjectFilter.WithKeyword keyword => Prints(put.Row, keyword.Keyword),

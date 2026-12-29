@@ -1,0 +1,4 @@
+card	line	proved by	text
+Broodwarden	hash	c225b3f61e89dd3f	
+Broodwarden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Eldrazi Drone 4/4
+Broodwarden	1	family:static-bonus(group-clause Eldrazi Spawn creatures you control get +2/+1.)	Eldrazi Spawn creatures you control get +2/+1.
