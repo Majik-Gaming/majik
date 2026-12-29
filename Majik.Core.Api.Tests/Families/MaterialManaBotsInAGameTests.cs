@@ -2,6 +2,7 @@ using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -39,11 +40,13 @@ public sealed class MaterialManaBotsInAGameTests
                 used.Add(source.Name);
         });
 
+        using var faults = EngineDiagnostics.Collect();
         var result = await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 30);
 
+        Assert.Empty(faults.Faults);
         Assert.Equal(4, result.Standing.Rows.Count);
         Assert.NotNull(result.Winner);
         Assert.Contains("Springleaf Drum", used);
-        Assert.Contains("Phyrexian Tower", used);
+        Assert.Contains("Holdout Settlement", used);
     }
 }
