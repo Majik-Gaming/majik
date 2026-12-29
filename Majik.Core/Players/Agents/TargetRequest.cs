@@ -234,7 +234,8 @@ public record TargetRequest(
         For(spec, effect.Intent) with
         {
             Effect = effect,
-            Description = CardText.Families.CountedTurnChangeFamily.TargetWords(effect, spec) ?? spec.Description,
+            Description = CardText.Families.CountedTurnChangeFamily.TargetWords(effect, spec)
+                ?? CardText.Families.DamageRow.CountedTargetWords(effect, spec) ?? spec.Description,
         };
 
     /// <summary>True when <see cref="LegalCandidates"/> is the engine's legal

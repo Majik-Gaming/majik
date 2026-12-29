@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gempalm Incinerator	hash	f34646f0b44f6912	
+Gempalm Incinerator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin 2/1
+Gempalm Incinerator	1	family:cycling({1}{R})	Cycling {1}{R}
+Gempalm Incinerator	2	family:triggered(watched-event;When you cycle this card^ you may have it deal X damage to target creature^ where X is the number of Goblins on the battlefield.)	When you cycle this card, you may have it deal X damage to target creature, where X is the number of Goblins on the battlefield.

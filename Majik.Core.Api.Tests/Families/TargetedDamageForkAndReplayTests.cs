@@ -23,7 +23,7 @@ using StackSpell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The fixed creature-damage spell built from its definition, by name, in a game that is forked or saved and replayed
+/// A creature-damage spell built from its definition, by name, in a game that is forked or saved and replayed
 /// (#6121; CR 400.7, 608.2b, 616, 707). A fork resolves the stack it was made from independently of the live game: the marks,
 /// the controller of each hit, the history and a finite prevention pool are the fork's own. A snapshot taken at the target
 /// prompt and at the replacement question resumes exactly once with the same prompts, objects and outcome.
@@ -35,6 +35,7 @@ public sealed class TargetedDamageForkAndReplayTests
     private const int Seed = 6121;
     private const string Spell = "Bathe in Dragonfire";
     private const string Odd = "Repulsor Rays";
+    private const string Drain = "Tendrils of Corruption";
 
     private static string Fingerprint(Majik.Core.Game.Game game) =>
         StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
@@ -42,9 +43,10 @@ public sealed class TargetedDamageForkAndReplayTests
     // The other player retargets the copy to the creature with a prevention pool. Its controller orders prevention and
     // doubling differently in the two branches. The original hits its own target for eight in both branches (CR 707.10c).
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ASpellAndItsCopy_ResolveIndependentlyInTheSandbox_WithTheirOwnShieldPool(bool combat)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ASpellAndItsCopy_ResolveIndependentlyInTheSandbox_WithTheirOwnShieldPool(bool combat, bool counted)
     {
         using var live = new TestGame();
         live.Place(live.Alice, "Furnace of Rath");
@@ -54,9 +56,15 @@ public sealed class TargetedDamageForkAndReplayTests
         var shield = new PreventNextNDamageToCreatureShield(myr, pool);
         live.Services.Replacements.Register(shield);
         if (combat) LiveAttack.Declare(live.Bob, live.Alice, originalTarget, myr);
-        var spell = live.Place(live.Alice, combat ? "Righteous Blow" : Spell, ZoneType.Hand);
+        if (counted)
+        {
+            for (var i = 0; i < 4; i++) live.Place(live.Alice, "Swamp");
+            for (var i = 0; i < 3; i++) live.Place(live.Bob, "Swamp");
+        }
+        var spell = live.Place(live.Alice, combat ? "Righteous Blow" : counted ? Drain : Spell, ZoneType.Hand);
         var amount = combat ? 2 : 4;
-        live.AddMana(live.Alice, combat ? "W" : "{2}{R}");
+        var copyAmount = counted ? 3 : amount;
+        live.AddMana(live.Alice, combat ? "W" : counted ? "{3}{B}" : "{2}{R}");
         (await live.CastAsync(live.Alice, spell, originalTarget)).Should().BeTrue();
         var source = spell.Ref;
         live.Script(live.Bob).QueueTargets([myr]);
@@ -64,12 +72,14 @@ public sealed class TargetedDamageForkAndReplayTests
             AgentDecisions.Of(live.Script(live.Bob)), live.Context(live.Bob), live.Bob);
         live.Services.Stack.GetAll().Should().HaveCount(2);
 
-        var fork = SandboxGame.From(live.Players, new GameRandom(Seed), _ =>
+        static SandboxGame Fork(Majik.Core.Game.Game game) => SandboxGame.From(game.Players, new GameRandom(Seed), _ =>
         {
             var script = new ScriptedAgent { PlainAnswers = true };
             script.QueueReplacementOrder(0);
             return script;
-        }, live.Services.Stack, live.Services.TurnState, EmbeddedCardRepository.Shared);
+        }, game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var fork = Fork(live.Game);
+        var descendant = counted ? Fork(fork.Game) : null;
         fork.State.IsComplete.Should().BeTrue("the spell and its copy are rebuilt from their definitions");
         var forkStack = fork.State.Stack!;
         forkStack.GetAll().OfType<StackSpell>().Select(s => s.Controller.Name).Should().Equal("Alice", "Bob");
@@ -79,27 +89,38 @@ public sealed class TargetedDamageForkAndReplayTests
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
         live.Services.Stack.GetAll().Should().HaveCount(2, "the live stack is untouched");
         (myr.MarkedDamage, shield.RemainingPool).Should().Be((0, pool), "nothing of the fork reached the live creature or its shield");
-        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be(((amount - pool) * 2, amount * 2));
+        var forkDamage = ((copyAmount - pool) * 2, amount * 2);
+        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be(forkDamage);
         live.Services.TurnState.DamageCount.Should().Be(0);
         fork.Game.Services.TurnState.DamageCount.Should().Be(2);
+        if (descendant is not null)
+        {
+            using (descendant.Driver.Open()) await descendant.Driver.PriorityRoundAsync();
+            Fingerprint(descendant.Game).Should().Be(Fingerprint(fork.Game));
+            fork.Game.Players.Select(p => p.LifeTotal).Should().Equal(24, 23);
+            live.Players.Select(p => p.LifeTotal).Should().Equal(20, 20);
+        }
 
         live.Script(live.Bob).QueueReplacementOrder(1);
         var hits = live.Record<DamageDealtEvent>();
         await live.ResolveAsync();
 
         // Doubling first, then prevention.
-        hits.Select(h => (h.TargetCard, h.Amount)).Should().Equal((myr, amount * 2 - pool), (originalTarget, amount * 2));
-        (myr.MarkedDamage, originalTarget.MarkedDamage).Should().Be((amount * 2 - pool, amount * 2));
+        hits.Select(h => (h.TargetCard, h.Amount)).Should().Equal((myr, copyAmount * 2 - pool), (originalTarget, amount * 2));
+        (myr.MarkedDamage, originalTarget.MarkedDamage).Should().Be((copyAmount * 2 - pool, amount * 2));
         live.Services.TurnState.DamageCount.Should().Be(2);
         live.Services.TurnState.WasDealtDamageBy(originalTarget.Ref, source, combat: false).Should().BeTrue();
         shield.RemainingPool.Should().Be(0);
-        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be(((amount - pool) * 2, amount * 2),
+        if (counted) live.Players.Select(p => p.LifeTotal).Should().Equal(24, 23);
+        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be(forkDamage,
             "the live resolution did not change the fork");
     }
 
-    private static GameFacade Position()
+    private static GameFacade Position(bool counted)
     {
-        var table = LiveTable.Create(new Seat(Hand: [Odd], Battlefield: ["Mountain", "Furnace of Rath"]),
+        var table = LiveTable.Create(counted
+                ? new Seat(Hand: [Drain], Battlefield: ["Swamp", "Swamp", "Swamp", "Wastes", "Furnace of Rath"])
+                : new Seat(Hand: [Odd], Battlefield: ["Mountain", "Furnace of Rath"]),
             new Seat(Battlefield: ["Gisela, Blade of Goldnight", "Wall of Stone"]));
         return table.Facade;
     }
@@ -113,14 +134,16 @@ public sealed class TargetedDamageForkAndReplayTests
     // each branch resolves the spell exactly once with the same events and marks. Against Furnace of Rath's doubling and Gisela's
     // halving, rounded down, a spell of 3 deals 2 when halved first and 3 when doubled first (CR 616.1).
     [Theory]
-    [InlineData(false, 0, 2)]
-    [InlineData(false, 1, 3)]
-    [InlineData(true, 0, 2)]
-    [InlineData(true, 1, 3)]
-    public async Task SavingAtThePromptsResumesExactlyOnce(bool atTheReplacementQuestion, int answer, int damage)
+    [InlineData(false, 0, 2, false)]
+    [InlineData(false, 1, 3, false)]
+    [InlineData(true, 0, 2, false)]
+    [InlineData(true, 1, 3, false)]
+    [InlineData(false, 0, 2, true)]
+    [InlineData(true, 1, 3, true)]
+    public async Task SavingAtThePromptsResumesExactlyOnce(bool atTheReplacementQuestion, int answer, int damage, bool counted)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
-        using var live = Position();
+        using var live = Position(counted);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         var spell = live.Alice.Zones.Hand.GetCards().Single();
@@ -143,7 +166,7 @@ public sealed class TargetedDamageForkAndReplayTests
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
-        using var replay = await GameFacade.FromSnapshot(saved, Position,
+        using var replay = await GameFacade.FromSnapshot(saved, () => Position(counted),
             onFacadeCreated: f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         PromptDto restored;
         do { restored = await Next(replayPrompts); }
@@ -176,6 +199,7 @@ public sealed class TargetedDamageForkAndReplayTests
             (hit.SourceInstanceId, hit.TargetInstanceId, hit.Amount, hit.DamageType)
                 .Should().Be((spell.InstanceId, wall.InstanceId, damage, DamageType.Spell));
             Wall(game).MarkedDamage.Should().Be(damage);
+            if (counted) game.Alice.LifeTotal.Should().Be(23);
         }
         Fingerprint(live.Game).Should().Be(Fingerprint(replay.Game));
     }

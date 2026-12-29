@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin War Strike	hash	051ee75adfb10345	
+Goblin War Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Goblin War Strike	1	family:spell-instruction(damage;Goblin War Strike deals damage to target player or planeswalker equal to the number of Goblins you control)	Goblin War Strike deals damage to target player or planeswalker equal to the number of Goblins you control.

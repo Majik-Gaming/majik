@@ -240,6 +240,20 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (PrintedLines.Of(row).Any(line => line.RecordText.Contains(" in your party", StringComparison.Ordinal)
             && EntersSelf.IsMatch(SelfAsTilde(name, line.RecordText))))
             board = [.. board, .. PartyLifeEffectGame.Members];
+        // Keep enough permanents for counted damage to kill the opposing 2/2 after the source leaves (CR 608.2h).
+        foreach (var line in PrintedLines.Of(row))
+        {
+            var entry = SelfAsTilde(name, line.RecordText);
+            var comma = entry.IndexOf(", ", StringComparison.Ordinal);
+            if (comma < 0 || !EntersSelf.IsMatch(entry)) continue;
+            var extra = CountDamageWords.Read(entry[(comma + 2)..])?.Count.Noun switch
+            {
+                "creatures you control" => "Ornithopter",
+                "artifacts you control" => "Sol Ring",
+                _ => null,
+            };
+            if (extra is not null) board = [.. board, extra];
+        }
         // CR 608.2h, 700.5. The 2/2 still dies with two other black symbols after the source leaves.
         if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
             board = [.. board, "Walking Corpse", "Walking Corpse"];

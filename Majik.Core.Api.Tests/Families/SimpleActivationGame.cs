@@ -416,7 +416,14 @@ internal sealed partial class SimpleActivationGame
                 _searchWitnesses = _search.Arrange(_game, _you, resolutions: 1);
             }
             instruction.LibraryMove?.Stock(_game, _you);
-            _instructionTarget = instruction.LibraryMove is { } libraryMove
+            if (instruction.CountedDamage is { } damage)
+            {
+                damage.Count.Arrange(_game);
+                damage.ArrangeGroup(_game, _you);
+            }
+            _instructionTarget = instruction.CountedDamage is { Aims: true } shot
+                ? shot.Target(_game, _you, InstructionGame.Opponent(_game, _you))
+                : instruction.LibraryMove is { } libraryMove
                 ? libraryMove.HasTarget ? libraryMove.Target(_game, _you, InstructionGame.Opponent(_game, _you), 0) : null
                 : instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)

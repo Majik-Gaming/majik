@@ -155,6 +155,7 @@ public static partial class CastJudge
         if (DiscardWorth.HoldsSpell(definition, card, game, alternative)) return false;
         if (BotPolicies.HoldUnmetGraveyardCast.GainsNothing(game, card, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
+        if (CountedDamageWorth.HoldsSpell(game, card, definition)) return false;
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, game)) return false;
         if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armed Response	hash	b7ea00552896c1b7	
+Armed Response	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Armed Response	1	family:spell-instruction(damage;Armed Response deals damage to target attacking creature equal to the number of Equipment you control)	Armed Response deals damage to target attacking creature equal to the number of Equipment you control.

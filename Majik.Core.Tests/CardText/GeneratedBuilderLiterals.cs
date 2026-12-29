@@ -149,8 +149,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
                 .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {value} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
-            // "It" names the source after a cost or an event that named it ("Sacrifice this creature: It deals", CR 201.5).
-            Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" || SourceReference(literal, value)
+            // A printed pronoun can refer back to the damage source named by its cost or trigger (CR 201.5).
+            Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" or "he" or "she" || SourceReference(literal, value)
                 || TokenSelfReference(literal, value),
             Rule.ExileDurationSource => value is SelfReference.Mark or "it"
                 || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),

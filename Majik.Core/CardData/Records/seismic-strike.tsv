@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seismic Strike	hash	4f7df4a114536b7a	
+Seismic Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Seismic Strike	1	family:spell-instruction(damage;Seismic Strike deals damage to target creature equal to the number of Mountains you control)	Seismic Strike deals damage to target creature equal to the number of Mountains you control.

@@ -1019,7 +1019,8 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
     /// <summary>The printed line is gone from the permanent, and from the triggers the game already listens for.</summary>
     internal static void Drop(TestGame game, Permanent permanent)
     {
-        var line = permanent.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1);
+        var line = permanent.Abilities.OfType<TriggeredAbility>().Single(a =>
+            a is { TargetRequests.Count: 1, Definition.Effect: EffectDef.PutCounters });
         permanent.RemoveAbility(line);
         game.Services.Triggers.RetireTriggeredAbility(line);
     }

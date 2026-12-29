@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ultimate Alliance	hash	1118ecfbb91f8172	
+Ultimate Alliance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Ultimate Alliance	1	family:spell-instruction(damage;Ultimate Alliance deals damage equal to the number of creatures you control to target creature)	Ultimate Alliance deals damage equal to the number of creatures you control to target creature.

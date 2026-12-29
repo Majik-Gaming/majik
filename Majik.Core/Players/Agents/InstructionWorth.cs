@@ -21,6 +21,12 @@ public static class InstructionWorth
         return change with { Power = checked(change.Power * magnitude), Toughness = checked(change.Toughness * magnitude) };
     }
 
+    internal static int? DamageAmount(EffectDef? effect, Player you, Card? spell = null, Permanent? source = null,
+        bool sacrificesSource = false) =>
+        DamageRow.BoundDamage(effect) is not null && effect is EffectDef.WhereX bound
+            ? AmountForecast.For(bound.Amount, you, spell, source, sacrificesSource)
+            : null;
+
     internal static bool Prefers(object candidate, int value, object? current, int currentValue, EffectDef? effect = null) =>
         current is null || value > currentValue || value == currentValue
             && candidate is Player player && current is Player before
