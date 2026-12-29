@@ -4,6 +4,8 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -208,10 +210,8 @@ public class AuraOfSilenceTests
         abilities.Should().HaveCount(1);
 
         var ab = abilities[0];
-        ab.Costs.OfType<SacrificeSelfCost>()
-            .Should().ContainSingle("the printed cost is 'Sacrifice Aura of Silence'");
-        ab.Costs.OfType<ManaCostCost>().Should().BeEmpty(
-            "the ability carries no mana component");
+        var frame = ab.Definition.Should().BeOfType<ActivatedAbilityDef>().Which;
+        frame.Costs.Should().Equal(CostDef.SacrificeSelf.ThisEnchantment);
 
         ab.TargetRequests.Should().ContainSingle();
         ab.TargetRequests[0].MinTargets.Should().Be(1);
@@ -229,12 +229,19 @@ public class AuraOfSilenceTests
         var target = game.Place(game.Bob, name);
         var aura = game.Place(game.Alice, "Aura of Silence");
         var ability = Assert.Single(aura.Abilities.OfType<ActivatedAbility>());
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
 
         Assert.True(await game.ActivateAsync(game.Alice, ability, target));
+        // CR 602.2b, 701.16a. Payment makes the sacrifice before the ability resolves.
+        var sacrifice = Assert.Single(sacrifices);
+        Assert.Same(aura, sacrifice.SacrificedCard);
+        Assert.Same(game.Alice, sacrifice.SacrificingPlayer);
+        Assert.False(sacrifice.WasToken);
         Assert.Equal(ZoneType.Graveyard, aura.Zone);
         Assert.Equal(ZoneType.Battlefield, target.Zone);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Graveyard, target.Zone);
+        Assert.Single(sacrifices);
     }
 
     [Fact]

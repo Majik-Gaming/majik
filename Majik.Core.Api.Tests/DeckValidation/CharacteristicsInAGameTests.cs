@@ -654,7 +654,8 @@ public sealed partial class CharacteristicsInAGameTests
             counted = [.. counted, "Glorious Anthem"];
         // One that counts its caster's hand needs a card there.
         string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" or "Masumaro, First to Live" ? ["Grizzly Bears"] : [];
-        var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
+        var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted],
+            Graveyard: GraveyardForCountedSize(printed.Name)), new Seat());
         AnswerRequiredAttacks(t);
         // "Up to two target creatures" on the one that dies would exile the one that stays: choose none (CR 115.6).
         t.TargetAnswer = p => p.TargetsView?.MinTargets == 0 ? new ChooseTargetsCommand(Array.Empty<Guid>()) : null;
@@ -725,6 +726,10 @@ public sealed partial class CharacteristicsInAGameTests
         ["Slag Fiend"] = "Mind Stone",
     };
 
+    // CR 704.5f. A creature whose toughness counts cards in a graveyard needs one there.
+    private static string[] GraveyardForCountedSize(string card) =>
+        InTheCastersGraveyard.TryGetValue(card, out var counted) ? [counted] : [];
+
     // CR 613.4c. A card's own counted bonus is a printed line with its own proof, as a "*" is: line 0 shows a value.
     private static bool CountsItsOwnBonus(string name) => Repo.GetByName(name) is { } row
         && PrintedLines.Of(row).Any(line => FamilyRegistry.LineFamily("self-count-bonus").Read(row, line.RecordText) is not null);
@@ -764,7 +769,7 @@ public sealed partial class CharacteristicsInAGameTests
         var combat = NeedsCombatTarget(printed);
         // CR 704.5f. A creature whose size counts cards in a graveyard has one there; one that counts snow lands is paid
         // for with them, so no extra land changes what its price can be paid with.
-        var counted = InTheCastersGraveyard.TryGetValue(printed.Name, out var fed) ? new[] { fed } : [];
+        var counted = GraveyardForCountedSize(printed.Name);
         if (printed.Name == "Drift of the Dead" && lands.Contains("Swamp")) lands = lands.Select(_ => "Snow-Covered Swamp").ToList();
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
