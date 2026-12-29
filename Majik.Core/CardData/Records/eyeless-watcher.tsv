@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eyeless Watcher	hash	fa136b29f16786fb	
+Eyeless Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Eldrazi Drone 1/1
+Eyeless Watcher	1	family:devoid(devoid)	Devoid
+Eyeless Watcher	2	family:triggered(watched-event;When ~ enters^ create two 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}.")	When this creature enters, create two 1/1 colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}."

@@ -1,0 +1,101 @@
+# Creatures make mana and tokens, and spells can tap creatures to pay their costs.
+Aang's Defense
+Artistic Process
+Ashen Firebeast
+Ashenmoor Cohort
+Atarka Beastbreaker
+Atarka Pummeler
+Ballynock Cohort
+Birthing Hulk
+Blazethorn Scarecrow
+Blisterpod
+Blood Pet
+Blood Vassal
+Briarberry Cohort
+Brood Butcher
+Brood Monitor
+Caged Zombie
+Call the Scions
+Catacomb Sifter
+Catalyst Elemental
+Choco-Comet
+Clamor Shaman
+Composite Golem
+Corpsehatch
+Crabapple Cohort
+Deanna Troi, Psychic Counsel
+Dirty Wererat
+Dragon's Eye Sentry
+Dragon-Scarred Bear
+Drill-Skimmer
+Eldrazi Aggressor
+Emrakul's Messenger
+Ensouled Scimitar
+Essence Feed
+Evasive Maneuvers
+Eye of Ramos
+Eyeless Watcher
+Falcon, Winged Wonder
+Fiery Fall
+Force of Savagery
+Formation Breaker
+Gaea's Touch
+Gearsmith Guardian
+Griffin Rider
+Groundling Pouncer
+Gruul War Plow
+Hard-Hitting Question
+Haunted Guardian
+Heart of Ramos
+Horn of Ramos
+Incubator Drone
+Infested Fleshcutter
+Into the Fae Court
+Iron Suitcase
+Jace's Sentinel
+Kishla Village
+Krosan Avenger
+Krosan Restorer
+Lesser Masticore
+Master's Rebuke
+Meeting of Minds
+Minotaur Tactician
+Mob
+Morgue Toad
+Mudbrawler Cohort
+Nightshade Dryad
+Ogre Jailbreaker
+Pale Rider of Trostad
+Pillar of War
+Ragamuffyn
+Rampaging Rendhorn
+Reckless Barbarian
+Sacred White Deer
+Scion Summoner
+Seshiro the Anointed
+Sifter of Skulls
+Skittering Precursor
+Skitterskin
+Skull of Ramos
+Skyclave Sentinel
+Soltari Lancer
+Spawn-Gang Commander
+Spawning Breath
+Spire Serpent
+Spiteful Blow
+Stomp and Howl
+Stronghold Rats
+Sundering Vitae
+Thornwatch Scarecrow
+Thunderblust
+Tocasia's Dig Site
+Tooth of Ramos
+Unfathomable Truths
+Vedalken Certarch
+Vengeful Devil
+Vortex Runner
+Vote Out
+Watchwing Scarecrow
+Wildfire Awakener
+Zell Dincht
+Zhur-Taa Goblin

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blisterpod	hash	e4ba606f46f28c0b	
+Blisterpod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Eldrazi Drone 1/1
+Blisterpod	1	family:devoid(devoid)	Devoid
+Blisterpod	2	family:triggered(watched-event;When ~ dies^ create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}.")	When this creature dies, create a 1/1 colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."

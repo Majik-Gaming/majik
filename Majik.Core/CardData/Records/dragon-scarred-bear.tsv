@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon-Scarred Bear	hash	31232247180b713c	
+Dragon-Scarred Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Bear 3/2
+Dragon-Scarred Bear	1	family:simple-activation(regenerate;Formidable — {1}{G}: Regenerate this creature. Activate only if creatures you control have total power 8 or greater.)	Formidable — {1}{G}: Regenerate this creature. Activate only if creatures you control have total power 8 or greater.

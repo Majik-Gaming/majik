@@ -369,7 +369,7 @@ public sealed partial class ManaAbilityCostsGuardTests
 
             // Consume all choices together or none. The multiset is per face;
             // two printed modes with identical outputs still need two bindings.
-            var provedSelfSacrifice = provedSplit || IsProvedSelfSacrifice(cardName, mode.Printed);
+            var provedSelfSacrifice = provedSplit || mode.Sacrifice && IsProvedSelfSacrifice(cardName, mode.Printed);
             var matched = Enumerable.Range(0, remaining.Count)
                 .GroupBy(i => mode.Once ? TurnLimit(remaining[i]) : null)
                 .Select(group =>

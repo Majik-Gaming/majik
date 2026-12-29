@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gearsmith Guardian	hash	a65bbe59cc8daed3	
+Gearsmith Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 3/5
+Gearsmith Guardian	1	family:conditional-self-static(last;+2/+0;;you control a blue creature;)	This creature gets +2/+0 as long as you control a blue creature.

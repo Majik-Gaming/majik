@@ -21,9 +21,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(ReanimationAuraFamily.FamilyName, EnchantedUpkeepUntapFamily.FamilyName, EnchantedPtAndUntapRestrictionFamily.FamilyName)]
-[CatalogOwner(typeof(ReanimationAuraFamily))]
-[CatalogOwner(typeof(EnchantedUpkeepUntapFamily))]
-[CatalogOwner(typeof(EnchantedPtAndUntapRestrictionFamily))]
+[CatalogOwner(6446, "family:" + ReanimationAuraFamily.FamilyName, "family:" + EnchantedUpkeepUntapFamily.FamilyName,
+    "family:" + EnchantedPtAndUntapRestrictionFamily.FamilyName)]
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed class ReanimationAuraCardGames

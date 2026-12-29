@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mudbrawler Cohort	hash	64038954ecc3e7bb	
+Mudbrawler Cohort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 1/1
+Mudbrawler Cohort	1	family:combat-keyword(haste)	Haste
+Mudbrawler Cohort	2	family:conditional-self-static(last;+1/+1;;you control another red creature;)	This creature gets +1/+1 as long as you control another red creature.

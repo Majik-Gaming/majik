@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiteful Blow	hash	f0ff68ad3a39903f	
+Spiteful Blow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Spiteful Blow	1	family:destroy-several-targets(creature;land)	Destroy target creature and target land.

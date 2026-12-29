@@ -2,11 +2,13 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -38,11 +40,12 @@ public sealed class PayAndTapToSurveilLinesInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Kishla Village"] = "#5392 a game builds it with no \"{3}{G}, {T}: Surveil 2.\" ability",
-        ["Tocasia's Dig Site"] = "#5392 a game builds it with no \"{3}, {T}: Surveil 1.\" ability",
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("pay-and-tap-to-surveil");
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new PayAndTapToSurveilLinesInAGameTests().EveryPaidSurveilLine_PaysItsCost_AndSurveilsThePrintedNumberAsItResolves(name));
 
     public static TheoryData<string> Cards() => Family.Cards();
 
@@ -135,6 +138,23 @@ public sealed class PayAndTapToSurveilLinesInAGameTests
             await game.ResolveAsync();
             seen.Should().BeEmpty();
         }
+
+        using var empty = new TestGame();
+        var source = (Permanent)empty.Place(empty.Alice, name);
+        var activation = Surveil(source);
+        if (source.Abilities.OfType<ManaAbility>().FirstOrDefault(ability => ability.TapsAsCost && ability.ExtraCost is null) is { } tapMana)
+        {
+            (await empty.ActAsync(empty.Alice, new PriorityAction.ActivateManaAbility(source, tapMana))).Should().BeTrue();
+            empty.AddMana(empty.Alice, cost);
+            (await empty.ActivateAsync(empty.Alice, activation)).Should().BeFalse("the land already tapped for mana");
+            source.Untap();
+            empty.Alice.EmptyManaPool();
+        }
+        empty.AddMana(empty.Alice, cost);
+        (await empty.ActivateAsync(empty.Alice, activation)).Should().BeTrue();
+        await empty.ResolveAsync();
+        empty.Alice.Zones.Library.GetCards().Should().BeEmpty("surveil of an empty library has no objects");
+        empty.Alice.HasLost.Should().BeFalse("surveil does not draw (CR 704.5b)");
     }
 
     private static IActivatedAbility Surveil(ICard land) =>

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mob	hash	fd644e1e1960f184	
+Mob	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Mob	1	family:convoke(convoke)	Convoke
+Mob	2	family:destroy-target(creature)	Destroy target creature.

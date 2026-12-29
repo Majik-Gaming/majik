@@ -36,10 +36,16 @@ public sealed class CountedAmountsInAGameTests
         ["Outcaster Greenblade"] = "#6936: the factory installs no StaticAbility for the line",
     };
 
-    // Zell Dincht is refused while its extra-land line has no proof, so nothing builds its bonus. Once that family's proof plays
-    // the line, the card is played here too and fails until it has its row in Sizes.
-    public static bool Plays(CardEntity card, PrintedLine line) => card.Name != "Zell Dincht"
-        || FamilyRegistry.LineFamily(AdditionalLandPlayStaticFamily.FamilyName).WouldClaim(card, PrintedLines.Of(card).Single(l => l.Number == 1));
+    private static IEnumerable<string> ClaimedCards() =>
+        FamilyRegistry.LineFamily(CountedSizeFamily.FamilyName).PlayedCards()
+            .Concat(FamilyRegistry.LineFamily(SelfCountBonusFamily.FamilyName).PlayedCards()).Distinct(StringComparer.Ordinal);
+
+    private static bool GetsOnePowerPerLand(string card) =>
+        EmbeddedCardRepository.Shared.GetByName(card)?.OracleText?.Contains(" gets +1/+0 for each land you control.",
+            StringComparison.Ordinal) == true;
+
+    private static IEnumerable<string> CardsWithExpectedSize() => Sizes.Keys
+        .Concat(ClaimedCards().Where(GetsOnePowerPerLand)).Distinct(StringComparer.Ordinal);
 
     public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play);
 
@@ -183,7 +189,7 @@ public sealed class CountedAmountsInAGameTests
     public static TheoryData<string, int> EveryCardAtTwoAndFourSeats()
     {
         var data = new TheoryData<string, int>();
-        foreach (var card in Sizes.Keys)
+        foreach (var card in CardsWithExpectedSize())
         {
             data.Add(card, 2);
             data.Add(card, 4);
@@ -193,10 +199,7 @@ public sealed class CountedAmountsInAGameTests
 
     [Fact]
     public void TheGamesPlayEveryCardTheFamiliesClaim() => AssertSame(
-        Sizes.Keys.Order(StringComparer.Ordinal),
-        FamilyRegistry.LineFamily(CountedSizeFamily.FamilyName).PlayedCards()
-            .Concat(FamilyRegistry.LineFamily(SelfCountBonusFamily.FamilyName).PlayedCards())
-            .Order(StringComparer.Ordinal));
+        CardsWithExpectedSize(), ClaimedCards());
 
     private static void AssertSame(IEnumerable<string> expected, IEnumerable<string> actual) =>
         Assert.Empty(expected.Except(actual).Select(c => "-" + c).Concat(actual.Except(expected).Select(c => "+" + c)));
@@ -210,10 +213,13 @@ public sealed class CountedAmountsInAGameTests
         var card = (Creature)game.Place(game.Alice, name, ZoneType.Hand);
         game.MoveOntoBattlefield(game.Alice, card);
 
-        Assert.Equal(Sizes[name], Size(card));
+        var expected = Sizes.TryGetValue(name, out var fixedSize)
+            ? fixedSize
+            : (card.BasePower + 3, card.BaseToughness); // The fixture has three lands of the card's controller.
+        Assert.Equal(expected, Size(card));
         // The layer board, which a payment search reads, works the same size out from the data of the count.
         var row = Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[card.Ref];
-        Assert.Equal(Sizes[name], (row.Power, row.Toughness));
+        Assert.Equal(expected, (row.Power, row.Toughness));
     }
 
     [Theory]

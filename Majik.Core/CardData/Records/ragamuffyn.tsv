@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ragamuffyn	hash	129691185eb05288	
+Ragamuffyn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Cleric 2/2
+Ragamuffyn	1	family:simple-activation(draw;Hellbent — {T}%2C Sacrifice a creature or land: Draw a card. Activate only if you have no cards in hand.)	Hellbent — {T}, Sacrifice a creature or land: Draw a card. Activate only if you have no cards in hand.

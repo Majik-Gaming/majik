@@ -1,0 +1,5 @@
+card	line	proved by	text
+Falcon, Winged Wonder	hash	810ce65f6edda757	
+Falcon, Winged Wonder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Human Hero 3/4
+Falcon, Winged Wonder	1	family:combat-keyword(flying)	Flying
+Falcon, Winged Wonder	2	family:triggered(watched-event;Avian Telepathy — When ~ enters^ create Redwing^ a legendary 1/1 blue Bird Scout creature token with flying and "Whenever Redwing attacks^ surveil 1.")	Avian Telepathy — When Falcon enters, create Redwing, a legendary 1/1 blue Bird Scout creature token with flying and "Whenever Redwing attacks, surveil 1."

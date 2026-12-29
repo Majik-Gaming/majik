@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Simulation;
 using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -373,6 +374,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    if (line.StartsWith(SelfCastHead, StringComparison.Ordinal)
+                        && QuotedTokenEvidence.Read(line[SelfCastHead.Length..]) is { } evidence)
+                    {
+                        await QuotedCreatureTokenEffectGame.PlayOwnCast(game, at.You,
+                            (Card)game.Place(at.Owner, card, ZoneType.Hand), evidence,
+                            sourceLeaves: false, doubled: false, copyTrigger: at.Variant == Variant.Copy);
+                        continue;
+                    }
                     var search = ownCast.Effect is EffectDef.SearchForLands ? line[SelfCastHead.Length..] : null;
                     await SelfCastEventGame.PlayCard(game, at, card, search);
                     continue;
@@ -430,9 +439,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                             castEntry: () => VariableTokenBatchEffectGame.CastSource(game, caster, cast, x));
                     }
                     else
+                    {
                         await TriggeredLineGames.Play(game, at.You, at.Foe, words,
                             words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
                             words.EntersItself ? null : at.Put(card));
+                        if (at.Variant == Variant.Plain && words is { Returns: true, Subject: "land you control",
+                            Trigger: "At the beginning of your end step" })
+                            await EndStepWithoutALand(card);
+                    }
                     continue;
                 }
                 var source = at.Put(card);
@@ -442,6 +456,23 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         { Program: TriggerProgram.FrameProgram program } && program.Frame == frame));
                 await TriggeredLineGames.PlayDeaths(game, at.You, words, source);
             }
+        }
+
+        private static async Task EndStepWithoutALand(string card)
+        {
+            using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+            var you = game.Alice;
+            var source = Table.Of(game).Put(card);
+            var opponentLands = game.Players.Where(seat => seat != you).Select(seat => game.Place(seat, "Forest")).ToArray();
+            var handCounts = game.Players.Select(seat => seat.Zones.Hand.CardsView.Count).ToArray();
+
+            // CR 609.3: the end-step trigger resolves even if its controller has no land to return.
+            await game.BeginStepAsync(StepStateType.End);
+            await game.ResolveAsync();
+
+            Assert.True(source.IsPresentOnBattlefield);
+            Assert.All(opponentLands, land => Assert.Equal(ZoneType.Battlefield, land.Zone));
+            Assert.Equal(handCounts, game.Players.Select(seat => seat.Zones.Hand.CardsView.Count));
         }
 
         internal override IEnumerable<string> Mutations(string line)

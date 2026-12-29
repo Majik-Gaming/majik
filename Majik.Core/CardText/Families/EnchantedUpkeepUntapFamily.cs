@@ -8,7 +8,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class EnchantedUpkeepUntapFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public EnchantedUpkeepUntapFamily() : base(FamilyName, "CR 118.12", "CR 400.7", "CR 503.1") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6446" };
+        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360756499" };
     public const string FamilyName = "enchanted-upkeep-untap";
     private const string Head = "At the beginning of the upkeep of enchanted creature's controller, that player may ";
     private const string Tail = ". If the player does, untap that creature.";

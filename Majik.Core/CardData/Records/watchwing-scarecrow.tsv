@@ -1,0 +1,5 @@
+card	line	proved by	text
+Watchwing Scarecrow	hash	d87b444c7528b9d5	
+Watchwing Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Scarecrow 2/4
+Watchwing Scarecrow	1	family:conditional-self-static(last;;vigilance;you control a white creature;)	This creature has vigilance as long as you control a white creature.
+Watchwing Scarecrow	2	family:conditional-self-static(last;;flying;you control a blue creature;)	This creature has flying as long as you control a blue creature.

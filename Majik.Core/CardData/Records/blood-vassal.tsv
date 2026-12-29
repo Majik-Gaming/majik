@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Vassal	hash	02958ca4d9d9780a	
+Blood Vassal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Thrull 2/2
+Blood Vassal	1	family:sacrifice-for-mana(BB)	Sacrifice this creature: Add {B}{B}.

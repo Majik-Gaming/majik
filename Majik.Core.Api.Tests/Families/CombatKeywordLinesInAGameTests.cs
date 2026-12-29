@@ -64,15 +64,12 @@ public sealed partial class CombatKeywordLinesInAGameTests
         ["Archon of Cruelty"] = "#4964 another line of the card asks for targets",
         ["Bristlebud Farmer"] = "#4964 another line of the card asks a yes/no",
         ["Cabal Therapist"] = "#4964 another line of the card asks a yes/no",
-        ["Dragon's Eye Sentry"] = "#4964 a defender's first strike shows only when it blocks, and the game attacks with it",
         ["Earthshaker Khenra"] = "#4964 another line of the card asks for targets",
         ["Falkenrath Noble"] = "#4964 another line of the card asks for targets",
         ["Fear of Falling"] = "#4964 another line of the card asks for targets",
         ["Felothar, Dawn of the Abzan"] = "#4964 another line of the card asks a yes/no",
-        ["Force of Savagery"] = "#4964 its toughness is 0: placed, it is put into the graveyard before the game can fight with it",
         ["Glorybringer"] = "#4964 another line of the card asks a yes/no (its exert, on the attack since #3953)",
         ["Goldvein Hydra"] = "#4964 placed, it has no toughness: it enters with its counters only when cast",
-        ["Haunted Guardian"] = "#4964 a defender's first strike shows only when it blocks, and the game attacks with it",
         ["Hydroid Krasis"] = "#4964 placed, it has no toughness: it enters with its counters only when cast",
         ["Khenra Scrapper"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
         ["Lumra, Bellow of the Woods"] = "#4964 its power and toughness count its controller's lands, and the games give it none",
@@ -111,6 +108,14 @@ public sealed partial class CombatKeywordLinesInAGameTests
         var keywords = Family.LinesOf(name).SelectMany(l => l.Parameters.Split(';')).Distinct().ToList();
         keywords.Should().NotBeEmpty();
         foreach (var keyword in keywords) await Plays(name, keyword, variant);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (row is { Faces.Count: 0, Toughness: "0" } && PrintedLines.Of(row).Count(line => line.Number > 0) == 1)
+        {
+            using var game = NewGame(variant);
+            var entrant = await game.EnterAsync(You(game), name);
+            game.CheckStateBasedActions();
+            entrant.Zone.Should().Be(ZoneType.Graveyard, "zero toughness is checked before priority (CR 704.5f)");
+        }
     }
 
     /// <summary>The family's games of one keyword on one creature card. A
@@ -642,6 +647,7 @@ public sealed partial class CombatKeywordLinesInAGameTests
 
         fought.Blocked(blocker, attacker).Should().BeTrue();
         fought.DealtBy(blocker, attacker).Should().BePositive();
+        blocker.IsPresentOnBattlefield.Should().BeTrue();
         attacker.Zone.Should().Be(ZoneType.Graveyard);
         fought.Damage.Should().NotContain(hit => ReferenceEquals(hit.Source, attacker),
             $"{subject.Name} deals lethal first-strike damage before the attacker can reply (CR 702.7b, 510.4)");
@@ -874,7 +880,11 @@ public sealed partial class CombatKeywordLinesInAGameTests
     /// <summary>The card on your battlefield since an earlier turn.</summary>
     internal static Permanent Subject(TestGame g, string name)
     {
-        var card = Table.Of(g).Put(name);
+        var table = Table.Of(g);
+        // CR 704.5f: a creature with printed toughness zero needs a continuous boost before it is in combat.
+        if (EmbeddedCardRepository.Shared.GetByName(name) is { Faces.Count: 0, Toughness: "0" })
+            g.Place(table.You, "Glorious Anthem");
+        var card = table.Put(name);
         // CR 704.5f: a creature whose size counts your artifacts needs some to stay (Broodstar).
         if (name == "Broodstar")
             for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Mind Stone");

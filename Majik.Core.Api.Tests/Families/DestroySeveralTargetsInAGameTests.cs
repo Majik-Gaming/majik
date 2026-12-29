@@ -16,13 +16,13 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily(DestroySeveralTargetsFamily.FamilyName)]
-public sealed class DestroySeveralTargetsInAGameTests
+public sealed partial class DestroySeveralTargetsInAGameTests
 {
     private const string Decimate = "Decimate";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name == Decimate;
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     [Theory]
     [InlineData(2)]

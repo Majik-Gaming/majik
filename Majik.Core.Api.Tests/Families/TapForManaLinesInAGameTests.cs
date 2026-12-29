@@ -42,7 +42,6 @@ public sealed class TapForManaLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Mirrex"] = "#4954 a game builds it with no \"{T}: Add {C}.\" ability",
-        ["Nightshade Dryad"] = "#5392 a game builds it with neither of its mana abilities",
         ["Spire of Industry"] = "#4954 a game builds it with no \"{T}: Add {C}.\" ability",
     };
 
@@ -72,7 +71,7 @@ public sealed class TapForManaLinesInAGameTests
     /// whose mana is fixed and unrestricted: what a family line builds.</summary>
     private static List<ManaAbility> Free(ICard card) =>
         card.Abilities.OfType<ManaAbility>()
-            .Where(a => a.ExtraCost is null && !a.HasAdditionalCost && a.SpendRestriction is null && !a.IsDynamic)
+            .Where(a => a.TapsAsCost && a.ExtraCost is null && !a.HasAdditionalCost && a.SpendRestriction is null && !a.IsDynamic)
             .ToList();
 
     [ReleaseCardTheory]
@@ -129,7 +128,7 @@ public sealed class TapForManaLinesInAGameTests
 
             // Tapped, it pays {T} for nothing more (CR 107.5, 602.5b). The game
             // drops such an activation without a word: the pool says so.
-            foreach (var again in card.Abilities.OfType<IManaAbility>().ToList())
+            foreach (var again in card.Abilities.OfType<IManaAbility>().Where(a => a.TapsAsCost).ToList())
                 await game.ActAsync(you, new PriorityAction.ActivateManaAbility(card, again));
             you.ManaPool.Counts.Should().Be(ManaCounts.Of(mana, snow), $"{name} is tapped: no ability of it with {{T}} in its cost adds mana");
         }

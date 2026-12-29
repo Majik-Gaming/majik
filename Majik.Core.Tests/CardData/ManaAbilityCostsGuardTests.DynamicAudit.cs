@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Definitions;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Tests.CardData;
@@ -99,8 +101,19 @@ public sealed partial class ManaAbilityCostsGuardTests
         .SelectMany((first, i) => "WUBRG".Skip(i).Select(second => ManaCost.Parse(new string([first, second]))))
         .ToArray();
 
-    private static bool IsProvedSelfSacrifice(string? card, PrintedLine line) =>
-        card == "Lotus Bloom" && line is
-        { Face: null, Number: 2, Text: "{T}, Sacrifice this artifact: Add three mana of any one color." };
+    private static readonly SacrificeForManaFamily SacrificeForMana = new();
+
+    private static bool IsProvedSelfSacrifice(string? card, PrintedLine line)
+    {
+        if (card == "Lotus Bloom" && line is
+            { Face: null, Number: 2, Text: "{T}, Sacrifice this artifact: Add three mana of any one color." }) return true;
+
+        // A typed self-sacrifice frame installs the cost itself (CR 605.3b).
+        // The inventory still checks the actual bound ability and its exact output.
+        return card is not null && EmbeddedCardRepository.Shared.GetByName(card) is { } row
+            && SacrificeForMana.Read(row, line) is { } reading
+            && SacrificeForMana.Define(reading) is [TapManaDef frame]
+            && NamedCardFactory.DeclaredDefinitionOf(card)?.Faces[0].Abilities.Contains(frame) == true;
+    }
 
 }

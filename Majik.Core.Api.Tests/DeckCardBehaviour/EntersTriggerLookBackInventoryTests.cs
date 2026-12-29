@@ -195,7 +195,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             return $"life {p.LifeTotal}; hand {hand} {Names(ZoneType.Hand)}; library {library}; battlefield {Names(ZoneType.Battlefield)}; graveyard {Names(ZoneType.Graveyard)}; exile {Names(ZoneType.Exile)}";
         }
         // CR 726.1, 726.3. Becoming the monarch changes no zone or life total. Compare seats across games.
-        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name}";
+        return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name} | scries {t.Prompts.Count(p => p.ScryView is { Count: > 0 })}";
     }
 
     private static async Task<(bool Cast, string Before, string After, string Problems, bool NewlyExiled)> Play(

@@ -151,7 +151,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^(?<who>[^,]+?)(?: gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<keywords>.+))?| gains? (?<keywords>.+)) until end of turn$")]
     private static partial Regex Pump();
 
-    [GeneratedRegex(@"^Create (?<n>a|two) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+))?$")]
+    [GeneratedRegex(@"^Create (?<n>a|two) (?<p>\d)/(?<t>\d) (?<colors>colorless|\w+(?: and \w+)?) (?<sub>[A-Z]\w+(?: [A-Z]\w+)*) (?<artifact>artifact )?creature tokens?(?: with (?<keyword>\w+))?(?<haste>\. It gains haste until end of turn)?$")]
     private static partial Regex Tokens();
 
     [GeneratedRegex(@"^(?:You )?[Dd]raw (?<n>a|two|three|four|X) cards?(?:, then discard a card)?$")]
@@ -178,9 +178,10 @@ internal sealed partial class PrintedModeOutcome
         var slot = 0;
         // Each sentence, and "A and B" of one ("you draw a card and gain 2 life"), in the order printed (CR 608.2c).
         var instructions = words.TrimEnd('.');
-        var sentences = instructions.StartsWith("Counter target ", StringComparison.Ordinal)
+        var hasLinkedSentence = instructions.StartsWith("Counter target ", StringComparison.Ordinal)
             && instructions.EndsWith(CounterExileClause, StringComparison.Ordinal)
-                ? [instructions] : instructions.Split(". ");
+            || instructions.StartsWith("Create ", StringComparison.Ordinal) && Tokens().IsMatch(instructions);
+        var sentences = hasLinkedSentence ? [instructions] : instructions.Split(". ");
         foreach (var sentence in sentences)
             foreach (var step in JoinedSteps().Split(sentence))
                 Step(step, picks, offered, ref slot);
@@ -332,6 +333,23 @@ internal sealed partial class PrintedModeOutcome
                 else _life[(Player)at] -= amount;
             }
         }
+        else if (Tokens().Match(words) is { Success: true } token)
+        {
+            // A token without a printed name is named for its subtypes and "Token" (CR 111.4).
+            var kinds = token.Groups["sub"].Value.Split(' ');
+            var artifact = token.Groups["artifact"].Success;
+            for (var i = Number(token.Groups["n"].Value); i > 0; i--)
+                _rows.Add(new Row(token.Groups["sub"].Value + " Token", new([.. artifact ? new[] { "artifact" } : [], "creature", .. kinds],
+                    token.Groups["colors"].Value, Number(token.Groups["p"].Value), Number(token.Groups["t"].Value), 0),
+                    You, ZoneType.Battlefield, null)
+                {
+                    Token = $"[{token.Groups["colors"].Value} {(artifact ? "artifact " : "")}creature {string.Join(' ', kinds)}]",
+                    Keywords = [
+                        .. token.Groups["keyword"].Success ? new[] { token.Groups["keyword"].Value } : [],
+                        .. token.Groups["haste"].Success ? new[] { "haste" } : [],
+                    ],
+                });
+        }
         else if (Pump().Match(words) is { Success: true } pump)
         {
             var who = pump.Groups["who"].Value;
@@ -367,20 +385,6 @@ internal sealed partial class PrintedModeOutcome
         else if (Counters().Match(words) is { Success: true } counters)
         {
             Pick("creature", picks, offered, ref slot)!.Plus += Number(counters.Groups["n"].Value);
-        }
-        else if (Tokens().Match(words) is { Success: true } token)
-        {
-            // A token without a printed name is named for its subtypes and "Token" (CR 111.4).
-            var kinds = token.Groups["sub"].Value.Split(' ');
-            var artifact = token.Groups["artifact"].Success;
-            for (var i = Number(token.Groups["n"].Value); i > 0; i--)
-                _rows.Add(new Row(token.Groups["sub"].Value + " Token", new([.. artifact ? new[] { "artifact" } : [], "creature", .. kinds],
-                    token.Groups["colors"].Value, Number(token.Groups["p"].Value), Number(token.Groups["t"].Value), 0),
-                    You, ZoneType.Battlefield, null)
-                {
-                    Token = $"[{token.Groups["colors"].Value} {(artifact ? "artifact " : "")}creature {string.Join(' ', kinds)}]",
-                    Keywords = token.Groups["keyword"].Success ? [token.Groups["keyword"].Value] : [],
-                });
         }
         else if (words == "Tap up to two target creatures")
         {

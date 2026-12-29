@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashenmoor Cohort	hash	4ddc75c406f21eb1	
+Ashenmoor Cohort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Elemental Warrior 4/3
+Ashenmoor Cohort	1	family:conditional-self-static(last;+1/+1;;you control another black creature;)	This creature gets +1/+1 as long as you control another black creature.

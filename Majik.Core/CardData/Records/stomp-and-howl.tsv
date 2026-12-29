@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stomp and Howl	hash	fcc73425e9f43fe4	
+Stomp and Howl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Stomp and Howl	1	family:destroy-several-targets(artifact;enchantment)	Destroy target artifact and target enchantment.
