@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horror of Horrors	hash	f0005dc9b17f658c	
+Horror of Horrors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Enchantment
+Horror of Horrors	1	family:simple-activation(regenerate;Sacrifice a Swamp: Regenerate target black creature.)	Sacrifice a Swamp: Regenerate target black creature.

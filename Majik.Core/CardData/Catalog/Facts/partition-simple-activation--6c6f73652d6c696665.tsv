@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	lose-life	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	lose-life	ControlChange	passed	SimpleActivationProofTests.SharedInstructionUnderAnotherController	-
+simple-activation	lose-life	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	lose-life	ThreeSeats	passed	SimpleActivationProofTests.SharedInstructionAtThreeSeats	-
+simple-activation	lose-life	Replacement	passed	SharedInstructionInAGameTests.AcolyteCanMakeAnyChosenPlayerLoseLife	-
+simple-activation	lose-life	Copy	passed	SimpleActivationProofTests.SharedInstructionAsATokenCopy	-

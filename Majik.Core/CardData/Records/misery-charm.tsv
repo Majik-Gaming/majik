@@ -1,0 +1,4 @@
+card	line	proved by	text
+Misery Charm	hash	d895de602675a9ae	
+Misery Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Misery Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target Cleric|graveyard-return-spell~Return target Cleric card from your graveyard to your hand|spell-instruction~Target player loses 2 life)	Choose one — • Destroy target Cleric. • Return target Cleric card from your graveyard to your hand. • Target player loses 2 life.

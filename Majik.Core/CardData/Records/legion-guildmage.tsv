@@ -1,0 +1,5 @@
+card	line	proved by	text
+Legion Guildmage	hash	7aded6fb9bb0a03b	
+Legion Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Wizard 2/2
+Legion Guildmage	1	family:simple-activation(opponent-damage;{5}{R}%2C {T}: This creature deals 3 damage to each opponent.)	{5}{R}, {T}: This creature deals 3 damage to each opponent.
+Legion Guildmage	2	family:simple-activation(tap-target;{2}{W}%2C {T}: Tap another target creature.)	{2}{W}, {T}: Tap another target creature.

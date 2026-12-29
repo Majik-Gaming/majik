@@ -1,0 +1,4 @@
+card	line	proved by	text
+Infectious Host	hash	972e3b6514220c76	
+Infectious Host	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 1/1
+Infectious Host	1	family:triggered(watched-event;When ~ dies^ target player loses 2 life.)	When this creature dies, target player loses 2 life.

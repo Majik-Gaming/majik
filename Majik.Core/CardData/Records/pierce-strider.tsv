@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pierce Strider	hash	c039c987329327df	
+Pierce Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Phyrexian Construct 3/3
+Pierce Strider	1	family:triggered(watched-event;When ~ enters^ target opponent loses 3 life.)	When this creature enters, target opponent loses 3 life.

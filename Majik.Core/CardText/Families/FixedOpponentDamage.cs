@@ -7,7 +7,7 @@ namespace Majik.Core.CardText.Families;
 internal static class FixedOpponentDamage
 {
     private const string Deals = " deals ";
-    private const string Opponents = " damage to each opponent";
+    internal const string Opponents = " damage to each opponent";
 
     internal static EffectDef.DealDamage? Read(Phrase phrase)
     {

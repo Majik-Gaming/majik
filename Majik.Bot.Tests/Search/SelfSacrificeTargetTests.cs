@@ -76,7 +76,8 @@ public class SelfSacrificeTargetTests
     {
         var s = new BotTestScenario();
         var jar = Put(s, s.Self, "Welding Jar");
-        var other = Put(s, s.Self, "Welding Jar");
+        var other = Put(s, s.Self, "Juggernaut");
+        await ThreatenArtifact(s, other);
 
         var ability = Activations(s, jar).Should().ContainSingle().Subject;
         var agent = await Agent(s, ability);
@@ -132,7 +133,8 @@ public class SelfSacrificeTargetTests
     {
         var s = new BotTestScenario();
         var jar = Put(s, s.Self, "Welding Jar");
-        var other = Put(s, s.Self, "Welding Jar");
+        var other = Put(s, s.Self, "Juggernaut");
+        await ThreatenArtifact(s, other);
         var agent = new HeuristicBotAgent(cardRepository: EmbeddedCardRepository.Shared);
 
         var action = await agent.ChoosePriorityActionAsync(s.Context);
@@ -141,7 +143,17 @@ public class SelfSacrificeTargetTests
         var request = ((ActivatedAbility)activate.Ability).TargetRequests[0];
         var picked = await agent.ChooseTargetsAsync(s.Context, request.WithCandidates(new object[] { jar, other }));
 
-        picked.Should().ContainSingle().Which.Should().NotBeSameAs(source);
+        source.Should().BeSameAs(jar);
+        picked.Should().ContainSingle().Which.Should().BeSameAs(other);
+    }
+
+    private static async Task ThreatenArtifact(BotTestScenario s, ICard artifact)
+    {
+        s.Game.SetTurn(s.Opponent);
+        var shatter = s.Game.Place(s.Opponent, "Shatter", ZoneType.Hand);
+        s.Game.AddMana(s.Opponent, "{1}{R}");
+        s.Game.Script(s.Opponent).QueueTargets([artifact]);
+        (await s.Game.CastAsync(s.Opponent, shatter)).Should().BeTrue();
     }
 
     /// <summary>A bot whose strategy activates <paramref name="ability"/>,

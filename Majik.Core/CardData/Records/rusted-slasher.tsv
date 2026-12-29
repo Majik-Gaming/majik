@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rusted Slasher	hash	da8ad826fb05aec3	
+Rusted Slasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Phyrexian Horror 4/1
+Rusted Slasher	1	family:simple-activation(regenerate;Sacrifice an artifact: Regenerate this creature.)	Sacrifice an artifact: Regenerate this creature.

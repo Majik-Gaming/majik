@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swarmyard	hash	9ce56bd2a3243026	
+Swarmyard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Swarmyard	1	family:tap-for-mana(C)	{T}: Add {C}.
+Swarmyard	2	family:simple-activation(regenerate;{T}: Regenerate target Insect%2C Rat%2C Spider%2C or Squirrel.)	{T}: Regenerate target Insect, Rat, Spider, or Squirrel.

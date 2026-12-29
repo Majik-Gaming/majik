@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spike Hatcher	hash	ee11c355bdf34753	
+Spike Hatcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Spike 0/0
+Spike Hatcher	1	family:own-entry-counters(;;;;six;+1/+1;it;)	This creature enters with six +1/+1 counters on it.
+Spike Hatcher	2	family:put-counters-activation({2}%2C Remove a +1/+1 counter from this creature;1;target creature)	{2}, Remove a +1/+1 counter from this creature: Put a +1/+1 counter on target creature.
+Spike Hatcher	3	family:simple-activation(regenerate;{1}%2C Remove a +1/+1 counter from this creature: Regenerate this creature.)	{1}, Remove a +1/+1 counter from this creature: Regenerate this creature.

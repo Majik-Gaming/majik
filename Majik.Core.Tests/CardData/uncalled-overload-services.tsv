@@ -231,8 +231,6 @@ Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
 Generous Visitor	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
-Geralf's Messenger	ReplacementBus	Factory:owner/name/args	-	-
-Geralf's Messenger	TriggerManager	Factory:owner/name/args	-	-
 Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-
 Gilded Goose	TriggerManager	Factory:owner/name/args	-	-
 Gilded Goose	ZoneService	Factory:owner/name/args	-	-

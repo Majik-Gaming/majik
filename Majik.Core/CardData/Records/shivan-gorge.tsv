@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Gorge	hash	7067a790721f9488	
+Shivan Gorge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Shivan Gorge	1	family:tap-for-mana(C)	{T}: Add {C}.
+Shivan Gorge	2	family:simple-activation(opponent-damage;{2}{R}%2C {T}: Shivan Gorge deals 1 damage to each opponent.)	{2}{R}, {T}: Shivan Gorge deals 1 damage to each opponent.
