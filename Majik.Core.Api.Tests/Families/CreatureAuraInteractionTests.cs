@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -120,8 +121,10 @@ public sealed class CreatureAuraInteractionTests
         var leave = (Permanent)await Cast(game, "Valor of the Worthy", host);
         var griffin = (Permanent)await Cast(game, "Griffin Guide", host);
         var treasure = (Permanent)await Cast(game, "Most Wanted", host);
-        var auras = new[] { death, leave, griffin, treasure };
+        var surveil = (Permanent)await Cast(game, "Failed Conversion", host);
+        var auras = new[] { death, leave, griffin, treasure, surveil };
         foreach (var aura in auras) aura.ChangeController(game.Carol);
+        var looks = game.Record<KeywordActionEvent>();
 
         // CR 603.3a, 603.10a: use the previous attachment and the controller of the Aura at the event.
         if (simultaneous)
@@ -140,6 +143,8 @@ public sealed class CreatureAuraInteractionTests
         Assert.Equal(died, tokens.Count(token => token.Subtypes.Contains(CardSubtype.Griffin)));
         Assert.Equal(2 * died, tokens.Count(token => token.Subtypes.Contains(CardSubtype.Treasure)));
         Assert.All(tokens, token => Assert.Same(game.Carol, token.Owner));
+        Assert.Equal(died, looks.Count(look => look.Player == game.Carol && look.Action.Equals("surveil", StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(looks, look => look.Player != game.Carol);
         Assert.Empty(game.Alice.Zones.Battlefield.GetCards());
         Assert.Empty(game.Players[^1].Zones.Battlefield.GetCards());
     }

@@ -297,7 +297,13 @@ public sealed class StaticGrantLinesInAGameTests
             game.Leave((Permanent)game.Place(foe, "Metallic Sliver"), ZoneType.Graveyard);
         else if (Starts("Whenever another creature dies"))
             game.Leave((Permanent)game.Place(you, "Metallic Sliver"), ZoneType.Graveyard);
-        else if (Starts("Whenever a creature you control enters")) game.Enter(you, "Metallic Sliver");
+        else if (Starts("Whenever a creature you control enters"))
+        {
+            // CR 109.5: "you" is the bearer's controller, so another player's creature must not trigger it.
+            game.Enter(foe, "Metallic Sliver");
+            game.Services.Triggers.PendingCount.Should().Be(0, $"'{quote}' watches only its controller's creatures");
+            game.Enter(you, "Metallic Sliver");
+        }
         else if (Starts("When this creature dies")) game.Leave(bearer, ZoneType.Graveyard);
         else if (IsSelfTap(quote)) Fx.Tap(bearer, foe).Should().BeTrue();
         else if (Starts("At the beginning of"))
