@@ -25,7 +25,7 @@ internal static class PaymentCharacteristicStability
         bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null,
         bool payerPowerOnly = false, ViewSelector? selection = null, Permanent? reader = null,
         CharacteristicSet counterWrites = PowerAndToughness | CharacteristicSet.Abilities, bool manaTriggers = false,
-        bool localManaGrantsMayChange = false)
+        bool localManaGrantsMayChange = false, bool survivingRowsOnly = false)
     {
         if (payer.Game is not { } game) return true;
         var hasDepartures = departures is { Count: > 0 };
@@ -44,12 +44,17 @@ internal static class PaymentCharacteristicStability
             var source = (effect as StaticAbilityEffect)?.StaticSource ?? anchor;
             var legacyRead = effect.PaymentRead;
             var opaque = HasOpaqueInputs(effect);
-            var leaves = Departs(source) || Departs(effect.PaymentRecipient)
+            // A resolved change can end when its single recipient leaves
+            // without changing what any surviving candidate is (CR 611.2a).
+            var fixedOnRecipient = survivingRowsOnly && effect is DefinedEffect { Grant: null, RequiredAbility: null }
+                && definition.Affects == Selector.Source && definition.Duration is not DurationDef.Conditional
+                && legacyRead is null && effect.TrackedCards.All(card => ReferenceEquals(card, anchor));
+            var leaves = !fixedOnRecipient && (Departs(source) || Departs(effect.PaymentRecipient)
                 || effect.RequiredAbility is { } required && Departs(required.Card)
-                || hasDepartures && effect.TrackedCards.Any(Departs);
+                || hasDepartures && effect.TrackedCards.Any(Departs));
             var you = hasDepartures ? EffectController(effect, anchor) : null;
             AddDefinition(definition, anchor, you, opaque || leaves || LegacyReadVaries(legacyRead, anchor, you),
-                legacyRead?.Reads ?? CharacteristicSet.None, (effect as DefinedEffect)?.Condition);
+                legacyRead?.Reads ?? CharacteristicSet.None, (effect as DefinedEffect)?.Condition, fixedOnRecipient);
         }
 
         // Legacy callbacks have a known write even when their inputs are opaque.
@@ -128,15 +133,15 @@ internal static class PaymentCharacteristicStability
             && ((read.Inputs & changes) != 0 || read.Objects is { } objects && SelectorVaries(objects, anchor, you));
 
         void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, Player? you, bool varies,
-            CharacteristicSet legacyReads = CharacteristicSet.None, BoundDuration? bound = null)
+            CharacteristicSet legacyReads = CharacteristicSet.None, BoundDuration? bound = null, bool fixedOnRecipient = false)
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
                 | CharacteristicSet.Controller | legacyReads;
             // CR 611.3a. A departing member of a group whose abilities are added or removed
             // changes only its own application of the effect. A group read still asks its own selector.
-            varies |= definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield } members
+            varies |= !fixedOnRecipient && (definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield } members
                 && (OnlyGivesActivated(definition) || definition.Parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities }))
-                ? FilterVaries(members.Filter, you) : SelectorVaries(definition.Affects, anchor, you);
+                ? FilterVaries(members.Filter, you) : SelectorVaries(definition.Affects, anchor, you));
             if (definition.Duration is DurationDef.Conditional conditional)
             {
                 varies |= hasDepartures && (bound?.DependsOnDepartureOf(departures!) ?? true);

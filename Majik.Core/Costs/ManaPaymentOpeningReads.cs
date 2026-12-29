@@ -32,7 +32,8 @@ public sealed partial class ManaPaymentResolver
             if (departures is null || filters.Any(filter => filter is null || ManaRead.InputsOf(filter) != PaymentReadInputs.None)
                 || material.Any(a => ManaPaymentState.SacrificeOf(a) is not null)
                     && payer.Game?.Services.Effects.HasSacrificeRestrictions == true
-                || !PaymentCharacteristicStability.IsFixed(payer, reads, PaymentReadInputs.All, departures: departures))
+                || !PaymentCharacteristicStability.IsFixed(payer, reads, PaymentReadInputs.All, departures: departures,
+                    survivingRowsOnly: true))
                 return new OpeningReads { MaterialChoicesVary = true };
         }
         return OpeningReads.Prove(abilities, departures, payer);

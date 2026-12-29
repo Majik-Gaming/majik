@@ -606,8 +606,9 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             && openingReads?.FixedOutput(ability) != true
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand) : (IEnumerable<IManaAbility>)[ability];
-        foreach (var (selected, tap) in next.Choices(this, ability, spend, objects, equivalent, objectPrefix,
-                     canContinue, undecided, openingReads?.MaterialChoicesVary == false))
+        foreach (var (selected, tap) in next.Choices(
+                     next.ChoiceAt(this, ability, spend, undecided, openingReads?.MaterialChoicesVary == false),
+                     spend, objects, equivalent, objectPrefix, canContinue))
         {
             var paid = selected.Count == 0 ? next
                 : tap ? next with { Tapped = next.Tapped.Union(selected) }
@@ -792,18 +793,24 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return this with { CounterChanges = change == 0 ? CounterChanges.Remove(key) : CounterChanges.SetItem(key, change) };
     }
 
-    private IEnumerable<(IReadOnlyList<ICard> Selected, bool Tap)> Choices(ManaPaymentState before, IManaAbility ability,
-        ManaSpendContext? spend, IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent, IReadOnlyList<ICard>? prefix,
-        Func<bool>? canContinue, Action? undecided, bool fixedMaterial)
+    private ObjectPayment.Part? ChoiceAt(ManaPaymentState before, IManaAbility ability, ManaSpendContext? spend,
+        Action? undecided, bool fixedMaterial)
     {
         var component = ChoiceCostOf(ability);
         BindChoice(component, ability, Payer);
         var projected = fixedMaterial || !ObjectPayment.IsMaterial(component) || ability.Source is not Permanent source
             ? null : ProjectMaterial(before, source, component!, spend, undecided);
-        if (ObjectPayment.Describe(component, Payer, projected) is { } choice)
+        return ObjectPayment.Describe(component, Payer, projected);
+    }
+
+    private IEnumerable<(IReadOnlyList<ICard> Selected, bool Tap)> Choices(ObjectPayment.Part? choice,
+        ManaSpendContext? spend, IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent, IReadOnlyList<ICard>? prefix,
+        Func<bool>? canContinue)
+    {
+        if (choice is not null)
         {
             bool tap = choice.Cost is ITapChoiceCost;
-            var eligible = projected ?? choice.Eligible.Where(card => CanChoose(card, spend, tap)).ToArray();
+            var eligible = choice.Eligible.Where(card => CanChoose(card, spend, tap)).ToArray();
             prefix ??= [];
             if (prefix.Distinct().Count() != prefix.Count || !prefix.All(eligible.Contains)) yield break;
             if (named is not null)
