@@ -1,0 +1,5 @@
+card	line	proved by	text
+Machine Over Matter	hash	cadbadca3c06f170	
+Machine Over Matter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Machine Over Matter	1	family:own-spell-cost(This spell costs {1} less to cast if you control an artifact creature.)	This spell costs {1} less to cast if you control an artifact creature.
+Machine Over Matter	2	family:spell-instruction(return-to-hand;return target nonland permanent to its owner's hand)	Return target nonland permanent to its owner's hand.

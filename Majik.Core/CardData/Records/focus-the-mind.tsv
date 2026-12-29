@@ -1,0 +1,5 @@
+card	line	proved by	text
+Focus the Mind	hash	67dd3da30e5a8219	
+Focus the Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Instant
+Focus the Mind	1	family:own-spell-cost(This spell costs {2} less to cast if you've cast another spell this turn.)	This spell costs {2} less to cast if you've cast another spell this turn.
+Focus the Mind	2	family:spell-instruction(draw-discard;draw three cards%2C then discard a card)	Draw three cards, then discard a card.

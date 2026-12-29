@@ -31,4 +31,3 @@ Vengevine	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Wedding Announcement // Wedding Festivity	IEventBus	Factory:effects	-	handler:CreatureAttacksEvent | handler:TurnStartedEvent
 Winter Orb	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Witchbane Orb	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Witchstalker Frenzy	IEventBus	Factory:owner/name/args	-	handler:CreatureAttacksEvent | handler:TurnStartedEvent

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Chill of the Grave	hash	59c756f987d97c29	
+Chill of the Grave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Chill of the Grave	1	family:own-spell-cost(This spell costs {1} less to cast if you control a Zombie.)	This spell costs {1} less to cast if you control a Zombie.
+Chill of the Grave	2	family:spell-instruction(hold-untap;tap target creature. It doesn't untap during its controller's next untap step)	Tap target creature. It doesn't untap during its controller's next untap step.
+Chill of the Grave	3	family:draw-cards(1)	Draw a card.

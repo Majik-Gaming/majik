@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mortality Spear	hash	5b92e51684229463	
+Mortality Spear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Instant
+Mortality Spear	1	family:own-spell-cost(This spell costs {2} less to cast if you gained life this turn.)	This spell costs {2} less to cast if you gained life this turn.
+Mortality Spear	2	family:destroy-target(artifact or battle or creature or enchantment or planeswalker)	Destroy target nonland permanent.

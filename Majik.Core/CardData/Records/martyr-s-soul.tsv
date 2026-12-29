@@ -1,0 +1,5 @@
+card	line	proved by	text
+Martyr's Soul	hash	dadc9e8e5ce85c7d	
+Martyr's Soul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit Soldier 3/2
+Martyr's Soul	1	family:convoke(convoke)	Convoke
+Martyr's Soul	2	family:triggered(watched-event;When ~ enters^ if you control no tapped lands^ put two +1/+1 counters on it.)	When this creature enters, if you control no tapped lands, put two +1/+1 counters on it.

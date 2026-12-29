@@ -22,7 +22,7 @@ namespace Majik.Core.Rules;
 /// (Tribal Flames, Leyline Binding, Scion of Draco, and the rest of the
 /// Domain / Coalition / WAR cycle). Cards that need cost reduction
 /// scaled by domain should compose a
-/// <see cref="Majik.Core.Definitions.CostAmount.BasicLandTypes"/>; cards
+/// <see cref="Majik.Core.Layers.Quantity.BasicLandTypesAmong"/>; cards
 /// that need a resolve-time scalar (Tribal Flames, Coalition Honor Guard)
 /// can call <see cref="CountTypes(Player, ContinuousEffectsService?)"/>
 /// directly.

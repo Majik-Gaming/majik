@@ -1,0 +1,5 @@
+card	line	proved by	text
+Search Party Captain	hash	a1dd9d5fdd5b69ab	
+Search Party Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/2
+Search Party Captain	1	family:own-spell-cost(This spell costs {1} less to cast for each creature you attacked with this turn.)	This spell costs {1} less to cast for each creature you attacked with this turn.
+Search Party Captain	2	family:enters-draw(1)	When this creature enters, draw a card.

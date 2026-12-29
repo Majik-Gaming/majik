@@ -53,8 +53,11 @@ public sealed class GraveyardCountConditionFamily : INodeFamily<GraveyardCount>
         var number = words[..split];
         var atLeast = number == "one" ? 1 : CardCount.Read(number + CardSuffix, extended: true);
         var noun = words[(split + OrMore.Length)..];
+        const string total = " total in all graveyards";
+        var addsTotal = noun.EndsWith(total, StringComparison.Ordinal);
+        if (addsTotal) noun = noun[..^total.Length] + " in all graveyards";
         return atLeast is { } n && ReadNoun(noun, plural: true) is { } quantity
-            ? new(quantity, CountComparison.AtLeast, n, wording, UsesAndOr(noun)) : null;
+            ? new(quantity, CountComparison.AtLeast, n, wording, UsesAndOr(noun), Total: addsTotal) : null;
     }
 
     private static bool UsesAndOr(string words) => words.Contains(" and/or ", StringComparison.Ordinal);
@@ -68,6 +71,7 @@ public sealed class GraveyardCountConditionFamily : INodeFamily<GraveyardCount>
         var singular = node.Comparison == CountComparison.ACard;
         var noun = CountNoun.Print(node.Measure, !singular, andOr: node.AndOr)
             ?? throw new ArgumentException("A graveyard count needs a printed graveyard noun.", nameof(node));
+        if (node.Total) noun = noun.Replace(" in all graveyards", " total in all graveyards", StringComparison.Ordinal);
         var subject = node.Wording switch
         {
             GraveyardWording.YouHave => "You have ",

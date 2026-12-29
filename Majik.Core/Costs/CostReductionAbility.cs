@@ -545,9 +545,14 @@ public static class CostReduction
             if (amount > 0) (coloured ??= [])[color] = coloured.GetValueOrDefault(color) + amount;
         }
         ReducerContext? reducerContext = null;
+        CostPips increasedPips = default;
+        QuantityDef? firstQuantity = null;
+        var firstQuantityValue = 0;
+        Dictionary<QuantityDef, int>? otherQuantities = null;
         CostAmount? firstAmount = null;
         var firstValue = 0;
         Dictionary<CostAmount, int>? otherAmounts = null;
+        var totalIncrease = 0;
         for (var i = 0; i < spellAbilities.Count; ++i)
         {
             if (spellAbilities[i] is CostReductionAbility legacy)
@@ -556,11 +561,15 @@ public static class CostReduction
                 continue;
             }
             if (spellAbilities[i] is not CostModifierAbility
-                { Definition: { Lifetime: ModifierLifetime.ThisSpell, Amount: { } amount } definition }) continue;
+                { Definition: { Lifetime: ModifierLifetime.ThisSpell } definition }) continue;
+            if (definition.Requirement is { } requirement
+                && (card is not Card proposed || !MeetsRequirement(requirement, proposed))) continue;
 
             // CR 601.2f. Repeated occurrences stack but read identical amounts once per quote.
             int value;
-            if (firstAmount == amount)
+            if (definition.Amount is not { } amount)
+                value = definition.Quantity is { } quantity && card is Card casting ? Math.Max(0, ReadQuantity(quantity, casting)) : 1;
+            else if (firstAmount == amount)
                 value = firstValue;
             else if (firstAmount is null)
             {
@@ -573,8 +582,19 @@ public static class CostReduction
                 if (!otherAmounts.TryGetValue(amount, out value))
                     otherAmounts.Add(amount, value = amount.Read(card, caster, allPlayers));
             }
+            var pips = definition.Pips;
+            if (definition.Operation == CostOperation.Increase)
+            {
+                totalIncrease += definition.Generic * value;
+                increasedPips = new(
+                    increasedPips.White + pips.White * value, increasedPips.Blue + pips.Blue * value,
+                    increasedPips.Black + pips.Black * value, increasedPips.Red + pips.Red * value,
+                    increasedPips.Green + pips.Green * value);
+                continue;
+            }
+
             totalReduction += (long)definition.Generic * value;
-            if (definition.Pips is var pips && pips != default)
+            if (pips != default)
             {
                 Reduce(ManaColor.White, pips.White * value);
                 Reduce(ManaColor.Blue, pips.Blue * value);
@@ -582,6 +602,24 @@ public static class CostReduction
                 Reduce(ManaColor.Red, pips.Red * value);
                 Reduce(ManaColor.Green, pips.Green * value);
             }
+        }
+
+        bool MeetsRequirement(ConditionDef requirement, Card casting) =>
+            requirement is ConditionDef.CountAtLeast bound ? ReadQuantity(bound.Count, casting) >= bound.Minimum
+                : requirement.HoldsFor(caster, casting, allPlayers);
+
+        int ReadQuantity(QuantityDef quantity, Card casting)
+        {
+            if (quantity == firstQuantity) return firstQuantityValue;
+            if (firstQuantity is null)
+            {
+                firstQuantity = quantity;
+                return firstQuantityValue = quantity.ForCast(caster, casting);
+            }
+            otherQuantities ??= [];
+            if (!otherQuantities.TryGetValue(quantity, out var count))
+                otherQuantities.Add(quantity, count = quantity.ForCast(caster, casting));
+            return count;
         }
 
         int LegacyAmount(CostReductionAbility modifier)
@@ -605,7 +643,6 @@ public static class CostReduction
             if (red.Predicate(card)) totalReduction += Math.Max(0, red.Reduction(card, caster));
         }
 
-        var totalIncrease = 0;
         var minimumTotal = 0;
         IReadOnlySet<ManaColor>? spellColors = null;
         ReadBattlefield(caster);
@@ -656,15 +693,15 @@ public static class CostReduction
             totalReduction += Math.Max(0, amount - required);
             return Math.Max(0, required - amount);
         }
-        var white = Take(ManaColor.White, cost.White);
-        var blue = Take(ManaColor.Blue, cost.Blue);
-        var black = Take(ManaColor.Black, cost.Black);
-        var redLeft = Take(ManaColor.Red, cost.Red);
-        var green = Take(ManaColor.Green, cost.Green);
+        var white = Take(ManaColor.White, cost.White + increasedPips.White);
+        var blue = Take(ManaColor.Blue, cost.Blue + increasedPips.Blue);
+        var black = Take(ManaColor.Black, cost.Black + increasedPips.Black);
+        var redLeft = Take(ManaColor.Red, cost.Red + increasedPips.Red);
+        var green = Take(ManaColor.Green, cost.Green + increasedPips.Green);
 
         var newGeneric = (int)Math.Clamp((long)cost.Generic + totalIncrease - totalReduction, 0, int.MaxValue);
         var result = cost.WithGeneric(newGeneric);
-        if (coloured != null) result = result.WithPlainPips(result.Generic, white, blue, black, redLeft, green);
+        if (coloured != null || increasedPips != default) result = result.WithPlainPips(result.Generic, white, blue, black, redLeft, green);
 
         // CR 601.2f — a minimum (Trinisphere) applies to the total last, after
         // every increase and reduction. Once X is chosen it has been folded in
