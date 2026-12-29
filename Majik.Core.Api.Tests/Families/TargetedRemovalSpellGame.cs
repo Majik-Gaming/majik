@@ -325,8 +325,11 @@ internal static class TargetedRemovalSpellGame
         // An Aura whose creature left goes to the graveyard (CR 704.5m); nothing else does, but what another line of the
         // card sacrificed to pay for it (CR 118.8).
         var gone = untouched.Where(p => p != payment && p.Zone != ZoneType.Battlefield && !p.HasSubtype(CardSubtype.Aura)).ToList();
-        gone.Should().BeEmpty();
+        gone.Should().HaveCount(payment is null && MaySacrificeForMana(row) ? 1 : 0);
     }
+
+    private static bool MaySacrificeForMana(CardEntity row) =>
+        AdditionalCostSentence.Find(row.OracleText)?.StartsWith("sacrifice a creature or pay ", StringComparison.Ordinal) == true;
 
     /// <summary>CR 608.2b, 701.6a, 400.7: a countered spell removes nothing; a target that left and came back is a new object
     /// the spell does not remove.</summary>
@@ -358,7 +361,7 @@ internal static class TargetedRemovalSpellGame
             var left = Permanents(game);
             left.Select(Id).Should().BeSubsetOf(before.Select(Id));
             (before.Count - left.Count).Should().BeLessThanOrEqualTo(
-                payment is null ? 0 : 1, "a countered spell does not resolve");
+                payment is not null || MaySacrificeForMana(row) ? 1 : 0, "a countered spell does not resolve");
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         }
 

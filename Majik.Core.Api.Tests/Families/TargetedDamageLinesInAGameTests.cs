@@ -168,6 +168,22 @@ public sealed class TargetedDamageLinesInAGameTests
         hits.Should().BeEmpty();
     }
 
+    public static TheoryData<string> WithRequiredPayment()
+    {
+        var data = new TheoryData<string>();
+        var costs = FamilyRegistry.Reader<PrintedSacrificeCostFamily>();
+        foreach (var (card, lines) in FamilyCards.PoolLines())
+            if (lines.Any(line => Family.Read(card, line) is not null
+                && SiblingOfDefinedCard(card, line) is { } sibling && costs.Read(card, sibling) is not null))
+                data.Add(card.Name);
+        return data;
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(WithRequiredPayment))]
+    public Task TheSpellPaysBeforeDamagingItsTarget(string name) => TargetedDamageSpellGame.Plays(name, Variant.Plain);
+
     [Fact]
     public void TheClaimedCardsAreExactlyThoseWithGames() =>
         Family.PlayedCards().Should().BeEquivalentTo(WithoutCycling().Select(row => (string)row[0])
@@ -176,7 +192,8 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(((IEnumerable<object[]>)WithCycling()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)SplitSpells()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0]))
-            .Concat(WithSelfCycleTrigger().Select(row => (string)row[0])));
+            .Concat(WithSelfCycleTrigger().Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)WithRequiredPayment()).Select(row => (string)row[0])));
 
     public static TheoryData<string, int, string> CombatInstants() => new()
     {

@@ -36,10 +36,10 @@ public sealed class PrintedSacrificeCostFamily : WholeLineFamily, IAbilitySource
     internal static CostDef.Sacrifice? CostOf(string noun) => CastCostRows.ReadSacrifice(noun);
 
     internal static Seq<CostDef> CostsOf(string parameters) =>
-        CostOf(parameters) is { } sacrifice ? Seq.Of<CostDef>(sacrifice) : CastCostRows.ReadRequired(parameters);
+        CostOf(parameters) is { } sacrifice ? Seq.Of<CostDef>(sacrifice) : CastCostRows.ReadRequired(parameters.Replace("^", ",", StringComparison.Ordinal));
 
     private static string ParametersOf(string clause, Seq<CostDef> costs) =>
-        costs is [CostDef.Sacrifice] ? clause[Sacrifice.Length..] : clause;
+        costs is [CostDef.Sacrifice] ? clause[Sacrifice.Length..] : clause.Replace(',', '^');
 
     private static string Render(Seq<CostDef> costs) => string.Join(" and ", costs.Select(CastCostRows.Print));
 

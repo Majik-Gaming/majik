@@ -37,7 +37,9 @@ internal sealed class RequiredCastPaymentFixture(TestGame game, Player payer)
 
     internal static Material? MaterialFor(CostDef cost) => cost switch
     {
-        CostDef.Sacrifice sacrifice => new(sacrifice.Count, BattlefieldCard(sacrifice.Noun), ZoneType.Battlefield, ZoneType.Graveyard),
+        CostDef.Sacrifice sacrifice => new(sacrifice.Count,
+            sacrifice.Count > 1 && sacrifice.Noun.EndsWith(" lands", StringComparison.Ordinal) ? "Forest" : BattlefieldCard(sacrifice.Noun),
+            ZoneType.Battlefield, ZoneType.Graveyard),
         CostDef.Discard discard => new(discard.Count,
             discard.Filter is Targeting.ObjectFilter.HasCardType { Type: CardType.Creature } ? "Grizzly Bears" : "Forest",
             ZoneType.Hand, ZoneType.Graveyard),

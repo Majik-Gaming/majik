@@ -130,6 +130,8 @@ internal static class GeneratedDataReview
         (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource)) =>
             text == SelfReference.Mark || Source(row, text, scope),
         (ConditionDef.SourceEnteredThisTurn, nameof(ConditionDef.SourceEnteredThisTurn.Subject)) => Source(row, text, scope),
+        (CostDef.PutCounters { Recipient: CounterRecipient.ControlledCreature } put, "PrintedReference") =>
+            AdditionalCostSentence.Find(row.OracleText) is { } clause && CastCostRows.ReadRequired(clause).Contains(put),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy

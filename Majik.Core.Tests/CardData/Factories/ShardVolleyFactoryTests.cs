@@ -71,7 +71,7 @@ public class ShardVolleyFactoryTests
         def.TargetRequests[0].MinTargets.Should().Be(1);
         def.TargetRequests[0].MaxTargets.Should().Be(1);
         def.TargetRequests[0].Description.Should().Be("any target");
-        def.TargetRequests[0].Intent.Should().Be(BotIntent.Removal);
+        def.TargetRequests[0].Intent.Should().Be(BotIntent.Burn);
     }
 
     // ── Resolve — 3 damage routing ───────────────────────────────────────────

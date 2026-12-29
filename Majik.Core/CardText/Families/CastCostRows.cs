@@ -52,6 +52,7 @@ internal static class CastCostRows
 
     internal static CostDef.Sacrifice? ReadSacrifice(string noun)
     {
+        if (noun.Length != noun.Trim().Length) return null;
         var (count, named) = Counted(noun);
         // The spell itself is on the stack. These are choices among permanents its caster controls.
         if (count < 1) return null;

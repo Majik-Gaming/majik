@@ -1,5 +1,5 @@
 card	line	proved by	text
 Guardian of the Great Door	hash	0e91f3ffce5eeb58	
 Guardian of the Great Door	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Angel 4/4
-Guardian of the Great Door	1	family:printed-sacrifice-cost(tap four untapped artifacts, creatures, and/or lands you control)	As an additional cost to cast this spell, tap four untapped artifacts, creatures, and/or lands you control.
+Guardian of the Great Door	1	family:printed-sacrifice-cost(tap four untapped artifacts^ creatures^ and/or lands you control)	As an additional cost to cast this spell, tap four untapped artifacts, creatures, and/or lands you control.
 Guardian of the Great Door	2	family:combat-keyword(flying)	Flying

@@ -68,8 +68,10 @@ public class TrashForTreasureTests
                 "Trash for Treasure prints 'As an additional cost to cast this spell, sacrifice an artifact.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
-        def.TargetRequests.Should().BeEmpty(
-            "v1 picks the artifact card from the caster's graveyard deterministically (same posture as ReanimateFactory)");
+        var target = def.TargetRequests.Should().ContainSingle().Which;
+        target.MinTargets.Should().Be(1);
+        target.Spec.Filter.Should().BeOfType<Majik.Core.Targeting.ZoneSelector>()
+            .Which.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]

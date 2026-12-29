@@ -24,6 +24,7 @@ internal sealed class HoldRequiredCastPayment() : CastHold(135, 35)
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional)
     {
         if (definition is null) return false;
+        if (CastJudge.OnlyReachesTheWrongSide(definition, card, game, harmOnly: true)) return true;
         var self = game.Self;
         var life = 0;
         var price = 0;
