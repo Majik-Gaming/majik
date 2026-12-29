@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swiftgear Drake	hash	9714f43fb56f32f2	
+Swiftgear Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Drake 2/4
+Swiftgear Drake	1	family:combat-keyword(flying;haste)	Flying, haste
+Swiftgear Drake	2	family:triggered(watched-event;When ~ enters^ put up to one target card from a graveyard on the bottom of its owner's library.)	When this creature enters, put up to one target card from a graveyard on the bottom of its owner's library.

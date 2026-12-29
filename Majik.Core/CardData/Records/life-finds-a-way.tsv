@@ -1,0 +1,4 @@
+card	line	proved by	text
+Life Finds a Way	hash	db62c8cdeb76e503	
+Life Finds a Way	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Life Finds a Way	1	family:triggered(watched-event;Whenever a nontoken creature you control with power 4 or greater enters^ populate.)	Whenever a nontoken creature you control with power 4 or greater enters, populate.

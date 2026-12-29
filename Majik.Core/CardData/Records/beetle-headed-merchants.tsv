@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beetle-Headed Merchants	hash	aff0e85c250c3f46	
+Beetle-Headed Merchants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Human Citizen 5/4
+Beetle-Headed Merchants	1	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature or artifact. If you do^ draw a card and put a +1/+1 counter on ~.)	Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, draw a card and put a +1/+1 counter on this creature.

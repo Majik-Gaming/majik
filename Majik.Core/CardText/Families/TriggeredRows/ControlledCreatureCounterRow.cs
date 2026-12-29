@@ -29,5 +29,6 @@ internal sealed class ControlledCreatureCounterRow : TriggerInstructionRow
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         targets is [var target] && (target == CreatureYouControl || target == CreatureOrEnchantmentYouControl);
 
+    internal override bool UsesOnlyController => true;
     internal override bool Joins(EffectDef effect) => false;
 }

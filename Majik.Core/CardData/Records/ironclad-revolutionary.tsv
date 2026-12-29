@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ironclad Revolutionary	hash	915f5ca64234cc2c	
+Ironclad Revolutionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Aetherborn Artificer 4/4
+Ironclad Revolutionary	1	family:triggered(watched-event;When ~ enters^ you may sacrifice an artifact. If you do^ put two +1/+1 counters on ~ and each opponent loses 2 life.)	When this creature enters, you may sacrifice an artifact. If you do, put two +1/+1 counters on this creature and each opponent loses 2 life.

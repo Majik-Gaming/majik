@@ -219,7 +219,6 @@ Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
-Generous Visitor	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
 Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-
@@ -596,7 +595,6 @@ Spike Feeder	ReplacementBus	Factory:owner/name/args	-	-
 Spinewoods Paladin	TriggerManager	Factory:owner/name/args	-	-
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
-Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-
 Spymaster's Vault	TurnState	Factory:owner/name/args	Yawg	-
 Squee, Dubious Monarch	TriggerManager	Factory:owner/name/args	-	-
 Squee, Dubious Monarch	ZoneService	Factory:owner/name/args	-	-

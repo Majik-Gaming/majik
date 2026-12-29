@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planar Despair	hash	a8c2b54dcd47e641	
+Planar Despair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery
+Planar Despair	1	family:spell-instruction(turn-change;domain — All creatures get -1/-1 until end of turn for each basic land type among lands you control)	Domain — All creatures get -1/-1 until end of turn for each basic land type among lands you control.

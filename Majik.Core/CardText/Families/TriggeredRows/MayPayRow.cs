@@ -31,9 +31,26 @@ internal sealed class MayPayRow : TriggerInstructionRow
         effect is EffectDef.MayPay { ChoosesX: true } ? targets.Count == 0
             : Inner(((EffectDef.MayPay)effect).Then!)!.Takes(((EffectDef.MayPay)effect).Then!, targets);
 
-    internal override TriggerOffer Needs(EffectDef effect) =>
-        effect is EffectDef.MayPay { ChoosesX: true } ? TriggerOffer.Source | TriggerOffer.Attack
-            : Inner(((EffectDef.MayPay)effect).Then!)!.Needs(((EffectDef.MayPay)effect).Then!);
+    internal override TriggerOffer Needs(EffectDef effect)
+    {
+        var paid = (EffectDef.MayPay)effect;
+        if (paid.ChoosesX) return TriggerOffer.Source | TriggerOffer.Attack;
+        var needs = Inner(paid.Then!)!.Needs(paid.Then!);
+        return paid.Price is CostDef.SacrificeSelf self ? needs | Named(self.PrintedReference, TriggerOffer.SourcePermanent) : needs;
+    }
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
+    {
+        var offered = ((EffectDef.MayPay)effect).Price;
+        // The optional self-sacrifices proved here follow the source's combat damage (CR 510.3a).
+        if (offered is CostDef.SacrificeSelf) return trigger is TriggerDef.CombatDamageSelf;
+
+        // A sacrifice can fire its own watched departure or sacrifice again (CR 603.2, 603.10a).
+        // The older prices keep their proved pairs.
+        return offered is not CostDef.Sacrifice price
+            || ResolutionCostWords.OriginalSacrifice(price)
+            || trigger is not (TriggerDef.ObjectLeaves or TriggerDef.Sacrifices);
+    }
 
     internal static bool MayBindX(string body) => body.Contains("you may tap X ", StringComparison.Ordinal);
 
@@ -76,7 +93,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
             || text.AsSpan(Offer.Length).StartsWith(Sacrifice, StringComparison.Ordinal));
 
     internal static bool ReadsSacrifice(CostDef.Sacrifice cost) =>
-        ResolutionCostWords.ReadsSacrifice(cost);
+        ResolutionCostWords.OriginalSacrifice(cost);
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {

@@ -1,10 +1,13 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -41,6 +44,11 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(F.Amass, F.Adapt, F.Populate, F.Exert)]
 public sealed class ArmyTokenAndExertLinesInAGameTests
 {
+    public static IPlaysLine LineGame { get; } = new CardLineGame(async (name, lines) =>
+    {
+        foreach (var line in lines) await PlayLine(name, line.Line);
+    });
+
     /// <summary>Cards whose line does not hold yet, sorted by name, each value
     /// starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -113,7 +121,9 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
 
     [Theory]
     [MemberData(nameof(Lines))]
-    public async Task TheLine_RunsItsActionWithThePrintedParameters(string name, int number)
+    public Task TheLine_RunsItsActionWithThePrintedParameters(string name, int number) => PlayLine(name, number);
+
+    private static async Task PlayLine(string name, int number)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = All.Single(f => f.Card == name && f.Line == number);
@@ -149,7 +159,9 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
         {
             card = game.Place(game.Alice, row.Name);
             var ability = card.Abilities.OfType<ActivatedAbility>()
-                .Single(a => a.Effects.Any(e => e is AdaptEffect or PopulateEffect || e.Description.Contains("Adapt", StringComparison.Ordinal)));
+                .Single(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.KeywordAction
+                    { Action: KeywordActionKind.Adapt or KeywordActionKind.Populate } }
+                    || a.Effects.Any(e => e is AdaptEffect or PopulateEffect || e.Description.Contains("Adapt", StringComparison.Ordinal)));
             // The printed cost and nothing less (CR 602.2b): one mana short, it is not activated.
             var mana = Mana(action.Cost.Replace(", {T}", "", StringComparison.Ordinal));
             if (mana.Length > 1)
@@ -172,6 +184,9 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
         {
             card = game.Place(game.Alice, row.Name, ZoneType.Hand);
             game.AddMana(game.Alice, Mana(row.ManaCost));
+            if (spell && targets.Length == 0 && PrintedLines.Of(row)
+                    .Any(line => line.Text.Contains("up to one target", StringComparison.OrdinalIgnoreCase)))
+                game.Script(game.Alice).QueueTargets([]);
             (await game.CastAsync(game.Alice, card, targets)).Should().BeTrue(
                 $"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
             spell.Should().Be(action.Trigger.Length == 0, $"a permanent's instruction is on a trigger or an ability: {row.Name}");
@@ -185,7 +200,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
     /// <summary>CR 701.47a — "amass [subtype] N".</summary>
     private static async Task Amasses(CardEntity row, KeywordActionLine action, bool anArmyOfAnotherType)
     {
-        using var game = new TestGame(new TestSeat(Deck: Library), new TestSeat(Deck: Library));
+        using var game = Table.New(deck: Library);
         var subtype = Subtype(action);
         Permanent? army = null;
         if (anArmyOfAnotherType)
@@ -216,7 +231,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
     /// <summary>CR 701.46a — "{cost}: Adapt N."</summary>
     private static async Task Adapts(CardEntity row, KeywordActionLine action)
     {
-        using var game = new TestGame(new TestSeat(Deck: Library), new TestSeat(Deck: Library));
+        using var game = Table.New(deck: Library);
         var other = (Creature)game.Place(game.Alice, "Grizzly Bears");
         var seen = game.Record<KeywordActionEvent>();
 
@@ -231,7 +246,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
     /// <summary>CR 701.36a — "populate".</summary>
     private static async Task Populates(CardEntity row, KeywordActionLine action)
     {
-        using var game = new TestGame(new TestSeat(Deck: Library), new TestSeat(Deck: Library));
+        using var game = Table.New(deck: Library);
         foreach (var player in game.Players)
         {
             var alarm = game.Place(player, "Raise the Alarm", ZoneType.Hand);
@@ -254,7 +269,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
     /// <summary>CR 701.43d — "You may exert this creature as it attacks."</summary>
     private static async Task MayBeExertedAsItAttacks(CardEntity row, bool exert)
     {
-        using var game = new TestGame(new TestSeat(Deck: Library), new TestSeat(Deck: Library));
+        using var game = Table.New(deck: Library);
         var card = (Creature)game.Place(game.Alice, row.Name);
         var other = (Creature)game.Place(game.Alice, "Grizzly Bears");
         var seen = game.Record<KeywordActionEvent>();
@@ -280,7 +295,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
     /// another one enters or dies.</summary>
     private static async Task AnotherPermanentDoesNotTriggerIt(CardEntity row)
     {
-        using var game = new TestGame(new TestSeat(Deck: Library));
+        using var game = Table.New(deck: Library);
         game.Place(game.Alice, row.Name);
         var seen = game.Record<KeywordActionEvent>();
         var other = await game.EnterAsync(game.Alice, "Grizzly Bears");

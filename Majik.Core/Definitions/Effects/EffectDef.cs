@@ -139,6 +139,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The value this effect buys with the selected permanent (CR 118.12), or null to use its recipients.</summary>
     internal virtual int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => null;
 
+    /// <summary>A reward this instruction can value directly in a resolution payment (CR 118.12).</summary>
+    internal virtual int? ResolutionTradeValue(EffectContext context) => null;
+
     /// <summary>What the spell buys for a bot weighing a required extra payment (CR 118.8).</summary>
     internal virtual int? CastPaymentValue(Game.GameContext game, ICard card, Game.SpellDefinition spell) => null;
 
@@ -190,8 +193,8 @@ public abstract partial record EffectDef : IDefinitionData
     internal virtual EffectDef ChangeAbout(Affected who) =>
         throw new InvalidOperationException($"{GetType().Name} is not a change of this turn.");
 
-    /// <summary>What this must return to hand when it is a permanent's own entry, and how many; null when it returns nothing it
-    /// must. A bot holds a cast that would only take the permanent itself back.</summary>
+    /// <summary>What this must return to hand or put into a library when it is a permanent's own entry, and how many; null
+    /// when it takes nothing it must. A bot holds a cast that would only take the permanent itself back.</summary>
     internal virtual (Targeting.ObjectFilter Filter, int Count)? MustReturn(IReadOnlyList<Targeting.TargetSpec> targets) => null;
 
     /// <summary>The target this must deal damage to, or null: for bot cast choices of a permanent whose entry does.</summary>

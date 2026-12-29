@@ -82,7 +82,7 @@ public static class PaymentOfferPolicy
                     [BeholdAdditionalCost] => false,
                     [SacrificeFilteredCost { Resolving: true } sacrifice] =>
                         offer is not { ConditionalEffect.Effect: { } effect, SacrificeBenefit: { } context }
-                        || effect.Then is not { } benefit || !SacrificeGain.WorthResolutionPayment(benefit, context, sacrifice),
+                        || effect.Then is not { } benefit || !SacrificeGain.WorthOfferedPrice(effect.Price, benefit, context, sacrifice),
                     [TapUntappedPermanentsCost { Requirement.Resolving: true } tap] =>
                         TapCostPolicy.SpareForResolution(offer.Payer, tap.EligibleToTap(offer.Payer)).Count < tap.Requirement.Count,
                     _ => true,

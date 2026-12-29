@@ -9,6 +9,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -64,11 +65,36 @@ public sealed class CountedAttackPumpInAGameTests
 
     [Theory]
     [InlineData("When this creature enters", "creatures you control" + Pump)]
-    [InlineData("Whenever this creature attacks", "target creature gets +X/+X until end of turn" + Count)]
     [InlineData("Whenever this creature attacks", "creatures you control get +X/+1 until end of turn" + Count)]
-    [InlineData("Whenever this creature attacks", "creatures you control get +X/+X until end of turn, where X is the number of creatures you control")]
+    [InlineData("Whenever this creature attacks", "target creature gets +X/+X until end of turn, where X is the number of opponents you attacked last turn")]
+    [InlineData("Whenever this creature attacks", "creatures you control get +X/+X until end of turn, where X is the number of creatures you control with an odd mana value")]
     public void TheReaderLeavesOtherEventsAndAmountsUnclaimed(string head, string words) =>
         Assert.Null(TriggerProductGame.TryFrame(head, words));
+
+    [Fact]
+    public void ATargetCanUseTheAttackCount()
+    {
+        var frame = TriggerProductGame.Frame("Whenever this creature attacks", "target creature gets +X/+X until end of turn" + Count);
+        var bound = Assert.IsType<EffectDef.WhereX>(frame.Effect);
+        var pump = Assert.IsType<EffectDef.ModifyPt>(bound.Then);
+        Assert.IsType<QuantityDef.OpponentsAttackedThisTurn>(bound.Amount);
+        Assert.Equal((QuantityDef.AnnouncedX, QuantityDef.AnnouncedX), (pump.Power, pump.Toughness));
+        Assert.Equal(0, Assert.IsType<Affected.Target>(pump.Who).Slot);
+        Assert.Single(frame.Targets);
+    }
+
+    [Fact]
+    public void AGroupCanUseTheCreatureCount()
+    {
+        var frame = TriggerProductGame.Frame("Whenever this creature attacks",
+            "creatures you control get +X/+X until end of turn, where X is the number of creatures you control");
+        var bound = Assert.IsType<EffectDef.WhereX>(frame.Effect);
+        var pump = Assert.IsType<EffectDef.ModifyPt>(bound.Then);
+        Assert.IsType<Quantity.CountOf>(Assert.IsType<QuantityDef.InView>(bound.Amount).Expression);
+        Assert.Equal((QuantityDef.AnnouncedX, QuantityDef.AnnouncedX), (pump.Power, pump.Toughness));
+        Assert.IsType<Affected.Each>(pump.Who);
+        Assert.Empty(frame.Targets);
+    }
 
     [Fact]
     public async Task FurtherCombatsStackTheirBonusesAndRememberTheOpponentWhoLeft()

@@ -10,6 +10,7 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     internal const string Enchanted = "Whenever enchanted creature deals combat damage to a player";
 
     internal override string Id => "attached-combat-damage";
+    internal override string? CannotChangeSource => "CR 201.5: the fixture is an attachment, and the hit identifies its bearer.";
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
         then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame || then.MakesDamageCountedTokens(words)

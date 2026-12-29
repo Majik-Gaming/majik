@@ -879,6 +879,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             description += connive.Amount == 1 ? ", this creature connives" : $", this creature connives {connive.Amount}";
         else if (effect is EffectDef.ExploreTriggeringPermanent { Who: Affected.ThisObject } explore)
             description += explore.Count == 1 ? ", it explores" : $", it explores {explore.Count} times";
+        else if (effect is EffectDef.KeywordAction action)
+            description += $", {action.WordsOnTheStack(Targets)}";
         else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
             description += $", destroy {Targets[0].Description}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).

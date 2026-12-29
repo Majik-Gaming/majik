@@ -436,6 +436,8 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
+        if (effect is EffectDef.PutIntoLibrary move && requests is [var libraryTarget])
+            return !BotPolicies.LibraryMoveWorth.WorthTargeting(move, libraryTarget.Spec, card, game, pool);
         var self = game.Self;
         var slots = requests.Count;
         for (var slot = 0; slot < slots; slot++)

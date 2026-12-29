@@ -16,6 +16,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     // More than any event game triggers, times the dearest cost.
     private const int Payers = 24;
     private const string TapPrice = "you may tap an untapped artifact you control";
+    private const string SacrificePrice = "you may sacrifice another creature or artifact";
     private const string IfYouDo = ". If you do, ";
 
     internal override string Id => "may-pay";
@@ -23,6 +24,8 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         var instruction = Paid(words);
+        if (IsSacrifice(words) && at is WatchedDepartureEventGame or SacrificeEventGame)
+            return "CR 603.2, 603.10a: paying for this trigger may cause another watched sacrifice or departure.";
         return Inner(instruction).Excludes(at, head, instruction);
     }
 
@@ -32,6 +35,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         "you may pay {1}{G}. If you do, you gain 3 life",
         "you may pay {2}. If you do, destroy target artifact",
         TapPrice + ". If you do, you gain 3 life",
+        SacrificePrice + ". If you do, draw a card",
         ExileCreatedTokensEffectGame.PaidAttack,
     ];
 
@@ -43,6 +47,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         var instruction = Inner(Paid(words));
         var payers = words.StartsWith(TapPrice, StringComparison.Ordinal)
             ? Enumerable.Range(0, Payers).Select(i => TapNouns.Fodder(game, you, "artifact", i))
+            : IsSacrifice(words) ? SacrificePriceFixture.Fund(game, you, "another creature or artifact", Payers)
             : Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you, "Forest"));
         _scenes[game] = ([.. payers], instruction);
         instruction.Arrange(game, you, source, head, Paid(words));
@@ -57,17 +62,21 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
             ? [.. scene.Payers, source]
             : scene.Payers;
         var tapped = payers.Count(p => p.IsTapped);
-        var price = taps ? 1
+        var sacrifices = IsSacrifice(words);
+        var price = taps || sacrifices ? 1
             : ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).CheapestTotal;
         var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
         {
-            Assert.Equal(tapped + times * price, payers.Count(p => p.IsTapped));
+            if (sacrifices) Assert.Equal(times, payers.Count(p => !p.IsPresentOnBattlefield));
+            else Assert.Equal(tapped + times * price, payers.Count(p => p.IsTapped));
             inner(times);
         };
     }
 
     internal override Task Finish(TestGame game, Player you) => ExileCreatedTokensEffectGame.FinishWaiting(game, you);
+
+    private static bool IsSacrifice(string words) => words.StartsWith(SacrificePrice, StringComparison.Ordinal);
 
     private static string Paid(string words) => words[(words.IndexOf(IfYouDo, StringComparison.Ordinal) + IfYouDo.Length)..];
 

@@ -104,7 +104,8 @@ public sealed partial class SpellLineFamilyGuardTests
     {
         var alone = new CardEntity
         {
-            Name = card.Name, TypeLine = "Instant", ManaCost = "{X}", Layout = "normal", OracleText = words,
+            // The card's own cost: a mode that prints what X is can't stand on a spell that pays {X} (CR 107.3c).
+            Name = card.Name, TypeLine = "Instant", ManaCost = card.ManaCost, Layout = "normal", OracleText = words,
         };
         var line = PrintedLines.Of(alone).Single(l => l.Number > 0);
         return DefinitionGenerator.Readers.Where(family => family is not ModalSpellFamily)

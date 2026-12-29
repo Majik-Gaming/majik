@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unexpectedly Absent	hash	9f24c564598c1ccf	
+Unexpectedly Absent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{W} Instant
+Unexpectedly Absent	1	family:spell-instruction(put-into-library;put target nonland permanent into its owner's library just beneath the top X cards of that library)	Put target nonland permanent into its owner's library just beneath the top X cards of that library.

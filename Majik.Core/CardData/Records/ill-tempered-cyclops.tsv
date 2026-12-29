@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ill-Tempered Cyclops	hash	2b40fcf600faa176	
+Ill-Tempered Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Cyclops 3/3
+Ill-Tempered Cyclops	1	family:combat-keyword(trample)	Trample
+Ill-Tempered Cyclops	2	family:simple-activation(keyword-action;{5}{R}: Monstrosity 3.)	{5}{R}: Monstrosity 3.

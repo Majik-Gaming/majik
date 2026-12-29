@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scythe Tiger	hash	9bf5828cbcd4fefd	
+Scythe Tiger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Cat 3/2
+Scythe Tiger	1	family:static-keyword(shroud)	Shroud
+Scythe Tiger	2	family:triggered(watched-event;When ~ enters^ sacrifice it unless you sacrifice a land.)	When this creature enters, sacrifice it unless you sacrifice a land.

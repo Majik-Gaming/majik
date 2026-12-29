@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elder of Laurels	hash	b05ba10f90efc19e	
+Elder of Laurels	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Advisor 2/3
+Elder of Laurels	1	family:simple-activation(turn-change;{3}{G}: Target creature gets +X/+X until end of turn%2C where X is the number of creatures you control.)	{3}{G}: Target creature gets +X/+X until end of turn, where X is the number of creatures you control.

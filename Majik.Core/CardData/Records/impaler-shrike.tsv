@@ -1,0 +1,5 @@
+card	line	proved by	text
+Impaler Shrike	hash	f3003fc66c8c7db7	
+Impaler Shrike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Phyrexian Bird 3/1
+Impaler Shrike	1	family:combat-keyword(flying)	Flying
+Impaler Shrike	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may sacrifice it. If you do^ draw three cards.)	Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, draw three cards.

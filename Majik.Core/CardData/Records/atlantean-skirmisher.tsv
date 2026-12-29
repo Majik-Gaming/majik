@@ -1,0 +1,4 @@
+card	line	proved by	text
+Atlantean Skirmisher	hash	fbb71b3c4d18a4c3	
+Atlantean Skirmisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Rogue 1/2
+Atlantean Skirmisher	1	family:triggered(watched-event;Whenever ~ attacks^ it connives.)	Whenever this creature attacks, it connives.

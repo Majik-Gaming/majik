@@ -20,8 +20,9 @@ public sealed class SacrificeSelfCostFamily : INodeFamily<CostDef.SacrificeSelf>
 
     public CostDef.SacrificeSelf? Read(Phrase phrase, IGrammar grammar) =>
         phrase.Text.StartsWith("Sacrifice ", StringComparison.Ordinal)
-        && SelfReference.IsWholeReference(phrase.Text["Sacrifice ".Length..], phrase.Card)
-            ? new CostDef.SacrificeSelf(phrase.Text["Sacrifice ".Length..]) : null;
+        && phrase.Text["Sacrifice ".Length..] is var named
+        && (named == "it" ? phrase.Referent == Referent.Source : SelfReference.IsWholeReference(named, phrase.Card))
+            ? new CostDef.SacrificeSelf(named) : null;
 
     public string Render(CostDef.SacrificeSelf node, IRenderer renderer) => $"Sacrifice {node.PrintedReference ?? SelfReference.Mark}";
 }

@@ -81,6 +81,7 @@ internal static class GraveyardReturnSpellGame
         if (noun.Length == 0) return true;
         var types = new[] { CardType.Instant, CardType.Sorcery };
         if (noun == "permanent") return !types.Any(card.HasType);
+        if (noun == "noncreature, nonland") return !card.HasType(CardType.Creature) && !card.HasType(CardType.Land);
         if (noun == "nonland permanent") return !types.Any(card.HasType) && !card.HasType(CardType.Land);
         if (noun.Contains(" or ", StringComparison.Ordinal)) return noun.Split(" or ").Any(word => Is(word, card));
         return noun.Split(' ').All(word => Is(word, card));
@@ -155,7 +156,7 @@ internal static class GraveyardReturnSpellGame
 
     internal static async Task Plays(string name, Variant variant)
     {
-        if (SpellParagraphsInAGameTests.Composes(name))
+        if (SpellParagraphsInAGameTests.FirstInstructionThenDraws(name))
         {
             await SpellParagraphsInAGameTests.Plays(name, variant);
             return;
@@ -230,7 +231,7 @@ internal static class GraveyardReturnSpellGame
     /// a new object the spell does not return.</summary>
     internal static async Task CounteredAndMoved(string name, Variant variant)
     {
-        if (SpellParagraphsInAGameTests.Composes(name))
+        if (SpellParagraphsInAGameTests.FirstInstructionThenDraws(name))
         {
             await SpellParagraphsInAGameTests.CounteredThenCastAgain(name);
             return;

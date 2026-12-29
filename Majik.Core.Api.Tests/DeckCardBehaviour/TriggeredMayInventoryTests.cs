@@ -15,6 +15,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -246,6 +247,8 @@ public sealed class TriggeredMayInventoryTests
         if (line.StartsWith("Whenever this creature becomes tapped, ", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line.StartsWith("Whenever a creature you control deals combat damage to a player, ", StringComparison.Ordinal))
             return Drive.Battlefield;
+        if (line.StartsWith("Whenever this Vehicle attacks, you may sacrifice ", StringComparison.Ordinal))
+            return Drive.SelfHit;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")
             || line.StartsWith("Whenever an artifact enters, you may untap ", StringComparison.Ordinal)) return Drive.EquipmentEnters;
@@ -317,8 +320,6 @@ public sealed class TriggeredMayInventoryTests
         var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : drive == Drive.RevealOddOnAttack ? [.. Library.Skip(1), Library[0]]
             : LibraryFor.GetValueOrDefault(name, Library);
-        // CR 118.3: the sacrifice payment is only offered with a Food available.
-        string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
         // The attacking creatures may already be tapped. A fixed tap offer needs untapped creatures left
         // behind, including a creature that can pay for a specified subtype (CR 118.3, 702.73a).
         string[] tapFodder = tapPayment ? ["Universal Automaton", "Grizzly Bears"] : [];
@@ -327,7 +328,7 @@ public sealed class TriggeredMayInventoryTests
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         string[] outlet = drive == Drive.Sacrifice ? ["Viscera Seer"] : [];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
-                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food, .. tapFodder, .. outlet, .. attackCompany]
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. tapFodder, .. outlet, .. attackCompany]
                     : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder],
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
@@ -342,6 +343,12 @@ public sealed class TriggeredMayInventoryTests
         var t = drive == Drive.OwnedCommanderOnEntry
             ? LiveTable.CreateCommander(alice, "Kari Zev, Skyship Raider", bob, "Isamaru, Hound of Konda")
             : LiveTable.Create(alice, bob);
+        // CR 118.3: stock the named resource before trying to observe a sacrifice offer.
+        var oracle = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText;
+        if (oracle?.Contains("you may sacrifice a Food.", StringComparison.Ordinal) == true)
+            t.PlaceBuilt(t.Alice, TokenFactory.CreateFood(t.Alice));
+        if (oracle?.Contains("you may sacrifice a Blood token.", StringComparison.Ordinal) == true)
+            t.PlaceBuilt(t.Alice, TokenFactory.CreateBlood(t.Alice));
         var commander = drive == Drive.OwnedCommanderOnEntry ? t.Alice.Zones.Command.GetCards().Single() : null;
         var card = t.In(t.Alice, sourceZone, name);
         var bears = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Grizzly Bears");
@@ -565,6 +572,8 @@ public sealed class TriggeredMayInventoryTests
                 return (name, line, verdict: result.Asked ? "asks" : "not-asked", drive: Drive.Cast, problems: "");
             }
             var card = repo.GetByName(name)!;
+            if (await EventCounterGames.Asked(card, line) is { } asked)
+                return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);
             var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);
             if (drive == Drive.Unmeasured) return (name, line, verdict: "unmeasured", drive, problems: "");

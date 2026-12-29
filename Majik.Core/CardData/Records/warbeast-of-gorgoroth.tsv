@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warbeast of Gorgoroth	hash	b25458b8d4f07792	
+Warbeast of Gorgoroth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Beast 5/4
+Warbeast of Gorgoroth	1	family:triggered(watched-event;Whenever ~ or another creature you control with power 4 or greater dies^ amass Orcs 2.)	Whenever this creature or another creature you control with power 4 or greater dies, amass Orcs 2.

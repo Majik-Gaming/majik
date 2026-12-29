@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -28,22 +29,29 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(AdditionalLandPlaySpellFamily.FamilyName)]
 public sealed class AdditionalLandPlaySpellInAGameTests
 {
+    public static IPlaysLine LineGame { get; } = CardLineGame.OfCard(PlayPermission);
+
     private const string Explore = "Explore";
 
     private static AdditionalLandPlaySpellFamily Family => FamilyRegistry.Reader<AdditionalLandPlaySpellFamily>();
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    private const string TargetExplores = "Target creature you control explores.";
+
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        PrintedLines.Of(card).Where(printed => printed.Number > 0).ToArray() is [var permission, var draw]
-        && permission.Number == line.Number && FixedDraw.Read(draw.RecordText) == 1;
+        PrintedLines.Of(card).Where(printed => printed.Number > 0).ToArray() is [var first, var second]
+        && (first.Number == line.Number && FixedDraw.Read(second.RecordText) == 1
+            || second.Number == line.Number && first.RecordText == TargetExplores);
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
-    public async Task AResolvedPermissionAddsOneLaterLandPlayAndDrawsExactlyOnce(string name)
+    public Task AResolvedPermissionAddsOneLandPlayAndPutsTheLibraryCardInHand(string name) => PlayPermission(name);
+
+    internal static async Task PlayPermission(string name)
     {
         using var game = new TestGame(new(Deck: ["Mountain", "Plains"]));
         var player = game.Alice;
@@ -51,11 +59,18 @@ public sealed class AdditionalLandPlaySpellInAGameTests
         var extra = player.Zones.Library.CardsView[0];
         var refused = game.Place(player, "Island", ZoneType.Hand);
         var draws = game.Record<CardDrawnEvent>();
+        var explores = game.Record<CreatureExploredEvent>();
         var drops = game.Services.LandDrops;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var explorer = PrintedLines.Of(row).Any(line => line.RecordText == TargetExplores)
+            ? game.Place(player, "Grizzly Bears") : null;
+        var landPlaysAtExplore = -1;
+        game.Services.EventBus.Subscribe<CreatureExploredEvent>(_ => landPlaysAtExplore = drops.MaxLandDropsThisTurn(player));
 
         (await Play(game, player, normal)).Should().BeTrue();
         (await Play(game, player, refused)).Should().BeFalse();
-        var spell = await ScenarioKit.Cast(game, player, name, "1G");
+        var spell = explorer is null ? await ScenarioKit.Cast(game, player, name, "1G")
+            : await ScenarioKit.Cast(game, player, name, "G", explorer);
         draws.Should().BeEmpty();
         drops.MaxLandDropsThisTurn(player).Should().Be(1);
         (await Play(game, player, refused)).Should().BeFalse();
@@ -63,7 +78,14 @@ public sealed class AdditionalLandPlaySpellInAGameTests
         await game.ResolveAsync();
 
         spell.Zone.Should().Be(ZoneType.Graveyard);
-        draws.Should().ContainSingle().Which.Card.Should().BeSameAs(extra);
+        if (explorer is null) draws.Should().ContainSingle().Which.Card.Should().BeSameAs(extra);
+        else
+        {
+            draws.Should().BeEmpty();
+            explores.Should().ContainSingle().Which.Creature.Should().BeSameAs(explorer);
+            extra.Zone.Should().Be(ZoneType.Hand);
+            landPlaysAtExplore.Should().Be(1, "the additional land play is granted after exploring");
+        }
         drops.DropsUsedThisTurn(player).Should().Be(1);
         (await Play(game, player, extra)).Should().BeTrue();
         (await Play(game, player, refused)).Should().BeFalse();

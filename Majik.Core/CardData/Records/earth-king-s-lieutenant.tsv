@@ -1,0 +1,6 @@
+card	line	proved by	text
+Earth King's Lieutenant	hash	722f55cfe6ff36ce	
+Earth King's Lieutenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Human Soldier Ally 1/1
+Earth King's Lieutenant	1	family:combat-keyword(trample)	Trample
+Earth King's Lieutenant	2	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other Ally creature you control.)	When this creature enters, put a +1/+1 counter on each other Ally creature you control.
+Earth King's Lieutenant	3	family:triggered(watched-event;Whenever another Ally you control enters^ put a +1/+1 counter on ~.)	Whenever another Ally you control enters, put a +1/+1 counter on this creature.

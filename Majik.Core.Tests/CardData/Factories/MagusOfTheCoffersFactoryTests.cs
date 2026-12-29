@@ -88,7 +88,7 @@ public class MagusOfTheCoffersFactoryTests
     public void CountSwamps_DoesNotCountMagusItself()
     {
         PlaceOnBattlefield(); // Magus on battlefield — NOT a Swamp.
-        DefileFactory.CountSwamps(_alice).Should().Be(0,
+        CabalCoffersFactory.CountSwamps(_alice).Should().Be(0,
             because: "Magus of the Coffers has no Swamp subtype");
     }
 

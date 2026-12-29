@@ -88,7 +88,8 @@ internal static class EmptySpellRule
         if (GraveyardReturnPolicy.HoldsSpell(definition, card, ctx)) return true;
         // A change that ends in cleanup waits for its moment, by the rule both bots share. A cast trigger may still pay for it,
         // unless what is judged below holds it.
-        if (TurnChangePolicy.HoldsSpell(definition, card, self, ctx) && !HasProwess(self) && !HasCastTrigger(self)) return true;
+        if (TurnChangePolicy.HoldsSpell(definition, card, self, ctx, out var emptyChange)
+            && (emptyChange || !HasProwess(self) && !HasCastTrigger(self))) return true;
         // An Aura (CR 303.4a) on the wrong side, or a harm no effect data describes with only the bot's own to take: by the
         // rule both bots share. The rest is judged below, which knows what a pump on the other side's creature or a card
         // drawn beside it is for.
@@ -119,6 +120,9 @@ internal static class EmptySpellRule
             if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x) { Spell = card as Card })) return !HasProwess(self);
         }
 
+        if (definition is { Effect: EffectDef.PutIntoLibrary, TargetRequests: [_] })
+            return CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
+                pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser));
         if (definition.Effect is { } whole && definition.Modes.Count == 0
             && new SpellImpact(ctx, self, card, definition, pools).Waits(whole, alone: true)) return true;
         // Several targets it must have (CR 601.2c): with too few of the others', the rest are the bot's own.

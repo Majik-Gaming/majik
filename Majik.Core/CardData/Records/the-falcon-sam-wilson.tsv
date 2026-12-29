@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Falcon, Sam Wilson	hash	b1bd1b660869b7f5	
+The Falcon, Sam Wilson	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Human Hero 3/3
+The Falcon, Sam Wilson	1	family:combat-keyword(flying)	Flying
+The Falcon, Sam Wilson	2	family:triggered(watched-event;When ~ enters^ put a +1/+1 counter on each other creature you control.)	When The Falcon enters, put a +1/+1 counter on each other creature you control.

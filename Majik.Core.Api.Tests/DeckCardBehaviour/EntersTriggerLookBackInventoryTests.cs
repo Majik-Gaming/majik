@@ -10,6 +10,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -239,10 +240,16 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (PrintedLines.Of(row).Any(line => line.RecordText.Contains(" in your party", StringComparison.Ordinal)
             && EntersSelf.IsMatch(SelfAsTilde(name, line.RecordText))))
             board = [.. board, .. PartyLifeEffectGame.Members];
+        // CR 608.2h, 700.5. The 2/2 still dies with two other black symbols after the source leaves.
+        if (oracle.Contains("gets -X/-X until end of turn, where X is your devotion to black", StringComparison.Ordinal))
+            board = [.. board, "Walking Corpse", "Walking Corpse"];
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
         if (returnsColoredCreature) board = [.. board, "Stinkweed Imp"];
+        // CR 118.3: leave the same payable group available after the source departs.
+        if (oracle.Contains("sacrifice any number of creatures with total power 12 or greater", StringComparison.Ordinal))
+            board = [.. board, "Ghalta, Primal Hunger"];
         if (trackGroupTap)
         {
             board = [.. board, "Isamaru, Hound of Konda", "Hill Giant"];
@@ -291,6 +298,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                     TakeAfter();
             });
         var moved = false;
+        var movedWithoutTargeting = false;
 
         var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
             || rules.Contains("exile target tapped creature ", StringComparison.Ordinal));
@@ -323,6 +331,15 @@ public sealed class EntersTriggerLookBackInventoryTests
                 && t.Facade.LiveStack.Top is ITriggeredAbility { Source: var source } && ReferenceEquals(source, card)
                 && card.Zone == ZoneType.Battlefield)
             {
+                // A source with shroud can still leave before its trigger resolves (CR 113.7a, 702.18a).
+                if (card is Permanent permanent && CombatAbilities.HasKeyword(permanent, "Shroud"))
+                {
+                    using (t.Facade.Game.EnterScope())
+                        t.Facade.Game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Hand);
+                    moved = movedWithoutTargeting = true;
+                    return steps(p);
+                }
+
                 // The permanent leaves while its enters ability waits on the
                 // stack: Alice returns it to her hand with Boomerang. Only Boomerang aims at it: a trigger on
                 // that cast (Oji, the Exquisite Blade) must not blink it out of the way.
@@ -337,7 +354,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         }
 
         await t.RunAsync(Alice);
-        var left = !leaveAtOnce || (moved && bounce.Zone is not (ZoneType.Hand or ZoneType.Stack) && card.Zone != ZoneType.Battlefield);
+        var left = !leaveAtOnce || (moved && card.Zone != ZoneType.Battlefield
+            && (movedWithoutTargeting || bounce.Zone is not (ZoneType.Hand or ZoneType.Stack)));
         var cast = (leaveAtOnce || card.Zone != ZoneType.Hand) && after != null && left;
         return (cast, before ?? "", after ?? "", string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), newlyExiled);
     }

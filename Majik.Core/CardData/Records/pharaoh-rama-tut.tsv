@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pharaoh Rama-Tut	hash	baaf98f0774dd4d9	
+Pharaoh Rama-Tut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Human Noble Villain 4/4
+Pharaoh Rama-Tut	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Pharaoh Rama-Tut	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ connives.)	Whenever you cast a noncreature spell, Pharaoh Rama-Tut connives.

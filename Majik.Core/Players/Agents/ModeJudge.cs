@@ -19,13 +19,15 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class ModeJudge
 {
-    /// <summary>"Choose land or nonland" as a spell resolves: a land while the player is short of them. The player's hand is
+    /// <summary>What to look for or where to put a card in a library. The top is for the player's own card, the bottom for an
+    /// opponent's. "Choose land or nonland" as a spell resolves: a land while the player is short of them. The player's hand is
     /// visible to that player. The library is still hidden when the decision is made (CR 401.2, 608.2c).</summary>
     public static int? ChooseLibraryKind(Player? player, IReadOnlyList<string> options,
         IReadOnlyList<BotIntent>? intents = null)
     {
         if (player is null) return null;
         if (options.SequenceEqual(Zones.LibrarySearch.ZoneChoices)) return 0;
+        if (options.SequenceEqual(Definitions.LibraryPlace.Ends)) return intents is [BotIntent.BenefitsOpponent, _] ? 1 : 0;
         var replacement = ReferenceEquals(options, Zones.LibraryRevealUntil.DrawOrReveal);
         if (!replacement && !options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
         if (replacement && intents is [_, BotIntent.BenefitsOpponent, _]) return 0;

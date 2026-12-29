@@ -1,0 +1,33 @@
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed class KeywordActionGame : TriggerInstructionGame
+{
+    internal override string Id => "keyword-action";
+    internal override IReadOnlyList<string> Words { get; } = [.. FixedKeywordGame.All.SelectMany(game => game.TriggerWords)];
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        if (at.Id is "first-main-phase" or "self-cast" or "each-step" or "attached-combat-damage"
+            or "watched-enters-or-attacks" or "self-attack-with-another-bearer")
+            return "CR 603.2: this event has a narrower instruction proof.";
+        return FixedKeywordWords.Read(words)!.Game.Excludes(at, head, words);
+    }
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var action = FixedKeywordWords.Read(words)!;
+        action.Arrange(game, you);
+        if (action.Target is not null)
+        {
+            var target = TriggerEventGame.Creature(game, you);
+            game.Script(you).OtherTargets = _ => [target];
+        }
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words) =>
+        FixedKeywordWords.Read(words)!.Watch(game, you, source, null);
+}

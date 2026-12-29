@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cordial Vampire	hash	fd68dc0a22dbeffd	
+Cordial Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Vampire 1/1
+Cordial Vampire	1	family:triggered(watched-event;Whenever ~ or another creature dies^ put a +1/+1 counter on each Vampire you control.)	Whenever this creature or another creature dies, put a +1/+1 counter on each Vampire you control.

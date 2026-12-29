@@ -1,0 +1,5 @@
+card	line	proved by	text
+Excavating Anurid	hash	9c686b05e8f05efb	
+Excavating Anurid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Frog Beast 4/4
+Excavating Anurid	1	family:triggered(watched-event;When ~ enters^ you may sacrifice a land. If you do^ draw a card.)	When this creature enters, you may sacrifice a land. If you do, draw a card.
+Excavating Anurid	2	family:conditional-self-static(first;+1/+1;vigilance;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has vigilance.

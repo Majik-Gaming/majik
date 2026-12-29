@@ -101,7 +101,7 @@ public sealed partial class MaySacrificeInAGameTests
     [InlineData(2, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
-    public async Task ACounteredTriggerOrPreventedMoveGivesNoDraw(int seats, bool counter)
+    public async Task ACounteredTriggerIsUnpaidButAReplacementCanPreventThePaidMove(int seats, bool counter)
     {
         using var game = New(seats);
         game.SetTurn(game.Alice);
@@ -127,7 +127,8 @@ public sealed partial class MaySacrificeInAGameTests
 
         Assert.Equal(counter ? 0 : 1, Offers(log).Count());
         Assert.Equal(ZoneType.Battlefield, fodder.Zone);
-        Assert.Equal(hand, game.Alice.Zones.Hand.Count);
+        // CR 118.11: a replacement can suppress the committed move while the payment counts.
+        Assert.Equal(hand + (counter ? 0 : 1), game.Alice.Zones.Hand.Count);
     }
 
     [Theory]

@@ -361,6 +361,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         "land" => ObjectFilter.Is(CardType.Land),
         "token" => ObjectFilter.Token,
         "basic" => ObjectFilter.Is(CardSupertype.Basic),
+        "snow" => ObjectFilter.Is(CardSupertype.Snow),
         _ => Colors.Contains(word) ? ObjectFilter.Is(Enum.Parse<ManaColor>(word, ignoreCase: true)) : null,
     };
 
@@ -372,6 +373,7 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         ObjectFilter.HasCardType { Type: CardType.Land } => "nonland",
         ObjectFilter.IsAToken => "nontoken",
         ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Basic } => "nonbasic",
+        ObjectFilter.HasCardSupertype { Supertype: CardSupertype.Snow } => "nonsnow",
         ObjectFilter.HasColor c => "non" + c.Color.ToString().ToLowerInvariant(),
         ObjectFilter.HasCardSubtype s => "non-" + s.Subtype,
         _ => null,
@@ -570,14 +572,18 @@ public sealed partial class AffectedGroupFamily : INodeFamily<Affected.Each>
         int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value)
             ? value : null;
 
+    internal const string NamedWords = "named ";
+
+    internal static string? NamedQualifier(string text) =>
+        text.StartsWith(NamedWords, StringComparison.Ordinal) ? text[NamedWords.Length..] : null;
+
     /// <summary>What follows the noun and the controller: what the group's permanents are held to.</summary>
     private static ObjectFilter? Qualifier(string text, Words member, bool each, Phrase phrase, IGrammar grammar, bool declaration)
     {
         if (EntryHistoryPhrase.Read(text) is { } entry) return entry;
-        if (text.StartsWith("named ", StringComparison.Ordinal))
+        if (NamedQualifier(text) is { } name)
         {
             // Only the card's own name: the words of another card's name say nothing of where it ends.
-            var name = text["named ".Length..];
             return OwnNames(phrase.Card).Contains(name, StringComparer.Ordinal) ? ObjectFilter.Named(name) : null;
         }
 

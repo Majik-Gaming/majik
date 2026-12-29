@@ -8,7 +8,7 @@ internal static class ResolutionCostWords
 {
     internal static bool Matches(CostDef cost) => ActivationCostRows.IsFixedMana(cost)
         || cost is CostDef.TapPermanents { PowerCounts: false }
-        || cost is CostDef.Sacrifice sacrifice && ReadsSacrifice(sacrifice);
+        || IsSacrifice(cost);
 
     internal static CostDef? Read(string cost, Phrase phrase, IGrammar grammar)
     {
@@ -21,12 +21,19 @@ internal static class ResolutionCostWords
         var words = phrase with { Text = SliceInfo.Sentence(cost) };
         if (words.Text.StartsWith("Sacrifice ", StringComparison.Ordinal))
             return grammar.Read<CostDef.Sacrifice>(NodeKind.Cost, words) is { } sacrifice && ReadsSacrifice(sacrifice)
-                ? sacrifice : null;
+                ? sacrifice : grammar.Read<CostDef.SacrificeSelf>(NodeKind.Cost, words);
         return TapPermanentsCostFamily.Read(words, resolving: true);
     }
 
-    internal static bool ReadsSacrifice(CostDef.Sacrifice cost) =>
+    internal static bool IsSacrifice(CostDef cost) => cost is CostDef.SacrificeSelf
+        || cost is CostDef.Sacrifice sacrifice && ReadsSacrifice(sacrifice);
+
+    internal static bool ReadsSacrifice(CostDef.Sacrifice cost) => cost.ResolutionPrice().Supported;
+
+    // The spell continuation still has the original proof mask.
+    internal static bool OriginalSacrifice(CostDef.Sacrifice cost) =>
         cost is { Count: 1, Group: null }
         && (cost.Noun == "another creature" || cost is { Filter: ObjectFilter.Or }
-            && cost.Noun.Split(' ') is ["a" or "an", _, "or", _]);
+            && (cost.Noun.StartsWith("a ", StringComparison.Ordinal) || cost.Noun.StartsWith("an ", StringComparison.Ordinal))
+            && cost.Noun.AsSpan().Count(' ') == 3 && cost.Noun.Contains(" or ", StringComparison.Ordinal));
 }

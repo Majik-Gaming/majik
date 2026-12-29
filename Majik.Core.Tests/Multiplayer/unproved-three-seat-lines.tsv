@@ -19,7 +19,6 @@ AnOpponent	Fact or Fiction	1	4912
 AnOpponent	Falkenrath Pit Fighter	1	4989
 AnOpponent	Grand Abolisher	1	3828
 AnOpponent	Hampering Snare	1	5069
-AnOpponent	Howler's Heavy	2	5069
 AnOpponent	Ice Flan	1	5069
 AnOpponent	Karn, Scion of Urza	1	4687
 AnOpponent	Kaya's Guile	1	4043
@@ -27,7 +26,6 @@ AnOpponent	Landscaper Colos	1	5069
 AnOpponent	Maha, Its Feathers Night	3	4789
 AnOpponent	Obstinate Baloth	2	4989
 AnOpponent	Pawpatch Recruit	3	4989
-AnOpponent	Runaway Boulder	2	5069
 AnOpponent	Shadowspear	2	4913
 AnOpponent	Sigarda, Host of Herons	2	4983
 AnOpponent	Soaring Thought-Thief	3	4790
@@ -52,7 +50,6 @@ EachPlayer	Blasphemous Edict	2	4877
 EachPlayer	Exhume	1	4795
 EachPlayer	Homing Sliver	1	5069
 EachPlayer	Reforge the Soul	1	4405
-EachPlayer	Rotting Rats	1	5069
 EachPlayer	Show and Tell	1	4795
 EachPlayer	Wheel of Fortune	1	4795
 TargetOpponent	Alms of the Vein	1	4237

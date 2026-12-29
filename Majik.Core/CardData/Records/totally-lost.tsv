@@ -1,0 +1,4 @@
+card	line	proved by	text
+Totally Lost	hash	b29b61f309e77bde	
+Totally Lost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Instant
+Totally Lost	1	family:spell-instruction(put-into-library;put target nonland permanent on top of its owner's library)	Put target nonland permanent on top of its owner's library.

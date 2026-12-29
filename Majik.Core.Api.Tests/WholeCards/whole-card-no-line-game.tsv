@@ -1,8 +1,5 @@
 # Families without a LineGame: no whole card with one of their lines is played through it. Only falls.
 activated-flying-sweep
-adapt
-additional-land-play-this-turn
-amass
 announced-power-damage-division
 artifact-animation
 artifact-entry-destroy-permanent
@@ -44,7 +41,6 @@ enters-tapped-unless-you-control
 enters-target-power-counters
 entry-or-attack-library-dragon
 equipped-commander-mana-value
-exert
 exile-and-manifest
 exile-top-for-play-spell
 expend-graveyard-return
@@ -57,7 +53,6 @@ graveyard-creature-keyword-grant
 graveyard-return-activation
 greatest-power-end-step-draw
 greatest-power-group-pump
-group-tap-mana
 hideaway
 kicked-entry-token
 land-animation-attack-counter
@@ -80,7 +75,6 @@ pay-life-or-enters-tapped
 permanent-ascend
 permanent-gift
 play-exiled-card-activation
-populate
 power-gated-max-blockers
 printed-self-blocking
 qualified-creature-entry-copy

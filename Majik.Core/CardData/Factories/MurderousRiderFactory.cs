@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Adventures;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -18,8 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Card text
 /// - Murderous Rider — Creature — Zombie Knight {1}{B}{B}, 2/3.
 ///     "Lifelink
-///      When this creature dies, exile it." (LTB exile clause deferred —
-///     see Deferred section.)
+///      When this creature dies, put it on the bottom of its owner's library."
 /// - Swift End (Adventure) — Instant — Adventure {1}{B}{B}.
 ///     "Destroy target creature or planeswalker. You lose 2 life."
 ///
@@ -36,8 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<see cref="OracleSpellBinder.MoveToGraveyard"/>, CR 701.7) and
 ///   makes the caster lose 2 life (<see cref="Player.LoseLife"/>,
 ///   CR 119.3). The helper is exposed so callers / tests can drive the
-///   "side spell" path even though the engine has no Adventure cast
-///   pipeline yet (see Deferred).
+///   "side spell" path.
 ///
 /// - <b>Adventure cast pipeline (CR 716)</b>: the Swift End half is
 ///   attached as an <see cref="AdventureSpec"/> on the card. The cast
@@ -49,15 +48,8 @@ namespace Majik.Core.CardData.Factories;
 ///   permission for the printed Murderous Rider cost via
 ///   <see cref="Card.GrantRuntimeExileCast"/>.
 ///
-/// ## Deferred (v1 gaps)
-/// - <b>"When this creature dies, exile it"</b>: the printed creature
-///   half carries a self-exile LTB clause. Not modelled here — the
-///   engine's death routing currently goes straight to the owner's
-///   graveyard with no replace-with-exile rider on the card itself.
-///   Adding this requires the same replacement-effect surface used by
-///   the Anger of the Gods exile rider (see
-///   <see cref="AngerOfTheGodsFactory"/>); deferred to keep the v1 ship
-///   minimal.
+/// - Its death trigger puts the card from the graveyard on the bottom
+///   of its owner's library (CR 603.6c, 400.7e, 401.4).
 ///
 /// Swift End's destroy path honours Indestructible (CR 702.12) and
 /// regeneration (CR 701.15) via
@@ -96,6 +88,10 @@ public static class MurderousRiderFactory
         // CR 702.15 — Lifelink. Damage dealt by this creature also causes
         // its controller to gain that much life.
         card.AddAbility(new KeywordAbility("Lifelink", card, owner));
+
+        var death = new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"),
+            new EffectDef.PutIntoLibrary(new Affected.ThisObject("it"), LibraryPlace.Bottom) { DepartedSource = true });
+        card.AddAbility(death.Build(card, owner));
 
         // CR 716 — Swift End Adventure attached for the cast pipeline.
         card.AdventureSpec = new AdventureSpec(

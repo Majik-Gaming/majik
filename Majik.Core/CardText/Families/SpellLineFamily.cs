@@ -81,6 +81,9 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
             || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
         var words = Words(paragraph, face);
         if (ReadSpell(words, face) is not { } read || IsAnEarlierFamilys(card, printed)) return null;
+        // CR 107.3c: a value first read at resolution cannot determine what this cast pays.
+        if (read.Spell.Effect is EffectDef.WhereX { AmountPlacement: CountedSentence.Placement.DefinedX }
+            && face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) return null;
         var reading = Reading(read.Spell, words, read.Self, printed.Face);
         if (reading.Self is { } self && (self == OwnName || !SelfReference.IsWholeReference(self, face))) return null;
         return PrintLine(reading) is { } back
@@ -239,7 +242,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         var targets = new List<string>(spell.Targets.Count);
         foreach (var target in spell.Targets)
         {
-            if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+            if (TargetSpecSource.TryWrite(target, writer, spell.Effect, targets.Count) is not { } source) return null;
             targets.Add(source);
             writer.Namespaces.UnionWith(Imports(source));
         }

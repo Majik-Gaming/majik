@@ -1,0 +1,5 @@
+card	line	proved by	text
+Junktroller	hash	5818e0df8ab190c3	
+Junktroller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 0/6
+Junktroller	1	family:combat-keyword(defender)	Defender
+Junktroller	2	family:simple-activation(put-into-library;{T}: Put target card from a graveyard on the bottom of its owner's library.)	{T}: Put target card from a graveyard on the bottom of its owner's library.
