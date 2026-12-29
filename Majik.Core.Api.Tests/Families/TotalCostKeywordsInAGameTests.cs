@@ -187,14 +187,16 @@ public sealed class TotalCostKeywordsInAGameTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task GurmagAngler_AsksBeforeDelvingTheCardSacrificedForMana(bool exilePetal)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task GurmagAngler_AsksBeforeDelvingACardSacrificedForMana(bool exile, bool token)
     {
         using var game = new TestGame();
         var caster = game.Alice;
         var spell = game.Place(caster, "Gurmag Angler", ZoneType.Hand);
-        var petal = game.Place(caster, "Lotus Petal");
+        var source = token ? Majik.Core.Tokens.TokenFactory.CreateTreasure(caster, game.Services.Zones)
+            : game.Place(caster, "Lotus Petal");
         var fuel = Enumerable.Range(0, 5).Select(_ => game.Place(caster, "Forest", ZoneType.Graveyard)).ToArray();
         game.AddMana(caster, "{C}");
         game.Script(caster).QueueChoice(options =>
@@ -202,18 +204,21 @@ public sealed class TotalCostKeywordsInAGameTests
             options.Should().BeEquivalentTo(fuel);
             return options;
         });
-        game.Script(caster).QueueMana(request => request.AnswerFrom([petal]));
+        game.Script(caster).QueueMana(request => request.AnswerFrom([source]));
+        var freshPrompt = false;
         game.Script(caster).QueueChoice(options =>
         {
-            options.Should().ContainSingle().Which.Should().Be(petal);
-            petal.Zone.Should().Be(ZoneType.Graveyard);
-            return exilePetal ? [petal] : [];
+            freshPrompt = true;
+            options.Should().ContainSingle().Which.Should().Be(source);
+            source.Zone.Should().Be(ZoneType.Graveyard);
+            return exile ? [source] : [];
         });
 
         KeywordLines.Offer(game, caster).CastableCardIds.Should().Contain(spell.InstanceId);
         (await game.CastAsync(caster, spell)).Should().BeTrue();
-        petal.Zone.Should().Be(exilePetal ? ZoneType.Exile : ZoneType.Graveyard);
-        caster.ManaPool.Total.Should().Be(exilePetal ? 1 : 0);
+        freshPrompt.Should().Be(!token);
+        if (!token) source.Zone.Should().Be(exile ? ZoneType.Exile : ZoneType.Graveyard);
+        caster.ManaPool.Total.Should().Be(exile ? 1 : 0);
     }
 
     [Fact]
@@ -239,8 +244,10 @@ public sealed class TotalCostKeywordsInAGameTests
         (thopter.IsTapped, artifact.IsTapped).Should().Be((true, true));
     }
 
-    [Fact]
-    public async Task ImprovisePaysForAnnouncedXWithoutChangingManaValue()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ImprovisePaysForAnnouncedXWithoutChangingManaValue(bool copyAfterCounter)
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var caster = game.Alice;
@@ -262,6 +269,17 @@ public sealed class TotalCostKeywordsInAGameTests
         (spell.ChosenX, spell.TotalManaSpentThisCast).Should().Be((2, 3));
         SpellManaValue.Of(spell).Should().Be(5);
         (one.IsTapped, two.IsTapped).Should().Be((true, true));
+        if (copyAfterCounter)
+        {
+            await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", spell);
+            await game.ResolveAsync();
+            card.Zone.Should().Be(ZoneType.Graveyard);
+            caster.Zones.Hand.CardsView.Should().BeEmpty();
+            using var scope = game.Game.EnterScope();
+            SpellCopier.PushCopyOfTopSpell(game.Services.Stack, spell, caster);
+            var copy = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle().Subject;
+            (copy.IsCopy, copy.ChosenX, copy.TotalManaSpentThisCast).Should().Be((true, 2, 0));
+        }
         await game.ResolveAsync();
         caster.Zones.Hand.GetCards().Should().HaveCount(2);
     }
@@ -405,7 +423,9 @@ public sealed class TotalCostKeywordsInAGameTests
             using var scope = game.Game.EnterScope();
             var original = game.Services.Stack.GetAll().OfType<Spell>().Single(s => s.Card == card);
             SpellCopier.PushCopyOfTopSpell(game.Services.Stack, original, table.Foe);
-            game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(s => s.IsCopy);
+            var copied = game.Services.Stack.GetAll().OfType<Spell>().Should().ContainSingle(s => s.IsCopy).Subject;
+            copied.ChosenX.Should().Be(original.ChosenX);
+            copied.TotalManaSpentThisCast.Should().Be(0);
         }
     }
 

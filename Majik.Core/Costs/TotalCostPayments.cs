@@ -115,7 +115,7 @@ public static class TotalCostPayments
     [
         new("Delve", "CR 702.66a", "exile", "cards from your graveyard", FromGraveyard: true,
             (spell, caster) => GraveyardExileCostPolicy.LeastValuableFirst(
-                caster.Zones.Graveyard.GetCards().Where(c => !ReferenceEquals(c, spell)))
+                caster.Zones.Graveyard.GetCards().Where(c => c is not Permanent { IsToken: true } && !ReferenceEquals(c, spell)))
                 .OrderBy(DelveResourceRank).ToArray(),
             card => DelveResourceRank(card) == 0,
             (spell, chosen) => new DelveCost(spell, chosen)),
