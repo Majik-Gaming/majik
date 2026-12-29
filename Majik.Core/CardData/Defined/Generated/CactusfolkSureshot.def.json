@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "CactusfolkSureshot", "name": "Cactusfolk Sureshot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{G}", "types": ["Creature"], "subtypes": ["Plant", "Mercenary"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              "ControlledByYou", "NotTheSource",
+              {"$type": "PowerCompared", "value": 4, "atLeast": true}
+            ]
+          }}},
+          "keywords": [{"name": "Trample"}, {"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

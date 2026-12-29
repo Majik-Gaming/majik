@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EmmessiTome", "name": "Emmessi Tome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{5}"}, "TapSelf"],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 2},
+        {"$type": "Discard", "count": 1}
+      ]}
+    }]
+  }]}
+}

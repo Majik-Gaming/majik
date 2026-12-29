@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FieldOfReality", "name": "Field of Reality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.BlockPairRule", "definition": {
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+          "other": {"$type": "HasCardSubtype", "subtype": "Spirit"}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{U}"}],
+        "effect": {"$type": "ReturnSelfToOwnersHand", "printedReference": "this Aura"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "CatBurglar", "name": "Cat Burglar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Kor", "Rogue", "Minion"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}, "TapSelf"],
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{"description": "target player"}],
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

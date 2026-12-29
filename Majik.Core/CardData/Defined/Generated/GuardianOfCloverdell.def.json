@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "GuardianOfCloverdell", "name": "Guardian of Cloverdell",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Shaman"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Kithkin", "Soldier"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{G}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Kithkin"},
+            "count": 1, "noun": "a Kithkin"
+          }
+        ],
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

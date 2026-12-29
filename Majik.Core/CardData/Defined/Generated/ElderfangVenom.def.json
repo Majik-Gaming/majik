@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ElderfangVenom", "name": "Elderfang Venom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Elf"},
+          "IsAttackingNow", "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Deathtouch"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Elf"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

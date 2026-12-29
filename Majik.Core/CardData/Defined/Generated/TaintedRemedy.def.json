@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TaintedRemedy", "name": "Tainted Remedy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "LifeGainReplacementDef", "whose": "AnOpponent", "change": "LoseInstead"}]
+  }]}
+}

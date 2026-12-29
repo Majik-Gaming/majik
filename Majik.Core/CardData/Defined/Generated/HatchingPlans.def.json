@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HatchingPlans", "name": "Hatching Plans",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this enchantment", "saysPutIntoAGraveyard": true},
+      "effect": {"$type": "Draw", "count": 3}
+    }]
+  }]}
+}

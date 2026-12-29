@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HighMarket", "name": "High Market",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

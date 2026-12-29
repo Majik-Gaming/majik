@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Petravark", "name": "Petravark",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Nightmare", "Beast"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}, "forLinked": true},
+        "targets": [{
+          "description": "target land",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+        }]
+      },
+      {"$type": "TriggeredAbilityDef", "when": "LeavesSelf", "effect": "ReturnExiledToBattlefield"}
+    ]
+  }]}
+}

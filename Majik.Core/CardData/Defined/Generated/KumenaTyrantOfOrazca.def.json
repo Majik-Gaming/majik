@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "KumenaTyrantOfOrazca", "name": "Kumena, Tyrant of Orazca",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Shaman"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Merfolk", "count": 1, "excludeSource": true}],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "Kumena"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Merfolk", "count": 3}],
+        "effect": {"$type": "Draw", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "Merfolk", "count": 5}],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Merfolk"},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

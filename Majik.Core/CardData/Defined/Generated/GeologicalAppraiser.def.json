@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GeologicalAppraiser", "name": "Geological Appraiser",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Discover", "amount": 3},
+      "if": "SourceWasCastByYou"
+    }]
+  }]}
+}

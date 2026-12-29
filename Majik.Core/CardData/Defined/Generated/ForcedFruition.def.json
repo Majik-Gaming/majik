@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ForcedFruition", "name": "Forced Fruition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 7}
+    }]
+  }]}
+}

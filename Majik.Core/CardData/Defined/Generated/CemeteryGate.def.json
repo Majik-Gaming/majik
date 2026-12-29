@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CemeteryGate", "name": "Cemetery Gate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}, {"$type": "ColorProtectionDef", "color": "Black"}]
+  }]}
+}

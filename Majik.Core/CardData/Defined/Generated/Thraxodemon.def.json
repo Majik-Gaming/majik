@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Thraxodemon", "name": "Thraxodemon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{3}"},
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature or artifact"
+        }
+      ],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

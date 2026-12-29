@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "SpyglassSiren", "name": "Spyglass Siren",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Siren", "Pirate"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Map"}
+      }
+    ]
+  }]}
+}

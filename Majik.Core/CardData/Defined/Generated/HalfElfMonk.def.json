@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "HalfElfMonk", "name": "Half-Elf Monk",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Elf", "Monk"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{W}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "flavorWord": "Stunning Strike"
+      }
+    ]
+  }]}
+}

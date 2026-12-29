@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "DejaVu", "name": "Déjà Vu",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target sorcery card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Sorcery"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

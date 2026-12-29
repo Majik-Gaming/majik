@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SelectForInspection", "name": "Select for Inspection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target tapped creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsTappedNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

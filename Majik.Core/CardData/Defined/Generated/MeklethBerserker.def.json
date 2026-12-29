@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MeklethBerserker", "name": "Mek'leth Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Berserker"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Menace"}]
+  }]}
+}

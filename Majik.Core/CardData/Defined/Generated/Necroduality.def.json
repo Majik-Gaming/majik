@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Necroduality", "name": "Necroduality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]}
+      },
+      "effect": {"$type": "CreateTokenCopies",
+        "of": {"$type": "TriggeringPermanent", "words": "that creature"},
+        "count": 1
+      }
+    }]
+  }]}
+}

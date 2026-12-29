@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "RadiantsDragoons", "name": "Radiant's Dragoons",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{3}{W}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 5}}
+    ]
+  }]}
+}

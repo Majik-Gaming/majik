@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GiantTortoise", "name": "Giant Tortoise",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "Not", "a": "IsTappedNow"}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 3}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

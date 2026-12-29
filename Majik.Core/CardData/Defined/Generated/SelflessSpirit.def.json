@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SelflessSpirit", "name": "Selfless Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Cleric"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

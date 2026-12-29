@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "IgniteTheBeacon", "name": "Ignite the Beacon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Planeswalker"},
+      "to": "IntoYourHand", "count": 2, "upTo": true
+    }}
+  }]}
+}

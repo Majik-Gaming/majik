@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KomasFaithful", "name": "Koma's Faithful",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Elf", "Cleric"], "power": 3, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 3}
+      }
+    ]
+  }]}
+}

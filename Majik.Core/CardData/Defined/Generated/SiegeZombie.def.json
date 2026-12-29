@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SiegeZombie", "name": "Siege Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "creatures", "count": 3}],
+      "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+    }]
+  }]}
+}

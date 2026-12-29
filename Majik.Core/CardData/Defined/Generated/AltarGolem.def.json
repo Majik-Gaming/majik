@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "AltarGolem", "name": "Altar Golem",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+          "type": "Creature"
+        }}},
+        "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {
+          "$type": "HasCardType", "type": "Creature"
+        }}}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "changes": ["CantUntapDuringStep"]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapPermanents", "noun": "creatures", "count": 5}],
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

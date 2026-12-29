@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Tarfire", "name": "Tarfire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Instant", "Kindred"], "subtypes": ["Goblin"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

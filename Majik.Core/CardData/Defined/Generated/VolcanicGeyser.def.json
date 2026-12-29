@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VolcanicGeyser", "name": "Volcanic Geyser",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

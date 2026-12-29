@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WojekBodyguard", "name": "Wojek Bodyguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Mentor"},
+      {"$type": "Keyword", "name": "CantAttackAlone"},
+      {"$type": "Keyword", "name": "CantBlockAlone"}
+    ]
+  }]}
+}

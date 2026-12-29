@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Ragemonger", "name": "Ragemonger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Shaman"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 0,
+      "filter": {"$type": "Subtype", "value": "Minotaur"},
+      "coloredOnly": true,
+      "pips": {"black": 1, "red": 1}
+    }]
+  }]}
+}

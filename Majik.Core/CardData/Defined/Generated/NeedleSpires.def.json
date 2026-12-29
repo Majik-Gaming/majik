@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "NeedleSpires", "name": "Needle Spires",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{R}{W}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 1, "subtypes": ["Elemental"],
+          "colors": ["Red", "White"], "keywords": ["Double strike"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      }
+    ]
+  }]}
+}

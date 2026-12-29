@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "OxiddaScrapmelter", "name": "Oxidda Scrapmelter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+      }]
+    }]
+  }]}
+}

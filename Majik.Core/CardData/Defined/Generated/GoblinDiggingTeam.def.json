@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GoblinDiggingTeam", "name": "Goblin Digging Team",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Wall",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+      }]
+    }]
+  }]}
+}

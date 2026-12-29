@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "NightOfSoulsBetrayal", "name": "Night of Souls' Betrayal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}{B}", "types": ["Enchantment"], "supertypes": ["Legendary"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "parts": [{"$type": "PtModify", "delta": {"power": -1, "toughness": -1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

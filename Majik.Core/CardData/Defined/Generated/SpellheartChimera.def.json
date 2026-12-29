@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "SpellheartChimera", "name": "Spellheart Chimera",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Chimera"], "toughness": 3,
+      "printedPower": "*", "printedToughness": "3"
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "CountedPowerToughnessDef",
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Instant"},
+              {"$type": "HasCardType", "type": "Sorcery"}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "toughness": null
+      }
+    ]
+  }]}
+}

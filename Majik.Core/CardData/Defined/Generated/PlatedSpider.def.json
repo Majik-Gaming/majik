@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PlatedSpider", "name": "Plated Spider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Spider"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Reach"}]
+  }]}
+}

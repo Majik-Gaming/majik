@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ElvishPiper", "name": "Elvish Piper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf"],
+      "effect": {"$type": "MayPutFromHand", "what": {"$type": "Type", "value": "Creature"}}
+    }]
+  }]}
+}

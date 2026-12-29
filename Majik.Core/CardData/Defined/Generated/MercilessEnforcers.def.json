@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "MercilessEnforcers", "name": "Merciless Enforcers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Mercenary", "Villain"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{B}"}],
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

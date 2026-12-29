@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "LightlessEvangel", "name": "Lightless Evangel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "Sacrifices",
+        "what": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Artifact"}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

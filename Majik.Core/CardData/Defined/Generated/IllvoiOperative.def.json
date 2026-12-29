@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "IllvoiOperative", "name": "Illvoi Operative",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Jellyfish", "Rogue"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

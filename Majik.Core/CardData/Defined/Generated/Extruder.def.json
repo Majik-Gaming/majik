@@ -1,0 +1,35 @@
+{
+  "version": 1, "classKey": "Extruder", "name": "Extruder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Juggernaut"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{4}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        }],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

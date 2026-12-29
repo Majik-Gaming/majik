@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "NarrowEscape", "name": "Narrow Escape",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 4}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target permanent you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

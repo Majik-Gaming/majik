@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "VolcanicAwakening", "name": "Volcanic Awakening",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+      }]
+    }
+  }]}
+}

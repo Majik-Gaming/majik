@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "UnderworldDreams", "name": "Underworld Dreams",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "AnOpponent"},
+      "effect": {"$type": "DealDamage", "amount": 1, "recipient": "TriggeringPlayer",
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GruulWarChant", "name": "Gruul War Chant",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "IsAttackingNow", "ControlledByYou"
+      ]}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 1, "toughness": 0}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Menace"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

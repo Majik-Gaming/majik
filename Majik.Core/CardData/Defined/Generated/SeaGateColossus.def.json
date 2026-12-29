@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SeaGateColossus", "name": "Sea Gate Colossus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{7}", "types": ["Creature", "Artifact"], "subtypes": ["Golem", "Warrior"], "power": 7,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1, "quantity": "PartySize"
+    }]
+  }]}
+}

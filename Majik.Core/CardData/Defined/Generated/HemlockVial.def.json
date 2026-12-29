@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "HemlockVial", "name": "Hemlock Vial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And"}
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{B}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "And", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "WithAttached", "attachment": {"$type": "HasCardSubtype", "subtype": "Equipment"}}
+                ]},
+                {"$type": "HasCardSubtype", "subtype": "Equipment"}
+              ]},
+              "ControlledByYou"
+            ]}},
+            "distributive": true
+          },
+          "keywords": [{"name": "Deathtouch"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

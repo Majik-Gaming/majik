@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BeeSting", "name": "Bee Sting",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

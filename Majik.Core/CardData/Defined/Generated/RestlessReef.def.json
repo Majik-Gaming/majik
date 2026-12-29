@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RestlessReef", "name": "Restless Reef",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{U}{B}"}],
+        "effect": {"$type": "AnimateSelf", "power": 4, "toughness": 4, "subtypes": ["Shark"],
+          "colors": ["Blue", "Black"], "keywords": ["Deathtouch"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this land"},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 4},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

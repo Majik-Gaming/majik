@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "ImplementOfFerocity", "name": "Implement of Ferocity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {"window": "Sorcery", "limit": "None"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

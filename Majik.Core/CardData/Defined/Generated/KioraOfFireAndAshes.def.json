@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "KioraOfFireAndAshes", "name": "Kiora of Fire and Ashes",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}{R}", "types": ["Creature"], "subtypes": ["Merfolk", "Noble"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Kiora"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{8}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"]
+        }
+      }
+    ]
+  }]}
+}

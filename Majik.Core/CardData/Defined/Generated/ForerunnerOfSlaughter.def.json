@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "ForerunnerOfSlaughter", "name": "Forerunner of Slaughter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Haste"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target colorless creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "Or", "operands": [
+              {"$type": "HasColor", "color": "White"},
+              {"$type": "HasColor", "color": "Blue"},
+              {"$type": "HasColor", "color": "Black"},
+              {"$type": "HasColor", "color": "Red"},
+              {"$type": "HasColor", "color": "Green"}
+            ]}},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

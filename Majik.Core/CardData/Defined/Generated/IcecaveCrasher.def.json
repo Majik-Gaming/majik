@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "IcecaveCrasher", "name": "Icecave Crasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+        "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 1, "toughness": 0,
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

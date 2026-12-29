@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "IroncladRevolutionary", "name": "Ironclad Revolutionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Aetherborn", "Artificer"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        },
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "this creature"},
+            "counter": {"name": "+1/+1"},
+            "count": 2
+          }},
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2}, "join": "And"}
+        ]}
+      }
+    }]
+  }]}
+}

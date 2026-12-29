@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HeadlessSkaab", "name": "Headless Skaab",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Warrior"], "power": 3,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "ExileGraveyardCards", "count": 1, "type": "Creature"}]},
+      "EntersTappedDef"
+    ]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SaltFlats", "name": "Salt Flats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}"], "damageToController": 1}
+    ]
+  }]}
+}

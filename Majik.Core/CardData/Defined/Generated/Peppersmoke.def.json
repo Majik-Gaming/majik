@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "Peppersmoke", "name": "Peppersmoke",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant", "Kindred"], "subtypes": ["Faerie"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "Conditional",
+            "condition": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Faerie"}},
+            "then": {"$type": "Draw", "count": 1}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Fallowsage", "name": "Fallowsage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

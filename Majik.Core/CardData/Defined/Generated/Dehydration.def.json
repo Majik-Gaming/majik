@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Dehydration", "name": "Dehydration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

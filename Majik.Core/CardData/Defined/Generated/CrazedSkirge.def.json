@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CrazedSkirge", "name": "Crazed Skirge",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Imp"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "YavimayaGranger", "name": "Yavimaya Granger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{2}{G}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "OntoTheBattlefieldTapped", "saysCard": true
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

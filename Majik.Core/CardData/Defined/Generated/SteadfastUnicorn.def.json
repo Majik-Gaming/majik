@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "SteadfastUnicorn", "name": "Steadfast Unicorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Unicorn"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{W}"}],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Vigilance"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "timing": {"window": "YourTurn", "limit": "None"}
+    }]
+  }]}
+}

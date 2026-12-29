@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Chronostutter", "name": "Chronostutter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Ordinal", "depth": 2}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AerialEngineer", "name": "Aerial Engineer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Artificer"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+        "$type": "HasCardType", "type": "Artifact"
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 2, "toughness": 0}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

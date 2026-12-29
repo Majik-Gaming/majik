@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SoltariPriest", "name": "Soltari Priest",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Soltari", "Cleric"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Red"}, {"$type": "Keyword", "name": "Shadow"}]
+  }]}
+}

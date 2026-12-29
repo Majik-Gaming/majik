@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GeralfsMindcrusher", "name": "Geralf's Mindcrusher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Zombie", "Horror"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 5},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "Keyword", "name": "Undying"}
+    ]
+  }]}
+}

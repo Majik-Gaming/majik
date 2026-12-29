@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RubblebackRhino", "name": "Rubbleback Rhino",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Rhino"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

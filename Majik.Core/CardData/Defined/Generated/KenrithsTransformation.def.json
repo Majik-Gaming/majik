@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "KenrithsTransformation", "name": "Kenrith's Transformation",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "Draw", "count": 1}},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [
+          {"$type": "Type", "change": {"$type": "CreatureForm", "subtype": "Elk"}},
+          {"$type": "Color", "change": {"$type": "SetColors", "colors": ["Green"]}},
+          {"$type": "Abilities", "change": "RemoveAllAbilities"},
+          {"$type": "PtSet", "formula": {"power": 3, "toughness": 3}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

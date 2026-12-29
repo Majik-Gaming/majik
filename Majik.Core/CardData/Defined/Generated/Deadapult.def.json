@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Deadapult", "name": "Deadapult",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{R}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          "count": 1, "noun": "a Zombie"
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this enchantment"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

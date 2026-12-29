@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "PreposterousProportions", "name": "Preposterous Proportions",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "ModifyPt",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "power": 10, "toughness": 10, "duration": "UntilEndOfTurnDuration"
+      },
+      {"$type": "GrantKeywords",
+        "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}},
+        "keywords": [{"name": "Vigilance"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    ]}}
+  }]}
+}

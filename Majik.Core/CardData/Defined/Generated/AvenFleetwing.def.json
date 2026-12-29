@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AvenFleetwing", "name": "Aven Fleetwing",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Bird", "Soldier"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

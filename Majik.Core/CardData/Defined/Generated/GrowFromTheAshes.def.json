@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "GrowFromTheAshes", "name": "Grow from the Ashes",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{2}"}],
+    "spell": {
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefield"
+      },
+      "kicked": {"effect": {"$type": "SearchForLands",
+        "finds": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardSupertype", "supertype": "Basic"}
+        ]},
+        "to": "OntoTheBattlefield", "count": 2
+      }},
+      "wording": "InsteadBefore"
+    }
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "OreplatePangolin", "name": "Oreplate Pangolin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Robot", "Pangolin"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "HasCardType", "type": "Artifact"},
+        "another": true
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FurtiveHomunculus", "name": "Furtive Homunculus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Homunculus"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Skulk"}]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CabarettiInitiate", "name": "Cabaretti Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Raccoon", "Citizen"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{R/W}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Double strike"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BondsOfQuicksilver", "name": "Bonds of Quicksilver",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

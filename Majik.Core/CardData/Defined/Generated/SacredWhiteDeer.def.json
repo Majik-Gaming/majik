@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SacredWhiteDeer", "name": "Sacred White Deer",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elk"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{G}"}, "TapSelf"],
+      "effect": {"$type": "GainLife", "amount": 4},
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Planeswalker"},
+          {"$type": "HasCardSubtype", "subtype": "Yanggu"}
+        ]}}
+      }
+    }]
+  }]}
+}

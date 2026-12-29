@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ConvalescentCare", "name": "Convalescent Care",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainLife", "amount": 3}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+      ]},
+      "if": {"$type": "PlayerCount", "who": "You", "measure": "Life", "comparison": "AtMost", "count": 5}
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VedalkenArchmage", "name": "Vedalken Archmage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Wizard"], "power": 0,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Artifact"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "StripedBears", "name": "Striped Bears",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

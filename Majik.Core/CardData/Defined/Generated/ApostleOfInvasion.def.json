@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ApostleOfInvasion", "name": "Apostle of Invasion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Angel"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "AnOpponent", "measure": "Poison", "comparison": "AtLeast", "count": 3
+        }}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Double strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

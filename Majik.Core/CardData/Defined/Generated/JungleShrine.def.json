@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "JungleShrine", "name": "Jungle Shrine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{R}", "{G}", "{W}"]}]
+  }]}
+}

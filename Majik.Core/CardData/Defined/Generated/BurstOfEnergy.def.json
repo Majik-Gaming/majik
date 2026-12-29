@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BurstOfEnergy", "name": "Burst of Energy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target permanent",
+        "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

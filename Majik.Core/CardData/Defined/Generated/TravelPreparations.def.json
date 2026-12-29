@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TravelPreparations", "name": "Travel Preparations",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{1}{W}"}]}],
+    "spell": {
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

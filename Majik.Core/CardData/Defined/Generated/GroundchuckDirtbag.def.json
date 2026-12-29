@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GroundchuckDirtbag", "name": "Groundchuck & Dirtbag",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Ox", "Mole", "Mutant"],
+      "supertypes": ["Legendary"], "power": 8, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TappedForManaDef", "wording": "YouTap",
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "forColorless": false, "adds": "{G}", "additional": false
+      }
+    ]
+  }]}
+}

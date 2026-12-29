@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ElvishMystic", "name": "Elvish Mystic",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}"]}]
+  }]}
+}

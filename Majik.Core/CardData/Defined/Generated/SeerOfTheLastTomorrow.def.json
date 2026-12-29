@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SeerOfTheLastTomorrow", "name": "Seer of the Last Tomorrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Snake", "Cleric"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 3},
+      "targets": [{"description": "target player"}]
+    }]
+  }]}
+}

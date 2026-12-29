@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "FerrousLake", "name": "Ferrous Lake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}{R}"], "price": {"cost": "{1}"}}]
+  }]}
+}

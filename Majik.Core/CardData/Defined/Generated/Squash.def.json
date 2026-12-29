@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Squash", "name": "Squash",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 3,
+      "requirement": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Giant"}}
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 6, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

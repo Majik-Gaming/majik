@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WeiStrikeForce", "name": "Wei Strike Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

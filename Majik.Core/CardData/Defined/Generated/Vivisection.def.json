@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Vivisection", "name": "Vivisection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Sacrifice",
+      "filter": {"$type": "HasCardType", "type": "Creature"},
+      "count": 1, "noun": "a creature"
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GlacialDragonhunt", "name": "Glacial Dragonhunt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "HarmonizeDef", "cost": "{4}{U}{R}"}],
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 1},
+      {"$type": "WhenYouDo",
+        "action": {"$type": "EffectDef.Discard", "count": 1, "upTo": true},
+        "condition": {"cardKind": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}},
+        "then": {
+          "when": "Reflexive",
+          "effect": {"$type": "DealDamage", "amount": 3,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Glacial Dragonhunt"
+          },
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }]
+        }
+      }
+    ]}}
+  }]}
+}

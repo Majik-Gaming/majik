@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Sprout", "name": "Sprout",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+    }}
+  }]}
+}

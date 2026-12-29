@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FallenAskari", "name": "Fallen Askari",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flanking"}, {"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

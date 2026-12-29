@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "VizierOfTumblingSands", "name": "Vizier of Tumbling Sands",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "another target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      },
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{U}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

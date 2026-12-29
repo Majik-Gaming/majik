@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KalastriaNightwatch", "name": "Kalastria Nightwatch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Warrior", "Ally"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "LifeGain",
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Flying"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

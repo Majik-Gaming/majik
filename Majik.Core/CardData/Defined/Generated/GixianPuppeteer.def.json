@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "GixianPuppeteer", "name": "Gixian Puppeteer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Warlock"], "power": 4,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 2}},
+          {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "another target creature card with mana value 3 or less from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "CardManaValue", "atMost": 3}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

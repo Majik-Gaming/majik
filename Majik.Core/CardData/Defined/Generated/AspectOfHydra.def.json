@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AspectOfHydra", "name": "Aspect of Hydra",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "DevotionCount", "color": "Green"},
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

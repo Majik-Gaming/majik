@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Costs;
@@ -10,14 +11,13 @@ using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
-using Majik.Core.Tests.CardData;
 using Majik.Core.Tests.Definitions.Cases;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace Majik.Core.Tests.Definitions;
 
-/// <summary>Rebuilds the record cases and compiled declarations through the definition text.</summary>
+/// <summary>Rebuilds the record cases and installed declarations through the definition text.</summary>
 [Trait("Category", "Guard")]
 public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
 {
@@ -73,11 +73,16 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void EveryCompiledDeclarationRoundTrips()
+    public void EveryInstalledDeclarationRoundTrips()
     {
         var count = 0;
         var failures = new List<string>();
-        foreach (var (name, key, declaration) in CompiledDefinitionDump.Declarations())
+        foreach (var (name, key, declaration) in GeneratedCardInventory.Entries
+                     .Select(entry => (entry.Name, entry.ClassKey, entry.Declaration))
+                     .Concat(GeneratedCardInventory.RegisteredNames().Distinct(StringComparer.Ordinal)
+                         .Where(name => !GeneratedCardInventory.Contains(name))
+                         .Select(name => (name, "Handwritten", NamedCardFactory.DeclaredDefinitionOf(name)!))
+                         .Where(row => row.Item3 is not null)))
         {
             try
             {
@@ -89,8 +94,8 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             catch (Exception error) { failures.Add($"{name}: {error.Message}"); }
             count++;
         }
-        output.WriteLine($"Round-tripped {count} compiled declarations.");
-        Assert.True(count > 0, "The compiled witness must contain declarations.");
+        output.WriteLine($"Round-tripped {count} installed declarations.");
+        Assert.True(count > 0, "The catalog must contain declarations.");
         Assert.True(failures.Count == 0, $"{failures.Count} failed.{Environment.NewLine}{string.Join(Environment.NewLine, failures.Take(30))}");
     }
 

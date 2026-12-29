@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DemonicDread", "name": "Demonic Dread",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Cascade"}],
+    "spell": {
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "Target", "slot": 0},
+        "restrictions": ["CannotBlock"]
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

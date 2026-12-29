@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "CloakOfMists", "name": "Cloak of Mists",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantBeBlocked"]
+      }
+    ]
+  }]}
+}

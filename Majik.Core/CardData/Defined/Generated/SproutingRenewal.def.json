@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "SproutingRenewal", "name": "Sprouting Renewal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Create a 2/2 green and white Elf Knight creature token with vigilance.", "targets": [],
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+            "colors": ["Green", "White"], "subtypes": ["Elf", "Knight"], "keywords": ["Vigilance"]
+          }
+        },
+        {
+          "text": "Destroy target artifact or enchantment.",
+          "targets": [{
+            "description": "target artifact or enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+              {"$type": "HasCardType", "type": "Artifact"},
+              {"$type": "HasCardType", "type": "Enchantment"}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

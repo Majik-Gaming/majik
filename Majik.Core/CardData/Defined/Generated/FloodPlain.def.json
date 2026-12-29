@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "FloodPlain", "name": "Flood Plain",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this land"}],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Plains"},
+            {"$type": "HasCardSubtype", "subtype": "Island"}
+          ]},
+          "to": "OntoTheBattlefield"
+        }
+      }
+    ]
+  }]}
+}

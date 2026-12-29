@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ReachThroughMists", "name": "Reach Through Mists",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "Draw", "count": 1}}
+  }]}
+}

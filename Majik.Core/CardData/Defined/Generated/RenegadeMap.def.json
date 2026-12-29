@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "RenegadeMap", "name": "Renegade Map",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "IntoYourHand"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "LightningRigCrew", "name": "Lightning-Rig Crew",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Pirate"], "power": 0,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Subtype", "value": "Pirate"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+      }
+    ]
+  }]}
+}

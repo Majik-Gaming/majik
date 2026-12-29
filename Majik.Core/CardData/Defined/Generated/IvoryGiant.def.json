@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "IvoryGiant", "name": "Ivory Giant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Giant"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Tap", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {
+          "$type": "And",
+          "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": {"$type": "HasColor", "color": "White"}}
+          ]
+        }}}}
+      },
+      {"$type": "SuspendDef", "timeCounters": 5, "mana": "{W}"}
+    ]
+  }]}
+}

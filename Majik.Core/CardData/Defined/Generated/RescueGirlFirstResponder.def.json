@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "RescueGirlFirstResponder", "name": "Rescue Girl, First Responder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "another target permanent you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject", "ControlledByYou"
+          ]}}
+        }],
+        "timing": {"window": "YourTurn", "limit": "None"}
+      }
+    ]
+  }]}
+}

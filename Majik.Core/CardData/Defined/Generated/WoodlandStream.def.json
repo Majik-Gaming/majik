@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "WoodlandStream", "name": "Woodland Stream",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]}]
+  }]}
+}

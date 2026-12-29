@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "JeditOjanen", "name": "Jedit Ojanen",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{W}{W}{U}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"],
+    "supertypes": ["Legendary"], "power": 5, "toughness": 5
+  }}]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ArcaneSanctum", "name": "Arcane Sanctum",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}"]}]
+  }]}
+}

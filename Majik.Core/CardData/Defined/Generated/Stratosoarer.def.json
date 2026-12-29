@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "Stratosoarer", "name": "Stratosoarer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{1}{U}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Glimmerpost", "name": "Glimmerpost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Locus"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Locus"}
+          }}},
+          "multiplier": 1
+        }}
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]}
+    ]
+  }]}
+}

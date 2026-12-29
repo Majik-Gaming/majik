@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "VampireEnvoy", "name": "Vampire Envoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Cleric", "Ally"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RendFlesh", "name": "Rend Flesh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Instant"], "subtypes": ["Arcane"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target non-Spirit creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Spirit"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FireNationSoldier", "name": "Fire Nation Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

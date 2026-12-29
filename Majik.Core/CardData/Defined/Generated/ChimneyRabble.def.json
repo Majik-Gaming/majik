@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ChimneyRabble", "name": "Chimney Rabble",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Goblin", "Warrior"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Phyrexian", "Goblin"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

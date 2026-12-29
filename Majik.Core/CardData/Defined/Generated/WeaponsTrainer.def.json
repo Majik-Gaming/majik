@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "WeaponsTrainer", "name": "Weapons Trainer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Ally"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "SourceMatches", "condition": {"$type": "YouControlOne", "matching": {
+          "$type": "HasCardSubtype", "subtype": "Equipment"
+        }}},
+        {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou", "NotTheSource"
+        ]}
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

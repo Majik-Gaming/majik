@@ -1,0 +1,39 @@
+{
+  "version": 1, "classKey": "FantasticElasticity", "name": "Fantastic Elasticity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Return target nonland permanent to its owner's hand.",
+          "targets": [{
+            "description": "target nonland permanent",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+              "AnyObject"
+            ]}}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Return target instant or sorcery card from your graveyard to your hand.",
+          "targets": [{
+            "description": "target instant or sorcery card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "Or", "operands": [
+                  {"$type": "HasCardType", "type": "Instant"},
+                  {"$type": "HasCardType", "type": "Sorcery"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+        }
+      ]
+    }}
+  }]}
+}

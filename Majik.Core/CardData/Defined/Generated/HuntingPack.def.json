@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HuntingPack", "name": "Hunting Pack",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+      "colors": ["Green"], "subtypes": ["Beast"], "keywords": []
+    }}
+  }]}
+}

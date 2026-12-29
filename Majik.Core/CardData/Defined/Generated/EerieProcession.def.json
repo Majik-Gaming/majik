@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EerieProcession", "name": "Eerie Procession",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Sorcery"], "subtypes": ["Arcane"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardSubtype", "subtype": "Arcane"},
+      "to": "IntoYourHand", "saysCard": true
+    }}
+  }]}
+}

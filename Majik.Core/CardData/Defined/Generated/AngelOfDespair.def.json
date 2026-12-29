@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AngelOfDespair", "name": "Angel of Despair",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}{B}{B}", "types": ["Creature"], "subtypes": ["Angel"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

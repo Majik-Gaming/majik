@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PsionicSnoop", "name": "Psionic Snoop",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 0, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "KeywordAction", "action": "Connive",
+          "subject": {"$type": "ThisObject", "printedReference": "it"}
+        }
+      }
+    ]
+  }]}
+}

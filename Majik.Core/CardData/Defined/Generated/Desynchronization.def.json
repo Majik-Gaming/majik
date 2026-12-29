@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Desynchronization", "name": "Desynchronization",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject",
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+        {"$type": "Not", "a": "IsHistoricObject"}
+      ]}},
+      "distributive": true
+    }}}
+  }]}
+}

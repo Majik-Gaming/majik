@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "Farfinder", "name": "Farfinder",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Creature"], "subtypes": ["Fox"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "IntoYourHand"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

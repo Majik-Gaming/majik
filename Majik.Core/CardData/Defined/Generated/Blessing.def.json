@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Blessing", "name": "Blessing",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "AttachedHost", "attachment": "Enchanted"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "BloodshedFever", "name": "Bloodshed Fever",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["MustAttack"]
+      }
+    ]
+  }]}
+}

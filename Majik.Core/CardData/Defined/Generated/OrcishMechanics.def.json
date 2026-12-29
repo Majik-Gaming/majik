@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "OrcishMechanics", "name": "Orcish Mechanics",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Orc"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "count": 1, "noun": "an artifact"
+        }
+      ],
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "this creature"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

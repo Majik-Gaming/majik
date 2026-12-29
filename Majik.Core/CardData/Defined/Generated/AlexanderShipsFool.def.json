@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AlexanderShipsFool", "name": "Alexander, Ship's Fool",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{W}", "types": ["Creature"], "subtypes": ["Klingon", "Human"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "RevealTopBatch", "then": {"$type": "Sequence", "steps": [
+          {"$type": "PlayersDraw", "who": {"$type": "Each", "group": "Each"}, "count": 1},
+          {"$type": "ChooseRandomOpponent", "then": {"$type": "DealDamage",
+            "amount": "RevealedTopMaxManaValue", "recipient": "ChosenPlayer", "printedSource": "Alexander"
+          }}
+        ]}}
+      }
+    ]
+  }]}
+}

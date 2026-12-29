@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ForebodingRuins", "name": "Foreboding Ruins",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Swamp", "Mountain"]},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"]}
+    ]
+  }]}
+}

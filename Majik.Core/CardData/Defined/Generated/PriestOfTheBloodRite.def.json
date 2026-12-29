@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "PriestOfTheBloodRite", "name": "Priest of the Blood Rite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5,
+          "colors": ["Black"], "subtypes": ["Demon"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 2}
+      }
+    ]
+  }]}
+}

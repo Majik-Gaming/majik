@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "ArcReactor", "name": "Arc Reactor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Improvise"},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}{C}{C}"]}
+    ]
+  }]}
+}

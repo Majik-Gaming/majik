@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "IncubationSac", "name": "Incubation Sac",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Oil"}, "amount": 3},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}"},
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Oil"},
+            "count": 1, "printedReference": "this artifact"
+          }
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": [],
+          "subtypes": ["Phyrexian", "Golem"], "keywords": [], "extraTypes": ["Artifact"]
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

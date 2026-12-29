@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "YarokTheDesecrated", "name": "Yarok, the Desecrated",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{G}{U}", "types": ["Creature"], "subtypes": ["Elemental", "Horror"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Deathtouch"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "RuleEffects.TriggerCountFrame",
+        "cause": {"$type": "BattlefieldMove", "objects": "Permanent", "onlyYourMoves": false,
+          "includesDeparture": false
+        },
+        "change": "AddOne"
+      }
+    ]
+  }]}
+}

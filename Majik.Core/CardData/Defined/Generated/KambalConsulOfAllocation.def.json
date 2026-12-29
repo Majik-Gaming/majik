@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KambalConsulOfAllocation", "name": "Kambal, Consul of Allocation",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{B}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 2}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

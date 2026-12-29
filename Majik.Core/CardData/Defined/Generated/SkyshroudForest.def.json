@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SkyshroudForest", "name": "Skyshroud Forest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"], "damageToController": 1}
+    ]
+  }]}
+}

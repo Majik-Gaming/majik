@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PouncingWurm", "name": "Pouncing Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{G}"},
+      {"$type": "KickedEntryCountersDef", "count": 3, "grantedKeyword": "Haste",
+        "linkedCardName": "Pouncing Wurm"
+      }
+    ]
+  }]}
+}

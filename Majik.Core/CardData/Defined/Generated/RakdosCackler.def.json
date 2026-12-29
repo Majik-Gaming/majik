@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "RakdosCackler", "name": "Rakdos Cackler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B/R}", "types": ["Creature"], "subtypes": ["Devil"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unleash"}]
+  }]}
+}

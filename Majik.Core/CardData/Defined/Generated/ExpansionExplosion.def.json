@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "ExpansionExplosion", "name": "Expansion // Explosion",
+  "definition": {
+    "faces": [
+      {
+        "printed": {"name": "Expansion", "manaCost": "{U/R}{U/R}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "CopySpell",
+            "subject": {"$type": "Target", "slot": 0},
+            "policy": "MayChooseNew"
+          },
+          "targets": [{
+            "description": "target instant or sorcery spell with mana value 4 or less",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Instant"},
+                {"$type": "HasCardType", "type": "Sorcery"}
+              ]},
+              {"$type": "SpellManaValue", "value": 4, "atLeast": false}
+            ]}}
+          }]
+        }
+      },
+      {
+        "printed": {"name": "Explosion", "manaCost": "{X}{U}{U}{R}{R}", "types": ["Instant"]},
+        "spell": {
+          "effect": {"$type": "Instructions", "steps": [
+            {"effect": {"$type": "DealDamage", "amount": "X", "recipient": {"$type": "Target", "slot": 0}}},
+            {
+              "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 1}, "count": "X"},
+              "join": "Sentence"
+            }
+          ]},
+          "targets": [{"description": "any target"}, {"description": "target player"}]
+        }
+      }
+    ],
+    "layout": "Split"
+  }
+}

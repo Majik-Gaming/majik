@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Eviscerator", "name": "Eviscerator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Horror"], "power": 5,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 5}
+      }
+    ]
+  }]}
+}

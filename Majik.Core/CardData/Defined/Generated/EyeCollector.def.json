@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EyeCollector", "name": "Eye Collector",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+      }
+    ]
+  }]}
+}

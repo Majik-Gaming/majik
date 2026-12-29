@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DoriBearerOfFriends", "name": "Dori, Bearer of Friends",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dwarf", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Dori"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"}
+      }
+    ]
+  }]}
+}

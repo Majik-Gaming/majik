@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WoodlandChangeling", "name": "Woodland Changeling",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}]
+  }]}
+}

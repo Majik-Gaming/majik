@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "CaptainJanewayEndgame", "name": "Captain Janeway, Endgame",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourCreatureSubtypeGroupHitsAPlayer", "subtype": "Officer"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+              "colors": ["Red"], "subtypes": ["Officer"], "keywords": []
+            },
+            "join": "And"
+          }
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "TapPermanents", "noun": "creature", "count": 1}
+        ],
+        "effect": {"$type": "RestrictCombat",
+          "who": {"$type": "ThisObject", "printedReference": "Captain Janeway"},
+          "restrictions": ["CannotBeBlocked"]
+        }
+      }
+    ]
+  }]}
+}

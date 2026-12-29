@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "VampireGourmand", "name": "Vampire Gourmand",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature"
+        },
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {
+            "effect": {"$type": "RestrictCombat",
+              "who": {"$type": "ThisObject", "printedReference": "this creature"},
+              "restrictions": ["CannotBeBlocked"]
+            },
+            "join": "And"
+          }
+        ]}
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LingeringTormentor", "name": "Lingering Tormentor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Fear"}, {"$type": "Keyword", "name": "Persist"}]
+  }]}
+}

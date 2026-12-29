@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PegasusRefuge", "name": "Pegasus Refuge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["White"],
+        "subtypes": ["Pegasus"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MurmuringVolume", "name": "Murmuring Volume",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"], "subtypes": ["Book"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

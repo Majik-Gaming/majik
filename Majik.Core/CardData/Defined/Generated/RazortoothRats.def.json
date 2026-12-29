@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "RazortoothRats", "name": "Razortooth Rats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "Keyword", "name": "Fear"}]
+  }]}
+}

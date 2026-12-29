@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "CracklingPerimeter", "name": "Crackling Perimeter",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "TapPermanents", "noun": "Gate", "count": 1}],
+      "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

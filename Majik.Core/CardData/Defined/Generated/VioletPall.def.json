@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "VioletPall", "name": "Violet Pall",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Instant", "Kindred"], "subtypes": ["Faerie"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Black"], "subtypes": ["Faerie", "Rogue"], "keywords": ["Flying"]
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target nonblack creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasColor", "color": "Black"}},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Inspiration", "name": "Inspiration",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 2},
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

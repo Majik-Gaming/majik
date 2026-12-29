@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "Bind", "name": "Bind",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "Paragraph"}
+      ]},
+      "targets": [{
+        "description": "target activated ability",
+        "filter": {"$type": "StackObjectSelector", "kinds": "Activated"}
+      }]
+    }
+  }]}
+}

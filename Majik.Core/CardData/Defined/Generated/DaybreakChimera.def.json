@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DaybreakChimera", "name": "Daybreak Chimera",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Chimera"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "quantity": {"$type": "DevotionCount", "color": "White"}
+      },
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

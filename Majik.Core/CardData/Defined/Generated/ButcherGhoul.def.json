@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ButcherGhoul", "name": "Butcher Ghoul",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Undying"}]
+  }]}
+}

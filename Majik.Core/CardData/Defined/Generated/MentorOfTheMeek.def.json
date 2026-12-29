@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "MentorOfTheMeek", "name": "Mentor of the Meek",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "PowerCompared", "value": 2, "atLeast": false}
+        ]},
+        "another": true
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "Draw", "count": 1}
+      }
+    }]
+  }]}
+}

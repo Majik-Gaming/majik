@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AkroanSergeant", "name": "Akroan Sergeant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Renown", "value": 1}
+    ]
+  }]}
+}

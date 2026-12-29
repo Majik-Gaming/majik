@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ScourTheLaboratory", "name": "Scour the Laboratory",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "GraveyardCount",
+        "measure": {"$type": "CardTypesOf", "selector": {"$type": "ZoneSelector",
+          "filter": "OwnedByTheController", "zone": "Graveyard"
+        }},
+        "comparison": "AtLeast", "count": 4
+      }
+    }],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

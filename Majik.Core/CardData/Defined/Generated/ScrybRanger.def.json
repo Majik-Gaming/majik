@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ScrybRanger", "name": "Scryb Ranger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Faerie", "Ranger"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ColorProtectionDef", "color": "Blue"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "ReturnPermanents", "count": 1, "noun": "a Forest"}],
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+      }
+    ]
+  }]}
+}

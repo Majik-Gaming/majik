@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "FuneralLongboat", "name": "Funeral Longboat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 1, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

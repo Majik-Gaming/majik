@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MightOfOaks", "name": "Might of Oaks",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 7, "toughness": 7, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

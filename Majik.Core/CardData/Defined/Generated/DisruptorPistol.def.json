@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "DisruptorPistol", "name": "Disruptor Pistol",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{4}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+      ],
+      "effect": {"$type": "DealDamage", "amount": 5,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "It"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

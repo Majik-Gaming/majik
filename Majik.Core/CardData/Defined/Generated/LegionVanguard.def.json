@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "LegionVanguard", "name": "Legion Vanguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature"
+        }
+      ],
+      "effect": {"$type": "KeywordAction", "action": "Explore",
+        "subject": {"$type": "ThisObject", "printedReference": "this creature"}
+      }
+    }]
+  }]}
+}

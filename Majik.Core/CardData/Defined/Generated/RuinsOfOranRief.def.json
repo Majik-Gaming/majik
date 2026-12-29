@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "RuinsOfOranRief", "name": "Ruins of Oran-Rief",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target colorless creature that entered this turn",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "Or", "operands": [
+              {"$type": "HasColor", "color": "White"},
+              {"$type": "HasColor", "color": "Blue"},
+              {"$type": "HasColor", "color": "Black"},
+              {"$type": "HasColor", "color": "Red"},
+              {"$type": "HasColor", "color": "Green"}
+            ]}},
+            {"$type": "HasCardType", "type": "Creature"},
+            "EnteredThisTurn"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

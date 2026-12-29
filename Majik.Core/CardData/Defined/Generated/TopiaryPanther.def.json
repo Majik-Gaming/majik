@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TopiaryPanther", "name": "Topiary Panther",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Plant", "Cat"], "power": 6, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{1}{G}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "KavuAggressor", "name": "Kavu Aggressor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{4}"},
+      {"$type": "Keyword", "name": "CantBlock"},
+      {"$type": "KickedEntryCountersDef", "count": 1, "grantedKeyword": null,
+        "linkedCardName": "Kavu Aggressor"
+      }
+    ]
+  }]}
+}

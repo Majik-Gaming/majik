@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DurkwoodBaloth", "name": "Durkwood Baloth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "SuspendDef", "timeCounters": 5, "mana": "{G}"}]
+  }]}
+}

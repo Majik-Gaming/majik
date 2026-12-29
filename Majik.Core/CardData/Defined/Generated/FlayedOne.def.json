@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "FlayedOne", "name": "Flayed One",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Necron"], "power": 4,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": "You", "count": 3},
+        "word": "Flesh Flayer"
+      }
+    ]
+  }]}
+}

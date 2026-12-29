@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SlinkingSerpent", "name": "Slinking Serpent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Serpent"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Forestwalk"}]
+  }]}
+}

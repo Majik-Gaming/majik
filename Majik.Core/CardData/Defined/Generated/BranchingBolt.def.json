@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "BranchingBolt", "name": "Branching Bolt",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}{G}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Branching Bolt deals 3 damage to target creature with flying.",
+          "targets": [{
+            "description": "target creature with flying",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "WithKeyword", "keyword": "flying"}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Branching Bolt deals 3 damage to target creature without flying.",
+          "targets": [{
+            "description": "target creature without flying",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": {"$type": "WithKeyword", "keyword": "flying"}}
+            ]}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WilyBandar", "name": "Wily Bandar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Cat", "Monkey"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{G}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Indestructible"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

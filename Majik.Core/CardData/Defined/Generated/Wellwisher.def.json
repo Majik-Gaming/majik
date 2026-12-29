@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Wellwisher", "name": "Wellwisher",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Elf"}
+        }}},
+        "multiplier": 1
+      }}
+    }]
+  }]}
+}

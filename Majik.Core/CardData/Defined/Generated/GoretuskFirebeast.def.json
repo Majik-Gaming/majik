@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "GoretuskFirebeast", "name": "Goretusk Firebeast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Elemental", "Boar", "Beast"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 4,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "target player or planeswalker"}]
+    }]
+  }]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Pterafractyl", "name": "Pterafractyl",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}{U}", "types": ["Creature"], "subtypes": ["Dinosaur", "Fractal"], "power": 1,
+      "toughness": 0
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 2}}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TreasureTrove", "name": "Treasure Trove",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{U}{U}"}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

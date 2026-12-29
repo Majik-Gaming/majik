@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "EnlistedWurm", "name": "Enlisted Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{W}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 5, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Cascade"}]
+  }]}
+}

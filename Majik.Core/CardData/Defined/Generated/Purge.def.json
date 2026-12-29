@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "Purge", "name": "Purge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}, "cantBeRegenerated": true},
+      "targets": [{
+        "description": "target artifact creature or black creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          {"$type": "And", "operands": [
+            {"$type": "HasColor", "color": "Black"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]}
+        ]}}
+      }]
+    }
+  }]}
+}

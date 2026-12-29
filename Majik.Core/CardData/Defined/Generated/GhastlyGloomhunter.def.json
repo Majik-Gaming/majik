@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GhastlyGloomhunter", "name": "Ghastly Gloomhunter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Bat"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}{B}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Lifelink"},
+      {"$type": "KickedEntryCountersDef", "count": 2, "grantedKeyword": null,
+        "linkedCardName": "Ghastly Gloomhunter"
+      }
+    ]
+  }]}
+}

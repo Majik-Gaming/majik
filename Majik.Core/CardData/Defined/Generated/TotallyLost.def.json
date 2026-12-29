@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TotallyLost", "name": "Totally Lost",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Top"}
+      },
+      "targets": [{
+        "description": "target nonland permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

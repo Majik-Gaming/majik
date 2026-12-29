@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "VowOfDuty", "name": "Vow of Duty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.StaticAttackRule",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack",
+            "attacked": ["Player", "Planeswalker"], "when": "AnyObject", "protects": "You"
+          }}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": [2, 2], "grantedKeywordName": "Vigilance"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "BigBertha", "name": "Big Bertha",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}", "types": ["Creature"], "subtypes": ["Mutant", "Hero"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{G}"}, "TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Big Bertha"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

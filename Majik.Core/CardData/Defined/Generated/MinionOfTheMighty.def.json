@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "MinionOfTheMighty", "name": "Minion of the Mighty",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Creature"], "subtypes": ["Kobold"], "power": 0, "toughness": 1},
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPutFromHand",
+          "what": {"$type": "Both",
+            "left": {"$type": "Subtype", "value": "Dragon"},
+            "right": {"$type": "Type", "value": "Creature"}
+          },
+          "entersTappedAndAttacking": true
+        },
+        "if": {"$type": "AttackedWithTotalPower", "minimum": 6},
+        "word": "Pack tactics"
+      }
+    ]
+  }]}
+}

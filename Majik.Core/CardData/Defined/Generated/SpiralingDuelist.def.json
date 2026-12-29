@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "SpiralingDuelist", "name": "Spiraling Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 3,
+        "matching": {"$type": "HasCardType", "type": "Artifact"}
+      }},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Double strike"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

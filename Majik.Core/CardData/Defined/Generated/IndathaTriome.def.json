@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "IndathaTriome", "name": "Indatha Triome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Swamp", "Forest"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

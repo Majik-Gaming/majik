@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Moroii", "name": "Moroii",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 1}
+      }
+    ]
+  }]}
+}

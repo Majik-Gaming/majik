@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "KoboldsOfKherKeep", "name": "Kobolds of Kher Keep",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{0}", "types": ["Creature"], "subtypes": ["Kobold"], "power": 0, "toughness": 1,
+    "colorIndicator": ["Red"]
+  }}]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "TritonShorestalker", "name": "Triton Shorestalker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Rogue"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

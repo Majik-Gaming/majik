@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BullHippo", "name": "Bull Hippo",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Hippo"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Islandwalk"}]
+  }]}
+}

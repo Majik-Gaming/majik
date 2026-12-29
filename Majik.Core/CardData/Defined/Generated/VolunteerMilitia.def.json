@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "VolunteerMilitia", "name": "Volunteer Militia",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 2
+  }}]}
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "DuskmantleHouseOfShadow", "name": "Duskmantle, House of Shadow",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}{B}"}, "TapSelf"],
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

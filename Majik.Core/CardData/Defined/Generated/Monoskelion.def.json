@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Monoskelion", "name": "Monoskelion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": 1},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "+1/+1"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "It"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

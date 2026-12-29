@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "GodPharaohsStatue", "name": "God-Pharaoh's Statue",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Opponents", "condition": "Always",
+        "operation": "Increase", "generic": 2
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

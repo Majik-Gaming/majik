@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SoothsayerAdept", "name": "Soothsayer Adept",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}{U}"}, "TapSelf"],
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "Draw", "count": 1},
+        {"$type": "Discard", "count": 1}
+      ]}
+    }]
+  }]}
+}

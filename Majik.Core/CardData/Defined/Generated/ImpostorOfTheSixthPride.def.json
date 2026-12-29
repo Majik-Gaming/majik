@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ImpostorOfTheSixthPride", "name": "Impostor of the Sixth Pride",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Changeling"}]
+  }]}
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "VoraciousVermin", "name": "Voracious Vermin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 2, "toughness": 1},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Rat"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "Keyword", "name": "CantBlock"}],
+            "join": "With", "reference": "Token"
+          }]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Dies", "another": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

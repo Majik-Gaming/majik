@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KhalniGem", "name": "Khalni Gem",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "ReturnChosenToOwnersHand",
+          "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}}},
+          "count": 2
+        }
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"]}
+    ]
+  }]}
+}

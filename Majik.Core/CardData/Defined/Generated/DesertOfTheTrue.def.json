@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DesertOfTheTrue", "name": "Desert of the True",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{W}"}}
+    ]
+  }]}
+}

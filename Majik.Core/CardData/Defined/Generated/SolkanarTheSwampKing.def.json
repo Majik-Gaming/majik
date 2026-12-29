@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SolkanarTheSwampKing", "name": "Sol'kanar the Swamp King",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}{R}", "types": ["Creature"], "subtypes": ["Demon"], "supertypes": ["Legendary"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Swampwalk"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "APlayer",
+          "spell": {"$type": "Color", "value": "Black"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

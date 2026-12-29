@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MetathranSoldier", "name": "Metathran Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Metathran", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

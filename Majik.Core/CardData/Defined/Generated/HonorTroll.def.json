@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "HonorTroll", "name": "Honor Troll",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Troll", "Druid"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "LifeGainReplacementDef", "whose": "You", "change": "Add", "number": 1},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "PlayerCount", "condition": {
+          "who": "You", "measure": "Life", "comparison": "AtLeast", "count": 25
+        }}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 1}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

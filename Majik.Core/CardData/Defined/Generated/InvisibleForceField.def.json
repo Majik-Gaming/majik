@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "InvisibleForceField", "name": "Invisible Force Field",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "Target", "slot": 0, "distributive": true, "noEach": true},
+        "keywords": [{"name": "Indestructible"}],
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "up to four target permanents you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "ControlledByYou"
+        ]}},
+        "min": 0, "max": 4
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DevotedRetainer", "name": "Devoted Retainer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Samurai"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Bushido", "value": 1}]
+  }]}
+}

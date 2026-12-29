@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "AlphaMyr", "name": "Alpha Myr",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Myr"], "power": 2, "toughness": 1
+  }}]}
+}

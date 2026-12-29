@@ -1,0 +1,4 @@
+{
+  "version": 1, "classKey": "Scrubland", "name": "Scrubland",
+  "definition": {"faces": [{"printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Plains", "Swamp"]}}]}
+}

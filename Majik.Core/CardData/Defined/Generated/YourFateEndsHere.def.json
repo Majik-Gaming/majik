@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "YourFateEndsHere", "name": "Your Fate Ends Here",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature or planeswalker with mana value 3 or greater",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]},
+          {"$type": "PermanentManaValue", "value": 3, "atLeast": true}
+        ]}}
+      }]
+    }
+  }]}
+}

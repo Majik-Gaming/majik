@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "AlliedAssault", "name": "Allied Assault",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX", "amount": "PartySize",
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0, "distributive": true},
+          "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HymnToTourach", "name": "Hymn to Tourach",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 2, "atRandom": true
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

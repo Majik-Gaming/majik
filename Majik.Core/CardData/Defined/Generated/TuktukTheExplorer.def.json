@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TuktukTheExplorer", "name": "Tuktuk the Explorer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin"], "supertypes": ["Legendary"],
+      "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "Tuktuk the Explorer"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": [],
+          "subtypes": ["Goblin", "Golem"], "keywords": [], "extraTypes": ["Artifact"], "legendary": true,
+          "named": "Tuktuk the Returned"
+        }
+      }
+    ]
+  }]}
+}

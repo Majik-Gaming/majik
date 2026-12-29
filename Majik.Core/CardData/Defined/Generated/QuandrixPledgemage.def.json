@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "QuandrixPledgemage", "name": "Quandrix Pledgemage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G/U}{G/U}", "types": ["Creature"], "subtypes": ["Merfolk", "Druid"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCastOrCopied", "spell": {"$type": "Either",
+        "left": {"$type": "Type", "value": "Instant"},
+        "right": {"$type": "Type", "value": "Sorcery"},
+        "usesAnd": false
+      }},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "word": "Magecraft"
+    }]
+  }]}
+}

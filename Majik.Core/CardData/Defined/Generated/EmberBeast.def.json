@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "EmberBeast", "name": "Ember Beast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Beast"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "CantAttackAlone"},
+      {"$type": "Keyword", "name": "CantBlockAlone"}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalismanOfConviction", "name": "Talisman of Conviction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"], "damageToController": 1}
+    ]
+  }]}
+}

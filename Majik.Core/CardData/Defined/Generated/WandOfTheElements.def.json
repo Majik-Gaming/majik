@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "WandOfTheElements", "name": "Wand of the Elements",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Island"},
+            "count": 1, "noun": "an Island"
+          }
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["Blue"], "subtypes": ["Elemental"], "keywords": ["Flying"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Mountain"},
+            "count": 1, "noun": "a Mountain"
+          }
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Red"],
+          "subtypes": ["Elemental"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SapphireLeech", "name": "Sapphire Leech",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Leech"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Increase", "generic": 0,
+        "filter": {"$type": "Color", "value": "Blue"},
+        "pips": {"blue": 1}
+      }
+    ]
+  }]}
+}

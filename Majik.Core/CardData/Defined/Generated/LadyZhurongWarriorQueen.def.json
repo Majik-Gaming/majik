@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "LadyZhurongWarriorQueen", "name": "Lady Zhurong, Warrior Queen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Warrior"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

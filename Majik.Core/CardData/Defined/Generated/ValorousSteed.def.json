@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ValorousSteed", "name": "Valorous Steed",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Unicorn"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+          "colors": ["White"], "subtypes": ["Knight"], "keywords": ["Vigilance"]
+        }
+      }
+    ]
+  }]}
+}

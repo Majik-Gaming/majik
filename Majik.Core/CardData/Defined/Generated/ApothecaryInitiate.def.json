@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "ApothecaryInitiate", "name": "Apothecary Initiate",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer",
+        "spell": {"$type": "Color", "value": "White"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}"},
+        "then": {"$type": "GainLife", "amount": 1}
+      }
+    }]
+  }]}
+}

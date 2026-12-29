@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "HydraOmnivore", "name": "Hydra Omnivore",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}{G}", "types": ["Creature"], "subtypes": ["Hydra"], "power": 8, "toughness": 8
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "CombatDamageSelf", "to": "AnOpponent", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": "TriggeringCombatDamage",
+        "players": "OpponentsExceptTriggeringPlayer", "printedSource": "it"
+      }
+    }]
+  }]}
+}

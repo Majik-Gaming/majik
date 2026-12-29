@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "QonoSQuartermaster", "name": "Qo'noS Quartermaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "AddManaOfChosenColor", "colors": ["White", "Blue", "Black", "Red", "Green"],
+          "lasts": "Turn"
+        }
+      }
+    ]
+  }]}
+}

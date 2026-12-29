@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ObyraDreamingDuelist", "name": "Obyra, Dreaming Duelist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{B}", "types": ["Creature"], "subtypes": ["Faerie", "Warrior"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Faerie"},
+          "another": true
+        },
+        "effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}
+      }
+    ]
+  }]}
+}

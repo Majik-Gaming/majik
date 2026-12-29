@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "EtheriumSculptor", "name": "Etherium Sculptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature", "Artifact"], "subtypes": ["Vedalken", "Artificer"],
+      "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Type", "value": "Artifact"}
+    }]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BreathOfMalfegor", "name": "Breath of Malfegor",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 5, "players": "Opponents",
+      "printedSource": "Breath of Malfegor"
+    }}
+  }]}
+}

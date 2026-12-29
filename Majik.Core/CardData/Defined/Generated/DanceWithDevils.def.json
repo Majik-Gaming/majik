@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DanceWithDevils", "name": "Dance with Devils",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["Red"], "subtypes": ["Devil"], "keywords": [],
+      "abilities": [{"$type": "QuotedAbilityDef",
+        "abilities": [{"$type": "TriggeredAbilityDef",
+          "when": {"$type": "DiesSelf", "printedReference": "this token"},
+          "effect": {"$type": "DealDamage", "amount": 1,
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          },
+          "targets": [{"description": "any target"}]
+        }],
+        "join": "TheyHave"
+      }]
+    }}
+  }]}
+}

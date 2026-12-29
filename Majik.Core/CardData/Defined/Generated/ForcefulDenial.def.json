@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ForcefulDenial", "name": "Forceful Denial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Cascade"}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

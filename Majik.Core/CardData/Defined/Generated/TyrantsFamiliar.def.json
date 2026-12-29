@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "TyrantsFamiliar", "name": "Tyrant's Familiar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {
+          "$type": "And", "operands": ["IsCommander", "OwnedByTheController"]
+        }}},
+        "parts": [
+          {"$type": "PtModify", "delta": {"power": 2, "toughness": 2}},
+          {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{
+            "$type": "TriggeredAbilityDef",
+            "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+            "effect": {"$type": "DealDamage", "amount": 7, "recipient": {"$type": "Target", "slot": 0}},
+            "targets": [{
+              "description": "target creature defending player controls",
+              "filter": {"$type": "DefendingPlayerPermanentSelector", "type": "Creature"}
+            }]
+          }]}}
+        ],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

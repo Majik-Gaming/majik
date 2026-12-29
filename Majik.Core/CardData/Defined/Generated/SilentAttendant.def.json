@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SilentAttendant", "name": "Silent Attendant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 0, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "YoshimaruEverFaithful", "name": "Yoshimaru, Ever Faithful",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Dog"], "supertypes": ["Legendary"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSupertype", "supertype": "Legendary"}
+          ]},
+          "another": true
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Yoshimaru"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "Keyword", "name": "Partner"}
+    ]
+  }]}
+}

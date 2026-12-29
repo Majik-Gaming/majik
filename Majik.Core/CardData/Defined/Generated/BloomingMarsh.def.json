@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "BloomingMarsh", "name": "Blooming Marsh",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 2,
+        "filter": {"$type": "HasCardType", "type": "Land"},
+        "atMost": true
+      }},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]}
+    ]
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SteamBlast", "name": "Steam Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": 2,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

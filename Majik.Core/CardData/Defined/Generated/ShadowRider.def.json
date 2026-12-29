@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ShadowRider", "name": "Shadow Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Knight"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flanking"}]
+  }]}
+}

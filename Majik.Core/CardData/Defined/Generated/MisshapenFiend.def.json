@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MisshapenFiend", "name": "Misshapen Fiend",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Horror", "Mercenary"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

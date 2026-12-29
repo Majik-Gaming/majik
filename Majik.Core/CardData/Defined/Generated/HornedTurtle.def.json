@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "HornedTurtle", "name": "Horned Turtle",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 1, "toughness": 4
+  }}]}
+}

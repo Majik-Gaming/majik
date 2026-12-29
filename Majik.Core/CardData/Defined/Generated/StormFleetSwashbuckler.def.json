@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "StormFleetSwashbuckler", "name": "Storm Fleet Swashbuckler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Ascend"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "SourceSelector", "filter": "YouHoldTheBlessing"},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Double strike"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

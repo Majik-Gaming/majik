@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ShoreKeeper", "name": "Shore Keeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Trilobite"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{7}{U}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "Draw", "count": 3}
+    }]
+  }]}
+}

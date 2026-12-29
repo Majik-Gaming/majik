@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NecroblossomSnarl", "name": "Necroblossom Snarl",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "RevealOrEntersTappedDef", "anyOf": ["Swamp", "Forest"]},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]}
+    ]
+  }]}
+}

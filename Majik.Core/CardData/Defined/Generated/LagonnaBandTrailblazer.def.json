@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "LagonnaBandTrailblazer", "name": "Lagonna-Band Trailblazer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Centaur", "Scout"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+        "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+          "source": {"printedReference": "this creature"}
+        }
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "it"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "word": "Heroic"
+    }]
+  }]}
+}

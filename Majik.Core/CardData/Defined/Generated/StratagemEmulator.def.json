@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "StratagemEmulator", "name": "Stratagem Emulator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature", "Artifact"], "subtypes": ["Borg"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "SourcePower", "printedReference": "its"},
+        "power": 1, "toughness": 1, "colors": [], "subtypes": ["Borg"], "keywords": [],
+        "extraTypes": ["Artifact"]
+      }
+    }]
+  }]}
+}

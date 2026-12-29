@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MidnightGuard", "name": "Midnight Guard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "HasCardType", "type": "Creature"},
+        "another": true
+      },
+      "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+    }]
+  }]}
+}

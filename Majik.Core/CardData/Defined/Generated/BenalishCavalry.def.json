@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "BenalishCavalry", "name": "Benalish Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flanking"}]
+  }]}
+}

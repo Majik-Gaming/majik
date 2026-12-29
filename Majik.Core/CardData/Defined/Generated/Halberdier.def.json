@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Halberdier", "name": "Halberdier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "First strike"}]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CelestialPurge", "name": "Celestial Purge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target black or red permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Or", "operands": [
+            {"$type": "HasColor", "color": "Black"},
+            {"$type": "HasColor", "color": "Red"}
+          ]},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

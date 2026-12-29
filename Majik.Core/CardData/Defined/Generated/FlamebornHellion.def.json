@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "FlamebornHellion", "name": "Flameborn Hellion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}", "types": ["Creature"], "subtypes": ["Hellion"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "AttacksEachCombat"}]
+  }]}
+}

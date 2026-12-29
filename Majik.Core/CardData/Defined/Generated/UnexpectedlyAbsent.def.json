@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "UnexpectedlyAbsent", "name": "Unexpectedly Absent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{W}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "PutIntoLibrary",
+        "who": {"$type": "Target", "slot": 0},
+        "where": {"position": "Beneath", "depth": "X"}
+      },
+      "targets": [{
+        "description": "target nonland permanent",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+          "AnyObject"
+        ]}}
+      }]
+    }
+  }]}
+}

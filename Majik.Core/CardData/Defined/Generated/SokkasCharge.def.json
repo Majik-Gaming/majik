@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SokkasCharge", "name": "Sokka's Charge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "SourceMatches", "condition": "InYourTurn"},
+        {"$type": "And", "operands": [{"$type": "HasCardSubtype", "subtype": "Ally"}, "ControlledByYou"]}
+      ]}},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+        {"$type": "Keyword", "name": "Double strike"},
+        {"$type": "Keyword", "name": "Lifelink"}
+      ]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

@@ -467,7 +467,7 @@ jobs:
         run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
 
   # The guard classes ([Trait("Category", "Guard")]) of Core and Api are not run
-  # by core-tests and api-tests: they run once per head, in the guards-core and
+  # by core-tests and api-tests: they run once per head, in the guards-core-* and
   # guards-api-* legs of bot-server-gate (Debug), with the rules map and catalog
   # evidence they write and the built-in deck coverage.
   # `ci-shard.py --self-test` fails when a test class would run twice or nowhere.
@@ -792,7 +792,7 @@ jobs:
   # legs test in Release, where an event handler's exception with no sink is not
   # rethrown (GameFacade), and they do not run Majik.Bot.Tests.Integration.
   # #6058: one guards leg took 14 minutes of its 20 and was cancelled at the
-  # limit when runners were busy, with nothing failed. The guards run as five
+  # limit when runners were busy, with nothing failed. The guards run as several
   # legs, each with its `guards` field (the --project and --shard options of
   # test-slot.sh; the shards are those of scripts/ci-shards.json) and the
   # `build` it needs. `python3 scripts/ci-shard.py --self-test` fails when a
@@ -814,7 +814,8 @@ jobs:
       guards-api-families-products: ${{ steps.guards.outputs.guards-api-families-products }}
       guards-api-families-other: ${{ steps.guards.outputs.guards-api-families-other }}
       guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
-      guards-core: ${{ steps.guards.outputs.guards-core }}
+      guards-core-cards: ${{ steps.guards.outputs.guards-core-cards }}
+      guards-core-engine: ${{ steps.guards.outputs.guards-core-engine }}
       guards-other: ${{ steps.guards.outputs.guards-other }}
     # Read-only token: it is in the environment of the step that runs the
     # pull request's test code (guards read item states with it, #4199).
@@ -860,12 +861,19 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard rest
-          # At least twice the median, as for api-tests (2026-12-28: 7.7 to
-          # 16.6 min, median 11).
-          - leg: guards-core
-            limit: 25
+          # The Core guards in two legs, by test time. As one they took up to
+          # 21 of 25 min (2026-12-29) and were the last job of nearly every run,
+          # 6 min behind the next, so they decided how long a pull request waits.
+          # The cards leg took 11m53s through the guard step. Allow twice
+          # that time plus the two minutes reserved for cleanup.
+          - leg: guards-core-cards
+            limit: 26
             build: Majik.Core.Tests/Majik.Core.Tests.csproj
-            guards: --project Majik.Core.Tests
+            guards: --project Majik.Core.Tests --shard definitions,card-data,payment-search
+          - leg: guards-core-engine
+            limit: 20
+            build: Majik.Core.Tests/Majik.Core.Tests.csproj
+            guards: --project Majik.Core.Tests --shard costs,engine
           # The small projects, and the whole solution built in Debug (the
           # other guards legs build their own project only).
           - leg: guards-other
@@ -1127,7 +1135,7 @@ jobs:
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
           [ "$WINDOWS" != true ] || all_passed "$WINDOWS_RESULTS" 2
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 10
+          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 11
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

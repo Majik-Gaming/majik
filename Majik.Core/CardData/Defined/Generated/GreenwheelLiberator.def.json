@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "GreenwheelLiberator", "name": "Greenwheel Liberator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": 2,
+      "condition": {"$type": "CountAtLeast",
+        "count": {"$type": "TurnCount", "fact": "Departures"},
+        "minimum": 1
+      }
+    }]
+  }]}
+}

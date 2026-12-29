@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DwarfholdChampion", "name": "Dwarfhold Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Dwarf", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+        "$type": "HasCardSubtype", "subtype": "Equipment"
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 0, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

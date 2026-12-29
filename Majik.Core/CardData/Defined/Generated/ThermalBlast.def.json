@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ThermalBlast", "name": "Thermal Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "InsteadIf",
+        "if": {"$type": "GraveyardCount",
+          "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+            "filter": "OwnedByTheController", "zone": "Graveyard"
+          }},
+          "comparison": "AtLeast", "count": 7
+        },
+        "usually": {"$type": "DealDamage", "amount": 3, "recipient": {"$type": "Target", "slot": 0}},
+        "instead": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}}
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

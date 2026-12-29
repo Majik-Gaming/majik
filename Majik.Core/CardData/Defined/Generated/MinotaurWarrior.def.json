@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "MinotaurWarrior", "name": "Minotaur Warrior",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Minotaur", "Warrior"], "power": 2,
+    "toughness": 3
+  }}]}
+}

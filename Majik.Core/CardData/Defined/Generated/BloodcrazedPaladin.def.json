@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BloodcrazedPaladin", "name": "Bloodcrazed Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Knight"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "multiplier": 1
+        }
+      }
+    ]
+  }]}
+}

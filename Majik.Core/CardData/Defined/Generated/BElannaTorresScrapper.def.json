@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "BElannaTorresScrapper", "name": "B'Elanna Torres, Scrapper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Human", "Artificer"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "RevealTopIf",
+          "filter": {"$type": "HasCardType", "type": "Artifact"},
+          "then": {"$type": "DrawThen",
+            "drawing": {"count": 1},
+            "minimumDrawn": 1,
+            "otherwise": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "B'Elanna Torres"},
+              "counter": {"name": "+1/+1"},
+              "count": 2
+            }
+          },
+          "otherwise": {"$type": "PutCounters",
+            "who": {"$type": "ThisObject", "printedReference": "B'Elanna Torres"},
+            "counter": {"name": "+1/+1"},
+            "count": 2
+          },
+          "before": {"operation": "Surveil", "count": 2}
+        }
+      }
+    ]
+  }]}
+}

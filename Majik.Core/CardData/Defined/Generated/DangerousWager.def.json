@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "DangerousWager", "name": "Dangerous Wager",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "DiscardThenDrawThatMany", "selection": "WholeHand", "drawCount": 2}}
+  }]}
+}

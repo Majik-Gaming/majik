@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "FoggySwampHunters", "name": "Foggy Swamp Hunters",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Human", "Ranger", "Ally"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+        "count": {"fact": "CardsDrawn"},
+        "minimum": 2
+      }},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [
+        {"$type": "Keyword", "name": "Lifelink"},
+        {"$type": "Keyword", "name": "Menace"}
+      ]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

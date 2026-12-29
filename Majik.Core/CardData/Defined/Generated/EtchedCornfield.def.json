@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "EtchedCornfield", "name": "Etched Cornfield",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "APlayerHasLifeAtMost", "life": 13}},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]}
+    ]
+  }]}
+}

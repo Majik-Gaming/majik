@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "YellowScarvesCavalry", "name": "Yellow Scarves Cavalry",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}, {"$type": "Keyword", "name": "CantBlock"}]
+  }]}
+}

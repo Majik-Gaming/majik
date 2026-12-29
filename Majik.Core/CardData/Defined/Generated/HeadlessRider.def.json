@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HeadlessRider", "name": "Headless Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Zombie"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "to": "Dies", "another": true, "orSelf": true, "printedReference": "this creature"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Black"],
+        "subtypes": ["Zombie"], "keywords": []
+      }
+    }]
+  }]}
+}

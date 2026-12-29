@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WildColos", "name": "Wild Colos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goat", "Beast"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}]
+  }]}
+}

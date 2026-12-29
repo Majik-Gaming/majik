@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CrypticAnnelid", "name": "Cryptic Annelid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Worm", "Beast"], "power": 1, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 2}, "join": "CommaThen"},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 3}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

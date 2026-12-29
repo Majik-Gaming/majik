@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ElixirOfVitality", "name": "Elixir of Vitality",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this artifact"}],
+        "effect": {"$type": "GainLife", "amount": 4}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{8}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 8}
+      }
+    ]
+  }]}
+}

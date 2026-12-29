@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Leapfrog", "name": "Leapfrog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Frog"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "TurnCountAtLeast",
+        "count": {"fact": "InstantOrSorcerySpellsCast"},
+        "minimum": 1
+      }},
+      "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+        "name": "Flying"
+      }]}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

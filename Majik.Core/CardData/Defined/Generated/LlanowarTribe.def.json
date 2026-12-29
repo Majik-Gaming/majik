@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "LlanowarTribe", "name": "Llanowar Tribe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{G}{G}{G}"]}]
+  }]}
+}

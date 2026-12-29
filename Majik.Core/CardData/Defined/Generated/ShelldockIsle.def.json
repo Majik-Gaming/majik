@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "ShelldockIsle", "name": "Shelldock Isle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Hideaway", "value": 4},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{U}"}, "TapSelf"],
+        "effect": {"$type": "PlayExiledCard", "if": {"$type": "ALibraryHasAtMost", "atMost": 20}}
+      }
+    ]
+  }]}
+}

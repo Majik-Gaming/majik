@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "RelicCrush", "name": "Relic Crush",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Destroy", "who": {"$type": "TargetGroup", "slots": [0, 1]}},
+      "targets": [
+        {
+          "description": "target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}}
+        },
+        {
+          "description": "up to one other target artifact or enchantment",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Enchantment"}
+          ]}},
+          "min": 0,
+          "rules": {"distinctFromRequest": 0}
+        }
+      ]
+    }
+  }]}
+}

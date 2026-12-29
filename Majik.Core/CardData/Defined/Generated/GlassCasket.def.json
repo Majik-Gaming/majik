@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "GlassCasket", "name": "Glass Casket",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+      "effect": {"$type": "Exile",
+        "who": {"$type": "Target", "slot": 0},
+        "untilSourceLeaves": "this artifact"
+      },
+      "targets": [{
+        "description": "target creature an opponent controls with mana value 3 or less",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByAnOpponent",
+          {"$type": "PermanentManaValue", "value": 3, "atLeast": false}
+        ]}}
+      }]
+    }]
+  }]}
+}

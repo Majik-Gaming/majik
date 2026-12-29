@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "TwistedAbomination", "name": "Twisted Abomination",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Mutant"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Swamp"}]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SylvanScrying", "name": "Sylvan Scrying",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Land"},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

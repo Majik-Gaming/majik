@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SteppeLynx", "name": "Steppe Lynx",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Creature"], "subtypes": ["Cat"], "power": 0, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "ModifyPt", "who": "ThisObject", "power": 2, "toughness": 2,
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

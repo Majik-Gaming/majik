@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ProfessorOfZoomancy", "name": "Professor of Zoomancy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Bear", "Druid"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+        "colors": ["Black", "Green"], "subtypes": ["Pest"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TriggeredAbilityDef",
+            "when": {"$type": "DiesSelf", "printedReference": "this token"},
+            "effect": {"$type": "GainLife", "amount": 1}
+          }],
+          "join": "With"
+        }]
+      }
+    }]
+  }]}
+}

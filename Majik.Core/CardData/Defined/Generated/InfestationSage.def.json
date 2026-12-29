@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "InfestationSage", "name": "Infestation Sage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Elf", "Warlock"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+        "colors": ["Black", "Green"], "subtypes": ["Insect"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

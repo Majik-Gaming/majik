@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Soliton", "name": "Soliton",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U}"}],
+      "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this creature"}}
+    }]
+  }]}
+}

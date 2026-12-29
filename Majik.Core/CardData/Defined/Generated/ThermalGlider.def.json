@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ThermalGlider", "name": "Thermal Glider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Rebel"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

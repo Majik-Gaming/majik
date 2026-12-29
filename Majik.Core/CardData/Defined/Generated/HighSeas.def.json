@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "HighSeas", "name": "High Seas",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Any",
+      "condition": "Always", "operation": "Increase", "generic": 1,
+      "filter": {"$type": "Either",
+        "left": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Red"},
+          "right": {"$type": "Type", "value": "Creature"}
+        },
+        "right": {"$type": "Both",
+          "left": {"$type": "Color", "value": "Green"},
+          "right": {"$type": "Type", "value": "Creature"}
+        },
+        "usesAnd": true
+      }
+    }]
+  }]}
+}

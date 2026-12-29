@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "ArchonOfAbsolution", "name": "Archon of Absolution",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Archon"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "AttackTaxDef", "attackers": null, "planeswalkers": true, "generic": 1}
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WillowElf", "name": "Willow Elf",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1
+  }}]}
+}

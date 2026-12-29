@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "EmrakulsHatcher", "name": "Emrakul's Hatcher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 0, "toughness": 1, "colors": [],
+        "subtypes": ["Eldrazi", "Spawn"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "TapManaDef", "outputs": ["{C}"], "sacrificeSelf": true, "tap": false}],
+          "join": "TheyHave", "reference": "Token"
+        }]
+      }
+    }]
+  }]}
+}

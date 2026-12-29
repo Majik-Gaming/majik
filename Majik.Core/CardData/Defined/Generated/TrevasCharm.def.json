@@ -1,0 +1,36 @@
+{
+  "version": 1, "classKey": "TrevasCharm", "name": "Treva's Charm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target enchantment.",
+          "targets": [{
+            "description": "target enchantment",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Enchantment"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Exile target attacking creature.",
+          "targets": [{
+            "description": "target attacking creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              "IsAttackingNow",
+              {"$type": "HasCardType", "type": "Creature"}
+            ]}}
+          }],
+          "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Draw a card, then discard a card.", "targets": [],
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "Draw", "count": 1},
+            {"$type": "Discard", "count": 1}
+          ]}
+        }
+      ]
+    }}
+  }]}
+}

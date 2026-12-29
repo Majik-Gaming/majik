@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CloudDjinn", "name": "Cloud Djinn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "CanBlockOnlyFlying"}]
+  }]}
+}

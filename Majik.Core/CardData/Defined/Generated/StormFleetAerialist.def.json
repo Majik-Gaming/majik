@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "StormFleetAerialist", "name": "Storm Fleet Aerialist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Pirate"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 1,
+        "condition": {"$type": "YouAttackedWithAtLeast", "creatures": 1}
+      }
+    ]
+  }]}
+}

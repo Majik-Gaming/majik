@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SoulOfTheRapids", "name": "Soul of the Rapids",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Hexproof"}]
+  }]}
+}

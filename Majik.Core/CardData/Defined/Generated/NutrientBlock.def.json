@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "NutrientBlock", "name": "Nutrient Block",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Food"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this artifact"}
+        ],
+        "effect": {"$type": "GainLife", "amount": 3}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this artifact", "saysPutIntoAGraveyard": true},
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "LRellFierceVisionary", "name": "L'Rell, Fierce Visionary",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "BeginningOfCombat"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1, "colors": ["Red"],
+          "subtypes": ["Klingon", "Warrior"], "keywords": ["Haste"],
+          "fate": {"action": "Sacrifice", "timing": "NextEndStep", "reference": "It"}
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Artifact"}
+              ]},
+              "NotTheSource"
+            ]},
+            "count": 1, "noun": "another creature or artifact"
+          }
+        ],
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      }
+    ]
+  }]}
+}

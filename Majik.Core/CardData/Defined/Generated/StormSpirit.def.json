@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "StormSpirit", "name": "Storm Spirit",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{W}{U}", "types": ["Creature"], "subtypes": ["Elemental", "Spirit"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this creature"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

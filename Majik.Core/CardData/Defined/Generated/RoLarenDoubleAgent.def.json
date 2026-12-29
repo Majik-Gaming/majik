@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "RoLarenDoubleAgent", "name": "Ro Laren, Double Agent",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Bajoran", "Rogue", "Officer"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents", "printedSource": "Ro Laren"},
+        "word": "Seek out"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

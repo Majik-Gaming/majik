@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "GempalmSorcerer", "name": "Gempalm Sorcerer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard", "Sorcerer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}{U}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "HasCardSubtype", "subtype": "Wizard"}
+            ]
+          }}},
+          "keywords": [{"name": "Flying"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

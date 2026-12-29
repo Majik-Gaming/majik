@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CateranSummons", "name": "Cateran Summons",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardSubtype", "subtype": "Mercenary"},
+      "to": "IntoYourHand", "saysCard": true
+    }}
+  }]}
+}

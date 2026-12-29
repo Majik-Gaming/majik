@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CloudfinRaptor", "name": "Cloudfin Raptor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Bird", "Mutant"], "power": 0, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}, {"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

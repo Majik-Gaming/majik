@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "PillarfieldOx", "name": "Pillarfield Ox",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Ox"], "power": 2, "toughness": 4
+  }}]}
+}

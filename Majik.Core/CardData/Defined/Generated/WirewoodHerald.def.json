@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "WirewoodHerald", "name": "Wirewood Herald",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Elf"},
+        "to": "IntoYourHand", "saysCard": true
+      },
+      "optional": true
+    }]
+  }]}
+}

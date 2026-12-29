@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MoorFiend", "name": "Moor Fiend",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Horror"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Swampwalk"}]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SerpentBladeAssailant", "name": "Serpent-Blade Assailant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Warrior"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Backup", "value": 1},
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+        "effect": {"$type": "Backup", "count": 1, "abilities": [{"$type": "Keyword", "name": "Deathtouch"}]},
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "Keyword", "name": "Deathtouch"}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PathOfDiscovery", "name": "Path of Discovery",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Creature"}},
+      "effect": "ExploreTriggeringPermanent"
+    }]
+  }]}
+}

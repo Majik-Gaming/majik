@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "HammerDropper", "name": "Hammer Dropper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{W}", "types": ["Creature"], "subtypes": ["Giant", "Soldier"], "power": 5,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Mentor"}]
+  }]}
+}

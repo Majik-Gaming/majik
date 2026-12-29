@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "TrailtrackerScout", "name": "Trailtracker Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Raccoon", "Scout"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "Expend", "threshold": 8},
+        "effect": {"$type": "ReturnCardFromGraveyard", "targetSlot": 0},
+        "targets": [{
+          "description": "up to one target permanent card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "Or", "operands": [
+                {"$type": "HasCardType", "type": "Artifact"},
+                {"$type": "HasCardType", "type": "Battle"},
+                {"$type": "HasCardType", "type": "Creature"},
+                {"$type": "HasCardType", "type": "Enchantment"},
+                {"$type": "HasCardType", "type": "Land"},
+                {"$type": "HasCardType", "type": "Planeswalker"}
+              ]}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

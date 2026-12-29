@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ElusiveKrasis", "name": "Elusive Krasis",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{U}", "types": ["Creature"], "subtypes": ["Fish", "Mutant"], "power": 0,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}, {"$type": "Keyword", "name": "Evolve"}]
+  }]}
+}

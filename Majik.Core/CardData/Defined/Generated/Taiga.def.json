@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "Taiga", "name": "Taiga",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "", "types": ["Land"], "subtypes": ["Mountain", "Forest"]
+  }}]}
+}

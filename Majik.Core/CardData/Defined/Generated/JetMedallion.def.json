@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "JetMedallion", "name": "Jet Medallion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Color", "value": "Black"}
+    }]
+  }]}
+}

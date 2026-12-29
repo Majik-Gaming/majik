@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "Boil", "name": "Boil",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "HasCardSubtype", "subtype": "Island"}
+    }}}}
+  }]}
+}

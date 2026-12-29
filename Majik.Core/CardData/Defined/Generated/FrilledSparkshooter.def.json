@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "FrilledSparkshooter", "name": "Frilled Sparkshooter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Archer"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 1,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+          "minimum": 1
+        }
+      }
+    ]
+  }]}
+}

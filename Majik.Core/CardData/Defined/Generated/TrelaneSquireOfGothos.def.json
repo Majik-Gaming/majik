@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "TrelaneSquireOfGothos", "name": "Trelane, Squire of Gothos",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}", "types": ["Creature"], "subtypes": ["Q"], "supertypes": ["Legendary"], "power": 4,
+      "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "Keyword", "name": "Unblockable"}
+    ]
+  }]}
+}

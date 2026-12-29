@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TemporaryLockdown", "name": "Temporary Lockdown",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+      "effect": {"$type": "Exile",
+        "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+          ]}},
+          "distributive": true,
+          "manaValue": {"value": 2, "atLeast": false}
+        },
+        "untilSourceLeaves": "this enchantment"
+      }
+    }]
+  }]}
+}

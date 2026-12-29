@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ElvishHydromancer", "name": "Elvish Hydromancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Wizard"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{3}{U}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+        "targets": [{
+          "description": "target creature you control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Elvish Hydromancer"}
+      }
+    ]
+  }]}
+}

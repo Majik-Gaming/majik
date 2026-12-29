@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Voidslime", "name": "Voidslime",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{U}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell, activated ability, or triggered ability",
+        "filter": {"$type": "StackObjectSelector", "kinds": "Any"}
+      }]
+    }
+  }]}
+}

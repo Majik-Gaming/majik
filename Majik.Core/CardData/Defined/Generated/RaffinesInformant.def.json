@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RaffinesInformant", "name": "Raffine's Informant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "KeywordAction", "action": "Connive",
+        "subject": {"$type": "ThisObject", "printedReference": "it"}
+      }
+    }]
+  }]}
+}

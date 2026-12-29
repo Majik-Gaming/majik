@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "NestedShambler", "name": "Nested Shambler",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 1, "toughness": 1},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens",
+        "count": {"$type": "SourcePower", "printedReference": "this creature"},
+        "power": 1, "toughness": 1, "colors": ["Green"], "subtypes": ["Squirrel"], "keywords": [],
+        "entersTapped": true
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "BreedingPit", "name": "Breeding Pit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{B}{B}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this enchantment"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "End"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Thrull"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

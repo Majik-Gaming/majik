@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "NekusarTheMindrazer", "name": "Nekusar, the Mindrazer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}{R}", "types": ["Creature"], "subtypes": ["Zombie", "Wizard"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EachPlayerStep", "step": "Draw"},
+        "effect": {"$type": "PlayersDraw", "who": "TriggeringPlayer", "count": 1, "additional": true}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "AnOpponent"},
+        "effect": {"$type": "DealDamage", "amount": 1, "recipient": "TriggeringPlayer",
+          "printedSource": "Nekusar"
+        }
+      }
+    ]
+  }]}
+}

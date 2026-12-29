@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "EliteCatWarrior", "name": "Elite Cat Warrior",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Cat", "Warrior"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Forestwalk"}]
+  }]}
+}

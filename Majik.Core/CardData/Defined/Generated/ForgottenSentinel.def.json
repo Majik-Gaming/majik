@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ForgottenSentinel", "name": "Forgotten Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 4, "toughness": 3
+    },
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

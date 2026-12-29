@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GuadosalamFarplaneGateway", "name": "Guadosalam, Farplane Gateway",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Town"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{G}", "{U}"]}]
+  }]}
+}

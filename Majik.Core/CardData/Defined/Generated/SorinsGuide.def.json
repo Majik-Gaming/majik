@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SorinsGuide", "name": "Sorin's Guide",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire"], "power": 4, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasName", "name": "Sorin, Vampire Lord"},
+        "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+      },
+      "optional": true
+    }]
+  }]}
+}

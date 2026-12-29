@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "TidepoolTurtle", "name": "Tidepool Turtle",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Turtle"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{U}"}],
+      "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+    }]
+  }]}
+}

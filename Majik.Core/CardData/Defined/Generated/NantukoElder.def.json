@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "NantukoElder", "name": "Nantuko Elder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Insect", "Druid"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{G}"]}]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "BearCub", "name": "Bear Cub",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 2, "toughness": 2
+  }}]}
+}
