@@ -111,19 +111,18 @@ public sealed partial class TargetControllerSpellFamily : SpellLineFamily
     private static TargetNoun NounOf(Match match) => match.Groups["noun"] is { Success: true } noun
         ? Enum.Parse<TargetNoun>(noun.Value, ignoreCase: true) : TargetNoun.Its;
 
-    // Which second instructions have games; another is refused until they play it.
-    private static string? PartitionOfRider(EffectDef rider) => rider switch
-    {
-        EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed } => CreatureTokens,
-        EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed, Creator: null, Investigate: false, ExplicitYou: false } =>
-            PredefinedTokens,
-        EffectDef.GainLife { Amount: QuantityDef.Fixed or QuantityDef.TargetPower { Slot: 0 }, Who: null } => GainsLife,
-        EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: LifeLosers.You } => LosesLife,
-        EffectDef.DealDamage { Recipient: Affected.ChosenPlayer, Amount: QuantityDef.Fixed, Players: DamagedPlayers.None, Dealer: null } =>
-            Damage,
-        EffectDef.SearchForLands { May: true, Count: 1, UntapFoundIf: null, Zones: Zones.SearchZones.Library } => Search,
-        _ => null,
-    };
+    // Which second instructions have games; another is refused until they play it. A list of what is admitted: what each
+    // does is its record's.
+    private static string? PartitionOfRider(EffectDef rider) =>
+        rider is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed } ? CreatureTokens
+        : rider is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed, Creator: null, Investigate: false, ExplicitYou: false }
+            ? PredefinedTokens
+        : rider is EffectDef.GainLife { Amount: QuantityDef.Fixed or QuantityDef.TargetPower { Slot: 0 }, Who: null } ? GainsLife
+        : rider is EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: LifeLosers.You } ? LosesLife
+        : rider is EffectDef.DealDamage
+            { Recipient: Affected.ChosenPlayer, Amount: QuantityDef.Fixed, Players: DamagedPlayers.None, Dealer: null } ? Damage
+        : rider is EffectDef.SearchForLands { May: true, Count: 1, UntapFoundIf: null, Zones: Zones.SearchZones.Library } ? Search
+        : null;
 
     private protected override bool Accepts(SpellDef spell) =>
         spell is { Targets: [{ Min: 1, Max: 1 }], Effect: EffectDef.ThenForTargetController { Slot: 0 } then }
