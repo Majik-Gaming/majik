@@ -1,0 +1,5 @@
+card	line	proved by	text
+Companion of the Trials	hash	76be98e748bd76e5	
+Companion of the Trials	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird Soldier 2/2
+Companion of the Trials	1	family:combat-keyword(flying)	Flying
+Companion of the Trials	2	family:simple-activation(untap-target;{1}{W}: Untap target creature. Activate only if you control a Gideon planeswalker.)	{1}{W}: Untap target creature. Activate only if you control a Gideon planeswalker.
