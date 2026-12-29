@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mirage Mockery	hash	acbc96b1815924f5	
+Mirage Mockery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Mirage Mockery	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Create a token that's a copy of target artifact creature you control|spell-instruction~Create a token that's a copy of target nonartifact creature you control)	Choose one — • Create a token that's a copy of target artifact creature you control. • Create a token that's a copy of target nonartifact creature you control.
+Mirage Mockery	2	family:optional-cast-price(Entwine {2}{U})	Entwine {2}{U}

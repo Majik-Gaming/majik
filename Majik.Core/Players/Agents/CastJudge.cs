@@ -731,10 +731,14 @@ public static partial class CastJudge
     // Both halves of a split card before one; an adventure, which leaves the creature to cast later (CR 716.3d), before the
     // creature; then the larger spell.
     private static (int, int) Rank(CastOption way) =>
-        (way.Kind == CastOptions.FuseKind ? 2 : way.Kind == CastOptions.AdventureKind ? 1 : 0, way.ManaCost.CheapestTotal);
+        (way.Kind == CastOptions.FuseKind ? 3 : way.Kind == CastOptions.AdventureKind ? 2 : way.HasOptionalPrice ? 1 : 0,
+            way.ManaCost.CheapestTotal);
 
     // The way judged as the spell it would announce: the card read as that face, with that face's definition.
     private static bool Worth(GameContext game, CastOption way, Func<GameContext, ICard, bool> wouldCast) =>
         As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
-            view => WorthKicking(view, way.Card, way.Additional) && wouldCast(view, way.Card));
+            view => WorthKicking(view, way.Card, way.Additional)
+                && (!way.HasOptionalPrice || PaidModeChoice.Worth(view, way.Card, way.Alternative, way.Additional,
+                    view.SpellDefinitions?.Invoke(way.Card, view.Self)))
+                && wouldCast(view, way.Card));
 }

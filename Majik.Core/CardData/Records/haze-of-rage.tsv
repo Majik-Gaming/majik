@@ -1,0 +1,6 @@
+card	line	proved by	text
+Haze of Rage	hash	fac53b8587edc5d2	
+Haze of Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Haze of Rage	1	family:optional-cast-price(Buyback {2})	Buyback {2}
+Haze of Rage	2	family:pump-until-end-of-turn(spell-team;1;0)	Creatures you control get +1/+0 until end of turn.
+Haze of Rage	3	family:storm(1)	Storm

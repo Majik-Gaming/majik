@@ -109,6 +109,7 @@ Brineborn Cutthroat	2	an opponent	ThreeSeatAnOpponentTests.BrinebornCutthroat_Gr
 Bringer of the Last Gift	2	each player	ThreeSeatEachPlayerTests.BringerOfTheLastGift_Cast_EachPlayerSacrificesTheirCreaturesAndReturnsTheirDead	When this creature enters, if you cast it, each player sacrifices all other creatures they control. Then each player returns all creature cards from their graveyard that weren't put there this way to the battlefield.
 Bristling Backwoods	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
 Brotherhood Patriarch	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life and you gain 2 life.
+Brush with Death	2	target opponent	PaidSpellsThreeSeatTests.BuybackCanTargetTheThirdPlayerWithoutDrainingTheOtherOpponent	Target opponent loses 2 life. You gain 2 life.
 Brutal Cathar // Moonrage Brute	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	Whenever this creature enters or transforms into Brutal Cathar, exile target creature an opponent controls until this creature leaves the battlefield.
 Brutal Nightstalker	1	target opponent	ThreeSeatPlayerDiscardTests.EnteringDiscardsFromTheNamedSeats	When this creature enters, you may have target opponent discard a card.
 Bump in the Night	1	target opponent	ThreeSeatTargetOpponentTests.BumpInTheNight_TheTargetedOpponentLosesThree	Target opponent loses 3 life.
@@ -244,6 +245,7 @@ Etched Familiar	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	
 Eternal Thirst	2	an opponent	AttachedGrantedDeathTriggerTests.TheThirdSeatsCreatureDyingCountsAndTheBearersControllersOwnDoesNot	Enchanted creature has lifelink and "Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature."
 Ethereal Whiskergill	2	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Ethersworn Canonist	1	each player	ThreeSeatEachPlayerTests.EachPlayer_CastsOnlyOneSpellATurn	Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.
+Evincar's Justice	2	each player	PaidSpellsThreeSeatTests.ThePaidSpellDamagesAllThreePlayers	Evincar's Justice deals 2 damage to each creature and each player.
 Exclusion Mage	1	an opponent	ThreeSeatOwnEventTests.ACreatureOfEitherOpponentMayBeReturned	When this creature enters, return target creature an opponent controls to its owner's hand.
 Exhaustion	1	target opponent	ThreeSeatTargetOpponentTests.Exhaustion_HoldsOnlyTheChosenOpponent	Creatures and lands target opponent controls don't untap during their next untap step.
 Exhume	1	each player	-	Each player puts a creature card from their graveyard onto the battlefield.
@@ -762,6 +764,7 @@ Teferi's Tutelage	2	target opponent	MillThreeSeatTests.ThePrintedEventMillsTheNa
 Teferi, Hero of Dominaria	3	an opponent	ThreeSeatAnOpponentTests.TeferisEmblem_ExilesAPermanentOfEitherOpponent	−8: You get an emblem with "Whenever you draw a card, exile target permanent an opponent controls."
 Teferi, Time Raveler	1	each opponent	ThreeSeatEachOpponentTests.Teferi_EachOpponentCastsOnlyAtSorcerySpeed	Each opponent can cast spells only any time they could cast a sorcery.
 Tempest Caller	1	target opponent	TapGroupThreeSeatTests.CanChooseEitherOpponentAndTapsOnlyTheOneChosen	When this creature enters, tap all creatures target opponent controls.
+Temporal Cascade	1	each player	PaidSpellsThreeSeatTests.AllThreePlayersShuffleBeforeDrawingSeven	Choose one — • Each player shuffles their hand and graveyard into their library. • Each player draws seven cards.
 Terisian Mindbreaker	1	defending player	-	Whenever this creature attacks, defending player mills half their library, rounded up.
 Territorial Hammerskull	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever this creature attacks, tap target creature an opponent controls.
 Territorial Hellkite	2	an opponent	LastCombatTests.HellkiteAtThreeSeatsAttacksTheOpponentItDidNotAttackLastCombat	At the beginning of combat on your turn, choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this way, tap this creature.
@@ -859,6 +862,7 @@ Volcanic Spray	1	each player	FlashbackThreeSeatTests.VolcanicSpray_DamagesEachOf
 Voldaren Epicure	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, it deals 1 damage to each opponent. Create a Blood token.
 Vorinclex, Monstrous Raider	3	an opponent	ThreeSeatAnOpponentTests.Vorinclex_HalvesCountersPutByEitherOpponent	If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.
 Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargetedOpponentsCreaturesShrink	Choose one — • Creatures target opponent controls get -1/-1 until end of turn. • Return up to two target creature cards from your graveyard to your hand.
+Wail of the Nim	1	each player	PaidSpellsThreeSeatTests.ThePaidSpellDamagesAllThreePlayers	Choose one — • Regenerate each creature you control. • Wail of the Nim deals 1 damage to each creature and each player.
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
 Wanderbrine Trapper	1	an opponent	OpposingCreaturesThreeSeatTests.TapAnotherCreatureToTapAnOpposingCreature	{1}, {T}, Tap another untapped creature you control: Tap target creature an opponent controls.
 Wanderwine Distracter	1	an opponent	BecomesTappedThreeSeatTests.ACreatureOfEitherOpponentIsLegalAndOnlyTheChosenOneChanges	Whenever this creature becomes tapped, target creature an opponent controls gets -3/-0 until end of turn.

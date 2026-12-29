@@ -256,8 +256,17 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
 
     /// <summary>The costs the spell prints and the ones announced for this cast.</summary>
     private static List<IAdditionalCost> EveryAdditionalCost(
-        SpellDefinition definition, IReadOnlyList<IAdditionalCost> offered) =>
-        [.. definition.AdditionalCostsOrEmpty, .. offered];
+        SpellDefinition definition, IReadOnlyList<IAdditionalCost> offered)
+    {
+        if (definition.OptionalPrice is null) return [.. definition.AdditionalCostsOrEmpty, .. offered];
+        List<IAdditionalCost> additional = [.. definition.AdditionalCostsOrEmpty];
+        foreach (var cost in offered)
+        {
+            additional.Add(cost);
+            if (cost is OptionalCastPayment payment) payment.AddParts(additional);
+        }
+        return additional;
+    }
 
     /// <summary>CR 601.2b / 601.2h — why one of the additional costs cannot be
     /// paid, or null. Pays nothing: every cost is paid in <see cref="PayCosts"/>.

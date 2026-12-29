@@ -837,10 +837,11 @@ public sealed partial class ReplacementBus
         if (intent is DiscardCastMove { ToZone: Zones.ZoneType.Graveyard, MadnessPrice: not null })
             Consider(DiscardCastMove.ExileForMadness);
         if (entering is { MdfcState: not null }) Consider(Keywords.DayboundEntry.Instance);
-        if (intent is Keywords.Rebound.Move { ToZone: Zones.ZoneType.Graveyard } resolving)
+        if (intent is Spells.SpellResolutionMove resolving)
         {
-            Consider(Keywords.Rebound.ExileOnResolution);
-            if (resolving.BuybackCompetes) Consider(Keywords.Rebound.ReturnForBuyback);
+            if (resolving.Rebound) Consider(Spells.SpellResolutionMove.ExileForRebound);
+            if (resolving.Buyback) Consider(Spells.SpellResolutionMove.ReturnForBuyback);
+            if (resolving.ExileOnExit) Consider(Spells.SpellResolutionMove.ExileForAlternativePrice);
         }
         for (int i = 0; i < _effects.Count; i++) Consider(_effects[i], i);
         if (!prohibited && earliest == ReplacementStep.Other && entering is not null && intent is ZoneMoveIntent entry)
@@ -919,8 +920,12 @@ public sealed partial class ReplacementBus
         if (intent is LifeGainIntent gain && LifeGainChoices(gain, eligible) is { } lifeChoices)
             return lifeChoices;
 
+        // The caster orders buyback and flashback even when both orders end in exile (CR 616.1).
         // PreviewOrders stops at an optional entry question.
-        if (eligible[^1] is UnleashReplacement or RiotReplacement)
+        if (intent is Spells.SpellResolutionMove { Buyback: true, ExileOnExit: true }
+            && eligible.Any(effect => ReferenceEquals(effect, Spells.SpellResolutionMove.ReturnForBuyback))
+            && eligible.Any(effect => ReferenceEquals(effect, Spells.SpellResolutionMove.ExileForAlternativePrice))
+            || eligible[^1] is UnleashReplacement or RiotReplacement)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
 
         var (orders, complete) = PreviewOrders(intent, history, maxOrders: 120, stateCheck: stateCheck);

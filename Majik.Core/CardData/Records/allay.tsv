@@ -1,0 +1,5 @@
+card	line	proved by	text
+Allay	hash	cf9c591bdfcaf448	
+Allay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Allay	1	family:optional-cast-price(Buyback {3})	Buyback {3}
+Allay	2	family:destroy-target(enchantment)	Destroy target enchantment.

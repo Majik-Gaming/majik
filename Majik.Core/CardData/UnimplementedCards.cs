@@ -281,10 +281,8 @@ public static class UnimplementedCards
         ["Web-slinging"] = CastKeywordsNeverOffered,
         // #4859 — optional additional costs.
         ["Bargain"] = CastKeywordsNeverOffered,
-        ["Buyback"] = CastKeywordsNeverOffered,
         ["Casualty"] = CastKeywordsNeverOffered,
         ["Conspire"] = CastKeywordsNeverOffered,
-        ["Entwine"] = CastKeywordsNeverOffered,
         ["Multikicker"] = CastKeywordsNeverOffered,
     };
 

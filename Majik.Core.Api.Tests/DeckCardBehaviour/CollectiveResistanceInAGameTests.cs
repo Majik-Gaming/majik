@@ -4,7 +4,6 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Zones;
 using Xunit;
@@ -62,7 +61,7 @@ public sealed class CollectiveResistanceInAGameTests
             if (!cast)
             {
                 cast = true;
-                return LiveTable.Cast(spell);
+                return LiveTable.Cast(spell) with { CastOptionId = "normal-escalate-3" };
             }
             if (spell.Zone == ZoneType.Graveyard)
             {
@@ -87,7 +86,7 @@ public sealed class CollectiveResistanceInAGameTests
     [InlineData(1, 1)] // Only the base cost, with two modes chosen.
     [InlineData(2, 2)] // Enough mana overall, one green short for three modes.
     [Validates(Resistance, 1)]
-    public async Task UnaffordableEscalation_LeavesTheSpellInHand_AndPaysNothing(int forests, int wastes)
+    public async Task OffersOnlyTheModeCountsThePlayerCanPay(int forests, int wastes)
     {
         var table = LiveTable.Create(
             new Seat(Hand: [Resistance], Battlefield: [Creature, .. Enumerable.Repeat("Forest", forests), .. Enumerable.Repeat("Wastes", wastes)]),
@@ -95,19 +94,16 @@ public sealed class CollectiveResistanceInAGameTests
         using var facade = table.Facade;
         var spell = table.In(table.Alice, ZoneType.Hand, Resistance);
         var lands = table.Alice.Zones.Battlefield.GetCards().OfType<Land>().ToArray();
-        var reversed = new List<CastReversedEvent>();
-        facade.EventBus.Subscribe<CastReversedEvent>(e =>
+        string[]? offered = null;
+        await table.RunAsync(prompt =>
         {
-            if (ReferenceEquals(e.Card, spell)) reversed.Add(e);
+            if (prompt.PlayerId == table.Alice.Id && prompt.LegalActions?.CastOptions is { } options)
+                offered ??= [.. options.Where(o => o.CardInstanceId == spell.InstanceId).Select(o => o.Id).Order()];
+            return null;
         });
-        table.ChoiceAnswer = p => forests == 1 ? ChooseModes(p, 1, 0) : ChooseModes(p, 2, 1, 0);
-
-        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell)));
 
         table.Problems.Should().BeEmpty();
-        var refusal = reversed.Should().ContainSingle().Subject;
-        refusal.Reason.Should().Contain("Cannot pay Escalate cost");
-        refusal.Kept.Should().BeEmpty();
+        offered.Should().Equal(forests == 1 ? ["normal"] : ["normal", "normal-escalate-2"]);
         spell.Zone.Should().Be(ZoneType.Hand);
         lands.Should().HaveCount(forests + wastes).And.OnlyContain(land => !land.IsTapped);
         table.Alice.ManaPool.Total.Should().Be(0);

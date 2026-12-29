@@ -238,20 +238,20 @@ public class StackResolver
         // the spell's own exit rules: flashback exiles, buyback returns it to
         // hand, rebound exiles a spell cast from hand (SpellStackExit).
         var intended = GetSpellDestinationZone(spell);
-        if (intended == ZoneType.Graveyard && spell is Spells.Spell { ExileWhenLeavesStack: false } rebounding
-            && card is Card { Owner: not null }
-            && _zoneService is { Replacements: not null } zones && SpellStackExit.CanRebound(rebounding))
+        if (intended == ZoneType.Graveyard && spell is Spells.Spell resolving
+            && card is Card { Owner: not null } && _zoneService is { Replacements: not null } zones
+            && (resolving.ReturnToHandOnResolution
+                || !resolving.ExileWhenLeavesStack && SpellStackExit.CanRebound(resolving)))
         {
             if (card.Zone == ZoneType.Stack)
-                await zones.MoveReboundingSpellAsync(rebounding, ctx).ConfigureAwait(false);
+                await zones.MoveSpellWithReplacementsAsync(resolving, ctx).ConfigureAwait(false);
             return;
         }
         if (SpellStackExit.Destination(spell, StackExitKind.Resolved, intended) is not { } destinationZone)
         {
             return;
         }
-        // A resolution cleanup effect (FlashbackAlternativeCost.OnResolved,
-        // buyback's return) already put it there.
+        // A resolution cleanup effect may already have put the card there.
         if (card.Zone == destinationZone && destinationZone != ZoneType.Battlefield)
         {
             return;

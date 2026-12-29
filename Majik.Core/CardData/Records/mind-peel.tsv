@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mind Peel	hash	24b55dab9ef5c5b4	
+Mind Peel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Mind Peel	1	family:optional-cast-price(Buyback {2}{B}{B})	Buyback {2}{B}{B}
+Mind Peel	2	family:spell-instruction(players-discard;target player discards a card)	Target player discards a card.

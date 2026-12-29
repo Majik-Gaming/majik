@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rain of Rust	hash	e57e054aa6739486	
+Rain of Rust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Instant
+Rain of Rust	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|destroy-target~Destroy target land)	Choose one — • Destroy target artifact. • Destroy target land.
+Rain of Rust	2	family:optional-cast-price(Entwine {3}{R})	Entwine {3}{R}

@@ -29,6 +29,8 @@ public abstract partial record CostDef
         internal override bool BotKeeps(Players.Agents.BotCostQuestion question) => question.Effect is EffectDef.GainLife
             && question.Self.LifeTotal > Players.Agents.CreatureSacrificeActivationPolicy.LifeFloor;
 
+        internal override int? OptionalPaymentPoints(Players.Player payer, int times) => Count * times * 2;
+
         internal override ICost Bind(CostContext context) =>
             Filter is null && Group is null
                 ? Count == 1 ? new DiscardACardCost() : new DiscardCardsCost(Count)

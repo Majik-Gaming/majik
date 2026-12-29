@@ -397,6 +397,8 @@ internal static class ConstructedTriggers
                     else if (name == OffspringAbility.Keyword) OffspringMana();
                     else if (name == PrintedSquadDef.NameOfKeyword) SquadMana(PrintedKeywordLines.Parse(line.Text).SingleOrDefault(k => k.Name == name)?.Parameter);
                     else if (name == SuspendAbility.Keyword) SuspendCostAndTriggers();
+                    else if (name is "Buyback" or "Entwine" || name == "Escalate" && definitions.Any(node => node is OptionalCastPriceDef))
+                        OptionalPrice(name);
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (name == CardColors.DevoidKeyword) Devoid();
@@ -580,6 +582,18 @@ internal static class ConstructedTriggers
 
                 bool Matches(OffspringPayment payment) => payment.PrintedName == expected.PrintedName
                     && payment.Instance == expected.Instance && LiveBinding.SameMana(cost, payment.Cost);
+            }
+
+            void OptionalPrice(string name)
+            {
+                var family = new OptionalCastPriceFamily();
+                if (family.Read(row, line.Text) is { } expected
+                    && family.Define(expected) is [OptionalCastPriceDef price]
+                    && card.Owner is { Game.Services: { } services } owner
+                    && SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, services)!
+                        (card, owner, services.Stack)?.OptionalPrice == price)
+                    Count(found.Compared, $"keyword: {name}");
+                else Report($"the printed {name} price is missing");
             }
 
             // CR 702.120a: the casting definition supplies the additional cost per extra mode.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowstone Flood	hash	c0a33f9753615a37	
+Flowstone Flood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Flowstone Flood	1	family:optional-cast-price(Buyback—Pay 3 life^ Discard a card at random.)	Buyback—Pay 3 life, Discard a card at random.
+Flowstone Flood	2	family:destroy-target(land)	Destroy target land.

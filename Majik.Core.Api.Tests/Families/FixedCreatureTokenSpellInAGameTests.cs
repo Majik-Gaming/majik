@@ -95,6 +95,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
             is EffectDef.CreateCreatureTokens { Fate: not null } or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is { } front && CastWayDef.RequiredOf(front) is not null
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0] is { Spell.Effect: EffectDef.CreateCreatureTokens } priceFace
+            && OptionalCastPriceDef.Of(priceFace) is not null
         || CreatesTokensWithFlashbackOrProwess(card)
         || card.Layout == "adventure" && NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces is
             [_, { Spell.Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } }];

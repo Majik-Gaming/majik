@@ -101,6 +101,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             if (UncounterableSibling.Is(row, line)) continue;
             // CR 702.33a: the kicked paragraph's game casts the card both ways and pays the kicker.
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
+            else if (OptionalCastPriceInAGameTests.PlaysPrice(row, line))
+                await OptionalCastPriceInAGameTests.PlayBuyback(name, seats, playersGame: true);
             else if (DiscardCastLineGames.IsIndependentPrice(row, line))
             {
                 using var floor = TestGame.AtLeastSeats(seats);

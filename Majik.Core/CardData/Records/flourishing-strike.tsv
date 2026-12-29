@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flourishing Strike	hash	434447065ae87cfe	
+Flourishing Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Flourishing Strike	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Flourishing Strike deals 5 damage to target creature with flying|target-creature-gets~Target creature gets +3/+3 until end of turn)	Choose one — • Flourishing Strike deals 5 damage to target creature with flying. • Target creature gets +3/+3 until end of turn.
+Flourishing Strike	2	family:optional-cast-price(Entwine {2}{G})	Entwine {2}{G}

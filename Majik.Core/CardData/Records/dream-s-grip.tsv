@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dream's Grip	hash	beadee8b1a56b303	
+Dream's Grip	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Dream's Grip	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Tap target permanent|spell-instruction~Untap target permanent)	Choose one — • Tap target permanent. • Untap target permanent.
+Dream's Grip	2	family:optional-cast-price(Entwine {1})	Entwine {1}

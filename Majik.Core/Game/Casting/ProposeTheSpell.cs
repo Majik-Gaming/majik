@@ -121,6 +121,9 @@ internal sealed class ProposeTheSpell : ICastStage
     {
         permission = null;
         var (card, caster, alternativeCost) = (proposal.Card, proposal.Caster, proposal.Alternative);
+        if (proposal.Offered.Count > 0 && card is Card occurrence
+            && proposal.Offered.Any(cost => cost is OptionalCastPayment payment && payment.Source != occurrence.Ref))
+            return "The paid option names a previous object (CR 400.7).";
         if (alternativeCost is FaceDownCastCost faceDown && !faceDown.CanCastFor(card, caster))
             return "This card has no face-down cast of that kind (CR 702.37).";
 

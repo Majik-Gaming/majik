@@ -37,4 +37,7 @@ public abstract partial record CostDef : IDefinitionData
 
     /// <summary>Whether a bot would rather keep what this takes than have what the activation buys.</summary>
     internal virtual bool BotKeeps(Players.Agents.BotCostQuestion question) => false;
+
+    /// <summary>The resources given up for an optional cast payment, or null when the bot should keep them.</summary>
+    internal virtual int? OptionalPaymentPoints(Players.Player payer, int times) => 0;
 }
