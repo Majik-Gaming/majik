@@ -1,0 +1,5 @@
+card	line	proved by	text
+Somberwald Beastmaster	hash	6ccdc8dc5d8a4039	
+Somberwald Beastmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Human Ranger 1/1
+Somberwald Beastmaster	1	family:triggered(watched-event;When ~ enters^ create a 2/2 green Wolf creature token^ a 3/3 green Beast creature token^ and a 4/4 green Beast creature token.)	When this creature enters, create a 2/2 green Wolf creature token, a 3/3 green Beast creature token, and a 4/4 green Beast creature token.
+Somberwald Beastmaster	2	family:static-bonus(of creature_tokens_you_control deathtouch)	Creature tokens you control have deathtouch.

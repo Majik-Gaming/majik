@@ -26,7 +26,10 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Plague Dogs", DepartureFirings.Dies),
         new("Polluted Dead", DepartureFirings.Dies),
         new("Reliquary Monk", DepartureFirings.Dies),
+        new("Specimen Collector", DepartureFirings.Dies),
         new("Symbiote Spawn", DepartureFirings.Dies),
+        new("Triplicate Titan", DepartureFirings.Dies),
         new("Vengeant Vampire", DepartureFirings.Dies),
+        new("Wurmcoil Larva", DepartureFirings.Dies),
     ];
 }

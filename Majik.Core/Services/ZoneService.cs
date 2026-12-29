@@ -821,11 +821,17 @@ public partial class ZoneService
     // CR 614.6. A synchronous replacement can enlist new entries in the event being replaced.
     internal void ContributeNewObjects(IReadOnlyList<NewEntry> entries)
     {
+        foreach (var (obj, controller) in entries)
+            ContributeNewObject(obj, controller, false, 0, null);
+    }
+
+    internal void ContributeNewObject(Card obj, Player controller, bool entersTapped, int plusOneCounters,
+        Action<Permanent>? onEntered)
+    {
         if (_simultaneous is null)
             throw new InvalidOperationException("New objects must join an open move event.");
-        foreach (var (obj, controller) in entries)
-            if (NewObjectEntry(obj, controller, ZoneType.None, false, 0, null) is { } intent)
-                PlaceNewObject(intent, controller, null);
+        if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped, plusOneCounters, null) is { } intent)
+            PlaceNewObject(intent, controller, onEntered);
     }
 
     private void PlaceNewObject(ZoneMoveIntent intent, Player controller, Action<Permanent>? onEntered)
@@ -876,11 +882,13 @@ public partial class ZoneService
     internal ValueTask PutNewObjectsOntoBattlefieldAsync(IReadOnlyList<NewEntry> entries, ResolutionContext ctx, bool entersTapped,
         AuraEntry? auraEntry, Action<Permanent>? onEntered = null, Action<Permanent, ObjectRef>? onCommittedEntry = null,
         Action<Permanent, ObjectRef>? onSettledEntry = null,
-        Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null, Predicate<ICard>? entryAllowed = null)
+        Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null, Predicate<ICard>? entryAllowed = null,
+        IReadOnlySet<Card>? tappedEntries = null, int plusOneCountersOnEnter = 0)
     {
         var planned = new List<PlannedMove>(entries.Count);
         foreach (var (obj, controller) in entries)
-            if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped, 0, auraEntry) is { } intent)
+            if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped || tappedEntries?.Contains(obj) == true,
+                    plusOneCountersOnEnter, auraEntry) is { } intent)
                 planned.Add(new(intent, ((Zone)controller.Zones.Battlefield, null), onEntered)
                 {
                     OnCommittedEntry = onCommittedEntry,

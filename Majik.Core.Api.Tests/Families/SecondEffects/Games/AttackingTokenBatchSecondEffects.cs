@@ -17,6 +17,8 @@ internal sealed class AttackingTokenBatchSecondEffects : ISecondEffectGames
     [
         Game("departed opponent", nameof(AttackingTokenBatchInAGameTests.LaterCombatsCountDistinctAttacksEvenAfterAnOpponentLeaves),
             [], "Grizzly Bears"),
+        Game("creation replacement", nameof(AttackingTokenBatchInAGameTests.ADeclarationMakesOneReplaceableBatchThatCanBeBlocked),
+            [2], "Parallel Lives"),
     ];
 
     private static SecondEffectGame Game(string property, string method, object[] row, string helper) =>

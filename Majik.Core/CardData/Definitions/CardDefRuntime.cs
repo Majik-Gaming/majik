@@ -1643,7 +1643,7 @@ public static class CardDefRuntime
             async rc =>
             {
                 var you = YouOf(rc, card, controller);
-                await Majik.Core.Keywords.AmassAction.AmassAsync(you, tribe, amount, rc.Decisions, rc.Ct).ConfigureAwait(false);
+                await Majik.Core.Keywords.AmassAction.AmassAsync(you, tribe, amount, rc.Decisions, rc.Ct, rc).ConfigureAwait(false);
             });
     }
 
