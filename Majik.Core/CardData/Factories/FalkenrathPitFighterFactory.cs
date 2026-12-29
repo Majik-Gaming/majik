@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <item><see cref="SacrificeFilteredCost"/> —
 ///       sacrifices any non-source creature OR any Blood-subtype token
 ///       (CR 205.3i / CR 111.10). Pairs naturally with
-///       <see cref="VoldarenEpicureFactory"/>'s Blood production for a
+///       Voldaren Epicure's Blood production for a
 ///       Crimson Vow loot engine.</item>
 ///   </list>
 ///   Single effect: draw one card from the top of the controller's

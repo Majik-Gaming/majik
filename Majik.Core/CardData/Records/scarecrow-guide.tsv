@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scarecrow Guide	hash	21981d86d6567ec2	
+Scarecrow Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Scarecrow 2/1
+Scarecrow Guide	1	family:combat-keyword(reach)	Reach
+Scarecrow Guide	2	family:pay-and-tap-for-mana({1};any color;;once)	{1}: Add one mana of any color. Activate only once each turn.

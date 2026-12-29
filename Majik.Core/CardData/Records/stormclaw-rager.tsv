@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stormclaw Rager	hash	7994cca4f75312e3	
+Stormclaw Rager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Ogre Warrior 2/2
+Stormclaw Rager	1	family:joined-activation(;{1}%2C Sacrifice another creature or artifact: Put a +1/+1 counter on this creature and draw a card. Activate only as a sorcery.)	{1}, Sacrifice another creature or artifact: Put a +1/+1 counter on this creature and draw a card. Activate only as a sorcery.

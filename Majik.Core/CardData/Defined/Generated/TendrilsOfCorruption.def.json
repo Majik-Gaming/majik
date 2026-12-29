@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "TendrilsOfCorruption", "name": "Tendrils of Corruption",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Swamp"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Tendrils of Corruption"
+          }},
+          {"effect": {"$type": "GainLife", "amount": "X"}, "join": "And"}
+        ]},
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

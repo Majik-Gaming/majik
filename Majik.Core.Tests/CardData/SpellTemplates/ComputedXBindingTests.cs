@@ -36,8 +36,9 @@ public class ComputedXBindingTests
     }
 
     [Fact]
-    public void TribalFlames_RealGameDefinition_IsTheFactorys()
+    public void TribalFlames_RealGameDefinition_UsesTheAuthoredCount()
     {
-        NamedSpellDefinitions.TryGet("Tribal Flames", out _).Should().BeTrue();
+        NamedCardFactory.DeclaredDefinitionOf("Tribal Flames")!.Faces[0].Spell!.Effect
+            .Should().BeOfType<Majik.Core.Definitions.EffectDef.WhereX>();
     }
 }

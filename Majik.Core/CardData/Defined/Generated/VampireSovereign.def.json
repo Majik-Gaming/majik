@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VampireSovereign", "name": "Vampire Sovereign",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Noble"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 3}},
+          {"effect": {"$type": "GainLife", "amount": 3}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

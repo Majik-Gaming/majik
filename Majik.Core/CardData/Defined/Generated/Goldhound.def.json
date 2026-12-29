@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "Goldhound", "name": "Goldhound",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature", "Artifact"], "subtypes": ["Treasure", "Dog"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "Keyword", "name": "Menace"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

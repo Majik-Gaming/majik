@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "AcademyElite", "name": "Academy Elite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 0
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Instant"},
+            {"$type": "HasCardType", "type": "Sorcery"}
+          ]},
+          "zone": "Graveyard"
+        }}}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{U}"},
+          {"$type": "RemoveCounters",
+            "counter": {"name": "+1/+1"},
+            "count": 1, "printedReference": "this creature"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      }
+    ]
+  }]}
+}

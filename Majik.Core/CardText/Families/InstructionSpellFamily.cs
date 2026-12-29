@@ -28,7 +28,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     // until-end-of-turn spells, which the turn-change row leaves to them.
     private static readonly IReadOnlyList<WholeLineFamily> Narrower =
         [new OrderedCreatureDrawLifeGainFamily(), new OrderedPowerDrawHandCastFamily(), new TargetCreatureGetsFamily(),
-            new PumpUntilEndOfTurnFamily()];
+            new PumpUntilEndOfTurnFamily(), new GroupDamageFamily()];
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
     internal override bool ReadsOrdinarySplitSpells => true;

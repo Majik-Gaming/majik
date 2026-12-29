@@ -1,0 +1,5 @@
+card	line	proved by	text
+Metalspinner's Puzzleknot	hash	cbc23a9f7915ce91	
+Metalspinner's Puzzleknot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Metalspinner's Puzzleknot	1	family:triggered(watched-event;When ~ enters^ you draw a card and you lose 1 life.)	When this artifact enters, you draw a card and you lose 1 life.
+Metalspinner's Puzzleknot	2	family:joined-activation(;{2}{B}%2C Sacrifice this artifact: You draw a card and you lose 1 life.)	{2}{B}, Sacrifice this artifact: You draw a card and you lose 1 life.

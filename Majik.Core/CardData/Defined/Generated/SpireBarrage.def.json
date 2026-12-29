@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SpireBarrage", "name": "Spire Barrage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Mountain"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Spire Barrage"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

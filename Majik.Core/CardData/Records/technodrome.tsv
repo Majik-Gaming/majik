@@ -1,0 +1,6 @@
+card	line	proved by	text
+Technodrome	hash	496d0a5c22c8b4fc	
+Technodrome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 3/3
+Technodrome	1	family:combat-keyword(reach;trample)	Reach, trample
+Technodrome	2	family:conditional-combat-restriction(attack-block-unless;its power is 6 or greater)	This creature can't attack or block unless its power is 6 or greater.
+Technodrome	3	family:joined-activation(;{T}%2C Sacrifice another artifact: Draw a card. Put a +1/+1 counter on this creature.)	{T}, Sacrifice another artifact: Draw a card. Put a +1/+1 counter on this creature.

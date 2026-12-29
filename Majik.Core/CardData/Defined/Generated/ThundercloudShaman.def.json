@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ThundercloudShaman", "name": "Thundercloud Shaman",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Giant", "Shaman"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Giant"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Each",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Giant"}}
+            ]}},
+            "distributive": true
+          },
+          "printedSource": "it"
+        },
+        "amountPlacement": "EqualToBeforeRecipient"
+      }
+    }]
+  }]}
+}

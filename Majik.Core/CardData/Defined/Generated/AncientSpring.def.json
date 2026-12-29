@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AncientSpring", "name": "Ancient Spring",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{U}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}{B}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

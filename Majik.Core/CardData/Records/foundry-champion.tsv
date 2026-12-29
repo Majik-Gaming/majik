@@ -1,0 +1,6 @@
+card	line	proved by	text
+Foundry Champion	hash	87fb63ec8f118703	
+Foundry Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{W} Creature — Elemental Soldier 4/4
+Foundry Champion	1	family:triggered(watched-event;When ~ enters^ it deals damage to any target equal to the number of creatures you control.)	When this creature enters, it deals damage to any target equal to the number of creatures you control.
+Foundry Champion	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
+Foundry Champion	3	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

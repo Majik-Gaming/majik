@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SignpostScarecrow", "name": "Signpost Scarecrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "price": {"cost": "{2}"},
+        "tap": false
+      }
+    ]
+  }]}
+}

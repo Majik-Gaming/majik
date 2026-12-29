@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ApprenticeWizard", "name": "Apprentice Wizard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{C}{C}{C}"], "price": {"cost": "{U}"}}]
+  }]}
+}

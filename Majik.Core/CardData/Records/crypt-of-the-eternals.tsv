@@ -1,0 +1,6 @@
+card	line	proved by	text
+Crypt of the Eternals	hash	6d01579162010ced	
+Crypt of the Eternals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Crypt of the Eternals	1	family:enters-gain-life(1)	When this land enters, you gain 1 life.
+Crypt of the Eternals	2	family:tap-for-mana(C)	{T}: Add {C}.
+Crypt of the Eternals	3	family:pay-and-tap-for-mana({1};U or B or R;tap;)	{1}, {T}: Add {U}, {B}, or {R}.

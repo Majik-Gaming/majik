@@ -52,6 +52,7 @@ public sealed record ManaAbilityCost(ManaCost? Mana = null, int Life = 0, string
     internal CounterType? RemovedCounter { get; init; }
     internal bool SacrificesWhenEmpty { get; init; }
     internal bool Opaque { get; init; }
+    internal bool ReversibleSelfSacrifice { get; init; }
     /// <summary>A payment written as code spends no permanent but its source. Only such a payment
     /// needs to say so (<see cref="ManaAbility.SpendsOtherPermanent"/>).</summary>
     internal bool SpendsOnlyItsSource { get; init; }
@@ -114,6 +115,11 @@ public static class ManaAbilityCosts
         // Captures `mana`: one delegate, and so one declaration, per ability.
         return Declare(_ => ArgumentNullException.ThrowIfNull(mana), new ManaAbilityCost(Mana: mana));
     }
+
+    /// <summary>CR 601.2h, 701.21a. Pay the activation's mana before sacrificing its source.</summary>
+    internal static Action<Player> PayManaAndSacrificeSource(ManaCost? mana, Permanent source) =>
+        Declare(_ => SacrificeSource(source), new ManaAbilityCost(Mana: mana)
+        { SpendsOnlyItsSource = true, ReversibleSelfSacrifice = true });
 
     /// <summary>"Pay {E}" (CR 107.14), paid by the <see cref="ManaAbility"/>
     /// like a mana cost.</summary>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Satyr Hedonist	hash	fe91b6e63e317c25	
+Satyr Hedonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Satyr 2/1
+Satyr Hedonist	1	family:pay-and-tap-for-mana({R};RRR;;)	{R}, Sacrifice this creature: Add {R}{R}{R}.

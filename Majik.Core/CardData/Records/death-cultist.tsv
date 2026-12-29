@@ -1,0 +1,4 @@
+card	line	proved by	text
+Death Cultist	hash	72119646dc6c0c39	
+Death Cultist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Wizard 1/1
+Death Cultist	1	family:joined-activation(;Sacrifice this creature: Target player loses 1 life and you gain 1 life.)	Sacrifice this creature: Target player loses 1 life and you gain 1 life.

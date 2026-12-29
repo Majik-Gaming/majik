@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jet, Freedom Fighter	hash	d1618ce7baadde78	
+Jet, Freedom Fighter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/W}{R/W}{R/W} Legendary Creature — Human Rebel Ally 3/1
+Jet, Freedom Fighter	1	family:triggered(watched-event;When ~ enters^ he deals damage equal to the number of creatures you control to target creature an opponent controls.)	When Jet enters, he deals damage equal to the number of creatures you control to target creature an opponent controls.
+Jet, Freedom Fighter	2	family:put-counters-on-target(dies;+1/+1;1;up to two target creatures)	When Jet dies, put a +1/+1 counter on each of up to two target creatures.

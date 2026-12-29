@@ -180,7 +180,9 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef frame && CouldWriteFrame(frame) && Reads(frame) ? Render(frame) : null;
 
-    private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
+    private protected virtual string CostSourceSeparator => ", ";
+
+    private AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
         var writer = new DefinitionSourceWriter(cardName, turnChangeFilters:
             frame.Effect is EffectDef.ModifyPt or EffectDef.GrantKeywords or EffectDef.Sequence
@@ -212,7 +214,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
             initializer = $" {{ CostsLess = new ActivationCostReduction({DefinitionLiterals.Number(reduction.GenericEach)}, {count}) }}";
         }
         return AbilitySourceCall.Needing(
-            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
+            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(CostSourceSeparator, costs)}),\n"
             + $"            {(targets.Count == 0 ? "default" : $"Seq.Of({string.Join(", ", targets)})")},\n"
             + $"            {effect}, {timing}{word}){initializer})", [.. writer.Namespaces]);
     }

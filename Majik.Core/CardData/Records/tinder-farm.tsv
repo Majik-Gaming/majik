@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tinder Farm	hash	fea7be4c6d0387d3	
+Tinder Farm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Tinder Farm	1	family:enters-tapped(this)	This land enters tapped.
+Tinder Farm	2	family:tap-for-mana(G)	{T}: Add {G}.
+Tinder Farm	3	family:sacrifice-for-mana(RW;tap)	{T}, Sacrifice this land: Add {R}{W}.

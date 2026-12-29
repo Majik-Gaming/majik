@@ -231,11 +231,21 @@ public record TargetRequest(
     /// <summary>The request of a defined ability for <paramref name="spec"/>: what <paramref name="effect"/> is
     /// for, and the instructions themselves (<see cref="Effect"/>).</summary>
     internal static TargetRequest For(Majik.Core.Targeting.TargetSpec spec, Majik.Core.Definitions.EffectDef effect) =>
-        For(spec, effect.Intent) with
+        (For(spec, effect.Intent) with
         {
             Effect = effect,
             Description = CardText.Families.CountedTurnChangeFamily.TargetWords(effect, spec) ?? spec.Description,
-        };
+        }).WithCountedDamagePrompt(spec);
+
+    internal TargetRequest WithCountedDamagePrompt(Majik.Core.Targeting.TargetSpec spec) =>
+        WithCountedDamagePrompt(spec, Effect?.CountedDamage() is null ? null : Effect as Majik.Core.Definitions.EffectDef.WhereX);
+
+    /// <summary>This request asking for the target of <paramref name="instruction"/>, or itself when there is none.</summary>
+    internal TargetRequest WithCountedDamagePrompt(
+        Majik.Core.Targeting.TargetSpec spec, Majik.Core.Definitions.EffectDef.WhereX? instruction) =>
+        instruction is null ? this
+            : new CountedDamageTargetRequest(this, instruction,
+                CardText.Families.DamageRow.CountedTargetWords(instruction, spec) ?? Description);
 
     /// <summary>True when <see cref="LegalCandidates"/> is the engine's legal
     /// pool synthesized from the description (the card shipped no pool of its
@@ -314,6 +324,21 @@ public record TargetRequest(
                 ? equipment : null,
         };
     }
+}
+
+/// <summary>The display label and source of a counted-damage prompt (CR 113.7a, 400.7).</summary>
+internal sealed record CountedDamageTargetRequest : TargetRequest
+{
+    internal CountedDamageTargetRequest(
+        TargetRequest request, Majik.Core.Definitions.EffectDef.WhereX instruction, string promptDescription)
+        : base(request) => (Instruction, PromptDescription) = (instruction, promptDescription);
+
+    /// <summary>The counted damage, which can be one step of what the spell or ability does.</summary>
+    internal Majik.Core.Definitions.EffectDef.WhereX Instruction { get; }
+    internal string PromptDescription { get; }
+    internal Card? Source { get; init; }
+    internal ObjectRef? SourceObject { get; init; }
+    internal bool SourceIsSpell { get; init; }
 }
 
 /// <summary>

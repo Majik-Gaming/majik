@@ -8,6 +8,9 @@ namespace Majik.Core.CardText.Families;
 internal sealed class LoseLifeRow : TriggerInstructionRow
 {
     internal override string Id => "lose-life";
+    internal override InstructionHost JoinedHosts => InstructionHost.Trigger | InstructionHost.Activation;
+    internal override IReadOnlyList<string> JoinedWords { get; } = ["lose ", "you lose ", "each opponent loses ", "target player loses ", "target opponent loses "];
+    internal override bool MatchesJoined(EffectDef effect) => MatchesExposed(effect);
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.LoseLife),
         InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger,
         ["you lose ", "each opponent loses ", "target player loses ", "target opponent loses ", "that player loses ", "they lose "]);

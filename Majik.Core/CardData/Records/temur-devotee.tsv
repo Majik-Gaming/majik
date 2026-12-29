@@ -1,0 +1,5 @@
+card	line	proved by	text
+Temur Devotee	hash	5531279889a7e414	
+Temur Devotee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Druid 3/3
+Temur Devotee	1	family:combat-keyword(defender)	Defender
+Temur Devotee	2	family:pay-and-tap-for-mana({1};G or U or R;;once)	{1}: Add {G}, {U}, or {R}. Activate only once each turn.

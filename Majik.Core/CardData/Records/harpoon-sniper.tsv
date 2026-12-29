@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harpoon Sniper	hash	b458ceb4a9292773	
+Harpoon Sniper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Merfolk Archer 2/2
+Harpoon Sniper	1	family:simple-activation(damage;{W}%2C {T}: This creature deals X damage to target attacking or blocking creature%2C where X is the number of Merfolk you control.)	{W}, {T}: This creature deals X damage to target attacking or blocking creature, where X is the number of Merfolk you control.

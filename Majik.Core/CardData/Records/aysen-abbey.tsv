@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aysen Abbey	hash	93c8b16e0aa45612	
+Aysen Abbey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Aysen Abbey	1	family:tap-for-mana(C)	{T}: Add {C}.
+Aysen Abbey	2	family:pay-and-tap-for-mana(1;W)	{1}, {T}: Add {W}.
+Aysen Abbey	3	family:pay-and-tap-for-mana({2};G or U;tap;)	{2}, {T}: Add {G} or {U}.

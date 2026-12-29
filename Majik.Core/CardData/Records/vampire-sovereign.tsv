@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vampire Sovereign	hash	6ac702d92d9191b4	
+Vampire Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Noble 3/4
+Vampire Sovereign	1	family:combat-keyword(flying)	Flying
+Vampire Sovereign	2	family:triggered(watched-event;When ~ enters^ target opponent loses 3 life and you gain 3 life.)	When this creature enters, target opponent loses 3 life and you gain 3 life.

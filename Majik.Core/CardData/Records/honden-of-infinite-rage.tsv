@@ -1,0 +1,4 @@
+card	line	proved by	text
+Honden of Infinite Rage	hash	5dbfb9c6e75b23e4	
+Honden of Infinite Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Enchantment — Shrine
+Honden of Infinite Rage	1	family:triggered(watched-event;At the beginning of your upkeep^ ~ deals damage to any target equal to the number of Shrines you control.)	At the beginning of your upkeep, Honden of Infinite Rage deals damage to any target equal to the number of Shrines you control.

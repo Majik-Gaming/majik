@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dáin of the Ancient Halls	hash	b237b03e80f35e25	
+Dáin of the Ancient Halls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Legendary Creature — Dwarf Noble 4/5
+Dáin of the Ancient Halls	1	family:combat-keyword(vigilance;haste)	Vigilance, haste
+Dáin of the Ancient Halls	2	family:triggered(watched-event;Whenever ~ attacks^ he deals damage equal to the number of Dwarves you control to each opponent.)	Whenever Dáin attacks, he deals damage equal to the number of Dwarves you control to each opponent.

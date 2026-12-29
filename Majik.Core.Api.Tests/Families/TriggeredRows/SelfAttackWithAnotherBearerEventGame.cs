@@ -13,7 +13,8 @@ internal sealed class SelfAttackWithAnotherBearerEventGame : TriggerEventGame
     internal override bool ItNamesSource => true;
     internal override IReadOnlyList<string> Heads => [Head];
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        words == Effect || then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame ? null
+        words == Effect || then is OptionalTopRevealLifeLossInstructionGame or SearchInstructionGame
+            || then is JoinedInstructionGame joined && joined.UsesOnlyController(words) ? null
             : "The qualified attack is paired with making the source unblockable, revealing the top card, or searching the library.";
 
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

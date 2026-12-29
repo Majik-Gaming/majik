@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "OrochiLeafcaller", "name": "Orochi Leafcaller",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Snake", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "price": {"cost": "{G}"},
+      "tap": false
+    }]
+  }]}
+}

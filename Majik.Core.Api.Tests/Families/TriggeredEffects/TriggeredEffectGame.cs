@@ -39,6 +39,9 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
 
     internal virtual int DrawsFor(TriggeredWords words) => 0;
 
+    /// <summary>The damage one firing deals to each seat, or null when the words deal none that this effect tells from lost life.</summary>
+    internal virtual int[]? DamageTo(TestGame game, Player you, TriggeredWords words) => null;
+
     /// <summary>Whether a permanent the words do not name changes by what they do all the same; <see cref="Check"/> or this
     /// method asserts what it is then.</summary>
     internal virtual bool ChangesUnnamed(Permanent permanent) => false;

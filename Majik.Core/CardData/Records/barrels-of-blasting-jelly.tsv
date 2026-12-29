@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barrels of Blasting Jelly	hash	9725a53ff7822fbf	
+Barrels of Blasting Jelly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Barrels of Blasting Jelly	1	family:pay-and-tap-for-mana({1};any color;;once)	{1}: Add one mana of any color. Activate only once each turn.
+Barrels of Blasting Jelly	2	family:targeted-damage-activation(permanent;{5}%2C {T}%2C Sacrifice this artifact: It deals 5 damage to target creature.)	{5}, {T}, Sacrifice this artifact: It deals 5 damage to target creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ossuary Rats	hash	1cf9e0321af586c0	
+Ossuary Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Rat 3/2
+Ossuary Rats	1	family:triggered(watched-event;When ~ enters^ it deals X damage to target creature or planeswalker an opponent controls^ where X is the number of creature cards in your graveyard.)	When this creature enters, it deals X damage to target creature or planeswalker an opponent controls, where X is the number of creature cards in your graveyard.

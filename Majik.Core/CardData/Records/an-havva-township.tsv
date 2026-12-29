@@ -1,0 +1,6 @@
+card	line	proved by	text
+An-Havva Township	hash	1460d2fa4f32f0f7	
+An-Havva Township	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+An-Havva Township	1	family:tap-for-mana(C)	{T}: Add {C}.
+An-Havva Township	2	family:pay-and-tap-for-mana(1;G)	{1}, {T}: Add {G}.
+An-Havva Township	3	family:pay-and-tap-for-mana({2};R or W;tap;)	{2}, {T}: Add {R} or {W}.

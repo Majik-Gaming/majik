@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcane Spyglass	hash	8b2b49fa4851214e	
+Arcane Spyglass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Arcane Spyglass	1	family:joined-activation(;{2}%2C {T}%2C Sacrifice a land: Draw a card and put a charge counter on this artifact.)	{2}, {T}, Sacrifice a land: Draw a card and put a charge counter on this artifact.
+Arcane Spyglass	2	family:simple-activation(draw;Remove three charge counters from this artifact: Draw a card.)	Remove three charge counters from this artifact: Draw a card.

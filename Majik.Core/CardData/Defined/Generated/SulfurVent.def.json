@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SulfurVent", "name": "Sulfur Vent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}{R}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

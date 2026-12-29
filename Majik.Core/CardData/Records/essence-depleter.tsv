@@ -1,0 +1,5 @@
+card	line	proved by	text
+Essence Depleter	hash	2017b7f33784c34d	
+Essence Depleter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Eldrazi Drone 2/3
+Essence Depleter	1	family:devoid(devoid)	Devoid
+Essence Depleter	2	family:joined-activation(;{1}{C}: Target opponent loses 1 life and you gain 1 life.)	{1}{C}: Target opponent loses 1 life and you gain 1 life.
