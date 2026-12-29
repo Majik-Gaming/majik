@@ -133,6 +133,79 @@ public sealed class QualifiedLibrarySearchGames
         shuffles.Should().ContainSingle();
     }
 
+    // CR 101.2, 701.23f, 701.24a. A searcher who can't search is asked nothing and still shuffles. One who may look at
+    // only four cards finds nothing below them. A library with no card is searched and shuffled all the same.
+    [Theory]
+    [InlineData(0, 6, 0, false)]
+    [InlineData(4, 6, 1, false)]
+    [InlineData(5, 6, 1, true)]
+    [InlineData(-1, 6, 1, true)]
+    [InlineData(-1, 0, 1, false)]
+    public async Task ASearchReachesOnlyTheCardsItsSearcherMaySearch(int limit, int library, int asked, bool finds)
+    {
+        var empty = new TestSeat(Deck: []);
+        using var game = new TestGame(empty, empty, empty, dave: empty);
+        var you = game.Alice;
+        for (var i = 0; i < library; i++) game.Place(you, "Shock", ZoneType.Library);
+        var fifth = library > 0 ? game.Place(you, "Grizzly Bears", ZoneType.Library) : null;
+        if (fifth is not null)
+        {
+            using var scope = game.Game.EnterScope();
+            you.Zones.Library.RemoveCard(fifth);
+            you.Zones.Library.InsertCardAt(4, fifth);
+        }
+        if (limit >= 0)
+            game.Services.Effects.Register(RuleEffects.LimitLibrarySearch((Permanent)game.Place(game.Carol, "Hill Giant"), limit));
+        var bridge = (Permanent)game.Place(you, "Planar Bridge");
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        game.SetTurn(you);
+        game.AddMana(you, "CCCCCCCC");
+        game.Script(you).QueueLibraryPick(offered =>
+        {
+            offered.Should().Equal(finds ? [fifth!] : Array.Empty<ICard>());
+            return offered.SingleOrDefault();
+        });
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(bridge.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        game.Players.Select(player => game.Script(player).LibraryPicksSeen.Count).Should().Equal(asked, 0, 0, 0);
+        fifth?.Zone.Should().Be(finds ? ZoneType.Battlefield : ZoneType.Library);
+        shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
+    }
+
+    // CR 712.8a, 715.4, 709.4. In the library a double-faced card has only its front face and an adventurer card only its
+    // creature; a split card has both halves. An Aura with nothing to enchant stays there (CR 303.4g).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PlanarBridgeReadsWhatACardIsInTheLibrary(bool somethingToEnchant)
+    {
+        var empty = new TestSeat(Deck: []);
+        using var game = new TestGame(empty, empty, empty, dave: empty);
+        var you = game.Alice;
+        ICard[] permanents = [.. new[] { "Bonecrusher Giant // Stomp", "Esika, God of the Tree // The Prismatic Bridge", "Pacifism" }
+            .Select(name => game.Place(you, name, ZoneType.Library))];
+        foreach (var other in new[] { "Agadeem's Awakening // Agadeem, the Undercrypt", "Fire // Ice", "Nameless Inversion" })
+            game.Place(you, other, ZoneType.Library);
+        if (somethingToEnchant) game.Place(game.Bob, "Grizzly Bears");
+        var bridge = (Permanent)game.Place(you, "Planar Bridge");
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        game.SetTurn(you);
+        game.AddMana(you, "CCCCCCCC");
+        game.Script(you).QueueLibraryPick(offered =>
+        {
+            offered.Should().BeEquivalentTo(permanents);
+            return permanents[^1];
+        });
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(bridge.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        permanents[^1].Zone.Should().Be(somethingToEnchant ? ZoneType.Battlefield : ZoneType.Library);
+        shuffles.Should().ContainSingle();
+    }
+
     [Fact]
     public async Task ASagaFoundByPlanarBridgeAsksForItsChapter()
     {
