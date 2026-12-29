@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -10,6 +11,12 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class StationTriggerCardsInAGameTests
 {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates("Specimen Freighter", 4)]
+    public Task SpecimenFreighterAttacksAndMillsTheDefender(int seats) => SpecimenFreighterMillsTheDefender(seats);
+
     private static async Task SpecimenFreighterMillsTheDefender(int seats)
     {
         using var game = Table.New(deck: ["Wastes", "Wastes", "Wastes", "Wastes"], atLeast: seats);

@@ -290,7 +290,7 @@ public class ManlandBinderPipelineTests
         Assert.Equal((4, 4), (reef.GetEffectivePower(), reef.GetEffectiveToughness()));
 
         var top = game.Bob.Zones.Library.GetCards().Take(4).ToArray();
-        game.Script(alice).QueueAttackers(new(new[] { new AttackerDeclaration(reef, game.Carol) }));
+        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(reef, game.Carol)]));
         game.Script(alice).QueueTargets([game.Bob]);
         await game.RunTurnAsync(alice);
         game.Bob.Zones.Graveyard.GetCards().Should().Equal(top);
