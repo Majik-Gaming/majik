@@ -42,7 +42,7 @@ public sealed class JoinedStackInstructionsInAGameTests
     public async Task BloodArtistSeesBothDeathsAndSkipsAnIllegalTarget(int seats)
     {
         var row = EmbeddedCardRepository.Shared.GetByName("Blood Artist")!;
-        var line = Assert.Single(PrintedLines.Of(row).Where(line => line.Number > 0));
+        var line = Assert.Single(PrintedLines.Of(row), line => line.Number > 0);
         var reading = DefinitionGenerator.ReadPermanentLine(row, line);
         Assert.NotNull(reading);
         var ability = Assert.IsType<TriggeredAbilityDef>(Assert.Single(reading.Abilities));
@@ -151,8 +151,8 @@ public sealed class JoinedStackInstructionsInAGameTests
         {
             if (emptyLibrary) Assert.Same(original, Assert.Single(discards).Card);
             else Assert.Equal(ZoneType.Hand, original!.Zone);
-            Assert.Single(moves.Where(move => move.ToZone == ZoneType.Battlefield
-                && move.Card is Permanent { IsToken: true, Name: "Treasure Token" }));
+            Assert.Single(moves, move => move.ToZone == ZoneType.Battlefield
+                && move.Card is Permanent { IsToken: true, Name: "Treasure Token" });
         }
         Assert.Equal(emptyLibrary, game.Alice.HasLost);
     }
@@ -166,7 +166,7 @@ public sealed class JoinedStackInstructionsInAGameTests
         const string name = "Midnight Reaper";
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var ability = DefinitionGenerator.ReadPermanentLine(row,
-            Assert.Single(PrintedLines.Of(row).Where(line => line.Number > 0)))?.Abilities;
+            Assert.Single(PrintedLines.Of(row), line => line.Number > 0))?.Abilities;
         Assert.NotNull(ability);
         using var floor = TestGame.AtLeastSeats(seats);
         using var game = new TestGame(definitions: new Dictionary<string, CardDefinition>
@@ -446,7 +446,7 @@ public sealed class JoinedStackInstructionsInAGameTests
     private static ActivatedAbilityDef ActivationOf(string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var line = Assert.Single(PrintedLines.Of(row).Where(line => line.Text.Contains(": ", StringComparison.Ordinal)));
+        var line = Assert.Single(PrintedLines.Of(row), line => line.Text.Contains(": ", StringComparison.Ordinal));
         var read = DefinitionGenerator.ReadPermanentLine(row, line);
         Assert.NotNull(read);
         return Assert.IsType<ActivatedAbilityDef>(Assert.Single(read.Abilities));

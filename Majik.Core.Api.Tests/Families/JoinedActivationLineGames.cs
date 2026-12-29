@@ -65,7 +65,7 @@ public sealed class JoinedActivationLineGames
         using var game = Table.New();
         var you = game.Alice;
         var source = (Permanent)game.Place(you, name);
-        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>().Where(ability => ability.Definition == frame));
+        var ability = Assert.Single(source.Abilities.OfType<ActivatedAbility>(), ability => ability.Definition == frame);
         game.Services.Triggers.AddAbilitySuppression(source, trigger => ReferenceEquals(trigger.Source, source));
         var costOnly = line[..(line.IndexOf(": ", StringComparison.Ordinal) + 2)] + "You gain 1 life."
             + (line.Contains("Activate only as a sorcery.", StringComparison.Ordinal) ? " Activate only as a sorcery." : "");
