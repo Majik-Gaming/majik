@@ -110,6 +110,57 @@ public sealed class SharedCombatForecastTests
         Assert.NotNull(StaticCombatPolicy.For(game.Bob, forecastAttack: true));
     }
 
+    [Theory]
+    [InlineData("Glorious Anthem")]
+    [InlineData("Goblin Chieftain")]
+    public void EightAttackersBesideAGroupBonusNeedNoForecastWithoutAnEarlyDamageStep(string source)
+    {
+        using var game = Board([source], 8);
+        using var scope = game.Game.EnterScope();
+
+        Assert.Null(StaticCombatPolicy.For(game.Alice));
+    }
+
+    [Fact]
+    public void LosingAGroupSourceInTheEarlyStepChangesTheRegularDamage()
+    {
+        using var game = Board(["Goblin Chieftain"], 8);
+        using var scope = game.Game.EnterScope();
+        var chieftain = game.Alice.Zones.Battlefield.CardsView.Creatures().Single(card => card.Name == "Goblin Chieftain");
+        var goblin = (Permanent)game.Place(game.Alice, "Goblin Piker");
+        var knight = (Permanent)game.Place(game.Bob, "Youthful Knight");
+        Permanent[] attackers = [chieftain, goblin];
+        var blocks = new BlockPlan([new(knight, chieftain)]);
+        var policy = StaticCombatPolicy.For(game.Alice);
+        Assert.NotNull(policy);
+
+        var forecast = policy.After(attackers, blocks);
+        Assert.Equal(3, forecast.Damage(goblin));
+        Assert.Equal(2, BlockCombatEval.ProjectDamage(blocks, attackers, combat: forecast).Through);
+    }
+
+    [Fact]
+    public void LosingACountedCreatureLowersDamageWhileTheGroupSourceStaysOutOfCombat()
+    {
+        using var game = Board(["Jetmir, Nexus of Revels"], 0);
+        using var scope = game.Game.EnterScope();
+        var jetmir = game.Alice.Zones.Battlefield.CardsView.Creatures().Single();
+        jetmir.Tap();
+        var blocked = (Permanent)game.Place(game.Alice, "Goblin Piker");
+        var unblocked = (Permanent)game.Place(game.Alice, "Goblin Piker");
+        blocked.ClearSummoningSickness();
+        unblocked.ClearSummoningSickness();
+        var knight = (Permanent)game.Place(game.Bob, "Youthful Knight");
+        Permanent[] attackers = [blocked, unblocked];
+        var blocks = new BlockPlan([new(knight, blocked)]);
+        var policy = StaticCombatPolicy.For(game.Alice);
+        Assert.NotNull(policy);
+
+        var forecast = policy.After(attackers, blocks);
+        Assert.Equal(3, forecast.Damage(unblocked));
+        Assert.Equal(2, BlockCombatEval.ProjectDamage(blocks, attackers, combat: forecast).Through);
+    }
+
     [Fact]
     public void AnAttackSearchBesideAnOlderAttackBonusPaysForAFewPassesOnly()
     {

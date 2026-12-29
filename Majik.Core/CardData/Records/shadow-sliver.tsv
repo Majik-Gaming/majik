@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shadow Sliver	hash	23f2be9e542d19a2	
+Shadow Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Sliver 1/1
+Shadow Sliver	1	family:static-bonus(group-clause All Sliver creatures have shadow.)	All Sliver creatures have shadow.

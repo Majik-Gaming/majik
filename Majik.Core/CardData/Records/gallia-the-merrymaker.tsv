@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gallia, the Merrymaker	hash	5e22e32a7b9dae0d	
+Gallia, the Merrymaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Satyr 2/1
+Gallia, the Merrymaker	1	family:combat-keyword(haste)	Haste
+Gallia, the Merrymaker	2	family:static-bonus(group-clause Each other creature you control with a +1/+1 counter on it has haste.)	Each other creature you control with a +1/+1 counter on it has haste.
+Gallia, the Merrymaker	3	family:put-counters-activation({1}{R}%2C {T};1;target creature that entered this turn)	{1}{R}, {T}: Put a +1/+1 counter on target creature that entered this turn.

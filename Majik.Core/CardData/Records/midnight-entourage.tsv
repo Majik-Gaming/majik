@@ -1,0 +1,5 @@
+card	line	proved by	text
+Midnight Entourage	hash	893de90895349654	
+Midnight Entourage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Aetherborn Rogue 3/3
+Midnight Entourage	1	family:static-bonus(group-pt-other Aetherborn +1/+1)	Other Aetherborn you control get +1/+1.
+Midnight Entourage	2	family:triggered(watched-event;Whenever ~ or another Aetherborn you control dies^ you draw a card and you lose 1 life.)	Whenever this creature or another Aetherborn you control dies, you draw a card and you lose 1 life.

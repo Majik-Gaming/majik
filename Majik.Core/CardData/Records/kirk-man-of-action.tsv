@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kirk, Man of Action	hash	709035faf50ff82a	
+Kirk, Man of Action	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W}{U} Legendary Creature — Human Officer 3/3
+Kirk, Man of Action	1	family:static-bonus(group-clause Other Officers%2C Artificers%2C Doctors%2C Pilots%2C Scientists%2C and Spacecraft creatures you control get +2/+2.)	Other Officers, Artificers, Doctors, Pilots, Scientists, and Spacecraft creatures you control get +2/+2.

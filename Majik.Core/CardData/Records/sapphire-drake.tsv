@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sapphire Drake	hash	aae1e4defd714a77	
+Sapphire Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Drake 4/4
+Sapphire Drake	1	family:combat-keyword(flying)	Flying
+Sapphire Drake	2	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has flying.)	Each creature you control with a +1/+1 counter on it has flying.

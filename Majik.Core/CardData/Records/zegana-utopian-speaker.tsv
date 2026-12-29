@@ -1,0 +1,6 @@
+card	line	proved by	text
+Zegana, Utopian Speaker	hash	9957da14af5f9b40	
+Zegana, Utopian Speaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Legendary Creature — Merfolk Wizard 4/4
+Zegana, Utopian Speaker	1	family:triggered(watched-event;When ~ enters^ if you control another creature with a +1/+1 counter on it^ draw a card.)	When Zegana enters, if you control another creature with a +1/+1 counter on it, draw a card.
+Zegana, Utopian Speaker	2	family:adapt(it;4;cost {4}{G}{U})	{4}{G}{U}: Adapt 4.
+Zegana, Utopian Speaker	3	family:static-bonus(group-clause Each creature you control with a +1/+1 counter on it has trample.)	Each creature you control with a +1/+1 counter on it has trample.

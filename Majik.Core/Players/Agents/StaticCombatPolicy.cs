@@ -15,7 +15,7 @@ namespace Majik.Core.Players.Agents;
 internal sealed class StaticCombatPolicy
 {
     [Flags]
-    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4 }
+    private enum Facts { None = 0, Turn = 1, Declared = 2, Blocks = 4, Group = 8 }
 
     private readonly LegacyCapture _capture;
     private readonly Player _active;
@@ -43,7 +43,7 @@ internal sealed class StaticCombatPolicy
             {
                 SourceSelector source => FactsOf(source.Filter),
                 AttachedToSelector attachment => FactsOf(attachment.Filter),
-                ZoneSelector group => FactsOf(group.Filter),
+                ZoneSelector group => FactsOf(group.Filter) | (StaticGroupPolicy.ReachesOtherCombatants(effect) ? Facts.Group : Facts.None),
                 _ => Facts.None,
             }
             : Facts.None;
@@ -71,7 +71,9 @@ internal sealed class StaticCombatPolicy
         var turnChanges = !ReferenceEquals(active, effects.ActivePlayer);
         var facts = Facts.None;
         foreach (var effect in effects.RegisteredEffects) facts |= FactsOf(effect);
-        if (facts == Facts.Turn && !turnChanges) return null;
+        var needsDeclaration = (facts & (Facts.Declared | Facts.Blocks)) != 0 || turnChanges && (facts & Facts.Turn) != 0;
+        if (!needsDeclaration && ((facts & Facts.Group) == 0
+            || !StaticGroupPolicy.NeedsDepartureForecast(effects.RegisteredEffects, game.Players, active, turnChanges))) return null;
         var capture = LegacyBoard.CaptureForCombat(game);
         return new(capture, active, turnChanges, (facts & Facts.Blocks) != 0,
             separate && DeclarationReach.EndsAtItsOwnPermanent(capture));

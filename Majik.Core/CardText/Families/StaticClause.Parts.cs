@@ -30,12 +30,13 @@ internal static partial class StaticClause
 
     internal static ImmutableArray<string> Keywords(string text) => text.Length == 0 ? [] : [.. text.Split('|')];
 
-    internal static string? PrintBonus(string? change, ImmutableArray<string> keywords, string? quote = null, bool plural = false)
+    internal static string? PrintBonus(string? change, ImmutableArray<string> keywords, string? quote = null,
+        bool plural = false, bool additional = false)
     {
         var values = quote is null ? keywords : keywords.Add($"\"{quote}\"");
         var gives = values.IsEmpty ? null : (plural ? "have " : "has ") + StaticBonusFamily.List(values);
         if (change is null) return gives;
-        var modifies = (plural ? "get " : "gets ") + change;
+        var modifies = (plural ? "get " : "gets ") + (additional ? "an additional " : "") + change;
         return gives is null ? modifies : $"{modifies} and {gives}";
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horned Sliver	hash	5d339c301457646f	
+Horned Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Sliver 2/2
+Horned Sliver	1	family:static-bonus(group-clause All Sliver creatures have trample.)	All Sliver creatures have trample.

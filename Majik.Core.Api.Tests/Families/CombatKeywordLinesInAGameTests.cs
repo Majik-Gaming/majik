@@ -408,13 +408,11 @@ public sealed partial class CombatKeywordLinesInAGameTests
     private static async Task Vigilance(CombatSubject subject)
     {
         var name = subject.Shown;
-        // CR 611.3a. A card may also give its vigilance to the creature beside it.
-        var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
-        var shares = text.Split('\n').Any(line => line.StartsWith("Other creatures you control ", StringComparison.Ordinal)
-            && line.Contains("have vigilance", StringComparison.Ordinal));
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         var bears = Other(g, You(g), "Grizzly Bears");
+        // CR 611.3a, 508.1f. A sibling line may give the companion vigilance before the attack.
+        var companionHasVigilance = bears.HasEffectiveKeyword("Vigilance");
         var tapped = g.Record<PermanentTappedEvent>();
         var fought = await Fight(g, You(g), [card, bears]);
         subject.Check(g, () =>
@@ -422,11 +420,11 @@ public sealed partial class CombatKeywordLinesInAGameTests
             fought.Attacked(card).Should().BeTrue($"{name} attacks");
             tapped.Should().NotContain(t => ReferenceEquals(t.Permanent, card), $"{name} has vigilance: attacking does not tap it (CR 702.20b)");
             card.IsTapped.Should().BeFalse();
-            tapped.Any(t => ReferenceEquals(t.Permanent, bears)).Should().Be(!shares,
+            tapped.Any(t => ReferenceEquals(t.Permanent, bears)).Should().Be(!companionHasVigilance,
                 "Grizzly Bears attacked beside it and was tapped unless the card gives it vigilance (CR 508.1f, 702.20b)");
             fought.Refused.Should().BeEmpty();
         });
-        if (shares)
+        if (companionHasVigilance)
         {
             using var withoutGrant = NewGame(subject.Variant);
             var companion = Other(withoutGrant, You(withoutGrant), "Grizzly Bears");

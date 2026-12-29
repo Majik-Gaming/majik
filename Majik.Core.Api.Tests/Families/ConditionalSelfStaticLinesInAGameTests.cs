@@ -120,10 +120,12 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
             StaticSourceConditionGame.PrepareFalse(game, card, condition.AsFilter());
             var before = Read(original ?? card);
-            // What this card's condition adds may also be counted by another of its lines (a Gate for "for each Gate").
-            // Only there does a line that changes no size leave the size to the other line's game.
-            var readsSize = parts.Becomes is not null || parts.Change is not null || !PrintedLines.Of(row).Any(other =>
-                other.Text != line.Text && other.Text.Contains(" for each ", StringComparison.Ordinal));
+            // The object that enables a keyword can also affect another line's count (a Gate or a Treefolk).
+            // The separate line's game checks its count; this game still checks every printed keyword.
+            var countedSize = NamedCardFactory.DeclaredDefinitionOf(name)?.Faces[0].Abilities
+                .Any(ability => ability is CountedPowerToughnessDef) == true
+                || PrintedLines.Of(row).Any(other => other.Text != line.Text && other.Text.Contains(" for each ", StringComparison.Ordinal));
+            var readsSize = parts.Becomes is not null || parts.Change is not null || !countedSize;
             ConditionalSelfStaticProof.CheckCombat(game, card, parts.Combat, enabled: false);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
             var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thraben Watcher	hash	6a864a0382b0e5ee	
+Thraben Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 2/2
+Thraben Watcher	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Thraben Watcher	2	family:static-bonus(group-clause Other nontoken creatures you control get +1/+1 and have vigilance.)	Other nontoken creatures you control get +1/+1 and have vigilance.

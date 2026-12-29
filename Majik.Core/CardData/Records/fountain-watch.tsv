@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fountain Watch	hash	417398646177a8c8	
+Fountain Watch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Cleric 2/4
+Fountain Watch	1	family:static-bonus(group-clause Artifacts and enchantments you control have shroud.)	Artifacts and enchantments you control have shroud.

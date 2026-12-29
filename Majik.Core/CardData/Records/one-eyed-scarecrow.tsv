@@ -1,0 +1,5 @@
+card	line	proved by	text
+One-Eyed Scarecrow	hash	72b78f4338b1723c	
+One-Eyed Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Scarecrow 2/3
+One-Eyed Scarecrow	1	family:combat-keyword(defender)	Defender
+One-Eyed Scarecrow	2	family:static-bonus(group-clause Creatures with flying your opponents control get -1/-0.)	Creatures with flying your opponents control get -1/-0.
