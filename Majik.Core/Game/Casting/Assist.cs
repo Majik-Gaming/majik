@@ -11,7 +11,11 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Game.Casting;
 
 /// <summary>CR 702.132a — one other player may make mana first, then pay any
-/// amount of the locked generic cost before the caster pays the rest.</summary>
+/// amount of the locked generic cost before the caster pays the rest.
+/// <para>The helper pays from their own pool, zero included, once the caster's mana abilities are done. Spending
+/// restrictions on that mana still apply to the spell (CR 106.6). The offer counts help from one other seat at most.
+/// If the helper gives less than was hoped and the pools can't cover the total, the cast journal takes the whole
+/// attempt back, the helper's activations included (CR 734.1).</para></summary>
 internal static class Assist
 {
     internal const string Keyword = "Assist";

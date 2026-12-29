@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Payments;
 using Majik.Core.Zones;
@@ -84,5 +85,45 @@ public sealed class TapPriceOfferCostTests(ITestOutputHelper output)
         KeywordLines.Offer(game, game.Alice).CastableCardIds.Should().NotContain(card.InstanceId);
         game.Place(game.Alice, land);
         KeywordLines.Offer(game, game.Alice).CastableCardIds.Should().Contain(card.InstanceId);
+    }
+
+    // CR 609.4b: after False Dawn, white mana pays any color, so no source of the printed color is needed.
+    [Theory]
+    [InlineData("Reverse Engineer", 4, "Bonesplitter")]
+    [InlineData("Meeting of Minds", 3, "Grizzly Bears")]
+    public async Task FalseDawnLetsWhiteManaPayBesideATappedObject(string name, int plains, string tapped)
+    {
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var spell = game.Place(caster, name, ZoneType.Hand);
+        var lands = Enumerable.Range(0, plains).Select(_ => game.Place(caster, "Plains")).ToArray();
+        var payer = (Permanent)game.Place(caster, tapped);
+        foreach (var _ in Enumerable.Range(0, 5)) game.Place(caster, "Forest", ZoneType.Library);
+        KeywordLines.Offer(game, caster).CastableCardIds.Should().NotContain(spell.InstanceId);
+
+        var dawn = game.Place(caster, "False Dawn", ZoneType.Hand);
+        game.AddMana(caster, "{1}{W}");
+        (await game.CastAsync(caster, dawn)).Should().BeTrue();
+        await game.ResolveAsync();
+        KeywordLines.Offer(game, caster).CastableCardIds.Should().Contain(spell.InstanceId);
+
+        game.Script(caster).QueueChoice(_ => [payer]);
+        game.Script(caster).QueueManaFrom(lands);
+        (await game.CastAsync(caster, spell)).Should().BeTrue();
+        payer.IsTapped.Should().BeTrue();
+        lands.Cast<Permanent>().Should().OnlyContain(land => land.IsTapped);
+    }
+
+    // CR 113.6: a bot delves cards with no use in the graveyard before those with an ability that works there.
+    [Theory]
+    [InlineData("Forest", 0)]
+    [InlineData("Grizzly Bears", 1)]
+    [InlineData("Think Twice", 2)]
+    [InlineData("Dregscape Zombie", 2)]
+    [InlineData("Uro, Titan of Nature's Wrath", 2)]
+    public void DelveKeepsWhatTheGraveyardStillGives(string name, int rank)
+    {
+        using var game = new TestGame();
+        TotalCostPayments.DelveResourceRank(game.Place(game.Alice, name, ZoneType.Graveyard)).Should().Be(rank);
     }
 }

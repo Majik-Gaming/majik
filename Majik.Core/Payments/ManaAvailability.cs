@@ -285,7 +285,8 @@ internal sealed class ManaAvailability
         {
             var capacity = pool.Total + sources.Sum(s => s.Abilities.Max(a => a.ManaGenerated.TotalValue));
             if (capacity < cost.CheapestTotal - cost.PhyrexianPips.Count) return ManaAffordability.Impossible;
-            if ((spend.HasTapChoices || spend.Tapped is not null)
+            // CR 609.4b: with False Dawn, white mana can pay a symbol of any color.
+            if ((spend.HasTapChoices || spend.Tapped is not null) && !cost.HasSpendColors
                 && MissingRequiredType(cost, pool, options))
                 return ManaAffordability.Impossible;
         }

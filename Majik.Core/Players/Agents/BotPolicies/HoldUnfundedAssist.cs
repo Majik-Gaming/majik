@@ -11,7 +11,8 @@ internal sealed class HoldUnfundedAssist() : CastHold(88, 36)
     internal override bool Holds(ref CastHoldQuestion cast)
     {
         var player = cast.Self;
-        if (!Assist.Has(cast.Card) || cast.Definition is not { } definition) return false;
+        // A creature with no spell definition of its own is a plain permanent spell (CR 608.3).
+        if (!Assist.Has(cast.Card) || CastDefinitions.OrPermanent(cast.Card, cast.Definition) is not { } definition) return false;
         var extra = (cast.Additional ?? []).Concat(definition.AdditionalCostsOrEmpty).Distinct().ToArray();
         var proposal = new CastProposal { Caster = player, Card = cast.Card, Definition = definition, Alternative = cast.Alternative };
         var total = TotalCost.ForCast(cast.Card, player, cast.Game.AllPlayers, cast.Alternative, extra, activePlayer: cast.Game.ActivePlayer);

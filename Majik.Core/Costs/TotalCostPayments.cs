@@ -390,12 +390,10 @@ public static class TotalCostPayments
             parts);
     }
 
-    // Preserve cards the caster can still use from the graveyard first,
-    // then creatures they can bring back (CR 702.34, 702.138, 702.180).
+    // Keep cards with an ability that works in the graveyard (CR 113.6) longest,
+    // then creatures the caster can bring back.
     internal static int DelveResourceRank(ICard card) =>
-        card is Card { PrintedEscape: not null } or Card { RuntimeEscapeCost: not null }
-            or Card { PrintedFlashback: not null } or Card { RuntimeFlashbackCost: not null } or Card { PrintedHarmonize: not null }
-            ? 2
+        GraveyardHateActivationPolicy.HasGraveyardAbility(card) ? 2
             : CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature) ? 1 : 0;
 
     // A creature that cannot attack can convoke beside the mana reserved

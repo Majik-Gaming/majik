@@ -49,4 +49,36 @@ public sealed class SpellPaymentBotGames
         Assert.Empty(faults.Faults);
         Assert.Single(game.Players, player => player.IsInGame);
     }
+
+    // CR 702.132a: a bot does not ask opponents who gain nothing, turn after turn, to fund its spell.
+    [Theory]
+    [InlineData("Charging Binox", false)]
+    [InlineData("Charging Binox", true)]
+    [InlineData("Out of Bounds", false)]
+    [InlineData("Out of Bounds", true)]
+    public async Task ABotHoldsAnAssistSpellOnlyItsOpponentsCouldFund(string name, bool shipped)
+    {
+        const int seed = 3;
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Ornithopter", 12).ToArray());
+        using var game = new TestGame(seat, seat, seat, seed: seed, playersGame: true);
+        foreach (var player in game.Players)
+            game.SetAgent(player, shipped
+                ? new BotPlayerAgent(player, new BotConfig("Default", RandomSeed: seed, PrioritySearchEnabled: false))
+                : new HeuristicBotAgent());
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        game.Place(game.Alice, "Tropical Island");
+        foreach (var opponent in game.Players.Skip(1))
+            for (var i = 0; i < 8; i++) game.Place(opponent, "Wastes");
+        var asked = 0;
+        game.Services.Decisions.Decided += entry =>
+        {
+            if (entry.Decision.Context.Source == card || entry.Decision.ToString()!.Contains("Assist:", StringComparison.Ordinal)) asked++;
+        };
+        using var faults = EngineDiagnostics.Collect();
+
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 10).WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(0, asked);
+        Assert.Empty(faults.Faults);
+    }
 }
