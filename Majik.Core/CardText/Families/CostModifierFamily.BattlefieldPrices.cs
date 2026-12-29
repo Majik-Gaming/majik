@@ -30,8 +30,8 @@ public sealed partial class CostModifierFamily
         if (text.Length == 0 || text.Contains('"') || text.StartsWith("This spell ", StringComparison.Ordinal)) return null;
 
         // A label and a guard are part of the clause; read the same guards as other static abilities.
-        var label = StaticClause.Label(text);
-        if (label is not null) text = text[(label.Length + StaticClause.WordDash.Length)..];
+        if (!StaticClause.TryStripLabel(text, out var clause, out var label)) return null;
+        text = clause;
         if (StaticClause.MayHaveGuard(text))
         {
             foreach (var (guard, body) in StaticClause.SplitGuard(text))
@@ -217,23 +217,12 @@ public sealed class BattlefieldSpellPriceFamily : WholeLineFamily, IAbilitySourc
         if (cost.From is { } zone) members.Add(writer.Using("Majik.Core.Zones", $"From = ZoneType.{zone}"));
         var values = members.Count == 0 ? "" : $" {{ {string.Join(", ", members)} }}";
 
-        // The established controller-only writer owns its old frames, preserving their generated form.
-        if (values.Length == 0 && amount == "null" && cost.Caster == AffectedCaster.Controller
-            && cost.Operation == CostOperation.Reduce && cost.Filter is { } existing
-            && existing is not (CostSpellFilter.Historic or CostSpellFilter.Multicolored)
-            && !ContainsKeyword(existing)) return null;
+        // Preserve the generated form of the frames the established writer can round-trip.
+        if (cost.Filter is { } existing && SpellCostReductionFamily.UsesEstablishedForm(cost, existing)) return null;
 
         return AbilitySourceCall.Needing(
             $"WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.{cost.Caster}, CostCondition.Always,\n"
             + $"                CostOperation.{cost.Operation}, {DefinitionLiterals.Number(cost.Generic)}, {filter}, {amount}){values})",
             [.. writer.Namespaces]);
     }
-
-    private static bool ContainsKeyword(CostSpellFilter filter) => filter switch
-    {
-        CostSpellFilter.Keyword => true,
-        CostSpellFilter.Both(var left, var right) => ContainsKeyword(left) || ContainsKeyword(right),
-        CostSpellFilter.Either(var left, var right, _) => ContainsKeyword(left) || ContainsKeyword(right),
-        _ => false,
-    };
 }

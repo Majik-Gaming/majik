@@ -24,6 +24,22 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
     private sealed record Witness(string Spell, string Price, bool OpposingSource = false,
         bool SecondSpell = false, bool OpponentsTurn = false, bool Tapped = false, string[]? Graveyard = null);
 
+    [Fact]
+    public void RacersScoreboardRemainsUnreadUntilItsSpeedConditionIsSupported()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Racers' Scoreboard");
+        Assert.NotNull(card);
+        var line = Assert.Single(PrintedLines.Of(card), line => line.RecordText.StartsWith("Max speed — ", StringComparison.Ordinal));
+        Assert.Null(new BattlefieldSpellPriceFamily().Read(card, line.RecordText));
+    }
+
+    [Theory]
+    [InlineData("Boast")]
+    [InlineData("II")]
+    [InlineData("II, III")]
+    public void ARestrictionPrefixIsNotAnAbilityWord(string prefix) =>
+        Assert.False(StaticClause.TryStripLabel($"{prefix} — Spells you cast cost {{1}} less to cast.", out _, out _));
+
     private static readonly IReadOnlyDictionary<string, Witness> Witnesses = new Dictionary<string, Witness>(StringComparer.Ordinal)
     {
         ["Alabaster Leech"] = new("Silvercoat Lion", "{1}{W}{W}"),

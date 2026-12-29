@@ -116,17 +116,20 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
     {
         // The whole of the frame: a frame with a source paragraph, a pip, an amount or a keyword is not this line, and a filter
         // the line has no words for (a chosen type, a supertype) is none of this family's.
-        if (ability is not CostModifierDef { Filter: { } filter } frame || frame != Frame(frame.Generic, filter, frame.EachSpell))
-            return null;
+        if (ability is not CostModifierDef { Filter: { } filter } frame) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         if (SourceOf(filter, namespaces) is not { } written
-            || FrameOf($"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{CostModifierFamily.Print(filter)}", out _) != frame)
+            || !UsesEstablishedForm(frame, filter))
             return null;
         return AbilitySourceCall.Needing(
             "WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always,\n"
             + $"                CostOperation.Reduce, {frame.Generic.ToString(CultureInfo.InvariantCulture)}, {written}){(frame.EachSpell ? " { EachSpell = true }" : "")})",
             [.. namespaces]);
     }
+
+    internal static bool UsesEstablishedForm(CostModifierDef frame, CostSpellFilter filter) =>
+        frame == Frame(frame.Generic, filter, frame.EachSpell)
+        && FrameOf($"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{CostModifierFamily.Print(filter)}", out _) == frame;
 
     internal static string? SourceOf(CostSpellFilter filter, ISet<string> namespaces)
     {
