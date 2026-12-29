@@ -1,5 +1,5 @@
 card	line	proved by	text
 Quina, Qu Gourmet	hash	0d3a2d88c98b8f57	
 Quina, Qu Gourmet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Qu 2/3
-Quina, Qu Gourmet	1	family:token-creation-replacement(If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.)	If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.
+Quina, Qu Gourmet	1	family:token-creation-replacement(If one or more tokens would be created under your control%2C those tokens plus a 1/1 green Frog creature token are created instead.)	If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.
 Quina, Qu Gourmet	2	family:put-counters-activation({2}%2C Sacrifice a Frog;1;this)	{2}, Sacrifice a Frog: Put a +1/+1 counter on Quina.

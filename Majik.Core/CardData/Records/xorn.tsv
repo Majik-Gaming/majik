@@ -1,4 +1,4 @@
 card	line	proved by	text
 Xorn	hash	e411d1689135b899	
 Xorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental 3/2
-Xorn	1	family:token-creation-replacement(If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token.)	If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token.
+Xorn	1	family:token-creation-replacement(If you would create one or more Treasure tokens%2C instead create those tokens plus an additional Treasure token.)	If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token.

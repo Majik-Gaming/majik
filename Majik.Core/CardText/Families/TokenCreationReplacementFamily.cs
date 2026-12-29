@@ -38,6 +38,12 @@ public sealed partial class TokenCreationReplacementFamily : WholeLineFamily, IA
     protected override string? PrintLine(LineReading reading) =>
         Read(reading.Parameters) is { } frame ? Print(frame) : null;
 
+    // The card record uses commas to separate proof citations.
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
+
     private static TokenCreationReplacementDef? Read(string text)
     {
         var wording = text.StartsWith(EffectPrefix, StringComparison.Ordinal) ? TokenCreationWording.EffectUnderYourControl
