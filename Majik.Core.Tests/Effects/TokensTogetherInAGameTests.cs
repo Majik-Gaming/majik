@@ -117,7 +117,7 @@ public sealed class TokensTogetherInAGameTests
         var forecasts = new List<double?>();
         game.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(firing =>
         {
-            if (firing.Ability.Source.Name == farmer.Name)
+            if (firing.Ability.Source is ICard source && source.Name == farmer.Name)
                 forecasts.Add(TokenTriggerValue.Of(firing.Ability));
         });
 
