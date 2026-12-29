@@ -36,6 +36,16 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         (await RunAsync("Gleancrawler", scenario, requireResponse: true)).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("Lava Zombie")]
+    [InlineData("Marsh Crocodile")]
+    [InlineData("Silver Drake")]
+    public async Task AnEntryTriggerMayReturnItsNewObject(string name)
+    {
+        var scenario = Scenarios.Single(s => s.Name == "enters, exiled and put back");
+        (await RunAsync(name, scenario, requireResponse: true)).Should().BeNull();
+    }
+
     [Fact]
     public async Task NoAbilityMovesItsCardAfterTheCardHasMovedOn()
     {
@@ -93,8 +103,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
     private static readonly IReadOnlySet<string> TakesWhateverIsThere = new HashSet<string>
     {
         "Boggart Trawler", "Bojuka Bog", "Cabal Therapist", "Emrakul, the World Anew",
-        "Kozilek, Butcher of Truth", "Lava Zombie", "Magus of the Disk", "Nevinyrral's Disk", "Rest in Peace", "Scavenger Grounds",
-        "Silver Drake",
+        "Kozilek, Butcher of Truth", "Magus of the Disk", "Nevinyrral's Disk", "Rest in Peace", "Scavenger Grounds",
         "Tranquil Grove",
     };
 
@@ -313,6 +322,22 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         };
     }
 
+    private static ZoneType? ReentryDestination(TestGame game, Card card)
+    {
+        var stack = game.Services.Stack;
+        if (stack.Top is TriggeredAbility { Definition: { Optional: false, If: null } frame } top
+            && SweepDestination(frame.Effect, card, top.Controller) is { } destination)
+            return destination;
+
+        // Another firing of this source may be above its mandatory return choice (CR 603.3b, 608.2d).
+        foreach (var ability in stack.GetAll().OfType<TriggeredAbility>())
+            if (ReferenceEquals(ability.Source, card)
+                && ability.Definition is { Optional: false, If: null, Effect: EffectDef.ReturnChosenToOwnersHand returned }
+                && SweepDestination(returned, card, ability.Controller) is { } returnTo)
+                return returnTo;
+        return null;
+    }
+
     // The response leaves exactly one object in one zone. If a sweep picks the new object,
     // it makes exactly one move from that incarnation to the independent effect's destination.
     private static string? Judge(TestGame game, Card card, ObjectRef left, ZoneType? reentrySweep)
@@ -349,8 +374,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                 if (scenario.Back)
                 {
                     game.Place(card.Owner!, card, from);
-                    if (game.Services.Stack.Top is TriggeredAbility { Definition: { Optional: false, If: null } frame } sweep)
-                        ReentrySweep = SweepDestination(frame.Effect, card, sweep.Controller);
+                    ReentrySweep = ReentryDestination(game, card);
                 }
                 else if (from == ZoneType.Battlefield && card.Zone == ZoneType.Graveyard
                     && game.Services.Stack.Top is TriggeredAbility
