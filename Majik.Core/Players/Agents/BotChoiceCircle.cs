@@ -13,6 +13,7 @@ namespace Majik.Core.Players.Agents;
 /// Rule 733.3. A choice can bring back the physical card that asked for it (rule 400.7).
 /// Follow the firings caused by resolution, so two independently paid-for blinks do not count
 /// as a circle. A new step or a new action that starts its own chain starts with no choices.
+/// A choice made again adds no link, so a circle nobody can leave keeps the chain of its first round.
 /// </summary>
 internal sealed class BotChoiceCircle(
     int step, ObjectRef source, Guid controller, Guid ability,
@@ -25,6 +26,12 @@ internal sealed class BotChoiceCircle(
     private readonly Definitions.TriggeredAbilityDef? _frame = frame;
     private readonly ImmutableArray<ImmutableArray<Guid>> _targets = targets;
     private readonly BotChoiceCircle? _previous = previous;
+    private readonly int _length = (previous?._length ?? 0) + 1;
+
+    // Far more different choices than a circle at one table has. It bounds the walk over an honest long chain.
+    internal const int MaxLength = 256;
+
+    internal int Length => _length;
 
     // The immutable chain contains identifiers and definition data. A fork can share it.
     internal static BotChoiceCircle? FromResolution(TriggeredAbility firing, GameEvent occurrence)
@@ -41,7 +48,7 @@ internal sealed class BotChoiceCircle(
             || entrant.ActiveEffects is not { HasRegisteredCopyEffect: true } effects
             || Effects.CopyGifts.Latest(effects, entrant)?.Copy?.EntryCopyChoice is not { } copied)
             return previous;
-        return new(game.Services.TurnState.ChoiceStep, entrant.Ref, controller.Id, Guid.Empty, null, [[copied]], previous);
+        return With(previous, game.Services.TurnState.ChoiceStep, entrant.Ref, controller.Id, Guid.Empty, null, [[copied]]);
     }
 
     private static BotChoiceCircle? ParentOf(Game.Game game, bool battlefieldMove)
@@ -65,9 +72,31 @@ internal sealed class BotChoiceCircle(
             targets.Add(cards);
         }
         return anyCard || cause.OptionalPrompt is not null
-            ? new(step, source, cause.Controller.Id, cause.RegisteredOriginal.Id, cause.Program?.FiringFrame,
-                targets.MoveToImmutable(), previous)
+            ? With(previous, step, source, cause.Controller.Id, cause.RegisteredOriginal.Id, cause.Program?.FiringFrame,
+                targets.MoveToImmutable())
             : previous;
+    }
+
+    private static BotChoiceCircle? With(BotChoiceCircle? previous, int step, ObjectRef source, Guid controller,
+        Guid ability, Definitions.TriggeredAbilityDef? frame, ImmutableArray<ImmutableArray<Guid>> targets)
+    {
+        if (previous?._length >= MaxLength) return previous;
+        // The link already there answers for every later object of the card too (rule 400.7).
+        for (var node = previous; node is not null; node = node._previous)
+            if (node.IsChoiceOf(source, controller, ability, frame) && SameTargets(node._targets, targets)) return previous;
+        return new(step, source, controller, ability, frame, targets, previous);
+    }
+
+    private bool IsChoiceOf(ObjectRef source, Guid controller, Guid ability, Definitions.TriggeredAbilityDef? frame) =>
+        _source.CardId == source.CardId && _controller == controller
+        && (_ability == ability || (frame is not null && frame == _frame));
+
+    private static bool SameTargets(ImmutableArray<ImmutableArray<Guid>> one, ImmutableArray<ImmutableArray<Guid>> other)
+    {
+        if (one.Length != other.Length) return false;
+        for (var slot = 0; slot < one.Length; slot++)
+            if (!one[slot].AsSpan().SequenceEqual(other[slot].AsSpan())) return false;
+        return true;
     }
 
     /// <summary>Give both rankings the unused legal candidates when the circle leaves enough of them.</summary>
@@ -164,9 +193,8 @@ internal sealed class BotChoiceCircle(
     {
         for (var node = history; node is not null && node._step == step; node = node._previous)
         {
-            if (node._source.CardId != source.CardId || node._source.Incarnation == source.Incarnation
-                || node._controller != controller
-                || (node._ability != ability && (frame is null || frame != node._frame))) continue;
+            if (node._source.Incarnation == source.Incarnation
+                || !node.IsChoiceOf(source, controller, ability, frame)) continue;
             if (slot < 0 ? node._targets.Length == 0
                 : slot < node._targets.Length && node._targets[slot].Contains(target))
                 return true;

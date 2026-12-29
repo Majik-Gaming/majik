@@ -1728,7 +1728,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (_modalState is ModalStackState state) state.Trace = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.
-        Firing = Firing with { TargetingEntry = null, CastSpell = null, ChoiceCircle = null };
+        // The bots' chain of choices stays: this ability may have triggered again as it resolved (CR 603.3), the next
+        // firing sets its own, and the chain holds nothing of the game.
+        Firing = Firing with { TargetingEntry = null, CastSpell = null };
         // CR 603.3a — the firing is over: until the ability triggers again its
         // controller is its source's (a stolen permanent given back).
         ControllerWhenTriggered = null;

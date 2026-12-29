@@ -347,6 +347,119 @@ public sealed class BotChoiceCircleTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task ACircleNobodyCanLeaveKeepsTheChoicesOfItsFirstRoundOnly(bool client)
+    {
+        using var game = new TestGame(carol: new());
+        await StartThreeSeatCircle(game, "Banisher Priest");
+        SeatBots(game, client);
+
+        var trips = game.Record<LoopSafetyNetTrippedEvent>();
+        var longest = LongestChain(game);
+        using var limit = LoopSafetyNet.OverrideForTest(actionLimit: 200, stackDepthLimit: null);
+        await game.ResolveAsync();
+
+        Assert.Single(trips);
+        Assert.Equal(3, longest());
+    }
+
+    [Fact]
+    public async Task ALongChainOfDifferentChoicesStopsGrowingAndItsCopyCanBeRenamed()
+    {
+        const int choices = BotChoiceCircle.MaxLength + 10;
+        using var game = new TestGame();
+        var crowd = Enumerable.Range(0, choices).Select(_ => game.Place(game.Alice, "Kobolds of Kher Keep")).ToArray();
+        var target = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 1, 1, new TargetRules())
+        { Description = "target creature" };
+        game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Enchantment("Revolving door", "")
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature)),
+                new EffectDef.ExileThenReturn(new Affected.Target(0), ReturnTime.Now, ReturnedUnder.Owner) { Noun = ReturnNoun.ThatCard },
+                Seq.Of(target))).Build(), game.Alice));
+        foreach (var card in crowd.Append(crowd[0])) game.Script(game.Alice).QueueTargets([card]);
+
+        var longest = LongestChain(game);
+        var resolved = 0;
+        Majik.Core.Game.Game? copy = null;
+        game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.StackObjectResolvedEvent>(_ =>
+        {
+            if (++resolved == choices - 1)
+                (copy, var _) = GameBuilder.BuildCopy(game.Players, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        });
+        using var limit = LoopSafetyNet.OverrideForTest(actionLimit: choices, stackDepthLimit: null);
+        await game.EnterAsync(game.Alice, "Grizzly Bears");
+        await game.ResolveAsync();
+
+        Assert.Equal(BotChoiceCircle.MaxLength, longest());
+        Assert.NotNull(copy);
+        SeatCanonicalForm.Apply(copy);
+    }
+
+    [Fact]
+    public async Task ARenamedCopyInTheMiddleOfTheCircleStillFindsTheExit()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        await StartThreeSeatCircle(game, "Banisher Priest");
+        SeatBots(game, client: true);
+        Majik.Core.Game.Game? copy = null;
+        var resolved = 0;
+        game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.StackObjectResolvedEvent>(_ =>
+        {
+            if (++resolved != 20) return;
+            game.Place(game.Players[3], "Kobolds of Kher Keep");
+            (copy, var _) = GameBuilder.BuildCopy(game.Players, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        });
+        using var limit = LoopSafetyNet.OverrideForTest(actionLimit: 40, stackDepthLimit: null);
+        await game.ResolveAsync();
+
+        Assert.NotNull(copy);
+        SeatCanonicalForm.Apply(copy);
+        var trips = new List<LoopSafetyNetTrippedEvent>();
+        copy.Services.EventBus.Subscribe<LoopSafetyNetTrippedEvent>(trips.Add);
+        var driver = copy.Drive(copy.Players.ToDictionary(player => player, player => Bot(player, client: true)), new GameRandom(81));
+        using (driver.Open()) await driver.PriorityRoundAsync();
+
+        Assert.Empty(trips);
+        Assert.Contains(copy.Players[3].Zones.Exile.GetCards(), card => card.Name == "Kobolds of Kher Keep");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACreatureThatReturnsItselfRemembersTheChoiceOfTheTriggerStillResolving(bool client)
+    {
+        using var game = new TestGame();
+        var target = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1, new TargetRules())
+        { Description = "target creature you control" };
+        var spinner = game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Creature("Spinner", "{4}{G}", client ? 0 : 6, client ? 1 : 6)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
+                new EffectDef.ExileThenReturn(new Affected.Target(0), ReturnTime.Now, ReturnedUnder.Owner) { Noun = ReturnNoun.ThatCard },
+                Seq.Of(target))).Build(), game.Alice), ZoneType.Hand);
+        // The engine's bot returns its best creature first and the client's its worst. The first pick has to be the source.
+        var other = game.Place(game.Alice, client ? "Serra Angel" : "Kobolds of Kher Keep");
+        game.AddMana(game.Alice, "4G");
+        Assert.True(await game.CastAsync(game.Alice, spinner));
+        SeatBots(game, client);
+
+        var trips = game.Record<LoopSafetyNetTrippedEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        using var limit = LoopSafetyNet.OverrideForTest(actionLimit: 40, stackDepthLimit: null);
+        await game.ResolveAsync();
+
+        Assert.Empty(trips);
+        Assert.Contains(moves, move => ReferenceEquals(move.ArrivedCard, spinner) && move.FromZone == ZoneType.Exile);
+        Assert.Contains(moves, move => ReferenceEquals(move.ArrivedCard, other) && move.FromZone == ZoneType.Exile);
+    }
+
+    private static Func<int> LongestChain(TestGame game)
+    {
+        var longest = 0;
+        game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.TriggeredAbilityTriggeredEvent>(fired =>
+            longest = Math.Max(longest, (fired.Ability as TriggeredAbility)?.Firing.ChoiceCircle?.Length ?? 0));
+        return () => longest;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task ARepeatableDamageAbilityCanChooseTheSamePlayerFiveTimes(bool client)
     {
         using var game = new TestGame();
