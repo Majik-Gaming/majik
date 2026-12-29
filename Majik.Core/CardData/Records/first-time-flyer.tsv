@@ -1,0 +1,5 @@
+card	line	proved by	text
+First-Time Flyer	hash	fc0444d8e63fce81	
+First-Time Flyer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Pilot Ally 1/2
+First-Time Flyer	1	family:combat-keyword(flying)	Flying
+First-Time Flyer	2	family:conditional-self-static(last;+1/+1;;there's a Lesson card in your graveyard;)	This creature gets +1/+1 as long as there's a Lesson card in your graveyard.

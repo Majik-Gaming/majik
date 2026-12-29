@@ -41,7 +41,7 @@ public sealed class BotPolicyGenerator : IIncrementalGenerator
         output.AppendLine($"namespace {(core ? PolicyNamespace : "Majik.Bot")};");
         output.AppendLine($"internal static class {(core ? "CoreBotPolicies" : "ClientBotPolicies")}");
         output.AppendLine("{");
-        foreach (var family in new[] { "TargetChoice", "CastHold", "ActivationCheck", "XChoice", "FutureCastValue" })
+        foreach (var family in new[] { "TargetChoice", "CastHold", "ActivationCheck", "XChoice", "FutureCastValue", "CastSetup" })
         {
             output.AppendLine($"    internal static class {family}List");
             output.AppendLine("    {");

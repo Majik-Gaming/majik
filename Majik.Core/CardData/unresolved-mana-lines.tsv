@@ -54,8 +54,6 @@ Cryptex		1	{T}, Collect evidence 3: Add one mana of any color. Put an unlock cou
 Cryptolith Fragment // Aurora of Emrakul	Cryptolith Fragment	2	{T}: Add one mana of any color. Each player loses 1 life.	unverified restriction, condition, or rider
 Cultivator Drone		2	{T}: Add {C}. Spend this mana only to cast a colorless spell, activate an ability of a colorless permanent, or pay a cost that contains {C}.	no exact bound mode
 Curious Homunculus // Voracious Reader	Curious Homunculus	1	{T}: Add {C}. Spend this mana only to cast an instant or sorcery spell.	no exact bound mode
-Dark Fortress		1	{T}: Add {C}.	no exact bound mode
-Dark Fortress		2	{T}: Add {B} or {R}. Activate only if this land entered this turn or if you control a basic land.	unverified restriction, condition, or rider
 Deathbloom Ritualist		1	{T}: Add X mana of any one color, where X is the number of creature cards in your graveyard.	unverified output expression
 Deranged Assistant		1	{T}, Mill a card: Add {C}.	unverified cost component
 Diamond Lion		1	{T}, Discard your hand, Sacrifice this creature: Add three mana of any one color. Activate only as an instant.	discarding your hand and sacrificing the source at instant timing for three mana of one color
@@ -87,8 +85,6 @@ Foraging Wickermaw		2	{1}: Add one mana of any color. This creature becomes that
 Foreboding Statue // Forsaken Thresher	Foreboding Statue	1	{T}: Add one mana of any color. Put an omen counter on this creature.	unverified restriction, condition, or rider
 Freya Crescent		2	{T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability.	no exact bound mode
 Fungal Reaches		3	{1}, Remove X storage counters from this land: Add X mana in any combination of {R} and/or {G}.	choosing how many storage counters to remove and splitting the result between red and green
-Gathering Place		1	{T}: Add {C}.	no exact bound mode
-Gathering Place		2	{T}: Add {G} or {W}. Activate only if this land entered this turn or if you control a basic land.	unverified restriction, condition, or rider
 Gemstone Array		2	Remove a charge counter from this artifact: Add one mana of any color.	unverified cost component
 Gemstone Caverns		2	{T}: Add {C}. If Gemstone Caverns has a luck counter on it, instead add one mana of any color.	unverified restriction, condition, or rider
 Gemstone Mine		2	{T}, Remove a mining counter from this land: Add one mana of any color. If there are no mining counters on this land, sacrifice it.	unverified cost component
@@ -96,8 +92,6 @@ Gene Pollinator		1	{T}, Tap an untapped permanent you control: Add one mana of a
 Generator Servant		1	{T}, Sacrifice this creature: Add {C}{C}. If any of that mana is spent on a creature spell, it gains haste until end of turn.	unverified restriction, condition, or rider
 Gilded Goose		4	{T}, Sacrifice a Food: Add one mana of any color.	unverified cost component
 Glasswing Grace // Age-Graced Chapel	Age-Graced Chapel	4	{T}: Add {W} or {B}.	no exact bound mode
-Gleaming Bastion		1	{T}: Add {C}.	no exact bound mode
-Gleaming Bastion		2	{T}: Add {W} or {U}. Activate only if this land entered this turn or if you control a basic land.	unverified restriction, condition, or rider
 Glittering Stockpile		1	{T}: Add {R}. Put a stash counter on this artifact.	putting a stash counter on the source when it taps for red
 Glittering Stockpile		2	{T}, Sacrifice this artifact: Add X mana of any one color, where X is the number of stash counters on this artifact.	using the stash counters on the sacrificed source to add mana of one color
 Gloomlake Verge		2	{T}: Add {B}. Activate only if you control an Island or a Swamp.	unverified restriction, condition, or rider
@@ -123,8 +117,6 @@ Helga, Skittish Seer		2	{T}: Add X mana of any one color, where X is Helga's pow
 Heraldic Banner		3	{T}: Add one mana of the chosen color.	unverified output expression
 Heritage Druid		1	Tap three untapped Elves you control: Add {G}{G}{G}.	unverified cost component
 Hermitic Herbalist		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast Lesson spells.	unverified output expression
-Hidden Lair		1	{T}: Add {C}.	no exact bound mode
-Hidden Lair		2	{T}: Add {U} or {B}. Activate only if this land entered this turn or if you control a basic land.	unverified restriction, condition, or rider
 Holdout Settlement		2	{T}, Tap an untapped creature you control: Add one mana of any color.	unverified cost component
 Hostile Hostel // Creeping Inn	Hostile Hostel	1	{T}: Add {C}.	no exact bound mode
 Howlsquad Heavy		4	Max speed — {T}: Add {R} for each Goblin you control.	the max speed requirement and counting Goblins you control
@@ -176,7 +168,7 @@ Millikin		1	{T}, Mill a card: Add {C}.	unverified cost component
 Mimic		1	{T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode
 Mirage Mesa		2	{T}: Add one mana of the chosen color.	unverified output expression
 Mirrex		1	{T}: Add {C}.	no exact bound mode
-Mirrex		2	{T}: Add one mana of any color. Activate only if this land entered this turn.	unverified restriction, condition, or rider
+Mirrex		2	{T}: Add one mana of any color. Activate only if this land entered this turn.	no exact bound mode
 Mirrodin's Core		3	{T}, Remove a charge counter from this land: Add one mana of any color.	unverified cost component
 Molt Tender		2	{T}, Exile a card from your graveyard: Add one mana of any color.	unverified cost component
 Molten Slagheap		3	{1}, Remove X storage counters from this land: Add X mana in any combination of {B} and/or {R}.	choosing how many storage counters to remove and splitting the result between black and red
@@ -324,8 +316,6 @@ Titans' Nest		2	Exile a card from your graveyard: Add {C}. Spend this mana only 
 Tomb of Urami		1	{T}: Add {B}. Tomb of Urami deals 1 damage to you if you don't control an Ogre.	unverified restriction, condition, or rider
 Topiary Lecturer		2	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression
 Tower Worker		2	{T}: Add {C}. If you control creatures named Mine Worker and Power Plant Worker, add {C}{C}{C} instead.	unverified restriction, condition, or rider
-Training Compound		1	{T}: Add {C}.	no exact bound mode
-Training Compound		2	{T}: Add {R} or {G}. Activate only if this land entered this turn or if you control a basic land.	unverified restriction, condition, or rider
 Transmogrant Altar		1	{B}, {T}, Sacrifice a creature: Add {C}{C}{C}.	unverified cost component
 Treasure Map // Treasure Cove	Treasure Cove	2	{T}: Add {C}.	no exact bound mode
 Twists and Turns // Mycoid Maze	Mycoid Maze	4	{T}: Add {G}.	no exact bound mode

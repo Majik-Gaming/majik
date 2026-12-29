@@ -16,5 +16,5 @@ public static partial class RydiasReturn
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{3}{G}{G}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
                 EffectDef.Modal.CreateMode(default, new EffectDef.ModifyPt(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))), new QuantityDef.Fixed(3), new QuantityDef.Fixed(3), DurationDef.UntilEndOfTurn)),
-                EffectDef.Modal.CreateMode(Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & (((((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Battle)) | ObjectFilter.Is(CardType.Creature)) | ObjectFilter.Is(CardType.Enchantment)) | ObjectFilter.Is(CardType.Land)) | ObjectFilter.Is(CardType.Planeswalker)))), 0, 2, new TargetRules()))), new EffectDef.ReturnFromGraveyard(new Affected.Target(0, Distributive: true), new ReturnTo.Hand())))));
+                EffectDef.Modal.CreateMode(Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ObjectFilter.PermanentCard)), 0, 2, new TargetRules()))), new EffectDef.ReturnFromGraveyard(new Affected.Target(0, Distributive: true), new ReturnTo.Hand())))));
 }

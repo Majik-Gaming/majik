@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sharp-Eyed Rookie	hash	f27838ce0e282929	
+Sharp-Eyed Rookie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Detective 2/2
+Sharp-Eyed Rookie	1	family:combat-keyword(vigilance)	Vigilance
+Sharp-Eyed Rookie	2	family:triggered(watched-event;Whenever a creature you control enters^ if its power is greater than ~'s power or its toughness is greater than ~'s toughness^ put a +1/+1 counter on ~ and investigate.)	Whenever a creature you control enters, if its power is greater than this creature's power or its toughness is greater than this creature's toughness, put a +1/+1 counter on this creature and investigate.

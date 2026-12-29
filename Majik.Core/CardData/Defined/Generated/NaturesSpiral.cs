@@ -13,6 +13,6 @@ public static partial class NaturesSpiral
     public const string CardName = "Nature's Spiral";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{G}")
-        .Spell(static targets => targets.Target(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & (((((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Battle)) | ObjectFilter.Is(CardType.Creature)) | ObjectFilter.Is(CardType.Enchantment)) | ObjectFilter.Is(CardType.Land)) | ObjectFilter.Is(CardType.Planeswalker)))), 1, 1, new TargetRules()))),
+        .Spell(static targets => targets.Target(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ObjectFilter.PermanentCard)), 1, 1, new TargetRules()))),
             new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Hand()));
 }

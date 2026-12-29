@@ -1,3 +1,4 @@
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -53,7 +54,10 @@ public class ManaAbility : IManaAbility
     /// <summary>Whether no payment can use <paramref name="ability"/>: it <see cref="TapsForNothing"/>, and no earlier
     /// activation of the payment can change that (CR 601.2g, 605.3a).</summary>
     internal static bool CannotFundAPayment(IManaAbility ability) => TapsForNothing(ability)
-        && Payments.ManaPaymentState.BaseAbility(ability) is not ManaAbility { PostCostOutput: GreatestManaValueTapOutput { CanRise: true } };
+        && Payments.ManaPaymentState.BaseAbility(ability) is not ManaAbility
+        {
+            PostCostOutput: GreatestManaValueTapOutput { CanRise: true } or RecentEntrantPowerTapOutput { CanRise: true },
+        };
 
     /// <summary>Whether a <see cref="ConditionIsOutput"/> condition holds now.</summary>
     internal bool OutputConditionHolds() => _canActivateCheck?.Invoke() ?? true;
@@ -89,7 +93,8 @@ public class ManaAbility : IManaAbility
     internal ManaRead<ManaCost>? OutputRead => _manaGenerator.Target as ManaRead<ManaCost>;
     internal PostCostManaRead? PostCostOutput { get; }
     internal ManaDuration Lasts { get; }
-    internal bool HasCountedTapOutput => _countedTapOutput is not null || PostCostOutput is GreatestManaValueTapOutput;
+    internal bool HasCountedTapOutput => _countedTapOutput is not null
+        || PostCostOutput is GreatestManaValueTapOutput or RecentEntrantPowerTapOutput;
     internal bool HasOpaqueCondition => ConditionRead == null && !ManaRead.IsCost(_canActivateCheck);
     internal bool OpaqueConditionHolds() => _canActivateCheck?.Invoke() ?? true;
     internal bool HasOpaqueOutput => IsDynamic && OutputRead == null && PostCostOutput == null;
@@ -234,8 +239,12 @@ public class ManaAbility : IManaAbility
             canActivateCheck: null, printedManaGenerated: null, spendRestriction: restriction)
     {
         _countedTapOutput = countedOutput.Fixed;
-        if (countedOutput.Greatest is { } greatest)
-            PostCostOutput = new GreatestManaValueTapOutput(source, greatest, countedOutput.Type);
+        PostCostOutput = countedOutput.Greatest switch
+        {
+            Quantity.GreatestManaValueOf value => new GreatestManaValueTapOutput(source, value, countedOutput.Type),
+            Quantity.GreatestPowerOf power => new RecentEntrantPowerTapOutput(source, power, countedOutput.Type),
+            _ => null,
+        };
         Lasts = lasts;
     }
 

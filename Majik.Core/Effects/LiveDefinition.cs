@@ -78,6 +78,7 @@ internal static class LiveDefinition
         null or Quantity.Constant or Quantity.LifeOfYou => true,
         Quantity.CountOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
+        Quantity.ManaValuesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.DistinctOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => NeedsNoSource(zone.Filter),
         Quantity.Sum q => NeedsNoSource(q.A) && NeedsNoSource(q.B),
@@ -99,7 +100,7 @@ internal static class LiveDefinition
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
-            or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
+            or ObjectFilter.IsAttackingNow or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
     };
 
@@ -117,12 +118,14 @@ internal static class LiveDefinition
         ObjectFilter.Or f => Supports(f.A, inAttackRule, liveOnlyConditions) && Supports(f.B, inAttackRule, liveOnlyConditions),
         ObjectFilter.Not f => Supports(f.A, inAttackRule, liveOnlyConditions),
         ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule, liveOnlyConditions),
+        ObjectFilter.SourceMatches f => Supports(f.Condition, inAttackRule, liveOnlyConditions),
         ObjectFilter.ExiledWithIt f => Supports(f.Card, inAttackRule, liveOnlyConditions),
         ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule)
             && Supports(f.Condition, inAttackRule, liveOnlyConditions),
+        ObjectFilter.GraveyardQuantity count => Supports(count.Condition.Cards.Filter, inAttackRule, liveOnlyConditions),
         ObjectFilter.ControlsGreatest => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
@@ -130,7 +133,8 @@ internal static class LiveDefinition
             or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
-            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
+            or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow
+            or ObjectFilter.EnteredThisTurn or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
             or ObjectFilter.IsAttackingAlone or ObjectFilter.BlocksSource or ObjectFilter.IsCommander or ObjectFilter.ExactPt
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
@@ -197,6 +201,7 @@ internal static class LiveDefinition
         ObjectFilter.YouHoldTheCrown => scope.You is { } holder && ReferenceEquals(holder.Game?.Monarch, holder),
         // CR 402.3, 119.1, 401.1: the hands, the life totals and the libraries of the players still in the game.
         ObjectFilter.PlayerCount count => count.Condition.Meets(scope.You, null, scope.Players),
+        ObjectFilter.GraveyardQuantity count => count.Condition.Meets(scope),
         ObjectFilter.ALibraryIsAtMost f => ALibraryHasAtMost(scope, f.AtMost),
         ObjectFilter.GraveyardArrival f => obj is { Zone: ZoneType.Graveyard, Owner.Game: { } game }
             && game.Services.TurnState.WasPutIntoGraveyardThisTurn(obj.Ref, f.Origin),
@@ -244,6 +249,9 @@ internal static class LiveDefinition
         ObjectFilter.IsAToken => obj is Permanent { IsToken: true },
         ObjectFilter.IsTappedNow => obj is Permanent { IsTapped: true },
         ObjectFilter.IsMonstrous => obj is Permanent { IsPresentOnBattlefield: true, IsMonstrous: true },
+        ObjectFilter.SourceMatches f => scope.Source is { } source && !scope.SourceHasLeft && Matches(f.Condition, scope, source),
+        ObjectFilter.EnteredThisTurn => obj is Permanent { IsPresentOnBattlefield: true } entrant
+            && (entrant.Controller ?? entrant.Owner)?.Game?.Services.TurnState.DidEnterThisTurn(entrant) == true,
         ObjectFilter.IsAttackingNow => obj is Permanent permanent && permanent.IsAttacking(),
         ObjectFilter.Blocking => obj is Permanent blocker && blocker.IsBlocking(),
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
@@ -324,6 +332,7 @@ internal static class LiveDefinition
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
         Quantity.Product q => Evaluate(q.A, scope) * q.Times,
         Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => CardTypesAmong(zone, scope),
+        Quantity.ManaValuesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => ManaValuesAmong(zone, scope),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => BasicLandTypesAmong(zone, scope),
         Quantity.DistinctOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone, Measure: Quantity.DistinctMeasure.Name } =>
             DistinctNamesAmong(zone, scope),
@@ -340,6 +349,7 @@ internal static class LiveDefinition
     {
         Quantity.CountOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.CardTypesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.ManaValuesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.DistinctOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
         Quantity.Sum q => EvaluateInPass(q.A, scope) + EvaluateInPass(q.B, scope),
@@ -541,7 +551,8 @@ internal static class LiveDefinition
         {
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
-                if (cards[i] is Card card && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
+                if (cards[i] is Card card && (selector.Zone != ZoneType.Graveyard || card is not Permanent { IsToken: true })
+                    && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
                     && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
                     && Matches(selector.Filter, scope, card)) count++;
         }
@@ -573,11 +584,28 @@ internal static class LiveDefinition
         {
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
-                if (cards[i] is Card card && !ReferenceEquals(card, scope.ProposedSpell) && Matches(selector.Filter, scope, card))
+                if (GraveyardCardMatches(cards[i], selector.Filter, scope) is { } card)
                     types |= CardTypeRules.Mask(CurrentCharacteristics.Types(card));
         }
         return System.Numerics.BitOperations.PopCount(types);
     }
+
+    private static int ManaValuesAmong(ZoneSelector selector, in LiveScope scope)
+    {
+        var seen = new Quantity.ManaValueCount();
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.Graveyard.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (GraveyardCardMatches(cards[i], selector.Filter, scope) is { } card)
+                    seen.Include(CurrentCharacteristics.ManaValue(card));
+        }
+        return seen.Value;
+    }
+
+    private static Card? GraveyardCardMatches(ICard entry, ObjectFilter filter, in LiveScope scope) =>
+        entry is Card card && card is not Permanent { IsToken: true } && !ReferenceEquals(card, scope.ProposedSpell)
+        && !ReferenceEquals(card, scope.Entering) && Matches(filter, scope, card) ? card : null;
 
     // CR 305.6: the five basic land types, each counted once.
     private static int BasicLandTypesAmong(ZoneSelector selector, in LiveScope scope)
@@ -638,7 +666,7 @@ internal static class LiveDefinition
     }
 
     // CR 107.1b, 107.2, 208.3: compare signed effective powers and distinguish a zero-power creature from an empty group.
-    private static int? GreatestPower(ZoneSelector selector, in LiveScope scope)
+    internal static int? GreatestPower(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null)
     {
         int? greatest = null;
         foreach (var player in scope.Players)
@@ -646,7 +674,8 @@ internal static class LiveDefinition
             var cards = player.Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
             {
-                if (cards[i] is not Permanent card || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
+                if (cards[i] is not Permanent card || unavailable?.Contains(card) == true
+                    || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
                     continue;
                 var power = card.GetEffectivePower();
                 greatest = greatest is { } previous ? Math.Max(previous, power) : power;

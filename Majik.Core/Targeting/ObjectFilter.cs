@@ -37,6 +37,21 @@ public abstract record ObjectFilter
     /// The source and "you" are not characteristics of the object asked about.</summary>
     internal abstract CharacteristicSet Reads { get; }
 
+    internal bool ReadsEntryHistory => this switch
+    {
+        EnteredThisTurn => true,
+        SourceMatches(var condition) => condition.ReadsEntryHistory,
+        And(var left, var right) => left.ReadsEntryHistory || right.ReadsEntryHistory,
+        Or(var left, var right) => left.ReadsEntryHistory || right.ReadsEntryHistory,
+        Not(var inner) => inner.ReadsEntryHistory,
+        WithAttached(var filter) => filter.ReadsEntryHistory,
+        ReadAs(_, var filter) => filter.ReadsEntryHistory,
+        YouControlOne(var filter) => filter.ReadsEntryHistory,
+        YouControlSeveral(_, var filter) => filter.ReadsEntryHistory,
+        AnyOnTheBattlefield(var filter) => filter.ReadsEntryHistory,
+        _ => false,
+    };
+
     internal bool CanProjectMana => this switch
     {
         LiveOnly => false,
@@ -44,10 +59,12 @@ public abstract record ObjectFilter
         Or(var first, var second) => first.CanProjectMana && second.CanProjectMana,
         Not(var inner) => inner.CanProjectMana,
         WithAttached(var filter) => filter.CanProjectMana,
+        SourceMatches(var filter) => filter.CanProjectMana,
         ExiledWithIt(var filter) => filter.CanProjectMana,
         YouControlOne(var filter) => filter.CanProjectMana,
         YouControlSeveral(_, var filter) => filter.CanProjectMana,
         AnyOnTheBattlefield(var filter) => filter.CanProjectMana,
+        GraveyardQuantity count => count.Condition.Cards.CanProjectMana,
         ReadAs(var player, var filter) => player != PlayerRef.DefendingPlayer && filter.CanProjectMana,
         _ => true,
     };
@@ -57,6 +74,17 @@ public abstract record ObjectFilter
 
     /// <summary>An artifact, a legendary object or a Saga (CR 700.6).</summary>
     public static ObjectFilter Historic { get; } = new IsHistoricObject();
+
+    /// <summary>A card with at least one permanent type (CR 110.4a).</summary>
+    public static ObjectFilter PermanentCard { get; } = PermanentTypes();
+
+    private static ObjectFilter PermanentTypes()
+    {
+        var types = CurrentCharacteristics.PermanentCardTypes;
+        var filter = Is(types[0]);
+        foreach (var type in types[1..]) filter |= Is(type);
+        return filter;
+    }
 
     public static ObjectFilter Is(CardType type) => new HasCardType(type);
 
@@ -360,6 +388,16 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Subtypes;
     }
 
+    internal sealed record GraveyardQuantity(ConditionDef.GraveyardCount Condition) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            (!scope.View.Board.IsManaProjection || Condition.Measure.CanProjectMana(scope.View.Board))
+            && Condition.Matches(Condition.Measure.Evaluate(scope, obj.Ref));
+
+        [DefinitionDerived("The constructor captures the graveyard measure's characteristic reads.")]
+        internal override CharacteristicSet Reads { get; } = Condition?.Measure.Reads ?? CharacteristicSet.None;
+    }
+
     internal sealed record IsHistoricObject : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
@@ -587,6 +625,23 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.Tapped;
         internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    /// <summary>CR 400.7, 702.26d. The current permanent's battlefield entry this turn.</summary>
+    internal sealed record EnteredThisTurn(bool SpellsOutBattlefield = false) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => obj.EnteredThisTurn;
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    /// <summary>CR 611.3a. The effect's source satisfies the condition independently of its recipients.</summary>
+    internal sealed record SourceMatches(ObjectFilter Condition) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.Find(scope.Source) is { } source && SourceSelector.Admits(Condition, scope, source);
+
+        internal override CharacteristicSet Reads => Condition.Reads;
     }
 
     internal sealed record IsAttackingNow : ObjectFilter

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Didact Echo	hash	1e98bdcf56458bf9	
+Didact Echo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Spirit Cleric 3/2
+Didact Echo	1	family:enters-draw(1)	When this creature enters, draw a card.
+Didact Echo	2	family:conditional-self-static(last;;flying;there are four or more permanent cards in your graveyard;)	Descend 4 — This creature has flying as long as there are four or more permanent cards in your graveyard.

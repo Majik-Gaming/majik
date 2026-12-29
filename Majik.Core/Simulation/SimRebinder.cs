@@ -164,6 +164,8 @@ internal sealed class SimRebinder
         // Only the captured program strips planner witnesses, restrictions and riders.
         // A general PaymentPlan can still hold objects from the game.
         typeof(Majik.Core.Spells.SpellProgram),
+        // Rule 400.7: a choice chain contains physical ids and definition data, never bound objects.
+        typeof(Majik.Core.Players.Agents.BotChoiceCircle),
         // These self predicates are immutable and read the bearer from the firing.
         typeof(Majik.Core.Abilities.ThisLeavesTheBattlefield),
         typeof(Majik.Core.Abilities.Bushido),

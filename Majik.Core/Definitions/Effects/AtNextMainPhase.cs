@@ -3,6 +3,9 @@ using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Events;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
@@ -72,6 +75,11 @@ public abstract partial record EffectDef
                 return -SacrificeGain.Win;
             return CreatureSacrificeActivationPolicy.PointsPerCard * Math.Max(0, count);
         }
+
+        internal override Func<Game.GameContext, object, bool>? WouldChangeSource => Count is QuantityDef.Scaled
+            { Multiplier: var multiplier, Inner: QuantityDef.InView
+                { Expression: Quantity.CountOf { Selector: ZoneSelector { Filter.ReadsEntryHistory: true } } count } }
+                ? (game, source) => RecentEntryActivationPolicy.ShouldDraw(game, source, count, multiplier) : null;
 
         internal override QuantityDef? PlayerAmount => Count;
 

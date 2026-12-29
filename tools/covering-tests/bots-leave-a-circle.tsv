@@ -1,0 +1,2 @@
+Majik.Core/Players/Agents/BotChoiceCircle.cs	Majik.Core.Api.Tests	class	Families.BotChoiceCircleTests	-	Both bots choose a different legal target in a repeated chain
+Majik.Core.Api.Tests/Families/BotChoiceCircleTests.cs	Majik.Core.Api.Tests	class	Families.BotChoiceCircleTests	-	Real multiplayer games exercise loop choices

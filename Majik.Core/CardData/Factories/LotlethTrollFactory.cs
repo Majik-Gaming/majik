@@ -25,7 +25,7 @@ namespace Majik.Core.CardData.Factories;
 /// the {B}-mana regenerate shield used by
 /// <see cref="TwistedAbominationFactory"/>'s printed regenerate clause and
 /// the regenerate-shield primitive exercised by
-/// <see cref="ExperimentOneFactory"/>.
+/// Experiment One.
 ///
 /// ## Implemented (v1)
 ///
@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   shield (CR 701.15a) consumed by the next destroy this turn — tapping
 ///   Lotleth Troll, removing it from combat, and healing its damage
 ///   (CR 701.18). Same shield primitive as
-///   <see cref="ExperimentOneFactory"/> (paid with mana here instead of
+///   Experiment One (paid with mana here instead of
 ///   counters).
 ///
 /// ## Wiring overloads

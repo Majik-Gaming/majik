@@ -2,4 +2,4 @@ card	line	proved by	text
 Feral Thallid	hash	6ff683ea700dbeac	
 Feral Thallid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{G} Creature — Fungus 6/3
 Feral Thallid	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
-Feral Thallid	2	family:simple-activation(regenerate;Remove three spore counters from this creature: Regenerate this creature.)	Remove three spore counters from this creature: Regenerate this creature.
+Feral Thallid	2	family:counter-regeneration(Remove three spore counters from this creature)	Remove three spore counters from this creature: Regenerate this creature.

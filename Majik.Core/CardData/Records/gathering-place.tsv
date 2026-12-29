@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gathering Place	hash	3d4b393695dedfa1	
+Gathering Place	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Gathering Place	1	family:tap-for-mana(C)	{T}: Add {C}.
+Gathering Place	2	family:recent-entry-mana({T}: Add {G} or {W}. Activate only if this land entered this turn or if you control a basic land.)	{T}: Add {G} or {W}. Activate only if this land entered this turn or if you control a basic land.

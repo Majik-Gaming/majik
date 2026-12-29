@@ -173,25 +173,24 @@ public static class SelfReference
     {
         yield return (name, false);
         var comma = name.IndexOf(", ", StringComparison.Ordinal);
-        if (comma > 0)
-        {
-            yield return (name[..comma], true);
-            yield break;
-        }
+        var personalName = comma > 0 ? name[..comma] : name;
+        if (comma > 0) yield return (personalName, true);
 
         var types = LineText.BeforeDash(typeLine);
         if (!types.Contains("Legendary", StringComparison.Ordinal)
             || !types.Contains("Creature", StringComparison.Ordinal) && !types.Contains("Planeswalker", StringComparison.Ordinal)) yield break;
-        var title = Titles.Select(t => name.IndexOf(t, StringComparison.Ordinal)).Where(i => i > 0).DefaultIfEmpty(-1).Min();
+        // The subtitle after a comma is already handled; only inspect the words of the personal name.
+        var title = Titles.Select(t => personalName.IndexOf(t, StringComparison.Ordinal)).Where(i => i > 0).DefaultIfEmpty(-1).Min();
         if (title < 0)
         {
             // CR 201.5c. Some cards use their rank and surname together, omitting their given name.
-            var parts = name.Split(' ');
+            var parts = personalName.Split(' ');
             if (parts.Length >= 3 && parts.All(part => part.Length > 0 && char.IsUpper(part[0])))
                 yield return ($"{parts[0]} {parts[^1]}", true);
             yield break;
         }
-        var given = name[..title];
+        if (comma > 0) yield break;
+        var given = personalName[..title];
         // "Shang-Chi and the Ten Rings": what stands before "the" is not a name that ends there.
         if (given is "The" or "A" or "An" || given.EndsWith(" and", StringComparison.Ordinal)) yield break;
         yield return (given, true);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Demolisher Spawn	hash	6ab4a81a6fd6b49d	
+Demolisher Spawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Enchantment Creature — Horror 7/7
+Demolisher Spawn	1	family:combat-keyword(trample;haste)	Trample, haste
+Demolisher Spawn	2	family:triggered(watched-event;Delirium — Whenever ~ attacks^ if there are four or more card types among cards in your graveyard^ other attacking creatures get +4/+4 until end of turn.)	Delirium — Whenever this creature attacks, if there are four or more card types among cards in your graveyard, other attacking creatures get +4/+4 until end of turn.

@@ -16,23 +16,30 @@ internal sealed class RenamedCard
     internal RenamedCard(CardEntity original)
     {
         var names = new Dictionary<(string, bool), string>();
-        var shortNames = new Dictionary<int, (string Original, string Fresh)>();
+        var shortNames = new Dictionary<(int Face, string Original), string>();
         string Rename(string full, string types, int index)
         {
             // Distinct prefixes and lengths distinguish the faces, even in a writer that uses CardName[..n].
             var prefix = index == 0 ? "ZzNemoravian" : $"ZzQuillinariath{new string('a', index - 1)}";
-            var shortName = SelfReference.ShortForms(full, types).Where(name => name.Shortened).Select(name => name.Name).SingleOrDefault();
-            var renamed = shortName is null ? prefix + " Probeling"
-                : full.StartsWith(shortName, StringComparison.Ordinal) ? prefix + ", the Probeling"
-                : prefix + " Seldon Probeling";
+            var aliases = Aliases(full, types);
+            var renamed = aliases switch
+            {
+                [] => prefix + " Probeling",
+                [var alias] when full.StartsWith(alias, StringComparison.Ordinal) => prefix + ", the Probeling",
+                [_] => prefix + " Seldon Probeling",
+                [_, _] => prefix + " Seldon Probeling, the Probeling",
+                _ => throw new InvalidOperationException($"No test name preserves the aliases of {full}."),
+            };
             names[(full, false)] = renamed;
             _names.Add((renamed, full));
-            if (shortName is not null)
+            var freshAliases = Aliases(renamed, types);
+            if (aliases.Length != freshAliases.Length)
+                throw new InvalidOperationException($"The test name {renamed} has different aliases from {full}.");
+            foreach (var (originalAlias, freshAlias) in aliases.Zip(freshAliases))
             {
-                var freshShort = SelfReference.ShortForms(renamed, types).Single(name => name.Shortened).Name;
-                names.TryAdd((shortName, true), freshShort);
-                shortNames.Add(index, (shortName, freshShort));
-                _names.Add((freshShort, shortName));
+                names.TryAdd((originalAlias, true), freshAlias);
+                shortNames.Add((index, originalAlias), freshAlias);
+                _names.Add((freshAlias, originalAlias));
             }
             return renamed;
         }
@@ -49,8 +56,8 @@ internal sealed class RenamedCard
         {
             if (printed is null) return null;
             string Reference(string name, bool shortened) =>
-                shortened && faceIndex is { } i && shortNames.TryGetValue(i, out var own) && own.Original == name
-                    ? own.Fresh : names.GetValueOrDefault((name, shortened), name);
+                shortened && faceIndex is { } i && shortNames.TryGetValue((i, name), out var own)
+                    ? own : names.GetValueOrDefault((name, shortened), name);
             // A face resolves its own short name before an identically spelled name of another face.
             if (faceIndex is { } index)
                 printed = SelfReference.MarkNames(printed, LineText.IndividualFace(original.Faces[index]), Reference);
@@ -69,6 +76,9 @@ internal sealed class RenamedCard
     }
 
     internal CardEntity Row { get; }
+
+    private static string[] Aliases(string name, string types) =>
+        [.. SelfReference.ShortForms(name, types).Where(form => form.Shortened).Select(form => form.Name)];
 
     internal byte[] RestoreData(GeneratedCard card, string classKey)
     {

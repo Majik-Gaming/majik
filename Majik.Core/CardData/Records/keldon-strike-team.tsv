@@ -1,0 +1,6 @@
+card	line	proved by	text
+Keldon Strike Team	hash	22c963db3a0850b9	
+Keldon Strike Team	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 3/1
+Keldon Strike Team	1	family:kicker-keyword({1}{W})	Kicker {1}{W}
+Keldon Strike Team	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ create two 1/1 white Soldier creature tokens.)	When this creature enters, if it was kicked, create two 1/1 white Soldier creature tokens.
+Keldon Strike Team	3	family:recent-source-keyword(creatures you control have haste)	As long as this creature entered this turn, creatures you control have haste.

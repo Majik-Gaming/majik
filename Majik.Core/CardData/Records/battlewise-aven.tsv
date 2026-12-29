@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battlewise Aven	hash	98cf025c8255f754	
+Battlewise Aven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Soldier 2/2
+Battlewise Aven	1	family:combat-keyword(flying)	Flying
+Battlewise Aven	2	family:conditional-self-static(first;+1/+1;first strike;there are seven or more cards in your graveyard;)	Threshold — As long as there are seven or more cards in your graveyard, this creature gets +1/+1 and has first strike.

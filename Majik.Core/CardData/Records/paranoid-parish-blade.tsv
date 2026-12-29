@@ -1,0 +1,4 @@
+card	line	proved by	text
+Paranoid Parish-Blade	hash	8b9701b070d92fb5	
+Paranoid Parish-Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/2
+Paranoid Parish-Blade	1	family:conditional-self-static(last;+1/+0;first strike;there are four or more card types among cards in your graveyard;)	Delirium — This creature gets +1/+0 and has first strike as long as there are four or more card types among cards in your graveyard.

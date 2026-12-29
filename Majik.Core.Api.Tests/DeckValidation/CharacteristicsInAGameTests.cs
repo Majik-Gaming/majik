@@ -263,6 +263,7 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        var recentTarget = RecentTargetFixture(t, printed);
         t.Observe += _ => first.ObserveAbility();
         // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
         var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
@@ -285,6 +286,7 @@ public sealed partial class CharacteristicsInAGameTests
         {
             if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
+            if (recentTarget?.Zone == ZoneType.Hand) return LiveTable.Cast(recentTarget);
             if (!sent && t.StackCount == first.StackBefore)
             {
                 first.PreferStackTarget(t);
@@ -399,11 +401,13 @@ public sealed partial class CharacteristicsInAGameTests
         bool? offered = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        var recentTarget = RecentTargetFixture(t, printed);
 
         await t.RunAsync(p =>
         {
             if (!t.AliceTurn || !AtCastStep(t, printed)) return null;
             if (first.Cast(t) is { } before) return before;
+            if (recentTarget?.Zone == ZoneType.Hand) return LiveTable.Cast(recentTarget);
             if (sent || t.StackCount != first.StackBefore) return null;
             sent = true;
             offered = IsOffered(p, card, printed);
@@ -808,10 +812,11 @@ public sealed partial class CharacteristicsInAGameTests
             ? new[] { "Grizzly Bears" } : [];
         var answer = SpellItAnswers(printed);
         string[] abilitySource = AnswersAnActivation(printed) ? [CounterAbilityGame.PumpSource, "Mountain"] : [];
+        string[] recentTarget = NeedsRecentTarget(printed) ? ["Memnite"] : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
-            new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held],
+            new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held, .. recentTarget],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting], Graveyard: [.. counted, .. own]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
@@ -856,6 +861,13 @@ public sealed partial class CharacteristicsInAGameTests
         ArrangeModalTargets(t, printed.Faces?[0].Name ?? printed.Name);
         return t;
     }
+
+    // Cast a free creature this turn so a recent-creature restriction has a legal target (CR 601.2c).
+    private static bool NeedsRecentTarget(Printed printed) =>
+        RemovalTargetWords(printed.Name) is { } target && EntryHistoryPhrase.HasRelativeClause(target);
+
+    private static ICard? RecentTargetFixture(LiveTable table, Printed printed) =>
+        NeedsRecentTarget(printed) ? table.In(table.Alice, ZoneType.Hand, "Memnite") : null;
 
     // A stock of target shapes for the line-zero game. Only put a card into play when a typed requirement needs it,
     // so a modal card with enough legal modes keeps the existing board and price (CR 601.2c, 700.2a).
@@ -1131,9 +1143,19 @@ public sealed partial class CharacteristicsInAGameTests
     {
         if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
         var family = new StaticBonusFamily();
+        var conditional = new ConditionalSelfStaticFamily();
         var (power, toughness) = (0, 0);
         foreach (var line in PrintedLines.Of(row))
         {
+            // The characteristics fixture starts with an empty graveyard.
+            if (conditional.Read(row, line.Text) is { } conditionalReading
+                && ConditionalSelfStaticFamily.Parse(conditionalReading.Parameters) is { Change: { } bonus } parts
+                && ConditionPhrases.Condition(parts.Condition, row) is ConditionDef.GraveyardCount
+                    { Comparison: ConditionDef.CountComparison.None })
+            {
+                power += bonus.Power;
+                toughness += bonus.Toughness;
+            }
             if (family.Read(row, line.Text) is not { } reading || family.Define(reading) is not { } defined) continue;
             IEnumerable<AbilityDef> abilities = defined;
             if (abilities.Single() is AbilityDef.Static { Effect: { Affects: ZoneSelector group } effect }

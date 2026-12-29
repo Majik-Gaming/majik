@@ -13,6 +13,6 @@ public static partial class Regenesis
     public const string CardName = "Regenesis";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{3}{G}{G}")
-        .Spell(static targets => targets.Target(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & (((((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Battle)) | ObjectFilter.Is(CardType.Creature)) | ObjectFilter.Is(CardType.Enchantment)) | ObjectFilter.Is(CardType.Land)) | ObjectFilter.Is(CardType.Planeswalker)))), 0, 2, new TargetRules()))),
+        .Spell(static targets => targets.Target(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ObjectFilter.PermanentCard)), 0, 2, new TargetRules()))),
             new EffectDef.ReturnFromGraveyard(new Affected.Target(0, Distributive: true), new ReturnTo.Hand()));
 }
