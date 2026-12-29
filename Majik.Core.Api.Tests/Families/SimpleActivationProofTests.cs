@@ -573,24 +573,33 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         PlayCard(name, Family.LinesOf(name).Any(line => InstructionRows.Partitions(InstructionHost.Activation)
             .Contains(Family.PartitionOf(line.Reading))) ? Variant.Plain : Variant.ThreeSeats));
 
+    internal static bool PlaysActivationRestriction(string name, int number) =>
+        Family.LinesOf(name).Any(line => line.Line == number);
+
+    internal static Task PlayStolenRestriction(string name, string line) =>
+        PlayCardLine(name, Variant.ControlChange, line, checkOffer: true);
+
     private static async Task PlayCard(string name, Variant variant)
     {
         foreach (var line in LinesOf(name))
-        {
-            var (game, table, source) = Open(name, variant);
-            using var opened = game;
-            // A card's own "whenever you draw" line triggers on the activation's draw and asks for a target this game is
-            // not about (Niv-Mizzet, the Firemind): it is answered with the source.
-            game.Script(table.You).OtherTargets = _ => [source];
-            var run = new SimpleActivationGame(game, table.You, source, line);
-            run.Arrange();
-            var ability = run.Ability();
-            ability.Should().NotBeNull($"{name} has the ability its line prints");
-            (await run.ActivateAsync(ability!)).Should().BeTrue(line);
-            run.CheckPaid();
-            await game.ResolveAsync();
-            run.Check();
-        }
+            await PlayCardLine(name, variant, line);
+    }
+
+    private static async Task PlayCardLine(string name, Variant variant, string line, bool checkOffer = false)
+    {
+        var (game, table, source) = Open(name, variant);
+        using var opened = game;
+        // A card's own "whenever you draw" line triggers on the activation's draw and asks for a target this game is
+        // not about (Niv-Mizzet, the Firemind): it is answered with the source.
+        game.Script(table.You).OtherTargets = _ => [source];
+        var run = new SimpleActivationGame(game, table.You, source, line);
+        run.Arrange();
+        var ability = run.Ability();
+        ability.Should().NotBeNull($"{name} has the ability its line prints");
+        (await run.ActivateAsync(ability!, checkOffer: checkOffer)).Should().BeTrue(line);
+        run.CheckPaid();
+        await game.ResolveAsync();
+        run.Check();
     }
 
     private static async Task Replaced(string name, Variant variant)

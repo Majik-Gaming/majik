@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drowner Initiate	hash	78f28e36eb87b221	
+Drowner Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Wizard 1/1
+Drowner Initiate	1	family:triggered(watched-event;Whenever a player casts a blue spell^ you may pay {1}. If you do^ target player mills two cards.)	Whenever a player casts a blue spell, you may pay {1}. If you do, target player mills two cards.

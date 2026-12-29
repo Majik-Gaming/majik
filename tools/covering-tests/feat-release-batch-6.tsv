@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/DeckCardBehaviour/ActivationConditionControlGuardTests*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ActivationConditionControlGuardTests	-	Generated activation restrictions follow the current controller
+Majik.Core.Api.Tests/Families/KeywordActionLinesInAGameTests.cs	Majik.Core.Api.Tests	class	Families.KeywordActionLinesInAGameTests	-	Mill with short libraries and simultaneous death
+Majik.Core.Api.Tests/Families/MillInstructionInAGameTests.Bots.cs	Majik.Core.Api.Tests	class	Families.MillInstructionInAGameTests	-	Seeded mill games with both bots
+Majik.Core.Api.Tests/Families/MyriadDiscardInAGameTests.cs	Majik.Core.Api.Tests	class	Families.MyriadDiscardInAGameTests	-	Myriad copies each make their own defender discard
+Majik.Core.Api.Tests/Families/SimpleActivationProofTests.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Activation boundaries and control changes
+Majik.Core.Tests/Multiplayer/ReleaseMillThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.ReleaseMillThreeSeatTests	-	Opponent and upkeep recipients in three-seat games

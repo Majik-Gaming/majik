@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loyal Guardian	hash	9de4422ef5134adb	
+Loyal Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Rhino 4/4
+Loyal Guardian	1	family:combat-keyword(trample)	Trample
+Loyal Guardian	2	family:triggered(watched-event;Lieutenant — At the beginning of combat on your turn^ if you control your commander^ put a +1/+1 counter on each creature you control.)	Lieutenant — At the beginning of combat on your turn, if you control your commander, put a +1/+1 counter on each creature you control.

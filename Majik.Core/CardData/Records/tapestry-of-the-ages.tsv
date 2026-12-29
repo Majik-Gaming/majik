@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tapestry of the Ages	hash	726935193045a86c	
+Tapestry of the Ages	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Tapestry of the Ages	1	family:simple-activation(draw;{2}%2C {T}: Draw a card. Activate only if you've cast a noncreature spell this turn.)	{2}, {T}: Draw a card. Activate only if you've cast a noncreature spell this turn.

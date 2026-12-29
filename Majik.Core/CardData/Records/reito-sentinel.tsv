@@ -1,0 +1,6 @@
+card	line	proved by	text
+Reito Sentinel	hash	246a3fdcf6a90e8d	
+Reito Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 3/3
+Reito Sentinel	1	family:combat-keyword(defender)	Defender
+Reito Sentinel	2	family:triggered(watched-event;When ~ enters^ target player mills three cards.)	When this creature enters, target player mills three cards.
+Reito Sentinel	3	family:simple-activation(put-into-library;{3}: Put target card from a graveyard on the bottom of its owner's library.)	{3}: Put target card from a graveyard on the bottom of its owner's library.

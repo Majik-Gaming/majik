@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wailing Ghoul	hash	a0ee697ae2c7b5d3	
+Wailing Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 1/3
+Wailing Ghoul	1	family:mill(you;2;this enters)	When this creature enters, mill two cards.

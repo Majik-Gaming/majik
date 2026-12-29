@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armored Skaab	hash	02b5c23906677f49	
+Armored Skaab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Zombie Warrior 1/4
+Armored Skaab	1	family:mill(you;4;this enters)	When this creature enters, mill four cards.
