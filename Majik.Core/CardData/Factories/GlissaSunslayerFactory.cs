@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="KeywordAbility"/> markers read by
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasFirstStrike"/> /
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasDeathtouch"/> (same
-///   wiring as <see cref="PhyrexianCrusaderFactory"/>).
+///   wiring as <c>Phyrexian Crusader</c>).
 /// - <b>Combat-damage-to-a-player modal trigger (CR 510, CR 603.1,
 ///   CR 700.2d)</b>: a <see cref="TriggeredAbility"/> over
 ///   <see cref="CombatDamageDealtEvent"/> filtered to this source card and a

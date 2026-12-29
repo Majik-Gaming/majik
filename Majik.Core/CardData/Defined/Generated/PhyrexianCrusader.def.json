@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PhyrexianCrusader", "name": "Phyrexian Crusader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Zombie", "Knight"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "ColorProtectionDef", "color": "Red"},
+      {"$type": "ColorProtectionDef", "color": "White"},
+      {"$type": "Keyword", "name": "Infect"}
+    ]
+  }]}
+}

@@ -5,8 +5,10 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -137,6 +139,30 @@ public sealed class InfectLinesInAGameTests
         var script = game.Script(game.Alice);
         script.QueuePriorityAt(StepStateType.DeclareBlockers, _ => new PriorityAction.ActivateManaAbility(mountain, mana));
         script.QueuePriorityAt(StepStateType.DeclareBlockers, _ => new PriorityAction.ActivateAbility(pump, []));
+    }
+
+    // CR 707.2, 613.1f and 613.7. The printed marker is copied and can be removed.
+    // An independent grant can give the same ability back after the removal.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ACopyKeepsPrintedInfectUntilItLosesItsAbilities(int seats)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var original = (Permanent)game.Place(game.Bob, "Glistener Elf");
+        var copy = Assert.Single(TokenFactory.CreateCopies(original, game.Alice, 1, game.Services.Zones));
+        game.Leave(original, ZoneType.Exile);
+
+        DamageFunnel.Deal(game.Bob, 1, copy);
+        (game.Bob.PoisonCounters, game.Bob.LifeTotal).Should().Be((1, 20));
+
+        game.Services.Effects.Register(AbilityEffects.LoseAll(copy));
+        DamageFunnel.Deal(game.Bob, 1, copy);
+        (game.Bob.PoisonCounters, game.Bob.LifeTotal).Should().Be((1, 19));
+
+        game.Services.Effects.Register(AbilityEffects.Grant(copy, "Infect"));
+        DamageFunnel.Deal(game.Bob, 1, copy);
+        (game.Bob.PoisonCounters, game.Bob.LifeTotal).Should().Be((2, 19));
     }
 
     private static void Poison(TestGame game, int counters)
