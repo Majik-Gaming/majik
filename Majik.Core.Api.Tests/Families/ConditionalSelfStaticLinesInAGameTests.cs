@@ -99,13 +99,13 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
     [MemberData(nameof(Cards))]
     public Task EveryLine_HoldsOnlyWhileItsConditionDoes(string name) => Play(name, Variant.Plain);
 
-    internal static Task Play(string name, Variant variant)
+    internal static async Task Play(string name, Variant variant)
     {
         foreach (var line in Family.LinesOf(name))
         {
             var parts = ConditionalSelfStaticFamily.Parse(line.Parameters)!;
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-            var condition = ConditionPhrases.Condition(parts.Condition, row)!;
+            var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, row)!;
             string[] mine = ["Isamaru, Hound of Konda"];
             using var game = Table.New(variant, commanders: condition.AsFilter() == Core.Targeting.ObjectFilter.YouControlYourCommander
                 ? [mine, mine, mine] : null);
@@ -120,12 +120,23 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 GraveyardCountArrangement.PrepareFalse(game, table.You, graveyard);
             var before = Read(original ?? card);
             // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
-            var counterGrowth = condition.AsFilter() is Core.Targeting.ObjectFilter.WithCounters counters
-                && counters.Kind == Core.Counters.CounterType.PlusOnePlusOne
-                ? counters.AtLeast - card.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne) : 0;
-            var has = (Power: (parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0)) + counterGrowth,
-                Toughness: (parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0)) + counterGrowth,
+            var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
+                Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
                 Keywords: before.Keywords.Union(parts.Keywords.Select(k => k.ToLowerInvariant())).Order(StringComparer.Ordinal).ToArray());
+
+            if (condition is ConditionDef.SourceEnteredThisTurn)
+            {
+                if (variant != Variant.Copy)
+                {
+                    var controller = card.Controller!;
+                    game.Leave(card, ZoneType.Hand);
+                    game.MoveOntoBattlefield(controller, card);
+                }
+                card.HasEffectiveKeyword(parts.Keywords.Single()).Should().BeTrue();
+                await game.RunTurnAsync(table.You);
+                card.HasEffectiveKeyword(parts.Keywords.Single()).Should().BeFalse();
+                continue;
+            }
 
             var alone = original is null ? before : has;
             if (original is not null) Expect(card, has, $"{name}: the copy is itself a token");
@@ -143,12 +154,11 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             Expect(card, alone, $"{name}: the added permanent is gone");
             game.Leave(card, ZoneType.Graveyard);
         }
-        return Task.CompletedTask;
     }
 
     private static (int Power, int Toughness, string[] Keywords) Read(Permanent card)
     {
-        var (power, toughness) = StaticBonusProof.Stats(card);
+        var (power, toughness) = ConditionalSelfStaticProof.StatsAsideFromCounters(card);
         return (power, toughness, [.. StaticBonusProof.Keywords(card)]);
     }
 

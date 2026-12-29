@@ -8,7 +8,7 @@ using Majik.Core.Game;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// When a bot activates an ability whose whole effect destroys or exiles a group (CR 701.8, 701.13), shared by every bot:
+/// When a bot activates an ability whose whole effect destroys, exiles or returns to hand a group (CR 701.8, 701.13, 400.3), shared by every bot:
 /// only when what opponents would lose is worth more than what the bot would, its own source among it (in the group, or
 /// sacrificed for the cost), plus what the other costs take for good. A destroyed group spares what is indestructible
 /// (CR 702.12b). It reads the battlefield only, a face-down permanent as the 2/2 everyone sees (CR 708.2a). A cost that
@@ -160,5 +160,5 @@ public static class GroupRemovalPolicy
     // The record says which group it removes; a sequence that only holds a removal is not judged here, nor a group the
     // announced X sizes, which is not known before it is announced (EffectDef.DescribeXGroup).
     private static Affected.Each? GroupOf(EffectDef effect) =>
-        effect is EffectDef.Destroy or EffectDef.Exile && effect.DescribeXGroup() is null ? effect.Removes : null;
+        effect is EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnToOwnersHand && effect.DescribeXGroup() is null ? effect.Removes : null;
 }

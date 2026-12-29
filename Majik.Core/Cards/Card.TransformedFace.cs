@@ -204,6 +204,16 @@ public partial class Card
         return false;
     }
 
+    // The same screen for an ability, before Abilities is read: that builds a list on every read, this allocates
+    // nothing when the caller passes a static function.
+    internal bool MayHaveAbility(Func<IAbility, bool> isIt)
+    {
+        if (_pendingBehaviour is not null) MaterializeBehaviour();
+        foreach (var ability in _abilities)
+            if (isIt(ability)) return true;
+        return false;
+    }
+
     // The entry fast path does not have to materialize unrelated cards' abilities.
     internal bool HasBloodthirstMarker
     {

@@ -47,6 +47,8 @@ internal sealed class StaticBonusGroupWorld
 
     private bool Has(ObjectFilter term) => _lines.Any(l => StaticBonusFamily.GroupTerms.Has(l.Group.Filter, term));
 
+    internal bool ReadsEntryHistory => _lines.Any(line => line.Group.Filter.ReadsEntryHistory);
+
     // What a member of those terms gets from the source's lines together.
     private ((int Power, int Toughness) Change, string[] Keywords) Given(Dictionary<ObjectFilter, bool> terms)
     {
@@ -104,6 +106,11 @@ internal sealed class StaticBonusGroupWorld
         // A white 3/5 with a name of its own, so two legendary ones both stay (CR 704.5j).
         var host = CardDefinition.Creature($"Fixture Host {++_hosts}", "{4}{W}", 3, 5);
         var permanent = _game.Place(controller, (Permanent)DefinitionBuild.Build(host.Build(), controller));
+        if (terms.Any(term => term is { Key: ObjectFilter.EnteredThisTurn, Value: true }))
+        {
+            _game.Leave(permanent, ZoneType.Hand);
+            _game.MoveOntoBattlefield(controller, permanent);
+        }
         if (terms.TryGetValue(ObjectFilter.Token, out var token) && token)
         {
             var copy = TokenFactory.CreateCopies(permanent, controller, 1, _game.Services.Zones).Single();
@@ -126,6 +133,7 @@ internal sealed class StaticBonusGroupWorld
             effects.Register(TypeEffects.AddType(permanent, CardType.Kindred));
         foreach (var (term, on) in terms)
         {
+            if (term is ObjectFilter.EnteredThisTurn) continue;
             if (term is ObjectFilter.HasCardType { Type: CardType.Creature })
             {
                 if (!on) effects.Register(TypeEffects.NotACreature(permanent));

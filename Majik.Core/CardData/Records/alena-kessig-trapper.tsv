@@ -1,0 +1,6 @@
+card	line	proved by	text
+Alena, Kessig Trapper	hash	2471434075ebb9d8	
+Alena, Kessig Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Legendary Creature — Human Scout 4/3
+Alena, Kessig Trapper	1	family:combat-keyword(first strike)	First strike
+Alena, Kessig Trapper	2	family:recent-entrant-power-mana({T}: Add an amount of {R} equal to the greatest power among creatures you control that entered this turn.)	{T}: Add an amount of {R} equal to the greatest power among creatures you control that entered this turn.
+Alena, Kessig Trapper	3	family:partner(this)	Partner

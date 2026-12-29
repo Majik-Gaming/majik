@@ -119,7 +119,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (all) i++;
         var other = i < words.Length && words[i] == "other";
         if (other) i++;
-        if (Member(words, ref i, each, sweep, declaration) is not { } member) return null;
+        if (Member(words, ref i, each, sweep, declaration, EntryHistoryPhrase.HasRelativeClause(phrase.Text)) is not { } member)
+            return null;
 
         var tail = string.Join(" ", words, i, words.Length - i);
         var controller = ControllerPhrase.ReadGroupRider(ref tail, anyController: declaration);
@@ -271,7 +272,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     internal static Affected.Each? ReadBattlefieldCount(string words)
     {
         var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
-        if (!everyone && !words.EndsWith(" you control", StringComparison.Ordinal)) return null;
+        if (!everyone && !words.EndsWith(" you control", StringComparison.Ordinal)
+            && !EntryHistoryPhrase.HasRelativeClause(words)) return null;
         var group = ReadSweepGroup("all " + (everyone ? words[..^OnTheBattlefield.Length] : words));
         return group is { ManaValue: null } && PrintBattlefieldCount(group) == words ? group : null;
     }
@@ -281,7 +283,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (group.ManaValue is not null || PrintSweepGroup(group) is not { } printed
             || !printed.StartsWith("all ", StringComparison.Ordinal)) return null;
         var words = printed["all ".Length..];
-        if (words.EndsWith(" you control", StringComparison.Ordinal)) return words;
+        if (words.EndsWith(" you control", StringComparison.Ordinal) || EntryHistoryPhrase.HasRelativeClause(words)) return words;
         return words.EndsWith(" control", StringComparison.Ordinal) ? null : words + OnTheBattlefield;
     }
 
@@ -309,7 +311,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         {
             var words = text.Split(' ');
             var i = 0;
-            if (Member(words, ref i, each, sweep: true) is not { } member) return null;
+            if (Member(words, ref i, each, sweep: true, recent: EntryHistoryPhrase.HasRelativeClause(text)) is not { } member)
+                return null;
             filter = member.Filter;
             tail = string.Join(' ', words[i..]);
         }
@@ -432,7 +435,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
     }
 
-    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false, bool declaration = false)
+    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false, bool declaration = false, bool recent = false)
     {
         if (i >= words.Length) return null;
         var modifier = words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "with" or "named")
@@ -465,6 +468,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
         if (declaration && !each && SubtypeList(words, ref i) is { } list)
             return new Words(list, modifier, false, TypesByName: true);
+        if (each && recent && TypeAlternatives(words, ref i) is { } alternatives)
+            return new Words(alternatives, modifier, false, TypesByName: true);
 
         if (TypeNamed(word, each) is not { } first) return null;
         i++;
@@ -494,6 +499,24 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (types is null || i - index < 2 || i + 1 >= words.Length || words[i] != "and"
             || SubtypeByPlural(words[i + 1]) is not { } last) return null;
         index = i + 2;
+        return types | ObjectFilter.Is(last);
+    }
+
+    // "Each Frog, Rabbit, Raccoon, or Squirrel": a shared qualifier applies to every listed subtype.
+    private static ObjectFilter? TypeAlternatives(string[] words, ref int index)
+    {
+        var current = index;
+        ObjectFilter? types = null;
+        while (current < words.Length && words[current].EndsWith(',')
+            && TypeNamed(words[current][..^1], each: true) is { } type)
+        {
+            var filter = ObjectFilter.Is(type);
+            types = types is null ? filter : types | filter;
+            current++;
+        }
+        if (types is null || current - index < 2 || current + 1 >= words.Length || words[current] != "or"
+            || TypeNamed(words[current + 1], each: true) is not { } last) return null;
+        index = current + 2;
         return types | ObjectFilter.Is(last);
     }
 
@@ -549,6 +572,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     /// <summary>What follows the noun and the controller: what the group's permanents are held to.</summary>
     private static ObjectFilter? Qualifier(string text, Words member, bool each, Phrase phrase, IGrammar grammar, bool declaration)
     {
+        if (EntryHistoryPhrase.Read(text) is { } entry) return entry;
         if (text.StartsWith("named ", StringComparison.Ordinal))
         {
             // Only the card's own name: the words of another card's name say nothing of where it ends.
@@ -687,6 +711,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                     listed = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardType)a).Type)]; break;
                 case ObjectFilter.IsAToken when !token: token = true; break;
                 case ObjectFilter.IsAttackingNow: Fill(ref mod, "attacking"); break;
+                case ObjectFilter.EnteredThisTurn entry: Fill(ref qualifier, EntryHistoryPhrase.Write(entry)); break;
                 case ObjectFilter.Blocking: Fill(ref mod, "blocking"); break;
                 case ObjectFilter.IsBlockedNow: Fill(ref mod, "blocked"); break;
                 case ObjectFilter.WithAttached a when a.Equals(Equipped): Fill(ref mod, "equipped"); break;
@@ -747,6 +772,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
             var names = types!.Select(t => each ? t.ToString() : Plural(t)).ToArray();
             noun = declaration && names.Length > 2
                 ? $"{string.Join(", ", names[..^1])}, and {names[^1]}"
+                : each && names.Length > 2 && EntryHistoryPhrase.Read(qualifier ?? "") is not null
+                    ? $"{string.Join(", ", names[..^1])}, or {names[^1]}"
                 : string.Join(" and ", names);
         }
         else if (types is { Count: 1 }) noun = $"{types[0]} {(each ? "creature" : "creatures")}";

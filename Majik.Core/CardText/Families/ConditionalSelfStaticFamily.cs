@@ -137,9 +137,13 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         // The condition may itself hold a comma, so each one is tried as the end of it.
         for (var at = line.IndexOf(", ", StringComparison.Ordinal); at > 0; at = line.IndexOf(", ", at + 1, StringComparison.Ordinal))
         {
-            if (Subject(line[(at + 2)..], card) is not var (self, grants)) continue;
+            var condition = line[AsLongAs.Length..at];
+            var body = line[(at + 2)..];
+            var subject = body.StartsWith("it has ", StringComparison.Ordinal) && NamedCounterCondition(condition, card) is not null
+                ? ("it", body[3..]) : Subject(body, card);
+            if (subject is not var (self, grants)) continue;
             return Grants(grants) is var (change, keywords, quote, becomes)
-                ? Reading(new(true, change, keywords, line[AsLongAs.Length..at], quote, becomes), self) : null;
+                ? Reading(new(true, change, keywords, condition, quote, becomes), self) : null;
         }
         return null;
     }
@@ -301,7 +305,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
     // The static ability of a reading, or null when its condition or its quote is not one the frame can carry.
     private static AbilityDef.Static? Frame(LineReading reading, CardEntity? card)
     {
-        if (Parse(reading.Parameters) is not { } parts || ConditionPhrases.Condition(parts.Condition, card) is not { } condition
+        if (Parse(reading.Parameters) is not { } parts || ReadCondition(parts.Condition, card) is not { } condition
             || FilterOf(condition) is not { } when) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k)))];
         if (parts.Quote is { } quote)
@@ -321,6 +325,18 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         if (parts.Change is { } c) layers.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         if (abilities.Count > 0) layers.Add(new LayerPart.Abilities(AbilityChange.Add([.. abilities])));
         return new AbilityDef.Static(ContinuousEffectDef.Of(Selector.SourceMatching(when), [.. layers]));
+    }
+
+    internal static ConditionDef? ReadCondition(string words, CardEntity? card) =>
+        ConditionPhrases.Condition(words, card) ?? NamedCounterCondition(words, card);
+
+    private static ConditionDef.SelfHasCounters? NamedCounterCondition(string words, CardEntity? card)
+    {
+        var verb = words.IndexOf(" has ", StringComparison.Ordinal);
+        if (verb <= 0) return null;
+        var subject = words[..verb];
+        return (subject == "this creature" || SelfReference.IsWholeReference(subject, card))
+            ? ConditionPhrases.Condition("it" + words[verb..], card) as ConditionDef.SelfHasCounters : null;
     }
 
     private static ObjectFilter? FilterOf(ConditionDef condition)
@@ -366,9 +382,11 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility
             || fixedAbility.Effect is not { Affects: SourceSelector { Filter: { } when } } effect
             || when is ObjectFilter.AnyObject
-            || effect.Duration != DurationDef.WhileAbilityExists
-            || ConditionalCombatRestrictionFamily.WriteFilter(when, writer) is not { } filter) return null;
+            || effect.Duration != DurationDef.WhileAbilityExists) return null;
 
+        var filter = when is ObjectFilter.EnteredThisTurn ? writer.Filter(when)
+            : ConditionalCombatRestrictionFamily.WriteFilter(when, writer);
+        if (filter is null) return null;
         var rest = effect.Parts.ToList();
         var animates = rest.Any(part => part is LayerPart.Type);
         var lines = new List<string>();

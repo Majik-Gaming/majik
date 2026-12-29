@@ -80,6 +80,7 @@ public sealed class ControllerAuraCardsInAGameTests
         var marksDamage = trigger?.Contains("deals 4 damage", StringComparison.Ordinal) == true;
         var stopsBlocking = trigger?.Contains("can't block this turn", StringComparison.Ordinal) == true;
         var hexproof = trigger?.Contains("gains hexproof until end of turn", StringComparison.Ordinal) == true;
+        var recentHexproof = printed.Any(line => line.Text == "As long as this Aura entered this turn, enchanted creature has hexproof.");
         var holdsEnemy = trigger?.StartsWith("When this Aura enters, exile target creature an opponent controls until ", StringComparison.Ordinal) == true;
         var bonus = Assert.Single(printed.Select(line => Bonus.Read(row, line)).OfType<LineReading>());
         var parts = StaticBonusFamily.Parse(bonus.Parameters)!;
@@ -123,10 +124,10 @@ public sealed class ControllerAuraCardsInAGameTests
         var (power, toughness) = parts.Change ?? (0, 0);
         Assert.Equal((3 + power, 5 + toughness), StaticBonusProof.Stats(host));
         Assert.All(parts.Keywords, keyword => Assert.True(host.HasEffectiveKeyword(keyword), keyword));
-        Assert.Equal(hexproof, host.HasEffectiveKeyword("Hexproof"));
-        if (hexproof)
+        Assert.Equal(hexproof || recentHexproof, host.HasEffectiveKeyword("Hexproof"));
+        if (hexproof) Assert.Equal(3, host.MarkedDamage);
+        if (hexproof || recentHexproof)
         {
-            Assert.Equal(3, host.MarkedDamage);
             var targets = TargetEvaluator.Candidates(TargetSpec.CreaturePermanent, game.Context(foe), new TargetChooser(foe));
             Assert.DoesNotContain(host, targets);
             Assert.Contains(other, targets);
@@ -173,6 +174,7 @@ public sealed class ControllerAuraCardsInAGameTests
             Assert.All(copies, copy => Assert.Same(other, copy.AttachedTo));
             Assert.Equal((3 + copies.Count * power, 5 + copies.Count * toughness), StaticBonusProof.Stats(other));
             Assert.All(parts.Keywords, keyword => Assert.True(other.HasEffectiveKeyword(keyword), keyword));
+            if (recentHexproof) Assert.True(other.HasEffectiveKeyword("Hexproof"));
             foreach (var copy in copies) game.Leave(copy, ZoneType.Graveyard);
             if (parts.IsGroup)
             {
