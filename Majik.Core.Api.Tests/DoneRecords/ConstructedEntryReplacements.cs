@@ -31,6 +31,7 @@ internal static class ConstructedEntryReplacements
     private static readonly EntersTappedFamily Tapped = new();
     private static readonly EntersTappedUnlessOpponentCountFamily Opponents = new();
     private static readonly EntersTappedUnlessOpponentsLandsFamily OpponentsLands = new();
+    private static readonly PayLifeOrEntersTappedFamily PayLife = new();
     private static readonly RevealOrEntersTappedFamily Reveal = new();
 
     /// <summary>The entry replacements of one build by the card each belongs to: read once for each build.</summary>
@@ -53,25 +54,29 @@ internal static class ConstructedEntryReplacements
         {
             var conditional = line.Text.StartsWith("This land enters tapped unless ", StringComparison.Ordinal);
             var reveal = Reveal.Read(row, line.RecordText);
-            if (!conditional && reveal is null && !(unconditional && Tapped.Read(row, line.RecordText) is not null)) continue;
+            var payment = PayLife.Read(row, line.RecordText);
+            if (!conditional && reveal is null && payment is null
+                && !(unconditional && Tapped.Read(row, line.RecordText) is not null)) continue;
 
             compared++;
             claimLine?.Invoke(line.Number);
             var face = ConstructedLines.FaceOf(row, line.Face);
             bool Matches(IReplacementEffect<ZoneMoveIntent> live)
             {
-                // A reveal asks its controller (CR 614.1c); the other lines ask nobody.
-                if (live.OneShot || live.RequiresChoice != (reveal is not null)
+                // A reveal and an optional payment ask their controller (Rule 614.12a).
+                if (live.OneShot || live.RequiresChoice != (reveal is not null || payment is not null)
                     || !ReferenceEquals(live.EntryAbilitySource, card)) return false;
                 if (live is FaceReplacement<ZoneMoveIntent> f)
                 {
                     if (f.FaceOrdinal != face || !ReferenceEquals(f.Source, card) || !ReferenceEquals(f.Inner, f.Tag))
                         return false;
                     if (reveal is not null) return MatchesReveal(reveal, f.Inner);
+                    if (payment is not null) return MatchesPayment(payment, f.Inner);
                     return conditional ? MatchesCondition(row, line, card, f.Inner) : f.Inner is EntersTappedReplacement;
                 }
 
-                // Single-face legacy builds register their callback or shared count directly.
+                // A single-face legacy build registers its replacement directly.
+                if (payment is not null) return !unconditional && face == 0 && MatchesPayment(payment, live);
                 return conditional && LineText.HasOneFace(row) && face == 0
                     && (live is ConditionalEntersTappedReplacement { Condition: null }
                         || !unconditional && live is ConditionalEntersTappedReplacement { Condition: PermanentsControlled })
@@ -88,6 +93,7 @@ internal static class ConstructedEntryReplacements
         // Even a card with no printed entry must not acquire the typed condition or a definition's reveal.
         foreach (var extra in open.Where(r => r.Tag is ConditionalEntersTappedReplacement { Condition: not null }
                 or RevealCardFromHandReplacement { FromDefinition: true }
+            || (unconditional && r.Tag is PayLifeOrEntersTappedReplacement)
             || (compared > 0 && r.Tag is EntersTappedReplacement or ConditionalEntersTappedReplacement)))
             problems.Add($"{row.Name}: a tapped-entry replacement no line accounts for: " +
                 $"{(extra.Tag as ConditionalEntersTappedReplacement)?.Condition?.ToString() ?? extra.Tag?.GetType().Name}");
@@ -98,6 +104,9 @@ internal static class ConstructedEntryReplacements
     private static bool MatchesReveal(LineReading reading, IReplacementEffect<ZoneMoveIntent> effect) =>
         effect is RevealCardFromHandReplacement { FromDefinition: true, OrElse: null } live
         && live.AnyOf.SequenceEqual(reading.Parameters.Split(" or ").Select(Enum.Parse<CardSubtype>));
+
+    private static bool MatchesPayment(LineReading reading, IReplacementEffect<ZoneMoveIntent> effect) =>
+        effect is PayLifeOrEntersTappedReplacement live && live.Life == int.Parse(reading.Parameters, CultureInfo.InvariantCulture);
 
     private static bool MatchesCondition(CardEntity row, PrintedLine line, Card card, IReplacementEffect<ZoneMoveIntent> effect)
     {

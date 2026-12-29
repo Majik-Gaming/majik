@@ -452,6 +452,59 @@ public sealed class CounterUnlessPaidInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(1, 5, false)]
+    [InlineData(2, 1, true)]
+    public async Task BothBotsCountDelveBeforeCastingLogicKnot(int graveyardCards, int payerLands, bool casts)
+    {
+        foreach (var shipped in new[] { false, true })
+        {
+            using var game = Table(4);
+            var spell = await Creature(game, "Grizzly Bears", "1G");
+            game.Place(game.Alice, "Island");
+            game.Place(game.Alice, "Island");
+            var delve = Enumerable.Range(0, graveyardCards)
+                .Select(_ => game.Place(game.Alice, "Shock", ZoneType.Graveyard)).ToArray();
+            for (var i = 0; i < payerLands; i++) game.Place(game.Bob, "Forest");
+            var knot = game.Place(game.Alice, "Logic Knot", ZoneType.Hand);
+            game.SetAgent(game.Alice, MakeBot(game.Alice, shipped));
+            game.SetAgent(game.Bob, MakeBot(game.Bob, shipped));
+
+            await game.ResolveAsync();
+
+            Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, knot.Zone);
+            Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Battlefield, spell.Card.Zone);
+            Assert.All(delve, card => Assert.Equal(casts ? ZoneType.Exile : ZoneType.Graveyard, card.Zone));
+        }
+    }
+
+    // Three lands are exactly the counter's price. Only the spell's controller is asked to pay (CR 118.12a).
+    [Theory]
+    [InlineData(false, "Grizzly Bears", "1G", 3, 0, false)]
+    [InlineData(true, "Grizzly Bears", "1G", 3, 0, false)]
+    [InlineData(false, "Grizzly Bears", "1G", 2, 5, true)]
+    [InlineData(true, "Grizzly Bears", "1G", 2, 5, true)]
+    [InlineData(false, "Craw Wurm", "4GG", 2, 0, true)]
+    [InlineData(true, "Craw Wurm", "4GG", 2, 0, true)]
+    public async Task BothBotsCastMetallicRebukeOnlyWhenItsPriceCannotBePaid(
+        bool shipped, string target, string mana, int payerLands, int anotherOpponentsLands, bool casts)
+    {
+        using var game = Table(4);
+        var spell = await Creature(game, target, mana);
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Island");
+        for (var i = 0; i < payerLands; i++) game.Place(game.Bob, "Forest");
+        for (var i = 0; i < anotherOpponentsLands; i++) game.Place(game.Carol, "Forest");
+        var rebuke = game.Place(game.Alice, "Metallic Rebuke", ZoneType.Hand);
+        game.SetAgent(game.Alice, MakeBot(game.Alice, shipped));
+        game.SetAgent(game.Bob, MakeBot(game.Bob, shipped));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, rebuke.Zone);
+        Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Battlefield, spell.Card.Zone);
+    }
+
     private static IPlayerAgent MakeBot(Majik.Core.Players.Player player, bool shipped) =>
         shipped ? new Majik.Bot.BotPlayerAgent(player, new Majik.Bot.BotConfig("Default", Strategy: "heuristic"))
             : new HeuristicBotAgent();

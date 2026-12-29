@@ -20,9 +20,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Why it gets a bespoke factory
 /// Variable-count sacrifice cost composed with a variable-count library
 /// tutor — neither composes from the existing templates yet:
-/// - <see cref="Majik.Core.Costs.SacrificeFilteredCost"/> and
-///   <see cref="Majik.Core.Costs.SacrificeBasicLandCost"/> are single-
-///   target additional costs paid on cast; Scapeshift's sacrifice is
+/// - <see cref="Majik.Core.Costs.SacrificeFilteredCost"/> is a single-
+///   target additional cost paid on cast; Scapeshift's sacrifice is
 ///   resolve-time and unbounded ("any number").
 /// - <see cref="PrimevalTitanFactory"/> tutors a fixed up-to-two lands;
 ///   Scapeshift's count is "that many" = number of lands sacrificed.
@@ -308,7 +307,7 @@ public static class ScapeshiftFactory
             // Async move so the ResolutionContext (carrying the caster's
             // agent) reaches a prompting ETB replacement — a tutored shock
             // land must offer the "pay 2 life?" choice
-            // (ShockLandReplacement.ReplaceAsync) instead of auto-paying via
+            // (PayLifeOrEntersTappedReplacement.ReplaceAsync) instead of auto-paying via
             // the synchronous replacement path. Scapeshift puts lands in
             // untapped, so the prompt's outcome is load-bearing.
             await zones.MoveCardToAsync(pick, ZoneType.Battlefield, ctx, controller: caster)

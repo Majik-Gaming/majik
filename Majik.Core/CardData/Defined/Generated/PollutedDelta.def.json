@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PollutedDelta", "name": "Polluted Delta",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Life", "amount": 1},
+        {"$type": "SacrificeSelf", "printedReference": "this land"}
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Island"},
+          {"$type": "HasCardSubtype", "subtype": "Swamp"}
+        ]},
+        "to": "OntoTheBattlefield"
+      }
+    }]
+  }]}
+}

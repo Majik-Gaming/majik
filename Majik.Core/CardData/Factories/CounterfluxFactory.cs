@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// (CR 701.5) rather than bouncing a permanent, and the candidate pool is
 /// every spell on the stack the controller does NOT control (CR 109.5 —
 /// "you" = the spell's controller). The "can't be countered" rider follows
-/// <see cref="DovinsVetoFactory"/> / <see cref="EmrakulTheAeonsTornFactory"/>:
+/// Dovin's Veto / <see cref="EmrakulTheAeonsTornFactory"/>:
 /// a <see cref="KeywordAbility"/>("Uncounterable") marker that
 /// <see cref="Majik.Core.Game.SpellCastFlow"/> reads at cast time to stamp
 /// <see cref="ISpell.CannotBeCountered"/> (CR 701.5b).

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DovinsVeto", "name": "Dovin's Veto",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Uncounterable"}],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target noncreature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "Not", "a": {"$type": "HasCardType",
+          "type": "Creature"
+        }}}
+      }]
+    }
+  }]}
+}

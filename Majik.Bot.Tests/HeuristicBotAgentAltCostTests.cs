@@ -30,24 +30,18 @@ public class HeuristicBotAgentAltCostTests
     private Player _bob => _game.Bob;
 
     [Fact]
-    public async Task ElectsFlashback_WhenLavaDartInGraveyard_AndMountainAvailable()
+    public async Task ElectsFlashback_WhenTheProbeOffersIt_AndMountainAvailable()
     {
-        // Lava Dart's printed cost is {R}; its flashback cost is "sacrifice
-        // two Mountains" — but the test only cares that the bot SURFACES
-        // flashback as the elected alt cost when the card sits in the
-        // yard. We model the cost as {R} for affordability purposes here
-        // (real Lava Dart binding can override; the bot just needs to
-        // see a probe-returned IAlternativeCost and elect it).
-        var lavaDart = new Instant("Lava Dart", "R");
-        lavaDart.ChangeOwner(_alice);
-        _game.Place(_alice, lavaDart, ZoneType.Graveyard);
+        // The bot elects a flashback cost its probe returns, for a card in
+        // the graveyard. FlashbackCostsAreJudgedTests plays printed ones.
+        var bolt = _game.Place(_alice, "Lightning Bolt", ZoneType.Graveyard);
 
         // Mountain on battlefield to pay {R}. The deck route wires a
         // tap-for-mana ability so HeuristicBotAgent.TryPickManaSources
         // recognizes it as a {R} source.
         _game.Place(_alice, "Mountain");
 
-        var probe = new FixedAltCostProbe(card => card.Name == "Lava Dart"
+        var probe = new FixedAltCostProbe(card => card.Name == "Lightning Bolt"
             ? new[] { (IAlternativeCost)new FlashbackAlternativeCost(ManaCost.Parse("R")) }
             : System.Array.Empty<IAlternativeCost>());
 
@@ -57,7 +51,7 @@ public class HeuristicBotAgentAltCostTests
         var action = await bot.ChoosePriorityActionAsync(ctx);
 
         var cast = action.Should().BeOfType<PriorityAction.CastSpell>().Subject;
-        cast.Card.Should().BeSameAs(lavaDart);
+        cast.Card.Should().BeSameAs(bolt);
         cast.AlternativeCost.Should().BeOfType<FlashbackAlternativeCost>();
         cast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("R"));
     }

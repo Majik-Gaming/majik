@@ -180,8 +180,8 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     [Fact]
     public void ExistingRemovesADataFileOfACardThatNoLongerGenerates()
     {
-        const string name = "Polluted Delta";
-        const string key = "PollutedDelta";
+        const string name = "Arid Archway";
+        const string key = "AridArchway";
         var path = Path.Combine(_folder, key + DefinitionOutput.DataSuffix);
         File.WriteAllBytes(path, DefinitionText.Write(key, CardDefinition.Land(name).Build()));
 
@@ -268,9 +268,9 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     [Fact]
     public void AFileOfACardThatNoLongerGenerates_IsDeletedByExisting()
     {
-        var path = Path.Combine(_folder, "PollutedDelta.cs");
-        var declaration = CardDefinition.Land("Polluted Delta").Build();
-        File.WriteAllBytes(path, DefinitionSource.WriteBytes(new("Polluted Delta", "PollutedDelta", declaration, [])));
+        var path = Path.Combine(_folder, "AridArchway.cs");
+        var declaration = CardDefinition.Land("Arid Archway").Build();
+        File.WriteAllBytes(path, DefinitionSource.WriteBytes(new("Arid Archway", "AridArchway", declaration, [])));
 
         var check = RunCSharp("--existing", "--check");
         check.Exit.Should().Be(1);
@@ -279,7 +279,7 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         var run = RunCSharp("--existing");
 
         run.Exit.Should().Be(0, run.Output);
-        run.Output.Should().Contain("Polluted Delta").And.Contain("1 deleted");
+        run.Output.Should().Contain("Arid Archway").And.Contain("1 deleted");
         File.Exists(path).Should().BeFalse();
     }
 
