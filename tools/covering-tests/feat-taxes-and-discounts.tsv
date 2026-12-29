@@ -8,3 +8,4 @@ Majik.Core/Players/Agents/BotPolicies/PlaySpellDiscountFirst.cs	Majik.Core.Api.T
 Majik.Core.Tests/Multiplayer/ThreeSeatBattlefieldSpellPriceTests.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatBattlefieldSpellPriceTests	-	CR 102.2: both opponents affected independently
 Majik.Core.Api.Tests/Families/SecondEffects/Reads/CostSpellKeywordReads.cs	Majik.Core.Api.Tests	class	Families.SecondEffectAuditTests	-	CR 601.2a: the chosen face supplies the spell's keywords
 Majik.Core.Api.Tests/Families/SecondEffects/Games/BattlefieldSpellPriceSecondEffects.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 109.5 and 601.2a: source control and a chosen face
+Majik.Core.Api.Tests/Families/BattlefieldSpellPricesInAGameTests.Edges.cs	Majik.Core.Api.Tests	class	Families.BattlefieldSpellPricesInAGameTests	-	CR 107.4f, 404.2, 601.2f: the whole discount in the largest X, Phyrexian symbols and the bot's own tax

@@ -100,7 +100,8 @@ public sealed record CostModifierDef(
             return false;
         if (Condition == CostCondition.OutsideCastersTurn && ReferenceEquals(context.Caster, context.RequireActivePlayer())) return false;
         // CR 109.5, 404.2: "your graveyard" holds the cards you own; one cast from another player's isn't from it.
-        if (From is { } from && (context.Spell.Zone != from || !ReferenceEquals(context.Spell.Owner, context.Source.Controller))
+        if (From is { } from && (context.Spell.Zone != from
+                || from == ZoneType.Graveyard && !ReferenceEquals(context.Spell.Owner, context.Source.Controller))
             || MinimumManaValue is { } minimum && Rules.SpellManaValue.With(context.Spell, context.X) < minimum)
             return false;
         if (Requirement is { } requirement && (context.Source is not Permanent permanent
