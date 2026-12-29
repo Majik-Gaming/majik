@@ -2028,7 +2028,7 @@ public static class CardDefRuntime
                 // announces the move, so "cards leave your graveyard" triggers see one that leaves it.
                 if (ZoneServiceRegistry.Get(you) is { } zones)
                 {
-                    zones.MoveCard(pick, pick.Zone, ZoneType.Hand, you);
+                    await zones.MoveCardAsync(pick, pick.Zone, ZoneType.Hand, ctx, you).ConfigureAwait(false);
                 }
                 else
                 {

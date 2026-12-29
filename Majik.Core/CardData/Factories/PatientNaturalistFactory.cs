@@ -168,7 +168,7 @@ public static class PatientNaturalistFactory
                     var zones = ZoneServiceRegistry.Get(controller);
                     if (zones != null)
                     {
-                        zones.MoveCard(land, land.Zone, ZoneType.Hand, controller);
+                        await zones.MoveCardAsync(land, land.Zone, ZoneType.Hand, ctx, controller).ConfigureAwait(false);
                     }
                     else
                     {

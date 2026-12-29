@@ -38,17 +38,19 @@ internal sealed class RevealTopAndPlaceRow : TriggerInstructionRow
     private static string? Print(EffectDef.RevealTopAndPlace reveal)
     {
         var kind = CardKindPhrase.Print(reveal.What);
-        return reveal switch
-        {
-            { Who: Drawers.You, MayPut: true, MaximumManaValue: >= 0 and var most, Matched: ZoneType.Battlefield,
-                Otherwise: ZoneType.Hand } => $"{Yours}{May}{kind}{ManaValue}{DefinitionLiterals.Number(most)}{OrLess}",
-            { Who: Drawers.You, MayPut: false, MaximumManaValue: null, Matched: ZoneType.Battlefield or ZoneType.Hand }
-                when reveal.Otherwise != reveal.Matched && Otherwise(reveal) is { } rest =>
-                $"{Yours}If it's {kind} card, put it {Place(reveal.Matched)}{rest}",
-            { Who: Drawers.DefendingPlayer, MayPut: false, MaximumManaValue: null, Matched: ZoneType.Hand, Otherwise: null } =>
-                $"{Defenders}If it's {kind} card, that player puts it into their hand",
-            _ => null,
-        };
+        if (reveal.Who is Drawers.DefendingPlayer)
+            return reveal is { MayPut: false, MaximumManaValue: null, Matched: ZoneType.Hand, Otherwise: null }
+                ? $"{Defenders}If it's {kind} card, that player puts it into their hand"
+                : null;
+        if (reveal.Who is not Drawers.You) return null;
+        if (reveal.MayPut)
+            return reveal is { MaximumManaValue: >= 0 and var most, Matched: ZoneType.Battlefield, Otherwise: ZoneType.Hand }
+                ? $"{Yours}{May}{kind}{ManaValue}{DefinitionLiterals.Number(most)}{OrLess}"
+                : null;
+        return reveal is { MaximumManaValue: null, Matched: ZoneType.Battlefield or ZoneType.Hand }
+            && reveal.Otherwise != reveal.Matched && Otherwise(reveal) is { } rest
+                ? $"{Yours}If it's {kind} card, put it {Place(reveal.Matched)}{rest}"
+                : null;
     }
 
     private static string Place(ZoneType zone) => zone == ZoneType.Battlefield ? "onto the battlefield" : $"into your {Name(zone)}";
