@@ -55,9 +55,7 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
                 ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
                 : lines.Any(IsSacrificeDamageRestriction)
                     ? PlaySacrificeDamageRestriction(name, lines)
-                    : PlaysCascadeBlockRestriction(name)
-                        ? CombatRestrictionSpellsInAGameTests.PlayCascadeBlockRestriction(name)
-                        : Plays(name, Variant.Plain),
+                    : Plays(name, Variant.Plain),
         canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
             || Family.LinesOf(name).Any(IsSacrificeDamageRestriction) || PlaysReboundPump(name) || PlaysCascadeBlockRestriction(name));
 
@@ -177,6 +175,11 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
 
     private static async Task Plays(string name, Variant variant)
     {
+        if (PlaysCascadeBlockRestriction(name))
+        {
+            await CombatRestrictionSpellsInAGameTests.PlayCascadeBlockRestriction(name);
+            return;
+        }
         var printed = EmbeddedCardRepository.Shared.GetByName(name)!;
         var readings = PrintedLines.Of(printed).Select(line => Family.Read(printed, line.RecordText)).OfType<LineReading>().ToArray();
         readings.Should().NotBeEmpty($"{name} has a line of the family");

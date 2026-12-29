@@ -68,7 +68,7 @@ public sealed class CascadeResolutionInAGameTests
 
         Assert.Single(casts);
         Assert.Equal(cancel ? 1 : 0, script.TargetRequestsSeen.Count);
-        if (!offered) Assert.NotEmpty(script.ActionsReversed);
+        if (!offered) Assert.NotEmpty(script.UnavailableCasts);
         Assert.Same(next, alice.Zones.Library.CardsView[0]);
         Assert.All(new[] { miss, hit }, card => Assert.Equal(ZoneType.Library, card.Zone));
     }
@@ -185,7 +185,7 @@ public sealed class CascadeResolutionInAGameTests
 
         Assert.Single(casts);
         Assert.Equal(ZoneType.Library, hit.Zone);
-        Assert.NotEmpty(game.Script(game.Alice).ActionsReversed);
+        Assert.NotEmpty(game.Script(game.Alice).UnavailableCasts);
     }
 
     private static async Task CastCascade(TestGame game, string cost, string mana)

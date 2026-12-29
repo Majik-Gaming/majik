@@ -67,7 +67,7 @@ internal static class CascadeAction
         var free = EffectCast.WithoutPaying(sourceManaValue).ForExiledObject(reference);
         if (whyNot(controller, card, free) is { } refused)
         {
-            rc.Agent?.NotifyActionReversed(refused);
+            rc.Agent?.NotifyCastUnavailable(refused);
             return false;
         }
 
