@@ -32,6 +32,7 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
     private static HashSet<string> ReadInThePool(IReadOnlyList<string> keywords)
     {
         var read = new HashSet<string>(StringComparer.Ordinal);
+        if (keywords.Count == 0) return read;
         foreach (var card in AbilityCatalog.Pool())
         {
             foreach (var line in (card.OracleText ?? "").Split('\n'))
@@ -39,10 +40,7 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
                 if (line.StartsWith(card.Name, StringComparison.Ordinal)) continue;
                 // "Echo of the First Murder — When ..." is a name for the ability, not the keyword (CR 207.2d). A keyword's
                 // cost may stand before a dash too ("Prototype {1}{U}{U} — 2/1"): a name goes on with a word.
-                var named = line.IndexOf(" — ", StringComparison.Ordinal);
-                var begins = keywords.Where(k => !read.Contains(k) && line.StartsWith(k, StringComparison.Ordinal)
-                    && (line.Length == k.Length || !char.IsLetter(line[k.Length]))
-                    && !(named > k.Length && char.IsLetter(line[k.Length + 1]))).ToList();
+                var begins = keywords.Where(k => !read.Contains(k) && BeginsWith(line, k)).ToList();
                 if (begins.Count > 0 && FamilyRegistry.LineFamilies.Any(family => family.Read(card, line) is not null))
                     read.UnionWith(begins);
             }
@@ -51,16 +49,37 @@ public sealed class UnreadKeywordListGuardTests(ITestOutputHelper output)
         return read;
     }
 
+    private static bool BeginsWith(string line, string keyword)
+    {
+        return line.StartsWith(keyword, StringComparison.Ordinal)
+            && (line.Length == keyword.Length || !char.IsLetter(line[keyword.Length]))
+            && (line.IndexOf(" — ", StringComparison.Ordinal) <= keyword.Length || !char.IsLetter(line[keyword.Length + 1]));
+    }
+
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryUnreadKeywordIsListed()
     {
         var bare = KeywordNames.All.Where(name => !IsRead(name) && !IsRead($"{name} 1") && !IsRead($"{name} {{1}}")).ToList();
-        var inThePool = ReadInThePool(bare);
-        var unread = bare.Where(name => !inThePool.Contains(name))
+        var filter = CardFilter.Current;
+        var listed = Listed(Ratchet.Working);
+        var keywords = KeywordNames.All.AsEnumerable();
+        if (filter.IsActive)
+        {
+            var lines = filter.Names.Select(EmbeddedCardRepository.Shared.GetByName).OfType<CardEntity>()
+                .SelectMany(card => (card.OracleText ?? "").Split('\n')
+                    .Where(line => !line.StartsWith(card.Name, StringComparison.Ordinal))).ToArray();
+            keywords = keywords.Where(name => lines.Any(line => BeginsWith(line, name))
+                || listed.Contains(name) && !bare.Contains(name));
+        }
+        var relevant = keywords.ToHashSet(StringComparer.Ordinal);
+        var candidates = bare.Where(relevant.Contains).ToList();
+        var inThePool = ReadInThePool(candidates);
+        var unread = candidates.Where(name => !inThePool.Contains(name))
             .Order(StringComparer.Ordinal).ToList();
         output.WriteLine(string.Join(Environment.NewLine, unread));
 
-        Listed(Ratchet.Working).Should().Equal(unread,
+        listed.Where(relevant.Contains).Should().Equal(unread,
             "a new keyword gets a reader, or is listed; a keyword that gained one leaves " + List);
     }
 

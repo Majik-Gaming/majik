@@ -54,6 +54,7 @@ FAMILY_ROW_SOURCE = re.compile(
     r'CountedLands|CountedOpponents|FastLands|SlowLands|BattleLands|BlessedBonuses|AscendantCards|'
     r'HideawayCards|EveryStationCardAtTwoAndFourSeats|EveryCardAtTwoAndFourSeats)\)')
 COHORT_CHECK = '[Trait("ReleaseCohortFiltered", "check")]'
+FAST_CARD_SECONDS = 3
 
 
 def is_family_card_row(match):
@@ -164,7 +165,25 @@ def read_plan(root):
                        ".".join(test.split(".")[-2:]).startswith(method)
                        for test, ((_, p, _), switches) in plan.items()):
                 raise Problem(f"{project}: missing declaration for {method} ({switch})")
+    add_fast_card_checks(root, plan)
     return registry, plan
+
+
+def add_fast_card_checks(root, plan):
+    rows, _ = cover.load_table(root)
+    rows = [row for row in rows if row.path == cover.CARDS and row.seconds <= FAST_CARD_SECONDS]
+    selection = collections.defaultdict(set)
+    for row in rows:
+        selection[row.project].add((row.kind, row.target))
+    index = cover.selected_index(root, selection)
+    errors = cover.table_source_errors(rows, index)
+    if errors:
+        raise Problem("\n".join(errors))
+    for row in rows:
+        if cover.card_methods(row.project, row.target, index, []):
+            # Mixed classes already declare their exact card checks in the plan.
+            continue
+        plan[f"{row.project}.{row.target}."] = ((True, row.project, row.source), {"check"})
 
 
 def clean_environment():
@@ -203,9 +222,10 @@ def test_results(path, definitions):
                 print(line.strip())
     outcomes = {e.get("testId") for e in elements("UnitTestResult")
                 if e.get("outcome") in {"Passed", "Failed"}}
-    return {f"{e.get('className').split(',')[0]}.{e.get('name')}"
-            for unit in elements("UnitTest") if unit.get("id") in outcomes
-            for e in unit if e.tag.rsplit("}", 1)[-1] == "TestMethod"}
+    methods = [(e.get("className").split(",")[0], e.get("name"))
+               for unit in elements("UnitTest") if unit.get("id") in outcomes
+               for e in unit if e.tag.rsplit("}", 1)[-1] == "TestMethod"]
+    return {f"{klass}.{name}" for klass, name in methods} | {klass.split("+")[0] + "." for klass, _ in methods}
 
 
 def run_project(root, project, tests, selection, base, folder, env, definitions):
@@ -234,8 +254,12 @@ def run_project(root, project, tests, selection, base, folder, env, definitions)
               f"{' over changed cards' if filtered else ''}", flush=True)
         # The family tests alone nearly fill Windows' process command line
         # with fully-qualified names. Use their trait and still require each result.
-        selectors = {f"FullyQualifiedName={test}" for test, (_, declares_check) in group.items()
-                     if not filtered or writes or not declares_check}
+        selectors = set()
+        for test, (_, declares_check) in group.items():
+            if test.endswith("."):
+                selectors.update((f"FullyQualifiedName~{test}", f"FullyQualifiedName~{test[:-1]}+"))
+            elif not filtered or writes or not declares_check:
+                selectors.add(f"FullyQualifiedName={test}")
         if filtered and not writes:
             selectors.add("ReleaseCohortFiltered=check")
         selection_filter = "|".join(sorted(selectors))

@@ -48,6 +48,13 @@ public static class FamilyCards
     /// <summary>Every card of the pool with its printed lines (line 0 left out).</summary>
     public static IReadOnlyList<(CardEntity Card, IReadOnlyList<PrintedLine> Lines)> PoolLines() => Printed.Value;
 
+    internal static bool ReleaseUses(WholeLineFamily family)
+    {
+        var filter = CardFilter.Current;
+        return !filter.IsActive || filter.Names.Select(EmbeddedCardRepository.Shared.GetByName)
+            .OfType<CardEntity>().Any(row => PrintedLines.Of(row).Any(line => family.Read(row, line) is not null));
+    }
+
     /// <summary>The numbers of the lines of a card that some family reads whole
     /// (a line of the printed lines, line 0 not counted), and its proof plays.</summary>
     public static IReadOnlySet<int> LinesRead(CardEntity row)

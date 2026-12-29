@@ -54,7 +54,7 @@ public static class DeckValidation
     /// as its <c>family:</c> citation.</summary>
     public static ILookup<(string Card, int Line), string> Proofs() => Proofs(CardFilter.Unfiltered);
 
-    private static ILookup<(string Card, int Line), string> Proofs(CardFilter filter)
+    internal static ILookup<(string Card, int Line), string> Proofs(CardFilter filter)
     {
         var byFamily = Families.FamilyRegistry.LineFamilies
             .Select(family => (family.Name, Claims: Families.FamilyLines.ClaimsWithScope(family)

@@ -15,11 +15,24 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 public sealed class SecondEffectGuardTests(ITestOutputHelper output)
 {
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void TheCitedOperationsHaveTheirRequiredSecondEffectGames()
     {
-        var slots = SecondEffectReads.Catalog();
-        var evidence = SecondEffectEvidence.Discover(SecondEffectEvidence.Declared);
-        var check = SecondEffectEvidence.Check(slots, evidence, SecondEffectEvidence.Required,
+        var filter = CardFilter.Current;
+        var declarations = SecondEffectEvidence.Declared;
+        var required = SecondEffectEvidence.Required;
+        IReadOnlySet<string>? names = null;
+        if (filter.IsActive)
+        {
+            var keys = declarations.Where(game => filter.Lists(game.Card) || game.Helpers.Any(filter.Lists))
+                .Select(game => game.Key).ToHashSet();
+            declarations = declarations.Where(game => keys.Contains(game.Key)).ToArray();
+            required = required.Where(keys.Contains).ToArray();
+            names = filter.Names.Concat(declarations.Select(game => game.Card)).ToHashSet(StringComparer.Ordinal);
+        }
+        var slots = SecondEffectReads.Catalog(names);
+        var evidence = SecondEffectEvidence.Discover(declarations);
+        var check = SecondEffectEvidence.Check(slots, evidence, required,
             SecondEffectEvidence.IsPlayableArrangement);
         var missing = check.Missing(slots);
         var report = check.Report(slots, missing).ToArray();

@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Api.Tests.Families.Fixtures;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -49,8 +50,13 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     [Theory]
     [MemberData(nameof(PlayedFamilies))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
-    public async Task EveryReading_IsPlayed(string family) =>
+    [Trait("ReleaseCohortFiltered", "check")]
+    public async Task EveryReading_IsPlayed(string family)
+    {
+        if (CardFilter.Current.IsActive && !FamilyRegistry.LineFamilies.Any(reader =>
+            reader.Id == family && FamilyCards.ReleaseUses(reader))) return;
         (await FamilyAudit.RegisteredReadings(family)).Should().BeEmpty();
+    }
 
     [Theory]
     [MemberData(nameof(LineRemovableFamilies))]

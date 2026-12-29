@@ -30,13 +30,23 @@ result() {
 }
 play=$([[ ${UNDECLARED-} == 1 ]] && echo 'FullyQualifiedName=Majik.Core.Tests.CardGames.Play' || echo 'ReleaseCohortFiltered=check')
 if [[ $* == *"$play"* ]]; then
+    [[ $* == *'FullyQualifiedName~Majik.Core.Tests.FastCardGuard.'* ]]
+    [[ $* != *'Majik.Core.Tests.SlowCardGuard'* ]]
     grep -qx 'Test Card' "$MAJIK_GUARD_CARDS"
     [[ $MAJIK_RELEASE_COHORT_CHECKS = 1 ]]
     [[ -z ${MAJIK_UPDATE_ENTERS_INVENTORY-}${MAJIK_RELEASE_COHORT_CARDS-} ]]
     [[ ${MISSING_PLAY_RESULT-} != 1 ]] || exit 0
     CLASS=CardGames result Play "$@"
+    if [[ ${MISSING_FAST_RESULT-} != 1 ]]; then
+        sed -i 's|</TestRun>|<UnitTest id="2"><TestMethod className="Majik.Core.Tests.FastCardGuard" name="Check"/></UnitTest><UnitTestResult testId="2" outcome="Passed"/></TestRun>|' "$RESULT_FILE"
+    fi
     if [[ ${NO_MATCH-} == 1 ]]; then
         sed -i 's|</TestRun>|<StdOut>release-cohort: no matching card for CardGames.Play</StdOut></TestRun>|' "$RESULT_FILE"
+    fi
+    if [[ ${MISSING_COMPARISON-} == 1 ]]; then
+        sed -i 's|testId="2" outcome="Passed"|testId="2" outcome="Failed"|' "$RESULT_FILE"
+        echo 'Test Card: the keyword Devoid has no comparison. Add its installation check in Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs'
+        exit 1
     fi
     exit 0
 fi
@@ -81,6 +91,20 @@ export PATH="$work/bin:$PATH"
 printf 'example\tinventory.tsv\t1\t2~unmeasured\tMAJIK_UPDATE_ENTERS_INVENTORY\tMajik.Core.Tests\tInventory.Write\tInventory\t-\t2\tpermanent\n' >scripts/generated-tables.tsv
 printf 'sourcezones\tsource-zone-checks.tsv\t1\tratchet\tMAJIK_UPDATE_SOURCE_ZONE_CHECKS\tMajik.Core.Tests\tInventory.Allow\tInventory\t-\t2\tpermanent\n' >>scripts/generated-tables.tsv
 touch Majik.Core.Tests/Majik.Core.Tests.csproj
+printf '@cards\tMajik.Core.Tests\tclass\tFastCardGuard\t3\tboundary\n@cards\tMajik.Core.Tests\tclass\tSlowCardGuard\t3.01\toutside budget\n' >tools/covering-tests.tsv
+cat >Majik.Core.Tests/CardGuards.cs <<'EOF'
+namespace Majik.Core.Tests;
+public class FastCardGuard
+{
+    [Fact]
+    public void Check() {}
+}
+public class SlowCardGuard
+{
+    [Fact]
+    public void Check() {}
+}
+EOF
 cat >Majik.Core.Tests/Inventory.cs <<'EOF'
 namespace Majik.Core.Tests;
 public class Inventory
@@ -115,6 +139,13 @@ echo 'ok: the writer receives the card selection and its own switch'
 grep -qx checked allowance-checks
 grep -q '1 decision guards' out
 echo 'ok: a scheduled allowance is checked without its writer switch'
+if MISSING_FAST_RESULT=1 tools/release-cohort.sh >out; then exit 1; fi
+grep -Fq 'no result for Majik.Core.Tests.FastCardGuard.' out
+echo 'ok: cheap @cards rows run with the cohort and require a result'
+if MISSING_COMPARISON=1 tools/release-cohort.sh >out; then exit 1; fi
+grep -Fq 'the keyword Devoid has no comparison' out
+grep -Fq 'Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs' out
+echo 'ok: an uncovered keyword fails the cohort and its diagnostic reaches the builder'
 
 # A newly measured exception is printed, rejected and removed from the working file.
 export ROW=$'Other Card\tunmeasured\nUnicode − Test\tunmeasured'
@@ -225,14 +256,14 @@ grep -q 'warning:.*CardGames.Play needs.*ReleaseCohortFiltered' out
 echo 'ok: a per-card theory without a cohort declaration is warned about, not failed'
 
 ROW= UNDECLARED=1 tools/release-cohort.sh >out 2>&1
-grep -q '1 decision guards over changed cards' out
+grep -q '2 decision guards over changed cards' out
 echo 'ok: an undeclared per-card theory still runs, selected by name'
 
 sed -i '/\[ReleaseCardTheory\]/a\    [Trait("ReleaseCohortFiltered", "check")]' Majik.Core.Tests/CardGames.cs
 unset NO_RESULT CRASH EXPECT_WHOLE CASE_MESSAGE
 export ROW=
 NO_MATCH=1 tools/release-cohort.sh >out
-grep -q '1 decision guards over changed cards' out
+grep -q '2 decision guards over changed cards' out
 grep -q 'no matching card for CardGames.Play' out
 echo 'ok: per-card checks receive the selection and report a valid empty match'
 

@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
 {
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild()
     {
         var comparisons = ConstructedLineComparison.Discover();
@@ -23,13 +25,17 @@ public sealed class ConstructedLineGuardTests(ITestOutputHelper output)
         Assert.True(order.IndexOf(typeof(ConstructedActivationComparison).FullName!)
             < order.IndexOf(typeof(ConstructedTriggerComparison).FullName!),
             "the activation comparison must run before the trigger comparison");
-        var expected = DoneRecords.Expected();
-        var embedded = CardRecords.All;
-        var complete = embedded.Values.Concat(expected.Values)
-            .Where(record => record.Lines.Count > 0 && record.Lines.All(line => line.IsProved))
-            .Select(record => record.Card).ToHashSet(StringComparer.Ordinal);
-        Assert.NotEmpty(complete);
+        var filter = CardFilter.Current;
         var repo = EmbeddedCardRepository.Shared;
+        var embedded = CardRecords.All;
+        var expected = filter.IsActive
+            ? DoneRecords.Expected(DeckValidation.DeckValidation.Proofs(filter),
+                filter.Names.Select(repo.GetByName).OfType<CardEntity>())
+            : DoneRecords.Expected();
+        var complete = embedded.Values.Concat(expected.Values)
+            .Where(record => filter.Lists(record.Card) && record.Lines.Count > 0 && record.Lines.All(line => line.IsProved))
+            .Select(record => record.Card).ToHashSet(StringComparer.Ordinal);
+        if (!filter.IsActive) Assert.NotEmpty(complete);
         var pool = repo.Search(null, implementedOnly: false, limit: int.MaxValue);
         var rows = pool.Where(row => complete.Contains(row.Name)
             || row.CanonicalRow is { } canonical && complete.Contains(canonical.Name)).ToArray();

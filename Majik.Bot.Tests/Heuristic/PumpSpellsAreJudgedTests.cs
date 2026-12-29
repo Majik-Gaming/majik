@@ -21,6 +21,7 @@ namespace Majik.Bot.Tests.Heuristic;
 public sealed class PumpSpellsAreJudgedTests
 {
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryDefinedPumpSpell_WithOnlyOpposingCreatures_IsHeld()
     {
         var pumps = BotDefinitionCards.InDefinedNamespace()
@@ -31,13 +32,14 @@ public sealed class PumpSpellsAreJudgedTests
         using var game = new TestGame();
         game.Place(game.Bob, "Hill Giant");
         var context = game.Context(game.Alice);
-        var unread = pumps
+        var filter = CardFilter.Current;
+        var unread = pumps.Where(filter.Lists)
             .Where(name => !Majik.Bot.Search.EmptySpellRule.DoesNothing(context, game.Alice,
                 game.Place(game.Alice, name, ZoneType.Hand), free: false))
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        Assert.True(pumps.Count >= 17, $"only {pumps.Count} pump definitions found");
+        if (!filter.IsActive) Assert.True(pumps.Count >= 17, $"only {pumps.Count} pump definitions found");
         Assert.True(unread.Count == 0, "Pump offered with only opposing creatures: " + string.Join(", ", unread));
     }
 

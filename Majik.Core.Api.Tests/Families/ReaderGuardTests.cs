@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -30,14 +31,17 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
     private static IReadOnlyList<WholeLineFamily> Families => FamilyRegistry.LineFamilies;
 
     private static readonly Lazy<IReadOnlyList<Hit>> Pool = new(() =>
+        Read(EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)));
+
+    private static IReadOnlyList<Hit> Read(IEnumerable<CardEntity> cards)
     {
         var hits = new List<Hit>();
-        foreach (var card in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
+        foreach (var card in cards)
             foreach (var line in Majik.Core.CardText.PrintedLines.Of(card).Where(l => l.Number > 0))
                 foreach (var family in Families)
                     if (family.Read(card, line) is { } reading) hits.Add(new Hit(card, line.Number, line.RecordText, family, reading));
         return hits;
-    });
+    }
 
     /// <summary>The lines with more than one reader, each as "card line: family, family".</summary>
     private static IReadOnlyList<string> TwoReaders(IEnumerable<Hit> hits) =>
@@ -410,9 +414,14 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
     };
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryCitation_ReadsBack_ToTheSameLine()
     {
-        foreach (var group in Pool.Value.GroupBy(h => (h.Family.Id, h.Card.TypeLine, h.Reading)).Select(g => g.First()))
+        var filter = CardFilter.Current;
+        var hits = filter.IsActive
+            ? Read(filter.Names.Select(EmbeddedCardRepository.Shared.GetByName).OfType<CardEntity>())
+            : Pool.Value;
+        foreach (var group in hits.GroupBy(h => (h.Family.Id, h.Card.TypeLine, h.Reading)).Select(g => g.First()))
         {
             var citation = group.Family.Cite(group.Reading);
             citation.Should().NotContain(",");

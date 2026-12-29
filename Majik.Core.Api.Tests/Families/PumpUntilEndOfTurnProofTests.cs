@@ -113,8 +113,11 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void PoolInventoryAndClaims()
     {
+        if (!FamilyCards.ReleaseUses(Reader)) return;
+        using var allCards = CardFilter.EveryCard();
         var readings = FamilyCards.PoolLines()
             .SelectMany(c => c.Lines.Select(l => (c.Card, Line: l, Reading: Reader.Read(c.Card, l.RecordText))))
             .Where(c => c.Reading is not null).ToArray();

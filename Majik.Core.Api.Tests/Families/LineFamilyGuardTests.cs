@@ -419,11 +419,13 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     /// played: every claim's card is a row of that family's theory, no card
     /// listed as not holding yet is claimed, and no citation has a comma.</summary>
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryClaim_IsOfACardItsLineProofPlays()
     {
         FamilyRegistry.LineFamilies.Select(f => f.Name).Should().OnlyHaveUniqueItems();
         foreach (var family in FamilyRegistry.LineFamilies)
         {
+            if (!FamilyCards.ReleaseUses(family)) continue;
             if (family.ClaimsNoCardYet) family.All().Should().BeEmpty($"{family.Name} claims no card yet");
             else family.All().Should().NotBeEmpty($"{family.Name} reads at least one card");
             family.Claims().Select(c => c.Item1.Card).Distinct()

@@ -52,8 +52,11 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(FamilyName);
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void ReadsExactlyTheCatalogRow_AndClaimsExactlyThePlayableCards()
     {
+        if (!FamilyCards.ReleaseUses(Family)) return;
+        using var allCards = CardFilter.EveryCard();
         var hits = FamilyCards.PoolLines()
             .SelectMany(pair => pair.Lines.Select(line => (pair.Card, Line: line, Reading: Family.Read(pair.Card, line.RecordText))))
             .Where(hit => hit.Reading is not null).ToArray();
