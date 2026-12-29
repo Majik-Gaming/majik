@@ -15,7 +15,7 @@ internal sealed class SacrificeUnlessRow : TriggerInstructionRow
         { Form: EffectDef.PaymentForm.Unless, Otherwise: EffectDef.SacrificeSource };
 
     internal override bool Matches(EffectDef effect) => Records(effect) && effect is EffectDef.MayPay
-        { Who: null, Paid: null, Price: CostDef.Mana mana } && ActivationCostRows.IsFixedMana(mana);
+        { Who: null, Then: null, Price: CostDef.Mana mana } && ActivationCostRows.IsFixedMana(mana);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         ((EffectDef.MayPay)effect).Otherwise is EffectDef.SacrificeSource { Object.PrintedReference: "it" }

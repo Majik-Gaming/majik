@@ -8,6 +8,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -25,6 +26,38 @@ public sealed class SacrificeUnlessInAGameTests
         var card = Assert.Single(AbilityCatalog.Pool(), card => card.Name == name);
         var line = Assert.Single(PrintedLines.Of(card), line => line.Number == number);
         Assert.Single(DefinitionGenerator.Readers, reader => reader.Read(card, line) is not null);
+    }
+
+    [Theory]
+    [InlineData("Land", "When this land enters, sacrifice it unless you pay {1}.", true)]
+    [InlineData("Land", "When this land enters, sacrifice it unless you pay {X}.", false)]
+    [InlineData("Land", "When this land enters, sacrifice it unless you pay 2 life.", false)]
+    [InlineData("Land", "When this land enters, sacrifice it unless you pay {1} for each land you control.", false)]
+    [InlineData("Land", "When this land enters, sacrifice it unless any player pays {1}.", false)]
+    [InlineData("Land", "When this land enters, sacrifice a creature unless you pay {1}.", false)]
+    [InlineData("Land", "When this land enters, tap it unless you pay {1}.", false)]
+    [InlineData("Land", "At the beginning of each player's upkeep, sacrifice this land unless you pay {1}.", false)]
+    [InlineData("Land", "At the beginning of your end step, sacrifice this land unless you pay {1}.", false)]
+    [InlineData("Creature — Insect", "Echo {2}{G}", true)]
+    [InlineData("Creature — Insect", "Echo {X}", false)]
+    [InlineData("Creature — Insect", "Echo—Discard a card.", false)]
+    [InlineData("Instant", "Echo {R}", false)]
+    public void OnlyAFixedManaPriceForTheSourceIsRead(string type, string text, bool read)
+    {
+        var row = new CardEntity { Name = "Probe", TypeLine = type, OracleText = text };
+        if (type.StartsWith("Creature", StringComparison.Ordinal)) (row.Power, row.Toughness) = ("1", "1");
+        var line = Assert.Single(PrintedLines.Of(row), line => line.Number == 1);
+        Assert.Equal(read ? 1 : 0, DefinitionGenerator.Readers.Count(reader => reader.Read(row, line) is not null));
+    }
+
+    // CR 118.12a. A refusal is worded and valued by the instruction that follows it.
+    [Fact]
+    public void AnInstructionThatDoesNotSayWhatIsLostCannotFollowARefusal()
+    {
+        var price = new CostDef.Mana("{1}");
+        Assert.Throws<ArgumentException>(() => new EffectDef.MayPay(price, otherwise: new EffectDef.BecomeMonarch()));
+        Assert.Throws<ArgumentNullException>(() => new EffectDef.MayPay(price, then: null, otherwise: null));
+        Assert.NotNull(new EffectDef.MayPay(price, otherwise: new EffectDef.SacrificeSource(new Affected.ThisObject("it"))));
     }
 
     [Theory]

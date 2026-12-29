@@ -16,6 +16,14 @@ public abstract partial record EffectDef
 {
     public enum PaymentForm { IfPaid, Unless, Echo }
 
+    /// <summary>An instruction that can follow a refusal ("[this] unless [player] pays [cost]", CR 118.12a). It words the
+    /// question and says what is at stake, so neither a person nor a bot takes the consequence for something to buy. A new one
+    /// gives its offer here and its value in <see cref="PaymentOfferPolicy"/>. <see cref="MayPay"/> stays as it is.</summary>
+    internal interface IUnpaidArm
+    {
+        PaymentOffer OfferToAvoid(Player payer, ManaCost mana, IReadOnlyList<ICost>? other, EffectContext context);
+    }
+
     /// <summary>A price offered during resolution, with the continuation selected by its receipt (CR 118.12,
     /// 118.12a). The ability's controller stays fixed even when a different player pays (CR 603.3a).</summary>
     public sealed record MayPay : EffectDef
@@ -28,12 +36,14 @@ public abstract partial record EffectDef
         {
             ArgumentNullException.ThrowIfNull(price);
             if (then is null && otherwise is null) throw new ArgumentNullException(nameof(then));
+            if (otherwise is not (null or IUnpaidArm))
+                throw new ArgumentException($"{otherwise.GetType().Name} does not say what a player who refuses to pay loses.", nameof(otherwise));
             var (supported, mana) = price.ResolutionPrice();
             if (!supported) throw new ArgumentException("This cost is not supported for a resolution payment.", nameof(price));
             if (mana?.HasX == true) throw new ArgumentException("The mana payment must be fixed.", nameof(price));
             _mana = mana;
             Price = price;
-            _paid = then;
+            Then = then;
             Otherwise = otherwise;
             Who = who;
             Form = form;
@@ -44,60 +54,59 @@ public abstract partial record EffectDef
 
         public CostDef Price { get; }
 
-        [DefinitionDerived("Stored as the printed then arm by DefinitionMember.")]
-        private readonly EffectDef? _paid;
+        /// <summary>What happens when the player paid. Null for "[instruction] unless [player] pays".</summary>
+        public EffectDef? Then { get; }
 
-        [DefinitionMember("Then")]
-        public EffectDef? Paid => _paid;
-
+        /// <summary>What happens when nobody paid (CR 118.12a). Only an <see cref="IUnpaidArm"/>. No forecast of a benefit
+        /// reads it: ask <see cref="Then"/> for what a payment buys.</summary>
         public EffectDef? Otherwise { get; }
+
         public Affected? Who { get; }
         public PaymentForm Form { get; }
-        public EffectDef Then => Paid ?? Otherwise!;
 
         internal override string? TriggerKeyword => Form == PaymentForm.Echo ? "Echo" : null;
 
         internal bool ChoosesX => Price is CostDef.TapPermanents { ChoosesX: true };
 
         internal override IEnumerable<LinkDef> Links => Who is null && Otherwise is null
-            ? Then.Links : (Who?.Links ?? []).Concat(Paid?.Links ?? []).Concat(Otherwise?.Links ?? []);
+            ? Then!.Links : (Who?.Links ?? []).Concat(Then?.Links ?? []).Concat(Otherwise?.Links ?? []);
 
-        internal override BotIntent Intent => Paid?.Intent ?? BotIntent.None;
+        internal override BotIntent Intent => Then?.Intent ?? BotIntent.None;
 
-        internal override string? SelfWords => Paid?.SelfWords ?? Otherwise?.SelfWords;
+        internal override string? SelfWords => Then?.SelfWords ?? Otherwise?.SelfWords;
 
         internal override bool ReadsAnnouncedX =>
-            (!ChoosesX && Paid?.ReadsAnnouncedX == true) || Otherwise?.ReadsAnnouncedX == true;
+            (!ChoosesX && Then?.ReadsAnnouncedX == true) || Otherwise?.ReadsAnnouncedX == true;
 
-        internal override bool ReadsCastSpellPower => Paid?.ReadsCastSpellPower == true || Otherwise?.ReadsCastSpellPower == true;
+        internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true || Otherwise?.ReadsCastSpellPower == true;
 
-        internal override bool CopiesTriggeringCast => Paid?.CopiesTriggeringCast == true || Otherwise?.CopiesTriggeringCast == true;
+        internal override bool CopiesTriggeringCast => Then?.CopiesTriggeringCast == true || Otherwise?.CopiesTriggeringCast == true;
 
-        internal override TriggerOffer EventAmountNeeds => (Paid?.EventAmountNeeds ?? TriggerOffer.None)
+        internal override TriggerOffer EventAmountNeeds => (Then?.EventAmountNeeds ?? TriggerOffer.None)
             | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None);
 
-        internal override bool ContainsModalChoice => Paid?.ContainsModalChoice == true || Otherwise?.ContainsModalChoice == true;
+        internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true || Otherwise?.ContainsModalChoice == true;
 
         public override bool DrawsAnnouncedX() =>
-            (!ChoosesX && Paid?.DrawsAnnouncedX() == true) || Otherwise?.DrawsAnnouncedX() == true;
+            (!ChoosesX && Then?.DrawsAnnouncedX() == true) || Otherwise?.DrawsAnnouncedX() == true;
 
         // A pending offer forces no draw. At the decision count exactly what accepting it would take.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            ReferenceEquals(probe.PayingFor, this) ? Paid?.CardsTakenFromLibrary(probe, player) ?? 0 : 0;
+            ReferenceEquals(probe.PayingFor, this) ? Then?.CardsTakenFromLibrary(probe, player) ?? 0 : 0;
 
-        public override RecipientChange? DescribeRecipientChange() => Paid?.DescribePaymentBenefit();
+        public override RecipientChange? DescribeRecipientChange() => Then?.DescribePaymentBenefit();
 
-        internal override bool HelpsEachWithCounters(int slot) => Paid?.HelpsEachWithCounters(slot) == true;
+        internal override bool HelpsEachWithCounters(int slot) => Then?.HelpsEachWithCounters(slot) == true;
 
-        public override bool TakesLife() => Paid?.TakesLife() == true;
+        public override bool TakesLife() => Then?.TakesLife() == true;
 
-        public override int LifeChange(LibraryTakeProbe probe, Player player) => Paid?.LifeChange(probe, player) ?? 0;
+        public override int LifeChange(LibraryTakeProbe probe, Player player) => Then?.LifeChange(probe, player) ?? 0;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Write(writer, Paid?.SourceIn(writer), Otherwise?.SourceIn(writer));
+            Write(writer, Then?.SourceIn(writer), Otherwise?.SourceIn(writer));
 
         internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) =>
-            Write(writer, InCast(Paid, writer), InCast(Otherwise, writer));
+            Write(writer, InCast(Then, writer), InCast(Otherwise, writer));
 
         private static string? InCast(EffectDef? arm, DefinitionSourceWriter writer) => arm?.CopiesTriggeringCast == true
             ? arm.SourceInCastTrigger(writer) : arm?.SourceIn(writer);
@@ -105,7 +114,7 @@ public abstract partial record EffectDef
         private string? Write(DefinitionSourceWriter writer, string? then, string? otherwise)
         {
             if (ActivationCostSource.Write(Price, writer.CardName, writer.Namespaces) is not { } price
-                || Paid is not null && then is null || Otherwise is not null && otherwise is null) return null;
+                || Then is not null && then is null || Otherwise is not null && otherwise is null) return null;
             if (Form == PaymentForm.IfPaid && Otherwise is null && Who is null)
                 return $"new EffectDef.MayPay({price}, {then})";
             var who = Who?.SourceIn(writer);
@@ -119,7 +128,14 @@ public abstract partial record EffectDef
             var payer = context.Controller;
             if (Who is not null)
             {
-                if (Who.Resolve(context) is not [Player chosen]) return;
+                var asked = Who.Resolve(context);
+                if (asked.Count > 1) throw new NotSupportedException("A payment asks one player. Several need an order (CR 101.4).");
+                // CR 118.12a: a player who is gone pays nothing.
+                if (asked is not [Player { HasLost: false } chosen])
+                {
+                    await Unpaid(context).ConfigureAwait(false);
+                    return;
+                }
                 payer = chosen;
             }
             if (payer.HasLost) return;
@@ -137,7 +153,7 @@ public abstract partial record EffectDef
                     ? tap.BindTap(cost, TapForX(context)) : Price.Bind(cost)];
             }
 
-            var probe = Paid is null || source is null ? null : new LibraryTakeProbe(payer, source, context.X, context.Resolution.Game,
+            var probe = Then is null || source is null ? null : new LibraryTakeProbe(payer, source, context.X, context.Resolution.Game,
                 [.. context.Resolution.ChosenTargets.SelectMany(slot => slot).OfType<Player>()], DrawsOnly: true)
             {
                 PayingFor = this,
@@ -146,14 +162,9 @@ public abstract partial record EffectDef
                 TriggeringPlayer = context.Resolution.TriggeringPlayer,
             };
             var mana = _mana ?? ManaCost.Zero;
-            var offer = Otherwise is SacrificeSource && source is not null
-                ? PaymentOffer.SacrificeUnless(payer, mana, source, otherCosts: other) with
-                {
-                    AtStake = context.Resolution.SourceIsStillThatPermanent(source)
-                        && ReferenceEquals(source.Controller, context.Controller) ? source : null,
-                }
-                : PaymentOffer.MayPay(payer, mana, source, Paid?.OptionalQuestion([]),
-                    Paid is null ? BotIntent.None : IntentNow(context, probe), other)
+            var offer = Otherwise is IUnpaidArm consequence
+                ? consequence.OfferToAvoid(payer, mana, other, context)
+                : PaymentOffer.MayPay(payer, mana, source, Then!.OptionalQuestion([]), IntentNow(context, probe), other)
                 with
                 {
                     ConditionalEffect = probe is null ? null : (this, probe),
@@ -162,19 +173,21 @@ public abstract partial record EffectDef
             // CR 118.12: the receipt records whether the player paid, whatever the resulting events did.
             if (await ResolutionPayment.PayWithReceiptAsync(offer, context.Resolution).ConfigureAwait(false) is not { Paid: true } paid)
             {
-                if (!context.Controller.HasLost && Otherwise is not null)
-                    await Otherwise.Resolve(context).ConfigureAwait(false);
+                await Unpaid(context).ConfigureAwait(false);
                 return;
             }
-            if (Paid is null) return;
+            if (Then is null) return;
             // CR 107.3f, 608.2h: one X for every instruction, fixed by the completed payment.
             var bound = ChoosesX
                 ? context.WithX(paid.PaidObjects.Where(part => part.Action == ObjectCostAction.Tap).Sum(part => part.Objects.Length))
                 : context;
             if (Price is CostDef.Sacrifice)
                 bound = bound.WithPaidObjects(paid.PaidObjects);
-            await Paid.Resolve(bound).ConfigureAwait(false);
+            await Then.Resolve(bound).ConfigureAwait(false);
         }
+
+        private ValueTask Unpaid(EffectContext context) =>
+            Otherwise is null || context.Controller.HasLost ? ValueTask.CompletedTask : Otherwise.Resolve(context);
 
         private TapRequirement TapForX(EffectContext context)
         {
@@ -196,15 +209,16 @@ public abstract partial record EffectDef
         private BotIntent IntentNow(EffectContext context, LibraryTakeProbe? probe)
         {
             var payer = context.Controller;
+            var then = Then!;
             // A payment is optional, so it forces no draw. At the offer judge the whole instruction,
             // including joined steps, before volunteering for a loss (CR 704.5a-b).
             if (probe is not null && ((CardsTakenFromLibrary(probe, payer) > payer.Zones.Library.Count
                     && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
-                || Then.TakesLife() && LifePayment.IsLethal(payer, -Then.LifeChange(probe, payer))))
+                || then.TakesLife() && LifePayment.IsLethal(payer, -then.LifeChange(probe, payer))))
                 return BotIntent.None;
-            if (Players.Agents.LifeLossRule.OnlyGainsInVain(Then, payer)) return BotIntent.None;
-            if (Players.Agents.TokenCopyPolicy.ResolutionWorth(Then, context) is <= 0
-                || Players.Agents.BriefTokenPolicy.ResolutionWorth(Then, context) is <= 0)
+            if (Players.Agents.LifeLossRule.OnlyGainsInVain(then, payer)) return BotIntent.None;
+            if (Players.Agents.TokenCopyPolicy.ResolutionWorth(then, context) is <= 0
+                || Players.Agents.BriefTokenPolicy.ResolutionWorth(then, context) is <= 0)
                 return BotIntent.None;
             if (DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
             {
@@ -218,7 +232,7 @@ public abstract partial record EffectDef
 
             // Every printed "if you do" is offered to buy something: an instruction with no intent of its own is card
             // advantage, which the bot pays for.
-            return Then.Intent == BotIntent.None ? BotIntent.CardAdvantage : Then.Intent;
+            return then.Intent == BotIntent.None ? BotIntent.CardAdvantage : then.Intent;
         }
     }
 }

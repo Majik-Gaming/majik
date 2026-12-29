@@ -40,4 +40,34 @@ public sealed class KeepPermanentBotGames
         Assert.Single(resolved.Select(e => e.StackObject).OfType<TriggeredAbility>(), ability => ability.Source == source);
         Assert.Equal(ZoneType.Battlefield, source.Zone);
     }
+
+    // CR 118.12a. The land arrives tapped, so only another source pays for it.
+    [Theory]
+    [InlineData(false, false, "Forest", "Forest")]
+    [InlineData(false, false, "Forest", "Rupture Spire", "Forest")]
+    [InlineData(false, false, null, "Rupture Spire")]
+    [InlineData(false, true, "Rupture Spire", "Rupture Spire")]
+    [InlineData(true, false, "Forest", "Forest")]
+    [InlineData(true, false, "Forest", "Rupture Spire", "Forest")]
+    [InlineData(true, false, null, "Rupture Spire")]
+    [InlineData(true, true, "Rupture Spire", "Rupture Spire")]
+    public async Task ABotHoldsALandItCannotPayFor(bool clientBot, bool hasMana, string? played, params string[] hand)
+    {
+        var seat = new TestSeat(Deck: ["Forest", "Forest"]);
+        using var game = new TestGame(seat, seat, playersGame: true);
+        var you = game.Alice;
+        if (hasMana) game.Place(you, "Mountain");
+        foreach (var name in hand) game.Place(you, name, ZoneType.Hand);
+        foreach (var player in game.Players)
+        {
+            IPlayerAgent bot = clientBot ? BotSeat.Create(player, "Default", 1, "heuristic") : new HeuristicBotAgent();
+            game.SetAgent(player, bot);
+        }
+
+        await game.PlayOnAsync(you, 1, 1);
+
+        Assert.Equal(played, you.Zones.Battlefield.CardsView.SingleOrDefault(card => card.Name != "Mountain")?.Name);
+        Assert.Equal(played is null ? 0 : 1, hand.Length - you.Zones.Hand.CardsView.Count);
+        Assert.Empty(you.Zones.Graveyard.CardsView);
+    }
 }

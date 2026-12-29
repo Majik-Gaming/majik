@@ -30,7 +30,7 @@ internal sealed class SacrificeReturnFromGraveyardSpellRow : SpellInstructionRow
         {
             Form: EffectDef.PaymentForm.IfPaid, Who: null, Otherwise: null,
             Price: CostDef.Sacrifice price,
-            Paid: EffectDef.ReturnFromGraveyard
+            Then: EffectDef.ReturnFromGraveyard
             {
                 Who: Affected.YourGraveyardCards group,
                 To: ReturnTo.Battlefield { Tapped: false },
@@ -40,7 +40,7 @@ internal sealed class SacrificeReturnFromGraveyardSpellRow : SpellInstructionRow
     internal override string? Render(SpellDef spell)
     {
         var paid = (EffectDef.MayPay)spell.Effect;
-        var group = (Affected.YourGraveyardCards)((EffectDef.ReturnFromGraveyard)paid.Then).Who;
+        var group = (Affected.YourGraveyardCards)((EffectDef.ReturnFromGraveyard)paid.Then!).Who;
         var then = Start + (group.ExceptSacrificed ? Other : "") + PrintNoun(group.Filter) + End;
         return MayPayRow.RenderOffer(paid.Price, then, Grammar.Engine.Start());
     }

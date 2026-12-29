@@ -26,9 +26,11 @@ public sealed class PermanentState
     /// it from another of its kind, apart from being tapped or summoning sick.
     /// A mana payment exchanges two equal tokens only then. A new member of this
     /// class is asked about here or is listed in ExchangeableTokenStateTests.
+    /// The upkeep it came under control in is left out: only echo reads that, and
+    /// a token with a trigger is never exchanged (CR 702.30a).
     /// </summary>
     internal bool IsUnmarked => Counters.All.Count == 0 && ReturnsOnDeparture is null or { Count: 0 }
-        && UntapCount == 0 && ControlChangeCount == 0 && _controlHistory is null
+        && UntapCount == 0 && ControlChangeCount == 0 && PastControllers is null
         && !IsFaceDown && !IsManifested && !IsFlipped && UnlockedDoorBits == 0 && BattleProtectorId is null && !IsSolved && _rareStatus is null
         && FaceDownId is null && Host is null && EnchantOnly is null && PlayerHost is null
         && AttachmentList.Count == 0 && _asItEnded is null
@@ -62,18 +64,20 @@ public sealed class PermanentState
     // Most permanents need neither history. Hideaway uses the array alone. Echo games can add
     // an acquisition serial to the same slot, without growing every object and every snapshot.
     private object? _controlHistory;
-    private sealed class ControlHistory(Players.Player[]? previous, ImmutableDictionary<Players.Player, int> acquisitions)
+    // Its arrays are replaced, never written to. Copies of the game share the serials.
+    private sealed class ControlHistory(Players.Player[]? previous, Players.Player[] acquirers, int[] serials)
     {
         public Players.Player[]? Previous { get; } = previous;
-        public ImmutableDictionary<Players.Player, int> Acquisitions { get; } = acquisitions;
+        public Players.Player[] Acquirers { get; } = acquirers;
+        public int[] Serials { get; } = serials;
     }
 
     // CR 702.30a, 707.10. A copied firing can ask about a former controller. Zero is implicit before a
     // seat's first upkeep. The current controller and the previous ones tell that apart from no acquisition.
     internal int? ControlAcquiredAtUpkeep(Players.Player player, Players.Player? currentController)
     {
-        if (_controlHistory is ControlHistory history && history.Acquisitions.TryGetValue(player, out var serial))
-            return serial;
+        if (_controlHistory is ControlHistory history && Array.IndexOf(history.Acquirers, player) is >= 0 and var at)
+            return history.Serials[at];
         return ReferenceEquals(player, currentController) || PastControllers?.Contains(player) == true ? 0 : null;
     }
 
@@ -88,10 +92,15 @@ public sealed class PermanentState
 
     private void RecordControlHistory(Players.Player[]? previous, Players.Player? acquiring)
     {
-        var acquisitions = (_controlHistory as ControlHistory)?.Acquisitions;
-        if (acquiring is { UpkeepSerial: > 0 } player)
-            acquisitions = (acquisitions ?? ImmutableDictionary<Players.Player, int>.Empty).SetItem(player, player.UpkeepSerial);
-        _controlHistory = acquisitions is null ? previous : new ControlHistory(previous, acquisitions);
+        var history = _controlHistory as ControlHistory;
+        var (acquirers, serials) = (history?.Acquirers, history?.Serials);
+        if (acquiring is { UpkeepSerial: > 0 and var serial } player)
+        {
+            var at = acquirers is null ? -1 : Array.IndexOf(acquirers, player);
+            if (at < 0) (acquirers, serials) = ([.. acquirers ?? [], player], [.. serials ?? [], serial]);
+            else serials = [.. serials![..at], serial, .. serials[(at + 1)..]];
+        }
+        _controlHistory = acquirers is null ? previous : new ControlHistory(previous, acquirers, serials!);
     }
 
     internal void ControlWasLostBy(Players.Player player, Players.Player? acquiring)
@@ -107,10 +116,16 @@ public sealed class PermanentState
     internal void RelinkPastControllers(PermanentState source, IReadOnlyDictionary<Players.Player, Players.Player> players)
     {
         var previous = source.PastControllers?.Where(players.ContainsKey).Select(player => players[player]).ToArray();
-        _controlHistory = source._controlHistory is ControlHistory history
-            ? new ControlHistory(previous, history.Acquisitions.Where(pair => players.ContainsKey(pair.Key))
-                .ToImmutableDictionary(pair => players[pair.Key], pair => pair.Value))
-            : previous;
+        _controlHistory = previous;
+        if (source._controlHistory is not ControlHistory history) return;
+        var acquirers = history.Acquirers;
+        var serials = history.Serials;
+        if (!Array.TrueForAll(acquirers, players.ContainsKey))
+        {
+            serials = [.. serials.Where((_, at) => players.ContainsKey(acquirers[at]))];
+            acquirers = Array.FindAll(acquirers, players.ContainsKey);
+        }
+        _controlHistory = new ControlHistory(previous, Array.ConvertAll(acquirers, player => players[player]), serials);
     }
 
     /// <summary>CR 708 — face down.</summary>

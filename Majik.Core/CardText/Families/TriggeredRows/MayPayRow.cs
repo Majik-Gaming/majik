@@ -21,19 +21,19 @@ internal sealed class MayPayRow : TriggerInstructionRow
     internal override bool SaysItsOwnMay => true;
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.MayPay
-        { Form: EffectDef.PaymentForm.IfPaid, Who: null, Paid: not null, Otherwise: null };
+        { Form: EffectDef.PaymentForm.IfPaid, Who: null, Then: not null, Otherwise: null };
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPay paid
         && Records(paid) && ResolutionCostWords.Matches(paid.Price)
-        && (paid.ChoosesX ? BoundXSteps.IsAttackPayment(paid.Then) : Inner(paid.Then) is not null);
+        && (paid.ChoosesX ? BoundXSteps.IsAttackPayment(paid.Then!) : Inner(paid.Then!) is not null);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.MayPay { ChoosesX: true } ? targets.Count == 0
-            : Inner(((EffectDef.MayPay)effect).Then)!.Takes(((EffectDef.MayPay)effect).Then, targets);
+            : Inner(((EffectDef.MayPay)effect).Then!)!.Takes(((EffectDef.MayPay)effect).Then!, targets);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect is EffectDef.MayPay { ChoosesX: true } ? TriggerOffer.Source | TriggerOffer.Attack
-            : Inner(((EffectDef.MayPay)effect).Then)!.Needs(((EffectDef.MayPay)effect).Then);
+            : Inner(((EffectDef.MayPay)effect).Then!)!.Needs(((EffectDef.MayPay)effect).Then!);
 
     internal static bool MayBindX(string body) => body.Contains("you may tap X ", StringComparison.Ordinal);
 
@@ -82,8 +82,8 @@ internal sealed class MayPayRow : TriggerInstructionRow
     {
         var paid = (EffectDef.MayPay)effect;
         var then = paid.ChoosesX
-            ? OrderedSteps.Render((EffectDef.Instructions)paid.Then, renderer, BoundXSteps.Payment)
-            : TriggerProduct.RenderOwnWords(paid.Then, renderer) ?? renderer.Render(NodeKind.Effect, paid.Then);
+            ? OrderedSteps.Render((EffectDef.Instructions)paid.Then!, renderer, BoundXSteps.Payment)
+            : TriggerProduct.RenderOwnWords(paid.Then!, renderer) ?? renderer.Render(NodeKind.Effect, paid.Then!);
         if (then is null) return null;
         // A family that reads a sentence of its own prints it capitalised; here it is the middle of one.
         if (then.StartsWith("Regenerate ", StringComparison.Ordinal)) then = SliceInfo.Lower(then);
