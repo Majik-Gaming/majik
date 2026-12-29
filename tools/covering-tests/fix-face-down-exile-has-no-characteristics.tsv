@@ -6,3 +6,4 @@ Majik.Core/Cards/CharacteristicPowerToughness.cs	Majik.Core.Api.Tests	class	Deck
 Majik.Core/Cards/CharacteristicPowerToughness.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CharacteristicDefiningScenariosInAGameTests	-	CR 604.3: counted sizes also apply in the library, on the stack and in exile
 Majik.Core/Cards/CharacteristicPowerToughness.cs	Majik.Core.Api.Tests	class	LayerMatrix.Cr613ControlAndZonesInAGameTests	-	CR 604.3 and 613.4a: layer results agree across zones
 Majik.Core/Cards/CharacteristicPowerToughness.cs	Majik.Core.Tests	class	CardData.Factories.CracklingDrakeFactoryTests	-	CR 604.3: counts also work for a card built outside a game
+Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Api.Tests	class	Families.FaceDownExilePoolGuardTests	-	CR 406.3a: no card that names exile sizes or prices itself by the kind of a hidden card

@@ -8,7 +8,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-public sealed partial class FaceDownExileInAGameTests
+[Trait("Category", "Guard")]
+public sealed class FaceDownExilePoolGuardTests
 {
     // CR 406.3a: a size or a price that moves with the kind of a hidden card tells the table what it is. A card that is given such
     // a count, by definition or by hand, is asked here as soon as the engine has it.
