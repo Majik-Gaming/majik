@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stinging Hivemaster	hash	b4c53fd98c7bc542	
+Stinging Hivemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Warlock 3/2
+Stinging Hivemaster	1	family:toxic(1)	Toxic 1
+Stinging Hivemaster	2	family:triggered(watched-event;When ~ dies^ create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block.")	When this creature dies, create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block."

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Synapse Necromage	hash	6b8e31db39695833	
+Synapse Necromage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Fungus Wizard 3/1
+Synapse Necromage	1	family:triggered(watched-event;When ~ dies^ create two 1/1 black Fungus creature tokens with "This token can't block.")	When this creature dies, create two 1/1 black Fungus creature tokens with "This token can't block."

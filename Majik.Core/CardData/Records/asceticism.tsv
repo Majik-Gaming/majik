@@ -1,0 +1,5 @@
+card	line	proved by	text
+Asceticism	hash	60e741948d39ef5c	
+Asceticism	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment
+Asceticism	1	family:static-bonus(creatures-you-control hexproof)	Creatures you control have hexproof.
+Asceticism	2	family:simple-activation(regenerate;{1}{G}: Regenerate target creature.)	{1}{G}: Regenerate target creature.

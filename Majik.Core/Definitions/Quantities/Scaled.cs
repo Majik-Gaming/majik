@@ -17,6 +17,7 @@ public abstract partial record QuantityDef
             Inner.OnEntry(entry, source, you) * Multiplier;
         internal override int OnSource(Cards.Permanent source, Players.Player you) => Inner.OnSource(source, you) * Multiplier;
         internal override bool NeedsCastValues => Inner.NeedsCastValues;
+        internal override Payments.PaymentPreference? PaymentWish => Multiplier > 0 ? Inner.PaymentWish : null;
 
         internal override int For(Players.Player you) => Inner.For(you) * Multiplier;
 

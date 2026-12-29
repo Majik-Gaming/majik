@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reef Worm	hash	acebb54d3aaece83	
+Reef Worm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Worm 0/1
+Reef Worm	1	family:triggered(watched-event;When ~ dies^ create a 3/3 blue Fish creature token with "When this token dies^ create a 6/6 blue Whale creature token with 'When this token dies^ create a 9/9 blue Kraken creature token.'")	When this creature dies, create a 3/3 blue Fish creature token with "When this token dies, create a 6/6 blue Whale creature token with 'When this token dies, create a 9/9 blue Kraken creature token.'"

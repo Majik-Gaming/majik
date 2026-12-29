@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pawn of Ulamog	hash	1153729d6b620a68	
+Pawn of Ulamog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Vampire Shaman 2/2
+Pawn of Ulamog	1	family:triggered(watched-event;Whenever ~ or another nontoken creature you control dies^ you may create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}.")	Whenever this creature or another nontoken creature you control dies, you may create a 0/1 colorless Eldrazi Spawn creature token. It has "Sacrifice this token: Add {C}."

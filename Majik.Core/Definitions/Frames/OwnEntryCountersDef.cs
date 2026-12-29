@@ -11,6 +11,9 @@ namespace Majik.Core.Definitions;
 internal sealed record OwnEntryCountersDef(CounterType Kind, QuantityDef Amount, ConditionDef? Condition = null,
     bool Unless = false, string? GrantedKeyword = null) : FrameDef
 {
+    internal Payments.PaymentPreference? PaymentWish =>
+        (Condition as ConditionDef.CountAtLeast)?.PaymentWish(Unless) ?? Amount.PaymentWish;
+
     internal override void Materialize(FrameBuildContext context) => context.Replace(ReplacementFor(context.Card));
 
     internal EntersWithCountersReplacement ReplacementFor(ICard card) =>

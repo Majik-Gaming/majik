@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crackling Perimeter	hash	0854076adc0cc2d0	
+Crackling Perimeter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Crackling Perimeter	1	family:simple-activation(opponent-damage;Tap an untapped Gate you control: This enchantment deals 1 damage to each opponent.)	Tap an untapped Gate you control: This enchantment deals 1 damage to each opponent.

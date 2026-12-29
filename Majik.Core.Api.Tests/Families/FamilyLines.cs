@@ -131,6 +131,8 @@ public static class FamilyLines
     /// <summary>Cards whose line does not hold yet, each value starting with its open item.</summary>
     public static IReadOnlyDictionary<string, string> NotYet(this WholeLineFamily family) => PlayOf(family).NotYet;
 
+    internal static IEnumerable<string> NotYetCards() => Plays.Value.Values.SelectMany(play => play.NotYet.Keys);
+
     /// <summary>Every line of a card the proof plays that the family reads, no card refused by another rule.</summary>
     public static IReadOnlyList<FoundLine> All(this WholeLineFamily family,
         IReadOnlyList<(CardEntity Card, IReadOnlyList<PrintedLine> Lines)>? cards = null)

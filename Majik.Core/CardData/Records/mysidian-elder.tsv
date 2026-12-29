@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mysidian Elder	hash	32bab64907a79949	
+Mysidian Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 1/3
+Mysidian Elder	1	family:triggered(watched-event;When ~ enters^ create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell^ this token deals 1 damage to each opponent.")	When this creature enters, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."

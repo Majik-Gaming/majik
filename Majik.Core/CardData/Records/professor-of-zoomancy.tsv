@@ -1,0 +1,4 @@
+card	line	proved by	text
+Professor of Zoomancy	hash	bbe4d20c55dc0e11	
+Professor of Zoomancy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Bear Druid 4/3
+Professor of Zoomancy	1	family:triggered(watched-event;When ~ enters^ create a 1/1 black and green Pest creature token with "When this token dies^ you gain 1 life.")	When this creature enters, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."

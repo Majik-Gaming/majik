@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yavimaya Hollow	hash	415979397f2c769f	
+Yavimaya Hollow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Yavimaya Hollow	1	family:tap-for-mana(C)	{T}: Add {C}.
+Yavimaya Hollow	2	family:simple-activation(regenerate;{G}%2C {T}: Regenerate target creature.)	{G}, {T}: Regenerate target creature.

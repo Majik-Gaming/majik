@@ -1,0 +1,5 @@
+card	line	proved by	text
+Smoldering Tar	hash	c9f8c7666b8290e7	
+Smoldering Tar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Enchantment
+Smoldering Tar	1	family:triggered(watched-event;At the beginning of your upkeep^ target player loses 1 life.)	At the beginning of your upkeep, target player loses 1 life.
+Smoldering Tar	2	family:targeted-damage-activation(permanent;Sacrifice this enchantment: It deals 4 damage to target creature. Activate only as a sorcery.)	Sacrifice this enchantment: It deals 4 damage to target creature. Activate only as a sorcery.

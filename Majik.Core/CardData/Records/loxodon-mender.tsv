@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loxodon Mender	hash	9801d6950cc71c64	
+Loxodon Mender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Elephant Cleric 3/3
+Loxodon Mender	1	family:simple-activation(regenerate;{W}%2C {T}: Regenerate target artifact.)	{W}, {T}: Regenerate target artifact.

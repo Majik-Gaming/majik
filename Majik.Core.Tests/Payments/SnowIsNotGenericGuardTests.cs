@@ -45,6 +45,10 @@ public sealed class SnowIsNotGenericGuardTests
         ["WithColorlessFoldedToGeneric"] = c => c.WithColorlessFoldedToGeneric(),
         ["WithSpendColors"] = c => c.ForPaymentBy(Anyone()),
         ["ForPaymentBy"] = c => c.ForPaymentBy(Anyone()),
+        ["WithPlanningResolutions"] = c => c.WithPlanningResolutions([.. c.HybridResolutions()
+            .Select(resolution => resolution.WithGeneric(resolution.Generic + 1))]),
+        ["WithoutSymbol"] = c => c.WithX(1).PayPhyrexian([ManaColor.Green]).HybridResolutions()[0]
+            .WithoutSymbol(CostSymbol.Of(ManaColor.White)),
     };
 
     [Fact]
@@ -65,6 +69,25 @@ public sealed class SnowIsNotGenericGuardTests
             changed.PlainGeneric.Should().BeGreaterThanOrEqualTo(0, $"{name} keeps {{S}} inside the generic amount");
             changed.HybridResolutions().Should().OnlyContain(r => r.Snow == 2, $"{name}'s resolutions keep {{S}}");
         }
+    }
+
+    [Fact]
+    public void APlanningResolutionCannotDropASnowSymbol()
+    {
+        var cost = ManaCost.Parse("{1}{S}");
+        var plan = cost.WithPlanningResolutions([ManaCost.Parse("{W}{S}")]);
+        var nonSnowMana = new ManaCounts(2, 0, 0, 0, 0, 0);
+
+        nonSnowMana.CanPay(plan).Should().BeFalse();
+        var dropSnow = () => cost.WithPlanningResolutions([ManaCost.Parse("{1}{W}")]);
+        dropSnow.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void AssigningSnowManaPaysExactlyOneSnowSymbol()
+    {
+        var cost = ManaCost.Parse("{1}{S}{S}").WithoutSymbol(CostSymbol.Snow);
+        cost.ToBraceString().Should().Be("{1}{S}");
     }
 
     [Fact]

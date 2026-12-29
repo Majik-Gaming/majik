@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jhoira's Toolbox	hash	fe6e37ca01f26451	
+Jhoira's Toolbox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Insect 1/1
+Jhoira's Toolbox	1	family:simple-activation(regenerate;{2}: Regenerate target artifact creature.)	{2}: Regenerate target artifact creature.

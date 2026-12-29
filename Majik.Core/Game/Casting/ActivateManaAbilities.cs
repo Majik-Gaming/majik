@@ -65,15 +65,10 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
                 new PaymentRequest(cost, paymentContext, card)), ct).ConfigureAwait(false);
             cost = cost.WithoutMana();
         }
-        else if (payment.AsksPlayer)
+        else if (payment.AsksPlayer || PaymentRequest.HasFloatingChoice(cost, paymentContext)
+            || PaymentPreference.LeavesAChoice(cost, paymentContext))
         {
-            plan = await CastPayment.ChooseAsync(cost, paymentContext, card, context.Stack.FindCast(card)?.Id,
-                agent, ctx, ct: ct).ConfigureAwait(false);
-        }
-        else if (PaymentRequest.HasFloatingChoice(cost, paymentContext))
-        {
-            // CR 601.2h — cast while something resolves: the player still
-            // chooses which floating mana pays.
+            // CR 601.2h — a cast in an effect can still care which mana pays.
             plan = await CastPayment.ChooseAsync(cost, paymentContext, card, context.Stack.FindCast(card)?.Id,
                 agent, ctx, ct: ct).ConfigureAwait(false);
         }

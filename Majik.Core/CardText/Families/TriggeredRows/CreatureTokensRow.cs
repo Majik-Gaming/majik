@@ -14,7 +14,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 
     internal static bool MatchesBatch(EffectDef effect, bool includeDeathCount = false) => effect is EffectDef.CreateCreatureTokens
         {
-            EachPlayer: false, Abilities.Count: 0,
+            EachPlayer: false, Abilities: [] or [QuotedAbilityDef or TriggeredAbilityDef],
         } tokens && (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn
             || tokens.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
             || TokenBatchCount.IsVariableCreation(tokens)
@@ -44,6 +44,9 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
             || frame.Effect is EffectDef.Instructions steps && steps.Steps.Any(TokenBatchCount.IsVariableCreation))
         && WatchedEventPartition.Matches(frame);
 
+    internal override bool MayBeOptional(EffectDef effect) =>
+        effect is EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] };
+
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds
         | (effect.ReadsAnnouncedX ? TriggerOffer.AnnouncedX : TriggerOffer.None)
         | (effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.OpponentsAttackedThisTurn } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
@@ -54,6 +57,6 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
             || CreatureTokenEffectFamily.MayCountAttackHistory(phrase.Text)
             || phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("create ", StringComparison.Ordinal)
-                && TokenFateWords.MayHaveFate(phrase.Text))
+                && (TokenFateWords.MayHaveFate(phrase.Text) || QuotedAbility.OpeningOf(phrase.Text) >= 0))
             ? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase with { ReadsTokenBatchAmount = true }) : null;
 }

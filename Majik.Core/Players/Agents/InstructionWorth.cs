@@ -1,0 +1,51 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>Values a bound instruction from public state and the targets the rules offer.</summary>
+public static class InstructionWorth
+{
+    internal static bool Prefers(object candidate, int value, object? current, int currentValue) =>
+        current is null || value > currentValue || value == currentValue
+            && candidate is Player player && current is Player before && OpponentThreat.HasLessLife(player, before);
+
+    internal static (int Value, object? Aim)? OfActivation(ActivatedAbility ability, GameContext game,
+        Func<Permanent, bool>? givesUp = null)
+    {
+        if (ability is not { Definition: ActivatedAbilityDef frame, Source: ICard source }) return null;
+        if (!frame.Effect.HasInstructionValue) return null;
+        if (frame.Targets is [var target])
+        {
+            var candidates = TargetEvaluator.Candidates(target, game, new TargetChooser(game.Self, source));
+            var best = (Value: 0, Aim: (object?)null);
+            foreach (var candidate in candidates)
+            {
+                if (candidate is Permanent p && givesUp?.Invoke(p) == true) continue;
+                var value = frame.Effect.InstructionTargetValue(game, candidate) ?? 0;
+                if (value > 0 && Prefers(candidate, value, best.Aim, best.Value)) best = (value, candidate);
+            }
+            return best;
+        }
+
+        return (frame.Effect.InstructionValue(game, source, givesUp), null);
+    }
+
+    public static int? ActivationGain(IActivatedAbility ability, GameContext game)
+    {
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Effect: var effect } } concrete
+            || !effect.HasInstructionValue || ability.Costs.Any(cost => cost is ISacrificeChoiceCost)) return null;
+        var source = ability.Source as Permanent;
+        var selfSacrifice = concrete.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
+        if (OfActivation(concrete, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
+        var price = selfSacrifice && source is not null ? SacrificeTradePolicy.CostOfGivingUp(source) : 0;
+        if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
+            && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand)))
+            price += CreatureSacrificeActivationPolicy.PointsPerCard;
+        return judged.Value - price;
+    }
+}

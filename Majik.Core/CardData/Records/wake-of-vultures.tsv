@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wake of Vultures	hash	7ca72d4fc8025c3e	
+Wake of Vultures	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Bird 3/1
+Wake of Vultures	1	family:combat-keyword(flying)	Flying
+Wake of Vultures	2	family:simple-activation(regenerate;{1}{B}%2C Sacrifice a creature: Regenerate this creature.)	{1}{B}, Sacrifice a creature: Regenerate this creature.

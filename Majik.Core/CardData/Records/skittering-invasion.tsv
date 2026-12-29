@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skittering Invasion	hash	c46012ff8ec90b22	
+Skittering Invasion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Kindred Sorcery — Eldrazi
+Skittering Invasion	1	family:fixed-creature-token-spell(Create five 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}.".)	Create five 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}."

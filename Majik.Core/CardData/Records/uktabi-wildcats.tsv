@@ -1,0 +1,5 @@
+card	line	proved by	text
+Uktabi Wildcats	hash	aff8c987cb5e406d	
+Uktabi Wildcats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Cat */*
+Uktabi Wildcats	1	family:forest-count-characteristic(Forest)	Uktabi Wildcats's power and toughness are each equal to the number of Forests you control.
+Uktabi Wildcats	2	family:simple-activation(regenerate;{G}%2C Sacrifice a Forest: Regenerate this creature.)	{G}, Sacrifice a Forest: Regenerate this creature.

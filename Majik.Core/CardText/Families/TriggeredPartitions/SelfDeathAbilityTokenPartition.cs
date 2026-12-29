@@ -12,7 +12,7 @@ internal sealed class SelfDeathAbilityTokenPartition : TriggeredLinePartition
     internal override bool RequiresCreature => true;
 
     internal override bool Owns(TriggeredAbilityDef frame) => frame is
-        { When: TriggerDef.DiesSelf, Effect: EffectDef.CreateCreatureTokens { Abilities.Count: > 0 } };
+        { When: TriggerDef.DiesSelf, Effect: EffectDef.CreateCreatureTokens { Abilities: [ActivatedAbilityDef] } };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

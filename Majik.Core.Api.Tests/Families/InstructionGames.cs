@@ -1,0 +1,105 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The instruction's choices and observations, independent of the frame that read it.</summary>
+internal sealed partial record InstructionGame(string Words)
+{
+    [GeneratedRegex(@"^(You lose|Each opponent loses|That player loses|They lose|Target player loses|Target opponent loses) ([0-9]+) life$", RegexOptions.IgnoreCase)]
+    private static partial Regex LossWords();
+
+    [GeneratedRegex(@"^.+ deals ([0-9]+) damage to each opponent$")]
+    private static partial Regex DamageWords();
+
+    [GeneratedRegex(@" with power ([0-9]+) or greater$")]
+    private static partial Regex PowerWords();
+
+    internal bool Regenerates => Words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase);
+    internal bool TargetsPlayer => Words.StartsWith("target ", StringComparison.OrdinalIgnoreCase);
+    internal bool TargetsOpponent => Words.StartsWith("target opponent ", StringComparison.OrdinalIgnoreCase);
+    internal bool DealsDamage => DamageWords().IsMatch(Words);
+
+    internal string? PermanentTarget =>
+        Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null;
+
+    internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
+        || LossWords().IsMatch(words) || DamageWords().IsMatch(words) ? new(words) : null;
+
+    internal static Player Opponent(TestGame game, Player you) => game.Players.Last(seat => seat != you);
+
+    internal int LifeDelta(Player you, Player seat, Player? chosen)
+    {
+        if (DamageWords().Match(Words) is { Success: true } damage)
+            return seat == you ? 0 : -Number(damage, 1);
+        if (LossWords().Match(Words) is not { Success: true } loss) return 0;
+        var loses = loss.Groups[1].Value.ToLowerInvariant() switch
+        {
+            "you lose" => seat == you,
+            "each opponent loses" => seat != you,
+            _ => seat == chosen,
+        };
+        return loses ? -Number(loss, 2) : 0;
+    }
+
+    private static int Number(Match match, int group) => int.Parse(match.Groups[group].ValueSpan, CultureInfo.InvariantCulture);
+
+    internal Permanent PutTarget(TestGame game, Player you, int offset)
+    {
+        var noun = PermanentTarget!;
+        var control = noun.EndsWith(" you control", StringComparison.Ordinal);
+        if (control) noun = noun[..^" you control".Length];
+        var power = PowerWords().Match(noun);
+        var counter = noun.EndsWith(" with a +1/+1 counter on it", StringComparison.Ordinal);
+        if (power.Success) noun = noun[..power.Index];
+        if (counter) noun = noun[..^" with a +1/+1 counter on it".Length];
+        var types = noun.Replace(", or ", " or ", StringComparison.Ordinal).Replace(", ", " or ", StringComparison.Ordinal);
+        var target = TapNouns.Fodder(game, control ? you : Opponent(game, you), types, offset);
+        if (power.Success) target.Counters.Add(CounterType.PlusOnePlusOne, Number(power, 1) - target.GetEffectivePower());
+        if (counter) target.Counters.Add(CounterType.PlusOnePlusOne);
+        return target;
+    }
+
+    internal Action<int> Watch(TestGame game, Player you, Permanent? source, object? chosen)
+    {
+        var life = game.Players.Select(seat => (Seat: seat, Life: seat.LifeTotal)).ToArray();
+        var lifelink = source is not null && Majik.Core.Combat.CombatAbilities.HasLifelink(source);
+        var damage = Regenerates ? null : game.Record<DamageDealtEvent>();
+        var permanents = Regenerates ? game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView)
+            .OfType<Permanent>().Select(card => (Card: card, Identity: card.Ref, Shields: card.RegenerationShieldCount)).ToArray() : [];
+
+        return times =>
+        {
+            var dealt = damage is null || source is null ? damage : damage.Where(hit => hit.SourceCard == source).ToList();
+            foreach (var (seat, before) in life)
+            {
+                var linked = lifelink && dealt is not null
+                    ? dealt.Where(hit => hit.DealingController == seat).Sum(hit => hit.Amount) : 0;
+                Assert.Equal(before + times * LifeDelta(you, seat, chosen as Player) + linked, seat.LifeTotal);
+            }
+            if (damage is not null)
+            {
+                var expected = DealsDamage ? life.Count(entry => entry.Seat != you) * times : 0;
+                Assert.Equal(expected, dealt!.Count);
+                Assert.All(dealt!, hit =>
+                    Assert.Equal(-LifeDelta(you, Assert.IsAssignableFrom<Player>(hit.TargetPlayer), null), hit.Amount));
+            }
+
+            foreach (var (card, identity, shields) in permanents)
+            {
+                var hits = PermanentTarget is not null ? card == chosen && card.Ref == identity
+                        && (card.Controller == you || !card.HasEffectiveKeyword("Hexproof"))
+                    : Words.EndsWith("each creature you control", StringComparison.Ordinal)
+                        ? card.Controller == you && card.IsEffectivelyCreature() : card == source && card.Ref == identity;
+                Assert.Equal(shields + (hits && card.IsPresentOnBattlefield ? times : 0), card.RegenerationShieldCount);
+            }
+        };
+    }
+}

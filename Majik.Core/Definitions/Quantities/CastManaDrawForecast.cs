@@ -3,6 +3,7 @@ using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
@@ -17,7 +18,11 @@ public static class CastManaDrawForecast
         if (definition?.Effect is not { } effect || !Reads(effect)) return definition;
         alternative ??= free ? new CastFromExileAlternativeCost("Cast without paying its mana cost", ManaCost.Zero) : null;
         var price = TotalCost.ForCast(source, caster, game.AllPlayers, alternative, additional, activePlayer: game.ActivePlayer);
-        return WithCount(definition, Math.Min(5, price.ManaToPay.MaximumManaPayment));
+        var context = PaymentContext.For(caster);
+        var wish = new PaymentPreference(PaymentMeasure.Colors);
+        var cap = CastManaDrawPolicy.Cap(game, caster, source, definition);
+        var plan = Payment.Propose(price, context, null, out _, wish, cap);
+        return WithCount(definition, plan is null ? Math.Min(5, price.ManaToPay.MaximumManaPayment) : wish.Count(plan));
     }
 
     /// <summary>Whether this is a draw whose count comes from the colors paid.</summary>

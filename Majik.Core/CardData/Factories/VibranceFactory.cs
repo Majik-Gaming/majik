@@ -108,6 +108,7 @@ public static class VibranceFactory
         Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
+        card.PaymentWish = Payments.PaymentPreference.OfAmounts("{R}{R}", "{G}{G}");
 
         // ----------------------------------------------------------------
         // Evoke {R/G}{R/G} — CR 702.74. Marker + printed sacrifice trigger.

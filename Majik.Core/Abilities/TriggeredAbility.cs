@@ -652,6 +652,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private bool ReadsTreasureManaSpent => Program?.FiringFrame is
         { If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
 
+    internal bool ReadsTreasureManaOfYourCasts => ReadsTreasureManaSpent
+        && Program!.FiringFrame is { When: Definitions.TriggerDef.SpellCast { Who: Definitions.TriggerPlayer.You } };
+
     /// <summary>Stamp the amount of the trigger event
     /// (<see cref="TriggeringAmount"/>).</summary>
     public void SetTriggeringAmount(int? amount) => Firing = Firing with { Amount = amount };

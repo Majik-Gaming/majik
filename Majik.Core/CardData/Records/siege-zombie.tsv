@@ -1,0 +1,4 @@
+card	line	proved by	text
+Siege Zombie	hash	b7ea1648d11c2a96	
+Siege Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 2/2
+Siege Zombie	1	family:simple-activation(lose-life;Tap three untapped creatures you control: Each opponent loses 1 life.)	Tap three untapped creatures you control: Each opponent loses 1 life.

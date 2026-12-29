@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crawling Chorus	hash	fea6cfbf68b1f270	
+Crawling Chorus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Phyrexian Horror 1/1
+Crawling Chorus	1	family:toxic(1)	Toxic 1
+Crawling Chorus	2	family:triggered(watched-event;When ~ dies^ create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block.")	When this creature dies, create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block."

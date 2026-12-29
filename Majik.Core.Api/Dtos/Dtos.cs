@@ -1055,6 +1055,20 @@ public sealed record ManaPaymentViewDto(
     /// Treasure or turn-duration mana it spends. Omitted when null.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FloatingManaChoiceDto? FloatingChoice { get; init; }
+
+    /// <summary>The cast reads its payment (CR 601.2h). Omitted for other costs.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PaymentPreferenceDto? Preference { get; init; }
+}
+
+/// <summary>The payment measure, any printed threshold, the proposal's value and the best value in its tier.
+/// A null best means the proposal search could not establish one.</summary>
+public sealed record PaymentPreferenceDto(string Measure, string? Color, int? AtLeast, int? AtMost, int? Proposed, int? Best)
+{
+    /// <summary>For the measure "Amounts", the printed amounts ("{R}{R}"): each counts one when the payment spends it.
+    /// Omitted for the other measures.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Amounts { get; init; }
 }
 
 /// <summary>

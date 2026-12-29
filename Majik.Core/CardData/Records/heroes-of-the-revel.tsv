@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heroes of the Revel	hash	3200f9450564fc89	
+Heroes of the Revel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Satyr Soldier 4/4
+Heroes of the Revel	1	family:triggered(watched-event;When ~ enters^ create a 1/1 red Satyr creature token with "This token can't block.")	When this creature enters, create a 1/1 red Satyr creature token with "This token can't block."
+Heroes of the Revel	2	family:triggered(watched-event;Whenever you cast a spell that targets ~^ creatures you control get +1/+0 until end of turn.)	Whenever you cast a spell that targets this creature, creatures you control get +1/+0 until end of turn.

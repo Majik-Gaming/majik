@@ -1,0 +1,4 @@
+card	line	proved by	text
+Metallurgeon	hash	f3a3a909181d0c4f	
+Metallurgeon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Human Artificer 1/2
+Metallurgeon	1	family:simple-activation(regenerate;{W}%2C {T}: Regenerate target artifact.)	{W}, {T}: Regenerate target artifact.

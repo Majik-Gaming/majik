@@ -12,7 +12,10 @@ namespace Majik.Core.Api.Tests.Families;
 /// but the done record refuses, and whose every rules line a family reads or a
 /// test claims. Such a card is made of lines already proved, so its record can
 /// be complete; a family claims a line of it only once a game has played the
-/// line from the card as the engine builds it by name. A card another rule
+/// line from the card as the engine builds it by name. One with no record that
+/// no test names is not released: two merged changes can read its last lines
+/// though neither lists it. It stays refused until its definition is written,
+/// and <c>tools/catalog.sh --releasable</c> names it. A card another rule
 /// refuses is left to that rule: it is listed (<see cref="Refused"/>), never
 /// played here. A reversible printing is no card of its own: its record is the
 /// card it prints twice.
@@ -85,10 +88,17 @@ public static class FamilyCards
 
     private static readonly Lazy<HashSet<(string, int)>> Attributed = new(() => Records.Attributed().Select(a => a.Item1).ToHashSet());
 
-    private enum Verdict { Reprint, Read, Refused, Partly }
+    internal enum Verdict { Reprint, Read, Refused, Partly, Unreleased }
+
+    // The cards that have a record, and those a test names: a claim of one of their lines, or an entry of a family's NotYet.
+    private static readonly Lazy<HashSet<string>> Named = new(() =>
+        [.. CardRecords.All.Keys, .. Attributed.Value.Select(claim => claim.Item1), .. FamilyLines.NotYetCards()]);
+
+    private static Verdict Judge(CardEntity row, string? reason, HashSet<(string, int)> attributed) =>
+        Judge(row, reason, attributed, Named.Value.Contains(row.Name));
 
     // Where one card falls, given why a player's game refuses it (null: it does not).
-    private static Verdict Judge(CardEntity row, string? reason, HashSet<(string, int)> attributed)
+    internal static Verdict Judge(CardEntity row, string? reason, IReadOnlySet<(string Card, int Line)> attributed, bool named)
     {
         // A reversible printing is built as the card it prints twice and judged by that card's record.
         if (row.Layout == "reversible_card" && row.Faces.Count >= 2) return Verdict.Reprint;
@@ -98,8 +108,9 @@ public static class FamilyCards
             && reason != CardImplementation.NotProved(row.Name)?.Reason
             && reason != UnresolvedManaLines.RefusalOf(row.Name)?.Reason) return Verdict.Refused;
         var lines = LinesRead(row);
-        return Records.Lines(row).Where(l => l.Line > 0).All(l => lines.Contains(l.Line) || attributed.Contains((row.Name, l.Line)))
-            ? Verdict.Read : Verdict.Partly;
+        if (!Records.Lines(row).Where(l => l.Line > 0).All(l => lines.Contains(l.Line) || attributed.Contains((row.Name, l.Line))))
+            return Verdict.Partly;
+        return named ? Verdict.Read : Verdict.Unreleased;
     }
 
     private sealed record Pool(IReadOnlyList<CardEntity> Read, IReadOnlyDictionary<string, string> Refused, IReadOnlyList<CardEntity> Partly,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruinous Rampage	hash	20bfcb28994515f2	
+Ruinous Rampage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Ruinous Rampage	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Ruinous Rampage deals 3 damage to each opponent|group-removal~Exile all artifacts with mana value 3 or less)	Choose one — • Ruinous Rampage deals 3 damage to each opponent. • Exile all artifacts with mana value 3 or less.
