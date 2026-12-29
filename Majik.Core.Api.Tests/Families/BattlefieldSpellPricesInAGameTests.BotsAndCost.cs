@@ -38,11 +38,15 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         Assert.True(CardImplementation.IsPlayable(helm, out var refusal), refusal);
         var piker = game.Place(you, "Goblin Piker", ZoneType.Hand);
         game.Place(game.Bob, "Chill");
-        game.AddMana(you, "{4}{R}");
+        Permanent[] lands = [.. new[] { "Wastes", "Wastes", "Wastes", "Wastes", "Mountain" }
+            .Select(name => (Permanent)game.Place(you, name))];
 
-        foreach (var expected in new[] { helm, piker })
+        foreach (var (expected, price) in new[] { (helm, "{2}"), (piker, "{2}{R}") })
         {
-            var move = Assert.IsType<PriorityAction.CastSpell>(await bots.ChoosePriorityActionAsync(game.Context(you)));
+            Assert.Equal(price, Quote(game, you, expected));
+            var action = await bots.ChoosePriorityActionAsync(game.Context(you));
+            Assert.True(action is PriorityAction.CastSpell, $"Expected to cast {expected.Name} for {price}, but chose {action}.");
+            var move = (PriorityAction.CastSpell)action;
             Assert.Same(expected, move.Card);
             game.SetAgent(you, bots);
             Assert.True(await game.ActAsync(you, move));
@@ -50,6 +54,7 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
             await game.ResolveAsync();
             Assert.Equal(ZoneType.Battlefield, expected.Zone);
         }
+        Assert.All(lands, land => Assert.True(land.IsTapped));
         Assert.True(you.ManaPool.IsEmpty);
         game.SetAgent(you, bots);
         using var faults = EngineDiagnostics.Collect();
@@ -67,11 +72,11 @@ public sealed partial class BattlefieldSpellPricesInAGameTests
         game.Place(you, "Goblin Piker", ZoneType.Hand);
         var question = new CastHoldQuestion(game.Context(you), you, chill, null);
         var policy = new StaticSpellPrice();
-        Assert.False(policy.Holds(ref question));
-        var hidden = game.Place(game.Players[^1], "Goblin Piker", ZoneType.Hand);
-        Assert.False(policy.Holds(ref question));
-        using var revealed = HandReveals.RevealToAll([hidden]);
         Assert.True(policy.Holds(ref question));
+        var hidden = game.Place(game.Players[^1], "Goblin Piker", ZoneType.Hand);
+        Assert.True(policy.Holds(ref question));
+        using var revealed = HandReveals.RevealToAll([hidden]);
+        Assert.False(policy.Holds(ref question));
     }
 
     [Theory]

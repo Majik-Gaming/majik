@@ -19,7 +19,6 @@ namespace Majik.Core.Api.Tests.Families;
 
 [PlaysFamily(BattlefieldSpellPriceFamily.FamilyName)]
 [Trait("NotAGuard", "plays printed prices on each card and in selected game positions")]
-[OwnCardRows("Exact spell prices for battlefield taxes and discounts at two and four seats.")]
 public sealed partial class BattlefieldSpellPricesInAGameTests
 {
     private sealed record Witness(string Spell, string Price, bool OpposingSource = false,

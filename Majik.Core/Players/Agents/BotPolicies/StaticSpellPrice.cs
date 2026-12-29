@@ -14,17 +14,17 @@ internal sealed class StaticSpellPrice() : CastHold(88, 88)
 {
     internal override bool Holds(ref CastHoldQuestion cast)
     {
-        if (cast.Card is not Permanent source || !Has(source, CostOperation.Increase)) return true;
+        if (cast.Card is not Permanent source || !Has(source, CostOperation.Increase)) return false;
         var own = Burden(cast.Game, cast.Self, cast.Self, source);
-        if (own <= 0) return true;
+        if (own <= 0) return false;
         foreach (var foe in cast.Game.AllPlayers)
         {
             if (!foe.IsInGame || ReferenceEquals(foe, cast.Self)
                 || cast.Self.Game?.AreOpponents(cast.Self.Id, foe.Id) == false) continue;
             own -= Burden(cast.Game, cast.Self, foe, source);
-            if (own <= 0) return true;
+            if (own <= 0) return false;
         }
-        return false;
+        return true;
     }
 
     private static int Burden(GameContext game, Player viewer, Player caster, ICard source)

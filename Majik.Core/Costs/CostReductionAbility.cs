@@ -347,6 +347,7 @@ public static class CostReduction
     {
         var printed = ManaCost.Parse(card.ManaCost);
         if (!printed.HasX) yield break;
+        var manaValue = Rules.SpellManaValue.With(printed, 0);
         HashSet<int>? seen = null;
         IReadOnlySet<ManaColor>? colors = null;
         foreach (var player in game.AllPlayers)
@@ -360,8 +361,8 @@ public static class CostReduction
                 {
                     if (abilities[j] is not CostModifierAbility
                         { Definition: { Lifetime: ModifierLifetime.Battlefield, Operation: CostOperation.Reduce,
-                            MinimumManaValue: { } minimum } definition } modifier || minimum <= printed.TotalValue) continue;
-                    var x = (minimum - printed.TotalValue + printed.XSymbols - 1) / printed.XSymbols;
+                            MinimumManaValue: { } minimum } definition } modifier || minimum <= manaValue) continue;
+                    var x = (minimum - manaValue + printed.XSymbols - 1) / printed.XSymbols;
                     if (definition.Applies(new(card, caster, source, game.ActivePlayer, modifier.CopyEffect, x), ref colors)
                         && (seen ??= []).Add(x)) yield return x;
                 }
