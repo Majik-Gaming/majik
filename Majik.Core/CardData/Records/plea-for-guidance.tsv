@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plea for Guidance	hash	120ac235848ad0c7	
+Plea for Guidance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Sorcery
+Plea for Guidance	1	family:spell-instruction(search-library;search your library for up to two enchantment cards%2C reveal them%2C put them into your hand%2C then shuffle)	Search your library for up to two enchantment cards, reveal them, put them into your hand, then shuffle.

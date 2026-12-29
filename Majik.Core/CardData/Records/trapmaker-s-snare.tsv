@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trapmaker's Snare	hash	b144fdb1c9197903	
+Trapmaker's Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Trapmaker's Snare	1	family:spell-instruction(search-library;search your library for a Trap card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for a Trap card, reveal it, put it into your hand, then shuffle.

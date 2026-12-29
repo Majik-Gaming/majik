@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yavimaya Granger	hash	128004a0b4041a72	
+Yavimaya Granger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf 2/2
+Yavimaya Granger	1	family:echo({2}{G})	Echo {2}{G}
+Yavimaya Granger	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ put that card onto the battlefield tapped^ then shuffle.)	When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.

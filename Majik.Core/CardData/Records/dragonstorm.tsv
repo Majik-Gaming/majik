@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonstorm	hash	f6c61736755b4720	
+Dragonstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{R} Sorcery
+Dragonstorm	1	family:spell-instruction(search-library;search your library for a Dragon permanent card%2C put it onto the battlefield%2C then shuffle)	Search your library for a Dragon permanent card, put it onto the battlefield, then shuffle.
+Dragonstorm	2	family:storm(1)	Storm

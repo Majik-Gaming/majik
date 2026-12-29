@@ -41,8 +41,6 @@ public sealed class DragonstormEntryReaderTests
     [Theory]
     [InlineData(Search, "up to two basic land cards", "a basic land card")]
     [InlineData(Search, "up to two", "two")]
-    [InlineData(Search, "basic land cards", "land cards")]
-    [InlineData(Search, "battlefield tapped", "battlefield")]
     [InlineData(Search, ", then shuffle", "")]
     [InlineData(Search, "enters, search", "enters, you may search")]
     [InlineData(Return, "a Dragon", "another Dragon")]
@@ -55,6 +53,18 @@ public sealed class DragonstormEntryReaderTests
     {
         var text = line.Replace(original, alternative, StringComparison.Ordinal);
         new TriggeredLineFamily().Read(Host(text), text).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("basic land cards", "land cards")]
+    [InlineData("battlefield tapped", "battlefield")]
+    public void TheGeneralSearchRowOwnsTheOtherUpToTwoShapes(string original, string alternative)
+    {
+        var text = Search.Replace(original, alternative, StringComparison.Ordinal);
+        var family = new TriggeredLineFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(Host(text), text));
+        Assert.StartsWith(WatchedEventPartition.Name + ";", reading.Parameters);
+        Assert.Equal(text, family.TryRender(reading));
     }
 
     [Theory]

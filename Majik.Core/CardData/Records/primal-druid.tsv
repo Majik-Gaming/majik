@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primal Druid	hash	1b8bcb1873f687cc	
+Primal Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 0/3
+Primal Druid	1	family:triggered(watched-event;When ~ dies^ you may search your library for a basic land card^ put it onto the battlefield tapped^ then shuffle.)	When this creature dies, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

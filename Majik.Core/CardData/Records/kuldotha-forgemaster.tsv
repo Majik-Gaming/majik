@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kuldotha Forgemaster	hash	468a7605b97d5898	
+Kuldotha Forgemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 3/5
+Kuldotha Forgemaster	1	family:simple-activation(search-library;{T}%2C Sacrifice three artifacts: Search your library for an artifact card%2C put it onto the battlefield%2C then shuffle.)	{T}, Sacrifice three artifacts: Search your library for an artifact card, put it onto the battlefield, then shuffle.

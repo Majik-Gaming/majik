@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shadow-Rite Priest	hash	b7b32cd7ee63ac16	
+Shadow-Rite Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 2/2
+Shadow-Rite Priest	1	family:static-bonus(group-pt-other Cleric +1/+1)	Other Clerics you control get +1/+1.
+Shadow-Rite Priest	2	family:simple-activation(search-library;{3}{B}{B}%2C {T}%2C Sacrifice another Cleric: Search your library for a black creature card%2C put it onto the battlefield%2C then shuffle.)	{3}{B}{B}, {T}, Sacrifice another Cleric: Search your library for a black creature card, put it onto the battlefield, then shuffle.

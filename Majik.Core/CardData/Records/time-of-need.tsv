@@ -1,0 +1,4 @@
+card	line	proved by	text
+Time of Need	hash	27e7f635768e09f1	
+Time of Need	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Time of Need	1	family:spell-instruction(search-library;search your library for a legendary creature card%2C reveal it%2C put it into your hand%2C then shuffle)	Search your library for a legendary creature card, reveal it, put it into your hand, then shuffle.

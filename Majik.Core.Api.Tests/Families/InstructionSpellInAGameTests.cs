@@ -30,6 +30,11 @@ public sealed class InstructionSpellInAGameTests
 
     public static bool Plays(CardEntity card, PrintedLine line)
     {
+        // The search games prove the declared instruction, including exact choices and the public reveal.
+        if (QualifiedLibrarySearchObserver.Reads(line.Text) && Family.Read(card, line) is { } reading
+            && InstructionSpellFamily.PartitionOf(reading) == SearchInstructionRow.Name)
+            return NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces.Any(face => face.Spell is not null) == true;
+
         if (SplitCards.IsOrdinarySpellPair(card))
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true };
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plasmancer	hash	74a3cd2242740157	
+Plasmancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Artifact Creature — Necron Wizard 3/3
+Plasmancer	1	family:combat-keyword(flying)	Flying
+Plasmancer	2	family:triggered(watched-event;Dynastic Advisor — When ~ enters^ search your library for a basic Swamp card^ reveal it^ put it into your hand^ then shuffle.)	Dynastic Advisor — When this creature enters, search your library for a basic Swamp card, reveal it, put it into your hand, then shuffle.

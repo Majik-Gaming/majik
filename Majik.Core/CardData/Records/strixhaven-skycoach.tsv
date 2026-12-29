@@ -1,0 +1,6 @@
+card	line	proved by	text
+Strixhaven Skycoach	hash	c24eb32904510221	
+Strixhaven Skycoach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 3/2
+Strixhaven Skycoach	1	family:combat-keyword(flying)	Flying
+Strixhaven Skycoach	2	family:triggered(watched-event;When ~ enters^ you may search your library for a basic land card^ reveal it^ put it into your hand^ then shuffle.)	When this Vehicle enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Strixhaven Skycoach	3	family:crew(2)	Crew 2
