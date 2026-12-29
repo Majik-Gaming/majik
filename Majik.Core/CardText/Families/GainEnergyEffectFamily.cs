@@ -21,7 +21,8 @@ public sealed class GainEnergyEffectFamily : INodeFamily<EffectDef.GainEnergy>
 
     public EffectDef.GainEnergy? Read(Phrase phrase, IGrammar grammar)
     {
-        var text = phrase.Text;
+        // The line splitter keeps the space before reminder text it takes out, as in "you get {E} ." (#6046).
+        var text = phrase.Text.TrimEnd();
         if (!text.StartsWith(Head, StringComparison.Ordinal)) return null;
         var energy = Regex.Matches(text, @"\{E\}").Count;
         return energy > 0 && text == Words(energy) ? new EffectDef.GainEnergy(energy) : null;
