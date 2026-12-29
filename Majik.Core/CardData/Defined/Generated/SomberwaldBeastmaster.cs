@@ -15,7 +15,7 @@ public static partial class SomberwaldBeastmaster
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{6}{G}", 1, 1)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Ranger)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.Green, Seq.Of(CardSubtype.Wolf), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, ManaColor.Green, Seq.Of(CardSubtype.Beast), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, ManaColor.Green, Seq.Of(CardSubtype.Beast), default)), Seq.Of(", ", ", and "))))
+            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.Green, Seq.Of(CardSubtype.Wolf), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, ManaColor.Green, Seq.Of(CardSubtype.Beast), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, ManaColor.Green, Seq.Of(CardSubtype.Beast), default)), Seq.Of(EffectDef.TokenClauseJoin.Comma, EffectDef.TokenClauseJoin.CommaAnd))))
         .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.Token) & ObjectFilter.YouControl)),
             new LayerPart.Abilities(AbilityChange.AddKeywords("Deathtouch")))));
 }

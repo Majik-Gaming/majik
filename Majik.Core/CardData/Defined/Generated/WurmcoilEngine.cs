@@ -19,5 +19,5 @@ public static partial class WurmcoilEngine
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"),
             new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Phyrexian, CardSubtype.Wurm), Seq.Of("Deathtouch"))
             { ExtraTypes = Seq.Of(CardType.Artifact) }, new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Phyrexian, CardSubtype.Wurm), Seq.Of("Lifelink"))
-            { ExtraTypes = Seq.Of(CardType.Artifact) }), Seq.Of(" and "))));
+            { ExtraTypes = Seq.Of(CardType.Artifact) }), Seq.Of(EffectDef.TokenClauseJoin.And))));
 }

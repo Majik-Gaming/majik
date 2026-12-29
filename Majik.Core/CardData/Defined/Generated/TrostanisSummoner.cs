@@ -14,5 +14,5 @@ public static partial class TrostanisSummoner
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{5}{G}{W}", 1, 1)
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Shaman)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.White, Seq.Of(CardSubtype.Knight), Seq.Of("Vigilance")), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, ManaColor.Green, Seq.Of(CardSubtype.Centaur), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, ManaColor.Green, Seq.Of(CardSubtype.Rhino), Seq.Of("Trample"))), Seq.Of(", ", ", and "))));
+            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.White, Seq.Of(CardSubtype.Knight), Seq.Of("Vigilance")), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, ManaColor.Green, Seq.Of(CardSubtype.Centaur), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, ManaColor.Green, Seq.Of(CardSubtype.Rhino), Seq.Of("Trample"))), Seq.Of(EffectDef.TokenClauseJoin.Comma, EffectDef.TokenClauseJoin.CommaAnd))));
 }

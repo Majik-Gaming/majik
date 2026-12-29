@@ -11,21 +11,24 @@ public abstract partial record EffectDef
 {
     internal virtual TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate) => null;
 
+    /// <summary>Printed punctuation between token clauses in one creation.</summary>
+    public enum TokenClauseJoin { And, Comma, CommaAnd }
+
     /// <summary>Several kinds of tokens created by one instruction under one player's control (CR 608.2h, 701.7a).
     /// The constituent clauses describe what to create in one event (CR 614.5).</summary>
     public sealed record CreateTokensTogether : EffectDef
     {
-        public CreateTokensTogether(Seq<EffectDef> parts, Seq<string> joins)
+        public CreateTokensTogether(Seq<EffectDef> parts, Seq<TokenClauseJoin> joins)
         {
             if (parts.Count < 2 || joins.Count != parts.Count - 1 || !parts.All(Supports)
-                || joins.Any(join => join is not (", " or " and " or ", and ")))
+                || joins.Any(join => !Enum.IsDefined(join)))
                 throw new ArgumentException("A creation must have two or more compatible token clauses.");
             Parts = parts;
             Joins = joins;
         }
 
         public Seq<EffectDef> Parts { get; }
-        public Seq<string> Joins { get; }
+        public Seq<TokenClauseJoin> Joins { get; }
 
         internal static bool Supports(EffectDef effect) => effect is
             CreateCreatureTokens { EachPlayer: false, Fate: null, GrantedHaste: null, TappedAndAttacking: false,
@@ -47,7 +50,7 @@ public abstract partial record EffectDef
         {
             var parts = Parts.Select(part => part.SourceIn(writer)).ToArray();
             if (parts.Contains(null)) return null;
-            var joins = Joins.Select(DefinitionLiterals.Literal);
+            var joins = Joins.Select(join => $"EffectDef.TokenClauseJoin.{join}");
             return $"new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>({string.Join(", ", parts)}), Seq.Of({string.Join(", ", joins)}))";
         }
 

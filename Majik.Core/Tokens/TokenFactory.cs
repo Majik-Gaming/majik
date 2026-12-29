@@ -986,8 +986,8 @@ public static class TokenFactory
     {
         if (token.IsAura) return BuildRole(token, controller);
         // CR 111.10d — the Walker is a creature with no abilities.
-        if (token.Size is { } size)
-            return BuildToken(new TokenSpec(size.Power, size.Toughness, token.Subtypes, Colors: token.Colors, Named: token.StatedName), controller);
+        if (token.Size is not null)
+            return BuildToken(PredefinedSpec(token), controller);
 
         Permanent permanent = token.Type == CardType.Enchantment
             ? new Enchantment(token.TokenName, manaCost: "", subtypes: token.Subtypes)

@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Join = Majik.Core.Definitions.EffectDef.TokenClauseJoin;
 
 namespace Majik.Core.CardText.Families;
 
@@ -6,6 +7,9 @@ namespace Majik.Core.CardText.Families;
 public sealed class TokensTogetherEffectFamily : INodeFamily<EffectDef.CreateTokensTogether>
 {
     private const string Create = "create ";
+    private const string And = " and ";
+    private const string Comma = ", ";
+    private const string CommaAnd = ", and ";
 
     public string Id => "effect.create-tokens-together";
     public NodeKind Kind => NodeKind.Effect;
@@ -30,7 +34,7 @@ public sealed class TokensTogetherEffectFamily : INodeFamily<EffectDef.CreateTok
         var body = phrase.Text[Create.Length..];
         var cuts = Cuts(body);
         var parts = new List<EffectDef>();
-        var joins = new List<string>();
+        var joins = new List<Join>();
         EffectDef.CreateTokensTogether? found = null;
 
         EffectDef? ReadPart(int from, int to)
@@ -46,7 +50,7 @@ public sealed class TokensTogetherEffectFamily : INodeFamily<EffectDef.CreateTok
             if (parts.Count > 0 && ReadPart(start, body.Length) is { } last)
             {
                 if (found is not null) throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
-                found = new(Seq.Of<EffectDef>([.. parts, last]), Seq.Of<string>([.. joins]));
+                found = new(Seq.Of<EffectDef>([.. parts, last]), Seq.Of<Join>([.. joins]));
             }
             for (var index = nextCut; index < cuts.Count; index++)
             {
@@ -54,7 +58,7 @@ public sealed class TokensTogetherEffectFamily : INodeFamily<EffectDef.CreateTok
                 if (end < start || ReadPart(start, end) is not { } part) continue;
                 parts.Add(part);
                 joins.Add(join);
-                ReadFrom(end + join.Length, index + 1);
+                ReadFrom(end + Separator(join).Length, index + 1);
                 parts.RemoveAt(parts.Count - 1);
                 joins.RemoveAt(joins.Count - 1);
             }
@@ -64,24 +68,33 @@ public sealed class TokensTogetherEffectFamily : INodeFamily<EffectDef.CreateTok
         return found;
     }
 
-    private static List<(int Offset, string Join)> Cuts(string body)
+    private static List<(int Offset, Join Join)> Cuts(string body)
     {
-        var cuts = new List<(int, string)>();
+        var cuts = new List<(int, Join)>();
         var quoted = false;
         for (var i = 0; i < body.Length; i++)
         {
             if (body[i] == '"') quoted = !quoted;
             if (quoted) continue;
             var rest = body.AsSpan(i);
-            var join = rest.StartsWith(", and ", StringComparison.Ordinal) ? ", and "
-                : rest.StartsWith(" and ", StringComparison.Ordinal) ? " and "
-                : rest.StartsWith(", ", StringComparison.Ordinal) ? ", " : null;
-            if (join is null) continue;
+            Join join;
+            if (rest.StartsWith(CommaAnd, StringComparison.Ordinal)) join = Join.CommaAnd;
+            else if (rest.StartsWith(And, StringComparison.Ordinal)) join = Join.And;
+            else if (rest.StartsWith(Comma, StringComparison.Ordinal)) join = Join.Comma;
+            else continue;
             cuts.Add((i, join));
-            i += join.Length - 1;
+            i += Separator(join).Length - 1;
         }
         return cuts;
     }
+
+    private static string Separator(Join join) => join switch
+    {
+        Join.And => And,
+        Join.Comma => Comma,
+        Join.CommaAnd => CommaAnd,
+        _ => throw new ArgumentOutOfRangeException(nameof(join)),
+    };
 
     public string Render(EffectDef.CreateTokensTogether node, IRenderer renderer)
     {
@@ -91,7 +104,7 @@ public sealed class TokensTogetherEffectFamily : INodeFamily<EffectDef.CreateTok
             var words = renderer.Render(NodeKind.Effect, node.Parts[i]);
             if (!words.StartsWith(Create, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"A token clause must start with '{Create}'.");
-            if (i > 0) text.Append(node.Joins[i - 1]);
+            if (i > 0) text.Append(Separator(node.Joins[i - 1]));
             text.Append(words.AsSpan(Create.Length));
         }
         return text.ToString();

@@ -16,7 +16,7 @@ public static partial class SpecimenCollector
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{4}{U}", 2, 1)
         .WithSubtypes(CardSubtype.Vedalken, CardSubtype.Wizard)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Squirrel), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 0, 3, ManaColor.Blue, Seq.Of(CardSubtype.Crab), default)), Seq.Of(" and "))))
+            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Squirrel), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 0, 3, ManaColor.Blue, Seq.Of(CardSubtype.Crab), default)), Seq.Of(EffectDef.TokenClauseJoin.And))))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"),
             new EffectDef.CreateTokenCopies(new CopiedObject.Target(0), new QuantityDef.Fixed(1)),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Token & ObjectFilter.YouControl)), 1, 1, new TargetRules())))));

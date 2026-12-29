@@ -21,5 +21,5 @@ public static partial class TriplicateTitan
             new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Golem), Seq.Of("Flying"))
             { ExtraTypes = Seq.Of(CardType.Artifact) }, new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Golem), Seq.Of("Vigilance"))
             { ExtraTypes = Seq.Of(CardType.Artifact) }, new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Golem), Seq.Of("Trample"))
-            { ExtraTypes = Seq.Of(CardType.Artifact) }), Seq.Of(", ", ", and "))));
+            { ExtraTypes = Seq.Of(CardType.Artifact) }), Seq.Of(EffectDef.TokenClauseJoin.Comma, EffectDef.TokenClauseJoin.CommaAnd))));
 }

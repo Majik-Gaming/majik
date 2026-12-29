@@ -16,5 +16,5 @@ public static partial class FarmerCotton
         .WithSupertype(CardSupertype.Legendary)
         .WithSubtypes(CardSubtype.Halfling, CardSubtype.Peasant)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf("this creature"),
-            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(QuantityDef.AnnouncedX, 1, 1, ManaColor.White, Seq.Of(CardSubtype.Halfling), default), new EffectDef.CreatePredefinedTokens(QuantityDef.AnnouncedX, PredefinedToken.Food)), Seq.Of(" and "))));
+            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(QuantityDef.AnnouncedX, 1, 1, ManaColor.White, Seq.Of(CardSubtype.Halfling), default), new EffectDef.CreatePredefinedTokens(QuantityDef.AnnouncedX, PredefinedToken.Food)), Seq.Of(EffectDef.TokenClauseJoin.And))));
 }

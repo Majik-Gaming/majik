@@ -108,6 +108,24 @@ public sealed class TokensTogetherInAGameTests
     }
 
     [Fact]
+    public async Task EachTokenCopyOfADoublerDoublesTheNextCreationOnce()
+    {
+        using var game = new TestGame();
+        var donor = (Permanent)game.Place(game.Alice, "Adrix and Nev, Twincasters");
+        var context = ResolutionContext.For(game.Alice, null, game.Context(), chosenTargets: null);
+
+        var copies = await TokenFactory.CreateCopiesAsync(donor, game.Alice, context,
+            except: new CopyExceptions(RemoveSupertypes: [CardSupertype.Legendary]));
+
+        copies.Should().HaveCount(2, "the original doubles the instruction to make one copy");
+        game.Leave(donor, ZoneType.Graveyard);
+        var moves = game.Record<CardMovedEvent>();
+        await TokenFactory.CreatePredefinedAsync(PredefinedToken.Food, game.Alice, 1, context, entersTapped: false);
+        moves.Count(move => move.ToZone == ZoneType.Battlefield && move.ArrivedCard.Name == "Food Token")
+            .Should().Be(4, "each remaining copy doubles that creation once");
+    }
+
+    [Fact]
     public async Task BotForecastUsesTheXAnnouncedForFarmerCottonsWholeCreation()
     {
         using var game = new TestGame();

@@ -13,5 +13,5 @@ public static partial class BestialMenace
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{3}{G}{G}")
         .Spell(static _ => { },
-            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Snake), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.Green, Seq.Of(CardSubtype.Wolf), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, ManaColor.Green, Seq.Of(CardSubtype.Elephant), default)), Seq.Of(", ", ", and ")));
+            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Snake), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.Green, Seq.Of(CardSubtype.Wolf), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 3, ManaColor.Green, Seq.Of(CardSubtype.Elephant), default)), Seq.Of(EffectDef.TokenClauseJoin.Comma, EffectDef.TokenClauseJoin.CommaAnd)));
 }

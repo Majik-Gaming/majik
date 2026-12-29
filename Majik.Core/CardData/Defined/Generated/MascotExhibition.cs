@@ -14,5 +14,5 @@ public static partial class MascotExhibition
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{7}")
         .WithSubtypes(CardSubtype.Lesson)
         .Spell(static _ => { },
-            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 1, Seq.Of(ManaColor.White, ManaColor.Black), Seq.Of(CardSubtype.Inkling), Seq.Of("Flying")), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 2, Seq.Of(ManaColor.Red, ManaColor.White), Seq.Of(CardSubtype.Spirit), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, Seq.Of(ManaColor.Blue, ManaColor.Red), Seq.Of(CardSubtype.Elemental), default)), Seq.Of(", ", ", and ")));
+            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 1, Seq.Of(ManaColor.White, ManaColor.Black), Seq.Of(CardSubtype.Inkling), Seq.Of("Flying")), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 3, 2, Seq.Of(ManaColor.Red, ManaColor.White), Seq.Of(CardSubtype.Spirit), default), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, Seq.Of(ManaColor.Blue, ManaColor.Red), Seq.Of(CardSubtype.Elemental), default)), Seq.Of(EffectDef.TokenClauseJoin.Comma, EffectDef.TokenClauseJoin.CommaAnd)));
 }

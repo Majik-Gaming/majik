@@ -7,9 +7,9 @@ internal sealed class CreateTokensTogetherCase : RecordCase<EffectDef.CreateToke
 {
     protected override EffectDef.CreateTokensTogether Make() =>
         new(Seq.Of<EffectDef>(new EffectDef.CreatePredefinedTokens(QuantityDef.Of(1), PredefinedToken.Food),
-            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(2), PredefinedToken.Treasure)), Seq.Of(" and "));
+            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(2), PredefinedToken.Treasure)), Seq.Of(EffectDef.TokenClauseJoin.And));
 
     internal override IEnumerable<object> Different() =>
         [new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreatePredefinedTokens(QuantityDef.Of(2), PredefinedToken.Food),
-            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(2), PredefinedToken.Treasure)), Seq.Of(" and "))];
+            new EffectDef.CreatePredefinedTokens(QuantityDef.Of(2), PredefinedToken.Treasure)), Seq.Of(EffectDef.TokenClauseJoin.And))];
 }

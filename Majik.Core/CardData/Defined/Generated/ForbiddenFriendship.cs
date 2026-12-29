@@ -13,5 +13,5 @@ public static partial class ForbiddenFriendship
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{R}")
         .Spell(static _ => { },
-            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Red, Seq.Of(CardSubtype.Dinosaur), Seq.Of("Haste")), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.White, Seq.Of(CardSubtype.Human, CardSubtype.Soldier), default)), Seq.Of(" and ")));
+            new EffectDef.CreateTokensTogether(Seq.Of<EffectDef>(new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Red, Seq.Of(CardSubtype.Dinosaur), Seq.Of("Haste")), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.White, Seq.Of(CardSubtype.Human, CardSubtype.Soldier), default)), Seq.Of(EffectDef.TokenClauseJoin.And)));
 }
