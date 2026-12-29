@@ -160,7 +160,10 @@ internal static class LandSearchSource
     /// </summary>
     internal static string? Sought(EffectDef.SearchForLands search)
     {
-        if (Quality(search.Finds) is not { } quality) return null;
+        var quality = Quality(search.Finds);
+        if (quality is null && search.To == FoundLandsGo.TopAfterShuffle)
+            quality = search.Finds == ObjectFilter.Any ? "card" : LibrarySearchQuality.Words(search.Finds);
+        if (quality is null) return null;
         if (search.Count == 1)
             return search is { UpTo: false, ShareALandType: false } ? $"{quality};{(search.SaysCard ? ThatCard : It)}" : null;
         if (search.Count < 1 || LineText.NumberWord(search.Count) is null) return null;
@@ -171,7 +174,11 @@ internal static class LandSearchSource
     /// <summary>The search <see cref="Sought"/> spells that way, or null when it spells none that way.</summary>
     internal static EffectDef.SearchForLands? SearchOf(FoundLandsGo to, ReadOnlySpan<string> sought)
     {
-        if (sought.Length is < 2 or > 4 || FilterOf(sought[0]) is not { } finds) return null;
+        if (sought.Length is < 2 or > 4) return null;
+        var finds = FilterOf(sought[0]);
+        if (finds is null && to == FoundLandsGo.TopAfterShuffle)
+            finds = sought[0] == "card" ? ObjectFilter.Any : LibrarySearchQuality.Read(sought[0]);
+        if (finds is null) return null;
         var search = new EffectDef.SearchForLands(finds, to) { SaysCard = sought[1] is ThatCard or ThoseCards };
         if (sought.Length > 2)
         {
@@ -225,6 +232,7 @@ internal static class LandSearchSource
             set.Add($"UntapFoundIf = new ConditionDef.YouControlAtLeast({DefinitionLiterals.Number(lands.Count)}, {filter})");
         }
         if (search.SaysCard) set.Add("SaysCard = true");
+        if (search.TheCardOnTop) set.Add("TheCardOnTop = true");
         if (search.Zones != Zones.SearchZones.Library)
             set.Add(search.Zones == (Zones.SearchZones.Library | Zones.SearchZones.Graveyard)
                 ? "Zones = SearchZones.Library | SearchZones.Graveyard" : $"Zones = SearchZones.{search.Zones}");

@@ -50,7 +50,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
             "Break Down", "Broadside Barrage", "Broken Bond", "Calming Verse", "Calamitous Tide", "Cloak and Phaser", "Coming In Hot",
-            "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths",
+            "Condescend", "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths", "Cruel Tutor",
             "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
             "Deadly Dispute", "Deduce", "Deliberate", "Demon's Due", "Deny Entry", "Depths of Desire",
             "Desperate Lunge", "Diresight", "Dissolve", "Douse in Gloom", "Drain the Well",
@@ -61,7 +61,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
-            "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath",
+            "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
             "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
@@ -81,7 +81,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
             "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
-            "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch",
+            "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch", "Vampiric Tutor",
             "Vanquish the Foul", "Venom's Hunger", "Vicious Hunger", "Violet Pall", "Visions of Villainy", "Void Helix", "Voyage Home",
             "Voyage's End", "Vraska's Contempt", "Warleader's Helix", "Wicked Pact", "Winds of Rebuke",
             "Winter's Intervention", "Withering Torment", "Your Fate Ends Here"];
@@ -112,6 +112,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
         if (IsPaidCounter(printed)) printed = printed.Replace("gain X life", $"gain {TaxX} life", StringComparison.Ordinal);
         foreach (var words in Clauses(printed))
         {
+            if (IsTopSearch(words))
+            {
+                events.Add($"shuffle {caster.Name} Swamp");
+                continue;
+            }
             if (ObjectClause(words, game, events)) continue;
             // CR 701.6a: countering is none of these events; the games read it from the spell offered.
             if (words.StartsWith("counter target ", StringComparison.OrdinalIgnoreCase)) continue;
@@ -186,6 +191,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         {
             using var game = NewGame(seats);
             var events = Watch(game);
+            WatchTopSearch(game, Family.LinesOf(name)[0].Text, events);
             var damage = game.Record<DamageDealtEvent>();
             var countered = game.Record<SpellCounteredEvent>();
             var card = await Cast(game, name, Targets(name) ? game.Bob : null);
@@ -278,6 +284,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                     game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
                 var events = Watch(game);
+                WatchTopSearch(game, line, events);
                 await game.ResolveAsync();
 
                 events.Should().Equal(Expected(line, game), line);
@@ -510,6 +517,20 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     private static TestGame NewGame(int seats = 2) =>
         NodePilot.Table.New(deck: [.. Enumerable.Repeat("Plains", 10)], atLeast: seats);
+
+    private static bool IsTopSearch(string words) =>
+        words.StartsWith("search your library for ", StringComparison.OrdinalIgnoreCase)
+        && words.Contains("then shuffle and put ", StringComparison.Ordinal);
+
+    private static void WatchTopSearch(TestGame game, string printed, List<string> events)
+    {
+        if (!IsTopSearch(printed)) return;
+        var wanted = game.Place(game.Alice, "Swamp", ZoneType.Library);
+        game.Script(game.Alice).QueueLibraryPick(cards => cards.Single(card => card == wanted));
+        game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e =>
+            events.Add($"shuffle {e.Player.Name} {e.Player.Zones.Library.CardsView.FirstOrDefault()?.Name}"));
+        game.Services.EventBus.Subscribe<CardRevealedEvent>(e => events.Add($"reveal {e.Card.Name}"));
+    }
 
     private static List<string> Watch(TestGame game)
     {

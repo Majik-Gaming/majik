@@ -10,6 +10,10 @@ internal static class LibrarySearchQuality
 {
     internal static ObjectFilter? Read(string words)
     {
+        var either = words.IndexOf(" or ", StringComparison.Ordinal);
+        if (either > 0 && Noun(words[..either]) is ObjectFilter.HasCardType left
+            && Noun(words[(either + " or ".Length)..]) is ObjectFilter.HasCardType right && left != right)
+            return left | right;
         var split = words.IndexOf(' ');
         if (split > 0 && Modifier(words[..split]) is { } modifier && Read(words[(split + 1)..]) is { } noun)
             return modifier & noun;
@@ -49,6 +53,8 @@ internal static class LibrarySearchQuality
             ObjectFilter.HasColor { Color: >= ManaColor.White and <= ManaColor.Green } color =>
                 color.Color.ToString().ToLowerInvariant(),
             ObjectFilter.And(var left, var right) when Words(left) is { } a && Words(right) is { } b => $"{a} {b}",
+            ObjectFilter.Or(ObjectFilter.HasCardType left, ObjectFilter.HasCardType right) when left != right =>
+                $"{Words(left)} or {Words(right)}",
             _ => null,
         };
     }
@@ -61,6 +67,7 @@ internal static class LibrarySearchQuality
         ObjectFilter.HasCardSubtype subtype => SubtypeClasses.PermanentType(subtype.Subtype) is
             CardType.Artifact or CardType.Enchantment or CardType.Land or CardType.Planeswalker or CardType.Battle,
         ObjectFilter.And(var left, var right) => GuaranteesPermanent(left) || GuaranteesPermanent(right),
+        ObjectFilter.Or(var left, var right) => GuaranteesPermanent(left) && GuaranteesPermanent(right),
         _ => filter == ObjectFilter.PermanentCard,
     };
 }

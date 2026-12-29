@@ -52,6 +52,9 @@ public abstract partial record EffectDef
         /// <summary>The line says "that card" for what it calls "it" elsewhere.</summary>
         public bool SaysCard { get; init; }
 
+        /// <summary>The last instruction says "the card" rather than "that card".</summary>
+        public bool TheCardOnTop { get; init; }
+
         /// <summary>Zones available to the searcher (CR 701.23a).</summary>
         public SearchZones Zones { get; init; } = SearchZones.Library;
 
@@ -101,21 +104,28 @@ public abstract partial record EffectDef
             var description = LandQuality.Words(filter)
                 ?? (Zones == SearchZones.Library && LibrarySearchQuality.Words(filter) is { } quality
                     ? $"{quality} card" : QualifiedSearchWords.Quality(filter))
-                ?? "card";
+                ?? (To == FoundLandsGo.TopAfterShuffle ? "any card" : "card");
             var rider = new LandSearchRider(
                 card => card is Card found && LiveDefinition.Matches(filter, scope, found), description)
             {
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
+                Destination = To,
                 Count = Count,
                 ShareALandType = ShareALandType,
                 Optional = false,
                 Zones = Zones,
-                Reveal = Reveal,
+                Reveal = Reveal ?? (To is FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand ? true : null),
                 ConditionalShuffle = ConditionalShuffle,
                 UpTo = UpTo,
                 HasQuality = Finds != ObjectFilter.Any,
-                JudgesDestination = Tutors,
+                JudgesDestination = Tutors && To != FoundLandsGo.TopAfterShuffle,
+                ShuffleReason = To switch
+                {
+                    FoundLandsGo.TopAfterShuffle => context.SourceName.ToLowerInvariant().Replace(' ', '-'),
+                    FoundLandsGo.TappedBattlefieldThenHand => $"search-two-basics/{context.SourceName}",
+                    _ => null,
+                },
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;

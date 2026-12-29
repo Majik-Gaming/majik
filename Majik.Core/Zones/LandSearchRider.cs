@@ -62,6 +62,8 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
     internal FoundLandsGo Destination { get; init; }
 
+    internal bool PromptWhenEmpty { get; init; }
+
     /// <summary>How many cards are looked for across the chosen zones (CR 701.23a,b).</summary>
     public int Count { get; init; } = 1;
 
@@ -142,15 +144,17 @@ public sealed record LandSearchRider(Func<ICard, bool> Finds, string Description
 
         var candidates = (shown ?? library).Where(Finds).ToList();
         var found = new List<ICard>(Count);
-        var askWithNoMatches = Destination != FoundLandsGo.TopAfterShuffle
-            && Destination != FoundLandsGo.TappedBattlefieldThenHand;
+        var askWithNoMatches = PromptWhenEmpty
+            || Destination is not (FoundLandsGo.TopAfterShuffle or FoundLandsGo.TappedBattlefieldThenHand);
         while (found.Count < Count && (searchesLibrary && askWithNoMatches && found.Count == 0 || candidates.Count > 0))
         {
             var mayDecline = UpTo || HasQuality
                 && (!searchesGraveyard || !candidates.Any(static card => card.Zone == ZoneType.Graveyard));
             var pick = await LibrarySearch.PromptOnlyAsync(searchCtx, searcher, candidates, Label(found.Count),
                     revealReason: null, shown, searchesLibrary, mayDecline,
-                    qualified: JudgesDestination || Zones != SearchZones.Library, toBattlefield: JudgesDestination && !IntoHand)
+                    qualified: JudgesDestination || Zones != SearchZones.Library
+                        || Destination == FoundLandsGo.TappedBattlefieldThenHand,
+                    toBattlefield: JudgesDestination && !IntoHand)
                 .ConfigureAwait(false);
             if (searcher.HasLost) return [];
             if (pick is null) break;

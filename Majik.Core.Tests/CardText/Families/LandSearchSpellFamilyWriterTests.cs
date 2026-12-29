@@ -19,6 +19,10 @@ public sealed class LandSearchSpellFamilyWriterTests
     [InlineData("Sylvan Scrying", "hand;land;it")]
     [InlineData("Safewright Quest", "hand;Forest|Plains;it")]
     [InlineData("Beneath the Sands", "tapped;basic land;it")]
+    [InlineData("Enlightened Tutor", "top;artifact or enchantment;it;that card")]
+    [InlineData("Personal Tutor", "top;sorcery;it;that card")]
+    [InlineData("Loyal Tutor", "top;planeswalker;it;that card")]
+    [InlineData("Sylvan Tutor", "top;creature;it;that card")]
     public void TheGeneratorWritesTheExactSpell(string name, string parameters)
     {
         var row = Pool(name);
@@ -51,7 +55,7 @@ public sealed class LandSearchSpellFamilyWriterTests
     [InlineData("Search your library for a basic land card, put it onto the battlefield, then shuffle. Draw a card.")]
     [InlineData("Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.")]
     [InlineData("Search your library for up to two basic land cards with different names, put them onto the battlefield tapped, then shuffle.")]
-    [InlineData("Search your library for up to two basic land cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle.")]
+    [InlineData("Search your library for up to two basic land cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle. Draw a card.")]
     [InlineData("Search your library for a basic land card, put it into your hand, then shuffle.")]
     [InlineData("Search your library for a basic land card, put it into your graveyard, then shuffle.")]
     [InlineData("Search your library for a basic land card, put it onto the battlefield tapped.")]

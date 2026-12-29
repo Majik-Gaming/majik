@@ -23,6 +23,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
 
     public EffectDef? Read(Phrase words, IGrammar grammar)
     {
+        if (LandSearchEffectFamily.ReadLibrary(words.Text) is { To: FoundLandsGo.TopAfterShuffle } top) return top;
         // The grammar is tried apart, so that a step it reads and this one does not take declares no target. No listed
         // step has a claimed verb, so those words are not parsed twice (GeneratedSourceReviewGuardTests).
         if (!NamesAClaimedVerb(words.Text)
@@ -52,6 +53,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
 
     public string? Render(EffectDef step, IRenderer renderer)
     {
+        if (step is EffectDef.SearchForLands { To: FoundLandsGo.TopAfterShuffle } top)
+            return LandSearchEffectFamily.Print(top);
         if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);
         if (step is EffectDef.GainLife { Amount: QuantityDef.X }) return BoundXSteps.Counted.Render(step, renderer);
         if (TokenBatchCount.IsVariableCreation(step)) return renderer.Render(NodeKind.Effect, step);

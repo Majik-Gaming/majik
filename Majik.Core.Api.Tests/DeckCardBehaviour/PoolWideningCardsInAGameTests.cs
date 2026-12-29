@@ -536,7 +536,8 @@ public sealed class PoolWideningCardsInAGameTests
     public async Task ATutor_PutsTheCardTheControllerPicksOnTop(string tutor, string mana, string first, string second, int life)
     {
         var t = LiveTable.Create(
-            new Seat(Hand: [tutor], Battlefield: [mana switch { "U" => "Island", "G" => "Forest", _ => "Swamp" }], Library: [first, second]),
+            new Seat(Hand: [tutor], Battlefield: [mana switch { "U" => "Island", "G" => "Forest", _ => "Swamp" }, "Courser of Kruphix"],
+                Library: [first, second]),
             new Seat());
         var wanted = t.In(t.Alice, ZoneType.Library, second);
         t.PreferTargets.Add(wanted.InstanceId);
