@@ -341,6 +341,34 @@ public static class CostReduction
         return null;
     }
 
+    // CR 202.3e, 601.2f: as X grows a discount can switch on. Between those
+    // thresholds increasing X cannot make a fixed-cost discount pay more.
+    internal static IEnumerable<int> DiscountThresholds(ICard card, Player caster, Game.GameContext game)
+    {
+        var printed = ManaCost.Parse(card.ManaCost);
+        if (!printed.HasX) yield break;
+        HashSet<int>? seen = null;
+        IReadOnlySet<ManaColor>? colors = null;
+        foreach (var player in game.AllPlayers)
+        {
+            var battlefield = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < battlefield.Count; i++)
+            {
+                var source = battlefield[i];
+                var abilities = source.Abilities;
+                for (var j = 0; j < abilities.Count; j++)
+                {
+                    if (abilities[j] is not CostModifierAbility
+                        { Definition: { Lifetime: ModifierLifetime.Battlefield, Operation: CostOperation.Reduce,
+                            MinimumManaValue: { } minimum } definition } modifier || minimum <= printed.TotalValue) continue;
+                    var x = (minimum - printed.TotalValue + printed.XSymbols - 1) / printed.XSymbols;
+                    if (definition.Applies(new(card, caster, source, game.ActivePlayer, modifier.CopyEffect, x), ref colors)
+                        && (seen ??= []).Add(x)) yield return x;
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// CR 601.2e — whether no "can't cast" effect forbids the spell once
     /// <paramref name="x"/> is announced for it: a mana-value restriction (Void
@@ -432,7 +460,12 @@ public static class CostReduction
         SpellFace? face = null,
         int? xValue = null,
         Player? activePlayer = null,
-        AnnouncedSymbols? announced = null)
+        AnnouncedSymbols? announced = null) =>
+        Quote(card, caster, allPlayers, alternative, additional, face, xValue, activePlayer, announced, out _);
+
+    internal static ManaCost Quote(ICard card, Player caster, IEnumerable<Player>? allPlayers,
+        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, SpellFace? face,
+        int? xValue, Player? activePlayer, AnnouncedSymbols? announced, out bool needsSymbolChoice, ICard? arriving = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         // CR 601.2f / 712.6 / 716.3b / 709.3 — one mechanism for every face:
@@ -441,11 +474,13 @@ public static class CostReduction
         if (face != null && card is Card concrete && !ReferenceEquals(concrete.CastFace, face))
         {
             using (concrete.ReadAsFace(face))
-                return TotalCost(card, caster, allPlayers, alternative, additional, face, xValue, activePlayer, announced);
+                return Quote(card, caster, allPlayers, alternative, additional, face, xValue, activePlayer, announced,
+                    out needsSymbolChoice, arriving);
         }
         if (alternative is IPaysPartOfTotalCost partPayment)
         {
-            var locked = TotalCost(card, caster, allPlayers, alternative: null, additional, face, xValue, activePlayer, announced);
+            var locked = Quote(card, caster, allPlayers, alternative: null, additional, face, xValue, activePlayer, announced,
+                out needsSymbolChoice, arriving);
             return partPayment.PayPartOf(locked);
         }
         // A face cast (a half, an adventure, a back face) starts from the
@@ -481,7 +516,8 @@ public static class CostReduction
         if (additional != null)
             foreach (var reduces in additional.OfType<IReducesTotalCost>())
                 paidReduction += Math.Max(0, reduces.ReductionAmount);
-        return GetEffectiveCost(card, caster, allPlayers, start, paidReduction, activePlayer);
+        return GetEffectiveCost(card, caster, allPlayers, start, paidReduction, activePlayer, xValue ?? 0,
+            out needsSymbolChoice, arriving);
     }
 
     public static ManaCost GetEffectiveCost(ICard card, Player caster) =>
@@ -516,7 +552,11 @@ public static class CostReduction
         IEnumerable<Player>? allPlayers,
         ManaCost? baseCost,
         int paidReduction = 0,
-        Player? activePlayer = null)
+        Player? activePlayer = null) =>
+        GetEffectiveCost(card, caster, allPlayers, baseCost, paidReduction, activePlayer, 0, out _);
+
+    private static ManaCost GetEffectiveCost(ICard card, Player caster, IEnumerable<Player>? allPlayers,
+        ManaCost? baseCost, int paidReduction, Player? activePlayer, int x, out bool needsSymbolChoice, ICard? arriving = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (caster == null) throw new ArgumentNullException(nameof(caster));
@@ -529,7 +569,8 @@ public static class CostReduction
         if (card is Card { CastFace: null, SplitSpec: { } split } splitCard)
         {
             using (splitCard.ReadAsFace(split.Left.Face))
-                return GetEffectiveCost(card, caster, allPlayers, baseCost ?? ManaCost.Parse(card.ManaCost ?? ""), paidReduction, activePlayer);
+                return GetEffectiveCost(card, caster, allPlayers, baseCost ?? ManaCost.Parse(card.ManaCost ?? ""),
+                    paidReduction, activePlayer, x, out needsSymbolChoice, arriving);
         }
 
         allPlayers ??= caster.Game?.Players;
@@ -539,20 +580,15 @@ public static class CostReduction
         // CR 601.2f — a reduction paid for with an additional cost (a March's
         // exiled cards) joins the other reductions.
         long totalReduction = Math.Max(0, paidReduction);
-        Dictionary<ManaColor, int>? coloured = null;
-        void Reduce(ManaColor color, int amount)
-        {
-            if (amount > 0) (coloured ??= [])[color] = coloured.GetValueOrDefault(color) + amount;
-        }
         ReducerContext? reducerContext = null;
-        CostPips increasedPips = default;
+        CostPips increasedPips = default, reducedPips = default, restrictedPips = default;
         QuantityDef? firstQuantity = null;
         var firstQuantityValue = 0;
         Dictionary<QuantityDef, int>? otherQuantities = null;
         CostAmount? firstAmount = null;
         var firstValue = 0;
         Dictionary<CostAmount, int>? otherAmounts = null;
-        var totalIncrease = 0;
+        var totalIncrease = 0L;
         for (var i = 0; i < spellAbilities.Count; ++i)
         {
             if (spellAbilities[i] is CostReductionAbility legacy)
@@ -564,8 +600,12 @@ public static class CostReduction
                 { Definition: { Lifetime: ModifierLifetime.ThisSpell } definition }) continue;
             if (definition.Requirement is { } requirement
                 && (card is not Card proposed || !MeetsRequirement(requirement, proposed))) continue;
+            Adjust(definition);
+        }
 
-            // CR 601.2f. Repeated occurrences stack but read identical amounts once per quote.
+        // CR 601.2f. Repeated occurrences stack but read identical amounts once per quote.
+        void Adjust(CostModifierDef definition)
+        {
             int value;
             if (definition.Amount is not { } amount)
                 value = definition.Quantity is { } quantity && card is Card casting ? Math.Max(0, ReadQuantity(quantity, casting)) : 1;
@@ -585,23 +625,14 @@ public static class CostReduction
             var pips = definition.Pips;
             if (definition.Operation == CostOperation.Increase)
             {
-                totalIncrease += definition.Generic * value;
-                increasedPips = new(
-                    increasedPips.White + pips.White * value, increasedPips.Blue + pips.Blue * value,
-                    increasedPips.Black + pips.Black * value, increasedPips.Red + pips.Red * value,
-                    increasedPips.Green + pips.Green * value);
-                continue;
+                totalIncrease += (long)definition.Generic * value;
+                increasedPips = increasedPips.Add(pips, value);
+                return;
             }
 
             totalReduction += (long)definition.Generic * value;
-            if (pips != default)
-            {
-                Reduce(ManaColor.White, pips.White * value);
-                Reduce(ManaColor.Blue, pips.Blue * value);
-                Reduce(ManaColor.Black, pips.Black * value);
-                Reduce(ManaColor.Red, pips.Red * value);
-                Reduce(ManaColor.Green, pips.Green * value);
-            }
+            if (definition.ColoredOnly) restrictedPips = restrictedPips.Add(pips, value);
+            else reducedPips = reducedPips.Add(pips, value);
         }
 
         bool MeetsRequirement(ConditionDef requirement, Card casting) =>
@@ -651,6 +682,14 @@ public static class CostReduction
             foreach (var p in allPlayers)
                 if (p != null && !ReferenceEquals(p, caster)) ReadBattlefield(p);
         }
+        if (arriving is not null)
+        {
+            var abilities = arriving.Abilities;
+            for (var i = 0; i < abilities.Count; i++)
+                if (abilities[i] is CostModifierAbility { Definition: { ForecastsOnEntry: true } definition }
+                    && definition.Applies(new(card, caster, arriving, activePlayer, X: x), ref spellColors))
+                    Adjust(definition);
+        }
 
         void ReadBattlefield(Player player)
         {
@@ -665,11 +704,8 @@ public static class CostReduction
                     switch (abilities[i])
                     {
                         case CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield } modifier when modifier.Definition.Applies(
-                            new(card, caster, permanent, activePlayer, modifier.CopyEffect), ref spellColors):
-                            var times = modifier.Definition.Amount?.Read(card, caster, allPlayers) ?? 1;
-                            if (modifier.Definition.Operation == CostOperation.Increase)
-                                totalIncrease += modifier.Definition.Generic * times;
-                            else totalReduction += (long)modifier.Definition.Generic * times;
+                            new(card, caster, permanent, activePlayer, modifier.CopyEffect, x), ref spellColors):
+                            Adjust(modifier.Definition);
                             break;
                         case SpellCostReductionAbility red when ReferenceEquals(player, caster) && red.Predicate(card):
                             totalReduction += Math.Max(0, red.Reduction(card, caster));
@@ -687,21 +723,23 @@ public static class CostReduction
 
         // CR 118.7b-c — coloured reductions take their colour's symbols; the
         // rest of each joins the generic reduction.
-        int Take(ManaColor color, int required)
+        needsSymbolChoice = (reducedPips != default || restrictedPips != default) && AnnouncedSymbols.In(cost);
+        int Take(int required, int amount, int restricted)
         {
-            var amount = coloured?.GetValueOrDefault(color) ?? 0;
+            required = Math.Max(0, required - restricted);
             totalReduction += Math.Max(0, amount - required);
             return Math.Max(0, required - amount);
         }
-        var white = Take(ManaColor.White, cost.White + increasedPips.White);
-        var blue = Take(ManaColor.Blue, cost.Blue + increasedPips.Blue);
-        var black = Take(ManaColor.Black, cost.Black + increasedPips.Black);
-        var redLeft = Take(ManaColor.Red, cost.Red + increasedPips.Red);
-        var green = Take(ManaColor.Green, cost.Green + increasedPips.Green);
+        var white = Take(cost.White + increasedPips.White, reducedPips.White, restrictedPips.White);
+        var blue = Take(cost.Blue + increasedPips.Blue, reducedPips.Blue, restrictedPips.Blue);
+        var black = Take(cost.Black + increasedPips.Black, reducedPips.Black, restrictedPips.Black);
+        var redLeft = Take(cost.Red + increasedPips.Red, reducedPips.Red, restrictedPips.Red);
+        var green = Take(cost.Green + increasedPips.Green, reducedPips.Green, restrictedPips.Green);
 
         var newGeneric = (int)Math.Clamp((long)cost.Generic + totalIncrease - totalReduction, 0, int.MaxValue);
         var result = cost.WithGeneric(newGeneric);
-        if (coloured != null || increasedPips != default) result = result.WithPlainPips(result.Generic, white, blue, black, redLeft, green);
+        if (reducedPips != default || restrictedPips != default || increasedPips != default)
+            result = result.WithPlainPips(result.Generic, white, blue, black, redLeft, green);
 
         // CR 601.2f — a minimum (Trinisphere) applies to the total last, after
         // every increase and reduction. Once X is chosen it has been folded in

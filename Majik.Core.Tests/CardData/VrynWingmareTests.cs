@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -43,7 +42,7 @@ public class VrynWingmareTests
     [Fact]
     public void Create_HasCorrectCardShape()
     {
-        var wingmare = VrynWingmareFactory.Create(_alice);
+        var wingmare = (Creature)NamedCardFactory.Create("Vryn Wingmare", _alice);
 
         wingmare.Name.Should().Be("Vryn Wingmare");
         wingmare.HasType(CardType.Creature).Should().BeTrue();
@@ -60,7 +59,7 @@ public class VrynWingmareTests
     [Fact]
     public void Create_HasFlyingKeyword()
     {
-        var wingmare = VrynWingmareFactory.Create(_alice);
+        var wingmare = (Creature)NamedCardFactory.Create("Vryn Wingmare", _alice);
 
         wingmare.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k =>
@@ -69,11 +68,11 @@ public class VrynWingmareTests
     }
 
     [Fact]
-    public void Create_HasSpellCostIncreaseAbility()
+    public void Create_HasCostModifierAbility()
     {
-        var wingmare = VrynWingmareFactory.Create(_alice);
+        var wingmare = (Creature)NamedCardFactory.Create("Vryn Wingmare", _alice);
 
-        wingmare.Abilities.OfType<SpellCostIncreaseAbility>()
+        wingmare.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the noncreature-spell cost-increase rider must be attached");
     }
 
@@ -85,7 +84,7 @@ public class VrynWingmareTests
         card.Should().BeOfType<Creature>();
         card.Name.Should().Be("Vryn Wingmare");
         card.HasSubtype(CardSubtype.Pegasus).Should().BeTrue();
-        card.Abilities.OfType<SpellCostIncreaseAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -----------------------------------------------------------------------
@@ -97,7 +96,7 @@ public class VrynWingmareTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var wingmare = VrynWingmareFactory.Create(alice);
+        var wingmare = (Creature)NamedCardFactory.Create("Vryn Wingmare", alice);
         alice.Zones.Battlefield.AddCard(wingmare);
         wingmare.SetZone(ZoneType.Battlefield);
 

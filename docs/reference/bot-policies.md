@@ -9,3 +9,6 @@
 7. Play the new case with both bots. The client has a prompt-level target pass, then a strategy pass with its own ranking and copy fallback. New targets of a spell copy ask only the strategy rules below 70.
 8. Run `BotPolicyDispatchGuardTests` to check registration, position collisions, and policy state.
 9. Bringing over a line written for the old chains: `.Where(a => X.WorthActivating(a, ctx))` in `HeuristicBotAgent` and its `case` in `LegalActionEnumerator` become one `ActivationCheck`, a line in `Holds` a `CastHold`, and `if (X.Pick(...) is { } picks) return picks` a `TargetChoice`.
+
+`StaticSpellPrice` compares a permanent's tax against the bot's hand and cards currently revealed to it.
+`PlaySpellDiscountFirst` can sequence a permanent before a spell it discounts when the bot can fund both prices.

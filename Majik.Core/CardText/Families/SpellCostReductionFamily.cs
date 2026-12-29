@@ -154,6 +154,9 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
                 return "new CostSpellFilter.Historic()";
             case CostSpellFilter.PermanentCard:
                 return "new CostSpellFilter.PermanentCard()";
+            case CostSpellFilter.Keyword keyword:
+                namespaces.Add("Majik.Core.Targeting");
+                return $"new CostSpellFilter.Keyword((ObjectFilter.WithKeyword)ObjectFilter.HasKeyword({DefinitionLiterals.Literal(keyword.Required.Keyword)}))";
             case CostSpellFilter.Color color:
                 namespaces.Add("Majik.Core.ValueObjects");
                 return $"new CostSpellFilter.Color(ManaColor.{color.Value})";

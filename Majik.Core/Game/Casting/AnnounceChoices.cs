@@ -99,8 +99,12 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         // What limits X reads the other costs announced (CR 601.2f).
         if (inProgress is not null && inProgress.Additional.Count != additional.Count)
             inProgress.Additional = [.. additional];
+        // An ordinary cast already needs a quote to tell whether its price has X. The
+        // same quote says whether a colored reduction needs the symbols announced.
+        var unannouncedPrice = CostReduction.Quote(card, caster, ctx.AllPlayers, alternative, additional,
+            face: null, proposal.FixedX, ctx.ActivePlayer, announced: null, out var needsSymbolChoice);
         var x = proposal.FixedX
-            ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, modes, ct);
+            ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, modes, unannouncedPrice, ct);
 
         if (inProgress is not null)
         {
@@ -131,8 +135,9 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         };
         if (AnnounceSquad.AppliesTo(announced601))
             announced601 = await AnnounceSquad.ChooseAsync(announced601, context, ct).ConfigureAwait(false);
-        return proposal.Payment is not null && MayAnnounceSymbols(announced601)
-            ? await AnnounceSymbolsAsync(announced601, context, ct).ConfigureAwait(false)
+        var convoke = proposal.Payment is not null && MayAnnounceSymbols(announced601);
+        return proposal.Payment is not null && (convoke || needsSymbolChoice)
+            ? await AnnounceSymbolsAsync(announced601, context, convoke, ct).ConfigureAwait(false)
             : announced601;
     }
 
@@ -172,7 +177,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
     /// with nothing paid (CR 734.1).
     /// </summary>
     private static async Task<CastProposal> AnnounceSymbolsAsync(
-        CastProposal proposal, CastStageContext context, CancellationToken ct)
+        CastProposal proposal, CastStageContext context, bool convoke, CancellationToken ct)
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
         var trial = new CastDryContext(context.Game,
@@ -206,7 +211,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
 
         var chosen = await AgentDecisions.Of(context.Agent).Ask(DeclarativeChoice.Of(caster, context.Game, new ChoiceRequest(
             Kind: ChoiceKind.PickN,
-            Description: $"Convoke: choose how to pay {price.ToBraceString()} (CR 601.2b)",
+            Description: $"{(convoke ? "Convoke: choose" : "Choose")} how to pay {price.ToBraceString()} (CR 601.2b)",
             Min: 1,
             Max: 1,
             Candidates: options.Cast<object>().ToList(),
@@ -404,13 +409,12 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
     /// <summary>CR 601.2b. Choose X for the proposed spell.</summary>
     private static async Task<int?> PromptForXAsync(
         SpellDefinition definition, ICard card, Player caster, GameContext ctx, IPlayerAgent agent,
-        IAlternativeCost? alternativeCost, IReadOnlyList<IAdditionalCost> mergedAdditional, IReadOnlyList<int> modes, CancellationToken ct)
+        IAlternativeCost? alternativeCost, IReadOnlyList<IAdditionalCost> mergedAdditional, IReadOnlyList<int> modes,
+        ManaCost costBeingPaid, CancellationToken ct)
     {
         // CR 601.2b / 107.3b — asked when the cost being paid has {X} (or the
         // definition's X sizes a non-mana cost); a spell that reads X but is
         // cast for a cost with no {X} has X = 0.
-        var costBeingPaid = Majik.Core.Costs.CostReduction.TotalCost(
-            card, caster, ctx.AllPlayers, alternativeCost, mergedAdditional, activePlayer: ctx.ActivePlayer);
         if (!SpellX.IsAnnounced(definition, costBeingPaid)) return SpellX.Unannounced(definition, card, alternativeCost);
         var number = new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx.Casting(card, definition), Source = card });
         var largestTargetCount = int.MaxValue;

@@ -54,12 +54,13 @@ internal sealed record CastOption(
     // later, not costs the cast option commits them to. Harmonize likewise asks before tapping.
     internal CastOption WithCosts(CastProposal proposal)
     {
+        var option = proposal.PayableOfferPrice is { } manaPrice ? this with { ManaCost = manaPrice } : this;
         string? label = null;
         foreach (var part in proposal.Additional)
             if (part.SpendsOtherPermanent(Card)) Add(part);
         if (proposal.Alternative?.PermissionCost is { } price && price.SpendsOtherPermanent(Card))
             Add(price);
-        return label is null ? this : this with { SpendsOtherPermanents = true, Label = label };
+        return label is null ? option : option with { SpendsOtherPermanents = true, Label = label };
 
         void Add(ICastCost cost)
         {

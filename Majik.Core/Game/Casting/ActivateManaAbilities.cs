@@ -107,7 +107,10 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
                 () => CanPayOption(proposal, context)).Any()) return proposal;
             return new(proposal, $"Cannot cast {proposal.Card.Name}: no payable cost option (CR 601.2b).");
         }
-        if (CanPayBeforeAnnouncement(proposal, context, proposal.Total!)) return proposal;
+        if (Payable(proposal, context, proposal.Total!, out var symbolPrice))
+            return symbolPrice is null ? proposal : proposal with { PayableOfferPrice = symbolPrice };
+        if (ThresholdPrice(proposal, context) is { } threshold)
+            return proposal with { PayableOfferPrice = threshold };
         // CR 702.180b — else with one creature tapped.
         if (HarmonizeChoice.FirstPayable(proposal, context) is { } tapped) return tapped;
         return new(proposal,
@@ -121,9 +124,36 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     }
 
     private static bool CanPayBeforeAnnouncement(CastProposal proposal, CastDryContext context, TotalCost total) =>
-        proposal.Announced is null && AnnouncedSymbols.In(total.Mana) && AnnounceChoices.MayAnnounceSymbols(proposal)
-            ? AnnounceChoices.PayableAnnouncements(proposal, context, total.Mana).Any()
-            : CanPay(proposal, context, total);
+        Payable(proposal, context, total, out _);
+
+    private static bool Payable(CastProposal proposal, CastDryContext context, TotalCost total, out ManaCost? symbolPrice)
+    {
+        symbolPrice = null;
+        if (proposal.Announced is not null || !AnnouncedSymbols.In(total.Mana)
+            || !(total.NeedsSymbolChoice || AnnounceChoices.MayAnnounceSymbols(proposal)))
+            return CanPay(proposal, context, total);
+        foreach (var (_, candidate) in AnnounceChoices.PayableAnnouncements(proposal, context, total.Mana))
+        {
+            if (total.NeedsSymbolChoice) symbolPrice = candidate.Mana;
+            return true;
+        }
+        return false;
+    }
+
+    private static ManaCost? ThresholdPrice(CastProposal proposal, CastDryContext context)
+    {
+        if (proposal.X is not null || !proposal.Total!.Mana.HasX || !proposal.Definition.XInManaCost) return null;
+        ManaCost? lowest = null;
+        foreach (var x in CostReduction.DiscountThresholds(proposal.Card, proposal.Caster, context.Game))
+        {
+            var trial = proposal with { X = x };
+            if (CheckLegality.WhyCantCast(trial) is not null || new ChooseTargets().DryRun(trial, context).Refused is not null) continue;
+            var total = DetermineTotalCost.Cheapest(trial, context);
+            if (Payable(trial, context, total, out var symbolPrice) && (symbolPrice ?? total.Mana) is { } price
+                && (lowest is null || price.TotalValue < lowest.TotalValue)) lowest = price;
+        }
+        return lowest;
+    }
 
     internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total)
     {

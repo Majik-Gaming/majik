@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -42,7 +41,7 @@ public class LodestoneGolemTests
     [Fact]
     public void Create_HasCorrectCardShape()
     {
-        var golem = LodestoneGolemFactory.Create(_alice);
+        var golem = (Creature)NamedCardFactory.Create("Lodestone Golem", _alice);
 
         golem.Name.Should().Be("Lodestone Golem");
         golem.HasType(CardType.Artifact).Should().BeTrue();
@@ -57,11 +56,11 @@ public class LodestoneGolemTests
     }
 
     [Fact]
-    public void Create_HasSpellCostIncreaseAbility()
+    public void Create_HasCostModifierAbility()
     {
-        var golem = LodestoneGolemFactory.Create(_alice);
+        var golem = (Creature)NamedCardFactory.Create("Lodestone Golem", _alice);
 
-        golem.Abilities.OfType<SpellCostIncreaseAbility>()
+        golem.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1,
                 "the nonartifact-spell cost-increase rider must be attached");
     }
@@ -74,13 +73,13 @@ public class LodestoneGolemTests
         card.Should().BeOfType<Creature>();
         card.Name.Should().Be("Lodestone Golem");
         card.HasType(CardType.Artifact).Should().BeTrue();
-        card.Abilities.OfType<SpellCostIncreaseAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     [Fact]
     public void Create_NullOwner_Throws()
     {
-        Action act = () => LodestoneGolemFactory.Create(null!);
+        Action act = () => _ = (Creature)NamedCardFactory.Create("Lodestone Golem", null!);
         act.Should().Throw<ArgumentNullException>();
     }
 
@@ -93,7 +92,7 @@ public class LodestoneGolemTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var golem = LodestoneGolemFactory.Create(alice);
+        var golem = (Creature)NamedCardFactory.Create("Lodestone Golem", alice);
         alice.Zones.Battlefield.AddCard(golem);
         golem.SetZone(ZoneType.Battlefield);
 
@@ -200,11 +199,11 @@ public class LodestoneGolemTests
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
 
-        var golem1 = LodestoneGolemFactory.Create(alice);
+        var golem1 = (Creature)NamedCardFactory.Create("Lodestone Golem", alice);
         alice.Zones.Battlefield.AddCard(golem1);
         golem1.SetZone(ZoneType.Battlefield);
 
-        var golem2 = LodestoneGolemFactory.Create(bob);
+        var golem2 = (Creature)NamedCardFactory.Create("Lodestone Golem", bob);
         bob.Zones.Battlefield.AddCard(golem2);
         golem2.SetZone(ZoneType.Battlefield);
 

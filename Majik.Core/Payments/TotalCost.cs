@@ -34,6 +34,8 @@ public sealed record TotalCost
     /// minimums applied (CR 601.2f).</summary>
     public ManaCost Mana { get; private init; } = ManaCost.Zero;
 
+    internal bool NeedsSymbolChoice { get; private init; }
+
     /// <summary>CR 702.66a, 702.51a, 702.126a — what pays part of the total
     /// with something other than mana, each object for one mana of it: delve's
     /// exiled cards, the permanents improvise and convoke tap. Not a change of
@@ -117,11 +119,13 @@ public sealed record TotalCost
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(caster);
-        var mana = CostReduction.TotalCost(card, caster, allPlayers, alternative, additional, face, x, activePlayer, announced);
+        var mana = CostReduction.Quote(card, caster, allPlayers, alternative, additional, face, x, activePlayer, announced,
+            out var needsSymbolChoice);
         var parts = (additional ?? []).OfType<IPaysPartOfTotal>().ToImmutableArray();
         return new TotalCost
         {
             Mana = mana,
+            NeedsSymbolChoice = needsSymbolChoice,
             PaidAnotherWay = parts,
             ManaToPay = TotalCostPayments.Remaining(mana, parts),
             Additional = (additional ?? []).ToImmutableArray(),
