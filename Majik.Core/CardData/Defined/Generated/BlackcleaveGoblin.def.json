@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BlackcleaveGoblin", "name": "Blackcleave Goblin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Phyrexian", "Goblin", "Zombie"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Haste"}, {"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

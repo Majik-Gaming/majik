@@ -1,7 +1,7 @@
 using System.Linq;
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -11,27 +11,6 @@ using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Tests for <see cref="DrownyardTempleFactory"/>.
-///
-/// Drownyard Temple (Shadows over Innistrad):
-///   Land.
-///   "{T}: Add {C}.
-///    {3}: Return this card from your graveyard to the battlefield tapped."
-///
-/// Covers:
-///   - Identity (Land, owner/controller).
-///   - {T}: Add {C} colourless mana ability (CR 605.1).
-///   - {3} graveyard-recursion activated ability shape: a {3} ManaCostCost,
-///     no targets (CR 602).
-///   - Resolution: returns the Temple from the graveyard to the battlefield
-///     TAPPED (CR 110.1 / 400.7 / 701.21).
-///   - Guard: once the Temple has left the graveyard, the body is a no-op
-///     (CR 608.2b).
-///
-/// Dispatch + well-formedness are covered automatically by
-/// CardFactoryContractTests; this file asserts only the unique behaviour.
-/// </summary>
 [Trait("Color", "C")]
 public class DrownyardTempleFactoryTests
 {
@@ -53,7 +32,7 @@ public class DrownyardTempleFactoryTests
     [Fact]
     public void DrownyardTemple_Identity()
     {
-        var land = DrownyardTempleFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Drownyard Temple", _alice);
 
         land.Name.Should().Be("Drownyard Temple");
         land.HasType(CardType.Land).Should().BeTrue();
@@ -65,58 +44,18 @@ public class DrownyardTempleFactoryTests
     // {T}: Add {C} mana ability (CR 605.1)
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void DrownyardTemple_HasColorlessManaAbility()
-    {
-        var land = DrownyardTempleFactory.Create(_alice);
-
-        land.Abilities.OfType<ManaAbility>()
-            .Should().ContainSingle("land produces exactly {C}")
-            .Which.ManaGenerated.Generic.Should().Be(1);
-    }
-
     // -----------------------------------------------------------------------
     // {3} graveyard-recursion activated ability shape (CR 602)
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void DrownyardTemple_HasGraveyardRecursionAbility()
-    {
-        var land = DrownyardTempleFactory.Create(_alice);
-
-        var ability = GraveyardAbility(land);
-        ability.Source.Should().BeSameAs(land);
-        ability.TargetRequests.Should().BeEmpty(
-            "the recursion ability has no targets");
-        ability.Costs.OfType<ManaCostCost>().Should().ContainSingle(
-            "the printed {3} mana cost is a cost-layer ManaCostCost");
-    }
 
     // -----------------------------------------------------------------------
     // Resolution (CR 110.1 / 400.7 / 701.21 — return tapped)
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void DrownyardTemple_Resolve_ReturnsToBattlefieldTapped()
-    {
-        var land = DrownyardTempleFactory.Create(_alice);
-        PutInGraveyard(land);
-
-        GraveyardAbility(land).Resolve();
-
-        _alice.Zones.Battlefield.GetCards().Should().Contain(land,
-            "the Temple returns from the graveyard to the battlefield");
-        land.Zone.Should().Be(ZoneType.Battlefield);
-        land.Controller.Should().BeSameAs(_alice);
-        land.IsTapped.Should().BeTrue(
-            "the printed rider returns it TAPPED (CR 701.21)");
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(land);
-    }
-
-    [Fact]
     public void DrownyardTemple_Resolve_NotInGraveyard_IsNoOp()
     {
-        var land = DrownyardTempleFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Drownyard Temple", _alice);
         // On the battlefield, not in the graveyard.
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);

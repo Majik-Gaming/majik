@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "ThrashingMossdog", "name": "Thrashing Mossdog",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Plant", "Dog"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Scavenge"}, "parameter": "{4}{G}{G}"}
+    ]
+  }]}
+}

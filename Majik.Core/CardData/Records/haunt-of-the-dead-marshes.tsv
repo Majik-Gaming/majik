@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haunt of the Dead Marshes	hash	77eba66c92fa78cb	
+Haunt of the Dead Marshes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Nightmare Elf 1/1
+Haunt of the Dead Marshes	1	family:scry(you;1;this enters)	When this creature enters, scry 1.
+Haunt of the Dead Marshes	2	family:zone-ability(graveyard;{2}{B})	{2}{B}: Return this card from your graveyard to the battlefield tapped. Activate only if you control a legendary creature.

@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
@@ -130,11 +130,9 @@ public class InfectCombatTests
     }
 
     [Fact]
-    public async Task GlistenerElf_FactoryCreatureDealsPoisonInCombat()
+    public async Task GlistenerElf_DealsPoisonInCombat()
     {
-        // End-to-end: the real Glistener Elf factory creature, run through
-        // combat, gives poison to the defending player.
-        var elf = GlistenerElfFactory.Create(_alice);
+        var elf = (Creature)NamedCardFactory.Create("Glistener Elf", _alice);
 
         await RunCombat(elf, blocker: null);
 

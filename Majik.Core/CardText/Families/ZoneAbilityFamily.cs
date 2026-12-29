@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText;
@@ -79,7 +80,7 @@ public sealed partial class ZoneAbilityFamily() : WholeLineFamily("zone-ability"
         "Pay 3 life", "Discard a card", "Discard two cards", "Discard three cards", "Discard a creature card",
         "Sacrifice a creature", "Sacrifice a Food", "Sacrifice three Foods", "Sacrifice two Treasures",
         "Sacrifice two Blood tokens", "Sacrifice two artifacts", "Sacrifice two enchantments",
-        "Tap three untapped Vampires you control", "Exile seven other cards from your graveyard",
+        "Exile seven other cards from your graveyard",
         "Exile two other creature cards from your graveyard", "Exile three artifact cards from your graveyard",
         "Exile an instant or sorcery card from your graveyard",
     ];
@@ -101,7 +102,8 @@ public sealed partial class ZoneAbilityFamily() : WholeLineFamily("zone-ability"
         else if (parts.Contains("Exile this card from your graveyard")
             || effect.Contains("this card from your graveyard", StringComparison.Ordinal)) zone = ZoneType.Graveyard;
         else return null;
-        if (parts.Any(p => !ManaSymbols.IsMatch(p) && !IsReveal(p) && p is not ("Discard this card" or "Exile this card from your graveyard") && !CostParts.Contains(p)))
+        if (parts.Any(p => !ManaSymbols.IsMatch(p) && !IsReveal(p) && p is not ("Discard this card" or "Exile this card from your graveyard")
+            && !CostParts.Contains(p) && TapPermanentsCostFamily.Read(new Phrase(p), resolving: false) is null))
             return null;
         var riders = m.Groups["riders"].Success ? m.Groups["riders"].Value.Split(" and only ") : [];
         // CR 702.57b — forecast's restriction is the keyword's, not printed on its line.

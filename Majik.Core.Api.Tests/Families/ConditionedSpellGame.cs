@@ -10,6 +10,7 @@ using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -95,6 +96,16 @@ internal sealed class ConditionedSpellGame : BoardSpellGame
             var creatures = game.Players.ToDictionary(player => player, player => (Permanent)Put(game, player, "Grizzly Bears"));
             return new(() => string.Join("/", creatures.Values.Select(CombatAbilities.HasIndestructible)),
                 string.Join("/", creatures.Keys.Select(player => enabled && casters.Contains(player))));
+        }
+
+        if (Regex.IsMatch(words, @"\bscry \d+\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+        {
+            var scries = game.Record<KeywordActionEvent>();
+            var count = Number(@"\bscry (\d+)\b", words);
+            return new(() => string.Join("/", casters.Distinct().Select(caster =>
+                    scries.Where(action => action.Action == KeywordActionFamilies.Scry && action.Player == caster)
+                        .Sum(action => action.Amount))),
+                string.Join("/", casters.Distinct().Select(caster => enabled ? count * casters.Count(one => one == caster) : 0)));
         }
 
         var target = Put(game, foe, "Ancient Brontodon");

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PriestsOfNorn", "name": "Priests of Norn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Phyrexian", "Cleric"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Vigilance"}, {"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

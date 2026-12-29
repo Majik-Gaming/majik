@@ -119,6 +119,8 @@ public sealed partial class SpellParagraphsInAGameTests
             else if (targets.Count == 0 && firstLine.Contains("creatures", StringComparison.OrdinalIgnoreCase))
                 await DrawAfterChangingTargets(name, seats, choose: false, expectDraw: true);
         }
+        else if (lines is [var beforeLook, var lookWords] && ReadLibraryLook(lookWords) is { } look)
+            await LooksAfterAnotherInstruction(name, seats, beforeLook, look);
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
         else if (lines is ["Improvise", DrawX]) await DrawsX(name, seats, convoke: false, improvise: true);
@@ -427,6 +429,7 @@ public sealed partial class SpellParagraphsInAGameTests
     private static TestGame Game(int seats, string name)
     {
         var deck = new[] { name, "Forest", "Forest", "Forest", "Forest", "Forest" };
+        Table.Count();
         return new(alice: new(Deck: deck), carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null, playersGame: true);
     }
 
@@ -591,6 +594,7 @@ public sealed partial class SpellParagraphsInAGameTests
     private static async Task<Arranged> Arrange(
         TestGame game, CardEntity row, string instruction, Player you, IReadOnlyList<Player>? casters = null)
     {
+        if (ArrangeLibraryAction(game, instruction, you) is { } library) return library;
         if (BoardSpellGame.Of(row, instruction) is { } arrange)
         {
             var board = arrange(game, casters ?? [you], game.Players.First(p => !ReferenceEquals(p, you)));

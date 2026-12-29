@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "ProjectDeathlokSoldier", "name": "Project Deathlok Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature", "Artifact"], "subtypes": ["Zombie", "Soldier"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+      "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+      "activatedFrom": "Graveyard"
+    }]
+  }]}
+}

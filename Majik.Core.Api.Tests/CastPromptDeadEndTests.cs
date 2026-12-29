@@ -244,8 +244,8 @@ public class CastPromptDeadEndTests
         // answer is refused with the reason and the mana prompt stays open
         // (#3708); she cancels and keeps priority, instead of losing it to a
         // forced pass.
-        var (facade, lands) = Game(("Mountain", CardSubtype.Mountain), ("Island", CardSubtype.Island));
-        var opt = InHand(facade, new Instant("Opt", "{U}"));
+        var (facade, lands) = Game(["Opt"], ("Mountain", CardSubtype.Mountain), ("Island", CardSubtype.Island));
+        var opt = (Card)facade.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Opt");
         await Drive(facade, opt, _ => null, payWith: new[] { lands["Mountain0"].InstanceId });
 
         _zoneAfterCast.Should().Be(ZoneType.Hand);

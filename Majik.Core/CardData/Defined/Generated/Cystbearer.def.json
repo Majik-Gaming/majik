@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Cystbearer", "name": "Cystbearer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Phyrexian", "Beast"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Infect"}]
+  }]}
+}

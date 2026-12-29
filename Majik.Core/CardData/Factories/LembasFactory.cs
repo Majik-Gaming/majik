@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   then draw a card." A single async effect that runs scry 1 (CR 701.22)
 ///   THEN draws 1 (CR 121.1), in that printed order. Crib of
 ///   <see cref="FaerieSeerFactory"/>'s ETB scry body followed by
-///   <see cref="OptFactory"/>'s scry-then-draw sequencing — agent scry
+///   <c>Opt</c>'s scry-then-draw sequencing — agent scry
 ///   decision via <see cref="IPlayerAgent.ChooseScryDecisionAsync"/> with the
 ///   pre-agent all-bottom fallback; draw routed through
 ///   <see cref="Fx.DrawCardsAsync"/> so draw-replacement + empty-library SBA loss

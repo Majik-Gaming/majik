@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -31,8 +32,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// Proves the two separate Whisperer activations in games. The text-built four-green variant
-/// exercises the same predicate while Fanatic still awaits a complete definition and proof.
+/// Proves the independent single-green activation and the conditional printed output in games.
 /// </summary>
 [Trait("Category", "Guard")]
 [PlaysFamily(FerociousManaFamily.FamilyName)]
@@ -44,7 +44,11 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    private static bool Plays(CardEntity card, PrintedLine _) => EmbeddedCardRepository.HasFactory(card.Name);
+    public static IPlaysLine LineGame => new CardLineGame((name, lines) =>
+        OnlyLiveControlledCreaturePowerEnablesThePrintedActivation(name, Assert.Single(lines).Parameters));
+
+    private static bool Plays(CardEntity card, PrintedLine _) =>
+        EmbeddedCardRepository.HasFactory(card.Name) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     public static TheoryData<string> Cards => Family.Cards();
 
@@ -823,7 +827,7 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
 
     private static async Task OnlyLiveControlledCreaturePowerEnablesThePrintedActivation(string name, string output)
     {
-        using var game = new TestGame(carol: new());
+        using var game = NodePilot.Table.New(atLeast: 3);
         game.SetTurn(game.Alice, turn: 2);
         var source = (Permanent)game.Place(game.Alice, name);
         source.ClearSummoningSickness();
@@ -882,8 +886,7 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
     public async Task AWhispererCopyCanSupplyItsOwnPowerBeforeTheTapCost(int seats)
     {
         var repository = EmbeddedCardRepository.Shared;
-        CardPlayability.RefusedIn([Whisperer, Fanatic], repository, seats)
-            .Select(refusal => refusal.Name).Should().Equal(Fanatic);
+        CardPlayability.RefusedIn([Whisperer, Fanatic], repository, seats).Should().BeEmpty();
 
         var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"]);
         using var game = new TestGame(seat, seat, carol: seats == 4 ? seat : null,

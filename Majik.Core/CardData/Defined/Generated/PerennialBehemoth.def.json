@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "PerennialBehemoth", "name": "Perennial Behemoth",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Beast"], "power": 2, "toughness": 7
+    },
+    "abilities": [
+      {"$type": "StandingZonePlayDef", "from": "Graveyard", "action": "PlayLand"},
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{G}{G}"}
+    ]
+  }]}
+}

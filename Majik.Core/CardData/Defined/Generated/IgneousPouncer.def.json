@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "IgneousPouncer", "name": "Igneous Pouncer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 5, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Swamp"}]
+      },
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Subtype", "value": "Mountain"}]
+      }
+    ]
+  }]}
+}

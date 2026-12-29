@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "ExtractorDemon", "name": "Extractor Demon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Demon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "APlayer",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Leaves", "another": true
+        },
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target player"}],
+        "optional": true
+      },
+      {"$type": "ZoneKeywordDef", "marker": {"name": "Unearth"}, "parameter": "{2}{B}"}
+    ]
+  }]}
+}

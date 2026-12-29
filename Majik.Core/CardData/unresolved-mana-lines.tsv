@@ -1,5 +1,4 @@
 # card	face	line	printed text	reason
-Abzan Devotee		1	{1}: Add {W}, {B}, or {G}. Activate only once each turn.	no exact bound mode
 Accomplished Alchemist		2	{T}: Add X mana of any one color, where X is the amount of life you gained this turn.	unverified output expression
 Aclazotz, Deepest Betrayal // Temple of the Dead	Temple of the Dead	5	{T}: Add {B}.	no exact bound mode
 Altar of the Lost		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast spells with flashback from a graveyard.	unverified output expression

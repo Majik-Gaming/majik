@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CauldronFamiliar", "name": "Cauldron Familiar",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Cat"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "EachOpponent", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Food"},
+          "count": 1, "noun": "a Food"
+        }],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Battlefield"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

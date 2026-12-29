@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AbzanDevotee", "name": "Abzan Devotee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Dog", "Cleric"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{B}", "{G}"],
+        "price": {"cost": "{1}"},
+        "tap": false, "onceEachTurn": true
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}{B}"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": "GraveyardSource", "to": "Hand"},
+        "activatedFrom": "Graveyard"
+      }
+    ]
+  }]}
+}

@@ -78,14 +78,6 @@ public sealed class DefinitionGeneratorTests
     }
 
     [Fact]
-    public void ALineOfAFamilyWithNoDefinitionForm_WritesNothing_AndNamesTheFamily()
-    {
-        var unearth = Row("Zz Unearth Fixture", text: "Unearth {2}");
-
-        Refused(unearth).Should().ContainSingle().Which.Should().Contain("zone-keyword").And.Contain("no definition form");
-    }
-
-    [Fact]
     public void RadiantsDragoons_GeneratesEchoAndItsEntryAbility()
     {
         var row = Pool("Radiant's Dragoons");

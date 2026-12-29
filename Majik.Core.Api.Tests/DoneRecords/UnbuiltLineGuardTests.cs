@@ -462,8 +462,11 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, from code {fromCode.Count}, lines shown by shape {toPlay.Count}");
         if (!filter.IsActive)
         {
-            playable.Count.Should().BeGreaterThan(4000, "the check covers every playable card");
-            fromText.Count.Should().BeGreaterThan(1000);
+            // A reversible printing is its card twice, and most have no record of their own.
+            PlayablePool.Difference(playable.Where(row => row.CanonicalRow is null || PlayablePool.Proved.Contains(row.Name))
+                .Select(row => row.Name), PlayablePool.Proved).Should().BeEmpty("the check covers every playable card");
+            PlayablePool.Difference(fromText.Concat(fromCode).Select(row => row.Name), PlayablePool.OfOneFaceWithoutADefinition)
+                .Should().BeEmpty("these and the cards with a definition are the whole playable pool");
         }
         problems.AddRange(toPlay.Where(entry => !IsShownByShape(entry.Row, entry.Line))
             .Select(entry => $"{entry.Row.Name}: nothing shows that \"{entry.Line}\" is built (check its effect in IsShownByShape)"));

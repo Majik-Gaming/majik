@@ -5,6 +5,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
@@ -129,6 +130,7 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
         RegexOptions.CultureInvariant);
     private static readonly Regex TapsAnother = new(@"[Tt]ap (?:an?|another|two|three) untapped[^:]*:", RegexOptions.CultureInvariant);
     private static readonly Regex Cycling = new(@"^(?:\w+ )?\w*cycling\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly ZoneKeywordFamily ZoneFamily = new();
 
     /// <summary>The restricted targets an activated line prints.</summary>
     public static IReadOnlyList<string> RestrictedTargets(string line) =>
@@ -153,9 +155,12 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
             missing.Add("no mana ability with the tap-another-permanent cost");
         var act = kinds.Count(k => k == LineKind.Activated);
         // A cycling keyword is an activated ability from the hand (CR 702.29a).
-        var fromKeywords = lines.Count(l => KindOf(l) == LineKind.Keyword && Cycling.IsMatch(AbilityWord.Replace(l, "")));
-        if (activated.Count < act) missing.Add($"{activated.Count} activated abilities, prints {act}");
-        if (activated.Count > act + fromKeywords) missing.Add($"{activated.Count} activated abilities, prints {act + fromKeywords} (a duplicate)");
+        var entity = Repo.GetByName(card.Name);
+        var fromKeywords = lines.Sum(l => ZoneFamily.ReadKeywords(entity, l)?.Count
+            ?? (Cycling.IsMatch(AbilityWord.Replace(l, "")) ? 1 : 0));
+        var printedActivations = act + fromKeywords;
+        if (activated.Count < printedActivations) missing.Add($"{activated.Count} activated abilities, prints {printedActivations}");
+        if (activated.Count > printedActivations) missing.Add($"{activated.Count} activated abilities, prints {printedActivations} (a duplicate)");
         // Each printed instance contributes a trigger (CR 702.83a, exalted, and CR 702.75a, hideaway).
         var trig = kinds.Count(k => k == LineKind.Triggered)
             + lines.Where(l => KindOf(l) == LineKind.Keyword)

@@ -27,14 +27,14 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="AbilityDefinition"/> schema expresses neither — same posture as
 /// <see cref="WerewolfPackLeaderFactory"/> (the suggested attack-trigger
 /// intervening-if analogue) and the Infect markers on
-/// <see cref="GlistenerElfFactory"/> / <see cref="PlagueStingerFactory"/>.
+/// <c>Glistener Elf</c> / <c>Plague Stinger</c>.
 ///
 /// ## Implemented (v1)
 /// - 2/2 Creature — Phyrexian Rat (CR 205.3m) at {1}{B}{B}, owner / controller
 ///   wired.
 /// - <b>Infect (CR 702.90)</b> — attached as a <see cref="KeywordAbility"/>
-///   marker, identical posture to <see cref="GlistenerElfFactory"/> /
-///   <see cref="PlagueStingerFactory"/>. The damage-replacement primitive
+///   marker, identical posture to <c>Glistener Elf</c> /
+///   <c>Plague Stinger</c>. The damage-replacement primitive
 ///   (poison counters to players, -1/-1 counters to creatures) is engine-side;
 ///   this factory contributes the structurally correct marker.
 /// - <b>Attack-trigger pump (CR 508.1f trigger + CR 603.4 intervening-if)</b>:

@@ -27,15 +27,15 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Creature"/> constructor only registers
 ///   <see cref="CardType.Creature"/>; the Artifact type is additively
 ///   flagged via <c>AddCardType(CardType.Artifact)</c> (mirrors
-///   <see cref="PlagueMyrFactory"/> / <see cref="MyrEnforcerFactory"/>'s
+///   <c>Plague Myr</c> / <see cref="MyrEnforcerFactory"/>'s
 ///   Artifact Creature shape).
 /// - <b>Infect (CR 702.90)</b>: <see cref="KeywordAbility"/> marker
 ///   "Infect". The combat-damage replacement (-1/-1 counters to creatures
 ///   + poison counters to players) is deferred at the primitive level;
 ///   the marker surfaces the keyword so a downstream Infect primitive
 ///   picks Necropede up without re-touching the factory (same posture
-///   as <see cref="PhyrexianCrusaderFactory"/> /
-///   <see cref="BlightedAgentFactory"/> / <see cref="PlagueMyrFactory"/>).
+///   as <c>Phyrexian Crusader</c> /
+///   <c>Blighted Agent</c> / <c>Plague Myr</c>).
 /// - <b>Dies trigger (CR 603.6c)</b>: fires on the
 ///   Battlefield → Graveyard transition (via
 ///   <see cref="Triggers.OnDies"/>). Declares a 1..1
