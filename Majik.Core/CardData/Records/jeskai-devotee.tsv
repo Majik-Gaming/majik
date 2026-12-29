@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeskai Devotee	hash	f55af14cee14a3de	
+Jeskai Devotee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Orc Monk 2/2
+Jeskai Devotee	1	family:triggered(watched-event;Flurry — Whenever you cast your second spell each turn^ ~ gets +1/+1 until end of turn.)	Flurry — Whenever you cast your second spell each turn, this creature gets +1/+1 until end of turn.
+Jeskai Devotee	2	family:pay-and-tap-for-mana({1};U or R or W;;once)	{1}: Add {U}, {R}, or {W}. Activate only once each turn.

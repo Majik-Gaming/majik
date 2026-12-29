@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orochi Leafcaller	hash	a4fb24ebecde3505	
+Orochi Leafcaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Snake Shaman 1/1
+Orochi Leafcaller	1	family:pay-and-tap-for-mana({G};any color;;)	{G}: Add one mana of any color.
