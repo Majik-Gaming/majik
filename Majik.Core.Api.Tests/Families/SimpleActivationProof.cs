@@ -185,6 +185,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (except < 0 ? effect.TrimEnd('.') + ", except it isn't legendary."
                 : effect[..except] + "."));
         }
+        else if (partition == UntapSourceRow.Partition)
+            yield return With(costs + ": Untap target creature.", SimpleInstructionRows.UntapTarget);
+        else if (partition == TurnChangeActivationRow.Partition)
+        {
+            yield return With(costs + Regex.Replace(effect, @"[+-]\d+(?=/)", "+4"));
+            yield return With(costs + effect.Replace("until end of turn", "until your next turn", StringComparison.OrdinalIgnoreCase));
+            yield return With(costs + effect.Replace("flying", "reach", StringComparison.Ordinal));
+        }
         else if (effect.StartsWith(": Tap ", StringComparison.Ordinal) || effect.StartsWith(": Untap ", StringComparison.Ordinal))
         {
             var taps = effect.StartsWith(": Tap ", StringComparison.Ordinal);

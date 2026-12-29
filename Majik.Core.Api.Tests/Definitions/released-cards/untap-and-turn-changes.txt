@@ -1,0 +1,87 @@
+# Permanents can untap themselves and abilities can make combat changes that last through the turn.
+Accursed Horde
+Aegis of the Meek
+Agent of Horizons
+Akki Coalflinger
+Altar Golem
+Angelic Page
+Anointer of Champions
+Ashiok's Skulker
+Ballynock Trapper
+Bane's Invoker
+Barbed-Back Wurm
+Battered Golem
+Blasting Station
+Blessing
+Blisterspit Gremlin
+Blizzard Elemental
+Blockade Runner
+Blood Age General
+Brimstone Trebuchet
+Chained Brute
+Cinder Pyromancer
+Cloudgoat Ranger
+Crossroads Consecrator
+Crown of Flames
+Duskborne Skymarcher
+Dwarven Patrol
+Elven Fortress
+Elven Palisade
+Ethersworn Adjudicator
+Famished Paladin
+Firebreathing
+Flowstone Blade
+Flowstone Embrace
+Frilled Sea Serpent
+Frostpeak Yeti
+Galvanic Juggernaut
+Gearseeker Serpent
+Gelectrode
+Ghitu Firebreathing
+Glimmerbell
+Goblin Sharpshooter
+Harbor Bandit
+Honor-Worn Shaku
+Horseshoe Crab
+Infantry Veteran
+Innocence Kami
+Inspired Sprite
+Junkyard Genius
+Kindlespark Duo
+Kithkin Daggerdare
+Kithkin Shielddare
+Leonin Battlemage
+Lightning-Rig Crew
+Lobber Crew
+Locust Swarm
+Mage-Ring Responder
+Merrow Levitator
+Midnight Guard
+Mina and Denn, Wildborn
+Pendelhaven Elder
+Phyrexian Ironfoot
+Rabid Rats
+Saradoc, Master of Buckland
+Serra Advocate
+Simic Ragworm
+Soliton
+Soratami Mirror-Guard
+Soratami Rainshaper
+Staff of Domination
+Steelfin Whale
+Stone-Seeder Hierophant
+Suki, Kyoshi Captain
+Summoning Station
+Sword Dancer
+Tal Shiar Analyst
+Tattermunge Witch
+Totentanz, Swarm Piper
+Trespassing Souleater
+Twigwalker
+Ulrich's Kindred
+Unlikely Alliance
+Unraveling Mummy
+Unruly Catapult
+Vigilant Drake
+Warmonger Hellkite
+Zephyr Scribe

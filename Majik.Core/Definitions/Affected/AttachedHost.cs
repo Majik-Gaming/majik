@@ -26,6 +26,9 @@ public abstract partial record Affected
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new Affected.AttachedHost(Attachment.{Attachment})" + (AnyPermanent ? " { AnyPermanent = true }" : "");
 
+        internal override IEnumerable<Cards.Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
+            activation.Source is Cards.Permanent { AttachedTo: { IsPresentOnBattlefield: true } permanent } ? [permanent] : [];
+
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.SourceView.Status.CurrentHost is { } host ? [host] : [];
     }

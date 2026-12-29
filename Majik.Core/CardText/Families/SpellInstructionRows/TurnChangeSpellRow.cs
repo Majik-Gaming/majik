@@ -10,7 +10,6 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 internal sealed class TurnChangeSpellRow : SpellInstructionRow
 {
     private const string Lasts = "until end of turn";
-    private const string Leading = Lasts + ", ";
 
     // The most targets one slot is played with in games.
     private const int MostTargets = 10;
@@ -37,17 +36,9 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
         return true;
     }
 
-    internal override EffectDef? Read(Phrase words, IGrammar grammar)
-    {
-        var first = words.Text.StartsWith(Leading, StringComparison.Ordinal);
-        var phrase = first ? words with { Text = $"{words.Text[Leading.Length..]} {Lasts}" } : words;
-        var gets = phrase.Text.Contains(" get", StringComparison.Ordinal);
-        EffectDef? effect = !gets ? grammar.Read<EffectDef.GrantKeywords>(NodeKind.Effect, phrase)
-            : phrase.Text.Contains(" gain", StringComparison.Ordinal) ? grammar.Read<EffectDef.Sequence>(NodeKind.Effect, phrase)
-            : grammar.Read<EffectDef.ModifyPt>(NodeKind.Effect, phrase);
-        if (effect is null || TurnChangeRows.Of(effect) is not { Who: Affected.Target or Affected.Each }) return null;
-        return first ? Placed(effect, first: true) : effect;
-    }
+    internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
+        TurnChangeRows.Read(words, grammar) is { } effect && TurnChangeRows.Of(effect) is { Who: Affected.Target or Affected.Each }
+            ? effect : null;
 
     internal override bool Accepts(SpellDef spell) =>
         TurnChangeRows.Of(spell.Effect) is { } change
@@ -59,20 +50,13 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
 
     internal override string? Render(SpellDef spell)
     {
-        if (!IsFirst(spell.Effect)) return null;
+        if (!TurnChangeRows.DurationFirst(spell.Effect)) return null;
         var session = Grammar.Engine.Start();
         session.UseTargets([.. spell.Targets]);
-        var last = session.Render(NodeKind.Effect, Placed(spell.Effect, first: false));
-        return last.EndsWith(" " + Lasts, StringComparison.Ordinal) ? Leading + last[..^(Lasts.Length + 1)] : null;
+        return TurnChangeRows.RenderWithLeadingDuration(spell.Effect, session);
     }
 
     private static IEnumerable<IPrintsDurationFirst> Parts(EffectDef effect) =>
         (effect is EffectDef.Sequence sequence ? sequence.Steps.AsEnumerable() : [effect]).OfType<IPrintsDurationFirst>();
 
-    private static bool IsFirst(EffectDef effect) => Parts(effect).Any(part => part.DurationFirst);
-
-    private static EffectDef Placed(EffectDef effect, bool first) =>
-        effect is EffectDef.Sequence sequence
-            ? new EffectDef.Sequence(Seq.Of<EffectDef>([.. sequence.Steps.Select(step => Placed(step, first))]))
-            : effect is IPrintsDurationFirst part ? part.Printing(first) : effect;
 }

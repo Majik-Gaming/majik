@@ -10,7 +10,10 @@ internal enum InstructionHost : byte { Spell = 1, Trigger = 2, Activation = 4 }
 
 /// <summary>An existing trigger row opted into other hosts. A suffix can route an instruction that begins with a card name.</summary>
 internal sealed record InstructionExposure(Type RecordType, InstructionHost Hosts, ImmutableArray<string> Prefixes,
-    string? Suffix = null);
+    string? Suffix = null, ImmutableArray<Type> OtherRecords = default)
+{
+    internal IEnumerable<Type> RecordTypes => OtherRecords.IsDefault ? [RecordType] : [RecordType, .. OtherRecords];
+}
 
 /// <summary>The exposed instruction rows of the trigger product, indexed once for text and record lookups.</summary>
 internal static class InstructionRows
@@ -19,7 +22,8 @@ internal static class InstructionRows
         [.. TriggerProduct.Instructions.Where(row => row.Exposure is not null)];
 
     private static readonly FrozenDictionary<Type, TriggerInstructionRow> Records =
-        Rows.ToFrozenDictionary(row => row.Exposure!.RecordType);
+        Rows.SelectMany(row => row.Exposure!.RecordTypes.Select(type => (Type: type, Row: row)))
+            .ToFrozenDictionary(entry => entry.Type, entry => entry.Row);
 
     private static readonly FrozenDictionary<char, ImmutableArray<TriggerInstructionRow>> Prefixes = Rows
         .SelectMany(row => row.Exposure!.Prefixes.Select(prefix => (Key: char.ToUpperInvariant(prefix[0]), Row: row)))
