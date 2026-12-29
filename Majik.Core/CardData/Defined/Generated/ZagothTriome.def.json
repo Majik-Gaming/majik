@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ZagothTriome", "name": "Zagoth Triome",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Swamp", "Forest", "Island"]},
+    "abilities": ["EntersTappedDef", {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{3}"}}]
+  }]}
+}

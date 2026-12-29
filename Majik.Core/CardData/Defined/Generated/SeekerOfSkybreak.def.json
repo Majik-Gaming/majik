@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SeekerOfSkybreak", "name": "Seeker of Skybreak",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 1},
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

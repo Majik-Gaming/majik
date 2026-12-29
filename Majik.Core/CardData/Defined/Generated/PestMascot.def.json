@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "PestMascot", "name": "Pest Mascot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{G}", "types": ["Creature"], "subtypes": ["Pest", "Ape"], "power": 2, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

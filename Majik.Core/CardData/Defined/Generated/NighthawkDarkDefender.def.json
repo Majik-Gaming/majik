@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "NighthawkDarkDefender", "name": "Nighthawk, Dark Defender",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Human", "Hero"], "supertypes": ["Legendary"],
+      "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Hero"},
+          "another": true, "orSelf": true, "printedReference": "Nighthawk"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

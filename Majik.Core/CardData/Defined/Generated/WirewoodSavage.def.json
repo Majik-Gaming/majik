@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "WirewoodSavage", "name": "Wirewood Savage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf"], "power": 2, "toughness": 2},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "APlayer",
+        "what": {"$type": "HasCardSubtype", "subtype": "Beast"}
+      },
+      "effect": {"$type": "Draw", "count": 1},
+      "optional": true
+    }]
+  }]}
+}

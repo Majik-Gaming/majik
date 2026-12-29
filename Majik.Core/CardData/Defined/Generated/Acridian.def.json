@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Acridian", "name": "Acridian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{1}{G}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Echo"
+      },
+      "if": "EchoAcquisition"
+    }]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "FieryEncore", "name": "Fiery Encore",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {"effect": {"$type": "WhenYouDo",
+      "action": {"$type": "EffectDef.Discard", "count": 1},
+      "condition": {"cardKind": {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}},
+      "then": {
+        "when": "Reflexive",
+        "effect": {"$type": "DealDamage", "amount": "DiscardedCardManaValue",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "Fiery Encore"
+        },
+        "targets": [{
+          "description": "target creature or planeswalker",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "HasCardType", "type": "Planeswalker"}
+          ]}}
+        }]
+      },
+      "continuation": {"$type": "Draw", "count": 1}
+    }}
+  }]}
+}

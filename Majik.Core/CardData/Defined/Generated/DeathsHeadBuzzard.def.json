@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "DeathsHeadBuzzard", "name": "Death's-Head Buzzard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}{B}", "types": ["Creature"], "subtypes": ["Bird"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+            "type": "Creature"
+          }}},
+          "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

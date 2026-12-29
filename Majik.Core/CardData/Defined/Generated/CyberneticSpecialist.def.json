@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "CyberneticSpecialist", "name": "Cybernetic Specialist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Scientist"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "LibraryBottom"
+        },
+        "targets": [{
+          "description": "target card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": ["OwnedByTheController", "AnyObject"]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

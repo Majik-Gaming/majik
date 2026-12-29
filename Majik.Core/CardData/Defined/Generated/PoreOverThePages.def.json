@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "PoreOverThePages", "name": "Pore Over the Pages",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "Draw", "count": 3}},
+      {
+        "effect": {"$type": "UntapChosen",
+          "from": {"filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}},
+          "count": 2
+        },
+        "join": "Comma"
+      },
+      {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+    ]}}
+  }]}
+}

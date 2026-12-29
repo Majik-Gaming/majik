@@ -1,0 +1,43 @@
+{
+  "version": 1, "classKey": "RetrofitterFoundry", "name": "Retrofitter Foundry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}"}],
+        "effect": {"$type": "Untap", "who": {"$type": "ThisObject", "printedReference": "this artifact"}}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Servo"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{1}"},
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Servo"},
+            "count": 1, "noun": "a Servo"
+          }
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": [],
+          "subtypes": ["Thopter"], "keywords": ["Flying"], "extraTypes": ["Artifact"]
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Thopter"},
+            "count": 1, "noun": "a Thopter"
+          }
+        ],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": [],
+          "subtypes": ["Construct"], "keywords": [], "extraTypes": ["Artifact"]
+        }
+      }
+    ]
+  }]}
+}

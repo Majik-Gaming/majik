@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "ManaformHellkite", "name": "Manaform Hellkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 0, "colors": ["Red"],
+          "subtypes": ["Dragon", "Illusion"], "keywords": ["Flying", "Haste"],
+          "bodySize": "TriggeringCastManaSpent",
+          "fate": {"action": "Exile", "timing": "NextEndStep", "reference": "ThatToken"}
+        }
+      }
+    ]
+  }]}
+}

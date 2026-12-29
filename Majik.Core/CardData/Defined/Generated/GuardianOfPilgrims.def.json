@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GuardianOfPilgrims", "name": "Guardian of Pilgrims",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature"], "subtypes": ["Spirit", "Cleric"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

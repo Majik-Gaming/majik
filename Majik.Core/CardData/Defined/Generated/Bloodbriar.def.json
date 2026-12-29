@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Bloodbriar", "name": "Bloodbriar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Plant", "Elemental"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "Sacrifices", "what": "AnyObject", "another": true},
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      }
+    }]
+  }]}
+}

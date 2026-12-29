@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "GelatinousGenesis", "name": "Gelatinous Genesis",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{X}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": "X", "power": 0, "toughness": 0,
+      "colors": ["Green"], "subtypes": ["Ooze"], "keywords": [], "bodySize": "X"
+    }}
+  }]}
+}

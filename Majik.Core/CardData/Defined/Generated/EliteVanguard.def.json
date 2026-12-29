@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "EliteVanguard", "name": "Elite Vanguard",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 2, "toughness": 1
+  }}]}
+}

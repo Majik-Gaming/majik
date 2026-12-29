@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "NewsHelicopter", "name": "News Helicopter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Human", "Citizen"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

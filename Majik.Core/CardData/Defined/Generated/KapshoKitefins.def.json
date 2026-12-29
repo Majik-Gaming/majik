@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KapshoKitefins", "name": "Kapsho Kitefins",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Fish"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "another": true, "orSelf": true, "printedReference": "this creature"
+        },
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target creature an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

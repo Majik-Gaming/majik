@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "KeldonWarlord", "name": "Keldon Warlord",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Barbarian"], "printedPower": "*",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Wall"}},
+          "ControlledByYou"
+        ]
+      }}},
+      "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Wall"}},
+          "ControlledByYou"
+        ]
+      }}}
+    }]
+  }]}
+}

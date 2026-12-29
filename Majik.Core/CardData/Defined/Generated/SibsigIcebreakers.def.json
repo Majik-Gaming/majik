@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SibsigIcebreakers", "name": "Sibsig Icebreakers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard", "who": {"$type": "Each", "group": "Each"}, "count": 1}
+    }]
+  }]}
+}

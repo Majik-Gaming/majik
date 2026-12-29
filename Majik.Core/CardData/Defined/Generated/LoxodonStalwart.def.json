@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "LoxodonStalwart", "name": "Loxodon Stalwart",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}{W}", "types": ["Creature"], "subtypes": ["Elephant", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 0, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

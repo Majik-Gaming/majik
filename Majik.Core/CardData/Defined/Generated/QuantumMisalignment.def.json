@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "QuantumMisalignment", "name": "Quantum Misalignment",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies",
+        "of": {"$type": "Target", "slot": 0},
+        "count": 1,
+        "except": {"removeSupertypes": ["Legendary"]}
+      },
+      "targets": [{
+        "description": "target creature you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

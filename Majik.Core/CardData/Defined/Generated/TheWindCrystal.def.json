@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "TheWindCrystal", "name": "The Wind Crystal",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{W}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Color", "value": "White"}
+      },
+      {"$type": "LifeGainReplacementDef", "whose": "You", "change": "Multiply", "number": 2},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{W}{W}"}, "TapSelf"],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+            "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+          }}},
+          "keywords": [{"name": "Flying"}, {"name": "Lifelink"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

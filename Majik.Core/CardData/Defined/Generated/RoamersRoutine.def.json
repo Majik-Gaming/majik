@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "RoamersRoutine", "name": "Roamer's Routine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "HarmonizeDef", "cost": "{4}{G}"}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "HasCardSupertype", "supertype": "Basic"}
+      ]},
+      "to": "OntoTheBattlefieldTapped"
+    }}
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WeaponcraftEnthusiast", "name": "Weaponcraft Enthusiast",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Aetherborn", "Artificer"], "power": 0,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Fabricate", "value": 2}]
+  }]}
+}

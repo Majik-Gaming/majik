@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "AdarkarSentinel", "name": "Adarkar Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{1}"}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 0, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

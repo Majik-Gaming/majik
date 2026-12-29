@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "BubbleSnare", "name": "Bubble Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{U}"},
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}},
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Bubble Snare"}
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "MostValuableSlayer", "name": "Most Valuable Slayer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "PlayerAttacks",
+      "effect": {"$type": "Sequence", "steps": [
+        {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      ]},
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

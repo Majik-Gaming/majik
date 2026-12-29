@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "BattlefieldForge", "name": "Battlefield Forge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{W}"], "damageToController": 1}
+    ]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ElvenPalisade", "name": "Elven Palisade",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Sacrifice",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Forest"},
+        "count": 1, "noun": "a Forest"
+      }],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0},
+        "power": -3,
+        "toughness": {"$type": "Negated", "inner": 0},
+        "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "target attacking creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "IsAttackingNow",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}}
+      }]
+    }]
+  }]}
+}

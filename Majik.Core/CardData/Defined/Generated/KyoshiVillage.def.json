@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "KyoshiVillage", "name": "Kyoshi Village",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{4}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

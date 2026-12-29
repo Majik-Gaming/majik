@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TranscendentEnvoy", "name": "Transcendent Envoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}", "types": ["Creature", "Enchantment"], "subtypes": ["Griffin"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Subtype", "value": "Aura"}
+      }
+    ]
+  }]}
+}

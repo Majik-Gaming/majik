@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DauntlessOnslaught", "name": "Dauntless Onslaught",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Oppression", "name": "Oppression",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1}
+    }]
+  }]}
+}

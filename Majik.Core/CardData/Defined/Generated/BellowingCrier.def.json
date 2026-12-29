@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "BellowingCrier", "name": "Bellowing Crier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Frog", "Advisor"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

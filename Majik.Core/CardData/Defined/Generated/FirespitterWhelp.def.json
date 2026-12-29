@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "FirespitterWhelp", "name": "Firespitter Whelp",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+            "right": {"$type": "Subtype", "value": "Dragon"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

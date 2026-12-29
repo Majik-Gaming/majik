@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "VedalkenCertarch", "name": "Vedalken Certarch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Vedalken", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+      "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target artifact, creature, or land",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Land"}
+        ]}}
+      }],
+      "timing": {
+        "window": "AnyTime", "limit": "None",
+        "if": {"$type": "YouControlAtLeast", "count": 3,
+          "filter": {"$type": "HasCardType", "type": "Artifact"}
+        }
+      },
+      "flavorWord": "Metalcraft"
+    }]
+  }]}
+}

@@ -1,0 +1,41 @@
+{
+  "version": 1, "classKey": "SalvationEngine", "name": "Salvation Engine",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Artifact"], "subtypes": ["Vehicle"], "power": 6, "toughness": 10
+    },
+    "abilities": [
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Artifact"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this Vehicle"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "up to one target artifact card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardType", "type": "Artifact"}
+            ]},
+            "zone": "Graveyard"
+          },
+          "min": 0
+        }]
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "TapTotalPower", "power": 6, "crews": true}],
+        "effect": "BecomeCrewed"
+      }
+    ]
+  }]}
+}

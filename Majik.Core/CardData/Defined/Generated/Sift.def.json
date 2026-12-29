@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Sift", "name": "Sift",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Sequence", "steps": [
+      {"$type": "Draw", "count": 3},
+      {"$type": "Discard", "count": 1}
+    ]}}
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SkylineDespot", "name": "Skyline Despot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": "BecomeMonarch"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 5, "toughness": 5, "colors": ["Red"],
+          "subtypes": ["Dragon"], "keywords": ["Flying"]
+        },
+        "if": "YouAreTheMonarch"
+      }
+    ]
+  }]}
+}

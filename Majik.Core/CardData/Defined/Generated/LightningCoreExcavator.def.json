@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "LightningCoreExcavator", "name": "Lightning-Core Excavator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}", "types": ["Creature", "Artifact"], "subtypes": ["Golem"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{5}"},
+        "TapSelf",
+        {"$type": "SacrificeSelf", "printedReference": "this creature"}
+      ],
+      "effect": {"$type": "DealDamage", "amount": 3,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "It"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

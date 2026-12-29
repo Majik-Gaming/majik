@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "WindingWurm", "name": "Winding Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 6, "toughness": 6
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Mana", "cost": "{4}{G}"},
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Echo"
+      },
+      "if": "EchoAcquisition"
+    }]
+  }]}
+}

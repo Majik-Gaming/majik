@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "GoblinRoughrider", "name": "Goblin Roughrider",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Knight"], "power": 3, "toughness": 2
+  }}]}
+}

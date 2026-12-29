@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PrincessLucrezia", "name": "Princess Lucrezia",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}{B}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 4
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{U}"]}]
+  }]}
+}

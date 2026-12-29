@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PromisedKannushi", "name": "Promised Kannushi",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Soulshift", "value": 7}]
+  }]}
+}

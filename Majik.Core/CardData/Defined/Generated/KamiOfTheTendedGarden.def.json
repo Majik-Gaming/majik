@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "KamiOfTheTendedGarden", "name": "Kami of the Tended Garden",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{G}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+          "form": "Unless"
+        }
+      },
+      {"$type": "Keyword", "name": "Soulshift", "value": 3}
+    ]
+  }]}
+}

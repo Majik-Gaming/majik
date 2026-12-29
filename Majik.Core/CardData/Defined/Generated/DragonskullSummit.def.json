@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DragonskullSummit", "name": "Dragonskull Summit",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "EntersTappedUnlessDef", "condition": {"$type": "PermanentsControlled", "whose": "You",
+        "count": 1,
+        "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Swamp"},
+          {"$type": "HasCardSubtype", "subtype": "Mountain"}
+        ]}
+      }},
+      {"$type": "TapManaDef", "outputs": ["{B}", "{R}"]}
+    ]
+  }]}
+}

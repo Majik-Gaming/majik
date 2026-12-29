@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "RushwoodHerbalist", "name": "Rushwood Herbalist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

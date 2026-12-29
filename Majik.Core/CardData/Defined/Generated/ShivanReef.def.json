@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ShivanReef", "name": "Shivan Reef",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}"], "damageToController": 1}
+    ]
+  }]}
+}

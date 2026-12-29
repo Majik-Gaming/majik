@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "AtzocanSeer", "name": "Atzocan Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "SacrificeSelf", "printedReference": "this creature"}],
+        "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+        "targets": [{
+          "description": "target Dinosaur card from your graveyard",
+          "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              "OwnedByTheController",
+              {"$type": "HasCardSubtype", "subtype": "Dinosaur"}
+            ]},
+            "zone": "Graveyard"
+          }
+        }]
+      }
+    ]
+  }]}
+}

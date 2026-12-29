@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DarksteelAxe", "name": "Darksteel Axe",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}", "types": ["Artifact"], "subtypes": ["Equipment"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Indestructible"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "AttachedToSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "EquipDef", "cost": "{2}"}
+    ]
+  }]}
+}

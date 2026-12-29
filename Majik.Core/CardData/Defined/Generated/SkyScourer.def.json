@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SkyScourer", "name": "Sky Scourer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Eldrazi", "Drone"], "power": 1,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Devoid"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Color", "value": "Colorless"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

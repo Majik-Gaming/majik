@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TishanasWayfinder", "name": "Tishana's Wayfinder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Merfolk", "Scout"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+        "printedReference": "it"
+      }}
+    }]
+  }]}
+}

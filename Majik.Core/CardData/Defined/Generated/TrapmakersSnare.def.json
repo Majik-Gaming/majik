@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TrapmakersSnare", "name": "Trapmaker's Snare",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardSubtype", "subtype": "Trap"},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GalepowderMage", "name": "Galepowder Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Wizard"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "NextEndStep", "under": "Owner", "noun": "ThatCard"
+        },
+        "targets": [{
+          "description": "another target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      }
+    ]
+  }]}
+}

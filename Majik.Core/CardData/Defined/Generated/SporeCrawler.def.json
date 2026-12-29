@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "SporeCrawler", "name": "Spore Crawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Fungus"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "DiesSelf",
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

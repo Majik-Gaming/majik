@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CrabappleCohort", "name": "Crabapple Cohort",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Treefolk", "Warrior"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlOne", "matching": {"$type": "And",
+        "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasColor", "color": "Green"},
+          "NotTheSource"
+        ]
+      }}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 1, "toughness": 1}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

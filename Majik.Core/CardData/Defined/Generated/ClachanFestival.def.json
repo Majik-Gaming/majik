@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "ClachanFestival", "name": "Clachan Festival",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment", "Kindred"], "subtypes": ["Kithkin"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Kithkin"], "keywords": []
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{4}{W}"}],
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["Green", "White"], "subtypes": ["Kithkin"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "VenomsHunger", "name": "Venom's Hunger",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "requirement": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Villain"}}
+    }],
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1, "classKey": "MercilessEviction", "name": "Merciless Eviction",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Exile all artifacts.", "targets": [],
+          "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Artifact"}
+          }}}
+        },
+        {
+          "text": "Exile all creatures.", "targets": [],
+          "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Creature"}
+          }}}
+        },
+        {
+          "text": "Exile all enchantments.", "targets": [],
+          "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Enchantment"}
+          }}}
+        },
+        {
+          "text": "Exile all planeswalkers.", "targets": [],
+          "effect": {"$type": "Exile", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+            "filter": {"$type": "HasCardType", "type": "Planeswalker"}
+          }}}
+        }
+      ]
+    }}
+  }]}
+}

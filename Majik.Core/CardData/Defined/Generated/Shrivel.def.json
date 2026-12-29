@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Shrivel", "name": "Shrivel",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Creature"
+      }}},
+      "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

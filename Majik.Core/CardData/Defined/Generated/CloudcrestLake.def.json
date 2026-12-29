@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CloudcrestLake", "name": "Cloudcrest Lake",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}"], "holdsSource": true}
+    ]
+  }]}
+}

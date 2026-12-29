@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MindeyeDrake", "name": "Mindeye Drake",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Drake"], "power": 2, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 5},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

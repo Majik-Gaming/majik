@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SilvergillPeddler", "name": "Silvergill Peddler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Citizen"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+      ]}
+    }]
+  }]}
+}

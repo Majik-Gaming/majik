@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "BountifulHarvest", "name": "Bountiful Harvest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [{"$type": "HasCardType", "type": "Land"}, "ControlledByYou"]}
+      }}},
+      "multiplier": 1
+    }}}
+  }]}
+}

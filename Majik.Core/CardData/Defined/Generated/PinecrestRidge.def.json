@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PinecrestRidge", "name": "Pinecrest Ridge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{R}", "{G}"], "holdsSource": true}
+    ]
+  }]}
+}

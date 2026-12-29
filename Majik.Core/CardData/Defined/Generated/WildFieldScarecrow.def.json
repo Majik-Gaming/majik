@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "WildFieldScarecrow", "name": "Wild-Field Scarecrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "SacrificeSelf", "printedReference": "this creature"}
+        ],
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            {"$type": "HasCardSupertype", "supertype": "Basic"}
+          ]},
+          "to": "IntoYourHand", "count": 2, "upTo": true
+        }
+      }
+    ]
+  }]}
+}

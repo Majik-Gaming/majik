@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VampiricTouch", "name": "Vampiric Touch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 2}, "join": "And"}
+      ]},
+      "targets": [{"description": "target opponent or planeswalker"}]
+    }
+  }]}
+}

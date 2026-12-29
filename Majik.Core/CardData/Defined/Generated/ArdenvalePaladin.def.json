@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ArdenvalePaladin", "name": "Ardenvale Paladin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 2, "toughness": 5
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef",
+      "kind": {"name": "+1/+1"},
+      "amount": 1,
+      "condition": {"$type": "CountAtLeast",
+        "count": {"$type": "CastManaSpent.OfColor", "color": "White"},
+        "minimum": 3
+      }
+    }]
+  }]}
+}

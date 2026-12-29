@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "GravetillerWurm", "name": "Gravetiller Wurm",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 4,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "CreatureDeaths"},
+          "minimum": 1
+        }
+      }
+    ]
+  }]}
+}

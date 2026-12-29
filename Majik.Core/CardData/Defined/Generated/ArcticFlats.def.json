@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "ArcticFlats", "name": "Arctic Flats",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "supertypes": ["Snow"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{G}", "{W}"]}]
+  }]}
+}

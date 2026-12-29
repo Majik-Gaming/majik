@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "WingbladeDisciple", "name": "Wingblade Disciple",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Monk"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Bird"], "keywords": ["Flying"]
+        },
+        "word": "Flurry"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "FetidHeath", "name": "Fetid Heath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}{W}", "{W}{B}", "{B}{B}"], "price": {"cost": "{W/B}"}}
+    ]
+  }]}
+}

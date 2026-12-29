@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "AntMansAirForce", "name": "Ant-Man's Air Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Insect"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -1,
+          "toughness": {"$type": "Negated", "inner": 0},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "up to one target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

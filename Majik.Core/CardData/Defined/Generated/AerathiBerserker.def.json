@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "AerathiBerserker", "name": "Aerathi Berserker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [{"$type": "Keyword", "name": "Rampage", "value": 3}]
+  }]}
+}

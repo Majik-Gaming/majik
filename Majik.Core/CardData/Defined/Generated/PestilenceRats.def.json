@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PestilenceRats", "name": "Pestilence Rats",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Rat"], "toughness": 3, "printedPower": "*",
+      "printedToughness": "3"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef",
+      "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardSubtype", "subtype": "Rat"}, "NotTheSource"]
+      }}},
+      "toughness": null
+    }]
+  }]}
+}

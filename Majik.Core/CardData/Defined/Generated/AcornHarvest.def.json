@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "AcornHarvest", "name": "Acorn Harvest",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [
+      {"$type": "Mana", "cost": "{1}{G}"},
+      {"$type": "Life", "amount": 3}
+    ]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Squirrel"], "keywords": []
+    }}
+  }]}
+}

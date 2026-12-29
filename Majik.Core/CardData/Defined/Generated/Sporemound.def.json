@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Sporemound", "name": "Sporemound",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{G}", "types": ["Creature"], "subtypes": ["Fungus"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Green"],
+        "subtypes": ["Saproling"], "keywords": []
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CalamitousTide", "name": "Calamitous Tide",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0, "distributive": true
+        }}},
+        {"effect": {"$type": "Draw", "count": 2}, "join": "Sentence"},
+        {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+      ]},
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

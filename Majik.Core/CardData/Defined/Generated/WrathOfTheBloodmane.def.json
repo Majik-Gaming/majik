@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "WrathOfTheBloodmane", "name": "Wrath of the Bloodmane",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "requirement": {"$type": "YouControl", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "HasCardSupertype", "supertype": "Legendary"}
+      ]}}
+    }],
+    "spell": {
+      "effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

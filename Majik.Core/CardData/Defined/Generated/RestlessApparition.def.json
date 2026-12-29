@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "RestlessApparition", "name": "Restless Apparition",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W/B}{W/B}{W/B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W/B}{W/B}{W/B}"}],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "power": 3, "toughness": 3, "duration": "UntilEndOfTurnDuration"
+        }
+      },
+      {"$type": "Keyword", "name": "Persist"}
+    ]
+  }]}
+}

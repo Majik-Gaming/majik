@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "PrismariCommand", "name": "Prismari Command",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 2, "max": 2,
+      "modes": [
+        {
+          "text": "Prismari Command deals 2 damage to any target.",
+          "targets": [{"description": "any target"}],
+          "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Target player draws two cards, then discards two cards.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "Sequence", "steps": [
+            {"$type": "PlayersDraw", "who": {"$type": "Target", "slot": 0}, "count": 2},
+            {"$type": "PlayersDiscard", "who": {"$type": "Target", "slot": 0}, "count": 2}
+          ]}
+        },
+        {
+          "text": "Target player creates a Treasure token.",
+          "targets": [{"description": "target player"}],
+          "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure",
+            "creator": {"slot": 0}
+          }
+        },
+        {
+          "text": "Destroy target artifact.",
+          "targets": [{
+            "description": "target artifact",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "NaturesLore", "name": "Nature's Lore",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardSubtype", "subtype": "Forest"},
+      "to": "OntoTheBattlefield", "saysCard": true
+    }}
+  }]}
+}

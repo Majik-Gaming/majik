@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WeiEliteCompanions", "name": "Wei Elite Companions",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

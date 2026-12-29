@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "QueenBrahne", "name": "Queen Brahne",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Noble"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Prowess"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Queen Brahne"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 0, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Wizard"], "keywords": [],
+          "abilities": [{"$type": "QuotedAbilityDef",
+            "abilities": [{"$type": "TriggeredAbilityDef",
+              "when": {"$type": "SpellCast", "who": "You",
+                "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+                "nth": null, "targetsAtCast": "None"
+              },
+              "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+                "printedSource": "this token"
+              }
+            }],
+            "join": "With"
+          }]
+        }
+      }
+    ]
+  }]}
+}

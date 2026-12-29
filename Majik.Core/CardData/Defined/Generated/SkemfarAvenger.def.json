@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "SkemfarAvenger", "name": "Skemfar Avenger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Elf", "Berserker"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "Not", "a": "IsAToken"},
+          {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Elf"},
+            {"$type": "HasCardSubtype", "subtype": "Berserker"}
+          ]}
+        ]},
+        "to": "Dies", "another": true
+      },
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Draw", "count": 1}, "subject": "Named"},
+        {"effect": {"$type": "LoseLife", "who": "You", "amount": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

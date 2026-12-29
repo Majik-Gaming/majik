@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "DeceptiveFrostkite", "name": "Deceptive Frostkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{U}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "QualifiedCreatureEntryCopyDef", "origin": "Deceptive Frostkite", "minimumPower": 4,
+        "addedSubtype": "Dragon",
+        "addedKeyword": {"name": "Flying"}
+      }
+    ]
+  }]}
+}

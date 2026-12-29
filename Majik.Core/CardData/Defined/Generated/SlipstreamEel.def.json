@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SlipstreamEel", "name": "Slipstream Eel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{U}{U}", "types": ["Creature"], "subtypes": ["Fish", "Beast"], "power": 6,
+      "toughness": 6
+    },
+    "abilities": [
+      {"$type": "RuleEffects.StaticAttackRule", "definition": {
+        "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+        "parts": [{"$type": "Rule", "change": {"$type": "ForbidsAttack", "attacked": "Any",
+          "when": {"$type": "Not", "a": {"$type": "ReadAs", "who": "DefendingPlayer",
+            "condition": {"$type": "YouControlOne", "matching": {"$type": "HasCardSubtype",
+              "subtype": "Island"
+            }}
+          }}
+        }}],
+        "duration": "WhileAbilityExistsDuration"
+      }},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{U}"}}
+    ]
+  }]}
+}

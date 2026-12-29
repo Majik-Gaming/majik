@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "AxiomEngraver", "name": "Axiom Engraver",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Wizard"], "power": 1,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "OwnEntryCountersDef", "kind": {"name": "Oil"}, "amount": 2},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "RemoveCounters",
+            "counter": {"name": "Oil"},
+            "count": 1, "printedReference": "this creature"
+          },
+          {"$type": "Discard", "count": 1}
+        ],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "DeadReveler", "name": "Dead Reveler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Zombie"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unleash"}]
+  }]}
+}

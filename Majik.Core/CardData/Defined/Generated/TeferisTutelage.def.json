@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "TeferisTutelage", "name": "Teferi's Tutelage",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {"effect": {"$type": "Discard", "count": 1}, "join": "CommaThen"}
+        ]}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You"},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target opponent"}]
+      }
+    ]
+  }]}
+}

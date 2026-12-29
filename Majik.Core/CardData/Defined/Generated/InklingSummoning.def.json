@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "InklingSummoning", "name": "Inkling Summoning",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W/B}{W/B}", "types": ["Sorcery"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+      "colors": ["White", "Black"], "subtypes": ["Inkling"], "keywords": ["Flying"]
+    }}
+  }]}
+}

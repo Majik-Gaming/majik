@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ResoundingScream", "name": "Resounding Scream",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{5}{U}{B}{R}"}},
+      {"$type": "TriggeredAbilityDef", "when": "SelfCycles",
+        "effect": {"$type": "PlayersDiscard",
+          "who": {"$type": "Target", "slot": 0},
+          "count": 2, "atRandom": true
+        },
+        "targets": [{"description": "target player"}]
+      }
+    ],
+    "spell": {
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 1, "atRandom": true
+      },
+      "targets": [{"description": "target player"}]
+    }
+  }]}
+}

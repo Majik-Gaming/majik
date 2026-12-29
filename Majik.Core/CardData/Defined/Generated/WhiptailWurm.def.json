@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "WhiptailWurm", "name": "Whiptail Wurm",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Wurm"], "power": 8, "toughness": 5
+  }}]}
+}

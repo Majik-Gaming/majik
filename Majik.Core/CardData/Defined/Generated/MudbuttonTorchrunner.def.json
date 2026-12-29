@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MudbuttonTorchrunner", "name": "Mudbutton Torchrunner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Warrior"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "DealDamage", "amount": 3,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "it"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

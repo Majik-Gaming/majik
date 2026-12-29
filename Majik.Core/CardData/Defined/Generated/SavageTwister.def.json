@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SavageTwister", "name": "Savage Twister",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{R}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "DealDamage", "amount": "X",
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

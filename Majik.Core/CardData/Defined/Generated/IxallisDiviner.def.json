@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "IxallisDiviner", "name": "Ixalli's Diviner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 0, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ExploreTriggeringPermanent", "who": {"$type": "ThisObject",
+        "printedReference": "it"
+      }}
+    }]
+  }]}
+}

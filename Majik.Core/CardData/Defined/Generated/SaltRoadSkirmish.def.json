@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SaltRoadSkirmish", "name": "Salt Road Skirmish",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+            "colors": ["Red"], "subtypes": ["Warrior"], "keywords": [],
+            "fate": {"action": "Sacrifice", "timing": "NextEndStep", "reference": "Them"},
+            "grantedHaste": {"reference": "They", "untilEndOfTurn": true}
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

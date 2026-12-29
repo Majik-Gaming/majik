@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PrideOfThePerfect", "name": "Pride of the Perfect",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Elf"},
+        "ControlledByYou"
+      ]}},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 0}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

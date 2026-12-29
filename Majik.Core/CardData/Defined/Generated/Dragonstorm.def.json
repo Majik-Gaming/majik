@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Dragonstorm", "name": "Dragonstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "And", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Dragon"},
+        {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Battle"},
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Enchantment"},
+          {"$type": "HasCardType", "type": "Land"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}
+      ]},
+      "to": "OntoTheBattlefield"
+    }}
+  }]}
+}

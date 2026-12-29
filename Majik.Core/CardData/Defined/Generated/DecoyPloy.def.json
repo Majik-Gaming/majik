@@ -1,0 +1,38 @@
+{
+  "version": 1, "classKey": "DecoyPloy", "name": "Decoy Ploy",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Return target Villain card from your graveyard to your hand.",
+          "targets": [{
+            "description": "target Villain card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardSubtype", "subtype": "Villain"}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+        },
+        {
+          "text": "Return target Hero card from your graveyard to your hand.",
+          "targets": [{
+            "description": "target Hero card from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardSubtype", "subtype": "Hero"}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"}
+        }
+      ]
+    }}
+  }]}
+}

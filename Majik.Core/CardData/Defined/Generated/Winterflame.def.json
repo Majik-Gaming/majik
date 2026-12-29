@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "Winterflame", "name": "Winterflame",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{R}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 2,
+      "modes": [
+        {
+          "text": "Tap target creature.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Winterflame deals 2 damage to target creature.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "DealDamage", "amount": 2, "recipient": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

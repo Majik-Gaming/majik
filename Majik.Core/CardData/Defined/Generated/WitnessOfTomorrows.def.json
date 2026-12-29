@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "WitnessOfTomorrows", "name": "Witness of Tomorrows",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature", "Enchantment"], "subtypes": ["Sphinx"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}"}],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      }
+    ]
+  }]}
+}

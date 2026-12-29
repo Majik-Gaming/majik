@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "SoltariFootSoldier", "name": "Soltari Foot Soldier",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Soltari", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Shadow"}]
+  }]}
+}

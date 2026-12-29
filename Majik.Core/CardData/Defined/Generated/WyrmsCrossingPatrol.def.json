@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WyrmsCrossingPatrol", "name": "Wyrm's Crossing Patrol",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Myriad"}]
+  }]}
+}

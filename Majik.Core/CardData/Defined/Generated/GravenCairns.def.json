@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "GravenCairns", "name": "Graven Cairns",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{B}{B}", "{B}{R}", "{R}{R}"], "price": {"cost": "{B/R}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "HissingQuagmire", "name": "Hissing Quagmire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{B}", "{G}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{B}{G}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 2, "subtypes": ["Elemental"],
+          "colors": ["Black", "Green"], "keywords": ["Deathtouch"], "addedTypes": [],
+          "replaceCreatureSubtypes": false, "retainedType": "Land"
+        }
+      }
+    ]
+  }]}
+}

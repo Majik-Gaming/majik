@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "SkyshroudClaim", "name": "Skyshroud Claim",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardSubtype", "subtype": "Forest"},
+      "to": "OntoTheBattlefield", "count": 2, "upTo": true
+    }}
+  }]}
+}

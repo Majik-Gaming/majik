@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "Ragnar", "name": "Ragnar",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Cleric"],
+      "supertypes": ["Legendary"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{G}{W}{U}"}, "TapSelf"],
+      "effect": {"$type": "Regenerate", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }]
+  }]}
+}

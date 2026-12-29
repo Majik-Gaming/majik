@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "IvyElemental", "name": "Ivy Elemental",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{X}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "OwnEntryCountersDef", "kind": {"name": "+1/+1"}, "amount": "X"}]
+  }]}
+}

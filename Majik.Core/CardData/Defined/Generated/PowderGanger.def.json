@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "PowderGanger", "name": "Powder Ganger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Rogue"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "PrintedSquadDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "up to one target artifact",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Artifact"}},
+          "min": 0
+        }]
+      }
+    ]
+  }]}
+}

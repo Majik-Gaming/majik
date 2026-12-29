@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "SpockLogicalChoice", "name": "Spock, Logical Choice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Vulcan", "Human", "Scientist"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"], "effect": {"$type": "Draw", "count": 1}}
+    ]
+  }]}
+}

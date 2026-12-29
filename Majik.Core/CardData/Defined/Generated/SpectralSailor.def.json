@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "SpectralSailor", "name": "Spectral Sailor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Spirit", "Pirate"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{U}"}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Bedlam", "name": "Bedlam",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "RuleEffects.StaticCombatRule",
+      "affects": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+      "changes": ["CantBlock"]
+    }]
+  }]}
+}

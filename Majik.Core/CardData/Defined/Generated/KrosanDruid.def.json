@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KrosanDruid", "name": "Krosan Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Druid"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{4}{G}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": 10},
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Krosan Druid"}
+      }
+    ]
+  }]}
+}

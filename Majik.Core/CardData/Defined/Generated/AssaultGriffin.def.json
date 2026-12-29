@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AssaultGriffin", "name": "Assault Griffin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Griffin"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flying"}]
+  }]}
+}

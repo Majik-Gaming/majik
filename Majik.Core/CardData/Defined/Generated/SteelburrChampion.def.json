@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "SteelburrChampion", "name": "Steelburr Champion",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Mouse", "Soldier"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "PrintedOffspringDef", "price": {"cost": "{1}{W}"}},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "AnOpponent",
+          "spell": {"$type": "Except", "filter": {"$type": "Type", "value": "Creature"}},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

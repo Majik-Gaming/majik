@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "MischiefAndMayhem", "name": "Mischief and Mayhem",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "power": 4, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "up to two target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2
+      }]
+    }
+  }]}
+}

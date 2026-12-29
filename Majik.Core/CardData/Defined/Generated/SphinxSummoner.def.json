@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SphinxSummoner", "name": "Sphinx Summoner",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Sphinx"], "power": 3,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Artifact"},
+            {"$type": "HasCardType", "type": "Creature"}
+          ]},
+          "to": "IntoYourHand"
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

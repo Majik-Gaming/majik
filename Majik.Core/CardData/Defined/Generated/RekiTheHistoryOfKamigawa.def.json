@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RekiTheHistoryOfKamigawa", "name": "Reki, the History of Kamigawa",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Shaman"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Supertype", "value": "Legendary"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

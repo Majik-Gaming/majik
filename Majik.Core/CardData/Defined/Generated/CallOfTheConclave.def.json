@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "CallOfTheConclave", "name": "Call of the Conclave",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3,
+      "colors": ["Green"], "subtypes": ["Centaur"], "keywords": []
+    }}
+  }]}
+}

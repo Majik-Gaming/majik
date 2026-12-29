@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "MigratoryRoute", "name": "Migratory Route",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef",
+      "price": {"$type": "Mana", "cost": "{2}"},
+      "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+    }],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 4, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Bird"], "keywords": ["Flying"]
+    }}
+  }]}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "OjutaisBreath", "name": "Ojutai's Breath",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Rebound"}],
+    "spell": {
+      "effect": {"$type": "DoesNotUntapNextStep",
+        "who": {"$type": "Target", "slot": 0},
+        "subject": "it", "tapFirst": true
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

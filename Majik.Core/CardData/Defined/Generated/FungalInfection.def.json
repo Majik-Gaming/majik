@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "FungalInfection", "name": "Fungal Infection",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        }},
+        {
+          "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+            "colors": ["Green"], "subtypes": ["Saproling"], "keywords": []
+          },
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "SalvageSlasher", "name": "Salvage Slasher",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature", "Artifact"], "subtypes": ["Human", "Rogue"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "PtModify", "delta": {
+        "power": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Artifact"}
+          ]},
+          "zone": "Graveyard"
+        }},
+        "toughness": null
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

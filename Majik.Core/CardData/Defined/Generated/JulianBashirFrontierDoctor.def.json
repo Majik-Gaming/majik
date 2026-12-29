@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "JulianBashirFrontierDoctor", "name": "Julian Bashir, Frontier Doctor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Human", "Doctor"],
+      "supertypes": ["Legendary"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "PlayerDraws", "who": "You", "nth": 2},
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "Julian Bashir"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "word": "Seek out"
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Julian Bashir"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "target creature card with mana value X or less from your graveyard",
+          "filter": {"$type": "GraveyardManaValueSelector",
+            "basis": {
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardType", "type": "Creature"}
+              ]},
+              "zone": "Graveyard"
+            },
+            "maximum": {"$type": "SourcePower", "printedReference": "Julian Bashir"}
+          }
+        }]
+      }
+    ]
+  }]}
+}

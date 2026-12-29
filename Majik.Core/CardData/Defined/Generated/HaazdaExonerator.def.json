@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HaazdaExonerator", "name": "Haazda Exonerator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": ["TapSelf", {"$type": "SacrificeSelf", "printedReference": "this creature"}],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Aura",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Aura"}}
+      }]
+    }]
+  }]}
+}

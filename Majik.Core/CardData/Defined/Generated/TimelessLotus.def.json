@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TimelessLotus", "name": "Timeless Lotus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": ["EntersTappedDef", {"$type": "TapManaDef", "outputs": ["{W}{U}{B}{R}{G}"]}]
+  }]}
+}

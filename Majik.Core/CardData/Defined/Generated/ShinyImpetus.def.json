@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "ShinyImpetus", "name": "Shiny Impetus",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "RuleEffects.GoadDesignation",
+        "definition": {
+          "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "parts": [{"$type": "Rule", "change": "Goad"}],
+          "duration": "WhileAbilityExistsDuration"
+        },
+        "bonus": [2, 2]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectAttacks",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "whose": "APlayer",
+          "host": {"attachment": "Enchanted"}
+        },
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure", "explicitYou": true}
+      }
+    ]
+  }]}
+}

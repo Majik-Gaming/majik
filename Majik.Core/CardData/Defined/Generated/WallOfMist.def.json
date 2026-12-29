@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "WallOfMist", "name": "Wall of Mist",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Wall"], "power": 0, "toughness": 5
+    },
+    "abilities": [{"$type": "Keyword", "name": "Defender"}]
+  }]}
+}

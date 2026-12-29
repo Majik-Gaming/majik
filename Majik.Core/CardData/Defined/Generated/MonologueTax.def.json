@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MonologueTax", "name": "Monologue Tax",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": 2, "targetsAtCast": "None"},
+      "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure", "explicitYou": true}
+    }]
+  }]}
+}

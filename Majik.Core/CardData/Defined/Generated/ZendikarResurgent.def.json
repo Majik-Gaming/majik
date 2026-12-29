@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ZendikarResurgent", "name": "Zendikar Resurgent",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{5}{G}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TappedForManaDef", "wording": "YouTap",
+        "what": {"$type": "HasCardType", "type": "Land"},
+        "forColorless": false, "adds": null, "additional": false
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Creature"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

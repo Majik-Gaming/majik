@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "WindbriskHeights", "name": "Windbrisk Heights",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "Keyword", "name": "Hideaway", "value": 4},
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{W}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{W}"}, "TapSelf"],
+        "effect": {"$type": "PlayExiledCard", "if": {"$type": "YouAttackedWithAtLeast", "creatures": 3}}
+      }
+    ]
+  }]}
+}

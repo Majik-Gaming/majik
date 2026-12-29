@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "OggyarBattleSeer", "name": "Oggyar Battle-Seer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{R}", "types": ["Creature"], "subtypes": ["Ogre", "Shaman"], "power": 3,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef", "costs": ["TapSelf"],
+        "effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "MemoryErosion", "name": "Memory Erosion",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{U}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": null, "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Mill", "who": "TriggeringPlayer", "count": 2}
+    }]
+  }]}
+}

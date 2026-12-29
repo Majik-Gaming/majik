@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "DaiLiCensor", "name": "Dai Li Censor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Advisor"], "power": 2,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        {"$type": "Mana", "cost": "{1}"},
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "NotTheSource"
+          ]},
+          "count": 1, "noun": "another creature"
+        }
+      ],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+      },
+      "timing": {"window": "AnyTime", "limit": "OnceEachTurn"}
+    }]
+  }]}
+}

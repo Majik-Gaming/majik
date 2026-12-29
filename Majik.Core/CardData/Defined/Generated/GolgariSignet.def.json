@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "GolgariSignet", "name": "Golgari Signet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}{G}"], "price": {"cost": "{1}"}}]
+  }]}
+}

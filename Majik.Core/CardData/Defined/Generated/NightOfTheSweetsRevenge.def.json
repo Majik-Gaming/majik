@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "NightOfTheSweetsRevenge", "name": "Night of the Sweets' Revenge",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Food"}
+      },
+      {"$type": "StaticTapManaGrant",
+        "affected": {"$type": "And", "operands": [
+          {"$type": "HasCardSubtype", "subtype": "Food"},
+          "ControlledByYou"
+        ]},
+        "granted": {"outputs": ["{G}"]}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{5}{G}{G}"},
+          {"$type": "SacrificeSelf", "printedReference": "this enchantment"}
+        ],
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Food"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "ModifyPt",
+            "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And",
+              "operands": [{"$type": "HasCardType", "type": "Creature"}, "ControlledByYou"]
+            }}},
+            "power": "X", "toughness": "X", "duration": "UntilEndOfTurnDuration"
+          },
+          "amountPlacement": "DefinedX"
+        },
+        "timing": {"window": "Sorcery", "limit": "None"}
+      }
+    ]
+  }]}
+}

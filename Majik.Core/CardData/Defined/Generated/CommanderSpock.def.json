@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "CommanderSpock", "name": "Commander Spock",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{W}{U}", "types": ["Creature"], "subtypes": ["Vulcan", "Human", "Scientist"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrAttacksSelf", "printedReference": "Commander Spock"},
+      "effect": {"$type": "RevealTopCast", "limit": "CountedMaximum", "fallback": "DrawIfStillOnTop",
+        "maximum": {"$type": "InView", "expression": {"$type": "DistinctOf",
+          "selector": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Land"},
+            "ControlledByYou"
+          ]}},
+          "measure": "Name"
+        }},
+        "mayPutLandTapped": true
+      },
+      "word": "Strange new worlds"
+    }]
+  }]}
+}

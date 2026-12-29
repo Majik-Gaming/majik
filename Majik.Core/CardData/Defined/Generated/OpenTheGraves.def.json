@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "OpenTheGraves", "name": "Open the Graves",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "Not", "a": "IsAToken"}
+        ]},
+        "to": "Dies"
+      },
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Black"],
+        "subtypes": ["Zombie"], "keywords": []
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PreeminentCaptain", "name": "Preeminent Captain",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Kithkin", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "MayPutFromHand",
+          "what": {"$type": "Both",
+            "left": {"$type": "Subtype", "value": "Soldier"},
+            "right": {"$type": "Type", "value": "Creature"}
+          },
+          "entersTappedAndAttacking": true
+        }
+      }
+    ]
+  }]}
+}

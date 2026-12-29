@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MascotExhibition", "name": "Mascot Exhibition",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{7}", "types": ["Sorcery"], "subtypes": ["Lesson"]},
+    "spell": {"effect": {"$type": "CreateTokensTogether",
+      "parts": [
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+          "colors": ["White", "Black"], "subtypes": ["Inkling"], "keywords": ["Flying"]
+        },
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 2, "colors": ["Red", "White"],
+          "subtypes": ["Spirit"], "keywords": []
+        },
+        {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["Blue", "Red"],
+          "subtypes": ["Elemental"], "keywords": []
+        }
+      ],
+      "joins": ["Comma", "CommaAnd"]
+    }}
+  }]}
+}

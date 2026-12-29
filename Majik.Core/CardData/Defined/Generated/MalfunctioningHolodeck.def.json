@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "MalfunctioningHolodeck", "name": "Malfunctioning Holodeck",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this artifact"},
+        "effect": {"$type": "Exile",
+          "who": {"$type": "Target", "slot": 0},
+          "untilSourceLeaves": "this artifact"
+        },
+        "targets": [{
+          "description": "target nonland permanent an opponent controls",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}},
+            "AnyObject", "ControlledByAnOpponent"
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

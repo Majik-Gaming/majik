@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "KnuckleboneWitch", "name": "Knucklebone Witch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectLeaves", "whose": "You",
+        "what": {"$type": "HasCardSubtype", "subtype": "Goblin"},
+        "to": "PutIntoGraveyard"
+      },
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "optional": true
+    }]
+  }]}
+}

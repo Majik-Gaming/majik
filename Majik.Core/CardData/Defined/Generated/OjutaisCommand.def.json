@@ -1,0 +1,40 @@
+{
+  "version": 1, "classKey": "OjutaisCommand", "name": "Ojutai's Command",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}{U}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 2, "max": 2,
+      "modes": [
+        {
+          "text": "Return target creature card with mana value 2 or less from your graveyard to the battlefield.",
+          "targets": [{
+            "description": "target creature card with mana value 2 or less from your graveyard",
+            "filter": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "And", "operands": [
+                  {"$type": "HasCardType", "type": "Creature"},
+                  {"$type": "CardManaValue", "atMost": 2}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            }
+          }],
+          "effect": {"$type": "ReturnFromGraveyard",
+            "who": {"$type": "Target", "slot": 0},
+            "to": "Battlefield"
+          }
+        },
+        {"text": "You gain 4 life.", "targets": [], "effect": {"$type": "GainLife", "amount": 4}},
+        {
+          "text": "Counter target creature spell.",
+          "targets": [{
+            "description": "target creature spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {"text": "Draw a card.", "targets": [], "effect": {"$type": "Draw", "count": 1}}
+      ]
+    }}
+  }]}
+}

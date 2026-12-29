@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "UlrichsKindred", "name": "Ulrich's Kindred",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Wolf"], "power": 3, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{G}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "Target", "slot": 0},
+          "keywords": [{"name": "Indestructible"}],
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target attacking Wolf or Werewolf",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "Or", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Wolf"},
+              {"$type": "HasCardSubtype", "subtype": "Werewolf"}
+            ]}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

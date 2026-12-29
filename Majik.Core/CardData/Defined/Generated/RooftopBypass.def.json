@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "RooftopBypass", "name": "Rooftop Bypass",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}{B}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourCreaturesHitAPlayer", "creatures": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        {"$type": "Not", "a": "IsAToken"}
+      ]}},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Assassin"], "keywords": ["Menace"]
+      }
+    }]
+  }]}
+}

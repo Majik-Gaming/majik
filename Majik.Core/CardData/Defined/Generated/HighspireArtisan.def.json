@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "HighspireArtisan", "name": "Highspire Artisan",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Artificer"], "power": 0,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "Keyword", "name": "Fabricate", "value": 1}
+    ]
+  }]}
+}

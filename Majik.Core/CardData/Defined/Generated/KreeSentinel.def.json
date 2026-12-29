@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KreeSentinel", "name": "Kree Sentinel",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature", "Artifact"], "subtypes": ["Kree", "Robot", "Villain"],
+      "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Reach"},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

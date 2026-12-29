@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "VoidHelix", "name": "Void Helix",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 5, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 5}, "join": "And"}
+      ]},
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

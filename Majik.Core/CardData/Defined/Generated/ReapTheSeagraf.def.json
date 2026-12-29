@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ReapTheSeagraf", "name": "Reap the Seagraf",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{4}{U}"}]}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2,
+      "colors": ["Black"], "subtypes": ["Zombie"], "keywords": []
+    }}
+  }]}
+}

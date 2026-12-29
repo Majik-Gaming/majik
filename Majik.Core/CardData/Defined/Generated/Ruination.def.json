@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Ruination", "name": "Ruination",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each", "filter": {"$type": "ZoneSelector",
+      "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Land"},
+        {"$type": "Not", "a": {"$type": "HasCardSupertype", "supertype": "Basic"}}
+      ]}
+    }}}}
+  }]}
+}

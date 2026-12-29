@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "ChandrasFiremaw", "name": "Chandra's Firemaw",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Hellion"], "power": 4, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "SearchForLands",
+          "finds": {"$type": "HasName", "name": "Chandra, Flame's Catalyst"},
+          "to": "IntoYourHand", "conditionalShuffle": true, "zones": ["Library", "Graveyard"]
+        },
+        "optional": true
+      }
+    ]
+  }]}
+}

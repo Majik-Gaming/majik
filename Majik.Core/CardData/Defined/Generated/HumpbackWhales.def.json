@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HumpbackWhales", "name": "Humpback Whales",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Whale"], "power": 5, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "PrintedManaWardDef", "price": {"cost": "{2}"}},
+      {"$type": "CyclingDef",
+        "price": {"$type": "Mana", "cost": "{2}"},
+        "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+      }
+    ]
+  }]}
+}

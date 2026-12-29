@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "TyrantsScorn", "name": "Tyrant's Scorn",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}{B}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Destroy target creature with mana value 3 or less.",
+          "targets": [{
+            "description": "target creature with mana value 3 or less",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "PermanentManaValue", "value": 3, "atLeast": false}
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        },
+        {
+          "text": "Return target creature to its owner's hand.",
+          "targets": [{
+            "description": "target creature",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+          }],
+          "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

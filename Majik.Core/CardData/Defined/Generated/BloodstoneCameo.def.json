@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "BloodstoneCameo", "name": "Bloodstone Cameo",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}", "types": ["Artifact"]},
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}", "{R}"]}]
+  }]}
+}

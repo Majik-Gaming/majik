@@ -1,0 +1,29 @@
+{
+  "version": 1, "classKey": "NullElementalBlast", "name": "Null Elemental Blast",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{C}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "Modal", "min": 1, "max": 1,
+      "modes": [
+        {
+          "text": "Counter target multicolored spell.",
+          "targets": [{
+            "description": "target multicolored spell",
+            "filter": {"$type": "SpellSelector", "filter": {"$type": "ColorsCounted", "several": true}}
+          }],
+          "effect": {"$type": "CounterSpell", "slot": 0}
+        },
+        {
+          "text": "Destroy target multicolored permanent.",
+          "targets": [{
+            "description": "target multicolored permanent",
+            "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+              {"$type": "ColorsCounted", "several": true},
+              "AnyObject"
+            ]}}
+          }],
+          "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}
+        }
+      ]
+    }}
+  }]}
+}

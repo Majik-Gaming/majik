@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MistCloakedHerald", "name": "Mist-Cloaked Herald",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Warrior"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Unblockable"}]
+  }]}
+}

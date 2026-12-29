@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "WeiScout", "name": "Wei Scout",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Scout"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Horsemanship"}]
+  }]}
+}

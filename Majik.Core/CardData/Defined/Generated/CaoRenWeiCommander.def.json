@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CaoRenWeiCommander", "name": "Cao Ren, Wei Commander",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}{B}", "types": ["Creature"], "subtypes": ["Human", "Soldier", "Warrior"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Horsemanship"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "Cao Ren"},
+        "effect": {"$type": "LoseLife", "who": "You", "amount": 3}
+      }
+    ]
+  }]}
+}

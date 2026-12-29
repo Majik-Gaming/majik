@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ShuEliteInfantry", "name": "Shu Elite Infantry",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3, "toughness": 3
+  }}]}
+}

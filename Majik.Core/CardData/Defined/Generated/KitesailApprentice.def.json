@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "KitesailApprentice", "name": "Kitesail Apprentice",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Kor", "Soldier"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "WithAttached", "attachment": {
+        "$type": "HasCardSubtype", "subtype": "Equipment"
+      }}},
+      "parts": [
+        {"$type": "PtModify", "delta": {"power": 1, "toughness": 1}},
+        {"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Flying"
+        }]}}
+      ],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

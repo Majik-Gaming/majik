@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "TatyovaBenthicDruid", "name": "Tatyova, Benthic Druid",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Druid"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainLife", "amount": 1}},
+        {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+      ]},
+      "word": "Landfall"
+    }]
+  }]}
+}

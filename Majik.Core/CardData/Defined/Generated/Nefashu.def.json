@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "Nefashu", "name": "Nefashu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Mutant"], "power": 5,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "Target", "slot": 0, "distributive": true},
+        "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+      },
+      "targets": [{
+        "description": "up to five target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 5
+      }]
+    }]
+  }]}
+}

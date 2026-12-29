@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "SealOfFire", "name": "Seal of Fire",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "SacrificeSelf", "printedReference": "this enchantment"}],
+      "effect": {"$type": "DealDamage", "amount": 2,
+        "recipient": {"$type": "Target", "slot": 0},
+        "printedSource": "It"
+      },
+      "targets": [{"description": "any target"}]
+    }]
+  }]}
+}

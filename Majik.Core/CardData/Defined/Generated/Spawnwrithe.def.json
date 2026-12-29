@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "Spawnwrithe", "name": "Spawnwrithe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokenCopies",
+          "of": {"$type": "ThisObject", "printedReference": "this creature"},
+          "count": 1
+        }
+      }
+    ]
+  }]}
+}

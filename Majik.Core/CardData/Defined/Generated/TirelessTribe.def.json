@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TirelessTribe", "name": "Tireless Tribe",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Nomad"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Discard", "count": 1}],
+      "effect": {"$type": "ModifyPt",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "power": 0, "toughness": 4, "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

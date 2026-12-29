@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "KoalaSheep", "name": "Koala-Sheep",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}", "types": ["Creature"], "subtypes": ["Bear", "Sheep"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "EntersSelf",
+      "effect": {"$type": "GainLife", "amount": 3}
+    }]
+  }]}
+}

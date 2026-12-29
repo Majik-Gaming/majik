@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "SpectralReserves", "name": "Spectral Reserves",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Instructions", "steps": [
+      {"effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1,
+        "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+      }},
+      {"effect": {"$type": "GainLife", "amount": 2}, "join": "Sentence"}
+    ]}}
+  }]}
+}

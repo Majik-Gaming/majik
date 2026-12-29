@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "GnawingVermin", "name": "Gnawing Vermin",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{B}", "types": ["Creature"], "subtypes": ["Rat"], "power": 1, "toughness": 1},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target player"}]
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": -1, "toughness": -1, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature you don't control",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            {"$type": "Not", "a": "ControlledByYou"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "MonssGoblinRaiders", "name": "Mons's Goblin Raiders",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Goblin"], "power": 1, "toughness": 1
+  }}]}
+}

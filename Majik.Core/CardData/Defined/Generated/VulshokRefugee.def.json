@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VulshokRefugee", "name": "Vulshok Refugee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}{R}", "types": ["Creature"], "subtypes": ["Human", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "Red"}]
+  }]}
+}

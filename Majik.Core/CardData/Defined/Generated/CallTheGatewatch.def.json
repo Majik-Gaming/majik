@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "CallTheGatewatch", "name": "Call the Gatewatch",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "SearchForLands",
+      "finds": {"$type": "HasCardType", "type": "Planeswalker"},
+      "to": "IntoYourHand"
+    }}
+  }]}
+}

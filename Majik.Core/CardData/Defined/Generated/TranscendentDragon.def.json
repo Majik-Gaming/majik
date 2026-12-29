@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "TranscendentDragon", "name": "Transcendent Dragon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}{U}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flash"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CounterThenCast", "counter": {"slot": 0, "destination": "Exile"}},
+        "targets": [{
+          "description": "target spell",
+          "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+        }],
+        "if": "SourceWasCastByYou"
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1, "classKey": "TorchSlinger", "name": "Torch Slinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{1}{R}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "DealDamage", "amount": 2,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Torch Slinger"}
+      }
+    ]
+  }]}
+}

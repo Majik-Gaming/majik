@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "VanguardOfBrimaz", "name": "Vanguard of Brimaz",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Cat", "Soldier"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": null,
+          "targetsAtCast": {"$type": "Matching", "permanent": null, "player": null, "cardinality": "Any",
+            "source": {"printedReference": "this creature"}
+          }
+        },
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White"], "subtypes": ["Cat", "Soldier"], "keywords": ["Vigilance"]
+        },
+        "word": "Heroic"
+      }
+    ]
+  }]}
+}

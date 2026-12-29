@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "IntrepidTenderfoot", "name": "Intrepid Tenderfoot",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Insect", "Citizen"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}"}],
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "timing": {"window": "Sorcery", "limit": "None"}
+    }]
+  }]}
+}

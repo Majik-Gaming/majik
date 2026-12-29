@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "BlackCat", "name": "Black Cat",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Zombie", "Cat"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "PlayersDiscard",
+        "who": {"$type": "Target", "slot": 0},
+        "count": 1, "atRandom": true
+      },
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

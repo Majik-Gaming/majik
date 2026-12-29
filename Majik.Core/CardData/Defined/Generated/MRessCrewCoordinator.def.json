@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "MRessCrewCoordinator", "name": "M'Ress, Crew Coordinator",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Caitian", "Officer"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "ObjectEnters", "whose": "You", "what": {"$type": "HasCardType", "type": "Land"}},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Red"],
+        "subtypes": ["Officer"], "keywords": []
+      },
+      "word": "Landfall"
+    }]
+  }]}
+}

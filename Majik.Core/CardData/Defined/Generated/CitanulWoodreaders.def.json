@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "CitanulWoodreaders", "name": "Citanul Woodreaders",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{2}{G}"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Draw", "count": 2},
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Citanul Woodreaders"}
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "SkeletalSnake", "name": "Skeletal Snake",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{1}{B}", "types": ["Creature"], "subtypes": ["Snake", "Skeleton"], "power": 2, "toughness": 1
+  }}]}
+}

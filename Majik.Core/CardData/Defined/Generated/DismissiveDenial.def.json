@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "DismissiveDenial", "name": "Dismissive Denial",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}{U}", "types": ["Instant"]},
+    "abilities": [{"$type": "CyclingDef",
+      "price": {"$type": "Mana", "cost": "{2}"},
+      "quality": [{"$type": "Supertype", "value": "Basic"}, {"$type": "Type", "value": "Land"}]
+    }],
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target spell",
+        "filter": {"$type": "SpellSelector", "filter": "AnyObject"}
+      }]
+    }
+  }]}
+}

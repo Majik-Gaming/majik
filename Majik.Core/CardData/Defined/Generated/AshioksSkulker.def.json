@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "AshioksSkulker", "name": "Ashiok's Skulker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{U}", "types": ["Creature"], "subtypes": ["Nightmare"], "power": 3, "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{U}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "restrictions": ["CannotBeBlocked"]
+      }
+    }]
+  }]}
+}

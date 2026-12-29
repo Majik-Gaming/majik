@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "HeraldOfThePantheon", "name": "Herald of the Pantheon",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Centaur", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Type", "value": "Enchantment"}
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Type", "value": "Enchantment"},
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "GainLife", "amount": 1}
+      }
+    ]
+  }]}
+}

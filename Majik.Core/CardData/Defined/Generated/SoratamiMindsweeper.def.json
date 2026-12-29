@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "SoratamiMindsweeper", "name": "Soratami Mindsweeper",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Moonfolk", "Wizard"], "power": 1,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}"},
+          {"$type": "ReturnPermanents", "count": 1, "noun": "a land"}
+        ],
+        "effect": {"$type": "Mill", "who": {"$type": "Target", "slot": 0}, "count": 2},
+        "targets": [{"description": "target player"}]
+      }
+    ]
+  }]}
+}

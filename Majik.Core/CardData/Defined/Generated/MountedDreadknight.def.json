@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MountedDreadknight", "name": "Mounted Dreadknight",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{R}", "types": ["Creature"], "subtypes": ["Vampire", "Knight"], "power": 5,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "OwnEntryCountersDef",
+        "kind": {"name": "+1/+1"},
+        "amount": 1,
+        "condition": {"$type": "CountAtLeast",
+          "count": {"$type": "TurnCount", "fact": "OpponentLifeLost"},
+          "minimum": 1
+        }
+      }
+    ]
+  }]}
+}

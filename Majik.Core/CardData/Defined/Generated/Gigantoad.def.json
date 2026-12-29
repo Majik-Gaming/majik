@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "Gigantoad", "name": "Gigantoad",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Frog"], "power": 4, "toughness": 4
+    },
+    "abilities": [{"$type": "Static", "effect": {
+      "affects": {"$type": "SourceSelector", "filter": {"$type": "YouControlSeveral", "count": 7,
+        "matching": {"$type": "HasCardType", "type": "Land"}
+      }},
+      "parts": [{"$type": "PtModify", "delta": {"power": 2, "toughness": 2}}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

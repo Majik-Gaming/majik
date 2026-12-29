@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "StreetWraith", "name": "Street Wraith",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{B}{B}", "types": ["Creature"], "subtypes": ["Wraith"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Swampwalk"},
+      {"$type": "CyclingDef", "price": {"$type": "Life", "amount": 2}}
+    ]
+  }]}
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TorstenVonUrsus", "name": "Torsten Von Ursus",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{G}{G}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"],
+    "supertypes": ["Legendary"], "power": 5, "toughness": 5
+  }}]}
+}

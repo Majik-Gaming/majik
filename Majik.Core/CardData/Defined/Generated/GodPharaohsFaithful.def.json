@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "GodPharaohsFaithful", "name": "God-Pharaoh's Faithful",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 0, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Either",
+          "left": {"$type": "Color", "value": "Blue"},
+          "right": {"$type": "Either",
+            "left": {"$type": "Color", "value": "Black"},
+            "right": {"$type": "Color", "value": "Red"},
+            "usesAnd": false
+          },
+          "usesAnd": false
+        },
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "GainLife", "amount": 1}
+    }]
+  }]}
+}

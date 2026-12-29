@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TangledIslet", "name": "Tangled Islet",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Forest", "Island"]},
+    "abilities": ["EntersTappedDef"]
+  }]}
+}

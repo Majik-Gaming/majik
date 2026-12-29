@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Stifle", "name": "Stifle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "CounterSpell", "slot": 0},
+      "targets": [{
+        "description": "target activated or triggered ability",
+        "filter": {"$type": "StackObjectSelector", "kinds": "Ability"}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Havoc", "name": "Havoc",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent",
+        "spell": {"$type": "Color", "value": "White"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "LoseLife", "who": "ThatPlayer", "amount": 2, "they": true}
+    }]
+  }]}
+}

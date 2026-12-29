@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "ViashinoWarrior", "name": "Viashino Warrior",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Lizard", "Warrior"], "power": 4, "toughness": 2
+  }}]}
+}

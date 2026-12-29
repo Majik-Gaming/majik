@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "GhaltaTheUnstoppable", "name": "Ghalta the Unstoppable",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{8}{G}", "types": ["Creature"], "subtypes": ["Elder", "Dinosaur"],
+      "supertypes": ["Legendary"], "power": 8, "toughness": 8
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "quantity": {"$type": "InView", "expression": {"$type": "GreatestPowerOf", "selector": {
+          "$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}}
+      },
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "ControlledByYou", "NotTheSource"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Trample"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1, "classKey": "SomberwaldBeastmaster", "name": "Somberwald Beastmaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Human", "Ranger"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateTokensTogether",
+          "parts": [
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": ["Green"],
+              "subtypes": ["Wolf"], "keywords": []
+            },
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 3, "toughness": 3, "colors": ["Green"],
+              "subtypes": ["Beast"], "keywords": []
+            },
+            {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4, "colors": ["Green"],
+              "subtypes": ["Beast"], "keywords": []
+            }
+          ],
+          "joins": ["Comma", "CommaAnd"]
+        }
+      },
+      {"$type": "Static", "effect": {
+        "affects": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          "IsAToken", "ControlledByYou"
+        ]}},
+        "parts": [{"$type": "Abilities", "change": {"$type": "AddAbilities", "added": [{"$type": "Keyword",
+          "name": "Deathtouch"
+        }]}}],
+        "duration": "WhileAbilityExistsDuration"
+      }}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TalismanOfDominance", "name": "Talisman of Dominance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}", "types": ["Artifact"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"], "damageToController": 1}
+    ]
+  }]}
+}

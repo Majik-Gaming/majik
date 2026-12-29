@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "TrespassingSouleater", "name": "Trespassing Souleater",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}", "types": ["Creature", "Artifact"], "subtypes": ["Phyrexian", "Construct"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{U/P}"}],
+      "effect": {"$type": "RestrictCombat",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "restrictions": ["CannotBeBlocked"]
+      }
+    }]
+  }]}
+}

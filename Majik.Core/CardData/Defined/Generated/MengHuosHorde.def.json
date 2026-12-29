@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "MengHuosHorde", "name": "Meng Huo's Horde",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{4}{G}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 4, "toughness": 5
+  }}]}
+}

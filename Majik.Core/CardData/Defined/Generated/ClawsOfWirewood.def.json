@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "ClawsOfWirewood", "name": "Claws of Wirewood",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{2}"}}],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 3,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "WithKeyword", "keyword": "flying"}
+        ]}},
+        "distributive": true
+      },
+      "players": "Each"
+    }}
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RootwaterDepths", "name": "Rootwater Depths",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}"], "holdsSource": true}
+    ]
+  }]}
+}

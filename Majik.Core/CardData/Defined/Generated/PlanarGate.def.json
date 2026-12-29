@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "PlanarGate", "name": "Planar Gate",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{6}", "types": ["Artifact"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 2,
+      "filter": {"$type": "Type", "value": "Creature"}
+    }]
+  }]}
+}

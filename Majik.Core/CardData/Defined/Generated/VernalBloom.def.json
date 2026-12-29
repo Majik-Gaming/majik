@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "VernalBloom", "name": "Vernal Bloom",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TappedForManaDef", "wording": "IsTapped",
+      "what": {"$type": "HasCardSubtype", "subtype": "Forest"},
+      "forColorless": false, "adds": "{G}", "additional": true
+    }]
+  }]}
+}

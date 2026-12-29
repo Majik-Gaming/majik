@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "TempestOwl", "name": "Tempest Owl",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Bird"], "power": 1, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "KickerDef", "manaText": "{4}{U}"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "up to three target permanents",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"},
+          "min": 0, "max": 3
+        }],
+        "if": {"$type": "SourceWasKicked", "linkedCardName": "Tempest Owl"}
+      }
+    ]
+  }]}
+}

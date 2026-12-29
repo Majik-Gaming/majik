@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "RakdosRingleader", "name": "Rakdos Ringleader",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}{R}", "types": ["Creature"], "subtypes": ["Skeleton", "Warrior"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "CombatDamageSelf", "to": "APlayer", "printedReference": "this creature"},
+        "effect": {"$type": "PlayersDiscard", "who": "TriggeringPlayer", "count": 1, "atRandom": true}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      }
+    ]
+  }]}
+}

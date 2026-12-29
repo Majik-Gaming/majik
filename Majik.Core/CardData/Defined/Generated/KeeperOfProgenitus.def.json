@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KeeperOfProgenitus", "name": "Keeper of Progenitus",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Elf", "Druid"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "TappedForManaDef", "wording": "APlayerTaps",
+      "what": {"$type": "Or", "operands": [
+        {"$type": "HasCardSubtype", "subtype": "Mountain"},
+        {"$type": "HasCardSubtype", "subtype": "Forest"},
+        {"$type": "HasCardSubtype", "subtype": "Plains"}
+      ]},
+      "forColorless": false, "adds": null, "additional": false
+    }]
+  }]}
+}

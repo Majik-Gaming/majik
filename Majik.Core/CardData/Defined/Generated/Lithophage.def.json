@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Lithophage", "name": "Lithophage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Insect"], "power": 7, "toughness": 7
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "YourStep", "step": "Upkeep"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "HasCardSubtype", "subtype": "Mountain"},
+          "count": 1, "noun": "a Mountain"
+        },
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "this creature"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Shatterstorm", "name": "Shatterstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType",
+        "type": "Artifact"
+      }}},
+      "cantBeRegenerated": true
+    }}
+  }]}
+}

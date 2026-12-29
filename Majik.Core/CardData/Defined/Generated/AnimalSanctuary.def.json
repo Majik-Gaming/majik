@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "AnimalSanctuary", "name": "Animal Sanctuary",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "Target", "slot": 0},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        },
+        "targets": [{
+          "description": "target Bird, Cat, Dog, Goat, Ox, or Snake",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Bird"},
+            {"$type": "HasCardSubtype", "subtype": "Cat"},
+            {"$type": "HasCardSubtype", "subtype": "Dog"},
+            {"$type": "HasCardSubtype", "subtype": "Goat"},
+            {"$type": "HasCardSubtype", "subtype": "Ox"},
+            {"$type": "HasCardSubtype", "subtype": "Snake"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

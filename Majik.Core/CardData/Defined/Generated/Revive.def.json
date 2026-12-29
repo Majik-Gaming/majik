@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Revive", "name": "Revive",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard", "who": {"$type": "Target", "slot": 0}, "to": "Hand"},
+      "targets": [{
+        "description": "target green card from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasColor", "color": "Green"}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

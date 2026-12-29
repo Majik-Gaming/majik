@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "TobiasAndrion", "name": "Tobias Andrion",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{3}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Advisor"],
+    "supertypes": ["Legendary"], "power": 4, "toughness": 4
+  }}]}
+}

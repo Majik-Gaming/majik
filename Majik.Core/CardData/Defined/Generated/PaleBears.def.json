@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "PaleBears", "name": "Pale Bears",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Bear"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "Keyword", "name": "Islandwalk"}]
+  }]}
+}

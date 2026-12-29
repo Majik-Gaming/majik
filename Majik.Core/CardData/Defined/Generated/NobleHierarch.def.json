@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "NobleHierarch", "name": "Noble Hierarch",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 0, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Exalted"},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{W}", "{U}"]}
+    ]
+  }]}
+}

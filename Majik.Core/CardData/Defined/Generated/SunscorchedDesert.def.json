@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "SunscorchedDesert", "name": "Sunscorched Desert",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this land"},
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "targets": [{"description": "target player or planeswalker"}]
+      },
+      {"$type": "TapManaDef", "outputs": ["{C}"]}
+    ]
+  }]}
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "OverwhelmingRemorse", "name": "Overwhelming Remorse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}", "types": ["Instant"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "quantity": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "And", "operands": [
+          "OwnedByTheController",
+          {"$type": "HasCardType", "type": "Creature"}
+        ]},
+        "zone": "Graveyard"
+      }}}
+    }],
+    "spell": {
+      "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target creature or planeswalker",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Creature"},
+          {"$type": "HasCardType", "type": "Planeswalker"}
+        ]}}
+      }]
+    }
+  }]}
+}

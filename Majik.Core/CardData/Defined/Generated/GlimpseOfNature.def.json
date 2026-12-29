@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "GlimpseOfNature", "name": "Glimpse of Nature",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "RepeatThisTurn", "trigger": {
+      "when": {"$type": "SpellCast", "who": "You",
+        "spell": {"$type": "Type", "value": "Creature"},
+        "nth": null, "targetsAtCast": "None"
+      },
+      "effect": {"$type": "Draw", "count": 1}
+    }}}
+  }]}
+}

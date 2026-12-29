@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "HoodedKavu", "name": "Hooded Kavu",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Kavu"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{B}"}],
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "This creature"},
+        "keywords": [{"name": "Fear"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

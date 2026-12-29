@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "GaeasMight", "name": "Gaea's Might",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{G}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "BasicLandTypesOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Land"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "multiplier": 1
+        },
+        "then": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "toughness": {"$type": "Scaled", "inner": "X", "multiplier": 1},
+          "duration": "UntilEndOfTurnDuration"
+        },
+        "amountPlacement": "AfterInstruction", "domain": true
+      },
+      "targets": [{
+        "description": "target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

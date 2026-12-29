@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "CurseOfTheSwine", "name": "Curse of the Swine",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{U}{U}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "TokensForExiledCreatures",
+        "exileStep": {"who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "token": {
+          "count": 1, "power": 2, "toughness": 2, "colors": ["Green"], "subtypes": ["Boar"], "keywords": []
+        }
+      },
+      "targets": [{
+        "description": "X target creatures",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0, "max": 2147483647, "countIsX": true
+      }]
+    }
+  }]}
+}

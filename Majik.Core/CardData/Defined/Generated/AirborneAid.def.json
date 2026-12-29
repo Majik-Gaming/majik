@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "AirborneAid", "name": "Airborne Aid",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Draw", "count": {"$type": "Scaled",
+      "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+        "filter": {"$type": "HasCardSubtype", "subtype": "Bird"}
+      }}},
+      "multiplier": 1
+    }}}
+  }]}
+}

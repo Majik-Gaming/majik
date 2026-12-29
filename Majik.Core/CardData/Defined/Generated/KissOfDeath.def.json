@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "KissOfDeath", "name": "Kiss of Death",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{B}{B}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "DealDamage", "amount": 4, "recipient": {"$type": "Target", "slot": 0}}},
+        {"effect": {"$type": "GainLife", "amount": 4}, "join": "Sentence"}
+      ]},
+      "targets": [{"description": "target opponent or planeswalker"}]
+    }
+  }]}
+}

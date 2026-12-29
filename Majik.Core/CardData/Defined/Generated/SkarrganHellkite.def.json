@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "SkarrganHellkite", "name": "Skarrgan Hellkite",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{R}", "types": ["Creature"], "subtypes": ["Dragon"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Riot"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{3}{R}"}],
+        "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 2},
+        "targets": [{"description": "any target", "max": 2}],
+        "timing": {
+          "window": "AnyTime", "limit": "None",
+          "if": {"$type": "SelfHasCounters", "kind": {"name": "+1/+1"}, "atLeast": 1}
+        }
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Panharmonicon", "name": "Panharmonicon",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}", "types": ["Artifact"]},
+    "abilities": [{"$type": "RuleEffects.TriggerCountFrame",
+      "cause": {"$type": "BattlefieldMove", "objects": ["Artifact", "Creature"], "onlyYourMoves": false,
+        "includesDeparture": false
+      },
+      "change": "AddOne"
+    }]
+  }]}
+}

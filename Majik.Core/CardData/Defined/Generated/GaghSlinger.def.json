@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "GaghSlinger", "name": "Gagh Slinger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Klingon", "Warrior"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller", "condition": "Always",
+        "operation": "Reduce", "generic": 1,
+        "filter": {"$type": "Either",
+          "left": {"$type": "Subtype", "value": "Klingon"},
+          "right": {"$type": "Subtype", "value": "Warrior"},
+          "usesAnd": true
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectEnters", "whose": "You",
+          "what": {"$type": "Or", "operands": [
+            {"$type": "HasCardSubtype", "subtype": "Klingon"},
+            {"$type": "HasCardSubtype", "subtype": "Warrior"}
+          ]},
+          "another": true
+        },
+        "effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+          "printedSource": "this creature"
+        }
+      }
+    ]
+  }]}
+}

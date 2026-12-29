@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "VolleyOfBoulders", "name": "Volley of Boulders",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "FlashbackDef", "costs": [{"$type": "Mana", "cost": "{R}{R}{R}{R}{R}{R}"}]}],
+    "spell": {
+      "effect": {"$type": "DivideDamage", "targetSlot": 0, "amount": 6},
+      "targets": [{"description": "any target", "min": 0, "max": 6}]
+    }
+  }]}
+}

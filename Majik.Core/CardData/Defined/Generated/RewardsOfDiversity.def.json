@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "RewardsOfDiversity", "name": "Rewards of Diversity",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{W}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "AnOpponent", "spell": "Multicolored", "nth": null,
+        "targetsAtCast": "None"
+      },
+      "effect": {"$type": "GainLife", "amount": 4}
+    }]
+  }]}
+}

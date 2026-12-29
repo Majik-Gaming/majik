@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "WaryThespian", "name": "Wary Thespian",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Cat", "Druid"], "power": 3, "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "LibraryLook", "operation": "Surveil", "count": 1}
+    }]
+  }]}
+}

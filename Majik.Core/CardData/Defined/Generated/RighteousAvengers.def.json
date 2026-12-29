@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "RighteousAvengers", "name": "Righteous Avengers",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}", "types": ["Creature"], "subtypes": ["Human", "Soldier"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Plainswalk"}]
+  }]}
+}

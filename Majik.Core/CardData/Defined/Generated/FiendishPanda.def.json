@@ -1,0 +1,42 @@
+{
+  "version": 1, "classKey": "FiendishPanda", "name": "Fiendish Panda",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{W}{B}", "types": ["Creature"], "subtypes": ["Bear", "Demon"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "LifeGain",
+        "effect": {"$type": "PutCounters",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "counter": {"name": "+1/+1"},
+          "count": 1
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "ReturnFromGraveyard",
+          "who": {"$type": "Target", "slot": 0},
+          "to": "Battlefield"
+        },
+        "targets": [{
+          "description": "another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard",
+          "filter": {"$type": "GraveyardManaValueSelector",
+            "basis": {
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "And", "operands": [
+                  {"$type": "Not", "a": {"$type": "HasCardSubtype", "subtype": "Bear"}},
+                  {"$type": "HasCardType", "type": "Creature"}
+                ]}
+              ]},
+              "zone": "Graveyard"
+            },
+            "maximum": {"$type": "SourcePower", "printedReference": "this creature"},
+            "inline": true
+          }
+        }]
+      }
+    ]
+  }]}
+}

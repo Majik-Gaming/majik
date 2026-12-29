@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "NirkanaAssassin", "name": "Nirkana Assassin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Vampire", "Assassin", "Ally"], "power": 2,
+      "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef", "when": "LifeGain",
+      "effect": {"$type": "GrantKeywords",
+        "who": {"$type": "ThisObject", "printedReference": "this creature"},
+        "keywords": [{"name": "Deathtouch"}],
+        "duration": "UntilEndOfTurnDuration"
+      }
+    }]
+  }]}
+}

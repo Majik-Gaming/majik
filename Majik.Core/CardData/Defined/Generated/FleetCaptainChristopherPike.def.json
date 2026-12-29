@@ -1,0 +1,33 @@
+{
+  "version": 1, "classKey": "FleetCaptainChristopherPike", "name": "Fleet Captain Christopher Pike",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Officer"],
+      "supertypes": ["Legendary"], "power": 0, "toughness": 6
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "Untap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "two other target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 2, "max": 2,
+          "rules": {"notItsSource": true}
+        }],
+        "flavorWord": "Yes"
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+        "effect": {"$type": "Tap", "who": {"$type": "Target", "slot": 0, "distributive": true}},
+        "targets": [{
+          "description": "two other target creatures",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+          "min": 2, "max": 2,
+          "rules": {"notItsSource": true}
+        }],
+        "flavorWord": "No"
+      }
+    ]
+  }]}
+}

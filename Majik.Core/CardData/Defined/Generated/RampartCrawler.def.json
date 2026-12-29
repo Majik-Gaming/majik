@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "RampartCrawler", "name": "Rampart Crawler",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}", "types": ["Creature"], "subtypes": ["Lizard", "Mercenary"], "power": 1,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "RuleEffects.BlockPairRule", "definition": {
+      "affects": {"$type": "SourceSelector", "filter": "AnyObject"},
+      "parts": [{"$type": "Rule", "change": {"$type": "ForbidsBlock", "affected": "Attacker",
+        "other": {"$type": "HasCardSubtype", "subtype": "Wall"}
+      }}],
+      "duration": "WhileAbilityExistsDuration"
+    }}]
+  }]}
+}

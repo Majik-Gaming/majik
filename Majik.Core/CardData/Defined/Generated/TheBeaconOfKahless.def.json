@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TheBeaconOfKahless", "name": "The Beacon of Kahless",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Artifact"], "supertypes": ["Legendary"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"]},
+      {"$type": "TapManaDef", "outputs": [], "counted": {"amount": "OpponentsAttackedThisTurn"}}
+    ]
+  }]}
+}

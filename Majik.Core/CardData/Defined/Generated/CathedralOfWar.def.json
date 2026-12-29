@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CathedralOfWar", "name": "Cathedral of War",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "Keyword", "name": "Exalted"},
+      {"$type": "TapManaDef", "outputs": ["{C}"]}
+    ]
+  }]}
+}

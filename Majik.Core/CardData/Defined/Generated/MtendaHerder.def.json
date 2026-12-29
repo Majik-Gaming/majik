@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "MtendaHerder", "name": "Mtenda Herder",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}", "types": ["Creature"], "subtypes": ["Human", "Scout"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "Keyword", "name": "Flanking"}]
+  }]}
+}

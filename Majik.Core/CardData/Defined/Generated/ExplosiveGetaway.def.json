@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "ExplosiveGetaway", "name": "Explosive Getaway",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "ExileThenReturn",
+          "who": {"$type": "Target", "slot": 0},
+          "when": "NextEndStep", "under": "Owner"
+        }},
+        {
+          "effect": {"$type": "DealDamage", "amount": 4,
+            "recipient": {"$type": "Each",
+              "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+              "distributive": true
+            }
+          },
+          "join": "Paragraph"
+        }
+      ]},
+      "targets": [{
+        "description": "up to one target artifact or creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "Or", "operands": [
+          {"$type": "HasCardType", "type": "Artifact"},
+          {"$type": "HasCardType", "type": "Creature"}
+        ]}},
+        "min": 0
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "MishrasFoundry", "name": "Mishra's Foundry",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{2}"}],
+        "effect": {"$type": "AnimateSelf", "power": 2, "toughness": 2, "subtypes": ["AssemblyWorker"],
+          "colors": [], "keywords": [], "addedTypes": ["Artifact"], "replaceCreatureSubtypes": true,
+          "retainedType": "Land", "durationLast": true
+        }
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}"}, "TapSelf"],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target attacking Assembly-Worker",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            "IsAttackingNow",
+            {"$type": "HasCardSubtype", "subtype": "AssemblyWorker"}
+          ]}}
+        }]
+      }
+    ]
+  }]}
+}

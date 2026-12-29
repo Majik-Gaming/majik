@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "BlasphemousAct", "name": "Blasphemous Act",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{8}{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "ThisSpell", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "amount": {"$type": "CostZoneAmount", "scope": "All", "measure": "Count",
+        "filter": {"$type": "Type", "value": "Creature"}
+      }
+    }],
+    "spell": {"effect": {"$type": "DealDamage", "amount": 13,
+      "recipient": {"$type": "Each",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "distributive": true
+      }
+    }}
+  }]}
+}

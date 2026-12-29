@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "CitanulCentaurs", "name": "Citanul Centaurs",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Centaur"], "power": 6, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Shroud"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "MayPay",
+          "price": {"$type": "Mana", "cost": "{3}{G}"},
+          "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+          "form": "Echo"
+        },
+        "if": "EchoAcquisition"
+      }
+    ]
+  }]}
+}

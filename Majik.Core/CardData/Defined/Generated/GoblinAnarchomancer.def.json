@@ -1,0 +1,18 @@
+{
+  "version": 1, "classKey": "GoblinAnarchomancer", "name": "Goblin Anarchomancer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Goblin", "Shaman"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "CostModifierDef", "lifetime": "Battlefield", "caster": "Controller",
+      "condition": "Always", "operation": "Reduce", "generic": 1,
+      "filter": {"$type": "Either",
+        "left": {"$type": "Color", "value": "Red"},
+        "right": {"$type": "Color", "value": "Green"},
+        "usesAnd": false
+      },
+      "eachSpell": true
+    }]
+  }]}
+}

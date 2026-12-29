@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Xorn", "name": "Xorn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TokenCreationReplacementDef", "wording": "YouWouldCreate", "kind": "Treasure",
+      "extra": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure"},
+      "additionalWord": true
+    }]
+  }]}
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HelpingHand", "name": "Helping Hand",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}", "types": ["Sorcery"]},
+    "spell": {
+      "effect": {"$type": "ReturnFromGraveyard",
+        "who": {"$type": "Target", "slot": 0},
+        "to": {"$type": "Battlefield", "tapped": true}
+      },
+      "targets": [{
+        "description": "target creature card with mana value 3 or less from your graveyard",
+        "filter": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "And", "operands": [
+              {"$type": "HasCardType", "type": "Creature"},
+              {"$type": "CardManaValue", "atMost": 3}
+            ]}
+          ]},
+          "zone": "Graveyard"
+        }
+      }]
+    }
+  }]}
+}

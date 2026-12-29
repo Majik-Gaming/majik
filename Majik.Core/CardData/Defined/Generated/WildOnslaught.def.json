@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "WildOnslaught", "name": "Wild Onslaught",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{G}", "types": ["Instant"]},
+    "abilities": [{"$type": "KickerDef", "manaText": "{4}"}],
+    "spell": {
+      "effect": {"$type": "PutCounters",
+        "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "distributive": true
+        },
+        "counter": {"name": "+1/+1"},
+        "count": 1
+      },
+      "kicked": {"effect": {"$type": "PutCounters",
+        "who": {"$type": "Each",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}},
+          "distributive": true
+        },
+        "counter": {"name": "+1/+1"},
+        "count": 2
+      }},
+      "wording": "InsteadAfter"
+    }
+  }]}
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Spellshock", "name": "Spellshock",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "SpellCast", "who": "APlayer", "spell": null, "nth": null, "targetsAtCast": "None"},
+      "effect": {"$type": "DealDamage", "amount": 2, "recipient": "TriggeringPlayer",
+        "printedSource": "this enchantment"
+      }
+    }]
+  }]}
+}

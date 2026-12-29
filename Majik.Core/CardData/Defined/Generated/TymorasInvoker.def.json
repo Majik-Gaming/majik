@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "TymorasInvoker", "name": "Tymora's Invoker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Orc", "Rogue"], "power": 1, "toughness": 3
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{8}"}],
+      "effect": {"$type": "Draw", "count": 2},
+      "flavorWord": "Sleight of Hand"
+    }]
+  }]}
+}

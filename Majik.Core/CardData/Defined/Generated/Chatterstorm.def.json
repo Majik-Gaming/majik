@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "Chatterstorm", "name": "Chatterstorm",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{G}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Storm"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+      "colors": ["Green"], "subtypes": ["Squirrel"], "keywords": []
+    }}
+  }]}
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "MerrowSkyswimmer", "name": "Merrow Skyswimmer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W/U}{W/U}", "types": ["Creature"], "subtypes": ["Merfolk", "Soldier"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Convoke"},
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+          "colors": ["White", "Blue"], "subtypes": ["Merfolk"], "keywords": []
+        }
+      }
+    ]
+  }]}
+}

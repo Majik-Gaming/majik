@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "PesteredWellguard", "name": "Pestered Wellguard",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Soldier"], "power": 3,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 1, "toughness": 1,
+        "colors": ["Blue", "Black"], "subtypes": ["Faerie"], "keywords": ["Flying"]
+      }
+    }]
+  }]}
+}

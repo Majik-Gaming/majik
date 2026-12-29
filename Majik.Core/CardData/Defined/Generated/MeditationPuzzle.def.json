@@ -1,0 +1,8 @@
+{
+  "version": 1, "classKey": "MeditationPuzzle", "name": "Meditation Puzzle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{W}{W}", "types": ["Instant"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "GainLife", "amount": 8}}
+  }]}
+}

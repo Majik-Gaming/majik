@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "ActOnImpulse", "name": "Act on Impulse",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{R}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ExileTopForPlay", "count": 3,
+      "words": {"pronoun": false, "durationElsewhere": true}
+    }}
+  }]}
+}

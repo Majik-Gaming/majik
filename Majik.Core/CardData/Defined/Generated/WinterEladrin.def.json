@@ -1,0 +1,20 @@
+{
+  "version": 1, "classKey": "WinterEladrin", "name": "Winter Eladrin",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Faerie", "Elf", "Wizard"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "ReturnToOwnersHand", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "up to one other target creature",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "min": 0,
+        "rules": {"notItsSource": true}
+      }],
+      "word": "Gust of Wind"
+    }]
+  }]}
+}

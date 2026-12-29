@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "Clone", "name": "Clone",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}", "types": ["Creature"], "subtypes": ["Shapeshifter"], "power": 0, "toughness": 0
+    },
+    "abilities": [{"$type": "EntersAsCopyDef", "origin": "Clone", "zone": "Battlefield", "from": "Anyone",
+      "anyOf": [{"type": "Creature"}]
+    }]
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "PrimevalForce", "name": "Primeval Force",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}{G}{G}", "types": ["Creature"], "subtypes": ["Elemental"], "power": 8, "toughness": 8
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "MayPay",
+        "price": {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "HasCardSubtype", "subtype": "Forest"}
+          ]},
+          "count": 3, "noun": "three Forests"
+        },
+        "otherwise": {"$type": "SacrificeSource", "object": {"printedReference": "it"}},
+        "form": "Unless"
+      }
+    }]
+  }]}
+}

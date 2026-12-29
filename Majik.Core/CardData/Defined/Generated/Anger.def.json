@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "Anger", "name": "Anger",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Incarnation"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "GraveyardCreatureKeywordGrantDef", "landType": "Mountain", "keywordName": "Haste"}
+    ]
+  }]}
+}

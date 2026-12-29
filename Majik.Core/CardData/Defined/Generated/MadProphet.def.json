@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "MadProphet", "name": "Mad Prophet",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Human", "Shaman"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": ["TapSelf", {"$type": "Discard", "count": 1}],
+        "effect": {"$type": "Draw", "count": 1}
+      }
+    ]
+  }]}
+}

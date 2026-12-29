@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "KorCartographer", "name": "Kor Cartographer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{W}", "types": ["Creature"], "subtypes": ["Kor", "Scout"], "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Plains"},
+        "to": "OntoTheBattlefieldTapped"
+      },
+      "optional": true
+    }]
+  }]}
+}

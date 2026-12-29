@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "Rally", "name": "Rally",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{W}{W}", "types": ["Instant"]},
+    "spell": {"effect": {"$type": "ModifyPt",
+      "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        {"$type": "HasCardType", "type": "Creature"},
+        "Blocking"
+      ]}}},
+      "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+    }}
+  }]}
+}

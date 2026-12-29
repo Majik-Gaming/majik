@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "SynapseNecromage", "name": "Synapse Necromage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Fungus", "Wizard"], "power": 3,
+      "toughness": 1
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "CreateCreatureTokens", "count": 2, "power": 1, "toughness": 1, "colors": ["Black"],
+        "subtypes": ["Fungus"], "keywords": [],
+        "abilities": [{"$type": "QuotedAbilityDef",
+          "abilities": [{"$type": "Keyword", "name": "CantBlock"}],
+          "join": "With", "reference": "Token"
+        }]
+      }
+    }]
+  }]}
+}

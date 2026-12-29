@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "LierDiscipleOfTheDrowned", "name": "Lier, Disciple of the Drowned",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "SpellsCannotBeCounteredDef", "filter": "Any", "yoursOnly": false},
+      "StaticFlashbackGrantDef"
+    ]
+  }]}
+}

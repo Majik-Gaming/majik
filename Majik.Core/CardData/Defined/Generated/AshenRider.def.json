@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "AshenRider", "name": "Ashen Rider",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{W}{W}{B}{B}", "types": ["Creature"], "subtypes": ["Archon"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersOrDiesSelf", "printedReference": "this creature"},
+        "effect": {"$type": "Exile", "who": {"$type": "Target", "slot": 0}},
+        "targets": [{
+          "description": "target permanent",
+          "filter": {"$type": "ZoneSelector", "filter": "AnyObject"}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "DraconicMuralists", "name": "Draconic Muralists",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{G}", "types": ["Creature"], "subtypes": ["Dragon", "Bard"], "power": 4, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardSubtype", "subtype": "Dragon"},
+        "to": "IntoYourHand"
+      },
+      "optional": true
+    }]
+  }]}
+}

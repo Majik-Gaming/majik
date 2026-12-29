@@ -1,0 +1,13 @@
+{
+  "version": 1, "classKey": "PrimordialGnawer", "name": "Primordial Gnawer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{4}{B}", "types": ["Creature"], "subtypes": ["Insect", "Horror"], "power": 5,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "Discover", "amount": 3}
+    }]
+  }]}
+}

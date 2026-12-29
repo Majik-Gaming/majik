@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "ShivanZombie", "name": "Shivan Zombie",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{B}{R}", "types": ["Creature"], "subtypes": ["Phyrexian", "Barbarian", "Zombie"],
+      "power": 2, "toughness": 2
+    },
+    "abilities": [{"$type": "ColorProtectionDef", "color": "White"}]
+  }]}
+}

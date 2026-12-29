@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "KathariRemnant", "name": "Kathari Remnant",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}{B}", "types": ["Creature"], "subtypes": ["Bird", "Skeleton"], "power": 0,
+      "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{B}"}],
+        "effect": {"$type": "Regenerate", "who": "ThisObject"}
+      },
+      {"$type": "Keyword", "name": "Cascade"}
+    ]
+  }]}
+}

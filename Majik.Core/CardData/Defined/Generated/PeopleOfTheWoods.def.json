@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "PeopleOfTheWoods", "name": "People of the Woods",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{G}", "types": ["Creature"], "subtypes": ["Human"], "power": 1, "printedPower": "1",
+      "printedToughness": "*"
+    },
+    "abilities": [{"$type": "CountedPowerToughnessDef", "power": null,
+      "toughness": {"$type": "CountOf", "selector": {"$type": "ZoneSelector", "filter": {"$type": "And",
+        "operands": [{"$type": "HasCardSubtype", "subtype": "Forest"}, "ControlledByYou"]
+      }}}
+    }]
+  }]}
+}

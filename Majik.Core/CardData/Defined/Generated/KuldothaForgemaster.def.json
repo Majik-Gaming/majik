@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "KuldothaForgemaster", "name": "Kuldotha Forgemaster",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}", "types": ["Creature", "Artifact"], "subtypes": ["Construct"], "power": 3,
+      "toughness": 5
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [
+        "TapSelf",
+        {"$type": "Sacrifice",
+          "filter": {"$type": "And", "operands": ["AnyObject", {"$type": "HasCardType", "type": "Artifact"}]},
+          "count": 3, "noun": "three artifacts"
+        }
+      ],
+      "effect": {"$type": "SearchForLands",
+        "finds": {"$type": "HasCardType", "type": "Artifact"},
+        "to": "OntoTheBattlefield"
+      }
+    }]
+  }]}
+}

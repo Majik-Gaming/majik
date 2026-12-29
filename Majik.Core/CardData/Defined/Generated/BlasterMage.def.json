@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "BlasterMage", "name": "Blaster Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{R}", "types": ["Creature"], "subtypes": ["Human", "Spellshaper"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{R}"}, "TapSelf", {"$type": "Discard", "count": 1}],
+      "effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}},
+      "targets": [{
+        "description": "target Wall",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardSubtype", "subtype": "Wall"}}
+      }]
+    }]
+  }]}
+}

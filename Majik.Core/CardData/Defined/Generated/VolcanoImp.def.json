@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "VolcanoImp", "name": "Volcano Imp",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{B}", "types": ["Creature"], "subtypes": ["Imp"], "power": 2, "toughness": 2},
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{1}{R}"}],
+        "effect": {"$type": "GrantKeywords",
+          "who": {"$type": "ThisObject", "printedReference": "This creature"},
+          "keywords": [{"name": "First strike"}],
+          "duration": "UntilEndOfTurnDuration"
+        }
+      }
+    ]
+  }]}
+}

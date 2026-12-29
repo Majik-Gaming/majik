@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GazeOfGranite", "name": "Gaze of Granite",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{X}{B}{B}{G}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "Destroy", "who": {"$type": "Each",
+      "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+        "AnyObject",
+        {"$type": "Not", "a": {"$type": "HasCardType", "type": "Land"}}
+      ]}},
+      "distributive": true,
+      "manaValue": {"value": "X", "atLeast": false}
+    }}}
+  }]}
+}

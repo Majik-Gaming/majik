@@ -1,0 +1,31 @@
+{
+  "version": 1, "classKey": "UnquenchableThirst", "name": "Unquenchable Thirst",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{U}", "types": ["Enchantment"], "subtypes": ["Aura"]},
+    "abilities": [
+      "EnchantCreatureFamily.EnchantCreatureDef",
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this Aura"},
+        "effect": {"$type": "Tap", "who": {"$type": "AttachedHost", "attachment": "Enchanted"}},
+        "if": {"$type": "Joined",
+          "left": {"$type": "YouControl", "filter": {"$type": "HasCardSubtype", "subtype": "Desert"}},
+          "right": {"$type": "GraveyardCount",
+            "measure": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+              "filter": {"$type": "And", "operands": [
+                "OwnedByTheController",
+                {"$type": "HasCardSubtype", "subtype": "Desert"}
+              ]},
+              "zone": "Graveyard"
+            }},
+            "comparison": "ACard", "count": 1
+          },
+          "either": true
+        }
+      },
+      {"$type": "RuleEffects.StaticCombatRule",
+        "affects": {"$type": "AttachedToSelector", "filter": {"$type": "HasCardType", "type": "Creature"}},
+        "changes": ["CantUntapDuringStep"]
+      }
+    ]
+  }]}
+}

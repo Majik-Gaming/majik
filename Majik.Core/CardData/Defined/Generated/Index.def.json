@@ -1,0 +1,7 @@
+{
+  "version": 1, "classKey": "Index", "name": "Index",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{U}", "types": ["Sorcery"]},
+    "spell": {"effect": {"$type": "ReorderLibraryTop", "count": 5}}
+  }]}
+}

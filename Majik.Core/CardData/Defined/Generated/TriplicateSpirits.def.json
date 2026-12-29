@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "TriplicateSpirits", "name": "Triplicate Spirits",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{W}{W}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Convoke"}],
+    "spell": {"effect": {"$type": "CreateCreatureTokens", "count": 3, "power": 1, "toughness": 1,
+      "colors": ["White"], "subtypes": ["Spirit"], "keywords": ["Flying"]
+    }}
+  }]}
+}

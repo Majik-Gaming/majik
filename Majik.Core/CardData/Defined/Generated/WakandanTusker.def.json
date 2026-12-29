@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "WakandanTusker", "name": "Wakandan Tusker",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G/W}", "types": ["Creature"], "subtypes": ["Elephant"], "power": 2, "toughness": 3
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "BecomesTapped", "printedReference": "this creature"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "GainLife", "amount": 1}},
+        {"effect": {"$type": "LibraryLook", "operation": "Scry", "count": 1}, "join": "And"}
+      ]}
+    }]
+  }]}
+}

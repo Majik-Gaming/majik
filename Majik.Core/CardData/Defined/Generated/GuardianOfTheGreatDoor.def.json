@@ -1,0 +1,14 @@
+{
+  "version": 1, "classKey": "GuardianOfTheGreatDoor", "name": "Guardian of the Great Door",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{W}{W}", "types": ["Creature"], "subtypes": ["Angel"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "CastWayDef", "costs": [{"$type": "TapPermanents",
+        "noun": "artifacts, creatures, and/or lands", "count": 4
+      }]},
+      {"$type": "Keyword", "name": "Flying"}
+    ]
+  }]}
+}

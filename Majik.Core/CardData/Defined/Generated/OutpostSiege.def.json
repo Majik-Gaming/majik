@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "OutpostSiege", "name": "Outpost Siege",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{R}", "types": ["Enchantment"]},
+    "abilities": [{"$type": "LinkedAnchorTriggersDef", "first": "Khans",
+      "firstTrigger": {
+        "when": {"$type": "YourStep", "step": "Upkeep"},
+        "effect": {"$type": "ExileTopForPlay", "count": 1},
+        "requiredAnchor": "Khans"
+      },
+      "second": "Dragons",
+      "secondTrigger": {
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardType", "type": "Creature"},
+          "to": "Leaves"
+        },
+        "effect": {"$type": "DealDamage", "amount": 1,
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "this enchantment"
+        },
+        "targets": [{"description": "any target"}],
+        "requiredAnchor": "Dragons"
+      }
+    }]
+  }]}
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ReplicationTechnique", "name": "Replication Technique",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{4}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "Keyword", "name": "Demonstrate"}],
+    "spell": {
+      "effect": {"$type": "CreateTokenCopies", "of": {"$type": "Target", "slot": 0}, "count": 1},
+      "targets": [{
+        "description": "target permanent you control",
+        "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+          "AnyObject", "ControlledByYou"
+        ]}}
+      }]
+    }
+  }]}
+}

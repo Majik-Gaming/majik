@@ -1,0 +1,6 @@
+{
+  "version": 1, "classKey": "EnormousBaloth", "name": "Enormous Baloth",
+  "definition": {"faces": [{"printed": {
+    "manaCost": "{6}{G}", "types": ["Creature"], "subtypes": ["Beast"], "power": 7, "toughness": 7
+  }}]}
+}

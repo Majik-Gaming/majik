@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "LorienRevealed", "name": "Lórien Revealed",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{3}{U}{U}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CyclingDef",
+      "price": {"$type": "Mana", "cost": "{1}"},
+      "quality": [{"$type": "Subtype", "value": "Island"}]
+    }],
+    "spell": {"effect": {"$type": "Draw", "count": 3}}
+  }]}
+}

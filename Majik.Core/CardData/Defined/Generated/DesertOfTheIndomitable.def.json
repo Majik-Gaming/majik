@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "DesertOfTheIndomitable", "name": "Desert of the Indomitable",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"], "subtypes": ["Desert"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{G}"]},
+      {"$type": "CyclingDef", "price": {"$type": "Mana", "cost": "{1}{G}"}}
+    ]
+  }]}
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "classKey": "MagmaticInsight", "name": "Magmatic Insight",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{R}", "types": ["Sorcery"]},
+    "abilities": [{"$type": "CastWayDef", "costs": [{"$type": "Discard", "count": 1,
+      "filter": {"$type": "HasCardType", "type": "Land"}
+    }]}],
+    "spell": {"effect": {"$type": "Draw", "count": 2}}
+  }]}
+}

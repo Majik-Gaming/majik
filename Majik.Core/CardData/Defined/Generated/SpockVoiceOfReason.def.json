@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "SpockVoiceOfReason", "name": "Spock, Voice of Reason",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{U}", "types": ["Creature"], "subtypes": ["Vulcan", "Human", "Scientist"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{2}"}, "TapSelf"],
+      "effect": {"$type": "Draw", "count": {"$type": "Scaled",
+        "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "AnyObject",
+            {"$type": "Not", "a": "IsAToken"},
+            "ControlledByYou", "EnteredThisTurn"
+          ]}
+        }}},
+        "multiplier": 1
+      }}
+    }]
+  }]}
+}

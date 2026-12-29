@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "AzureMage", "name": "Azure Mage",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "power": 2, "toughness": 1
+    },
+    "abilities": [{"$type": "ActivatedAbilityDef",
+      "costs": [{"$type": "Mana", "cost": "{3}{U}"}],
+      "effect": {"$type": "Draw", "count": 1}
+    }]
+  }]}
+}

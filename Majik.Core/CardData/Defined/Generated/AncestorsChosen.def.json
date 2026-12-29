@@ -1,0 +1,21 @@
+{
+  "version": 1, "classKey": "AncestorsChosen", "name": "Ancestor's Chosen",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{5}{W}{W}", "types": ["Creature"], "subtypes": ["Human", "Cleric"], "power": 4,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "First strike"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "GainLife", "amount": {"$type": "Scaled",
+          "inner": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector", "filter": "OwnedByTheController", "zone": "Graveyard"
+          }}},
+          "multiplier": 1
+        }}
+      }
+    ]
+  }]}
+}
