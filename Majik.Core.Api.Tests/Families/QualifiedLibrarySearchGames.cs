@@ -174,7 +174,7 @@ public sealed class QualifiedLibrarySearchGames
         shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
     }
 
-    // CR 712.8a, 715.4, 709.4. In the library a double-faced card has only its front face and an adventurer card only its
+    // CR 709.4, 712.6a, 716.4. In the library a double-faced card has only its front face and an adventurer card only its
     // creature; a split card has both halves. An Aura with nothing to enchant stays there (CR 303.4g).
     [Theory]
     [InlineData(false)]
