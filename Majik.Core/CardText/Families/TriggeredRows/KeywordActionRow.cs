@@ -22,6 +22,7 @@ internal abstract class KeywordActionCase : ITriggeredPartition
     internal virtual string? Suffix => null;
     internal virtual string? NumberedSuffix => null;
     internal virtual bool DrawsForController(EffectDef.KeywordAction effect) => false;
+    internal virtual int CardsDrawn(EffectDef.KeywordAction effect) => 0;
     internal abstract EffectDef.KeywordAction? Read(Phrase phrase, Grammar.Session session);
     internal abstract bool Matches(EffectDef.KeywordAction effect);
     internal virtual bool TakesTarget(string description) => false;

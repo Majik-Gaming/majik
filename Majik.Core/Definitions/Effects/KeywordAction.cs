@@ -21,6 +21,10 @@ public abstract partial record EffectDef
         internal override int? InstructionTargetValue(Game.GameContext game, object candidate) =>
             KeywordActionCase.Of(Action).TargetValue(this, game, candidate);
 
+        /// <summary>The cards the action has its player draw (CR 701.50a).</summary>
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Players.Player player) =>
+            ReferenceEquals(probe.Controller, player) ? KeywordActionCase.Of(Action).CardsDrawn(this) : 0;
+
         internal override ValueTask Resolve(EffectContext context) =>
             KeywordActionCase.Of(Action).Resolve(this, context);
 
