@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spindrift Drake	hash	779b8ebfb38480eb	
+Spindrift Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Drake 2/1
+Spindrift Drake	1	family:combat-keyword(flying)	Flying
+Spindrift Drake	2	family:triggered(watched-event;At the beginning of your upkeep^ sacrifice ~ unless you pay {U}.)	At the beginning of your upkeep, sacrifice this creature unless you pay {U}.

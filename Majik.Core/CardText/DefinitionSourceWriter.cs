@@ -113,6 +113,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.YouControlGreatest c => Using("Majik.Core.Cards.Types",
                 $"new ConditionDef.YouControlGreatest(CardType.{c.Of}, GreatestMeasure.{c.By})"),
             ConditionDef.AttackingAlone => "new ConditionDef.AttackingAlone()",
+            ConditionDef.EchoAcquisition => "new ConditionDef.EchoAcquisition()",
             ConditionDef.AttackedWithTotalPower c => $"new ConditionDef.AttackedWithTotalPower({DefinitionLiterals.Number(c.Minimum)})",
             ConditionDef.HasLinkedExiledCards => "new ConditionDef.HasLinkedExiledCards()",
             ConditionDef.SourceWasCastByYou => "new ConditionDef.SourceWasCastByYou()",

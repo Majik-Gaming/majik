@@ -1,0 +1,4 @@
+card	line	proved by	text
+Winding Wurm	hash	b69c0906e95913c9	
+Winding Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Wurm 6/6
+Winding Wurm	1	family:echo({4}{G})	Echo {4}{G}

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Keldon Champion	hash	9fd6ab92e66388b6	
+Keldon Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Barbarian 3/2
+Keldon Champion	1	family:combat-keyword(haste)	Haste
+Keldon Champion	2	family:echo({2}{R}{R})	Echo {2}{R}{R}
+Keldon Champion	3	family:triggered(watched-event;When ~ enters^ it deals 3 damage to target player or planeswalker.)	When this creature enters, it deals 3 damage to target player or planeswalker.

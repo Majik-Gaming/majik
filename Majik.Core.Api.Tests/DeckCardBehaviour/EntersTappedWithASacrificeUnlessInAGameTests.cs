@@ -17,6 +17,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// <c>LandRouteClassTests.EveryLandThatPrintsEntersTapped_EntersTapped_WhenPlayed</c>.
 /// </summary>
 [Trait("Category", "Guard")]
+[WholeCards.OwnCardRows("Plays the lands from hand and checks the interaction of tapped entry, the payment, and sacrifice.")]
 public sealed class EntersTappedWithASacrificeUnlessInAGameTests
 {
     private static async Task<(LiveTable T, ICard Land, bool? EnteredTapped)> Play(string land, bool pay, string[] battlefield)

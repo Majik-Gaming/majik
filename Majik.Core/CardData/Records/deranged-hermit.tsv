@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deranged Hermit	hash	f29b686024ffff9f	
+Deranged Hermit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elf 1/1
+Deranged Hermit	1	family:echo({3}{G}{G})	Echo {3}{G}{G}
+Deranged Hermit	2	family:triggered(self-trigger-creature-token;When ~ enters^ create four 1/1 green Squirrel creature tokens.)	When this creature enters, create four 1/1 green Squirrel creature tokens.
+Deranged Hermit	3	family:static-bonus(of Squirrel_creatures +1/+1)	Squirrel creatures get +1/+1.
