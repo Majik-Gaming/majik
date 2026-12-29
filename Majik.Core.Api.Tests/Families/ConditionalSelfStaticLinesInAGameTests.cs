@@ -82,7 +82,7 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
     [MemberData(nameof(Cards))]
     public Task EveryLine_HoldsOnlyWhileItsConditionDoes(string name) => Play(name, Variant.Plain);
 
-    internal static Task Play(string name, Variant variant)
+    internal static async Task Play(string name, Variant variant)
     {
         foreach (var line in Family.LinesOf(name))
         {
@@ -105,6 +105,20 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
                 Keywords: before.Keywords.Union(parts.Keywords.Select(k => k.ToLowerInvariant())).Order(StringComparer.Ordinal).ToArray());
 
+            if (condition is ConditionDef.SourceEnteredThisTurn)
+            {
+                if (variant != Variant.Copy)
+                {
+                    var controller = card.Controller!;
+                    game.Leave(card, ZoneType.Hand);
+                    game.MoveOntoBattlefield(controller, card);
+                }
+                card.HasEffectiveKeyword(parts.Keywords.Single()).Should().BeTrue();
+                await game.RunTurnAsync(table.You);
+                card.HasEffectiveKeyword(parts.Keywords.Single()).Should().BeFalse();
+                continue;
+            }
+
             var alone = original is null ? before : has;
             if (original is not null) Expect(card, has, $"{name}: the copy is itself a token");
 
@@ -121,7 +135,6 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             Expect(card, alone, $"{name}: the added permanent is gone");
             game.Leave(card, ZoneType.Graveyard);
         }
-        return Task.CompletedTask;
     }
 
     private static (int Power, int Toughness, string[] Keywords) Read(Permanent card)

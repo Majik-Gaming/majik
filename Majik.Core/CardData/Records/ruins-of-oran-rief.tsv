@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ruins of Oran-Rief	hash	da941ef72716d31f	
+Ruins of Oran-Rief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ruins of Oran-Rief	1	family:enters-tapped(this)	This land enters tapped.
+Ruins of Oran-Rief	2	family:tap-for-mana(C)	{T}: Add {C}.
+Ruins of Oran-Rief	3	family:put-counters-activation({T};1;target colorless creature that entered this turn)	{T}: Put a +1/+1 counter on target colorless creature that entered this turn.

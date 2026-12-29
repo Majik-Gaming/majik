@@ -235,14 +235,10 @@ public sealed class TurnState
     // Read by CostAmount.CardsDiscarded and DiscardedThisTurnAlternativeCost.
     private readonly Dictionary<Guid, int> _discardsByPlayer = new();
 
-    // Per-permanent set of references that entered the battlefield this turn.
-    // Read by "creatures that entered the battlefield this turn" effects
-    // (Force of Despair — CR 109.5 / CR 700.6) at spell resolution. Reference
-    // equality (HashSet default) is the right comparer because the rule
-    // text targets the SPECIFIC permanent that ETB'd this turn — a creature
-    // that left + re-entered counts only for its newest ETB (cleared via
-    // re-ETB; see RecordPermanentEnteredBattlefield).
-    private readonly HashSet<Permanent> _permanentsEnteredThisTurn = new();
+    // CR 400.7, 702.26d. Each committed battlefield incarnation that entered this turn.
+    // An ability can still ask about its original source after it leaves. A copy of the game knows a token
+    // that has ceased to exist by its reference alone.
+    private readonly Dictionary<ObjectRef, Permanent?> _permanentsEnteredThisTurn = new();
 
     // One arrival per card that moved to a graveyard from a tracked zone this turn (CR 400.7, 404.1).
     private readonly Dictionary<Guid, (int Incarnation, ZoneType Origin)> _graveyardArrivals = new();
@@ -479,15 +475,15 @@ public sealed class TurnState
 
     /// <summary>
     /// Called when a permanent enters the battlefield. Records the specific
-    /// <see cref="Permanent"/> reference in the per-turn ETB set so
+    /// <see cref="Permanent"/> incarnation in the per-turn ledger so
     /// resolution-time scans ("creatures that entered the battlefield this
     /// turn" — Force of Despair) can filter precisely. Idempotent: adding
-    /// the same reference twice is a no-op (HashSet semantics).
+    /// the same incarnation twice is a no-op.
     /// </summary>
     public void RecordPermanentEnteredBattlefield(Permanent permanent)
     {
         if (permanent == null) return;
-        _permanentsEnteredThisTurn.Add(permanent);
+        _permanentsEnteredThisTurn.TryAdd(permanent.Ref, permanent);
     }
 
     /// <summary>
@@ -499,15 +495,20 @@ public sealed class TurnState
     /// <see cref="Reset"/>.
     /// </summary>
     public IReadOnlyCollection<Permanent> PermanentsEnteredThisTurn =>
-        _permanentsEnteredThisTurn;
+        [.. _permanentsEnteredThisTurn.Values.OfType<Permanent>()];
+
+    internal bool AnyEntryThisTurn => _permanentsEnteredThisTurn.Count != 0;
+
+    internal void ClearEntryHistory() => _permanentsEnteredThisTurn.Clear();
+
+    internal bool DidEnterThisTurn(ObjectRef entry) => AnyEntryThisTurn && _permanentsEnteredThisTurn.ContainsKey(entry);
 
     /// <summary>
     /// Convenience predicate: did <paramref name="permanent"/> enter the
-    /// battlefield this turn? Reference-equality check against the per-turn
-    /// ETB set.
+    /// battlefield this turn? Checks its current incarnation against the ledger.
     /// </summary>
     public bool DidEnterThisTurn(Permanent permanent) =>
-        permanent != null && _permanentsEnteredThisTurn.Contains(permanent);
+        permanent != null && DidEnterThisTurn(permanent.Ref);
 
     /// <summary>
     /// Called when <paramref name="player"/> cycles a card (CR 702.32).
@@ -657,16 +658,9 @@ public sealed class TurnState
             Reindex();
         }
 
-        // ── Permanents entered this turn — remap by InstanceId ───────────────
-        foreach (var perm in src._permanentsEnteredThisTurn)
-        {
-            if (cardMap.TryGetValue(perm.InstanceId, out var clonedCard)
-                && clonedCard is Permanent clonedPerm)
-            {
-                _permanentsEnteredThisTurn.Add(clonedPerm);
-            }
-            // If the permanent isn't in cardMap (e.g. token gone), skip.
-        }
+        // Forks preserve object references. A face-down permanent has the reference of the card under it (CR 708.2).
+        foreach (var (entry, permanent) in src._permanentsEnteredThisTurn)
+            _permanentsEnteredThisTurn.TryAdd(entry, permanent is not null ? cardMap.GetValueOrDefault(permanent.InstanceId) as Permanent : null);
 
         // Forks preserve object references. The dictionaries remain independent after copying.
         foreach (var (cardId, arrival) in src._graveyardArrivals)
@@ -714,7 +708,7 @@ public sealed class TurnState
             var counted = EntryTotal() != entries;
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
-            _permanentsEnteredThisTurn.UnionWith(entered);
+            foreach (var (entry, permanent) in entered) _permanentsEnteredThisTurn.Add(entry, permanent);
             // Counts only rise between a snapshot and its reversal, so an unchanged total is an unchanged count.
             if (counted) NonlandEntriesChanged?.Invoke();
         };
@@ -742,7 +736,9 @@ public sealed class TurnState
     /// Reset all counters at the start of each turn (called by
     /// <see cref="TurnDriver"/> before the untap step).
     /// </summary>
-    public void Reset()
+    public void Reset() => Reset(clearEntryHistory: true);
+
+    internal void Reset(bool clearEntryHistory)
     {
         CreaturesDiedThisTurn = 0;
         NontokenCreaturesDiedThisTurn = 0;
@@ -760,7 +756,7 @@ public sealed class TurnState
         _spellsCast.Clear();
         _spellTallies.Clear();
         _landsEnteredByController.Clear();
-        _permanentsEnteredThisTurn.Clear();
+        if (clearEntryHistory) ClearEntryHistory();
         _cyclesByPlayer.Clear();
         _discardsByPlayer.Clear();
         _graveyardArrivals.Clear();

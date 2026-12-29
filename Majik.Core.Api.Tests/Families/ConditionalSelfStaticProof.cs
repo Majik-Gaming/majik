@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -88,11 +89,19 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
 
         var before = Read(card);
         var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, Host(printed))!;
-        var undo = ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+        var filter = condition.AsFilter();
+        Action? undo = null;
+        if (filter is ObjectFilter.EnteredThisTurn)
+        {
+            game.Leave(card, Core.Zones.ZoneType.Exile);
+            game.MoveOntoBattlefield(scene.You, card);
+        }
+        else undo = ConditionArrangement.Satisfy(game, scene.You, card, filter);
         game.CheckStateBasedActions();
         var during = Read(card);
         var triggers = card.Abilities.OfType<ITriggeredAbility>().Count();
-        undo();
+        if (undo is null) await game.RunTurnAsync(scene.You);
+        else undo();
         game.CheckStateBasedActions();
         var after = Read(card);
         var statics = card.Abilities.Count(a => a is not KeywordAbility && a is not ITriggeredAbility);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crew Captain	hash	3e3065a07f99a60c	
+Crew Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R}{G} Creature — Human Warrior 4/2
+Crew Captain	1	family:combat-keyword(haste)	Haste
+Crew Captain	2	family:conditional-self-static(last;;indestructible;it entered this turn;)	This creature has indestructible as long as it entered this turn.
