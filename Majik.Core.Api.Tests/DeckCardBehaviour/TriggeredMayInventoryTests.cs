@@ -573,7 +573,9 @@ public sealed class TriggeredMayInventoryTests
                 return (name, line, verdict: result.Asked ? "asks" : "not-asked", drive: Drive.Cast, problems: "");
             }
             var card = repo.GetByName(name)!;
-            if (await EventCounterGames.Asked(card, line) is { } asked)
+            var optionalObservation = await GainLifeInstructionGame.Asked(card, line)
+                ?? await EventCounterGames.Asked(card, line);
+            if (optionalObservation is { } asked)
                 return (name, line, verdict: asked ? "asks" : "not-asked", drive: Drive.Battlefield, problems: "");
             var stationAt = StationAttackAt(card, line);
             var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);

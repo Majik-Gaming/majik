@@ -29,8 +29,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
-        Partitions = [.. SimpleInstructionRows.All.Select(row => row.Partition),
-            .. InstructionRows.Partitions(InstructionHost.Activation)],
+        Partitions = [.. SimpleInstructionRows.All.Select(row => row.Partition)
+            .Union(InstructionRows.Partitions(InstructionHost.Activation))],
         // Untapping is replaced by a stun counter (CR 122.1d); nothing replaces tapping.
         Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget),
             new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, SimpleInstructionRows.PhaseOut),

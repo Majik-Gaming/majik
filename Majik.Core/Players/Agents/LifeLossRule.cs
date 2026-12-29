@@ -65,11 +65,8 @@ public static partial class LifeLossRule
 
     /// <summary>Whether all <paramref name="effect"/> does is give <paramref name="self"/> life that would now be no gain or a
     /// loss (CR 119.7, 614.6). No standing rule reads the amount to tell which, so 1 answers for an amount not known yet.</summary>
-    internal static bool OnlyGainsInVain(EffectDef? effect, Player self) =>
-        effect is not null && OnlyGains(effect) && self.PreviewLifeGain(1) <= 0;
-
-    private static bool OnlyGains(EffectDef effect) =>
-        effect is EffectDef.GainLife || effect is EffectDef.Sequence sequence && sequence.Steps.All(OnlyGains);
+    internal static bool OnlyGainsInVain(EffectDef? effect, Player self, EffectContext? resolving = null) =>
+        effect is not null && LifeGainRiderPolicy.OnlyGainsInVain(effect, self, resolving);
 
     /// <summary>The largest X from <paramref name="largest"/> down that the bot can cast <paramref name="card"/> for and
     /// live; <paramref name="largest"/> for a spell that takes no life.</summary>

@@ -76,14 +76,17 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             && condition is ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
                 ? Referent.Source : trigger.Referent;
         var body = new Phrase(words, phrase.Card, referent);
-        var read = own ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
+        var read = own ?? (optional && words.StartsWith("gain ", StringComparison.Ordinal)
+                ? GainLifeEffectFamily.ReadFixed(words, session, optional: true) : null)
+            ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
             ?? session.Read<EffectDef>(NodeKind.Effect, body)
             ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) })
             ?? TriggerProduct.ReadExposed(TriggerProduct.EffectWords(words, phrase.Card, trigger), session, trigger);
         var on = TriggerProduct.EventOf(trigger);
         // A syntax reader can recognize an instruction the event does not supply. Reject it before
         // constructing a frame, whose constructor checks the instruction's event operands.
-        if (read is null || on?.AcceptsInstruction(read) == false
+        if (read is null || optional && read is EffectDef.GainLife
+                && !words.StartsWith("gain ", StringComparison.Ordinal) || on?.AcceptsInstruction(read) == false
             && TriggerProduct.InstructionOf(read)?.UsesControllerAlone(read) != true
             && !ControlledCreatureGroupCountersRow.IsPlacement(read)) return null;
         var targets = session.Targets.ToArray();

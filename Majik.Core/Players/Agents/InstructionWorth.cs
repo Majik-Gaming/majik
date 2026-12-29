@@ -54,7 +54,8 @@ public static class InstructionWorth
         var source = ability.Source as Permanent;
         var selfSacrifice = concrete.Definition is ActivatedAbilityDef frame && frame.Costs.Any(c => c is CostDef.SacrificeSelf);
         if (OfActivation(concrete, game, selfSacrifice ? p => p == source : null) is not { } judged) return null;
-        var price = selfSacrifice && source is not null ? SacrificeTradePolicy.CostOfGivingUp(source) : 0;
+        var price = LifeGainRiderPolicy.ManaPrice(effect, ability, game.Self);
+        if (selfSacrifice && source is not null) price += SacrificeTradePolicy.CostOfGivingUp(source);
         if (ability.Costs.OfType<IChooseCardToDiscardCost>().FirstOrDefault()?.EligibleDiscards(game.Self) is { Count: > 0 } hand
             && !DiscardCostPolicy.IsSurplusLand(game.Self, DiscardCostPolicy.Choose(game.Self, hand)))
             price += CreatureSacrificeActivationPolicy.PointsPerCard;

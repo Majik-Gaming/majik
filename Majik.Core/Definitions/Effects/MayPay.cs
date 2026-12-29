@@ -215,7 +215,7 @@ public abstract partial record EffectDef
                     && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
                 || then.TakesLife() && LifePayment.IsLethal(payer, -then.LifeChange(probe, payer))))
                 return BotIntent.None;
-            if (Players.Agents.LifeLossRule.OnlyGainsInVain(then, payer)) return BotIntent.None;
+            if (Players.Agents.LifeLossRule.OnlyGainsInVain(then, payer, context)) return BotIntent.None;
             if (Players.Agents.TokenCopyPolicy.ResolutionWorth(then, context) is <= 0
                 || Players.Agents.BriefTokenPolicy.ResolutionWorth(then, context) is <= 0)
                 return BotIntent.None;

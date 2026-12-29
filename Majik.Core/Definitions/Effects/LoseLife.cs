@@ -19,6 +19,7 @@ public enum LifeLosers
 
     /// <summary>"That player", "they": the player the event of the trigger names (CR 603.2).</summary>
     ThatPlayer,
+    EachPlayer,
 }
 
 public abstract partial record EffectDef
@@ -38,12 +39,16 @@ public abstract partial record EffectDef
                 ? LifeLossWorth.For(game.Self, player, amount.Value) : null;
 
         internal override int InstructionValue(Game.GameContext game, ICard source, Func<Permanent, bool>? givesUp) =>
-            Who == LifeLosers.EachOpponent && Amount is QuantityDef.Fixed amount
-                ? LifeLossWorth.ForOpponents(game, amount.Value) : 0;
+            Amount is QuantityDef.Fixed amount ? Who switch
+            {
+                LifeLosers.EachOpponent => LifeLossWorth.ForOpponents(game, amount.Value),
+                LifeLosers.EachPlayer => LifeLossWorth.ForEveryone(game, amount.Value),
+                _ => 0,
+            } : 0;
 
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {
-            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer
+            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer or LifeLosers.EachPlayer
                 ? Who
                 : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
             this.Amount = Amount ?? throw new ArgumentNullException(nameof(Amount));
@@ -89,19 +94,29 @@ public abstract partial record EffectDef
             var named = Who switch
             {
                 LifeLosers.You => ReferenceEquals(player, probe.Controller),
+                LifeLosers.EachPlayer => !player.HasLost,
                 LifeLosers.EachOpponent => ContextOpponents.AreOpposed(probe.Controller, player),
                 LifeLosers.Target => probe.Targeted.Contains(player),
                 // Nobody, unless the probe supposes a firing.
                 LifeLosers.ThatPlayer => ReferenceEquals(player, probe.TriggeringPlayer),
                 _ => false,
             };
-            return named ? -LifeAmount(probe, Amount) : 0;
+            if (!named) return 0;
+            var amount = LifeAmount(probe, Amount);
+            return Who == LifeLosers.EachPlayer && player.Replacements?.Prohibits(new Effects.LifeLossIntent(player, amount)) == true
+                ? 0 : -amount;
         }
 
         internal override ValueTask Resolve(EffectContext context)
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return ValueTask.CompletedTask;
+            if (Who == LifeLosers.EachPlayer)
+            {
+                var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
+                Fx.ChangeLifeTogether(context.Controller, seats, -amount);
+                return ValueTask.CompletedTask;
+            }
             // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
             using var change = Fx.ChangeTogether(context.Controller);
             if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);

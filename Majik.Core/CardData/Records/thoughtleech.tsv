@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thoughtleech	hash	a4f1f89a651b458c	
+Thoughtleech	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Enchantment
+Thoughtleech	1	family:triggered(watched-event;Whenever an Island an opponent controls becomes tapped^ you may gain 1 life.)	Whenever an Island an opponent controls becomes tapped, you may gain 1 life.

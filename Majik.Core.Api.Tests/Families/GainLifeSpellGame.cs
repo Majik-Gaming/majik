@@ -8,12 +8,19 @@ internal sealed class GainLifeSpellGame : BoardSpellGame
 {
     internal override string Row => "gain-life";
     internal override string Words => "you gain 5 life";
-    internal override IEnumerable<string> OtherWords => ["you gain 0 life", "you gain X life", "target player gains 5 life"];
+    internal override IEnumerable<string> OtherWords =>
+        ["you gain 0 life", "you gain X life", "target player gains 7 life",
+            "each player gains 4 life", "target player gains 5 life and draws a card"];
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var life = int.Parse(words.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
-        var expected = game.Players.ToDictionary(p => p, p => p.LifeTotal + casters.Count(caster => caster == p) * life);
-        return new(() => string.Join(",", game.Players.Select(p => p.LifeTotal)), string.Join(",", game.Players.Select(p => expected[p])));
+        var instruction = new InstructionGame(words);
+        var expected = game.Players.Select(seat => seat.LifeTotal
+            + casters.Sum(caster => instruction.LifeDelta(caster, seat, foe)));
+        return new(() => string.Join(",", game.Players.Select(seat => seat.LifeTotal)), string.Join(",", expected))
+        {
+            Chosen = instruction.TargetsPlayer ? [foe] : [],
+            Named = instruction.TargetsPlayer ? [.. game.Players.Where(seat => !instruction.TargetsOpponent || seat != casters[0])] : null,
+        };
     }
 }

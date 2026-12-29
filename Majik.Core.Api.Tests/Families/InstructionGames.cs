@@ -13,8 +13,14 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The instruction's choices and observations, independent of the frame that read it.</summary>
 internal sealed partial record InstructionGame(string Words)
 {
-    [GeneratedRegex(@"^(You lose|Each opponent loses|That player loses|They lose|Target player loses|Target opponent loses) ([0-9]+) life$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(You lose|Each player loses|Each opponent loses|That player loses|They lose|Target player loses|Target opponent loses) ([0-9]+) life$", RegexOptions.IgnoreCase)]
     private static partial Regex LossWords();
+
+    [GeneratedRegex(@"^(You(?: may)? gain|Each player gains|Each opponent gains|Target player gains|Target opponent gains) ([0-9]+) life$", RegexOptions.IgnoreCase)]
+    private static partial Regex GainWords();
+
+    internal bool IsGain => GainWords().IsMatch(Words);
+    internal bool IsEachLoss => Words.StartsWith("each player loses ", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex(@"^.+ deals ([0-9]+) damage to each opponent$")]
     private static partial Regex DamageWords();
@@ -34,6 +40,7 @@ internal sealed partial record InstructionGame(string Words)
         Regenerates && Words.Contains("target ", StringComparison.Ordinal) ? Words[(Words.IndexOf("target ", StringComparison.Ordinal) + 7)..] : null);
 
     internal static InstructionGame? Read(string words) => words.StartsWith("regenerate ", StringComparison.OrdinalIgnoreCase)
+        || !words.StartsWith("you ", StringComparison.OrdinalIgnoreCase) && GainWords().IsMatch(words)
         || LossWords().IsMatch(words) || DamageWords().IsMatch(words) || FixedKeywordWords.Read(words) is not null
         || QualifiedLibrarySearchObserver.Reads(words) ? new(words) : null;
 
@@ -43,11 +50,23 @@ internal sealed partial record InstructionGame(string Words)
     {
         if (DamageWords().Match(Words) is { Success: true } damage)
             return seat == you ? 0 : -Number(damage, 1);
+        if (GainWords().Match(Words) is { Success: true } gain)
+        {
+            var gains = gain.Groups[1].Value.ToLowerInvariant() switch
+            {
+                "you gain" or "you may gain" => seat == you,
+                "each player gains" => true,
+                "each opponent gains" => seat != you,
+                _ => seat == chosen,
+            };
+            return gains ? Number(gain, 2) : 0;
+        }
         if (LossWords().Match(Words) is not { Success: true } loss) return 0;
         var loses = loss.Groups[1].Value.ToLowerInvariant() switch
         {
             "you lose" => seat == you,
             "each opponent loses" => seat != you,
+            "each player loses" => true,
             _ => seat == chosen,
         };
         return loses ? -Number(loss, 2) : 0;

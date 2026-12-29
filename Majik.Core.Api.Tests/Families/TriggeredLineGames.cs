@@ -272,7 +272,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
 
-    [GeneratedRegex(@"^you gain (?<n>\d+) life$")]
+    [GeneratedRegex(@"^you (?<may>may )?gain (?<n>\d+) life$")]
     private static partial Regex Gain();
 
     [GeneratedRegex(@"^(?<subject>.+?) (?<what>can't attack or block|can't be blocked|can't block) this turn$")]
@@ -434,7 +434,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = n == "a" ? 1 : LineText.NumberOf(n) };
         }
         if (Gain().Match(effect) is { Success: true } gain)
-            return new(trigger, "", 0, 0, [], null, 0, []) { Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) };
+            return new(trigger, "", 0, 0, [], null, 0, []) {
+                Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture),
+                Optional = gain.Groups["may"].Success,
+            };
         if (Lose().Match(effect) is { Success: true } lose)
             return new(trigger, "", 0, 0, [], null, 0, [])
             {

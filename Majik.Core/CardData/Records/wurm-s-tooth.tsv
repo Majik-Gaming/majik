@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wurm's Tooth	hash	276043c8acaa505d	
+Wurm's Tooth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Wurm's Tooth	1	family:triggered(watched-event;Whenever a player casts a green spell^ you may gain 1 life.)	Whenever a player casts a green spell, you may gain 1 life.

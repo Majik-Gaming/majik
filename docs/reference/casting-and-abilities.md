@@ -201,6 +201,11 @@ by its event. A targeted instruction must also match the number and kind of anno
 leaves the text unclaimed, and the generator names the printed line. The established spell and activation owners keep their
 existing claims. Joining an exposed instruction to others in one paragraph has its own admission and games.
 
+A life instruction names the controller, an announced player target, or a group. An optional
+controller gain uses the trigger frame's resolution choice (CR 603.5). Each recipient applies
+their own replacements before the group totals are written. The life events are announced
+after every total changes, and state-based actions follow resolution (CR 616.1, 704.3).
+
 Use `InstructionGame` for an observation independent of the parser. Supply a `TriggerInstructionGame` and the spell or
 activation proof for each exposed host. Add a game when the frame changes what the instruction can see. For instance, prove
 that a chosen sacrifice can make the regeneration target illegal, and that a source can still deal damage after it leaves

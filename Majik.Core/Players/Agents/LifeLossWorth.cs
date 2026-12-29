@@ -10,6 +10,13 @@ internal static class LifeLossWorth
         game.AllPlayers.Where(p => ContextOpponents.AreOpposed(game.Self, p) && !p.HasLost)
             .Sum(p => For(game.Self, p, amount));
 
+    internal static int ForEveryone(GameContext game, int amount)
+    {
+        var self = game.Self;
+        var selfLoss = self.Replacements?.Prohibits(new LifeLossIntent(self, amount)) == true ? 0 : amount;
+        return selfLoss >= self.LifeTotal ? 0 : ForOpponents(game, amount) - selfLoss;
+    }
+
     internal static int For(Player self, Player player, int amount)
     {
         if (amount <= 0) return 0;

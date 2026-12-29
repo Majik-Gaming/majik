@@ -1,3 +1,4 @@
+using System.Globalization;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
@@ -5,15 +6,15 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "You gain 2 life" in a sentence of an ability (CR 119.3): the ability's controller gains that much, as the instruction
 /// resolves (CR 109.5, 603.3a). A replacement or a prevention of the gain applies to it once, through the one life path
-/// (CR 119.7, 614.1, 616.1); this reader only says how much. The amount is a <see cref="NodeKind.Quantity"/>. Another player's
-/// life ("target player gains", "each opponent gains") and "that much" are other readings. A counted amount is
-/// <see cref="CountedSentence"/>'s.
+/// (CR 119.7, 614.1, 616.1). Fixed amounts and explicit player recipients share the same reader across hosts.
+/// A counted amount is <see cref="CountedSentence"/>'s.
 /// "You gain life equal to that creature's toughness" uses the creature named by the trigger (CR 208.3, 608.2h).
 /// </summary>
 public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
 {
     private const string Prefix = "you gain ";
     private const string Suffix = " life";
+    internal static NamedPlayerWords Players { get; } = new("gain", "gains");
     private const string CreatureToughness = "you gain life equal to that creature's toughness";
 
     public string Id => "effect.gain-life";
@@ -45,10 +46,34 @@ public sealed class GainLifeEffectFamily : INodeFamily<EffectDef.GainLife>
             : null;
     }
 
+    // A bare imperative is the controller's only after the trigger frame has taken off "you may".
+    internal static EffectDef.GainLife? ReadFixed(string words, IGrammar grammar, bool optional)
+    {
+        if (!words.EndsWith(Suffix, StringComparison.Ordinal)) return null;
+        var subject = words.AsSpan(0, words.Length - Suffix.Length);
+        if (!optional && subject.StartsWith(Prefix, StringComparison.Ordinal)) subject = subject["you ".Length..];
+        if (Players.Read(subject, grammar.Targets.Count) is not { } named
+            || (optional ? named.Who is not Drawers.You
+                : named.Who is not (Drawers.Each or Drawers.Target)
+                    && !words.StartsWith(Prefix, StringComparison.Ordinal))
+            || !int.TryParse(subject[named.Offset..], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+            || count <= 0) return null;
+        if (named.Target is { } target) grammar.DeclareTarget(target);
+        return new EffectDef.GainLife(QuantityDef.Of(count), named.Who is Drawers.You ? null : named.Who);
+    }
+
+    internal static string? RenderFixed(EffectDef.GainLife node, IRenderer renderer) =>
+        node.Amount is QuantityDef.Fixed amount && PrefixOf(node, renderer) is { } prefix
+            ? prefix + DefinitionLiterals.Number(amount.Value) + Suffix : null;
+
+    private static string? PrefixOf(EffectDef.GainLife node, IRenderer renderer) =>
+        node.Who is null or Drawers.You ? Prefix : Players.Render(node.Who, renderer);
+
     public string Render(EffectDef.GainLife node, IRenderer renderer) =>
         node.Amount is QuantityDef.TriggeringCreatureToughness
             ? CreatureToughness
             : CountQuantityFamily.IsCounted(node.Amount)
                 ? CountedSentence.PrintLife(Prefix.TrimEnd(), node.Amount, renderer)
-            : Prefix + renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
+            : (PrefixOf(node, renderer) ?? throw new InvalidOperationException($"{Id} does not write {node}."))
+                + renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
 }

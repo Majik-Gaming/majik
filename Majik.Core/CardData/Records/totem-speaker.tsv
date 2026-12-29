@@ -1,0 +1,4 @@
+card	line	proved by	text
+Totem Speaker	hash	e4b4ca9971443a60	
+Totem Speaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elf Druid 3/3
+Totem Speaker	1	family:triggered(watched-event;Whenever a Beast enters^ you may gain 3 life.)	Whenever a Beast enters, you may gain 3 life.
