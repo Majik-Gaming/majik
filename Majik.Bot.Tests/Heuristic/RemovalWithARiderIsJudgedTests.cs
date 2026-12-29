@@ -39,6 +39,7 @@ public sealed class RemovalWithARiderIsJudgedTests
 
     // Every ordinary cast, both bots: a defined spell whose first target takes a harm, rider or not.
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryDefinedHarm_WithOnlyTheBotsOwnToTake_IsProposedByNeitherBot()
     {
         var spells = BotDefinitionCards.InDefinedNamespace()
@@ -46,10 +47,11 @@ public sealed class RemovalWithARiderIsJudgedTests
             .Select(d => d.Name)
             .Order(StringComparer.Ordinal)
             .ToList();
-        Assert.True(spells.Count >= 150, $"only {spells.Count} such definitions found");
+        var filter = CardFilter.Current;
+        if (!filter.IsActive) Assert.True(spells.Count >= 150, $"only {spells.Count} such definitions found");
 
         var offered = new List<string>();
-        foreach (var name in spells)
+        foreach (var name in spells.Where(filter.Lists))
         {
             using var game = new TestGame();
             foreach (var mine in new[] { "Wind Drake", "Craw Wurm", "Glorious Anthem", "Ornithopter" }) game.Place(game.Alice, mine);
