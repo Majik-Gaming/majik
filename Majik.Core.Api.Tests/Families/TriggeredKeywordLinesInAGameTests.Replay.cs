@@ -52,7 +52,7 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
         {
             var firing = Assert.IsType<TriggeredAbility>(Assert.Single(restored.LiveStack.GetAll()));
             Assert.Equal("Mentor", firing.KeywordName);
-            Assert.Same(pupilAfterReplay, Assert.Single(firing.ChosenTargets!));
+            Assert.Same(pupilAfterReplay, Assert.Single(Assert.Single(firing.ChosenTargets!)));
         }
         else Assert.Empty(restored.LiveStack.GetAll());
     }

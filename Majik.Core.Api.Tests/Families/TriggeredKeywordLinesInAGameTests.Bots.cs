@@ -77,7 +77,7 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
             game.Place(you, "Grizzly Bears");
         }
         var bearer = (Permanent)game.Place(you, "Safehold Elite");
-        var attacker = (Permanent)game.Place(foe, chump ? "Hill Giant" : "Isamaru, Hound of Konda");
+        var attacker = (Permanent)game.Place(foe, chump ? "Vastwood Gorger" : "Isamaru, Hound of Konda");
         game.Script(foe).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, you)]));
         game.SetAgent(you, MakeBot(you, clientBot, 172));
 
