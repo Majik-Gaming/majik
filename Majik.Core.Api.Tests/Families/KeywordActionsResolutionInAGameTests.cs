@@ -152,6 +152,49 @@ public sealed class KeywordActionsResolutionInAGameTests
         Assert.Equal(0, source.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
+    // CR 614.1a, 701.47a: a doubled Army leaves two to choose from. The other has no counter and dies (CR 704.5f).
+    [Theory]
+    [InlineData("Parallel Lives", 2, 1)]
+    [InlineData("Doubling Season", 4, 2)]
+    public async Task ADoubledArmyAsksOnceAndOnlyTheChosenOneGrows(string doubler, int seats, int counters)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        game.Place(game.Alice, doubler);
+        ICard? chosen = null;
+        var asked = new List<int>();
+        game.Script(game.Alice).QueueFromBattlefield(armies => { asked.Add(armies.Count); return chosen = armies[^1]; });
+        game.Enter(game.Alice, "Goblin-town Flunkies");
+        await game.ResolveAsync();
+        game.CheckStateBasedActions();
+
+        Assert.Equal([2], asked);
+        var army = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
+        Assert.Same(chosen, army);
+        Assert.Equal(counters, army.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    // CR 701.44a: the entering creature's controller explores, not the player whose ability it is.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStolenEntrantExploresWithItsNewControllersLibrary(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        game.Place(game.Alice, "Captain Kathryn Janeway");
+        var aliceCard = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var bobCard = game.Place(game.Bob, "Island", ZoneType.Library);
+        var entrant = (Permanent)game.Enter(game.Alice, "Grizzly Bears");
+        using (game.Game.EnterScope()) entrant.ChangeController(game.Bob);
+        var explores = game.Record<CreatureExploredEvent>();
+        await game.ResolveAsync();
+
+        Assert.Same(game.Bob, Assert.Single(explores).Controller);
+        Assert.Equal(ZoneType.Library, aliceCard.Zone);
+        Assert.Equal(ZoneType.Hand, bobCard.Zone);
+    }
+
     private static TestGame GeneratedGame(string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;

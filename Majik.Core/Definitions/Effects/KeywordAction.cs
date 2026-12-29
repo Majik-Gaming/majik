@@ -1,5 +1,6 @@
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -22,6 +23,23 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context) =>
             KeywordActionCase.Of(Action).Resolve(this, context);
+
+        /// <summary>The instruction as an ability on the stack shows it to the players (CR 113.3c).</summary>
+        internal string WordsOnTheStack(IReadOnlyList<TargetSpec> targets) =>
+            KeywordActionCase.Of(Action).Render(this, new StackWords(targets));
+
+        private sealed class StackWords(IReadOnlyList<TargetSpec> targets) : IRenderer
+        {
+            public string Render<TNode>(NodeKind kind, TNode node) where TNode : notnull, IEquatable<TNode> => node switch
+            {
+                Affected.Target target => Target(target.Slot).Description,
+                Affected { SelfWords: { } self } => self,
+                _ => "it",
+            };
+
+            public TargetSpec Target(int slot) => targets[slot];
+            public void UseTargets(IReadOnlyList<TargetSpec> targets) => throw new NotSupportedException();
+        }
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
