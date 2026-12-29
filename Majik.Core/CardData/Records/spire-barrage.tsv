@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spire Barrage	hash	0be7722ec8a98242	
+Spire Barrage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Spire Barrage	1	family:spell-instruction(damage;Spire Barrage deals damage to any target equal to the number of Mountains you control)	Spire Barrage deals damage to any target equal to the number of Mountains you control.

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "CetaDisciple", "name": "Ceta Disciple",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}", "types": ["Creature"], "subtypes": ["Merfolk", "Wizard"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{R}"}, "TapSelf"],
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "Target", "slot": 0},
+          "power": 2, "toughness": 0, "duration": "UntilEndOfTurnDuration"
+        },
+        "targets": [{
+          "description": "target creature",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+        }]
+      },
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "price": {"cost": "{G}"}}
+    ]
+  }]}
+}

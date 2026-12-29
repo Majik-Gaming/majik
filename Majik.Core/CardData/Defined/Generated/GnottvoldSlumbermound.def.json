@@ -1,0 +1,30 @@
+{
+  "version": 1, "classKey": "GnottvoldSlumbermound", "name": "Gnottvold Slumbermound",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{3}{R}{G}{G}"},
+          "TapSelf",
+          {"$type": "SacrificeSelf", "printedReference": "this land"}
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Destroy", "who": {"$type": "Target", "slot": 0}}},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 4, "toughness": 4,
+              "colors": ["Green"], "subtypes": ["Troll", "Warrior"], "keywords": ["Trample"]
+            },
+            "join": "Sentence"
+          }
+        ]},
+        "targets": [{
+          "description": "target land",
+          "filter": {"$type": "ZoneSelector", "filter": {"$type": "HasCardType", "type": "Land"}}
+        }]
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+She-Hulk, Jennifer Walters	hash	c2877c8a032a638f	
+She-Hulk, Jennifer Walters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Gamma Berserker Hero 4/4
+She-Hulk, Jennifer Walters	1	family:combat-keyword(trample)	Trample
+She-Hulk, Jennifer Walters	2	family:joined-activation(;{2}{R}%2C Sacrifice a land: Draw a card and put a +1/+1 counter on She-Hulk.)	{2}{R}, Sacrifice a land: Draw a card and put a +1/+1 counter on She-Hulk.

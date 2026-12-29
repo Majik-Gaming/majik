@@ -1,0 +1,15 @@
+{
+  "version": 1, "classKey": "TemurDevotee", "name": "Temur Devotee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{U}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 3, "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}", "{R}"],
+        "price": {"cost": "{1}"},
+        "tap": false, "onceEachTurn": true
+      }
+    ]
+  }]}
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nomadic Elf	hash	70b743a0972d209c	
+Nomadic Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Nomad 2/2
+Nomadic Elf	1	family:pay-and-tap-for-mana({1}{G};any color;;)	{1}{G}: Add one mana of any color.

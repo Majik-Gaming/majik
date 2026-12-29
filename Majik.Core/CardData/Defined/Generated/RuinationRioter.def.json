@@ -1,0 +1,28 @@
+{
+  "version": 1, "classKey": "RuinationRioter", "name": "Ruination Rioter",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}{G}", "types": ["Creature"], "subtypes": ["Human", "Berserker"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "DiesSelf", "printedReference": "this creature"},
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            "OwnedByTheController",
+            {"$type": "HasCardType", "type": "Land"}
+          ]},
+          "zone": "Graveyard"
+        }}},
+        "then": {"$type": "DealDamage", "amount": "X",
+          "recipient": {"$type": "Target", "slot": 0},
+          "printedSource": "it"
+        },
+        "amountPlacement": "EqualToAfterInstruction"
+      },
+      "targets": [{"description": "any target"}],
+      "optional": true
+    }]
+  }]}
+}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stensia Banquet	hash	bbfcc0d7f6c693c3	
+Stensia Banquet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Stensia Banquet	1	family:spell-instruction(damage;Stensia Banquet deals damage to target opponent or planeswalker equal to the number of Vampires you control)	Stensia Banquet deals damage to target opponent or planeswalker equal to the number of Vampires you control.
+Stensia Banquet	2	family:draw-cards(1)	Draw a card.

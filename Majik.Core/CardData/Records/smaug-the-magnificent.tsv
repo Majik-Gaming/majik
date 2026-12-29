@@ -1,0 +1,6 @@
+card	line	proved by	text
+Smaug the Magnificent	hash	96b09f9ee94ae1f6	
+Smaug the Magnificent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Dragon 4/3
+Smaug the Magnificent	1	family:combat-keyword(flying;haste)	Flying, haste
+Smaug the Magnificent	2	family:triggered(watched-event;Whenever ~ attacks^ he deals damage equal to the number of Treasures you control to any target.)	Whenever Smaug attacks, he deals damage equal to the number of Treasures you control to any target.
+Smaug the Magnificent	3	family:triggered(watched-event;At the beginning of your upkeep^ create a Treasure token.)	At the beginning of your upkeep, create a Treasure token.

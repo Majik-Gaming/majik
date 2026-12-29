@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "ThiefOfHope", "name": "Thief of Hope",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You",
+          "spell": {"$type": "Either",
+            "left": {"$type": "Subtype", "value": "Spirit"},
+            "right": {"$type": "Subtype", "value": "Arcane"},
+            "usesAnd": false
+          },
+          "nth": null, "targetsAtCast": "None"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]},
+        "targets": [{"description": "target opponent"}]
+      },
+      {"$type": "Keyword", "name": "Soulshift", "value": 2}
+    ]
+  }]}
+}

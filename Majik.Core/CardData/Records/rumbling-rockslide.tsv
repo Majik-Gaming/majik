@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rumbling Rockslide	hash	39b7cc56a2dce0d8	
+Rumbling Rockslide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Rumbling Rockslide	1	family:spell-instruction(damage;Rumbling Rockslide deals damage to target creature equal to the number of lands you control)	Rumbling Rockslide deals damage to target creature equal to the number of lands you control.

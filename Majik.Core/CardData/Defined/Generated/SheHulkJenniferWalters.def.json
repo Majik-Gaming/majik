@@ -1,0 +1,32 @@
+{
+  "version": 1, "classKey": "SheHulkJenniferWalters", "name": "She-Hulk, Jennifer Walters",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}", "types": ["Creature"], "subtypes": ["Gamma", "Berserker", "Hero"],
+      "supertypes": ["Legendary"], "power": 4, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Trample"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{R}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Land"},
+            "count": 1, "noun": "a land"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 1}},
+          {
+            "effect": {"$type": "PutCounters",
+              "who": {"$type": "ThisObject", "printedReference": "She-Hulk"},
+              "counter": {"name": "+1/+1"},
+              "count": 1
+            },
+            "join": "And"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

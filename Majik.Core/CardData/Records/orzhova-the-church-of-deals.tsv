@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orzhova, the Church of Deals	hash	49e394f28bcf782b	
+Orzhova, the Church of Deals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Orzhova, the Church of Deals	1	family:tap-for-mana(C)	{T}: Add {C}.
+Orzhova, the Church of Deals	2	family:joined-activation(;{3}{W}{B}%2C {T}: Target player loses 1 life and you gain 1 life.)	{3}{W}{B}, {T}: Target player loses 1 life and you gain 1 life.

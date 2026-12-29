@@ -1,0 +1,5 @@
+card	line	proved by	text
+Network Terminal	hash	3e9da22045c6e5df	
+Network Terminal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Network Terminal	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Network Terminal	2	family:joined-activation(;{1}%2C {T}%2C Tap another untapped artifact you control: Draw a card%2C then discard a card.)	{1}, {T}, Tap another untapped artifact you control: Draw a card, then discard a card.

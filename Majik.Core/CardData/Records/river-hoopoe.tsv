@@ -1,0 +1,5 @@
+card	line	proved by	text
+River Hoopoe	hash	6312a9c60246e36b	
+River Hoopoe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Bird 1/3
+River Hoopoe	1	family:combat-keyword(flying)	Flying
+River Hoopoe	2	family:joined-activation(;{3}{G}{U}: You gain 2 life and draw a card.)	{3}{G}{U}: You gain 2 life and draw a card.

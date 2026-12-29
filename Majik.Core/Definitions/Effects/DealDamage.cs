@@ -29,6 +29,8 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
         internal override bool HasInstructionValue => FixedOpponentDamage.HasShape(this);
@@ -192,7 +194,7 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context) => Resolve(context, Amount.Evaluate(context));
 
-        internal async ValueTask Resolve(EffectContext context, int amount)
+        internal async ValueTask Resolve(EffectContext context, int amount, bool trackDepartures = false)
         {
             if (amount <= 0) return;
             var dealer = Dealer?.NamedObject(context) ?? default;
@@ -243,7 +245,7 @@ public abstract partial record EffectDef
             if (damage.Count == 0) return;
             // CR 616.1, 800.4a. If a seat leaves during the order question, release its reservations
             // and keep the other recipients in this simultaneous event.
-            var validity = Amount is QuantityDef.TriggeringCombatDamage
+            var validity = trackDepartures || Amount is QuantityDef.TriggeringCombatDamage
                 && Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
                 ? new DamageValidity(static _ => true, static () => { })
                 : null;

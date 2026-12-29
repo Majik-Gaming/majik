@@ -230,7 +230,8 @@ public static class ModeJudge
         // The bots' one judge of a cast, asked of the mode as a spell of its own.
         var asSpell = definition.OfMode(index);
         if (LifeLossRule.RefusesCast(ctx, self, card, asSpell, free: false)
-            || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)) return new(index, Never);
+            || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)
+            || CountedDamageWorth.HoldsSpell(ctx, card, asSpell)) return new(index, Never);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,

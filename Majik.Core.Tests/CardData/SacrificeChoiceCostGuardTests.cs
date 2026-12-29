@@ -53,7 +53,8 @@ public sealed class SacrificeChoiceCostGuardTests
     public void EverySacrificeCostType_AsksThroughTheSharedChoice_OrIsListed()
     {
         var types = SacrificeCostTypes().ToList();
-        types.Should().HaveCountGreaterThan(20, "the engine has many sacrifice costs");
+        types.Should().HaveCountGreaterThan(5,
+            "an empty scan would prove nothing (the number itself falls as shared abilities replace old card factories)");
 
         var notAsking = types.Where(t => !typeof(ISacrificeChoiceCost).IsAssignableFrom(t))
             .Select(t => t.Name).ToHashSet(StringComparer.Ordinal);

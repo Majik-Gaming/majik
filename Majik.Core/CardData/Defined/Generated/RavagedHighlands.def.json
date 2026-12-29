@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "RavagedHighlands", "name": "Ravaged Highlands",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      "EntersTappedDef",
+      {"$type": "TapManaDef", "outputs": ["{R}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"], "sacrificeSelf": true}
+    ]
+  }]}
+}

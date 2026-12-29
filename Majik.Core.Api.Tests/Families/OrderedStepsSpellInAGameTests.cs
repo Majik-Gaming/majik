@@ -61,7 +61,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
-            "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
+            "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hornswoggle", "Hour of Defeat", "Imperial Oath", "Imperial Seal",
             "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
@@ -98,7 +98,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three|four) cards?|(?<v>gain|lose) (?<n>\d+) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$|^(?<em>each player mills) two cards$"
         + @"|^(?<k>discard|mill) (?<x>a|two|three) cards?$|^(?<k>scry|surveil) (?<x>\d)$|^(?<i>investigate)$|^(?<hand>you may put a land card from your hand onto the battlefield)(?<tapped> tapped)?$|^(?<u>untap) up to (?<un>two|three|four) lands$"
-        + @"|^create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
+        + @"|^(?:you )?create (?<q>a|two|three|four) (?:tapped )?(?:\d+/\d+ (?:white|blue|black|red|green|colorless) )?(?<token>[a-z' ]+?)(?: (?:artifact |enchantment )?creature)? tokens?(?: with [a-z]+)?$")]
     private static partial Regex Clause();
 
     private static int Count(string word) => word switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => int.Parse(word) };

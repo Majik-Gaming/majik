@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hierophant's Chalice	hash	71ced2ebd1384be6	
+Hierophant's Chalice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Hierophant's Chalice	1	family:triggered(watched-event;When ~ enters^ target opponent loses 1 life and you gain 1 life.)	When this artifact enters, target opponent loses 1 life and you gain 1 life.
+Hierophant's Chalice	2	family:tap-for-mana(C)	{T}: Add {C}.

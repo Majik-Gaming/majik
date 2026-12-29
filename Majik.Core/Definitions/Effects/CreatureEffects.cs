@@ -39,6 +39,8 @@ public abstract partial record EffectDef
         QuantityDef Count, int Power, int Toughness, Seq<ManaColor> Colors, Seq<CardSubtype> Subtypes, Seq<string> Keywords)
         : EffectDef
     {
+        internal override void ProjectSequenceWorth(ref Players.Agents.SequenceWorth worth) => worth.Add(this);
+
         internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this)
             || CreatureTokenEffectFamily.IsOpponentBatch(this);
 

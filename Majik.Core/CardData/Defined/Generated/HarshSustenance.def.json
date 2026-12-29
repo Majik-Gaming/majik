@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "HarshSustenance", "name": "Harsh Sustenance",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{1}{W}{B}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "WhereX",
+        "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {"$type": "ZoneSelector",
+          "filter": {"$type": "And", "operands": [
+            {"$type": "HasCardType", "type": "Creature"},
+            "ControlledByYou"
+          ]}
+        }}},
+        "then": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "Harsh Sustenance"
+          }},
+          {"effect": {"$type": "GainLife", "amount": "X"}, "join": "And"}
+        ]},
+        "amountPlacement": "DefinedX"
+      },
+      "targets": [{"description": "any target"}]
+    }
+  }]}
+}

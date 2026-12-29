@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "FireSprites", "name": "Fire Sprites",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{G}", "types": ["Creature"], "subtypes": ["Faerie"], "power": 1, "toughness": 1
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TapManaDef", "outputs": ["{R}"], "price": {"cost": "{G}"}}
+    ]
+  }]}
+}

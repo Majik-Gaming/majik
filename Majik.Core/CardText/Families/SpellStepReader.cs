@@ -39,6 +39,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
                 && row.Read(words, grammar) is { } listed) return listed;
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (words.Text == "you gain X life" && BoundXSteps.Counted.Read(words, grammar) is EffectDef.GainLife gain) return gain;
+        if (JoinedInstructionSteps.Spell.ReadJoined(words, grammar) is { } shared) return shared;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
         if (spell is { Targets: [{ Min: 2, Max: 2 } spec], Effect: EffectDef.Tap { Who: Affected.Target tap } })

@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "WildCantor", "name": "Wild Cantor",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R/G}", "types": ["Creature"], "subtypes": ["Human", "Druid"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "sacrificeSelf": true, "tap": false
+    }]
+  }]}
+}

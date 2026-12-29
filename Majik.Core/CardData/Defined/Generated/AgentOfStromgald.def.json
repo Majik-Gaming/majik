@@ -1,0 +1,9 @@
+{
+  "version": 1, "classKey": "AgentOfStromgald", "name": "Agent of Stromgald",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{R}", "types": ["Creature"], "subtypes": ["Human", "Knight"], "power": 1, "toughness": 1
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{B}"], "price": {"cost": "{R}"}, "tap": false}]
+  }]}
+}

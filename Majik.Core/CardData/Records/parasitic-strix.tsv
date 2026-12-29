@@ -1,0 +1,5 @@
+card	line	proved by	text
+Parasitic Strix	hash	cf11c465c9b7ce06	
+Parasitic Strix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Bird 2/2
+Parasitic Strix	1	family:combat-keyword(flying)	Flying
+Parasitic Strix	2	family:triggered(watched-event;When ~ enters^ if you control a black permanent^ target player loses 2 life and you gain 2 life.)	When this creature enters, if you control a black permanent, target player loses 2 life and you gain 2 life.

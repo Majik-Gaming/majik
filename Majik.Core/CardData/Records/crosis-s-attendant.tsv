@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crosis's Attendant	hash	b2ed700b7acadf80	
+Crosis's Attendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/3
+Crosis's Attendant	1	family:pay-and-tap-for-mana({1};UBR;;)	{1}, Sacrifice this creature: Add {U}{B}{R}.

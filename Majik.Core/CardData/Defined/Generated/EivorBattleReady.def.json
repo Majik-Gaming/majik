@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "EivorBattleReady", "name": "Eivor, Battle-Ready",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{R}{W}", "types": ["Creature"], "subtypes": ["Human", "Assassin", "Warrior"],
+      "supertypes": ["Legendary"], "power": 5, "toughness": 5
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "Keyword", "name": "Haste"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "Eivor"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "InView", "expression": {"$type": "CountOf", "selector": {
+            "$type": "ZoneSelector",
+            "filter": {"$type": "And", "operands": [
+              {"$type": "HasCardSubtype", "subtype": "Equipment"},
+              "ControlledByYou"
+            ]}
+          }}},
+          "then": {"$type": "DealDamage", "amount": "X", "players": "Opponents", "printedSource": "it"},
+          "amountPlacement": "EqualToBeforeRecipient"
+        }
+      }
+    ]
+  }]}
+}

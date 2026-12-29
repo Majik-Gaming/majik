@@ -1,0 +1,25 @@
+{
+  "version": 1, "classKey": "GibberingBarricade", "name": "Gibbering Barricade",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{B}", "types": ["Creature"], "subtypes": ["Nightmare", "Wall"], "power": 2,
+      "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          {"$type": "Mana", "cost": "{2}{B}"},
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardType", "type": "Creature"},
+            "count": 1, "noun": "a creature"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "GainLife", "amount": 1}},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

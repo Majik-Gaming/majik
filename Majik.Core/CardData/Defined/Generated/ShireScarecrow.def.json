@@ -1,0 +1,16 @@
+{
+  "version": 1, "classKey": "ShireScarecrow", "name": "Shire Scarecrow",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}", "types": ["Creature", "Artifact"], "subtypes": ["Scarecrow"], "power": 0,
+      "toughness": 3
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Defender"},
+      {"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+        "price": {"cost": "{1}"},
+        "tap": false, "onceEachTurn": true
+      }
+    ]
+  }]}
+}

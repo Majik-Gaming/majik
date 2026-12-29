@@ -79,7 +79,9 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
         Family.Claims().Should().Contain(c => c.Item1.Card == "Agna Qel'a" && c.Item1.Line == 3);
         foreach (var verdict in CardPlayability.RefusedIn(lines.Select(l => l.Card.Name), EmbeddedCardRepository.Shared))
             output.WriteLine($"{verdict.Name}: {verdict.Reason}");
-        CardPlayability.RefusedIn(["Bazaar of Baghdad"], EmbeddedCardRepository.Shared).Should().ContainSingle();
+        CardPlayability.RefusedIn(["Likeness Looter"], EmbeddedCardRepository.Shared).Should().ContainSingle();
+        // Three discards are the joined activations' to prove.
+        lines.Should().NotContain(l => l.Card.Name == "Bazaar of Baghdad");
     }
 
     public static TheoryData<LineReading> Readings()

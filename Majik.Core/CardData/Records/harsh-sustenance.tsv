@@ -1,0 +1,4 @@
+card	line	proved by	text
+Harsh Sustenance	hash	0bbe16748b495ab0	
+Harsh Sustenance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Instant
+Harsh Sustenance	1	family:spell-instruction(damage;Harsh Sustenance deals X damage to any target and you gain X life%2C where X is the number of creatures you control)	Harsh Sustenance deals X damage to any target and you gain X life, where X is the number of creatures you control.

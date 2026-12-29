@@ -1,0 +1,5 @@
+card	line	proved by	text
+Henge of Ramos	hash	5e5e2acf5faffdf9	
+Henge of Ramos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Henge of Ramos	1	family:tap-for-mana(C)	{T}: Add {C}.
+Henge of Ramos	2	family:pay-and-tap-for-mana({2};any color;tap;)	{2}, {T}: Add one mana of any color.

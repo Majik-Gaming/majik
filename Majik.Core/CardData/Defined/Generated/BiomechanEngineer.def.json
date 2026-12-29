@@ -1,0 +1,27 @@
+{
+  "version": 1, "classKey": "BiomechanEngineer", "name": "Biomechan Engineer",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{G}{U}", "types": ["Creature"], "subtypes": ["Insect", "Artificer"], "power": 2,
+      "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this creature"},
+        "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Lander"}
+      },
+      {"$type": "ActivatedAbilityDef",
+        "costs": [{"$type": "Mana", "cost": "{8}"}],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "Draw", "count": 2}},
+          {
+            "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 2, "colors": [],
+              "subtypes": ["Robot"], "keywords": [], "extraTypes": ["Artifact"]
+            },
+            "join": "And"
+          }
+        ]}
+      }
+    ]
+  }]}
+}

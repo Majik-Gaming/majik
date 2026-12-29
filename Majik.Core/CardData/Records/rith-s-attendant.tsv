@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rith's Attendant	hash	31f76a01069a88fe	
+Rith's Attendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/3
+Rith's Attendant	1	family:pay-and-tap-for-mana({1};RGW;;)	{1}, Sacrifice this creature: Add {R}{G}{W}.

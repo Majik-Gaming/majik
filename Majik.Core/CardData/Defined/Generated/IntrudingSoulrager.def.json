@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "IntrudingSoulrager", "name": "Intruding Soulrager",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{U}{R}", "types": ["Creature"], "subtypes": ["Spirit"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Vigilance"},
+      {"$type": "ActivatedAbilityDef",
+        "costs": [
+          "TapSelf",
+          {"$type": "Sacrifice",
+            "filter": {"$type": "HasCardSubtype", "subtype": "Room"},
+            "count": 1, "noun": "a Room"
+          }
+        ],
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 2, "players": "Opponents",
+            "printedSource": "this creature"
+          }},
+          {"effect": {"$type": "Draw", "count": 1}, "join": "Sentence"}
+        ]}
+      }
+    ]
+  }]}
+}

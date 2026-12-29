@@ -1,0 +1,17 @@
+{
+  "version": 1, "classKey": "QuezaAugurOfAgonies", "name": "Queza, Augur of Agonies",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{W}{U}{B}", "types": ["Creature"], "subtypes": ["Octopus", "Advisor"],
+      "supertypes": ["Legendary"], "power": 3, "toughness": 4
+    },
+    "abilities": [{"$type": "TriggeredAbilityDef",
+      "when": {"$type": "PlayerDraws", "who": "You"},
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "LoseLife", "who": "Target", "amount": 1}},
+        {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+      ]},
+      "targets": [{"description": "target opponent"}]
+    }]
+  }]}
+}

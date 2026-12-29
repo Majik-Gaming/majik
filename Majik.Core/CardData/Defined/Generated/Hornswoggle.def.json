@@ -1,0 +1,19 @@
+{
+  "version": 1, "classKey": "Hornswoggle", "name": "Hornswoggle",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{U}", "types": ["Instant"]},
+    "spell": {
+      "effect": {"$type": "Instructions", "steps": [
+        {"effect": {"$type": "CounterSpell", "slot": 0}},
+        {
+          "effect": {"$type": "CreatePredefinedTokens", "count": 1, "token": "Treasure", "explicitYou": true},
+          "join": "Sentence"
+        }
+      ]},
+      "targets": [{
+        "description": "target creature spell",
+        "filter": {"$type": "SpellSelector", "filter": {"$type": "HasCardType", "type": "Creature"}}
+      }]
+    }
+  }]}
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1, "classKey": "JeskaiDevotee", "name": "Jeskai Devotee",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{1}{R}", "types": ["Creature"], "subtypes": ["Orc", "Monk"], "power": 2, "toughness": 2
+    },
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "SpellCast", "who": "You", "spell": null, "nth": 2, "targetsAtCast": "None"},
+        "effect": {"$type": "ModifyPt",
+          "who": {"$type": "ThisObject", "printedReference": "this creature"},
+          "power": 1, "toughness": 1, "duration": "UntilEndOfTurnDuration"
+        },
+        "word": "Flurry"
+      },
+      {"$type": "TapManaDef", "outputs": ["{U}", "{R}", "{W}"],
+        "price": {"cost": "{1}"},
+        "tap": false, "onceEachTurn": true
+      }
+    ]
+  }]}
+}

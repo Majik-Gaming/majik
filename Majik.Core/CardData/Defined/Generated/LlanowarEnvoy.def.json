@@ -1,0 +1,12 @@
+{
+  "version": 1, "classKey": "LlanowarEnvoy", "name": "Llanowar Envoy",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{2}{G}", "types": ["Creature"], "subtypes": ["Elf", "Scout"], "power": 3, "toughness": 2
+    },
+    "abilities": [{"$type": "TapManaDef", "outputs": ["{W}", "{U}", "{B}", "{R}", "{G}"],
+      "price": {"cost": "{1}{G}"},
+      "tap": false
+    }]
+  }]}
+}

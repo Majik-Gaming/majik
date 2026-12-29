@@ -1,0 +1,4 @@
+card	line	proved by	text
+Volley Veteran	hash	c50049c82534cbe7	
+Volley Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Warrior 4/2
+Volley Veteran	1	family:triggered(watched-event;When ~ enters^ it deals damage to target creature an opponent controls equal to the number of Goblins you control.)	When this creature enters, it deals damage to target creature an opponent controls equal to the number of Goblins you control.

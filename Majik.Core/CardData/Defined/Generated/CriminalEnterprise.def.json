@@ -1,0 +1,26 @@
+{
+  "version": 1, "classKey": "CriminalEnterprise", "name": "Criminal Enterprise",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "{2}{B}", "types": ["Enchantment"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "EntersSelf", "printedReference": "this enchantment"},
+        "effect": {"$type": "CreateCreatureTokens", "count": 1, "power": 2, "toughness": 1,
+          "colors": ["Black"], "subtypes": ["Villain"], "keywords": ["Menace"]
+        }
+      },
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "ObjectLeaves", "whose": "You",
+          "what": {"$type": "HasCardSubtype", "subtype": "Villain"},
+          "to": "Dies"
+        },
+        "effect": {"$type": "Instructions", "steps": [
+          {"effect": {"$type": "DealDamage", "amount": 1, "players": "Opponents",
+            "printedSource": "this enchantment"
+          }},
+          {"effect": {"$type": "GainLife", "amount": 1}, "join": "And"}
+        ]}
+      }
+    ]
+  }]}
+}

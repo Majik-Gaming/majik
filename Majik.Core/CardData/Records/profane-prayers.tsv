@@ -1,0 +1,4 @@
+card	line	proved by	text
+Profane Prayers	hash	3f115af44e94828d	
+Profane Prayers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Profane Prayers	1	family:spell-instruction(damage;Profane Prayers deals X damage to any target and you gain X life%2C where X is the number of Clerics on the battlefield)	Profane Prayers deals X damage to any target and you gain X life, where X is the number of Clerics on the battlefield.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spark Reaper	hash	693612ef0c221376	
+Spark Reaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/3
+Spark Reaper	1	family:joined-activation(;{3}%2C Sacrifice a creature or planeswalker: You gain 1 life and draw a card.)	{3}, Sacrifice a creature or planeswalker: You gain 1 life and draw a card.

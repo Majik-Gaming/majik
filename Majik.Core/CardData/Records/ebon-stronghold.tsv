@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ebon Stronghold	hash	d26bf47324ffbfee	
+Ebon Stronghold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Ebon Stronghold	1	family:enters-tapped(this)	This land enters tapped.
+Ebon Stronghold	2	family:tap-for-mana(B)	{T}: Add {B}.
+Ebon Stronghold	3	family:sacrifice-for-mana(BB;tap)	{T}, Sacrifice this land: Add {B}{B}.

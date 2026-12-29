@@ -1,0 +1,5 @@
+card	line	proved by	text
+Signpost Scarecrow	hash	a2fbd144f7de9c3f	
+Signpost Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Scarecrow 2/4
+Signpost Scarecrow	1	family:combat-keyword(vigilance)	Vigilance
+Signpost Scarecrow	2	family:pay-and-tap-for-mana({2};any color;;)	{2}: Add one mana of any color.

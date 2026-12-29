@@ -142,12 +142,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?:you )?create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk|Blood|Lander) tokens?$")]
     private static partial Regex Makes();
 
-    // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
-    // a counter, a keyword grant or tokens.
-    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't ))|, then (?=[^,.]+ get \+)")]
+    // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil,
+    // damage from the source, or a counter, a keyword grant or tokens.
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't |(?:it|~) deals ))|, then (?=[^,.]+ get \+)")]
     private static partial Regex Joins();
 
-    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
+    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three|four|five) cards?"
         + @"|(?<life>gains?|loses?) (?<n>\d+) life|(?<look>scry|surveil) (?<n>\d+))$", RegexOptions.IgnoreCase)]
     private static partial Regex Part();
 
@@ -196,9 +196,22 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             }
 
             if (TriggeredCreatureToken.Read(lower) is { } token) { words = words with { Token = token }; continue; }
+            // CR 120.1, 608.2c: the source's damage beside a counter or tokens. Damage beside changes of seats alone has its own game.
+            if (Deals().Match(lower) is { Success: true } deals && TriggeredEffectGame.Reading(trigger, effect) is null)
+            {
+                words = words with { Damage = words.Damage + Number(deals) };
+                continue;
+            }
+            if (words.Dealt is null && Dealing().Match(lower) is { Success: true } dealing && dealing.Groups["to"].Value == "you"
+                && !dealing.Groups["may"].Success && TriggeredEffectGame.Reading(trigger, effect) is null)
+            {
+                words = words with { Dealt = (Number(dealing), "you") };
+                continue;
+            }
             if (Part().Match(part) is not { Success: true } m) return TriggeredEffectGame.Reading(trigger, effect);
             var theirs = m.Groups["who"].Value.Equals("each opponent ", StringComparison.OrdinalIgnoreCase);
-            var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
+            var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5,
+                var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
             if (verb.StartsWith("draw", StringComparison.Ordinal)) words = words with { Draws = words.Draws + n };
             else if (verb == "discard") words = words with { Discards = words.Discards + n, DiscardsFirst = words.Draws == 0 };
@@ -364,6 +377,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return Of($"{trigger}, {exile}{rider}.") with { WhileSource = true };
         }
         if (Joined(trigger, effect) is { } joined) return joined;
+        if (CountedDamageEffectGame.Reading(trigger, effect) is { } countedDamage) return countedDamage;
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])
             {

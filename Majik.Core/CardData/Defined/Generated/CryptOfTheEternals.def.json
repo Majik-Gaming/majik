@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "CryptOfTheEternals", "name": "Crypt of the Eternals",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TriggeredAbilityDef", "when": "EntersSelf", "effect": {"$type": "GainLife", "amount": 1}},
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{U}", "{B}", "{R}"], "price": {"cost": "{1}"}}
+    ]
+  }]}
+}

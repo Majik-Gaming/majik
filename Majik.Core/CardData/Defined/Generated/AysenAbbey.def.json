@@ -1,0 +1,11 @@
+{
+  "version": 1, "classKey": "AysenAbbey", "name": "Aysen Abbey",
+  "definition": {"faces": [{
+    "printed": {"manaCost": "", "types": ["Land"]},
+    "abilities": [
+      {"$type": "TapManaDef", "outputs": ["{C}"]},
+      {"$type": "TapManaDef", "outputs": ["{W}"], "price": {"cost": "{1}"}},
+      {"$type": "TapManaDef", "outputs": ["{G}", "{U}"], "price": {"cost": "{2}"}}
+    ]
+  }]}
+}

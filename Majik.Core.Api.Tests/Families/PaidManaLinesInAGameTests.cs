@@ -15,17 +15,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// majik.project#124 — the family of printed lines that are wholly
-/// "{1}, {T}: Add {X}{Y}." (the Signets) or "{1}, {T}: Add one mana of any
-/// color." (#4999): a mana ability with a mana cost (CR 605.1a, 602.2b).
-/// Every card with a definition that prints the line is played in a real
-/// game: with one mana of any type to pay {1} it taps and adds exactly the
-/// printed mana (for "any color", one mana of the colour its controller
-/// chooses, each of the five and no colourless mana, CR 105.1, 106.1b), the
-/// paid mana is gone, and nothing uses the stack; with no mana to pay it does
-/// nothing; tapped it does nothing. The citations are
-/// <c>family:pay-and-tap-for-mana(1;UB)</c> and
-/// <c>family:pay-and-tap-for-mana(1;any color)</c>.
+/// A fixed mana ability activated by paying mana (CR 605.1a, 602.2b). Play the printed price, each output,
+/// and any tap, sacrifice or turn limit. The older Dragon pair spends only on Dragon spells and abilities.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -41,8 +32,6 @@ public sealed class PaidManaLinesInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("pay-and-tap-for-mana");
 
-    private static readonly string[] Colors = ["W", "U", "B", "R", "G"];
-
     public static TheoryData<string> Cards() => Family.Cards();
 
     [ReleaseCardTheory]
@@ -50,13 +39,18 @@ public sealed class PaidManaLinesInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryPaidManaLine_TakesOneMana_AndAddsExactlyThePrintedMana(string name)
     {
-        var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
-        var printed = line.Parameters.Split(';')[1];
-        // "One mana of any color" is one choice of five (CR 105.1) and "two mana in any combination of colors" one of
-        // fifteen: each is played.
-        var pairs = line.Parameters.StartsWith("1;any two colors;", StringComparison.Ordinal);
-        var choices = pairs ? TapForManaFamily.AnyTwoColors
-            : printed == PayAndTapForManaFamily.AnyColor ? Colors : [printed];
+        foreach (var line in Family.LinesOf(name))
+        {
+            if (line.Parameters.StartsWith("1;any two colors;", StringComparison.Ordinal))
+                await PlayRestrictedPairs(name);
+            else
+                await FixedManaOutputGames.Play(name, line.Text);
+        }
+    }
+
+    private static async Task PlayRestrictedPairs(string name)
+    {
+        var choices = TapForManaFamily.AnyTwoColors;
 
         foreach (var choice in choices)
         // Paid with colourless mana, and with mana of a colour it does not add.
@@ -73,7 +67,7 @@ public sealed class PaidManaLinesInAGameTests
             var snow = card.Supertypes.Contains(CardSupertype.Snow);
             game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(mana, snow),
                 $"{name} takes the {{{paidWith}}} for {{1}} and adds exactly {choice} (CR 605.1a, 107.4b)");
-            game.Alice.ManaPool.Units.Should().OnlyContain(unit => (unit.Restriction != null) == pairs,
+            game.Alice.ManaPool.Units.Should().OnlyContain(unit => unit.Restriction != null,
                 $"{name} restricts its mana exactly when the line does (CR 106.6)");
             card.IsTapped.Should().BeTrue("{T} is part of the cost (CR 107.5)");
             card.Zone.Should().Be(ZoneType.Battlefield);
@@ -105,7 +99,7 @@ public sealed class PaidManaLinesInAGameTests
             var card = (Permanent)game.Place(game.Alice, name);
             card.Abilities.OfType<ManaAbility>().Where(a => a.ExtraCost is not null || a.HasAdditionalCost)
                 .Select(a => a.ManaGenerated).Should().BeEquivalentTo(choices.Select(ManaCost.Parse),
-                    $"{name} adds {printed} for {{1}} and nothing else for a cost");
+                    $"{name} adds the printed pairs for {{1}} and nothing else for a cost");
             var free = card.Abilities.OfType<ManaAbility>().Where(a => a.ExtraCost is null && !a.HasAdditionalCost).ToList();
             var freeLines = TapForManaLinesInAGameTests.Family.LinesOf(name).SelectMany(l => TapForManaFamily.OptionsOf(l.Parameters)).ToList();
             free.Select(a => a.ManaGenerated).Should().BeEquivalentTo(freeLines.Select(ManaCost.Parse),

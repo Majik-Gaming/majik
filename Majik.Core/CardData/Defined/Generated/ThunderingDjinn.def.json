@@ -1,0 +1,23 @@
+{
+  "version": 1, "classKey": "ThunderingDjinn", "name": "Thundering Djinn",
+  "definition": {"faces": [{
+    "printed": {
+      "manaCost": "{3}{U}{R}", "types": ["Creature"], "subtypes": ["Djinn"], "power": 3, "toughness": 4
+    },
+    "abilities": [
+      {"$type": "Keyword", "name": "Flying"},
+      {"$type": "TriggeredAbilityDef",
+        "when": {"$type": "AttacksSelf", "printedReference": "this creature"},
+        "effect": {"$type": "WhereX",
+          "amount": {"$type": "TurnCount", "fact": "CardsDrawn"},
+          "then": {"$type": "DealDamage", "amount": "X",
+            "recipient": {"$type": "Target", "slot": 0},
+            "printedSource": "it"
+          },
+          "amountPlacement": "EqualToAfterInstruction"
+        },
+        "targets": [{"description": "any target"}]
+      }
+    ]
+  }]}
+}

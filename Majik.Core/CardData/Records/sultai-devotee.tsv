@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sultai Devotee	hash	7b124778c2bdcba6	
+Sultai Devotee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Zombie Snake Druid 2/1
+Sultai Devotee	1	family:combat-keyword(deathtouch)	Deathtouch
+Sultai Devotee	2	family:pay-and-tap-for-mana({1};B or G or U;;once)	{1}: Add {B}, {G}, or {U}. Activate only once each turn.
