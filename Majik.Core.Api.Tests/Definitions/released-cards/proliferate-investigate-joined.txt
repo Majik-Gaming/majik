@@ -1,2 +1,3 @@
+# Black Market Tycoon counts its Treasures, and Callous Inspector creates a Clue after dealing damage.
 Black Market Tycoon
 Callous Inspector
