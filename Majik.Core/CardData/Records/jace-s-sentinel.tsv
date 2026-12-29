@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jace's Sentinel	hash	4ae6adb3ea537455	
+Jace's Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Warrior 1/3
+Jace's Sentinel	1	family:conditional-self-static(first;+1/+0;# and can't be blocked;you control a Jace planeswalker;)	As long as you control a Jace planeswalker, this creature gets +1/+0 and can't be blocked.

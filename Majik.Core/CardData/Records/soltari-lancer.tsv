@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soltari Lancer	hash	3350f2e94f9eb743	
+Soltari Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Soltari Knight 2/2
+Soltari Lancer	1	family:combat-keyword(shadow)	Shadow
+Soltari Lancer	2	family:conditional-self-static(last;;first strike;it's attacking;)	This creature has first strike as long as it's attacking.

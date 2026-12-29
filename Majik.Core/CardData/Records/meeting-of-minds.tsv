@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meeting of Minds	hash	6a8dd45a577d81d5	
+Meeting of Minds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Meeting of Minds	1	family:convoke(convoke)	Convoke
+Meeting of Minds	2	family:draw-cards(2)	Draw two cards.

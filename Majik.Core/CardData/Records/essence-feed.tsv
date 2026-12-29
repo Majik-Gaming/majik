@@ -1,0 +1,4 @@
+card	line	proved by	text
+Essence Feed	hash	f352649253ec4725	
+Essence Feed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Sorcery
+Essence Feed	1	family:ordered-steps-spell(target player loses 3 life. You gain 3 life and create three 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}.")	Target player loses 3 life. You gain 3 life and create three 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}."

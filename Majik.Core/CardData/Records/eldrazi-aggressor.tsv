@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eldrazi Aggressor	hash	7b089c8ff16899ea	
+Eldrazi Aggressor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Eldrazi Drone 2/3
+Eldrazi Aggressor	1	family:devoid(devoid)	Devoid
+Eldrazi Aggressor	2	family:conditional-self-static(last;;haste;you control another colorless creature;)	This creature has haste as long as you control another colorless creature.

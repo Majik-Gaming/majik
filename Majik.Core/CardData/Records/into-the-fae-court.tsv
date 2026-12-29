@@ -1,0 +1,4 @@
+card	line	proved by	text
+Into the Fae Court	hash	f11ac2984108b36b	
+Into the Fae Court	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Into the Fae Court	1	family:ordered-steps-spell(draw three cards. Create a 1/1 blue Faerie creature token with flying and "This token can block only creatures with flying.")	Draw three cards. Create a 1/1 blue Faerie creature token with flying and "This token can block only creatures with flying."

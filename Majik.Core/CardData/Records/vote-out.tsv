@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vote Out	hash	537762a00fecbfeb	
+Vote Out	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Vote Out	1	family:convoke(convoke)	Convoke
+Vote Out	2	family:destroy-target(creature)	Destroy target creature.

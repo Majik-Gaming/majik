@@ -8,7 +8,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class EnchantedPtAndUntapRestrictionFamily : WholeLineFamily
 {
     public EnchantedPtAndUntapRestrictionFamily() : base(FamilyName, "CR 303.4", "CR 502.3", "CR 611.3a") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6446" };
+        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=360756499" };
     public const string FamilyName = "enchanted-pt-and-untap-restriction";
     private const string Head = "Enchanted creature gets ";
     private const string Tail = " and doesn't untap during its controller's untap step.";

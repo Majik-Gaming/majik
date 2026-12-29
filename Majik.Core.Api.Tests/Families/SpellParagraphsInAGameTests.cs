@@ -1,10 +1,14 @@
 using FluentAssertions;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Events;
@@ -29,6 +33,7 @@ namespace Majik.Core.Api.Tests.Families;
 [OwnCardRows("the effects of several paragraphs happen in printed order")]
 public sealed partial class SpellParagraphsInAGameTests
 {
+    private const string BlockingCreature = "Target blocking creature you control gets ";
     private const string DrawOne = "Draw a card.";
     private const string DrawX = "Draw X cards.";
     private const string BurnsEachCreature = "Explosive Getaway deals 4 damage to each creature.";
@@ -55,6 +60,21 @@ public sealed partial class SpellParagraphsInAGameTests
     internal static bool Composes(string card) => Spells.TryGetValue(card, out var spell) && SpellParagraphs.IsComposed(spell);
 
     internal static bool DestroysThenShrinks(string name) => Lines(name).Select(line => line.Text).ToArray() is [DestroyCreature, ShrinkAll];
+
+    internal static bool CreatesQuotedLandfallTokenAfterDamage(string name) => Composes(name) && LandfallAfterDamage(name) is not null;
+
+    private static (QuotedTokenEvidence Evidence, int Power, int Toughness)? LandfallAfterDamage(string name)
+    {
+        if (Lines(name).Select(line => line.Text).ToArray() is not [var damage, var creation]
+            || !damage.EndsWith(" deals X damage to any target.", StringComparison.Ordinal)
+            || QuotedTokenEvidence.Read(SliceInfo.Lower(creation)) is not { } evidence) return null;
+        var bonus = Regex.Match(evidence.Quote,
+            @"^Whenever a land you control enters, this token gets ([+-][0-9]+)/([+-][0-9]+) until end of turn\.$",
+            RegexOptions.CultureInvariant);
+        return bonus.Success ? (evidence,
+            int.Parse(bonus.Groups[1].Value, CultureInfo.InvariantCulture),
+            int.Parse(bonus.Groups[2].Value, CultureInfo.InvariantCulture)) : null;
+    }
 
     public static TheoryData<string, int> Cards()
     {
@@ -127,10 +147,74 @@ public sealed partial class SpellParagraphsInAGameTests
         else if (lines is [var returnLine, var amass]
             && FixedKeywordWords.Read(amass.TrimEnd('.')) is { Game: AmassKeywordGame } action)
             await ReturnsThenAmasses(name, seats, returnLine, action.Count);
+        else if (LandfallAfterDamage(name) is { } landfall)
+        {
+            await DamageThenLandfallToken(name, seats, landfall, leaves: false);
+            await DamageThenLandfallToken(name, seats, landfall, leaves: true);
+        }
         else if (Spells[name].Effect is EffectDef.InsteadIf
             or EffectDef.Instructions { Steps: [EffectDef.Destroy, EffectDef.Conditional { Then: EffectDef.GainLife }] })
             await SpellRowGame.For(ConditionedSpellRow.Name).PlayCard(name, Variant.Plain, seats: seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
+    }
+
+    private static async Task DamageThenLandfallToken(string name, int seats,
+        (QuotedTokenEvidence Evidence, int Power, int Toughness) landfall, bool leaves)
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var victim = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        var other = (Permanent)game.Place(you, "Grizzly Bears");
+        var spell = game.Place(you, name, ZoneType.Hand);
+        const int amount = 3;
+        game.Script(you).QueueX(amount);
+        game.AddMana(you, FaceCast.PoolMana(Row(name).ManaCost!.Replace("{X}", "{3}", StringComparison.Ordinal)));
+        var hits = game.Record<DamageDealtEvent>();
+        var arrivals = game.Record<CardMovedEvent>();
+        var damageWhenMade = new List<int>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } })
+                damageWhenMade.Add(victim.MarkedDamage);
+        });
+
+        Assert.True(await game.CastAsync(you, spell, victim));
+        Assert.True(you.ManaPool.IsEmpty);
+        Assert.Empty(hits);
+        if (leaves) game.Leave(victim, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        var tokens = arrivals.Where(move => move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } })
+            .Select(move => (Permanent)move.Card).ToArray();
+        Assert.Equal(0, other.MarkedDamage);
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        if (leaves)
+        {
+            // CR 608.2b: the sole target is illegal, so neither paragraph does anything.
+            Assert.Empty(hits);
+            Assert.Empty(tokens);
+            return;
+        }
+
+        var hit = Assert.Single(hits);
+        Assert.Equal((spell, victim, amount), (hit.SourceCard, hit.TargetCard, hit.Amount));
+        Assert.All(damageWhenMade, damage => Assert.Equal(amount, damage));
+        landfall.Evidence.Check(you, tokens, landfall.Evidence.Token.Count);
+        foreach (var player in new[] { game.Bob, you })
+        {
+            game.SetTurn(player);
+            var land = game.Place(player, "Forest", ZoneType.Hand);
+            Assert.True(await game.ActAsync(player, new PriorityAction.PlayLand(land)));
+            await game.ResolveAsync();
+            var triggered = player == you ? 1 : 0;
+            Assert.All(tokens, token =>
+            {
+                Assert.Equal(landfall.Evidence.Token.Power + triggered * landfall.Power, token.GetEffectivePower());
+                Assert.Equal(landfall.Evidence.Token.Toughness + triggered * landfall.Toughness, token.GetEffectiveToughness());
+            });
+        }
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        landfall.Evidence.Check(you, tokens, landfall.Evidence.Token.Count);
     }
 
     // CR 608.2b–c: no legal chosen targets means the spell does not resolve.
@@ -155,7 +239,11 @@ public sealed partial class SpellParagraphsInAGameTests
 
         game.AddMana(caster, SpellLines.Mana(row.ManaCost));
         (await game.CastAsync(caster, card)).Should().BeTrue();
-        foreach (var permanent in leaving) game.Leave(permanent, ZoneType.Exile);
+        foreach (var permanent in leaving)
+        {
+            if (Lines(name)[0].Text.StartsWith(BlockingCreature, StringComparison.Ordinal)) permanent.RemoveFromCombat();
+            else game.Leave(permanent, ZoneType.Exile);
+        }
         var drawn = game.Record<CardDrawnEvent>();
         await game.ResolveAsync();
         drawn.Select(draw => draw.Player).Should().Equal(expectDraw ? [caster] : []);
@@ -491,6 +579,8 @@ public sealed partial class SpellParagraphsInAGameTests
         if (BoardSpellGame.Of(row, instruction) is { } arrange)
         {
             var board = arrange(game, casters ?? [you], game.Players.First(p => !ReferenceEquals(p, you)));
+            // CR 509.1, 608.2b: the opponent who copies a spell naming your blocker cannot keep that target legal.
+            var targetsOwnBlocker = instruction.StartsWith(BlockingCreature, StringComparison.Ordinal);
             var shielded = board.Chosen is [Permanent chosen] && instruction.StartsWith("Regenerate", StringComparison.Ordinal)
                 ? chosen : null;
             var played = false;
@@ -499,9 +589,11 @@ public sealed partial class SpellParagraphsInAGameTests
                     ?? (!played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected),
                 // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
                 // copier's controller has no creature its words name.
-                TargetsAreTheCasters: ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
+                TargetsAreTheCasters: targetsOwnBlocker
+                    || ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
                 // A countered entry has left the stack: the other of a copy and its original has no legal target.
-                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal) && !ReturnsWhatItExiles(instruction)
+                TargetsStay: !targetsOwnBlocker && !instruction.StartsWith("Return", StringComparison.Ordinal)
+                    && !ReturnsWhatItExiles(instruction)
                     && !instruction.StartsWith("Counter", StringComparison.Ordinal))
             {
                 Then = async () =>

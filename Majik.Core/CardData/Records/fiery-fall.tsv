@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fiery Fall	hash	ba34b110bddc805d	
+Fiery Fall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Instant
+Fiery Fall	1	family:targeted-damage(spell;5;creature)	Fiery Fall deals 5 damage to target creature.
+Fiery Fall	2	family:typecycling(Basic landcycling;{1}{R})	Basic landcycling {1}{R}

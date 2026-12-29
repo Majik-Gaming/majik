@@ -950,7 +950,9 @@ internal static class LegacyBoard
                 Names = enteringFace?.Names ?? seed.Names,
                 ManaCost = enteringFace?.ManaCost ?? seed.ManaCost,
                 ManaValueBasis = ManaValueBasisFor(permanent, entry),
-                Colors = enteringFace?.Colors ?? seed.Colors.ToImmutableHashSet(),
+                // CR 604.3, 702.114a: a devoid card is colorless as it enters too, read where the live board reads it.
+                // The pool's one devoid card with a second face has a land there, which is colorless as well.
+                Colors = enteringFace is not null && !permanent.IsDevoid ? enteringFace.Colors : seed.Colors.ToImmutableHashSet(),
                 Types = enteringFace?.Types ?? seed.Types.ToImmutableHashSet(),
                 Subtypes = enteringFace?.Subtypes ?? seed.Subtypes.ToImmutableHashSet(),
                 Supertypes = enteringFace?.Supertypes ?? seed.Supertypes.ToImmutableHashSet(),

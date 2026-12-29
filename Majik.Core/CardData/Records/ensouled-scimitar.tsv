@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ensouled Scimitar	hash	b079d98577ecd90b	
+Ensouled Scimitar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Ensouled Scimitar	1	family:artifact-animation({3}: This artifact becomes a 1/5 Spirit artifact creature with flying until end of turn)	{3}: This artifact becomes a 1/5 Spirit artifact creature with flying until end of turn.
+Ensouled Scimitar	2	family:equipped-creature-gets(+1/+5)	Equipped creature gets +1/+5.
+Ensouled Scimitar	3	family:equip({2})	Equip {2}

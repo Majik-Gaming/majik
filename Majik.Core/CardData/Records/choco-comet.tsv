@@ -1,0 +1,5 @@
+card	line	proved by	text
+Choco-Comet	hash	aaa061d129b34300	
+Choco-Comet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Sorcery
+Choco-Comet	1	family:targeted-damage(spell;X;any-target)	Choco-Comet deals X damage to any target.
+Choco-Comet	2	family:fixed-creature-token-spell(Create a 2/2 green Bird creature token with "Whenever a land you control enters%2C this token gets +1/+0 until end of turn.".)	Create a 2/2 green Bird creature token with "Whenever a land you control enters, this token gets +1/+0 until end of turn."

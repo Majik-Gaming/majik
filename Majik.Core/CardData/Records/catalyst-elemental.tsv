@@ -1,0 +1,4 @@
+card	line	proved by	text
+Catalyst Elemental	hash	aacc1ee1e664a4c3	
+Catalyst Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental 2/2
+Catalyst Elemental	1	family:sacrifice-for-mana(RR)	Sacrifice this creature: Add {R}{R}.

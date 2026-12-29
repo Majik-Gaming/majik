@@ -24,7 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// recognizes still need to build and prove their complete printed abilities.</summary>
 [PlaysFamily(AdditionalEntryCountersFamily.FamilyName)]
 [Trait("Category", "Guard")]
-public sealed class AdditionalEntryCountersInAGameTests
+public sealed partial class AdditionalEntryCountersInAGameTests
 {
     private const string Globe = "Dragonstorm Globe";
     private const string Dragon = "Glorybringer";
@@ -34,7 +34,7 @@ public sealed class AdditionalEntryCountersInAGameTests
 
     private const string Arlinn = "Arlinn, Voice of the Pack";
 
-    public static bool Selects(CardEntity card) => card.Name is Globe or Arlinn;
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     [Theory]
     [InlineData(2)]

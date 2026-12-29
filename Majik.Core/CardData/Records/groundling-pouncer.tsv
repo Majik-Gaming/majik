@@ -1,0 +1,4 @@
+card	line	proved by	text
+Groundling Pouncer	hash	5b709e6348a52c86	
+Groundling Pouncer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/U} Creature — Faerie 2/1
+Groundling Pouncer	1	family:pump-activation(self;{G/U}: This creature gets +1/+3 and gains flying until end of turn. Activate only once each turn and only if an opponent controls a creature with flying.)	{G/U}: This creature gets +1/+3 and gains flying until end of turn. Activate only once each turn and only if an opponent controls a creature with flying.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ballynock Cohort	hash	d98a54b8e1affa1b	
+Ballynock Cohort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kithkin Soldier 2/2
+Ballynock Cohort	1	family:combat-keyword(first strike)	First strike
+Ballynock Cohort	2	family:conditional-self-static(last;+1/+1;;you control another white creature;)	This creature gets +1/+1 as long as you control another white creature.

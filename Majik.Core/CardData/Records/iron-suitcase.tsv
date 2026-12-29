@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iron Suitcase	hash	aa89f619329e6202	
+Iron Suitcase	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Iron Suitcase	1	family:scry(you;2;this enters)	When this artifact enters, scry 2.
+Iron Suitcase	2	family:artifact-animation({3}: This artifact becomes a 3/3 Construct artifact creature with flying until end of turn)	{3}: This artifact becomes a 3/3 Construct artifact creature with flying until end of turn.

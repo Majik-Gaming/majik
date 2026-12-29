@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Barbarian	hash	ff5f0b5a5b71ba53	
+Reckless Barbarian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dragon Barbarian 2/2
+Reckless Barbarian	1	family:sacrifice-for-mana(RR)	Sacrifice this creature: Add {R}{R}.

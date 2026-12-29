@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vengeful Devil	hash	10d3ca41a2654e5d	
+Vengeful Devil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Devil 1/1
+Vengeful Devil	1	family:combat-keyword(haste)	Haste
+Vengeful Devil	2	family:targeted-damage-activation(any-target;Morbid — {T}: This creature deals 1 damage to any target. Activate only if a creature died this turn.)	Morbid — {T}: This creature deals 1 damage to any target. Activate only if a creature died this turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lesser Masticore	hash	5809c4bb58591ef4	
+Lesser Masticore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Masticore 2/2
+Lesser Masticore	1	family:printed-sacrifice-cost(discard a card)	As an additional cost to cast this spell, discard a card.
+Lesser Masticore	2	family:targeted-damage-activation(permanent;{4}: This creature deals 1 damage to target creature.)	{4}: This creature deals 1 damage to target creature.
+Lesser Masticore	3	family:triggered-keyword(Persist)	Persist

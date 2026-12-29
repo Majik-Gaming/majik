@@ -1,0 +1,4 @@
+card	line	proved by	text
+Master's Rebuke	hash	7e3ab1a4338a8c10	
+Master's Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Master's Rebuke	1	family:creature-power-damage(creature-or-planeswalker)	Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.

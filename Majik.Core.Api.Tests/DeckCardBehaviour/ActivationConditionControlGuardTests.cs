@@ -20,7 +20,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "Guard")]
-public sealed class ActivationConditionControlGuardTests
+public sealed partial class ActivationConditionControlGuardTests
 {
     // The same printed condition can appear on several cards, or twice on one.
     public static TheoryData<string, string, string> ManaLines => new()
@@ -97,6 +97,7 @@ public sealed class ActivationConditionControlGuardTests
         var scenarios = ManaLines.Select(row => (string)row[0])
             .Concat(BattlefieldLines.Select(row => (string)row[0]))
             .Concat(GraveyardLines.Select(row => (string)row[0]))
+            .Concat(ReleaseLines.Select(row => (string)row[0]))
             .Append("Falkenrath Pit Fighter")
             .Append("Sungold Sentinel")
             .Append("Skarrgan Hellkite")

@@ -1,8 +1,5 @@
 # Families without a LineGame: no whole card with one of their lines is played through it. Only falls.
-activated-flying-sweep
-additional-entry-counters
 announced-power-damage-division
-artifact-animation
 artifact-entry-destroy-permanent
 artifact-graveyard-return
 artifact-sacrifice-draw
@@ -25,8 +22,6 @@ could-produce-mana
 counter-gated-divided-damage
 countered-creature-mana
 create-tokens-that-fight
-creature-power-damage
-destroy-several-targets
 dies-optional-mana-reflexive-damage
 discard-then-draw-spell
 discover-treasure-shortfall
@@ -38,7 +33,6 @@ enters-tapped-unless-fewer-other-lands
 enters-tapped-unless-more-other-lands
 enters-tapped-unless-opponent-count
 enters-tapped-unless-opponents-lands
-enters-tapped-unless-you-control
 enters-target-power-counters
 entry-or-attack-library-dragon
 equipped-commander-mana-value
@@ -71,7 +65,6 @@ ordered-creature-draw-hand-pump
 ordered-creature-draw-life-gain
 ordered-power-draw-hand-cast
 paid-attack-combat
-pay-and-tap-to-surveil
 pay-life-or-enters-tapped
 permanent-ascend
 permanent-gift
@@ -82,7 +75,6 @@ qualified-creature-entry-copy
 read-ahead
 retain-colored-mana
 reveal-or-enters-tapped
-riot
 sacrifice-for-a-basic-land
 sacrifice-for-creature-haste
 sacrificed-power-draw

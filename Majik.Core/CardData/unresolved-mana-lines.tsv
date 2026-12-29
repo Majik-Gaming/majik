@@ -31,7 +31,6 @@ Buried Treasure		1	{T}, Sacrifice this artifact: Add one mana of any color.	no e
 Calciform Pools		3	{1}, Remove X storage counters from this land: Add X mana in any combination of {W} and/or {U}.	choosing how many storage counters to remove and splitting the result between white and blue
 Cargo Ship		2	{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.	no exact bound mode
 Cascading Cataracts		3	{5}, {T}: Add five mana in any combination of colors.	splitting five mana among chosen colors
-Catalyst Elemental		1	Sacrifice this creature: Add {R}{R}.	no exact bound mode
 Channeler Initiate		2	{T}, Remove a -1/-1 counter from this creature: Add one mana of any color.	unverified cost component
 Chromatic Sphere		1	{1}, {T}, Sacrifice this artifact: Add one mana of any color. Draw a card.	unverified restriction, condition, or rider
 Chromatic Star		1	{1}, {T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode
@@ -40,7 +39,6 @@ Circle of Elders		2	Formidable — {T}: Add {C}{C}{C}. Activate only if creature
 Citanul Stalwart		1	{T}, Tap an untapped artifact or creature you control: Add one mana of any color.	unverified cost component
 Codie, Vociferous Codex		2	{4}, {T}: Add {W}{U}{B}{R}{G}. When you next cast a spell this turn, exile cards from the top of your library until you exile an instant or sorcery card with lesser mana value. Until end of turn, you may cast that card without paying its mana cost. Put each other card exiled this way on the bottom of your library in a random order.	unverified restriction, condition, or rider
 Coldsteel Heart		3	{T}: Add one mana of the chosen color.	unverified output expression
-Composite Golem		1	Sacrifice this creature: Add {W}{U}{B}{R}{G}.	no exact bound mode
 Conqueror's Galleon // Conqueror's Foothold	Conqueror's Foothold	3	{T}: Add {C}.	no exact bound mode
 Corrupted Crossroads		2	{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a spell with devoid.	no exact bound mode
 Corrupted Grafstone		2	{T}: Choose a color of a card in your graveyard. Add one mana of that color.	unverified output expression
@@ -181,7 +179,6 @@ Mox Opal		1	Metalcraft — {T}: Add one mana of any color. Activate only if you 
 Muraganda Raceway		3	Max speed — {T}: Add {C}{C}.	no exact bound mode
 Mystic Skull // Mystic Monstrosity	Mystic Skull	1	{1}, {T}: Add one mana of any color.	no exact bound mode
 Night Market		2	{T}: Add one mana of the chosen color.	unverified output expression
-Nightshade Dryad		2	{T}: Add {C}.	no exact bound mode
 Nimbus Maze		2	{T}: Add {W}. Activate only if you control an Island.	unverified restriction, condition, or rider
 Nimbus Maze		3	{T}: Add {U}. Activate only if you control a Plains.	unverified restriction, condition, or rider
 Nykthos, Shrine to Nyx		2	{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color.	unverified output expression

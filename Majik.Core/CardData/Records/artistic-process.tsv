@@ -1,0 +1,4 @@
+card	line	proved by	text
+Artistic Process	hash	d8be7449e6a47390	
+Artistic Process	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Artistic Process	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-damage~Artistic Process deals 6 damage to target creature|group-damage~Artistic Process deals 2 damage to each creature you don't control|fixed-creature-token-spell~Create a 3/3 blue and red Elemental creature token with flying. It gains haste until end of turn)	Choose one — • Artistic Process deals 6 damage to target creature. • Artistic Process deals 2 damage to each creature you don't control. • Create a 3/3 blue and red Elemental creature token with flying. It gains haste until end of turn.

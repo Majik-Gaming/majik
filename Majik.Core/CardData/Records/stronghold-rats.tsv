@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stronghold Rats	hash	85ec8980ac8340ae	
+Stronghold Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Rat 2/1
+Stronghold Rats	1	family:combat-keyword(shadow)	Shadow
+Stronghold Rats	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ each player discards a card.)	Whenever this creature deals combat damage to a player, each player discards a card.

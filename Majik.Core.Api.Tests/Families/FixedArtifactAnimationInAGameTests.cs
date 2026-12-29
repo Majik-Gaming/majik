@@ -66,7 +66,9 @@ public sealed partial class FixedArtifactAnimationInAGameTests
     private sealed record Animation(string Name, string Cost, int Power, int Toughness, CardSubtype? Subtype,
         string Colors, string[] Keywords, string Mana);
 
-    private static bool Selects(CardEntity card) => card.Name == "Foriysian Totem" || Animations.Any(a => a.Name == card.Name);
+    private static bool Selects(CardEntity card) => Animations.Any(animation => animation.Name == card.Name)
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
+        && definition.Faces[0].Abilities.OfType<ActivatedAbilityDef>().Any(ability => ability.Effect is EffectDef.AnimateSelf);
 
     public static TheoryData<string> Candidates => new(Animations.Select(animation => animation.Name));
 
@@ -75,7 +77,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
     public async Task EveryCandidateCastsAndRunsItsPrintedLines(string name)
     {
         var expected = Animations.Single(a => a.Name == name);
-        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), carol: new());
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 3);
         var you = game.Alice;
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var source = (Permanent)game.Place(you, name, ZoneType.Hand);
@@ -172,13 +174,8 @@ public sealed partial class FixedArtifactAnimationInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
-    public void TheTwentyFinishedCardsArePlayable(int seats)
-    {
-        var refused = CardPlayability.RefusedIn(Animations.Select(a => a.Name).Append("Iron Suitcase"),
-            EmbeddedCardRepository.Shared, seats);
-        refused.Should().ContainSingle().Which.Should().Match<CardPlayability.Refused>(entry =>
-            entry.Name == "Iron Suitcase" && entry.Reason.Contains("no card definition", StringComparison.Ordinal));
-    }
+    public void EveryClaimedAnimationCardIsPlayable(int seats) =>
+        CardPlayability.RefusedIn(Plain.PlayedCards(), EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
 
     [Fact]
     [ProvesFamily("line.combat-restriction-this-turn", Scenario.Baseline, Partition = CombatRestrictionThisTurnFamily.AnimationPartition)]

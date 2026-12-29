@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haunted Guardian	hash	fba1f129ef1b54dc	
+Haunted Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 2/1
+Haunted Guardian	1	family:combat-keyword(defender;first strike)	Defender, first strike

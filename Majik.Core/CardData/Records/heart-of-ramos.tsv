@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heart of Ramos	hash	7565882e62394520	
+Heart of Ramos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Heart of Ramos	1	family:tap-for-mana(R)	{T}: Add {R}.
+Heart of Ramos	2	family:sacrifice-for-mana(R)	Sacrifice this artifact: Add {R}.
