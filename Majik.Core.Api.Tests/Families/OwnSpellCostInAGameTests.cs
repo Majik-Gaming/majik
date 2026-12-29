@@ -47,4 +47,24 @@ public sealed partial class OwnSpellCostInAGameTests
         Assert.Equal(ZoneType.Exile, spell.Zone);
         Assert.Equal(ZoneType.Battlefield, target.Zone);
     }
+
+    // CR 406.3a: a card exiled face down has no characteristics, so it is no creature card.
+    [Fact]
+    public async Task ACreatureCardExiledFaceDownTakesNothingOff()
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, "Huskburster Swarm", ZoneType.Hand);
+        game.Place(game.Alice, "Grizzly Bears", ZoneType.Exile);
+        var hidden = game.Place(game.Alice, "Hill Giant", ZoneType.Exile);
+        Assert.Equal("{5}{B}", Quote(game, spell));
+
+        hidden.MarkExiledFaceDown([]);
+
+        Assert.Equal("{6}{B}", Quote(game, spell));
+        game.AddMana(game.Alice, "5B");
+        Assert.False(await game.CastAsync(game.Alice, spell));
+        game.AddMana(game.Alice, "1");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+    }
 }

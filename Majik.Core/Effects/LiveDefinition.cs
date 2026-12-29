@@ -562,6 +562,8 @@ internal static class LiveDefinition
                 if (cards[i] is Card card && (selector.Zone != ZoneType.Graveyard || card is not Permanent { IsToken: true })
                     && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
                     && !ReferenceEquals(card, scope.ProposedSpell) && !ReferenceEquals(card, scope.Entering)
+                    // CR 406.3a: a card exiled face down has no characteristics, and every printed count of exiled cards names a kind.
+                    && !card.IsExiledFaceDown
                     && Matches(selector.Filter, scope, card)) count++;
         }
         return count;

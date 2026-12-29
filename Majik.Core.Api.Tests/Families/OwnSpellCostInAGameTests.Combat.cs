@@ -1,5 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -43,6 +44,30 @@ public sealed partial class OwnSpellCostInAGameTests
         await game.RunTurnAsync(game.Alice, turn: 3);
         var next = game.Place(game.Alice, "Witchstalker Frenzy", ZoneType.Hand);
         Assert.Equal("{3}{R}", Quote(game, next));
+    }
+
+    // "Each creature that attacked this turn" is anyone's; "each creature you attacked with this turn" is the caster's.
+    [Fact]
+    public async Task AnotherPlayersAttackersLowerOnlyThePriceThatCountsEveryCreature()
+    {
+        using var game = new TestGame(new TestSeat(), bob: new TestSeat(Deck: ["Island", "Island"]), carol: new(), dave: new());
+        var anyones = game.Place(game.Alice, "Witchstalker Frenzy", ZoneType.Hand);
+        var yours = game.Place(game.Alice, "Search Party Captain", ZoneType.Hand);
+        var crew = Enumerable.Range(0, 2).Select(_ => (Permanent)game.Place(game.Bob, "Grizzly Bears")).ToArray();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([.. crew.Select(card => new AttackerDeclaration(card, game.Carol))]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Assert.Equal("{1}{R}", Quote(game, anyones));
+            Assert.Equal("{3}{W}", CostReduction.GetEffectiveCost(yours, game.Alice).ToBraceString());
+            game.AddMana(game.Alice, "1R");
+            game.Script(game.Alice).QueueTargets([crew[0]]);
+            return new PriorityAction.CastSpell(anyones, []);
+        });
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(ZoneType.Graveyard, anyones.Zone);
+        Assert.Equal(ZoneType.Graveyard, crew[0].Zone);
     }
 
     [Theory]
