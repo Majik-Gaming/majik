@@ -1,4 +1,5 @@
 # Cards can return themselves from your graveyard for their printed costs.
+Abzan Devotee
 Bestial Bloodline
 Blessed Ghoul
 Cauldron Familiar
