@@ -105,16 +105,17 @@ public sealed partial class LifeRecipientGames
         game.SetTurn(game.Bob);
         var before = game.Players.ToDictionary(seat => seat, seat => seat.LifeTotal);
         var changes = game.Record<LifeChangedEvent>();
-        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ =>
-        {
-            foreach (var seat in game.Players)
-                Assert.Equal(before[seat] + (seat == departed ? 0 : seat == recipient ? 8 : 4), seat.LifeTotal);
-        });
+        // The bus contains what a listener throws, so the totals it sees are kept and checked after the game.
+        var totals = new List<int[]>();
+        game.Services.EventBus.Subscribe<LifeChangedEvent>(_ => totals.Add([.. game.Players.Select(seat => seat.LifeTotal)]));
 
         await game.EnterAsync(game.Alice, name);
         await game.ResolveAsync();
 
         Assert.Equal(game.Players.Skip(1).Append(game.Alice).Where(seat => seat != departed), changes.Select(change => change.Player));
+        Assert.Equal(changes.Count, totals.Count);
+        var expected = game.Players.Select(seat => before[seat] + (seat == departed ? 0 : seat == recipient ? 8 : 4)).ToArray();
+        Assert.All(totals, seen => Assert.Equal(expected, seen));
     }
 
     [Theory]
@@ -170,6 +171,21 @@ public sealed partial class LifeRecipientGames
     [InlineData("At the beginning of your upkeep, you may you gain 1 life.")]
     [InlineData("When this creature enters, each player gains 4 life unless they pay {1}.")]
     [InlineData("When this creature enters, each player loses 3 life at random.")]
-    public void UnreadWordingDoesNotBecomeAnInstruction(string line) =>
-        Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, null, out _));
+    [InlineData("When this creature enters, each player may gain 3 life.")]
+    [InlineData("When this creature enters, each other player gains 3 life.")]
+    [InlineData("When this creature enters, up to one target player gains 3 life.")]
+    [InlineData("When this creature enters, target player gains 3 life and draws a card.")]
+    [InlineData("When this creature enters, you may have target player gain 3 life.")]
+    public void UnreadWordingDoesNotBecomeAnInstruction(string line) => Assert.Null(ReadTrigger(line));
+
+    // The same host reads the plain lines: without it, "this creature" alone would refuse the wordings above.
+    [Theory]
+    [InlineData("At the beginning of your upkeep, you may gain 1 life.")]
+    [InlineData("When this creature enters, each player gains 4 life.")]
+    [InlineData("When this creature enters, each player loses 3 life.")]
+    [InlineData("When this creature enters, target player gains 3 life.")]
+    public void ThePlainWordingIsRead(string line) => Assert.NotNull(ReadTrigger(line));
+
+    private static TriggeredAbilityDef? ReadTrigger(string line) =>
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host(self: null), out _);
 }

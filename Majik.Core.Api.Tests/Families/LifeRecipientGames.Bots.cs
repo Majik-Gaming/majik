@@ -1,5 +1,7 @@
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -120,6 +122,50 @@ public sealed partial class LifeRecipientGames
         game.SetTurn(you, turn: 2);
         game.AddMana(you, "2W");
         Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+    }
+
+    // CR 704.5a: the same loss for everyone is a good trade at twenty life and a bad one near the end, unless it finishes someone.
+    [Theory]
+    [InlineData(false, 20, 20, true)]
+    [InlineData(true, 20, 20, true)]
+    [InlineData(false, 8, 20, false)]
+    [InlineData(true, 8, 20, false)]
+    [InlineData(false, 2, 1, true)]
+    [InlineData(true, 2, 1, true)]
+    [InlineData(false, 1, 1, false)]
+    [InlineData(true, 1, 1, false)]
+    public async Task BothBotsWeighTheirOwnShareOfATableWideLoss(bool client, int life, int foeLife, bool worth)
+    {
+        const string name = "Spiteflame Witch";
+        using var game = new TestGame(carol: new(), dave: new(), definitions: ReadCard(name));
+        var you = game.Alice;
+        var witch = game.Place(you, name);
+        you.LifeTotal = life;
+        game.Players.Last().LifeTotal = foeLife;
+        game.SetTurn(you, turn: 2);
+        game.AddMana(you, "BR");
+        var bot = Bot(you, client, 29);
+        game.SetAgent(you, bot);
+        var ability = Assert.Single(witch.Abilities.OfType<IActivatedAbility>());
+
+        Assert.Equal(worth, InstructionWorth.ActivationGain(ability, game.Context(you)) > 0);
+        var chosen = await bot.ChoosePriorityActionAsync(game.Context(you));
+        if (!worth) Assert.IsType<PriorityAction.PassAction>(chosen);
+        else if (client) Assert.Same(ability, Assert.IsType<PriorityAction.ActivateAbility>(chosen).Ability);
+    }
+
+    // CR 608.2c, 608.2h: the amount that a payment decides isn't known while the payment is offered.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AGainMeasuredByItsPaymentIsNotInVain(bool remedy)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        if (remedy) game.Place(game.Bob, "Tainted Remedy");
+        var context = new EffectContext(new ResolutionContext(you, null, null, []), card: null);
+        foreach (var amount in new QuantityDef[] { new QuantityDef.SacrificedPower(), QuantityDef.AnnouncedX, QuantityDef.Of(3) })
+            Assert.Equal(remedy, new EffectDef.GainLife(amount).OnlyGainsInVain(you, context));
     }
 
     private static IPlayerAgent Bot(Player player, bool client, int seed) =>

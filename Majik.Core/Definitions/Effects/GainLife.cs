@@ -11,7 +11,8 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>CR 109.5, 119.3 and 603.3a. The named players gain the evaluated amount.
-    /// An omitted recipient is the controller.</summary>
+    /// An omitted recipient is the controller. A group changes together: each player applies their own replacements
+    /// before any total is written, and the changes are announced after all of them (CR 614.1, 616.1).</summary>
     public sealed record GainLife(QuantityDef Amount, Drawers? Who = null) : EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
@@ -31,18 +32,20 @@ public abstract partial record EffectDef
             Who is Drawers.Each group && Amount is QuantityDef.Fixed fixedAmount
                 ? LifeGainRiderPolicy.GroupWorth(game, game.Self, group, fixedAmount.Value) : 0;
 
-        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => Forecast(context, context.Controller);
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
+            Forecast(context, context.Controller, Amount.Evaluate(context));
 
         internal override string OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Amount is QuantityDef.Fixed amount ? $"gain {DefinitionLiterals.Number(amount.Value)} life" : "gain life";
 
+        // Asked before an optional price is paid. A counted amount can depend on that payment (CR 608.2c), and no standing
+        // rule reads the amount to tell a gain from a loss, so 1 answers for it.
         internal override bool OnlyGainsInVain(Player self, EffectContext? resolving) => resolving is not null
-            ? Forecast(resolving, self) <= 0
+            ? Forecast(resolving, self, Amount is QuantityDef.Fixed known ? known.Value : 1) <= 0
             : Who is null or Drawers.You && self.PreviewLifeGain(1) <= 0;
 
-        private int Forecast(EffectContext context, Player self)
+        private int Forecast(EffectContext context, Player self, int amount)
         {
-            var amount = Amount.Evaluate(context);
             if (Who is null or Drawers.You)
                 return ReferenceEquals(self, context.Controller) ? self.PreviewLifeGain(amount)
                     : LifeGainRiderPolicy.Worth(self, context.Controller, amount);
