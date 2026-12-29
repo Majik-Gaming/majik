@@ -208,11 +208,14 @@ internal static class ObjectViews
     }
 
     // CR 608.2h: only the entrant's current battlefield object or its exact departure can supply its body.
-    internal static (int? Power, int? Toughness) EntrantBodyOf(TriggeringObject entrant)
+    internal static (int? Power, int? Toughness) EntrantBodyOf(TriggeringObject entrant) =>
+        EntrantBodyOf(entrant.Card, entrant.Object);
+
+    internal static (int? Power, int? Toughness) EntrantBodyOf(Card card, ObjectRef original)
     {
-        if (entrant.OnTheBattlefield is { } permanent)
+        if (TrackedObject.OnBattlefield(card, original) is { } permanent)
             return permanent.CurrentCreatureBody();
-        return LastSeen(entrant.Card, entrant.Object) is { Zone: ZoneType.Battlefield } last
+        return LastSeen(card, original) is { Zone: ZoneType.Battlefield } last
             ? (last.Status.Power, last.Status.Toughness)
             : default;
     }

@@ -46,6 +46,9 @@ public static class KeywordTriggers
         {
             [Dethrone.Keyword] = new(Dethrone.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => Dethrone.Build(p, c, id)), // CR 702.105
+            [Evolve.Keyword] = new(Evolve.Build, OnAnyPermanent: true,
+                BuildRestoring: static (p, c, _, id) => Evolve.Build(p, c, id),
+                OwnedByAnotherReader: true, HasInterveningIf: true), // CR 702.100
             [Myriad.Keyword] = new(Myriad.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => Myriad.Build(p, c, id)), // CR 702.116
             ["Melee"] = new(Melee.Build, OnAnyPermanent: false, BuildRestoring: static (p, c, _, id) => Melee.Build(p, c, id)), // CR 702.121a
@@ -78,7 +81,9 @@ public static class KeywordTriggers
                 BuildRestoring: static (p, c, _, id) => Ingest.Build(p, c, id)), // CR 702.115a
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
-    // Existing readers own prowess, exalted and battle cry, alone or in keyword lists.
+    internal static IEnumerable<string> Names => ByName.Keys;
+
+    // Existing readers own evolve, prowess, exalted and battle cry.
     private static readonly FrozenSet<string> Standalone = ByName
         .Where(row => row.Value.BuildNumbered is null && !row.Value.OwnedByAnotherReader)
         .Select(row => row.Key).ToFrozenSet(StringComparer.Ordinal);

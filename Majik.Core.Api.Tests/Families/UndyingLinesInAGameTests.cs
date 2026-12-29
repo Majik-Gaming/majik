@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>Named cards play their printed death trigger on the definition, text and factory routes.</summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("Tests the firing identity and entry counter across the definition, text and factory routes.")]
 public sealed partial class UndyingLinesInAGameTests
 {
     private const string Keyword = "Undying";

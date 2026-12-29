@@ -94,6 +94,7 @@ public static class TurnChangePolicy
             ? definition.TargetRequests[aimed.Slot].MinTargets : 0;
         // CR 601.2c: without the targets it must have it can't be cast.
         if (reached.Count < needed) return true;
+        if (reached.Any(permanent => EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change))) return false;
         // Several targets it must have are weighed together by RequiredTargetsPolicy.
         if (Shrinks(change)) return needed <= 1 && KillGain(change, reached, self) <= 0;
         // A group that trades toughness for power is for the deaths too.
@@ -147,13 +148,13 @@ public static class TurnChangePolicy
             TurnChangeRows.Of(instruction) is not null || AnnouncedTokenPolicy.Protection(instruction) is not null;
     }
 
-    /// <summary>Whether <paramref name="candidate"/> is a permanent of the bot's own that the change asking for
-    /// <paramref name="request"/> is of use to now: the one such a spell was held for.</summary>
+    /// <summary>Whether the change in <paramref name="request"/> is useful now on <paramref name="candidate"/>,
+    /// for a creature the bot wants to help or an entrant whose growth it can stop.</summary>
     public static bool ServesNow(TargetRequest request, object candidate, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(game);
-        if (candidate is not Permanent permanent || permanent.Controller != game.Self) return false;
+        if (candidate is not Permanent permanent) return false;
         var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
         var effect = request.Effect;
         // A spell's request carries no effect: its definition does, a mode's for the targets of that mode (CR 700.2c).
@@ -162,10 +163,14 @@ public static class TurnChangePolicy
                 ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
                 : spell.Effect;
         // A mode's request doesn't say which of the mode's targets it asks for.
-        if (request.ModeIndex is null && effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true)
-            return CountersServeNow(permanent, game);
+        if (request.ModeIndex is null && (effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true
+            || RecentEntryActivationPolicy.HelpsRecentTarget(request, effect)))
+            return permanent.Controller == game.Self && CountersServeNow(permanent, game);
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
-            && Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game);
+            && (EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change)
+                    // A creature it can kill is worth more than the counter it stops.
+                    && KillGain(change, [permanent], game.Self) >= KillGain(change, request.LegalCandidates.OfType<Permanent>(), game.Self)
+                || Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game));
     }
 
     // Counters that help each of several chosen creatures stay, so every one of the bot's own gains: first those the

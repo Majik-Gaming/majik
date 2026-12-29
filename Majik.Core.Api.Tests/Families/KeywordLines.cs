@@ -135,16 +135,23 @@ internal static class KeywordLines
         TestGame g, Player attacker, IReadOnlyList<Permanent> attackers, params (Permanent Blocker, Permanent Attacker)[] blocks) =>
         Fight(g, attacker, attacker == g.Alice ? g.Bob : g.Alice, attackers, blocks);
 
-    public static async Task<Fought> Fight(
+    public static Task<Fought> Fight(
         TestGame g, Player attacker, Player defender, IReadOnlyList<Permanent> attackers,
-        params (Permanent Blocker, Permanent Attacker)[] blocks)
+        params (Permanent Blocker, Permanent Attacker)[] blocks) => Fight(g, attacker, defender, attackers, blocks, currentTurn: false);
+
+    internal static Task<Fought> FightInCurrentTurn(TestGame g, Player attacker, IReadOnlyList<Permanent> attackers) =>
+        Fight(g, attacker, attacker == g.Alice ? g.Bob : g.Alice, attackers, [], currentTurn: true);
+
+    private static async Task<Fought> Fight(TestGame g, Player attacker, Player defender, IReadOnlyList<Permanent> attackers,
+        (Permanent Blocker, Permanent Attacker)[] blocks, bool currentTurn)
     {
         var attacks = g.Record<CreatureAttacksEvent>();
         var blocked = g.Record<CreatureBlocksEvent>();
         var damage = g.Record<CombatDamageDealtEvent>();
         g.Script(attacker).QueueAttackers(new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToList()));
         g.Script(defender).QueueBlockers(new BlockPlan(blocks.Select(b => new BlockerDeclaration(b.Blocker, b.Attacker)).ToList()));
-        await g.RunTurnAsync(attacker);
+        if (currentTurn) await g.PlayOnAsync(attacker, 1, 1);
+        else await g.RunTurnAsync(attacker);
         return new Fought(attacks, blocked, damage);
     }
 }

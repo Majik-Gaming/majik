@@ -164,11 +164,11 @@ public sealed partial class TriggeredKeywordLinesInAGameTests
         }
     }
 
-    private static TestGame Table(int seats)
+    private static TestGame Table(int seats, int seed = 1)
     {
         ScenarioTable.Count();
         var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());
-        return new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
+        return new TestGame(seat, seat, seats == 4 ? seat : null, seed, dave: seats == 4 ? seat : null);
     }
 
     private static int Installed(Permanent bearer, string keyword) =>

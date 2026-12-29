@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crocanura	hash	5783abe5a9c44492	
+Crocanura	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Crocodile Frog 1/3
+Crocanura	1	family:combat-keyword(reach)	Reach
+Crocanura	2	family:evolve(1)	Evolve

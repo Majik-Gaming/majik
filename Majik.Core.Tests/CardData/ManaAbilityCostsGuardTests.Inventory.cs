@@ -42,6 +42,8 @@ public sealed partial class ManaAbilityCostsGuardTests
     private const string CommanderMaximumOutput = "Add X mana of any one color, where X is the greatest mana value among commanders you control.";
     private static readonly Quantity ControlledCommanderMaximum =
         Quantity.GreatestManaValue(Selector.Permanents(new ObjectFilter.IsCommander() & ObjectFilter.YouControl));
+    private static readonly Regex RecentCreatureMaximumOutput = new("^Add an amount of (?<pip>" + @"\{[WUBRGC]\})"
+        + " equal to the greatest power among creatures you control that entered (?<battlefield>the battlefield )?this turn$");
 
     private static readonly Regex ReadIdentityWords = new(@"^Add one mana of any color in your commander's color identity$");
     private static readonly Regex Choices = new(@",\s*(?:or\s+)?|\s+or\s+");
@@ -55,6 +57,8 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex FixedCreatureSpell = new(@"^cast an? (?<subtype>[A-Z][A-Za-z]+) creature spell$");
 
     private static readonly Regex LandCountLimit = new(@"^Activate only if you control (?<count>two|three|four|five) or more lands\.$");
+    private const string RecentLand = "Activate only if this land entered this turn";
+    private const string OrBasicLand = " or if you control a basic land.";
 
     private sealed record LineKey(string Card, string Face, int Number, string Text)
     {
@@ -71,7 +75,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
         ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null,
         int ControlledMinimum = 1, bool HoldsSource = false, bool CountsAttackedOpponents = false,
-        bool ReadsCommanderMaximum = false);
+        bool ReadsCommanderMaximum = false, Quantity? RecentCreatureMaximum = null, bool ReadsRecentEntry = false);
 
     [Fact]
     [Trait("ReleaseCohort", "MAJIK_UPDATE_MANA_LINE_INVENTORY")]
@@ -179,6 +183,10 @@ public sealed partial class ManaAbilityCostsGuardTests
         if (countsAttackedOpponents) tail = "";
         // CR 903.3d, 605.3b. The inventory matches each chosen color against the typed post-cost expression.
         var readsCommanderMaximum = effect == CommanderMaximumOutput;
+        var recentPower = RecentCreatureMaximumOutput.Match(production);
+        var recentMaximum = recentPower.Success ? Quantity.GreatestPower(Selector.Permanents(
+            (ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)
+            & new ObjectFilter.EnteredThisTurn(recentPower.Groups["battlefield"].Success))) : null;
 
         bool tap = false, sacrifice = false, once = false;
         int life = 0, energy = 0, damage = 0;
@@ -201,6 +209,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         ManaCost[] outputs = countsAttackedOpponents
             ? [.. "WUBRG".Select(pip => ManaCost.Parse(new string(pip, InventoryAttackedOpponents)))]
             : readsCommanderMaximum ? [.. "WUBRG".Select(pip => ManaCost.Parse(pip.ToString()))]
+            : recentMaximum is not null ? [ManaCost.Parse(recentPower.Groups["pip"].Value)]
             : reads is null ? ReadOutputs(production, names)
             : [.. (reads is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
         string? scope = null, rider = null;
@@ -252,6 +261,12 @@ public sealed partial class ManaAbilityCostsGuardTests
         }
         ObjectFilter? controlled = null;
         var controlledMinimum = 1;
+        var readsRecentEntry = tail == RecentLand + "." || tail == RecentLand + OrBasicLand;
+        if (readsRecentEntry)
+        {
+            if (tail == RecentLand + OrBasicLand) controlled = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic);
+            tail = "";
+        }
         if (printed.Text.StartsWith("Ferocious — {T}: Add ", StringComparison.Ordinal)
             && tail == "Activate only if you control a creature with power 4 or greater.")
         {
@@ -273,7 +288,8 @@ public sealed partial class ManaAbilityCostsGuardTests
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
-            reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents, readsCommanderMaximum);
+            reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents, readsCommanderMaximum,
+            recentMaximum, readsRecentEntry);
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -397,6 +413,10 @@ public sealed partial class ManaAbilityCostsGuardTests
             ? ability is ManaAbility { PostCostOutput: GreatestManaValueTapOutput maximum, Lasts: ManaDuration.Step }
                 && ReferenceEquals(maximum.Source, ability.Source) && maximum.Amount == ControlledCommanderMaximum
                 && expected == ManaCost.OfType(maximum.Type, 1)
+            : mode.RecentCreatureMaximum is { } recentMaximum
+            ? ability is ManaAbility { PostCostOutput: RecentEntrantPowerTapOutput recent, Lasts: ManaDuration.Step }
+                && ReferenceEquals(recent.Source, ability.Source) && recent.Amount == recentMaximum
+                && expected == ManaCost.OfType(recent.Type, 1)
             : mode.DoubledAfterCosts is { } filter
             ? ability is ManaAbility { PostCostOutput: PostCostManaOutput doubled }
                 && ReferenceEquals(doubled.Source, ability.Source) && doubled.Filter == filter
@@ -407,6 +427,7 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private static bool MatchesCostsAndConditions(PrintedMode mode, IManaAbility bound, bool provedSelfSacrifice)
     {
+        if (((bound as ManaAbility)?.ConditionRead?.ReadsRecentEntry == true) != mode.ReadsRecentEntry) return false;
         // An explicit set or activation restriction needs an installed read of that exact declaration.
         // A line without either does not have an activation restriction that reads the game.
         if (mode.Reads is { } reads ? (bound as ManaAbility)?.Reads != reads

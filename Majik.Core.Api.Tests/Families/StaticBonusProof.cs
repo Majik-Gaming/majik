@@ -31,6 +31,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private const string Theirs = "theirs";
     private const string SourceSubtype = "source subtype";
     private const string World = "world";
+    private const string Played = "played";
 
     private static readonly CardEntity Equipment = new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" };
     private static readonly CardEntity Aura = new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" };
@@ -78,6 +79,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
+        scene.Facts[Played] = node;
         var parts = StaticBonusFamily.Parse(node.Parameters) ?? throw new NotSupportedException($"{node} is no reading of the family.");
         var definition = parts switch
         {
@@ -104,6 +106,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        ((LineReading)scene.Facts[Played]!).Rest.Should().Be(node.Rest, "the reading preserves its printed ability word (CR 207.2c)");
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;

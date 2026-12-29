@@ -89,6 +89,9 @@ public abstract partial record Affected
         // also describes kindred permanents (CR 109.2, 205.3m); a P/T change waits if necessary (CR 208.3a).
         internal override bool OnlyWhileACreature => false;
 
+        internal override bool ReadsEntryHistory(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Filter is ZoneSelector { Filter.ReadsEntryHistory: true };
+
         internal override IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game)
         {
             if (game.Self.Game?.Services.Effects is not { } effects) return [];

@@ -42,6 +42,11 @@ public sealed class ActivationConditionControlGuardTests
         { "Fanatic of Rhonas", "GGGG", "Shivan Dragon" },
         { "Whisperer of the Wilds", "GG", "Shivan Dragon" },
         { "Temple of the False God", "CC", "Five lands" },
+        { "Dark Fortress", "B", "Forest" },
+        { "Gathering Place", "G", "Forest" },
+        { "Gleaming Bastion", "W", "Forest" },
+        { "Hidden Lair", "U", "Forest" },
+        { "Training Compound", "R", "Forest" },
     };
 
     public static TheoryData<string, string> BattlefieldLines => new()

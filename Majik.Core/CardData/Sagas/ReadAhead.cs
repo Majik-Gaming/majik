@@ -26,7 +26,7 @@ internal sealed class ReadAhead : IAbility
         .OfType<Permanent>().Any(p => p.Abilities.OfType<Grant>().Any()) == true;
 
     internal static bool IsRestricted(Permanent saga) =>
-        saga.Controller?.Game?.Services.TurnState.PermanentsEnteredThisTurn.Contains(saga) == true
+        saga.Controller?.Game?.Services.TurnState.DidEnterThisTurn(saga) == true
         && (saga.Abilities.OfType<ReadAhead>().Any() || IsGranted(saga.Controller));
 
     internal static int FinalChapter(ZoneMoveIntent intent, Permanent saga, Player? controller)

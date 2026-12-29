@@ -1,0 +1,5 @@
+card	line	proved by	text
+Novijen, Heart of Progress	hash	cd3da010c8a937a8	
+Novijen, Heart of Progress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Novijen, Heart of Progress	1	family:tap-for-mana(C)	{T}: Add {C}.
+Novijen, Heart of Progress	2	family:put-counters-activation({G}{U}%2C {T};1;each creature that entered this turn)	{G}{U}, {T}: Put a +1/+1 counter on each creature that entered this turn.
