@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deception	hash	6ede9b64d90d8b73	
+Deception	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Deception	1	family:spell-instruction(players-discard;target opponent discards two cards)	Target opponent discards two cards.

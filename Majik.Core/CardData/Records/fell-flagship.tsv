@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fell Flagship	hash	8d689373696351b2	
+Fell Flagship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 3/3
+Fell Flagship	1	family:static-bonus(of Pirates_you_control +1/+0)	Pirates you control get +1/+0.
+Fell Flagship	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player discards a card.)	Whenever this Vehicle deals combat damage to a player, that player discards a card.
+Fell Flagship	3	family:crew(3)	Crew 3

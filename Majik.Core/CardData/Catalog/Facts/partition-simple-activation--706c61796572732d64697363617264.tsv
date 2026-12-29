@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	players-discard	Baseline	passed	SimpleActivationProofTests.PlayersDiscard_Baseline	-
+simple-activation	players-discard	ControlChange	passed	SimpleActivationProofTests.PlayersDiscard_ControlChange	-
+simple-activation	players-discard	LastKnownInformation	passed	SimpleActivationProofTests.PlayersDiscard_SourceLeaves	-
+simple-activation	players-discard	ThreeSeats	passed	SimpleActivationProofTests.PlayersDiscard_Multiplayer	-
+simple-activation	players-discard	Replacement	passed	SimpleActivationProofTests.PlayersDiscard_Replacement	-
+simple-activation	players-discard	Copy	passed	SimpleActivationProofTests.PlayersDiscard_Copy	-

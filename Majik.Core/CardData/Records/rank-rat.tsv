@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rank Rat	hash	2a25b1fba6010832	
+Rank Rat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Rat 1/1
+Rank Rat	1	family:triggered(watched-event;When ~ enters^ each opponent discards a card.)	When this creature enters, each opponent discards a card.

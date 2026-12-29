@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screeching Buzzard	hash	1d3ca45c310a1c49	
+Screeching Buzzard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Bird 2/2
+Screeching Buzzard	1	family:combat-keyword(flying)	Flying
+Screeching Buzzard	2	family:triggered(watched-event;When ~ dies^ each opponent discards a card.)	When this creature dies, each opponent discards a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hag Hedge-Mage	hash	32ce09b510a66db2	
+Hag Hedge-Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B/G} Creature — Hag Shaman 2/2
+Hag Hedge-Mage	1	family:triggered(watched-event;When ~ enters^ if you control two or more Swamps^ you may have target player discard a card.)	When this creature enters, if you control two or more Swamps, you may have target player discard a card.
+Hag Hedge-Mage	2	family:triggered(watched-event;When ~ enters^ if you control two or more Forests^ you may put target card from your graveyard on top of your library.)	When this creature enters, if you control two or more Forests, you may put target card from your graveyard on top of your library.

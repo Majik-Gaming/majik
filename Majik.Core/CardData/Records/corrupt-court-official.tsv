@@ -1,0 +1,4 @@
+card	line	proved by	text
+Corrupt Court Official	hash	408ec48d2ade6ac0	
+Corrupt Court Official	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Advisor 1/1
+Corrupt Court Official	1	family:triggered(watched-event;When ~ enters^ target opponent discards a card.)	When this creature enters, target opponent discards a card.

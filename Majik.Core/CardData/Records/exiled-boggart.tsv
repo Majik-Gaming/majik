@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exiled Boggart	hash	687f542bad505c33	
+Exiled Boggart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Rogue 2/2
+Exiled Boggart	1	family:triggered(watched-event;When ~ dies^ discard a card.)	When this creature dies, discard a card.

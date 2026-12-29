@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urborg Mindsucker	hash	185918590a89f3b7	
+Urborg Mindsucker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Horror 2/2
+Urborg Mindsucker	1	family:simple-activation(players-discard;{B}%2C Sacrifice this creature: Target opponent discards a card at random. Activate only as a sorcery.)	{B}, Sacrifice this creature: Target opponent discards a card at random. Activate only as a sorcery.

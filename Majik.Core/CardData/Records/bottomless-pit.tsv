@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bottomless Pit	hash	bc039f1d0e1f44a6	
+Bottomless Pit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment
+Bottomless Pit	1	family:triggered(watched-event;At the beginning of each player's upkeep^ that player discards a card at random.)	At the beginning of each player's upkeep, that player discards a card at random.

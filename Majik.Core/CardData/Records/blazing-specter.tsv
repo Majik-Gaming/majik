@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blazing Specter	hash	4e0baa43ccf6e7cd	
+Blazing Specter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Creature — Specter 2/2
+Blazing Specter	1	family:combat-keyword(flying;haste)	Flying, haste
+Blazing Specter	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ that player discards a card.)	Whenever this creature deals combat damage to a player, that player discards a card.

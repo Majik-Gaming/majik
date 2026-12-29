@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// subtype (CR 205.3j).
 ///
 /// Mirrors <see cref="SheoldredsEdictFactoryTests"/> (each-opponent edict /
-/// agent-driven sacrifice pick) + <see cref="MindRotFactoryTests"/>
+/// agent-driven sacrifice pick) and Mind Rot's discard games
 /// (agent-driven discard-of-choice).
 /// </summary>
 [Trait("Color", "B")]

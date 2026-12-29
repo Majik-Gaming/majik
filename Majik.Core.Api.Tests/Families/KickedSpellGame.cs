@@ -45,6 +45,7 @@ internal sealed partial class KickedSpellGame : SpellRowGame
     {
         /// <summary>The +N/+N the chosen creature gets until end of turn; a spell that gives one targets its controller's own.</summary>
         public int Boost { get; init; }
+        public int OpponentsDiscard { get; init; }
     }
 
     internal sealed record Both(Way Plain, Way Kicked);
@@ -56,6 +57,8 @@ internal sealed partial class KickedSpellGame : SpellRowGame
             new(Nonland, Giant, Leaves: true, ToHand: true), new(Nonland, Giant, Leaves: true, ToHand: true, Drawn: 1)),
         ["destroy target artifact or enchantment. If this spell was kicked, draw two cards"] = new(
             new(Permanents, Ring, Leaves: true), new(Permanents, Ring, Leaves: true, Drawn: 2)),
+        ["draw two cards. If this spell was kicked, each opponent discards a card"] = new(
+            new(null, null, Drawn: 2), new(null, null, Drawn: 2) { OpponentsDiscard = 1 }),
         ["draw two cards. If this spell was kicked, draw three cards instead"] = new(
             new(null, null, Drawn: 2), new(null, null, Drawn: 3)),
         ["search your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, "
@@ -162,14 +165,14 @@ internal sealed partial class KickedSpellGame : SpellRowGame
                 && token.Subtypes.Contains(CardSubtype.Soldier));
 
         /// <summary>What has changed: for each caster, and the foe's permanents that are gone.</summary>
-        internal string Observe(IReadOnlyList<Player> casters)
+        internal string Observe(IReadOnlyList<Player> casters, Func<Player, int>? cardsDiscarded = null)
         {
             var seen = casters.Select(player =>
             {
                 var (hand, life, soldiers) = Before[player];
                 var found = Lands(player).Where(card => !_lands[player].Contains(card)).ToList();
                 var counters = ((Permanent)Couriers[player]).Counters.Count(CounterType.PlusOnePlusOne);
-                return $"drew {player.Zones.Hand.GetCards().Count() - hand} "
+                return $"drew {player.Zones.Hand.GetCards().Count() - hand + (cardsDiscarded?.Invoke(player) ?? 0)} "
                     + $"life {player.LifeTotal - life} lands {found.Count} tapped {found.Count(card => ((Permanent)card).IsTapped)} "
                     + $"soldiers {Soldiers(player) - soldiers} counters {counters}";
             });
@@ -228,6 +231,9 @@ internal sealed partial class KickedSpellGame : SpellRowGame
 
         if (!Printed.TryGetValue(words, out var both)) throw new InvalidOperationException($"No board says \"{words}\".");
         var way = kicked ? both.Kicked : both.Plain;
+        var discardTest = both.Kicked.OpponentsDiscard > 0;
+        if (discardTest) DiscardInstructionGame.FillHands(at);
+        var discarded = discardTest ? at.Record<Majik.Core.Events.DiscardedEvent>() : null;
         var board = new Board(at, foe, casters);
         var spell = PlaceSpell();
         if (countered) kicked = true;
@@ -273,8 +279,16 @@ internal sealed partial class KickedSpellGame : SpellRowGame
         // And "you control" is illegal for the copy, which another player controls, so the copy does nothing.
         if (variant == Variant.Copy && way.Boost > 0) ways = [null, way];
         // Counters put on each creature of its controller by both spells land on each one's own.
-        var seen = board.Observe(casters);
+        var seen = board.Observe(casters, discarded is null ? null
+            : seat => discarded.Count(item => item.Player == seat));
         var expected = Board.Expect(casters, ways, gone, way.ToHand && casters.Contains(foe) ? foe : null);
+        if (discarded is not null)
+        {
+            var counts = at.Players.Select(seat => ways.Select((effect, i) =>
+                seat == casters[i] ? 0 : effect?.OpponentsDiscard ?? 0).Sum());
+            seen += "; discard " + string.Join(",", at.Players.Select(seat => discarded.Count(item => item.Player == seat)));
+            expected += "; discard " + string.Join(",", counts);
+        }
         if (way.Boost > 0)
         {
             seen += "; boosted " + PowerAndToughness(board.Couriers[caster]);

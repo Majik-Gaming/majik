@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ravenous Rats	hash	3c1e5e80061bd1f9	
+Ravenous Rats	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Rat 1/1
+Ravenous Rats	1	family:triggered(watched-event;When ~ enters^ target opponent discards a card.)	When this creature enters, target opponent discards a card.

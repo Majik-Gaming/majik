@@ -201,6 +201,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "", result.Destination == ZoneType.Exile);
         }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var oracle = SelfAsTilde(name, row.OracleText ?? "");
+        var simpleDiscard = Regex.IsMatch(oracle, EntersSelf + @", (?:each player discards|discard) a card\.", EntersSelf.Options);
+        var returnsColoredCreature = Regex.IsMatch(oracle,
+            EntersSelf + @", return a blue or black creature you control to its owner's hand\.", EntersSelf.Options);
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
         var trackHexproof = row.OracleText?.Contains(" target creature you control gains hexproof until end of turn.",
@@ -224,6 +228,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
             || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
             oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
+        if (returnsColoredCreature) board = [.. board, "Stinkweed Imp"];
         if (trackGroupTap)
         {
             board = [.. board, "Isamaru, Hound of Konda", "Hill Giant"];
@@ -242,6 +247,10 @@ public sealed class EntersTriggerLookBackInventoryTests
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
+        if (simpleDiscard)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Hand, "Lightning Bolt").InstanceId);
+        if (returnsColoredCreature)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Stinkweed Imp").InstanceId);
         if (needsExtraTarget)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         if (kicked || tapsHost)
@@ -294,7 +303,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 return LiveTable.Cast(bounce);
             }
             // Back in hand, it is what her enters ability discards, if it discards.
-            if (moved && card.Zone == ZoneType.Hand && !t.PreferTargets.Contains(card.InstanceId))
+            if (!simpleDiscard && moved && card.Zone == ZoneType.Hand && !t.PreferTargets.Contains(card.InstanceId))
                 t.PreferTargets.Insert(0, card.InstanceId);
             return steps(p);
         }

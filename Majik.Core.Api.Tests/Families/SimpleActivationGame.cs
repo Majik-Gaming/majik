@@ -173,7 +173,8 @@ internal sealed partial record PrintedActivation(
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
         var removing = Removing().Match(instruction);
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
-        var shared = InstructionGame.ReadActivation(instruction);
+        var shared = InstructionGame.ReadActivation(instruction)
+            ?? (DiscardInstructionGame.Read(instruction) is null ? null : new InstructionGame(instruction));
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal)
             || instruction.StartsWith("Untap ", StringComparison.Ordinal) && shared?.UntapsSource != true
             ? TapWordsRead.Of(instruction) : null;
@@ -402,9 +403,12 @@ internal sealed partial class SimpleActivationGame
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
         if (_printed.SharedInstruction is { } instruction)
+        {
+            if (instruction.Discarding is not null) DiscardInstructionGame.FillHands(_game);
             _instructionTarget = instruction.ChangesThisTurn ? instruction.TurnChangeBoard(_game, _you, _source)
                 : instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
                 : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
+        }
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -728,11 +732,13 @@ internal sealed partial class SimpleActivationGame
             var drawn = yours ? draws ?? _printed.Draws : 0;
             if (_observeInstruction is null)
                 after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
-            after.Hand.Should().Be(before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
+            var afterOtherEffects = before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
-                    - (yours && _held is not null ? 1 : 0),
-                $"the hand of {seat.Name}");
+                    - (yours && _held is not null ? 1 : 0);
+            var discarded = _printed.SharedInstruction?.Discarding is { } discard
+                && discard.Names(seat, _you, _instructionTarget as Player) ? Math.Min(afterOtherEffects, discard.Count) : 0;
+            after.Hand.Should().Be(afterOtherEffects - discarded, $"the hand of {seat.Name}");
         }
 
         _observeInstruction?.Invoke(1);

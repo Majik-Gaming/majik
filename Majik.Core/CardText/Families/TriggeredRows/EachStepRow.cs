@@ -13,5 +13,6 @@ internal sealed class EachStepRow : TriggerEventRow
     internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.ShareKeywords
         or EffectDef.CreateCreatureTokens { Abilities: [QuotedAbilityDef] }
         or EffectDef.PlayersDraw { Who: Drawers.TriggeringPlayer }
+        or EffectDef.PlayersDiscard { Who: Drawers.TriggeringPlayer, UnlessKind: null }
         or EffectDef.PutCountedCounters { Count: QuantityDef.ControlledByNamedPlayer { Who: QuantityDef.CountedPlayer.TurnPlayer } };
 }

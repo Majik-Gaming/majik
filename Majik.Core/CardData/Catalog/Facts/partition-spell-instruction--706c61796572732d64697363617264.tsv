@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	players-discard	Baseline	passed	InstructionRowProofTests.PlayersDiscard_Baseline	-
+spell-instruction	players-discard	ControlChange	passed	InstructionRowProofTests.PlayersDiscard_ControlChange	-
+spell-instruction	players-discard	LastKnownInformation	passed	InstructionRowProofTests.PlayersDiscard_Countered	-
+spell-instruction	players-discard	ThreeSeats	passed	InstructionRowProofTests.PlayersDiscard_Multiplayer	-
+spell-instruction	players-discard	Replacement	passed	InstructionRowProofTests.PlayersDiscard_RestInPeace	-
+spell-instruction	players-discard	Copy	passed	InstructionRowProofTests.PlayersDiscard_Copy	-

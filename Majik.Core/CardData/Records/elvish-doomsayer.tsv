@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Doomsayer	hash	a12e529ef3b326a5	
+Elvish Doomsayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Shaman 1/1
+Elvish Doomsayer	1	family:triggered(watched-event;When ~ dies^ each opponent discards a card.)	When this creature dies, each opponent discards a card.
