@@ -6,7 +6,6 @@ using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -38,9 +37,9 @@ internal static partial class SacrificePriceFixture
         var power = Power().Match(price);
         var noun = power.Success ? power.Groups["noun"].Value : price[(price.IndexOf(' ') + 1)..];
         if (noun.StartsWith("other ", StringComparison.Ordinal)) noun = noun["other ".Length..];
-        // Starting Blood belongs to the price fixture. Only the ability's own token creation should be doubled.
-        var fodder = Enumerable.Range(0, Count(price) * times).Select(i => noun == "Blood token"
-            ? game.Place(payer, TokenFactory.CreateBlood(payer)) : TapNouns.Fodder(game, payer, noun, i)).ToArray();
+        // The price witnesses start on the battlefield, outside the action the replacement should change.
+        var fodder = Enumerable.Range(0, Count(price) * times)
+            .Select(i => TapNouns.Fodder(game, payer, noun, i, startingToken: true)).ToArray();
         if (power.Success)
             foreach (var card in fodder)
                 card.Counters.Add(CounterType.PlusOnePlusOne, int.Parse(power.Groups["power"].ValueSpan,
