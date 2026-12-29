@@ -44,6 +44,14 @@ public abstract partial record EffectDef
 
         internal override bool CanRepeatForAttackers => CreatureTokenEffectFamily.IsFixedSingle(this);
 
+        internal override TokenCreationPart? CreationPart(Func<QuantityDef, int> evaluate)
+        {
+            var count = evaluate(Count);
+            return count > 0
+                ? new(TokenSpec(BodySize is { } size ? evaluate(size) : null), count, EntersTapped)
+                : null;
+        }
+
         internal override bool ReadsAnnouncedX => Count is QuantityDef.X || BodySize is QuantityDef.X;
 
         internal override bool IsVariableTokenBatch => OpponentWording is null && !EachPlayer && !TappedAndAttacking
@@ -253,7 +261,11 @@ public abstract partial record EffectDef
 
         // Null without allocating for a plain token: the closures are in a method of their own.
         private Func<Permanent, Players.Player, IEnumerable<IAbility>>? TokenAbilities() =>
-            Abilities is [var frame] ? BuilderOf(frame, Subtypes, NumberedKeyword) : null;
+            Abilities is [var frame] ? BuilderOf(frame, Subtypes, NumberedKeyword)
+                : NumberedKeyword is { } numbered ? NumberedAbility(numbered) : null;
+
+        private static Func<Permanent, Players.Player, IEnumerable<IAbility>> NumberedAbility(AbilityDef.Keyword numbered) =>
+            (token, controller) => [new KeywordAbility(numbered.Name, token, controller, arg: numbered.Value)];
 
         // CR 707.2. The function closes over the definitions and the printed line only: the token keeps it, and a copy of the
         // game shares it.

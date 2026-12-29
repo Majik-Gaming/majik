@@ -1,0 +1,5 @@
+card	line	proved by	text
+Peregrin Took	hash	cfab83ed7221d09f	
+Peregrin Took	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Halfling Citizen 2/3
+Peregrin Took	1	family:token-creation-replacement(If one or more tokens would be created under your control%2C those tokens plus an additional Food token are created instead.)	If one or more tokens would be created under your control, those tokens plus an additional Food token are created instead.
+Peregrin Took	2	family:simple-activation(draw;Sacrifice three Foods: Draw a card.)	Sacrifice three Foods: Draw a card.

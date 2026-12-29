@@ -17,7 +17,7 @@ public sealed class InsetFaceReadingTests
     private static readonly string[] OptedIn =
         ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell", "discard-then-draw-spell",
             "flash-permission", "additional-trigger-firings", "put-counters-spell", "group-tap-mana", "triggered",
-            PrintedManaWardFamily.FamilyName];
+            PrintedManaWardFamily.FamilyName, TokensTogetherSpellFamily.FamilyName];
 
     private static CardEntity Pool(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
 
@@ -32,6 +32,7 @@ public sealed class InsetFaceReadingTests
     [InlineData("Brightcap Badger // Fungus Frolic", 1, "group-tap-mana")]
     [InlineData("Brightcap Badger // Fungus Frolic", 2, "triggered")]
     [InlineData("Brightcap Badger // Fungus Frolic", 3, "fixed-creature-token-spell")]
+    [InlineData("Devouring Sugarmaw // Have for Dinner", 3, TokensTogetherSpellFamily.FamilyName)]
     public void AFaceLineIsReadOnItsOwnFace_AndCitesBackToThatOneLine(string name, int number, string family)
     {
         var card = Pool(name);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wurmcoil Larva	hash	39afc7d707472c6a	
+Wurmcoil Larva	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Artifact Creature — Phyrexian Wurm 3/3
+Wurmcoil Larva	1	family:combat-keyword(deathtouch;lifelink)	Deathtouch, lifelink
+Wurmcoil Larva	2	family:triggered(watched-event;When ~ dies^ create a 1/2 black Phyrexian Wurm artifact creature token with deathtouch and a 2/1 black Phyrexian Wurm artifact creature token with lifelink.)	When this creature dies, create a 1/2 black Phyrexian Wurm artifact creature token with deathtouch and a 2/1 black Phyrexian Wurm artifact creature token with lifelink.

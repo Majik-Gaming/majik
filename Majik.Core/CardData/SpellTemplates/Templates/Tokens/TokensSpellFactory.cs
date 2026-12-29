@@ -13,32 +13,20 @@ internal static class TokensSpellFactory
     internal static SpellDefinition CreateTreasureTokensSpell(Player caster, int count) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { Effect.WithContext($"create {count} Treasure", rc =>
-        {
-            var you = rc.YouOf(caster);
-            for (var i = 0; i < count; i++)
-                TokenFactory.CreateTreasure(you);
-        }) });
+        EffectFactory: _ => new IEffect[] { new Effect($"create {count} Treasure", rc =>
+            TokenFactory.CreatePredefinedAsync(PredefinedToken.Treasure, rc.YouOf(caster), count, rc, entersTapped: false)) });
 
     internal static SpellDefinition CreateFoodTokensSpell(Player caster, int count) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { Effect.WithContext($"create {count} Food", rc =>
-        {
-            var you = rc.YouOf(caster);
-            for (var i = 0; i < count; i++)
-                TokenFactory.CreateFood(you);
-        }) });
+        EffectFactory: _ => new IEffect[] { new Effect($"create {count} Food", rc =>
+            TokenFactory.CreatePredefinedAsync(PredefinedToken.Food, rc.YouOf(caster), count, rc, entersTapped: false)) });
 
     internal static SpellDefinition CreateClueTokensSpell(Player caster, int count) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { Effect.WithContext($"create {count} Clue", rc =>
-        {
-            var you = rc.YouOf(caster);
-            for (var i = 0; i < count; i++)
-                Majik.Core.Primitives.Fx.Investigate(you);
-        }) });
+        EffectFactory: _ => new IEffect[] { new Effect($"create {count} Clue", rc =>
+            TokenFactory.CreatePredefinedAsync(PredefinedToken.Clue, rc.YouOf(caster), count, rc, entersTapped: false)) });
 
     // CR 701.30 — "To investigate" means to create a Clue token.
     internal static SpellDefinition InvestigateNTimesSpell(Player caster, int count) => new(
@@ -58,7 +46,7 @@ internal static class TokensSpellFactory
         Majik.Core.Cards.Types.CardType? extraType = null) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { Effect.WithContext($"create {count} {power}/{toughness}", rc =>
+        EffectFactory: _ => new IEffect[] { new Effect($"create {count} {power}/{toughness}", rc =>
         {
             var you = rc.YouOf(caster);
             // CR 111.4 — each word of the printed subtypes ("Human Monk").
@@ -86,8 +74,7 @@ internal static class TokensSpellFactory
                 Colors: colours,
                 ExtraTypes: extraType is { } type ? [type] : null);
 
-            for (var i = 0; i < count; i++)
-                TokenFactory.CreateOnBattlefield(spec, you);
+            return TokenFactory.CreateOnBattlefieldAsync(spec, you, count, rc);
         }) });
 
     /// <summary>

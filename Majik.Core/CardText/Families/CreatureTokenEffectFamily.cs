@@ -168,7 +168,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (match.Groups["keywords"] is { Success: true } printed)
         {
             const string toxic = "toxic ";
-            if (split && printed.ValueSpan.StartsWith(toxic, StringComparison.Ordinal)
+            if ((split || phrase.IsTokenListItem) && printed.ValueSpan.StartsWith(toxic, StringComparison.Ordinal)
                 && ToxicFamily.TryValue(printed.ValueSpan[toxic.Length..], out var value))
                 numbered = new AbilityDef.Keyword(ToxicFamily.Keyword) { Value = value };
             else
@@ -440,7 +440,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     /// <summary>The token the older token readers and their games know: one colour, one or two one-word subtypes, no other card type,
     /// flying or defender at most (or the reach of a Spider and of a token for each attacker), and at most four.</summary>
     internal static bool IsOneColorToken(EffectDef.CreateCreatureTokens node) =>
-        node is { EachPlayer: false, CannotBlock: false, Colors.Count: 1, ExtraTypes.Count: 0, Subtypes.Count: 1 or 2 } && HasWritableCharacteristics(node)
+        node is { EachPlayer: false, CannotBlock: false, Colors.Count: 1, ExtraTypes.Count: 0,
+            Subtypes.Count: 1 or 2, NumberedKeyword: null } && HasWritableCharacteristics(node)
         && IsOrdinary(node)
         // A type printed with a space, a hyphen or an apostrophe is not part of it.
         && node.Subtypes.All(subtype => SubtypeNames.Printed(subtype) == subtype.ToString())
@@ -479,7 +480,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     {
         if (node.AttackWording is not null && !node.TappedAndAttacking) return false;
         if (node.NumberedKeyword is not null && node is not
-            { Abilities: [QuotedAbilityDef], Keywords: [], NumberedKeyword: { Name: ToxicFamily.Keyword, Value: > 0 } })
+            { Abilities: [] or [QuotedAbilityDef], Keywords: [], NumberedKeyword: { Name: ToxicFamily.Keyword, Value: > 0 } })
             return false;
         if (node.Abilities is [QuotedAbilityDef quote])
             return quote.CanBind && !node.CannotBlock && !node.EachPlayer && !node.EntersTapped && node.OpponentWording is null

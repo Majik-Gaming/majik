@@ -207,32 +207,23 @@ public static class HangarbackWalkerFactory
         //
         // The ability triggers from the battlefield immediately before the move (CR 603.10a).
         // ----------------------------------------------------------------
-        var diesEffect = Effect.WithContext(
+        var diesEffect = new Effect(
             $"{CardName}: create N Thopter tokens (N = +1/+1 counters at dies)",
-            rc =>
+            async rc =>
             {
                 var n = rc.SourceView(abilitySource).Status.Counters.Count(CounterType.PlusOnePlusOne);
                 if (n <= 0) return;
 
                 var controller = rc.You(abilitySource); // CR 603.10a, 109.5
-                for (var i = 0; i < n; i++)
-                {
-                    var spec = new TokenFactory.TokenSpec(
-                        Power: ThopterPower,
-                        Toughness: ThopterToughness,
-                        Subtypes: new[] { CardSubtype.Thopter },
-                        Keywords: new[] { "Flying" },
-                        Colors: Array.Empty<ManaColor>());
-
-                    var token = TokenFactory.CreateOnBattlefield(spec, controller, ResolvingGame.Zones(rc, zones));
-
-                    // CR 111.1 — Thopter tokens are artifact creatures.
-                    // Stamp Artifact additively (TokenFactory's shell is
-                    // Creature-only; same multi-type stamp as
-                    // WhirlerVirtuosoFactory's Thopters + Animation
-                    // Module's Servos).
-                    token.AddCardType(CardType.Artifact);
-                }
+                var spec = new TokenFactory.TokenSpec(
+                    Power: ThopterPower,
+                    Toughness: ThopterToughness,
+                    Subtypes: [CardSubtype.Thopter],
+                    Keywords: ["Flying"],
+                    Colors: Array.Empty<ManaColor>(),
+                    ExtraTypes: [CardType.Artifact]);
+                await TokenFactory.CreateOnBattlefieldAsync(spec, controller, n, rc, fallback: ResolvingGame.Zones(rc, zones))
+                    .ConfigureAwait(false);
             });
 
         var diesTrigger = new TriggeredAbility(
