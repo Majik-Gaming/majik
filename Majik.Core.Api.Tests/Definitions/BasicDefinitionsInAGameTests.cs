@@ -91,8 +91,8 @@ public sealed class BasicDefinitionsInAGameTests
         using var minimum = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
         var forest = (Permanent)game.Place(game.Alice, "Forest");
-        var urborg = game.Place(game.Bob, "Urborg, Tomb of Yawgmoth");
-        ManaOf(forest).Should().BeEquivalentTo(ManaCost.Parse("G"), ManaCost.Parse("B"));
+        var urborg = await game.EnterAsync(game.Bob, "Urborg, Tomb of Yawgmoth");
+        ManaOf(forest).Should().BeEquivalentTo(new[] { ManaCost.Parse("G"), ManaCost.Parse("B") });
         game.Leave(urborg, ZoneType.Exile);
 
         // CR 305.7, 707.2: the Aura changes this land, and the token gets the original land type.

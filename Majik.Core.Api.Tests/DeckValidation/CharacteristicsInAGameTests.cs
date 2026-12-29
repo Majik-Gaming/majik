@@ -75,10 +75,8 @@ public sealed partial class CharacteristicsInAGameTests
     /// <summary>Every card of the validated decks, every card outside them
     /// that a <see cref="ValidatesAttribute"/> claims a line of (#4886: a
     /// card's done record needs its line 0 too), the cards whose rules text
-    /// families claim in full (#4888), and the cards the engine
-    /// builds with no factory (the basic lands and the vanilla creatures), and
-    /// every other pool card that no rule but its record refuses and that has no
-    /// rules text (#5374), and every reversible printing of one of them (#5378).</summary>
+    /// families claim in full (#4888), eligible cards with no rules text (#5374),
+    /// and their reversible printings (#5378).</summary>
     public static IReadOnlyList<string> AllCards()
     {
         var cards = AllPrintedCards();

@@ -34,7 +34,7 @@ public sealed class VanillaDefinitionsInAGameTests
     {
         using var game = new TestGame();
         var bear = game.Place(game.Alice, new Creature("Grizzly Bears", "{1}{G}", 2, 2), ZoneType.Hand);
-        game.Place(game.Alice, "Glorious Anthem");
+        await game.EnterAsync(game.Alice, "Glorious Anthem");
         game.AddMana(game.Alice, "1GG");
         (await game.CastAsync(game.Alice, bear)).Should().BeTrue();
         await game.ResolveAsync();

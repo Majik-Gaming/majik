@@ -197,13 +197,12 @@ public class EmbeddedCardRepositoryTests
     public void Embedded_IsImplemented_DerivedFromFactoryRegistry()
     {
         // Drives the real bundled seed through the production load path,
-        // proving the flag is recomputed from the [CardName] registry
-        // rather than trusted from the gz.
+        // proving the flag is recomputed from the engine's registrations.
         var repo = new EmbeddedCardRepository();
         repo.HasRules("Dovin's Veto").Should().BeTrue(
             "DovinsVetoFactory carries [CardName(\"Dovin's Veto\")]");
         repo.HasRules("Forest").Should().BeTrue(
-            "basic lands have inline fallbacks in NamedCardFactory");
+            "basic lands have packed definitions");
     }
 
     [Fact]
