@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shriekhorn	hash	e580456e87523c03	
+Shriekhorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Shriekhorn	1	family:own-entry-counters(;;;;three;charge;it;)	This artifact enters with three charge counters on it.
+Shriekhorn	2	family:simple-activation(players-mill;{T}%2C Remove a charge counter from this artifact: Target player mills two cards.)	{T}, Remove a charge counter from this artifact: Target player mills two cards.

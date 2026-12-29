@@ -5,10 +5,9 @@ using Majik.Core.Definitions;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// The bots' one rule for an activated ability whose definition only scries, surveils or mills
-/// (CR 701.17, 701.22, 701.25): they mill nobody, for a mill is worth nothing to a bot that reads no graveyard,
-/// and look at nothing when the library is empty. An ability that gives up a permanent its controller chooses is
-/// not judged here: <see cref="CreatureSacrificeActivationPolicy"/> weighs what it buys.
+/// The bots pass on activations that mill their own library or every library (CR 701.17).
+/// They scry or surveil when their library has cards (CR 701.22, 701.25).
+/// <see cref="CreatureSacrificeActivationPolicy"/> weighs costs that offer a choice of permanent to sacrifice.
 /// </summary>
 public static class LibraryActivationPolicy
 {
@@ -16,7 +15,8 @@ public static class LibraryActivationPolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility
         {
-            Definition: ActivatedAbilityDef { Effect: EffectDef.Mill or EffectDef.LibraryLook { Count: QuantityDef.Fixed } }
+            Definition: ActivatedAbilityDef { Effect: EffectDef.Mill { Who: Drawers.You or Drawers.Each { Group: DamagedPlayers.Each } }
+                or EffectDef.LibraryLook { Count: QuantityDef.Fixed } }
         }
         && !ability.Costs.OfType<ISacrificeChoiceCost>().Any();
 

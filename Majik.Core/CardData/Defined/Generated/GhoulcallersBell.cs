@@ -11,5 +11,5 @@ public static partial class GhoulcallersBell
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{1}")
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()),
             default,
-            new EffectDef.Mill(Millers.EachPlayer, new QuantityDef.Fixed(1)), TimingDef.AnyTime));
+            new EffectDef.Mill(new Drawers.Each(DamagedPlayers.Each), new QuantityDef.Fixed(1)), TimingDef.AnyTime));
 }

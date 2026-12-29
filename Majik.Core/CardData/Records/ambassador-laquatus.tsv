@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ambassador Laquatus	hash	9d172cb8f87f0b03	
+Ambassador Laquatus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Legendary Creature — Merfolk Wizard 1/3
+Ambassador Laquatus	1	family:simple-activation(players-mill;{3}: Target player mills three cards.)	{3}: Target player mills three cards.

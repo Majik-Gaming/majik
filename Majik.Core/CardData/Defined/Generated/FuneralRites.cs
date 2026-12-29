@@ -12,5 +12,5 @@ public static partial class FuneralRites
         .Spell(static _ => { },
             new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)),
                 new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(2)),
-                new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.Comma, EffectDef.StepJoin.CommaThen), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Shared, EffectDef.StepSubject.Usual) });
+                new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.Comma, EffectDef.StepJoin.CommaThen), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Shared, EffectDef.StepSubject.Usual) });
 }

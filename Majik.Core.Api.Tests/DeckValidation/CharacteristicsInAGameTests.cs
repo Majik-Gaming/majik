@@ -724,6 +724,7 @@ public sealed partial class CharacteristicsInAGameTests
         ["Boneyard Wurm"] = "Grizzly Bears",
         ["Lord of Extinction"] = "Grizzly Bears",
         ["Slag Fiend"] = "Mind Stone",
+        ["Splinterfright"] = "Grizzly Bears",
     };
 
     // CR 704.5f. A creature whose toughness counts cards in a graveyard needs one there.

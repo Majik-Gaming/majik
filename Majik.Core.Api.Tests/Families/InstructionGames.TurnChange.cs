@@ -21,7 +21,9 @@ internal sealed partial record InstructionGame
     internal bool ChangesThisTurn => IsTurnChange(Words);
 
     internal static InstructionGame? ReadActivation(string words) => Read(words)
-        ?? (IsSourceUntap(words) || IsTurnChange(words) ? new InstructionGame(words) : null);
+        ?? (IsSourceUntap(words) || IsTurnChange(words)
+            || MillInstructionGame.Read(words) is { Subject: "target player" or "target opponent" or "each opponent" }
+            ? new InstructionGame(words) : null);
 
     private static bool IsTurnChange(string words) => words.EndsWith(Unblockable, StringComparison.Ordinal)
         || (words.StartsWith(DurationFirst, StringComparison.Ordinal) || words.EndsWith(DurationLast, StringComparison.Ordinal))

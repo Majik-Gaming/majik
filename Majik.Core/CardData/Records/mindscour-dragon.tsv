@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mindscour Dragon	hash	6dfe9583e30d7aba	
+Mindscour Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Dragon 4/4
+Mindscour Dragon	1	family:combat-keyword(flying)	Flying
+Mindscour Dragon	2	family:triggered(watched-event;Whenever ~ deals combat damage to an opponent^ target player mills four cards.)	Whenever this creature deals combat damage to an opponent, target player mills four cards.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mysterio's Phantasm	hash	e32598f90ae276ed	
+Mysterio's Phantasm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion Villain 1/3
+Mysterio's Phantasm	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Mysterio's Phantasm	2	family:triggered(watched-event;Whenever ~ attacks^ mill a card.)	Whenever this creature attacks, mill a card.

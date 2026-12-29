@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jace's Erasure	hash	6431e6d6628112c7	
+Jace's Erasure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Jace's Erasure	1	family:triggered(watched-event;Whenever you draw a card^ you may have target player mill a card.)	Whenever you draw a card, you may have target player mill a card.

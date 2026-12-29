@@ -24,8 +24,10 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Creature — Vampire", "Sacrifice a creature: Scry 1.", "scry", "new EffectDef.LibraryLook(LibraryOperation.Scry")]
     [InlineData("Artifact", "{1}, {T}: Scry 2.", "scry", "new EffectDef.LibraryLook(LibraryOperation.Scry")]
     [InlineData("Creature — Turtle", "{2}{U}: Surveil 1.", "surveil", "new EffectDef.LibraryLook(LibraryOperation.Surveil")]
-    [InlineData("Creature — Cleric", "{T}: Mill two cards.", "mill", "new EffectDef.Mill(Millers.You")]
-    [InlineData("Artifact", "{3}: Each player mills two cards.", "each-player-mills", "new EffectDef.Mill(Millers.EachPlayer")]
+    [InlineData("Creature — Cleric", "{T}: Mill two cards.", "mill", "new EffectDef.Mill(new Drawers.You()")]
+    [InlineData("Creature — Cleric", "{T}: Mill six cards.", "mill", "new EffectDef.Mill(new Drawers.You()")]
+    [InlineData("Artifact", "{3}: Each player mills two cards.", "each-player-mills", "new EffectDef.Mill(new Drawers.Each(DamagedPlayers.Each)")]
+    [InlineData("Artifact", "{T}: Each opponent mills two cards.", "players-mill", "new EffectDef.Mill(new Drawers.Each(DamagedPlayers.Opponents)")]
     [InlineData("Creature — Spirit", "{0}: Return this creature to its owner's hand.", "return-self", "new EffectDef.ReturnSelfToOwnersHand(\"this creature\")")]
     [InlineData("Artifact", "{1}, {T}: Destroy all artifacts, creatures, and enchantments.", "destroy-group", "new EffectDef.Destroy(new Affected.Each(")]
     [InlineData("Enchantment", "{1}{G}{G}: Destroy all other enchantments.", "destroy-group", "ObjectFilter.Other")]
@@ -50,6 +52,20 @@ public sealed class SimpleActivationFamilyTests
         var generated = DefinitionGenerator.Generate(row).Card.Should().BeOfType<GeneratedCard>().Which;
         generated.Definition.Faces[0].Abilities.Should().Equal(frame);
         DefinitionSource.Write(generated).Should().Contain(source);
+    }
+
+    [Theory]
+    [InlineData("{T}: Target player mills two cards.")]
+    [InlineData("{T}: Target opponent mills two cards.")]
+    public void APlayerTargetMills(string line)
+    {
+        var row = Row("Artifact", line);
+        var reading = Family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        Family.PartitionOf(reading).Should().Be("players-mill");
+        Family.TryRender(reading).Should().Be(line);
+        var frame = Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<ActivatedAbilityDef>().Which;
+        frame.Targets.Should().ContainSingle();
+        frame.Effect.Should().Be(new EffectDef.Mill(new Drawers.Target(0), QuantityDef.Of(2)));
     }
 
     [Theory]
@@ -157,9 +173,7 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: Destroy target creature.")]
     [InlineData("{T}: Exile all graveyards.")]
     [InlineData("{T}: Mill X cards.")]
-    [InlineData("{T}: Mill six cards.")]
-    [InlineData("{T}: Target player mills two cards.")]
-    [InlineData("{T}: Each opponent mills two cards.")]
+    [InlineData("{T}: Target player mills two cards, then you gain 1 life.")]
     [InlineData("{T}: Mill a card, then you gain 1 life.")]
     [InlineData("{T}: Return target artifact card from your graveyard to your hand tapped.")]
     [InlineData("{T}: Put target card from your graveyard on top of your library instead.")]

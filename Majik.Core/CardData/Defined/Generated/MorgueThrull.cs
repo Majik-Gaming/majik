@@ -13,5 +13,5 @@ public static partial class MorgueThrull
         .WithSubtypes(CardSubtype.Thrull)
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(CostDef.SacrificeSelf.ThisCreature),
             default,
-            new EffectDef.Mill(Millers.You, new QuantityDef.Fixed(3)), TimingDef.AnyTime));
+            new EffectDef.Mill(new Drawers.You(), new QuantityDef.Fixed(3)), TimingDef.AnyTime));
 }

@@ -165,6 +165,7 @@ internal sealed class Table
         ["Melek, Reforged Researcher"] = ("Opt", ZoneType.Graveyard),
         ["Nightmare"] = ("Swamp", ZoneType.Battlefield),
         ["Revenant"] = ("Grizzly Bears", ZoneType.Graveyard),
+        ["Splinterfright"] = ("Grizzly Bears", ZoneType.Graveyard),
         ["Sturmgeist"] = ("Grizzly Bears", ZoneType.Hand),
         ["Terravore"] = ("Forest", ZoneType.Graveyard),
     };

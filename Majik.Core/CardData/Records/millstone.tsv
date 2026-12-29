@@ -1,0 +1,4 @@
+card	line	proved by	text
+Millstone	hash	b78ac05c9867c563	
+Millstone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Millstone	1	family:simple-activation(players-mill;{2}%2C {T}: Target player mills two cards.)	{2}, {T}: Target player mills two cards.

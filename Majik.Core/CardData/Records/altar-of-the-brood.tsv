@@ -1,0 +1,4 @@
+card	line	proved by	text
+Altar of the Brood	hash	ef30db2029595516	
+Altar of the Brood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Altar of the Brood	1	family:triggered(watched-event;Whenever another permanent you control enters^ each opponent mills a card.)	Whenever another permanent you control enters, each opponent mills a card.
