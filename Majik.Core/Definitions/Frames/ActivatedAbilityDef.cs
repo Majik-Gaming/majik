@@ -60,7 +60,7 @@ public sealed record ActivatedAbilityDef : FrameDef
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
     internal override string? TokenAbilitySourceIn(DefinitionSourceWriter writer) =>
-        CardText.Families.PumpUntilEndOfTurnFamily.TokenActivationSource(this, writer);
+        QuotedAbility.LegacyActivationSource(this, writer);
 
     internal override void Materialize(FrameBuildContext context) => Materialize(context, printedLine: null);
 

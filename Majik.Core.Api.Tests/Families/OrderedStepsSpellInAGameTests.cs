@@ -244,7 +244,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
                 using var game = NewGame(seats);
                 var line = printed.Text;
-                var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..^1]);
+                var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..].TrimEnd('.'));
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
                 HoldALand(game, line);
                 if (line.Contains("ntap up to", StringComparison.Ordinal)) TappedLands.Put(game, game.Alice, TappedLands.Count(line));
@@ -252,7 +252,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 var countered = game.Record<SpellCounteredEvent>();
                 var offered = CounterSpellGame.Offer(game, game.Alice, game.Bob, line);
                 if (offered is not null) game.Script(game.Alice).QueueTargets([offered]);
-                else if (line.Contains("arget ")) game.Script(game.Alice).QueueTargets([game.Bob]);
+                else if (Clauses(line).Any(words => words.Contains("target ", StringComparison.Ordinal)))
+                    game.Script(game.Alice).QueueTargets([game.Bob]);
                 (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
                 var events = Watch(game);
                 await game.ResolveAsync();

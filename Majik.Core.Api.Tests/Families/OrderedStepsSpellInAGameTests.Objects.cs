@@ -137,8 +137,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
         Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words)
         || words is Chooses or Sweeps or UntapsTheTeam or TapsOpponents);
 
-    // "gets +1/+0 and gains first strike" is one instruction.
-    private static string[] Clauses(string printed) => printed.TrimEnd('.').ToLowerInvariant()
+    [GeneratedRegex(@"(?: with | and |\. It has |\. They have )""[^""]*""(?<next> (?=[A-Z]))?")]
+    private static partial Regex TokenQuote();
+
+    // The quoted ability belongs to the created token. The spell's expected events count the token's creation.
+    private static string[] Clauses(string printed) => TokenQuote()
+        .Replace(printed, quote => quote.Groups["next"].Success ? ". " : "").TrimEnd('.').ToLowerInvariant()
         .Replace(" and gains ", " plus gains ", StringComparison.Ordinal)
         .Split([" and ", ". then ", ", then ", ". ", ", and ", ", "], StringSplitOptions.None);
 

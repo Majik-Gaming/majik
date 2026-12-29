@@ -77,7 +77,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         if (!Candidate(printed.Text) || FaceOf(printed, card) is not { } face
             || (!LineText.IsA(face, "Instant") && !LineText.IsA(face, "Sorcery"))) return null;
         var paragraph = LineText.Bare(printed.Text);
-        if (!(paragraph.EndsWith('.') || paragraph.EndsWith('"')) || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
+        if (!(paragraph.EndsWith('.') || paragraph.EndsWith('"')) || paragraph.EndsWith(".\".", StringComparison.Ordinal)
+            || (LeansOnAnother(paragraph) && !ReadsLeaning(paragraph))) return null;
         var words = Words(paragraph, face);
         if (ReadSpell(words, face) is not { } read || IsAnEarlierFamilys(card, printed)) return null;
         var reading = Reading(read.Spell, words, read.Self, printed.Face);

@@ -84,6 +84,17 @@ internal static class QuotedAbility
     internal static QuotedAbilityDef? ReadPermanent(string quoted, Seq<CardSubtype> subtypes,
         string? name, CardType? extraType, bool legendary, TokenQuoteJoin join)
     {
+        using var ownScope = LineReadingCache.Current is null ? LineReadingCache.Enter() : null;
+        var cache = LineReadingCache.Current!.TokenQuotes ??= [];
+        var key = (quoted, subtypes, name, extraType, legendary, join);
+        if (!cache.TryGetValue(key, out var read))
+            cache[key] = read = ReadTokenLine(quoted, subtypes, name, extraType, legendary, join);
+        return read;
+    }
+
+    private static QuotedAbilityDef? ReadTokenLine(string quoted, Seq<CardSubtype> subtypes,
+        string? name, CardType? extraType, bool legendary, TokenQuoteJoin join)
+    {
         // A nested token quote returns to double delimiters when read as its own permanent line.
         var open = OpeningOf(quoted);
         var standalone = open >= 0 && quoted[open] == Inner
@@ -174,9 +185,12 @@ internal static class QuotedAbility
         }
         catch (NotSupportedException)
         {
-            return ability is ActivatedAbilityDef activation ? PumpUntilEndOfTurnFamily.TokenActivationSource(activation, writer) : null;
+            return ability is ActivatedAbilityDef activation ? LegacyActivationSource(activation, writer) : null;
         }
     }
+
+    internal static string? LegacyActivationSource(ActivatedAbilityDef activation, DefinitionSourceWriter writer) =>
+        PumpUntilEndOfTurnFamily.TokenActivationSource(activation, writer);
 
     internal static string Render(FrameDef frame, Seq<CardSubtype> subtypes) =>
         frame is QuotedAbilityDef quote ? Render(quote) : Print(frame, Token(subtypes));

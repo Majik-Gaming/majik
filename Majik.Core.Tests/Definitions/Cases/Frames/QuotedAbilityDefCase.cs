@@ -1,4 +1,3 @@
-using Majik.Core.Abilities;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -18,12 +17,8 @@ internal sealed class QuotedAbilityDefCase : FrameCase<QuotedAbilityDef>
     ];
 
     protected override Shown<BuiltAbility> Built(QuotedAbilityDef frame) =>
-        Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(ability => ability.Keyword, CombatAbilities.CantBlock));
-
-    private static readonly CopyReading CopiedRestriction = new("its printed blocking restriction",
-        (copy, _) => copy.Abilities.OfType<KeywordAbility>().Where(ability => ability.Keyword == CombatAbilities.CantBlock)
-            .Select(ability => (object?)ability.Keyword), eachOnce: true);
+        Shown<BuiltAbility>.NoGeneratedCardYet("the frame is inside the token creation effect, rather than on the card");
 
     protected override Shown<CopySighting> OnACopy(QuotedAbilityDef frame) =>
-        Shown<CopySighting>.Of(new CopySighting(CopiedRestriction, CombatAbilities.CantBlock));
+        Shown<CopySighting>.NoGeneratedCardYet("the generated card creates the bearer; the token games copy that bearer");
 }

@@ -163,9 +163,12 @@ public sealed partial class LandfallCreatureTokenInAGameTests
                 yield break;
             }
 
-            yield return line.Contains(" with flying", StringComparison.Ordinal)
-                ? Once(line, " with flying", "")
-                : Regex.Replace(line, "creature (tokens?)", "creature $1 with flying");
+            if (line.Contains(" with flying", StringComparison.Ordinal))
+                yield return Once(line, " with flying", "");
+            else if (line.Contains(" with \"", StringComparison.Ordinal))
+                yield return Once(line, " with \"", " with flying and \"");
+            else
+                yield return Regex.Replace(line, "creature (tokens?)", "creature $1 with flying");
             yield return line.Contains("create a ", StringComparison.Ordinal)
                 ? Once(Once(line, "create a ", "create two "), "creature token", "creature tokens")
                 : Once(Once(line, "create two ", "create a "), "creature tokens", "creature token");

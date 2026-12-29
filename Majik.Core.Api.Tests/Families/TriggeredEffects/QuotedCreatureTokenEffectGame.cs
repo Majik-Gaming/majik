@@ -3,9 +3,12 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -29,21 +32,58 @@ internal sealed class QuotedCreatureTokenEffectGame : TriggeredEffectGame
     {
         const string may = "you may ";
         var optional = effect.StartsWith(may, StringComparison.Ordinal);
-        var evidence = QuotedTokenEvidence.Read(optional ? effect[may.Length..] : effect);
+        var instruction = optional ? effect[may.Length..] : effect;
+        const string loss = "you lose ", lifeThen = " life and ";
+        var life = 0;
+        var split = instruction.IndexOf(lifeThen, StringComparison.Ordinal);
+        if (split > loss.Length && instruction.StartsWith(loss, StringComparison.Ordinal)
+            && int.TryParse(instruction.AsSpan(loss.Length, split - loss.Length), out life))
+            instruction = instruction[(split + lifeThen.Length)..];
+        var evidence = QuotedTokenEvidence.Read(instruction);
         return evidence is null ? null
-            : new(trigger, "", 0, 0, [], null, 0, []) { Optional = optional, Own = this, QuotedToken = evidence };
+            : new(trigger, "", 0, 0, [], null, 0, []) { Optional = optional, Own = this, QuotedToken = evidence, YouLose = life };
     }
 
-    internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named) =>
-        words.QuotedToken!.Before = Tokens(game).ToHashSet();
+    internal override void Prepare(TestGame game, TriggeredWords words, IReadOnlyCollection<Permanent> named)
+    {
+        var evidence = words.QuotedToken!;
+        evidence.Before = Tokens(game).ToHashSet();
+        if (evidence.Token.Legendary) evidence.Moves = game.Record<CardMovedEvent>();
+    }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
-        SameSeats(was, now);
+        for (var seat = 0; seat < was.Seats.Count; seat++)
+        {
+            Assert.Equal(was[seat].Hand.Count, now[seat].Hand.Count);
+            var loss = game.Players[seat] == you ? words.YouLose * firings : 0;
+            Assert.Equal(was[seat].Life - loss, now[seat].Life);
+        }
         var evidence = words.QuotedToken!;
         var made = Tokens(game).Where(token => !evidence.Before.Contains(token)).ToArray();
-        evidence.Check(you, made, firings * evidence.Token.Count * (words.Doubler == you ? 2 : 1));
+        var count = firings * evidence.Token.Count * (words.Doubler == you ? 2 : 1);
+        if (evidence.Token.Legendary)
+        {
+            // CR 704.5j: doubling creates both copies, then their controller keeps one.
+            Assert.Equal(count, evidence.Moves!.Count(move => move.ToZone == ZoneType.Battlefield
+                && move.Card is Permanent { IsToken: true } entrant && entrant.Name == evidence.Token.PrintedName));
+            count = Math.Min(count, 1);
+        }
+        evidence.Check(you, made, count);
+    }
+
+    internal static async Task PlayOwnCast(TestGame game, TriggeredAbilityDef? frame,
+        QuotedTokenEvidence evidence, bool sourceLeaves, bool doubled)
+    {
+        var you = game.Alice;
+        var fixture = CardDefinition.Artifact("Fixture Self-Cast", "{1}");
+        if (frame is not null) fixture.WithAbility(frame);
+        var card = game.Place(you, DefinitionBuild.Build(fixture.Build(), you), ZoneType.Hand);
+        var spell = await SelfCastEventGame.Cast(game, you, (Card)card);
+        if (sourceLeaves) await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", spell);
+        await game.ResolveAsync();
+        evidence.Check(you, Tokens(game).ToArray(), evidence.Token.Count * (doubled ? 2 : 1));
     }
 
     private static IEnumerable<Permanent> Tokens(TestGame game) =>
@@ -53,14 +93,26 @@ internal sealed class QuotedCreatureTokenEffectGame : TriggeredEffectGame
 internal sealed record QuotedTokenEvidence(TriggeredCreatureToken Token, string Quote, int Toxic)
 {
     internal HashSet<Permanent> Before { get; set; } = [];
+    internal List<CardMovedEvent>? Moves { get; set; }
 
     internal static QuotedTokenEvidence? Read(string words)
     {
         if (!QuotedAbility.TrySplit(words, out var head, out _, out var quote)) return null;
         head = head.Replace(" tapped and attacking ", " ", StringComparison.Ordinal);
-        var named = head.IndexOf(" named ", StringComparison.Ordinal);
-        var name = named < 0 ? null : head[(named + " named ".Length)..];
-        if (named >= 0) head = head[..named];
+        const string creation = "create ", namedWord = " named ", legendaryWord = ", a legendary ";
+        var legendary = head.IndexOf(legendaryWord, StringComparison.Ordinal);
+        var named = head.IndexOf(namedWord, StringComparison.Ordinal);
+        string? name = null;
+        if (legendary >= creation.Length && head.StartsWith(creation, StringComparison.Ordinal))
+        {
+            name = head[creation.Length..legendary];
+            head = "create a " + head[(legendary + legendaryWord.Length)..];
+        }
+        else if (named >= 0)
+        {
+            name = head[(named + namedWord.Length)..];
+            head = head[..named];
+        }
         var toxic = head.IndexOf(" with toxic ", StringComparison.Ordinal);
         var poison = 0;
         if (toxic >= 0)
@@ -68,7 +120,8 @@ internal sealed record QuotedTokenEvidence(TriggeredCreatureToken Token, string 
             if (!int.TryParse(head.AsSpan(toxic + " with toxic ".Length), out poison)) return null;
             head = head[..toxic];
         }
-        return TriggeredCreatureToken.Read(head) is { } token ? new(token with { PrintedName = name }, quote, poison) : null;
+        return TriggeredCreatureToken.Read(head) is { } token
+            ? new(token with { PrintedName = name, Legendary = legendary >= 0 }, quote, poison) : null;
     }
 
     internal void Check(Player you, Permanent[] made, int count)
@@ -98,11 +151,14 @@ internal sealed record QuotedTokenEvidence(TriggeredCreatureToken Token, string 
             }
             else if (Quote.StartsWith("When", StringComparison.Ordinal))
             {
-                Assert.Contains(card.Abilities.OfType<TriggeredAbility>(), ability => ability.Source == card);
+                var trigger = Assert.Single(card.Abilities.OfType<TriggeredAbility>(), ability => ability.Source == card);
+                var program = Assert.IsType<TriggerProgram.FrameProgram>(trigger.Program);
+                Assert.Equal(Quote, QuotedAbility.Render(program.Frame, default));
             }
             else
             {
-                Assert.Contains(card.Abilities.OfType<ActivatedAbility>(), ability => ability.Source == card);
+                var ability = Assert.Single(card.Abilities.OfType<ActivatedAbility>(), ability => ability.Source == card);
+                Assert.Equal(Quote, QuotedAbility.Render(Assert.IsType<ActivatedAbilityDef>(ability.Definition), default));
             }
         }
     }
