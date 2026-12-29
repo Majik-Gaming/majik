@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Fx.ReturnFromGraveyardToBattlefield"/> (CR 701.20; ETB
 ///   triggers fire when a ZoneService is supplied, CR 603.6a). Cribs the
 ///   reanimate-under-control shape from <see cref="ReanimateFactory"/> /
-///   <see cref="AnimateDeadFactory"/> (no life-loss rider — Crime has none).
+///   the reanimation Aura definition (no life-loss rider — Crime has none).
 ///   CR 608.2b illegal-target re-check at resolution: a target that is no
 ///   longer a creature/enchantment card in an opponent's graveyard is a
 ///   no-op.

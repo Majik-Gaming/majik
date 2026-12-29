@@ -51,22 +51,22 @@ public sealed class CreatePredefinedTokenEffect(
             : $"create {count} {(tapped ? "tapped " : "")}{token.Name} token{(count == 1 ? "" : "s")}"
               + (host == RoleHost.None ? "" : host == RoleHost.Source ? " attached to it" : " attached to the target");
 
-    public ValueTask ExecuteAsync(ResolutionContext ctx)
+    public async ValueTask ExecuteAsync(ResolutionContext ctx)
     {
         // CR 608.2 — "you" is the controller of the resolving object.
         var you = ctx.Controller;
         var zones = ResolvingGame.Zones(ctx, ZoneServiceRegistry.Get(you));
         if (investigate)
         {
-            for (var i = 0; i < count; i++) Fx.Investigate(you, zones);
-            return ValueTask.CompletedTask;
+            for (var i = 0; i < count; i++)
+                await Fx.InvestigateAsync(you, ctx, zones).ConfigureAwait(false);
+            return;
         }
 
         var attachedTo = Host(ctx);
-        if (token.IsAura && attachedTo is null) return ValueTask.CompletedTask;
-        TokenFactory.CreatePredefined(
-            token, you, count, zones, entersTapped: tapped, plusOneCounters: plusOneCounters, attachedTo: attachedTo);
-        return ValueTask.CompletedTask;
+        if (token.IsAura && attachedTo is null) return;
+        await TokenFactory.CreatePredefinedAsync(token, you, count, ctx, tapped, zones, plusOneCounters, attachedTo)
+            .ConfigureAwait(false);
     }
 
     private Permanent? Host(ResolutionContext ctx) => host switch

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Triplicate Titan	hash	6cea7563a746515e	
+Triplicate Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{9} Artifact Creature — Golem 9/9
+Triplicate Titan	1	family:combat-keyword(flying;vigilance;trample)	Flying, vigilance, trample
+Triplicate Titan	2	family:triggered(watched-event;When ~ dies^ create a 3/3 colorless Golem artifact creature token with flying^ a 3/3 colorless Golem artifact creature token with vigilance^ and a 3/3 colorless Golem artifact creature token with trample.)	When this creature dies, create a 3/3 colorless Golem artifact creature token with flying, a 3/3 colorless Golem artifact creature token with vigilance, and a 3/3 colorless Golem artifact creature token with trample.

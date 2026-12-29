@@ -1,0 +1,7 @@
+card	line	proved by	text
+Dance of the Dead	hash	7335c44a2df9658c	
+Dance of the Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Dance of the Dead	1	family:enchant-creature(creature card in a graveyard)	Enchant creature card in a graveyard
+Dance of the Dead	2	family:reanimation-aura(enchanted-tapped)	When this Aura enters, if it's on the battlefield, it loses "enchant creature card in a graveyard" and gains "enchant creature put onto the battlefield with this Aura." Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.
+Dance of the Dead	3	family:enchanted-pt-and-untap-restriction(+1/+1)	Enchanted creature gets +1/+1 and doesn't untap during its controller's untap step.
+Dance of the Dead	4	family:enchanted-upkeep-untap({1}{B})	At the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature.

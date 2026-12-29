@@ -180,7 +180,7 @@ public static class DalkovanEncampmentFactory
             async rc =>
             {
                 var ctrl = rc.You(land);
-                var minted = await EntersAttacking.CreateTokensAsync(
+                var minted = await EntersAttacking.CreateTokenEntrantsAsync(
                     rc, ctrl, MobilizeHelper.WarriorTokenSpec, TokenCount).ConfigureAwait(false);
 
                 // CR 603.7 — "Sacrifice them at the beginning of the next end

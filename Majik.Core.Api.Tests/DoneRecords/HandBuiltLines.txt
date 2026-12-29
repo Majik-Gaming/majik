@@ -2,8 +2,6 @@ Adriana, Captain of the Guard: line 2
 Akki Drillmaster: line 1
 All Is Dust: line 1
 All That Glitters: line 2
-Animate Dead: line 2
-Animate Dead: line 3
 Anurid Swarmsnapper: line 2
 Arena of Glory: line 1
 Arena of Glory: line 3
@@ -269,6 +267,5 @@ Whir of Invention: line 1
 Whir of Invention: line 2
 Wildfire Wickerfolk: line 2
 Worldly Tutor: line 1
-Wurmcoil Engine: line 2
 Yawgmoth, Thran Physician: line 2
 Yawgmoth, Thran Physician: line 3

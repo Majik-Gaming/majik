@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forbidden Friendship	hash	40220e31ec76813b	
+Forbidden Friendship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Forbidden Friendship	1	family:tokens-together-spell(;create a 1/1 red Dinosaur creature token with haste and a 1/1 white Human Soldier creature token)	Create a 1/1 red Dinosaur creature token with haste and a 1/1 white Human Soldier creature token.

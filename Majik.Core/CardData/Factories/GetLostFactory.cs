@@ -125,10 +125,8 @@ public static class GetLostFactory
                         // CR 111.10 — the destroyed permanent's controller makes
                         // two Map tokens.
                         if (controller != null)
-                        {
-                            TokenFactory.CreateMap(controller, zoneService);
-                            TokenFactory.CreateMap(controller, zoneService);
-                        }
+                            await TokenFactory.CreatePredefinedAsync(PredefinedToken.Map, controller, 2, rc, entersTapped: false,
+                                fallback: ResolvingGame.Zones(rc, zoneService)).ConfigureAwait(false);
                     }),
                 };
             });

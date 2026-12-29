@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chant of the Skifsang	hash	eb47c59dd3669dc0	
+Chant of the Skifsang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Chant of the Skifsang	1	family:enchant-creature(creature)	Enchant creature
+Chant of the Skifsang	2	family:static-bonus(enchanted -13/-0)	Enchanted creature gets -13/-0.

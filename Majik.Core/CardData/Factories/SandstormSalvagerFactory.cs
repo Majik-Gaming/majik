@@ -225,14 +225,9 @@ public static class SandstormSalvagerFactory
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Golem },
             // CR 105 / CR 111.4 — printed "colourless" token.
-            Colors: Array.Empty<ManaColor>());
+            Colors: Array.Empty<ManaColor>(), ExtraTypes: [CardType.Artifact]);
 
         var golem = TokenFactory.CreateOnBattlefield(spec, controller, zones);
-
-        // CR 301.1 / 302.1 — flag the token as an Artifact Creature so
-        // HasType(Artifact) returns true ("3/3 colorless Golem artifact
-        // creature token").
-        golem.AddCardType(CardType.Artifact);
 
         return golem;
     }

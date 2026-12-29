@@ -66,10 +66,12 @@ public sealed class BotHideawayTests
     private static async Task<(double Score, string Choice, double Reach)> WithOpponentsHiddenCard(string hidden)
     {
         using var game = new TestGame(alice: new(Life: 1), bob: new(Deck: [hidden, "Forest", "Island", "Swamp", "Mountain"]));
+        var drake = (Permanent)game.Place(game.Bob, "Crackling Drake");
         game.Script(game.Bob).QueueFromRevealed((revealed, _) => revealed.First(card => card.Name == hidden));
         game.Enter(game.Bob, "Mosswort Bridge");
         await game.ResolveAsync();
         ((Card)game.Bob.Zones.Exile.GetCards().Single()).IsExiledFaceDown.Should().BeTrue();
+        drake.GetEffectivePower().Should().Be(0, "the other bot's public power cannot disclose the hidden card");
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         game.Place(game.Alice, "Forest", ZoneType.Hand);
         var ctx = game.Context(game.Alice);

@@ -72,6 +72,7 @@ public sealed class CountedAmountsInAGameTests
         ["Regal Bunnicorn"] = (9, 9),            // eight nonland permanents and itself
         ["Salvage Slasher"] = (1, 1),            // no artifact card
         ["Majestic Myriarch"] = (16, 16),       // twice seven creatures plus itself
+        ["Queen Allenal of Ruadach"] = (8, 8), // seven creatures and itself
         ["Scion of the Wild"] = (8, 8),          // seven creatures and itself
         ["Slag Fiend"] = (0, 0),                 // no artifact card in a graveyard
         ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp

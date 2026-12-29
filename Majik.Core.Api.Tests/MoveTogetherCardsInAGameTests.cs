@@ -3,8 +3,10 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Rules;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -179,8 +181,15 @@ public sealed class MoveTogetherCardsInAGameTests
         var bears = (Card)game.Alice.Zones.Exile.GetCards().Single();
         bears.Name.Should().Be("Grizzly Bears");
         bears.IsExiledFaceDown.Should().BeTrue();
+        bears.MayLookAtFaceDownExile(game.Alice).Should().BeTrue();
+        bears.MayLookAtFaceDownExile(game.Bob).Should().BeFalse();
+        var offer = Assert.Single(CastOptions.Candidates(game.Alice, game.Context(game.Alice)), way => way.Card == bears);
+        offer.ManaCost.ToBraceString().Should().Be("{1}{G}");
+        Assert.DoesNotContain(CastOptions.Candidates(game.Bob, game.Context(game.Bob)), way => way.Card == bears);
         Names(game.Alice.Zones.Library.GetCards().TakeLast(2)).Should().Equal("Forest", "Shock");
+        var casts = game.Record<SpellCastEvent>();
         await CastFromExileAsync(game, "Vivien, Champion of the Wilds", bears);
+        Assert.IsType<Majik.Core.Spells.Spell>(Assert.Single(casts).Spell).ManaSpent.Total.Should().Be(2);
         bears.Zone.Should().Be(ZoneType.Battlefield);
     }
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trostani's Summoner	hash	0084d535d6854248	
+Trostani's Summoner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{W} Creature — Elf Shaman 1/1
+Trostani's Summoner	1	family:triggered(watched-event;When ~ enters^ create a 2/2 white Knight creature token with vigilance^ a 3/3 green Centaur creature token^ and a 4/4 green Rhino creature token with trample.)	When this creature enters, create a 2/2 white Knight creature token with vigilance, a 3/3 green Centaur creature token, and a 4/4 green Rhino creature token with trample.

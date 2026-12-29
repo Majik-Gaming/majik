@@ -45,16 +45,13 @@ public static class AmassAction
     /// chose, "the amassed Army" of the card that asked (CR 701.47c), whether
     /// or not it received counters; null when there was none to choose.
     /// </summary>
-    public static ValueTask<Permanent?> AmassAsync(
+    public static async ValueTask<Permanent?> AmassAsync(
         Player player,
         CardSubtype subtype,
         int count,
         IDecisions? decisions = null,
-        CancellationToken ct = default) => AmassAsync(player, subtype, count, decisions, ct, context: null);
-
-    internal static async ValueTask<Permanent?> AmassAsync(
-        Player player, CardSubtype subtype, int count, IDecisions? decisions,
-        CancellationToken ct, ResolutionContext? context)
+        CancellationToken ct = default,
+        ResolutionContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (!player.IsInGame) return null;
@@ -65,7 +62,8 @@ public static class AmassAction
         // Army creature token."
         if (!ArmiesOf(player).Any())
             await TokenFactory.CreateOnBattlefieldAsync(TokenFactory.ArmySpec(subtype), player, 1,
-                context ?? ResolutionContext.For(player, null, null, null, ct)).ConfigureAwait(false);
+                context ?? ResolutionContext.For(player, null, null, null, ct),
+                fallback: services?.Zones ?? ZoneServiceRegistry.Get(player)).ConfigureAwait(false);
 
         if (!player.IsInGame) return null;
 

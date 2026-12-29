@@ -849,6 +849,11 @@ public sealed partial class FrameTriggersInAForkTests
             }
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
+            if (shape.When is TriggerDef.EnchantedCreatureControllersUpkeep)
+            {
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[2]);
+                carried.TriggeringObject!.Card.Should().BeSameAs(Of(copy.Game, bearer.AttachedTo!));
+            }
             if (shape.When is TriggerDef.SpellCastFromHand)
                 carried.TriggeringAmount.Should().Be(firing.TriggeringAmount);
             if (shape.When is TriggerDef.SuspendEvent)

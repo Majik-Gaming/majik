@@ -140,10 +140,9 @@ public static class ThopterFoundryFactory
                     Toughness: ThopterToughness,
                     Subtypes: new[] { CardSubtype.Thopter },
                     Keywords: new[] { "Flying" },
-                    Colors: new[] { ManaColor.Blue });
+                    Colors: new[] { ManaColor.Blue }, ExtraTypes: [CardType.Artifact]);
 
-                var token = TokenFactory.CreateOnBattlefield(spec, controller, ResolvingGame.Zones(rc, zones));
-                token.AddCardType(CardType.Artifact);
+                TokenFactory.CreateOnBattlefield(spec, controller, ResolvingGame.Zones(rc, zones));
 
                 // CR 119.3 — lifegain is a discrete event, fired
                 // unconditionally per the printed "You gain 1 life".
