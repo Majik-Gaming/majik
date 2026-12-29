@@ -46,36 +46,30 @@ public sealed class IntrinsicColorProtectionProof : WholeLineProof<IntrinsicColo
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var card = (Permanent)scene.Facts["bearer"]!;
-        var colors = IntrinsicColorProtectionInAGameTests.Colors(node.Parameters);
-        var protectedSource = IntrinsicColorProtectionInAGameTests.Source(scene.Game, scene.Game.Bob, colors, flying: true);
-        var neutralSource = IntrinsicColorProtectionInAGameTests.Source(scene.Game, scene.Game.Bob, []);
-        foreach (var color in colors)
-        {
-            var source = IntrinsicColorProtectionInAGameTests.Source(scene.Game, scene.Game.Bob, [color], flying: true);
-            DamageFunnel.Deal(card, 1, source).Should().Be(0);
-        }
-        DamageFunnel.Deal(card, 1, protectedSource).Should().Be(0);
-        DamageFunnel.Deal(card, 1, neutralSource).Should().Be(1);
+        foreach (var (_, quality) in IntrinsicColorProtectionInAGameTests.Qualities(node.Parameters))
+            DamageFunnel.Deal(card, 1, IntrinsicColorProtectionInAGameTests.Witness(scene.Game, scene.Game.Bob, quality)).Should().Be(0);
+        DamageFunnel.Deal(card, 1, IntrinsicColorProtectionInAGameTests.Neutral(scene.Game, scene.Game.Bob,
+            IntrinsicColorProtectionInAGameTests.Qualities(node.Parameters))).Should().Be(1);
 
         var keywords = StateSnapshotter.KeywordsWithOrigins(card, viewer: null);
-        if (node.Parameters.StartsWith("flying;", StringComparison.Ordinal))
-            keywords.Enforced.Should().Contain("Flying");
-        if (node.Parameters.StartsWith("first strike;", StringComparison.Ordinal))
-            keywords.Enforced.Should().Contain("First strike");
+        foreach (var keyword in IntrinsicColorProtectionInAGameTests.Keywords(node.Parameters))
+            keywords.Enforced.Should().Contain(Capitalised(keyword));
     }
+
+    private static string Capitalised(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var words = node.Parameters.Split(';');
-        var colorAt = words[0] is "flying" or "first strike" ? 1 : 0;
-        var other = new[] { "white", "blue", "black", "red", "green" }.FirstOrDefault(color => !words.Contains(color));
-        for (var i = colorAt; i < words.Length; i++)
+        var colors = new[] { "white", "blue", "black", "red", "green" };
+        var other = colors.FirstOrDefault(color => !words.Contains(color));
+        for (var i = 0; i < words.Length; i++)
         {
-            if (other is not null)
+            var quality = !CombatKeywordFamily.Keywords.Contains(words[i]);
+            if (quality && other is not null)
                 yield return node with { Parameters = string.Join(';', words.Take(i).Append(other).Concat(words.Skip(i + 1))) };
             yield return node with { Parameters = string.Join(';', words.Where((_, index) => index != i)) };
         }
-        if (colorAt != 0) yield return node with { Parameters = string.Join(';', words.Skip(1)) };
     }
 }
 
@@ -91,8 +85,8 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
             faults.Faults.Should().BeEmpty("only a block that flying refuses is a contained fault here");
         }
 
-        // The keyword that heads a joined line ("Flying, protection from red") is part of the line.
-        foreach (var keyword in lines.Select(line => line.Parameters.Split(';')[0]).Where(word => word is "flying" or "first strike"))
+        // The keywords of a joined line ("Flying, protection from red") are part of the line.
+        foreach (var keyword in lines.SelectMany(line => Keywords(line.Parameters)).Distinct())
             await (keyword == "flying" ? CombatKeywordLinesInAGameTests.FliesPastColorless(name) : PlayCompanion(name, keyword));
     }, containedFaults: true);
 
@@ -126,14 +120,14 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         var table = Table.Of(game);
         var card = table.Put(name);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var printed = PrintedLines.Of(row).Where(line => Family.Read(row, line) is not null).ToArray();
-        var colors = printed.SelectMany(line => Colors(Family.Read(row, line)!.Parameters)).ToArray();
+        var printed = PrintedLines.Of(row).Select(line => Family.Read(row, line)).OfType<LineReading>().ToArray();
+        var qualities = printed.SelectMany(line => Qualities(line.Parameters)).ToArray();
 
-        await PlayColors(game, table, card, colors);
+        await PlayQualities(game, table, card, qualities);
         var keywords = StateSnapshotter.KeywordsWithOrigins(card, viewer: null);
-        foreach (var color in colors)
+        foreach (var (text, _) in qualities)
         {
-            var marker = $"Protection from {color.ToString().ToLowerInvariant()}";
+            var marker = $"Protection from {text}";
             keywords.Enforced.Should().Contain(marker);
             keywords.Unproven.Should().NotContain(marker);
             KeywordEnforcement.EnforcedBy(card, marker).Should().Be(KeywordEnforcement.ProtectionRule);
@@ -141,9 +135,8 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
 
         var textFactory = new ScryfallCardFactory(EmbeddedCardRepository.Shared, effects: game.Services.Effects);
         var textBuilt = textFactory.Create(name, table.You);
-        textBuilt.Abilities.OfType<ProtectionAbility>().Where(ability => ability.FromCardData)
-            .SelectMany(ability => ability.Qualities).OfType<ProtectionQuality.OfColor>()
-            .Select(quality => quality.Color).Should().BeEquivalentTo(colors);
+        textBuilt.Abilities.OfType<ProtectionAbility>()
+            .SelectMany(ability => ability.Qualities).Should().BeEquivalentTo(qualities.Select(item => item.Quality));
     }
 
     [Trait("ReleaseCohortFiltered", "check")]
@@ -171,47 +164,125 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         var table = Table.Of(game);
         var card = table.Put(name);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var colors = PrintedLines.Of(row).Select(line => Family.Read(row, line)).OfType<LineReading>()
-            .SelectMany(line => Colors(line.Parameters)).ToArray();
+        var qualities = PrintedLines.Of(row).Select(line => Family.Read(row, line)).OfType<LineReading>()
+            .SelectMany(line => Qualities(line.Parameters)).ToArray();
         if (omit)
         {
             // The marker alone is insufficient to protect the permanent.
             foreach (var ability in card.Abilities.OfType<ProtectionAbility>().ToArray()) card.RemoveAbility(ability);
         }
 
-        await PlayColors(game, table, card, colors);
+        await PlayQualities(game, table, card, qualities);
     }
 
-    private static async Task PlayColors(TestGame game, Table table, Permanent card, ManaColor[] colors)
+    private static async Task PlayQualities(TestGame game, Table table, Permanent card,
+        IReadOnlyList<(string Text, ProtectionQuality Quality)> qualities)
     {
-        colors.Should().NotBeEmpty();
+        qualities.Should().NotBeEmpty();
         card.Controller.Should().BeSameAs(table.You);
         var before = Snapshot.Of(game);
-        foreach (var color in colors.Distinct())
+        foreach (var (_, quality) in qualities.DistinctBy(item => item.Quality))
         {
-            var blocker = Source(game, table.Foe, [color], flying: true, blocking: card);
-            CheckBlock(game, card, blocker, mayBlock: false);
+            // A permanent with the quality: it can't block the card, deal damage to it, or target it with an ability.
+            if (CanBeACreature(quality))
+            {
+                var blocker = Witness(game, table.Foe, quality, flying: true, blocking: card);
+                CheckBlock(game, card, blocker, mayBlock: false);
+                DamageFunnel.Deal(card, 1, blocker, bus: game.Services.Replacements).Should().Be(0);
+            }
+            else
+                DamageFunnel.Deal(card, 1, Witness(game, table.Foe, quality), bus: game.Services.Replacements).Should().Be(0);
 
-            await CheckTargetingOffer(game, table.Foe, card, color);
+            // A spell with the quality can't target it.
+            if (CanBeASpell(quality)) await CheckTargetingOffer(game, table.Foe, card, quality);
 
-            var equipment = Equipment(game, table.Foe, color);
-            equipment.AttachTo(card);
-            CheckAttachments(game);
-            equipment.AttachedTo.Should().BeNull($"a {color} Equipment falls off (CR 702.16d, 704.5n)");
-            equipment.Zone.Should().Be(ZoneType.Battlefield);
-            DamageFunnel.Deal(card, 1, blocker, bus: game.Services.Replacements).Should().Be(0);
+            // An attachment with the quality falls off.
+            if (CanBeAnAttachment(quality))
+            {
+                var equipment = Equipment(game, table.Foe, quality);
+                equipment.AttachTo(card);
+                CheckAttachments(game);
+                equipment.AttachedTo.Should().BeNull($"an Equipment with {quality} falls off (CR 702.16d, 704.5n)");
+                equipment.Zone.Should().Be(ZoneType.Battlefield);
+            }
         }
 
-        var neutral = Source(game, table.Foe, [], flying: true, blocking: card);
-        CheckBlock(game, card, neutral, mayBlock: true);
+        // Against protection from creatures no creature is neutral: an artifact deals the damage and nothing blocks.
+        var neutral = Neutral(game, table.Foe, qualities, flying: true, blocking: card);
+        if (neutral.HasType(CardType.Creature)) CheckBlock(game, card, neutral, mayBlock: true);
         var neutralEquipment = Equipment(game, table.Foe, null);
         neutralEquipment.AttachTo(card);
         CheckAttachments(game);
         neutralEquipment.AttachedTo.Should().BeSameAs(card);
-        (await game.CastAsync(table.Foe, TargetingSpell(game, table.Foe, null), card)).Should().BeTrue();
-        await game.ResolveAsync();
+        if (qualities.All(item => item.Quality is not ProtectionQuality.OfCardType { Type: CardType.Instant }))
+        {
+            (await game.CastAsync(table.Foe, TargetingSpell(game, table.Foe, (ProtectionQuality?)null), card)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
         DamageFunnel.Deal(card, 1, neutral, bus: game.Services.Replacements).Should().Be(1);
         if (table.Variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 1);
+    }
+
+    private static bool CanBeACreature(ProtectionQuality quality) => quality is not (ProtectionQuality.SpellsOnly
+        or ProtectionQuality.OfCardType { Type: CardType.Instant or CardType.Sorcery or CardType.Planeswalker });
+
+    private static bool CanBeASpell(ProtectionQuality quality) => quality is not (ProtectionQuality.CreaturesWithoutSubtype
+        or ProtectionQuality.OfCardType { Type: CardType.Creature or CardType.Land });
+
+    private static bool CanBeAnAttachment(ProtectionQuality quality) => quality is ProtectionQuality.OfColor
+        or ProtectionQuality.Multicolored or ProtectionQuality.Monocolored or ProtectionQuality.ManaValueAtLeast
+        or ProtectionQuality.OfSupertype or ProtectionQuality.OfCardType { Type: CardType.Artifact };
+
+    // The characteristics that give an object the quality, on any builder.
+    private static CardDefinitionBuilder Marked(CardDefinitionBuilder builder, ProtectionQuality? quality) => quality switch
+    {
+        null => builder,
+        ProtectionQuality.OfColor(var color) => builder.WithColorIndicator(color),
+        ProtectionQuality.Multicolored => builder.WithColorIndicator(ManaColor.White).WithColorIndicator(ManaColor.Blue),
+        ProtectionQuality.Monocolored => builder.WithColorIndicator(ManaColor.Green),
+        ProtectionQuality.OfCardType(var type) => builder.WithType(type),
+        ProtectionQuality.OfSubtype(var subtype) => builder.WithSubtype(subtype),
+        ProtectionQuality.OfSupertype(var supertype) => builder.WithSupertype(supertype),
+        ProtectionQuality.CreaturesWithoutSubtype or ProtectionQuality.ManaValueAtLeast or ProtectionQuality.SpellsOnly => builder,
+        _ => throw new NotSupportedException($"No witness for {quality}."),
+    };
+
+    private static string CostOf(ProtectionQuality? quality) =>
+        quality is ProtectionQuality.ManaValueAtLeast(var value) ? $"{{{value}}}" : "{0}";
+
+    internal static Permanent Witness(TestGame game, Player player, ProtectionQuality quality, bool flying = false,
+        Permanent? blocking = null)
+    {
+        if (!CanBeACreature(quality))
+        {
+            var card = Marked(quality is ProtectionQuality.OfCardType { Type: CardType.Planeswalker }
+                ? CardDefinition.Planeswalker("Protection walker", "{0}", 3)
+                : CardDefinition.Creature("Protection source", CostOf(quality), 1, 4), quality);
+            return game.Place(player, (Permanent)DefinitionBuild.Build(card.Build(), player));
+        }
+        return Creature(game, player, Marked(CardDefinition.Creature("Protection source", CostOf(quality), 1, 4), quality),
+            flying, blocking);
+    }
+
+    // A creature that has none of the qualities: colorless, costs nothing and, against "non-X creatures", is an X.
+    internal static Permanent Neutral(TestGame game, Player player,
+        IReadOnlyList<(string Text, ProtectionQuality Quality)> qualities, bool flying = false, Permanent? blocking = null)
+    {
+        if (qualities.Any(item => item.Quality is ProtectionQuality.OfCardType { Type: CardType.Creature }))
+            return game.Place(player, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Artifact("Neutral source", "{0}").Build(), player));
+        var card = CardDefinition.Creature("Neutral source", "{0}", 1, 4);
+        foreach (var (_, quality) in qualities)
+            if (quality is ProtectionQuality.CreaturesWithoutSubtype(var subtype)) card.WithSubtype(subtype);
+        return Creature(game, player, card, flying, blocking);
+    }
+
+    private static Permanent Creature(TestGame game, Player player, CardDefinitionBuilder card, bool flying, Permanent? blocking)
+    {
+        if (flying) card.WithKeyword("Flying");
+        if (blocking is not null && CombatAbilities.HasShadow(blocking)) card.WithKeyword("Shadow");
+        if (blocking is not null && CombatAbilities.HasHorsemanship(blocking)) card.WithKeyword("Horsemanship");
+        return game.Place(player, (Permanent)DefinitionBuild.Build(card.Build(), player));
     }
 
     [Fact]
@@ -322,11 +393,12 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         DamageFunnel.Deal(card, 1, source, bus: game.Services.Replacements).Should().Be(0);
     }
 
-    internal static ManaColor[] Colors(string parameters) => parameters.Split(';').Select(word => word switch
-    {
-        "white" => ManaColor.White, "blue" => ManaColor.Blue, "black" => ManaColor.Black,
-        "red" => ManaColor.Red, "green" => ManaColor.Green, _ => ManaColor.Generic,
-    }).Where(color => color != ManaColor.Generic).ToArray();
+    internal static IReadOnlyList<(string Text, ProtectionQuality Quality)> Qualities(string parameters) =>
+        [.. parameters.Split(';').Where(word => !CombatKeywordFamily.Keywords.Contains(word))
+            .Select(word => (word, ProtectionQuality.ParseOne(word)))];
+
+    internal static IEnumerable<string> Keywords(string parameters) =>
+        parameters.Split(';').Where(CombatKeywordFamily.Keywords.Contains);
 
     internal static Permanent Source(TestGame game, Player player, IEnumerable<ManaColor> colors, bool flying = false,
         Permanent? blocking = null)
@@ -339,7 +411,10 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         return game.Place(player, (Permanent)DefinitionBuild.Build(source.Build(), player));
     }
 
-    private static async Task CheckTargetingOffer(TestGame game, Player caster, Permanent card, ManaColor color)
+    private static Task CheckTargetingOffer(TestGame game, Player caster, Permanent card, ManaColor color) =>
+        CheckTargetingOffer(game, caster, card, new ProtectionQuality.OfColor(color));
+
+    private static async Task CheckTargetingOffer(TestGame game, Player caster, Permanent card, ProtectionQuality quality)
     {
         var legal = Source(game, caster, []);
         var script = game.Script(caster);
@@ -349,12 +424,12 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         {
             asked = true;
             request.LegalCandidates.Should().Contain(legal).And.NotContain(card,
-                $"a {color} spell cannot target the protected creature");
+                $"a spell with {quality} cannot target the protected creature");
             return [legal];
         };
         try
         {
-            (await game.CastAsync(caster, TargetingSpell(game, caster, color))).Should().BeTrue();
+            (await game.CastAsync(caster, TargetingSpell(game, caster, quality))).Should().BeTrue();
             asked.Should().BeTrue("the cast offered a real target choice");
             await game.ResolveAsync();
         }
@@ -364,19 +439,24 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
         }
     }
 
-    private static Card TargetingSpell(TestGame game, Player player, ManaColor? color)
+    private static Card TargetingSpell(TestGame game, Player player, ManaColor? color) =>
+        TargetingSpell(game, player, color is { } value ? new ProtectionQuality.OfColor(value) : (ProtectionQuality?)null);
+
+    private static Card TargetingSpell(TestGame game, Player player, ProtectionQuality? quality)
     {
-        var spell = CardDefinition.Instant("Targeting witness", "{0}");
-        if (color is { } value) spell.WithColorIndicator(value);
+        // Sorcery timing has no place here: the spell is cast as an instant and carries the quality.
+        var spell = Marked(CardDefinition.Instant("Targeting witness", CostOf(quality)),
+            quality is ProtectionQuality.OfCardType { Type: CardType.Instant } ? null : quality);
         spell.WithSpell(new SpellDef(Seq.Of(TargetSpec.CreaturePermanent), new EffectDef.ModifyPt(new Affected.Target(0),
             new QuantityDef.Fixed(0), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn)));
         return game.Place(player, (Card)DefinitionBuild.Build(spell.Build(), player), ZoneType.Hand);
     }
 
-    private static Permanent Equipment(TestGame game, Player player, ManaColor? color)
+    private static Permanent Equipment(TestGame game, Player player, ProtectionQuality? quality)
     {
-        var attachment = CardDefinition.Artifact("Attachment witness", "{0}").WithSubtypes(CardSubtype.Equipment);
-        if (color is { } value) attachment.WithColorIndicator(value);
+        var attachment = Marked(CardDefinition.Artifact("Attachment witness", CostOf(quality)),
+            quality is ProtectionQuality.OfCardType { Type: CardType.Artifact } ? null : quality)
+            .WithSubtypes(CardSubtype.Equipment);
         return game.Place(player, (Permanent)DefinitionBuild.Build(attachment.Build(), player));
     }
 
