@@ -1,0 +1,4 @@
+card	line	proved by	text
+Geist-Fueled Scarecrow	hash	93c8c3f7aabcd467	
+Geist-Fueled Scarecrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Scarecrow 4/4
+Geist-Fueled Scarecrow	1	family:battlefield-spell-price(Creature spells you cast cost {1} more to cast.)	Creature spells you cast cost {1} more to cast.

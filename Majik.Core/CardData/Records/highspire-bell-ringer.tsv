@@ -1,0 +1,5 @@
+card	line	proved by	text
+Highspire Bell-Ringer	hash	d1adb92f6d39e676	
+Highspire Bell-Ringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Djinn Monk 1/4
+Highspire Bell-Ringer	1	family:combat-keyword(flying)	Flying
+Highspire Bell-Ringer	2	family:battlefield-spell-price(The second spell you cast each turn costs {1} less to cast.)	The second spell you cast each turn costs {1} less to cast.

@@ -6,11 +6,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 702.35 — Madness. When this card would be discarded, the player
-/// may exile it instead and cast it for its madness cost. The discard
-/// → exile + cast window is managed by the discard machinery; this type
-/// just validates the cast itself (card in exile, owned by caster) and
-/// puts the card into the graveyard after resolution.
+/// CR 702.35a. The alternative mana price named by a resolving madness ability.
 /// </summary>
 public sealed class MadnessAlternativeCost : IAlternativeCost
 {

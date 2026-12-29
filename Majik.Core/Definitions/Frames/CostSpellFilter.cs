@@ -107,6 +107,19 @@ public abstract record CostSpellFilter
             CurrentCharacteristics.HasSupertype(spell, Value);
     }
 
+    // CR 601.2a, 708.2. Read the proposed spell's abilities, including a chosen face.
+    internal sealed record Keyword(ObjectFilter.WithKeyword Required) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors)
+        {
+            var abilities = spell.Abilities;
+            for (var i = 0; i < abilities.Count; ++i)
+                if (string.Equals(Abilities.KeywordAbility.NameOf(abilities[i]), Required.Keyword, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+    }
+
     internal sealed record Color(ManaColor Value) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors)

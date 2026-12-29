@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Majik.Core.CardData.Factories;
+using Majik.Core.Costs;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -16,8 +16,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Keywords;
 
 /// <summary>
-/// CR 702.35 — Madness fires on REAL effect / cost discards, not just direct
-/// <see cref="MadnessHelper"/> calls. These tests drive the production discard
+/// CR 702.35 — Madness fires on effect and cost discards. These tests drive the production discard
 /// chokepoint <see cref="Fx.DiscardCard"/> (the funnel every effect / cost
 /// discard routes through) with a bus-wired <see cref="ZoneService"/> in the
 /// <see cref="ZoneServiceRegistry"/> — exactly the wiring the live engine
@@ -49,11 +48,10 @@ public sealed class MadnessDiscardFunnelTests
     public void EffectDiscard_OfMadnessCard_GoesToExile_NotGraveyard()
     {
         WireGame();
-        // Fiery Temper has Madness {R} in the catalog. Build the real card shell.
-        var temper = FieryTemperFactory.Create(_alice);
-        _game.Place(_alice, temper, ZoneType.Hand);
+        // Build the physical card with its printed madness cost.
+        var temper = _game.Place(_alice, "Fiery Temper", ZoneType.Hand);
 
-        // An EFFECT discards it (NOT a direct MadnessHelper call) — Fx.Discard is
+        // An effect discards it — Fx.Discard is
         // the effect-discard funnel (Mind Rot, Liliana +1, connive, etc.).
         Fx.DiscardCard(_alice, temper, wasCost: false);
 
@@ -67,8 +65,7 @@ public sealed class MadnessDiscardFunnelTests
     public void EffectDiscard_OfMadnessCard_QueuesTheMadnessAbility()
     {
         WireGame();
-        var temper = FieryTemperFactory.Create(_alice);
-        _game.Place(_alice, temper, ZoneType.Hand);
+        var temper = _game.Place(_alice, "Fiery Temper", ZoneType.Hand);
 
         Fx.DiscardCard(_alice, temper, wasCost: false);
 
@@ -80,11 +77,10 @@ public sealed class MadnessDiscardFunnelTests
     public async Task DiscardChoice_OfMadnessCard_RoutesToExile_ViaTheEffectFunnel()
     {
         // DiscardChoice is the EFFECT-discard funnel (Mind Rot, Liliana
-        // +1, connive's discard leg, …) — NOT a direct MadnessHelper call. It
+        // +1, connive's discard leg, …). It
         // must route the same madness behaviour through DiscardCard.
         WireGame();
-        var temper = FieryTemperFactory.Create(_alice);
-        _game.Place(_alice, temper, ZoneType.Hand);
+        var temper = _game.Place(_alice, "Fiery Temper", ZoneType.Hand);
 
         var discarded = await DiscardChoice.DiscardAsync(ResolutionContext.For(_alice, null, null, null), _alice, 1);
 
@@ -113,8 +109,7 @@ public sealed class MadnessDiscardFunnelTests
         var captured = new List<DiscardedEvent>();
         bus.Subscribe<DiscardedEvent>(captured.Add);
 
-        var temper = FieryTemperFactory.Create(_alice);
-        _game.Place(_alice, temper, ZoneType.Hand);
+        var temper = _game.Place(_alice, "Fiery Temper", ZoneType.Hand);
 
         Fx.DiscardCard(_alice, temper, wasCost: false);
 
@@ -130,8 +125,7 @@ public sealed class MadnessDiscardFunnelTests
         var captured = new List<DiscardedEvent>();
         bus.Subscribe<DiscardedEvent>(captured.Add);
 
-        var temper = FieryTemperFactory.Create(_alice);
-        _game.Place(_alice, temper, ZoneType.Hand);
+        var temper = _game.Place(_alice, "Fiery Temper", ZoneType.Hand);
 
         // A discard COST (e.g. Wild Mongrel "discard a card:") routes the same
         // funnel with wasCost: true.
@@ -143,48 +137,49 @@ public sealed class MadnessDiscardFunnelTests
         captured[0].WasCost.Should().BeTrue("a discard cost is paid as a cost");
     }
 
-    [Fact]
-    public async Task MadnessAbility_WithoutACast_PutsTheCardIntoTheGraveyard()
+    [Theory]
+    [InlineData("Fiery Temper")]
+    [InlineData("Alms of the Vein")]
+    public async Task MadnessAbility_WithoutACast_PutsTheCardIntoTheGraveyard(string name)
     {
         WireGame();
-        var temper = FieryTemperFactory.Create(_alice);
-        _game.Place(_alice, temper, ZoneType.Hand);
-        Fx.DiscardCard(_alice, temper, wasCost: false);
+        var card = _game.Place(_alice, name, ZoneType.Hand);
+        Fx.DiscardCard(_alice, card, wasCost: false);
+        card.Zone.Should().Be(ZoneType.Exile);
 
-        // No {R} to pay with, so there is no cast to make (CR 702.35a).
         await _game.ResolveAsync();
 
-        temper.Zone.Should().Be(ZoneType.Graveyard);
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData("Fiery Temper", "{R}")]
+    [InlineData("Alms of the Vein", "{B}")]
+    [InlineData("Call to the Netherworld", "{0}")]
+    [InlineData("Emrakul, the World Anew", "{C}{C}{C}{C}{C}{C}")]
+    public void ThePhysicalPrintSuppliesTheLegacyPrice(string name, string price)
+    {
+        var card = _game.Place(_alice, name, ZoneType.Hand);
+        card.PrintedMadnessCost.Should().Be(ManaCost.Parse(price));
     }
 
     [Fact]
-    public void Catalog_CoversTheKnownMadnessPool()
+    public void ANameAloneDoesNotHaveMadness()
     {
-        MadnessCatalog.HasMadness(new Card("Fiery Temper", "")).Should().BeTrue();
-        MadnessCatalog.HasMadness(new Card("Reckless Wurm", "")).Should().BeTrue();
-        MadnessCatalog.HasMadness(new Card("Big Game Hunter", "")).Should().BeTrue();
-        MadnessCatalog.HasMadness(new Card("Grizzly Bears", "")).Should().BeFalse();
-        MadnessCatalog.CostFor(new Card("Call to the Netherworld", ""))
-            .Should().Be(ManaCost.Parse("{0}"));
-        MadnessCatalog.Count.Should().BeGreaterThan(40, "the Modern pool has 40+ Madness cards");
+        var imitation = NewInHand("Fiery Temper");
+        Fx.DiscardCard(_alice, imitation, wasCost: false);
+        imitation.Zone.Should().Be(ZoneType.Graveyard);
+        _game.Services.Triggers.PendingCount.Should().Be(0);
     }
 
     [Fact]
-    public void Catalog_IncludesEmrakulTheWorldAnew_WithSixColorlessMadnessCost()
+    public void MadnessAltCost_RejectsCast_FromHand()
     {
-        // CR 702.35 — Emrakul, the World Anew's printed madness is
-        // "Madness—Pay six {C}." Six {C} is a pure (colorless) mana cost the
-        // name → mana-cost catalog shape CAN carry — it was previously read as
-        // a non-mana {special} rider and wrongly excluded. Once catalogued, the
-        // whole discard → exile → cast-for-madness funnel works for Emrakul.
-        var emrakul = new Card("Emrakul, the World Anew", "");
-        MadnessCatalog.HasMadness(emrakul).Should().BeTrue(
-            "Emrakul's six-{C} madness cost is expressible as a mana cost");
+        var alice = _game.Alice;
+        var card = _game.Place(alice, new Instant("Fiery Temper", "1RR") { Owner = alice }, ZoneType.Hand);
+        var cost = new MadnessAlternativeCost(ManaCost.Parse("{R}"));
 
-        var cost = MadnessCatalog.CostFor(emrakul);
-        cost.Should().Be(ManaCost.Parse("{C}{C}{C}{C}{C}{C}"),
-            "Madness—Pay six {C} parses to six colorless pips");
-        cost!.Colorless.Should().Be(6, "all six pips demand colorless mana (CR 107.4c)");
-        cost.TotalValue.Should().Be(6, "six pips, mana value six");
+        cost.CanCastFor(card, alice).Should().BeFalse(
+            "madness only permits casting from exile, not from hand");
     }
 }

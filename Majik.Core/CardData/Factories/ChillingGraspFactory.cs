@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Madness — intrinsic, NOT wired here (CR 702.35)
 /// Madness works for every catalogued card via
-/// <c>Majik.Core/Keywords/MadnessCatalog.cs</c> (name → cost) consulted by
+/// the printed madness line consulted by
 /// the central discard funnel <c>Fx.DiscardCard</c>: a discarded madness
 /// card is routed to exile and offered for its madness cost automatically.
 /// Chilling Grasp is catalogued at {3}{U}, so the "Madness {3}{U}" line

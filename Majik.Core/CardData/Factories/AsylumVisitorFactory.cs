@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Costs.MadnessAlternativeCost"/> (cast from exile for {1}{B}).
 ///   The factory registers the discard-replacement on the supplied
 ///   <see cref="ReplacementBus"/> and exposes the madness cost. Same posture as
-///   <see cref="FieryTemperFactory"/>, but on a permanent — Madness is
+///   <c>Fiery Temper</c>, but on a permanent — Madness is
 ///   card-type-agnostic (the redirect is a Hand → Graveyard
 ///   <see cref="ZoneMoveIntent"/> rewrite; casting from exile resolves the
 ///   creature onto the battlefield via the normal stack path).
@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///   life loss is delivered via <see cref="Player.LoseLife"/> (life loss is not
 ///   damage, so this is correct for the "you lose 1 life" clause — CR 119.3).
 ///   No deferral there. The Madness cast-or-graveyard window after the
-///   discard→exile redirect is driven by <see cref="Keywords.MadnessHelper"/>
+///   discard→exile redirect is driven by the madness trigger
 ///   at the call site (same as every other Madness card); this factory supplies
 ///   the replacement + cost only.
 /// </summary>

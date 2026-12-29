@@ -324,8 +324,11 @@ Glory to the Empire!	1	an opponent	ThreeSeatAnOpponentTests.GloryToTheEmpire_Cou
 Glorybringer	2	an opponent	ThreeSeatAnOpponentControlsTests.Glorybringer_Exerted_HitsACreatureOfEitherOpponent	You may exert this creature as it attacks. When you do, it deals 4 damage to target non-Dragon creature an opponent controls.
 Goblin Guide	2	defending player	ThreeSeatDefendingPlayerTests.GoblinGuide_RevealsTheTopCardOfTheAttackedPlayer	Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.
 Goblin Mutant	2	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly	This creature can't attack if defending player controls an untapped creature with power 3 or greater.
+God-Pharaoh's Statue	1	an opponent	ThreeSeatBattlefieldSpellPriceTests.BothOpponentsPayTheTaxAndTheControllerDoesNot	Spells your opponents cast cost {2} more to cast.
+God-Pharaoh's Statue	2	each opponent	ThreeSeatBattlefieldSpellPriceTests.StatuesEndStepCostsBothOpponentsOneLife	At the beginning of your end step, each opponent loses 1 life.
 Godhunter Octopus	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an enchantment or an enchanted permanent.
 Grand Abolisher	1	an opponent	-	During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.
+Grand Arbiter Augustin IV	3	an opponent	ThreeSeatBattlefieldSpellPriceTests.BothOpponentsPayTheTaxAndTheControllerDoesNot	Spells your opponents cast cost {1} more to cast.
 Grave Venerations	3	each opponent	ThreeSeatEachOpponentTests.GraveVenerations_WhenACreatureDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life and you gain 1 life.
 Graveyard Trespasser // Graveyard Glutton	2	each opponent	ThreeSeatEachOpponentTests.GraveyardTrespasser_ExilingACreatureCard_EachOpponentLosesOne	Whenever this creature enters or attacks, exile up to one target card from a graveyard. If a creature card was exiled this way, each opponent loses 1 life and you gain 1 life.
 Graveyard Trespasser // Graveyard Glutton	5	each opponent	ThreeSeatEachOpponentTests.GraveyardGlutton_ForEachCreatureCardExiled_EachOpponentLosesOne	Whenever this creature enters or attacks, exile up to two target cards from graveyards. For each creature card exiled this way, each opponent loses 1 life and you gain 1 life.
@@ -573,6 +576,7 @@ Prison Realm	1	an opponent	SourceBoundExileThreeSeatTests.TheThirdSeatIsAnOppone
 Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Each player draws X cards.
 Psychic Corrosion	1	each opponent	MillThreeSeatTests.ThePrintedEventMillsTheNamedSeats	Whenever you draw a card, each opponent mills two cards.
 Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_EachOpponentLosesOneForYourDraw	Whenever you draw a card, each opponent loses 1 life.
+Psychotic Haze	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Psychotic Haze deals 1 damage to each creature and each player.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Purphoros, God of the Forge	3	each opponent	PurphorosDevotionThreeSeatTests.PurphorosDamagesEveryOpponentWhileHeIsAnEnchantment	Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
 Queen Brahne	2	each opponent	QuotedTokenThreeSeatTests.AStolenWizardDamagesEachOfItsNewControllersOpponents	Whenever Queen Brahne attacks, create a 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."
@@ -649,6 +653,7 @@ Septic Rats	2	defending player	ThreeSeatDefendingPlayerTests.SepticRats_GrowAgai
 Serpent of the Endless Sea	2	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Serum Raker	2	each player	ThreeSeatPlayerDiscardTests.DyingDiscardsFromTheNamedSeats	When this creature dies, each player discards a card.
 Severance Priest	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand. You may choose a nonland card from it. If you do, exile that card.
+Shadow in the Warp	2	an opponent	ThreeSeatBattlefieldSpellPriceTests.ShadowDamagesOnlyTheOpponentWhoCastsAndOnlyOnTheirFirstNoncreatureSpell	Whenever an opponent casts their first noncreature spell each turn, this enchantment deals 2 damage to that player.
 Shadowspear	2	an opponent	-	{1}: Permanents your opponents control lose hexproof and indestructible until end of turn.
 Shaman of the Pack	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses life equal to the number of Elves you control.
 Shambling Goblin	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
@@ -756,6 +761,7 @@ Territorial Hammerskull	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsThe
 Territorial Hellkite	2	an opponent	LastCombatTests.HellkiteAtThreeSeatsAttacksTheOpponentItDidNotAttackLastCombat	At the beginning of combat on your turn, choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this way, tap this creature.
 Terror Ballista	2	an opponent	-	Whenever this creature attacks, you may sacrifice another creature. When you do, destroy target creature an opponent controls.
 Thalia, Heretic Cathar	2	an opponent	ThreeSeatAnOpponentControlsTests.NonbasicLandsOfBothOpponents_EnterTapped, ThreeSeatAnOpponentControlsTests.Thalia_CreaturesOfBothOpponents_EnterTapped	Creatures and nonbasic lands your opponents control enter tapped.
+Thalia, the Survivor	2	an opponent	ThreeSeatBattlefieldSpellPriceTests.BothOpponentsPayTheTaxAndTheControllerDoesNot	Noncreature spells your opponents cast cost {1} more to cast.
 The Beacon of Kahless	2	an opponent	BeaconManaThreeSeatTests.TheBeaconCanPayForACastAfterAttackingBothOpponents	Battlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.
 The Elder Dragon War	2	each opponent	ElderDragonWarThreeSeatTests.ChapterOneDamagesEachOpponentAndNotItsController	I — This Saga deals 2 damage to each creature and each opponent.
 The Meathook Massacre	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life.

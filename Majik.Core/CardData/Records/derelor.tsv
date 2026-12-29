@@ -1,0 +1,4 @@
+card	line	proved by	text
+Derelor	hash	0035aa8222c63abf	
+Derelor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Thrull 4/4
+Derelor	1	family:battlefield-spell-price(Black spells you cast cost {B} more to cast.)	Black spells you cast cost {B} more to cast.

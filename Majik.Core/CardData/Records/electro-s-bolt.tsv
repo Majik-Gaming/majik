@@ -1,0 +1,5 @@
+card	line	proved by	text
+Electro's Bolt	hash	58dd56787947646c	
+Electro's Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Electro's Bolt	1	family:targeted-damage(spell;4;creature)	Electro's Bolt deals 4 damage to target creature.
+Electro's Bolt	2	family:discard-cast(Mayhem {1}{R})	Mayhem {1}{R}

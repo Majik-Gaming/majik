@@ -426,7 +426,7 @@ public sealed partial class ReplacementBus
                 // The order question and a replacement's own question can both suspend resolution.
                 // Track this step's recipient, which may have changed after a redirection.
                 var damage = step.Event as DamageIntent;
-                var recipient = Cards.TrackedObject.Of(damage?.TargetPermanent);
+                var recipient = Cards.TrackedObject.Of(step.Event is DiscardCastMove discard ? discard.Card : damage?.TargetPermanent);
                 var asked = step.NeedsOrder ? step.Player : null;
                 if (group is { CurrentHitIsValid: false }) return null;
                 if (step.NeedsOrder)
@@ -437,7 +437,7 @@ public sealed partial class ReplacementBus
                             new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game?.AsSeenBy(asked!) }, step.Labels);
                         // CR 800.4a: a token creation for a departing player is abandoned. A departure
                         // by another seat can also change which replacements apply, so rebuild the order.
-                        if (group is { HasValidity: true } || step.Event is TokenCreationIntent or DrawCardIntent or DrawCountIntent)
+                        if (group is { HasValidity: true } || step.Event is TokenCreationIntent or DrawCardIntent or DrawCountIntent or DiscardCastMove)
                             question = question with
                             {
                                 Context = question.Context with { Origin = ChoiceOrigin.Rule },
@@ -533,7 +533,7 @@ public sealed partial class ReplacementBus
                 var asked = step.Player!;
                 var cost = intent as CounterAddIntent;
                 var recipient = TrackedObject.Of(cost is { IsCost: true }
-                    ? cost.Target : (step.Event as DamageIntent)?.TargetPermanent);
+                    ? cost.Target : step.Event is DiscardCastMove discard ? discard.Card : (step.Event as DamageIntent)?.TargetPermanent);
                 var departures = asked.Game?.DepartureCount;
                 step.Choose(!skipChoices ? OrderChooser?.Invoke(asked, step.Labels) ?? 0 : 0);
                 if (cost is { IsCost: true })
@@ -555,7 +555,7 @@ public sealed partial class ReplacementBus
                 // CR 104.3a, 800.4a: they can concede at that question. As in ApplyAsync, stop before
                 // spending a shield on what has gone.
                 if (Abandoned(step.Event, recipient, asked)) return null;
-                if (step.Event is LifeGainIntent && departures != asked.Game?.DepartureCount)
+                if (step.Event is (LifeGainIntent or DiscardCastMove) && departures != asked.Game?.DepartureCount)
                 {
                     step.AskAgain();
                     continue;
@@ -834,6 +834,8 @@ public sealed partial class ReplacementBus
 
         if (typeof(TIntent) == typeof(DamageIntent)) Consider(ProtectionDamagePrevention.Instance);
         if (intent is DestroyIntent { StoredShield: { } shield }) Consider(shield);
+        if (intent is DiscardCastMove { ToZone: Zones.ZoneType.Graveyard, MadnessPrice: not null })
+            Consider(DiscardCastMove.ExileForMadness);
         if (entering is { MdfcState: not null }) Consider(Keywords.DayboundEntry.Instance);
         if (intent is Keywords.Rebound.Move { ToZone: Zones.ZoneType.Graveyard } resolving)
         {

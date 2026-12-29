@@ -1,0 +1,5 @@
+card	line	proved by	text
+God-Pharaoh's Statue	hash	b5c9c5d2780cd91e	
+God-Pharaoh's Statue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Legendary Artifact
+God-Pharaoh's Statue	1	family:battlefield-spell-price(Spells your opponents cast cost {2} more to cast.)	Spells your opponents cast cost {2} more to cast.
+God-Pharaoh's Statue	2	family:triggered(watched-event;At the beginning of your end step^ each opponent loses 1 life.)	At the beginning of your end step, each opponent loses 1 life.

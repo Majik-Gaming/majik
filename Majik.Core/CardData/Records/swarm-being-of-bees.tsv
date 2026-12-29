@@ -1,0 +1,6 @@
+card	line	proved by	text
+Swarm, Being of Bees	hash	f247e4f7d17f569c	
+Swarm, Being of Bees	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Insect Villain 2/2
+Swarm, Being of Bees	1	family:flash(this)	Flash
+Swarm, Being of Bees	2	family:combat-keyword(flying)	Flying
+Swarm, Being of Bees	3	family:discard-cast(Mayhem {B})	Mayhem {B}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ragemonger	hash	10b24216360ac50f	
+Ragemonger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Minotaur Shaman 2/3
+Ragemonger	1	family:battlefield-spell-price(Minotaur spells you cast cost {B}{R} less to cast. This effect reduces only the amount of colored mana you pay.)	Minotaur spells you cast cost {B}{R} less to cast. This effect reduces only the amount of colored mana you pay.

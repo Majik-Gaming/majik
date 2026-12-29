@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Resolve body deals 4 damage to a target creature (CR 119.2).
 /// - Resolve body is a no-op when the target is not a creature (CR 608.2b).
 ///
-/// Madness itself is intrinsic (MadnessCatalog + Fx.DiscardCard funnel) and
+/// Madness itself is intrinsic (the printed madness line + Fx.DiscardCard funnel) and
 /// is covered by MadnessDiscardFunnelTests — not retested here.
 /// </summary>
 [Trait("Color", "R")]

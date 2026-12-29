@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abomination, World Ravager	hash	19d87ad84d6225db	
+Abomination, World Ravager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{R} Legendary Creature — Gamma Berserker Villain 10/10
+Abomination, World Ravager	1	family:combat-keyword(menace;trample)	Menace, trample
+Abomination, World Ravager	2	family:discard-cast(Mayhem {4}{R})	Mayhem {4}{R}

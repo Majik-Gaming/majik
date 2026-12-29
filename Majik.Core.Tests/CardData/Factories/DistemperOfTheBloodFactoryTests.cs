@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Madness {R}"
 ///
 /// Coverage (NON-madness body only — madness is intrinsic, covered by
-/// MadnessCatalog + MadnessDiscardFunnelTests):
+/// the printed madness line + MadnessDiscardFunnelTests):
 /// - Card identity (Sorcery, red, {R}, owner/controller wired) loaded from
 ///   the embedded JSON def via <see cref="CardDefinitionLoader"/>.
 /// - Spell-definition shape: single 1..1 "target creature" request, no X.

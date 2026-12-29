@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glowrider	hash	de1453ce6808a7d5	
+Glowrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 2/1
+Glowrider	1	family:battlefield-spell-price(Noncreature spells cost {1} more to cast.)	Noncreature spells cost {1} more to cast.

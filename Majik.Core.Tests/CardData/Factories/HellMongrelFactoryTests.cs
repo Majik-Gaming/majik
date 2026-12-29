@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Madness {2}{B}"
 ///
 /// Madness is intrinsic (CR 702.35) — handled by
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> + the discard funnel — so
+/// the printed madness cost + the discard funnel — so
 /// these tests only cover the card's UNIQUE non-madness body: the
 /// "discard a card: +1/+1 until EOT" self-pump (CR 602 / CR 613.1f). The cost
 /// is the same <see cref="DiscardACardCost"/> Psychic Frog uses; the pump is

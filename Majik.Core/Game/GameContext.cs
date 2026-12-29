@@ -188,6 +188,16 @@ public sealed class GameContext
         return view;
     }
 
+    /// <summary>CR 601.2h, 602.2b. The locked mana price still to be paid while this question chooses another part of that cost.</summary>
+    internal ValueObjects.ManaCost ManaOwed { get; private set; } = ValueObjects.ManaCost.Zero;
+
+    internal GameContext Owing(ValueObjects.ManaCost mana)
+    {
+        var view = (GameContext)MemberwiseClone();
+        view.ManaOwed = mana;
+        return view;
+    }
+
     /// <summary>This view, in which <paramref name="card"/> casts <paramref name="spell"/>: the way being judged (CR 601.2b).</summary>
     internal GameContext Casting(Majik.Core.Cards.ICard card, Majik.Core.Game.SpellDefinition? spell)
     {

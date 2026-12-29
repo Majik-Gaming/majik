@@ -1,0 +1,5 @@
+card	line	proved by	text
+It That Heralds the End	hash	2eec409e790c0aab	
+It That Heralds the End	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{C} Creature — Eldrazi Drone 2/2
+It That Heralds the End	1	family:battlefield-spell-price(Colorless spells you cast with mana value 7 or greater cost {1} less to cast.)	Colorless spells you cast with mana value 7 or greater cost {1} less to cast.
+It That Heralds the End	2	family:static-bonus(of other_colorless_creatures_you_control +1/+1)	Other colorless creatures you control get +1/+1.

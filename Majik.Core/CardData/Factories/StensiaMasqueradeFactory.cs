@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Madness {2}{R}</b> — the discard-into-exile alternative cost is
-///   handled engine-wide by the <c>MadnessCatalog</c> + the
+///   handled engine-wide by the the printed madness line + the
 ///   <c>Fx.DiscardCard</c> replacement funnel (CR 702.35); no per-card body is
 ///   required here. The enchantment's printed cost / type carry it.
 /// </summary>
